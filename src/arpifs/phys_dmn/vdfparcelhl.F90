@@ -24,6 +24,8 @@ SUBROUTINE VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
 !             Wim de Rooy      02/02/2010     Updated entrainment and vertical
 !                                             velocity eqs. based on 
 !                                             de Rooy & Siebesma QJRMS 2010
+!             Wim de Rooy      18/02/2011     substract geopotential surface for local
+!                                             height above surface. Reset wu values after iteration
 
 
 !     PURPOSE
@@ -278,6 +280,14 @@ ENDDO
 !CGL iteration; start iteration
 
 DO IITER=1,NITER 
+
+! prevent residual wu values after first iteration
+
+    DO JK=JKMAX,JKMIN,-1
+      DO JL=KIDIA,KFDIA
+        PWU2H(JL,JK,KD)=0._JPRB
+      ENDDO
+    ENDDO
  
   IPARCEL = KD
   IF (IITER == 1) IPARCEL = 1   ! for first iteration take test parcel
@@ -311,8 +321,8 @@ DO IITER=1,NITER
 	    		    
 	    if (JK+1 .ge. IITOP ) then
                ! below inversion; fixes at top of ~ 1 / 40. better numerics
-               PEPS(JL,JK+1,KD)=0.40_JPRB* ( 1._JPRB/(ZRG*PGEOH(JL,JK+1))  &
-	 &                                   +1._JPRB/(ZRG*PGEOH(JL,IITOP)-ZRG*PGEOH(JL,JK+1) + 40.) )
+               PEPS(JL,JK+1,KD)=0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))  &
+	 &       +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV))-ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 40.) )
             else 
                !  something has to be done if z > z_dry inversion (lcl,or blt); take eps(jk+1)=eps(jk+2) ie constant with height 
                PEPS(JL,JK+1,KD) =  MAX(PEPS(JL,JK+2,KD),1E-10_JPRB)
@@ -323,15 +333,18 @@ DO IITER=1,NITER
 !   Refinement eps function for moist updraft.
 !   zeps_lcl=1.65/zlcl
 !
-	    ZEPS_LCL = max(0.0005_JPRB,1.65_JPRB/(ZRG*PGEOH(JL,KPLCL(JL,IPARCEL))))
+	    ZEPS_LCL = max(0.0005_JPRB,1.65_JPRB/(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
+      &              -PGEOH(JL,KLEV))))
 	    ZEPS_LCL = min(0.05_JPRB,ZEPS_LCL)
 	    
             if (JK+1 .gt. KPLCL(JL,IPARCEL) ) then  
 
 	     ! below LCL; take quad. profile  	       
-	       ZCOR =  0.2_JPRB * (ZRG*PGEOH(JL,KPLCL(JL,IPARCEL)))/1.45_JPRB
-               PEPS(JL,JK+1,KD) = 0.20_JPRB*(  1._JPRB/(ZRG*PGEOH(JL,JK+1))  &
-	 & +1._JPRB/(MAX(ZRG*PGEOH(JL,KPLCL(JL,IPARCEL))-ZRG*PGEOH(JL,JK+1),0._JPRB) + ZCOR ) )
+	       ZCOR =  0.2_JPRB * (ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
+        &      -PGEOH(JL,KLEV)))/1.45_JPRB
+               PEPS(JL,JK+1,KD) = 0.20_JPRB*( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))  &
+        &   +1._JPRB/(MAX(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL))-PGEOH(JL,KLEV))- &
+        &   ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)),0._JPRB) + ZCOR ) )
 
 !  values are set to sub cloud values for safety
 !
@@ -470,18 +483,18 @@ DO IITER=1,NITER
         ZDQSUDZ = ( ZQTEMP(JL,JK)   - ZQTEMP(JL,JK+1)   ) * RG / ( PGEOH(JL,JK) - PGEOH(JL,JK+1) )
         ZDQTUDZ = ( PQTUH(JL,JK,KD) - PQTUH(JL,JK+1,KD) ) * RG / ( PGEOH(JL,JK) - PGEOH(JL,JK+1) )
         
-        PZPLCL(JL,KD) = PGEOH(JL,JK)*ZRG 
+        PZPLCL(JL,KD) = (PGEOH(JL,JK)-PGEOH(JL,KLEV))*ZRG 
         IF (ZDQSUDZ-ZDQTUDZ<0._JPRB) THEN
-          PZPLCL(JL,KD) = PGEOH(JL,JK)*ZRG + PQCUH(JL,JK,KD)/(ZDQSUDZ-ZDQTUDZ)
+          PZPLCL(JL,KD) = (PGEOH(JL,JK)-PGEOH(JL,KLEV))*ZRG + PQCUH(JL,JK,KD)/(ZDQSUDZ-ZDQTUDZ)
         ENDIF
         
         IF ( KPLCL(JL,KD) < KLEV ) THEN
-          PZPLCL(JL,KD) = MAX( PZPLCL(JL,KD), PGEOH(JL,KPLCL(JL,KD)+1)*ZRG )
+          PZPLCL(JL,KD) = MAX( PZPLCL(JL,KD),(PGEOH(JL,KPLCL(JL,KD)+1)-PGEOH(JL,KLEV))*ZRG )
         ELSE
           PZPLCL(JL,KD) = MAX( PZPLCL(JL,KD), 0.0_JPRB )
         ENDIF
         
-        ZLCLFAC(JL) = ( PGEOH(JL,JK) - PZPLCL(JL,KD)*RG  ) / ( PGEOH(JL,JK) - PGEOH(JL,JK+1) )
+        ZLCLFAC(JL) = ( (PGEOH(JL,JK)-PGEOH(JL,KLEV)) - PZPLCL(JL,KD)*RG  ) / ( PGEOH(JL,JK) - PGEOH(JL,JK+1) )
         ZLCLFAC(JL) = MAX(0._JPRB, MIN(1._JPRB, ZLCLFAC(JL)) )
 
       ENDIF
@@ -543,7 +556,7 @@ DO IITER=1,NITER
         
           ! set top level to last level with positive w
           KPTOP(JL,KD)   = JK+1           
-          PZPTOP(JL,KD)   = PGEOH(JL,JK+1) * ZRG &
+          PZPTOP(JL,KD)   = (PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) * ZRG &
                     & + ZDZ * PWU2H(JL,JK+1,KD) / ( PWU2H(JL,JK+1,KD) - PWU2H(JL,JK,KD) )                     
                      
         ENDIF
@@ -578,7 +591,7 @@ ENDDO  ! loop over IITER
       LDLDONE(JL,KD) = .TRUE.
       KPTOP(JL,KD)  = JKMIN+1
       KPLZB(JL,KD)  = JKMIN+1
-      PZPTOP(JL,KD) = PGEOH(JL,JKMIN+1) * ZRG
+      PZPTOP(JL,KD) = (PGEOH(JL,JKMIN+1)-PGEOH(JL,KLEV))* ZRG
     ENDIF
   ENDDO
 
