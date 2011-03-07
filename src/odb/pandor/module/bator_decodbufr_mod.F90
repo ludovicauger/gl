@@ -3248,8 +3248,8 @@ NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
         CYCLE subset
       ELSE
         iflag = NINT(values(j*kel+tconfig%iindice(033060)))
-  !    ENDIF
-  !  ENDIF
+      ENDIF
+    ENDIF
 
 ! - recuperation et controle lat/lon
     vlat=values(j*kel+tconfig%iindice(005001))
