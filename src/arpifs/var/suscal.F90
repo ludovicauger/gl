@@ -62,6 +62,8 @@ SUBROUTINE SUSCAL
 !        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        M.Hamrud      01-May-2006 Generalized IO scheme
+!        N.Gustafsson  07-Mar-2011 Bug-fixing for the lelam case
+
 !    ----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -376,10 +378,10 @@ IF (LTSCV)      YSCALP%TSCV(:)=1.0_JPRB
 !     Overwrite SPA3-SPA2 and SPA1 to define the inner product for the Jc
 !     cost function based on the digital filter.
 
-IF (LJCDFI) THEN
+IF (LJCDFI .AND. .NOT. LELAM) THEN
   CALL SUPREPJCDFI(NULOUT)
 ENDIF
-IF (LAVARC) THEN
+IF (LAVARC .AND. .NOT. LELAM) THEN
   CALL SUPAVARC(NULOUT)
 ENDIF
 

@@ -26,6 +26,7 @@ SUBROUTINE EVJCDFI(KULOUT,LDPRT)
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        B.Chapnik:    22-sep-2008 adaptation for lelam case
 !        Y.Tremolet    21-Nov-2008 Jc-DFI diagnostics
+!        N.Gustafsson  07-Mar-2011 Bug-fixing for the lelam case
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -34,12 +35,18 @@ USE YOMDIM  , ONLY  : NFD2D, NFLEVL,NSPEC2, NS3D, NSMAX, NUMP ,&
  & NFLEVG, NVARMAX  , NFLSUR
 USE YOMCT0   , ONLY : LELAM
 USE YOMLAP   , ONLY : NASM0, MYMS
-USE YOMMP    , ONLY : MYSETV   ,NBSETSP
+USE YOMMP    , ONLY : MYSETV,NBSETSP,MYLEVS
 USE YOMVAR   , ONLY : ALPHAG
+USE YOMDYN   , ONLY : SIDELP,SITR,SIRPRG,SIRPRN
+USE YOMCST   , ONLY : RCPD, RLVTT
+USE YOMLCZ   , ONLY : COEQTERM
 USE YOMJCDFI , ONLY : RACCSPA3, RACCSPA2, RACCSPA1, NSUBDFI, DFICHECK, &
                     & QNORM3, QNORM2, QNORM1, RSUMJCDFI, LDIVONLY,RSUMJCDFI1D
-USE YOMLUN, ONLY: NULERR
-USE YEMLAP   ,ONLY  :NESM0
+USE YOMLUN   , ONLY : NULERR
+USE YEMLAP   , ONLY : NCPL4M, NESM0, NPNE, RLEPINN
+USE YEMDIM   , ONLY : NISMAX
+
+
 
 IMPLICIT NONE
 
@@ -50,8 +57,10 @@ REAL(KIND=JPRB) :: ZJCDFI3(NFLEVL,NS3D,NUMP), ZJCDFI2(NFD2D,NUMP)
 REAL(KIND=JPRB) :: ZJCDFI3G(NFLEVG,NS3D,0:NVARMAX), ZJCDFI2G(NFD2D,0:NVARMAX), ZJCDFI1G(NFLEVL,2)
 REAL(KIND=JPRB) :: ZJC3(NFLEVG,NS3D), ZJC2(NFD2D)
 REAL(KIND=JPRB) :: ZSPA3(NFLSUR,NSPEC2,NS3D),ZSPA2(NSPEC2,NFD2D),ZSPA1(NFLEVL,2)
-INTEGER(KIND=JPIM) :: JF, JK, JMLOC, IM, JN, INM, JIR, JM, JSTOP, jsub
+INTEGER(KIND=JPIM) :: JF, JK, JMLOC, IM, JN, INM, JIR, JM, JSTOP, JSUB, ILEV
 REAL(KIND=JPRB) :: ZFM, ZTOTALJCDFI
+REAL(KIND=JPRB) :: ZINVLAP,ZQNORM3VOR,ZQNORM3DIV,ZQNORM3TEM,ZQNORM3HUM
+REAL(KIND=JPRB) :: ZQNORM2,ZQNORM1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gathercost2.intfb.h"
@@ -70,9 +79,9 @@ WRITE(KULOUT, 9000)NSPEC2,ALPHAG
 RSUMJCDFI(:)=0.0_JPRB
 RSUMJCDFI1D=0.0_JPRB
 
-DO jsub=1,NSUBDFI
-  WRITE(KULOUT,*)'EVJCDFI: DFI check, sum of coefs=',DFICHECK(jsub)
-  IF (ABS(DFICHECK(jsub))>100.0_JPRB*EPSILON(DFICHECK)) THEN
+DO JSUB=1,NSUBDFI
+  WRITE(KULOUT,*)'EVJCDFI: DFI check, sum of coefs=',DFICHECK(JSUB)
+  IF (ABS(DFICHECK(JSUB))>100.0_JPRB*EPSILON(DFICHECK)) THEN
     CALL ABOR1('EVJCDFI: Error in DFI accumulation')
   ENDIF
 
@@ -91,39 +100,48 @@ DO jsub=1,NSUBDFI
           INM = NASM0(IM) + (JN-IM)*2 + JIR
           DO JF = 1, NS3D
             DO JK = 1, NFLEVL
-              ZSPA3(JK,INM,JF) = ZFM*QNORM3(JK,JN,JF)*RACCSPA3(JK,INM,JF,jsub)
+              ZSPA3(JK,INM,JF) = ZFM*QNORM3(JK,JN,JF)*RACCSPA3(JK,INM,JF,JSUB)
             ENDDO
           ENDDO
           IF (MYSETV==NBSETSP) THEN
             DO JF = 1, NFD2D
-              ZSPA2(INM,JF) = ZFM*QNORM2(JN,JF)*RACCSPA2(INM,JF,jsub)
+              ZSPA2(INM,JF) = ZFM*QNORM2(JN,JF)*RACCSPA2(INM,JF,JSUB)
             ENDDO
           ENDIF
         ENDDO
       ENDDO
     ENDDO
   ELSE
-   DO JMLOC = 1, NUMP
+  ! lelam case, local calculation of total energy norm coefficients
+    DO JMLOC = 1, NUMP
       IM = MYMS(JMLOC)
-      DO JN = IM, NSMAX
-        DO JIR = 1, 4
-          INM = NESM0(IM)+4*JN+JIR-1
-          DO JF = 1, NS3D
-            DO JK = 1, NFLEVL
-              ZSPA3(JK,INM,JF) = ZFM*QNORM3(JK,JN,JF)*RACCSPA3(JK,INM,JF,jsub)
-            ENDDO
-          ENDDO
-          IF (MYSETV==NBSETSP) THEN
-            DO JF = 1, NFD2D
-              ZSPA2(INM,JF) = ZFM*QNORM2(JN,JF)*RACCSPA2(INM,JF,jsub)
-            ENDDO
-          ENDIF
+      DO JN = 0,NCPL4M(IM)-1
+        INM=NESM0(IM)+JN
+        ZINVLAP= RLEPINN(NPNE(JN/4)+IM)
+        ZQNORM3VOR = -ZFM*ZINVLAP/2.0_JPRB
+        ZQNORM3DIV = -ZFM*ZINVLAP/2.0_JPRB
+        ZQNORM3TEM = ZFM*RCPD/(SITR*2.0_JPRB)
+        ZQNORM3HUM = ZFM*COEQTERM*((RLVTT**2)/(RCPD*SITR))/2.0_JPRB
+        DO JK = 1, NFLEVL
+          ILEV = MYLEVS(JK)
+          ZSPA3(JK,INM,1) = ZQNORM3VOR*SIDELP(ILEV)*RACCSPA3(JK,INM,1,JSUB)
+          ZSPA3(JK,INM,2) = ZQNORM3DIV*SIDELP(ILEV)*RACCSPA3(JK,INM,2,JSUB)
+          ZSPA3(JK,INM,3) = ZQNORM3TEM*SIDELP(ILEV)*RACCSPA3(JK,INM,3,JSUB)
+          ZSPA3(JK,INM,4) = ZQNORM3HUM*SIDELP(ILEV)*RACCSPA3(JK,INM,4,JSUB)
         ENDDO
+        IF (MYSETV==NBSETSP) THEN
+          ZQNORM2 = ZFM*SIRPRG/SIRPRN/2.0_JPRB
+          DO JF = 1, NFD2D
+            ZSPA2(INM,JF) = ZQNORM2*RACCSPA2(INM,JF,JSUB)
+          ENDDO
+        ENDIF
       ENDDO
     ENDDO
+    ZQNORM1=ZFM/2.0_JPRB
     DO JK=1,NFLEVL
-      ZSPA1(JK,1) = ZFM*QNORM1(JK,1)*RACCSPA1(JK,1)
-      ZSPA1(JK,2) = ZFM*QNORM1(JK,2)*RACCSPA1(JK,2)
+      ILEV = MYLEVS(JK)
+      ZSPA1(JK,1) = ZQNORM1*SIDELP(ILEV)*RACCSPA1(JK,1)
+      ZSPA1(JK,2) = ZQNORM1*SIDELP(ILEV)*RACCSPA1(JK,2)
     ENDDO
   ENDIF
 
@@ -137,34 +155,31 @@ DO jsub=1,NSUBDFI
     DO JMLOC = 1, NUMP
       IM = MYMS(JMLOC)
       ZFM = 1.0_JPRB + REAL(MIN(1,IM),JPRB)
-      DO JN = 0, JSTOP
-        DO JIR = 1, 4 !!!magic loop for aladin 4coefs/merid wave numb
-          INM=NESM0(IM)+4*JN+JIR-1
-          DO JF = 1, NS3D
-            DO JK = 1, NFLEVL
-              ZJCDFI3(JK,JF,JMLOC) = ZJCDFI3(JK,JF,JMLOC)&
-                   & + ZFM*RACCSPA3(JK,INM,JF,jsub)*ZSPA3(JK,INM,JF)
-            ENDDO
+      DO JN = 0,NCPL4M(IM)-1
+        INM=NESM0(IM)+JN
+        DO JF = 1, NS3D
+          DO JK = 1, NFLEVL
+            ZJCDFI3(JK,JF,JMLOC) = ZJCDFI3(JK,JF,JMLOC)&
+             & + ZFM*RACCSPA3(JK,INM,JF,JSUB)*ZSPA3(JK,INM,JF)
           ENDDO
-          IF (MYSETV==NBSETSP) THEN
-            DO JF = 1, NFD2D
-              ZJCDFI2(JF,JMLOC) = ZJCDFI2(JF,JMLOC)&
-                   & + ZFM*RACCSPA2(INM,JF,jsub)*ZSPA2(INM,JF)
-            ENDDO
-          ENDIF
         ENDDO
+        IF (MYSETV==NBSETSP) THEN
+          DO JF = 1, NFD2D
+           ZJCDFI2(JF,JMLOC) = ZJCDFI2(JF,JMLOC)&
+            & + ZFM*RACCSPA2(INM,JF,JSUB)*ZSPA2(INM,JF)
+          ENDDO
+        ENDIF
       ENDDO
     ENDDO
-     
     IF (LDIVONLY) THEN
-      RACCSPA2(:,:,jsub)  =0.0_JPRB
-      RACCSPA3(:,:,:,jsub)=0.0_JPRB
-      RACCSPA3(:,:,2,jsub)=ZSPA3(:,:,2)
+      RACCSPA1(:,:)       =  0.0_JPRB
+      RACCSPA2(:,:,JSUB)  =  0.0_JPRB
+      RACCSPA3(:,:,:,JSUB)=  0.0_JPRB
+      RACCSPA3(:,:,2,JSUB)=  ZSPA3(:,:,2)
     ELSE
-      RACCSPA3(:,:,:,jsub)=ZSPA3(:,:,:)
-      IF (MYSETV==NBSETSP) RACCSPA2(:,:,jsub)=ZSPA2(:,:)
-      ! LELAM case only, is this true ?
-      RACCSPA1=ZSPA1
+      RACCSPA3(:,:,:,JSUB)=ZSPA3(:,:,:)
+      IF (MYSETV==NBSETSP) RACCSPA2(:,:,JSUB) = ZSPA2(:,:)
+      RACCSPA1(:,:) = ZSPA1(:,:)
     ENDIF
   ELSE
     DO JMLOC = 1, NUMP
@@ -176,13 +191,13 @@ DO jsub=1,NSUBDFI
           DO JF = 1, NS3D
             DO JK = 1, NFLEVL
               ZJCDFI3(JK,JF,JMLOC) = ZJCDFI3(JK,JF,JMLOC)&
-               & + ZFM*RACCSPA3(JK,INM,JF,jsub)*ZSPA3(JK,INM,JF)
+               & + ZFM*RACCSPA3(JK,INM,JF,JSUB)*ZSPA3(JK,INM,JF)
             ENDDO
           ENDDO
           IF (MYSETV==NBSETSP) THEN
             DO JF = 1, NFD2D
               ZJCDFI2(JF,JMLOC) = ZJCDFI2(JF,JMLOC)&
-               & + ZFM*RACCSPA2(INM,JF,jsub)*ZSPA2(INM,JF)
+               & + ZFM*RACCSPA2(INM,JF,JSUB)*ZSPA2(INM,JF)
             ENDDO
           ENDIF
         ENDDO
@@ -190,12 +205,12 @@ DO jsub=1,NSUBDFI
     ENDDO
 
     IF (LDIVONLY) THEN
-      IF (MYSETV==NBSETSP) RACCSPA2(:,:,jsub)  =0.0_JPRB
-      RACCSPA3(:,:,:,jsub)=0.0_JPRB
-      RACCSPA3(:,:,2,jsub)=ZSPA3(:,:,2)
+      IF (MYSETV==NBSETSP) RACCSPA2(:,:,JSUB)  =0.0_JPRB
+      RACCSPA3(:,:,:,JSUB)=0.0_JPRB
+      RACCSPA3(:,:,2,JSUB)=ZSPA3(:,:,2)
     ELSE
-      RACCSPA3(:,:,:,jsub)=ZSPA3(:,:,:)
-      IF (MYSETV==NBSETSP) RACCSPA2(:,:,jsub)=ZSPA2(:,:)
+      RACCSPA3(:,:,:,JSUB)=ZSPA3(:,:,:)
+      IF (MYSETV==NBSETSP) RACCSPA2(:,:,JSUB)=ZSPA2(:,:)
     ENDIF
 
   ENDIF
@@ -204,8 +219,8 @@ DO jsub=1,NSUBDFI
 IF (LELAM) THEN
   ZJCDFI1G(:,:)=0.0_JPRB
   DO JK=1, NFLEVL
-  ZJCDFI1G(JK,1)=RACCSPA1(JK,1)*ZSPA1(JK,1)
-  ZJCDFI1G(JK,2)=RACCSPA1(JK,2)*ZSPA1(JK,2)
+    ZJCDFI1G(JK,1)=RACCSPA1(JK,1)*ZSPA1(JK,1)
+    ZJCDFI1G(JK,2)=RACCSPA1(JK,2)*ZSPA1(JK,2)
   ENDDO
 ENDIF
 
@@ -236,39 +251,40 @@ ENDIF
 
   IF (LELAM) THEN
 ! add 1D contribution for mean wind components
-   DO JK=1,NFLEVL
-   RSUMJCDFI1D=RSUMJCDFI1D +ZJCDFI1G(JK,1)
-   RSUMJCDFI1D=RSUMJCDFI1D +ZJCDFI1G(JK,2)
-   ENDDO
+    IF (.NOT.LDIVONLY) THEN
+      DO JK=1,NFLEVL
+        RSUMJCDFI1D=RSUMJCDFI1D +ZJCDFI1G(JK,1)
+        RSUMJCDFI1D=RSUMJCDFI1D +ZJCDFI1G(JK,2)
+      ENDDO
+    ENDIF
   ENDIF
-  RSUMJCDFI1D=RSUMJCDFI1D/ALPHAG
 
   IF (LDPRT) THEN
     ZJC3(:,:)=0.0_JPRB
-    DO jm=0,NVARMAX
-      DO jf=1,NS3D
-        DO jk=1,NFLEVG
-          ZJC3(jk,jf)=ZJC3(jk,jf)+ZJCDFI3G(jk,jf,jm)
+    DO JM=0,NVARMAX
+      DO JF=1,NS3D
+        DO JK=1,NFLEVG
+          ZJC3(JK,JF)=ZJC3(JK,JF)+ZJCDFI3G(JK,JF,JM)
         ENDDO
       ENDDO
     ENDDO
     ZJC2(:)=0.0_JPRB
-    DO jm=0,NVARMAX
-      DO jf=1,NFD2D
-        ZJC2(jf)=ZJC2(jf)+ZJCDFI2G(jf,jm)
+    DO JM=0,NVARMAX
+      DO JF=1,NFD2D
+        ZJC2(JF)=ZJC2(JF)+ZJCDFI2G(JF,JM)
       ENDDO
     ENDDO
   
     IF (NSUBDFI>1) THEN
-      write(kulout,*)'Jc-DFI Diagnostic Table ',jsub
+      WRITE(kulout,*)'Jc-DFI Diagnostic Table ',JSUB
     ELSE
-      write(kulout,*)'Jc-DFI Diagnostic Table'
+      WRITE(kulout,*)'Jc-DFI Diagnostic Table'
     ENDIF
-    DO jk=1,NFLEVG
-      write(kulout,999)jk,ZJC3(jk,:)
+    DO JK=1,NFLEVG
+      WRITE(kulout,999)JK,ZJC3(JK,:)
     ENDDO
-    write(kulout,888)ZJC2(:)
-    write(kulout,*)'Jc-DFI Diagnostic Table End'
+    WRITE(kulout,888)ZJC2(:)
+    WRITE(kulout,*)'Jc-DFI Diagnostic Table End'
     999 FORMAT(I4,9(2X,ES10.3))
     888 FORMAT('Surf',9(2X,ES10.3))
   ENDIF
