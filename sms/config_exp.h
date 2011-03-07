@@ -14,7 +14,7 @@ case $MAKEUP in
       BUILD_ROOTPACK=${BUILD_ROOTPACK-yes}    # Build your own ROOTPACK if it doesn't exists (yes|no)
                                               # This may take several hours!
                                               # Make sure you have write permissions in ROOTPACK directory defined in Env_system
-      REVISION=36h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
+      REVISION=37h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
       BRANCH=trunk
       VERSION=01                              # Version of revision/branch to use
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
