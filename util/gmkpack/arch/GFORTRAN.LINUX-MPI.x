@@ -27,7 +27,7 @@ LIBFRT = echo $LIBFRT
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -fconvert=swap
+FRTFLAGS = -c -fconvert=big-endian
 VCCFLAGS = -c
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
@@ -141,8 +141,19 @@ LD_USR06 = $AUXLIBS/libwamdummyR64.a
 LD_USR07 = $AUXLIBS/libnaglitedummyR64.a
 # "OASIS":
 LD_USR08 = $AUXLIBS/liboasisdummyR64.a
-
+# "Grib_api":
+LD_USR_GRIB_API_F90 = $GRIB_API/lib/libgrib_api_f90.a
+LD_USR_GRIB_API = $GRIB_API/lib/libgrib_api.a
+# "JPEG library":
+LD_USR_JPEG =
+# "EECFI" for aeolus:
+LD_USR_EECFI =
+# "Netcdf :"
 LD_USR_NETCDF = $AUXLIBS/libnetcdfdummyR64.a
+# "Meteo-France dummies library (IFS only):"
+LD_USR_MF_DUMMY = mf_dummy
+# "Magics :"
+LD_USR_MAGICS =
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
@@ -180,7 +191,7 @@ LD_LIBVFL =
 # MPI include path
 # ----------------
 
-INC_MPI = /usr/include/mpi
+INCLUDEPATH = $GRIB_API/include:/usr/include/mpi:$HOME/netcdf/include
 
 # Dummy include files path (path1:path2:...)
 # ------------------------------------------
