@@ -18,6 +18,7 @@ export HM_DATA=$HOME/scratch/hm_home/$EXP	# HM_DATA on main HIRLAM host
 export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 
 # Path to auxiliry libraries,. GRIB/BUFR/dummies
+export GRIB_API=$HOME/grib_api          # directory for grib_api libraries
 export AUXLIBS=$HOME/auxlibs            # directory for auxiliary libraries
 export BUFRTAB_DIR=$AUXLIBS/bufrtables	# directory with BUFR tables
 
