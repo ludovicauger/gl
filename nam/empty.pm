@@ -80,6 +80,8 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAMEMIS_CONF=>{
 },
+ NAMENKF=>{
+},
  NAMFA=>{
 },
  NAMFPC=>{
@@ -117,6 +119,10 @@ CLOUD_DETECT_COEFFS=>{
  NAMGOM=>{
 },
  NAMGRIB=>{
+},
+ NAMGWD=>{
+},
+ NAMGWWMS=>{
 },
  NAMHCP=>{
 },
