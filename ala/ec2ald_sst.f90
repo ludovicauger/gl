@@ -13,6 +13,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  USE typez,     ONLY : geometry,gribkey
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,                      &
                        soft_check_key,print_geo,print_gribkey
+ USE spectral , ONLY : lnoextz
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,missing_data
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
@@ -47,7 +48,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  LOGICAL :: lwrap = .FALSE.
 
  TYPE (gribkey)  :: surfkey,climkey
- TYPE (geometry) :: ingeo,climgeo,filegeo
+ TYPE (geometry) :: ingeo,climgeo,filegeo,intpgeo
 
  ! ----------------------------------------------------------------
 
@@ -59,6 +60,11 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  IF (printlev > 0 ) THEN
     WRITE(6,*)'Climate geometry:'
     CALL print_geo(climgeo)
+ ENDIF
+ IF(climgeo%nlon_e > 0 .OR. climgeo%nlat_e > 0) THEN
+   LNOEXTZ = .FALSE.
+ ELSE
+   LNOEXTZ = .TRUE.
  ENDIF
 
  !
@@ -199,9 +205,21 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     WRITE(6,*)
  ENDIF
 
+ !
+ ! Do not interpolate the extention zone
+ !
+ intpgeo = outgeo
+ IF(LNOEXTZ) THEN
+   intpgeo%nlon = outgeo%nlon
+   intpgeo%nlat = outgeo%nlat
+ ELSE
+   intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
+   intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
+ ENDIF
+
  ! Setup the interpolation weights
  ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
- CALL setup_interpol(ingeo,outgeo)
+ CALL setup_interpol(ingeo,intpgeo)
 
 
  DO j=1,nreadkey
@@ -214,7 +232,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     ENDIF
 
     int_print = printlev
-    CALL setup_weights(order,outgeo,ingeo,ltmp)
+    CALL setup_weights(order,intpgeo,ingeo,ltmp)
 
     FMIN = MINVAL(fullfld(1:ingeo%nlon,1:ingeo%nlat,j))
     FMAX = MAXVAL(fullfld(1:ingeo%nlon,1:ingeo%nlat,j))
@@ -229,12 +247,12 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     allfld(:,:,j) = missing_data 
     CALL interpolate(order,                      &
                   ingeo%nlon, ingeo%nlat,fullfld(:,:,j), &
-                  outgeo%nlon,outgeo%nlat,allfld(:,:,j))
+                  intpgeo%nlon,intpgeo%nlat,allfld(1:intpgeo%nlon,1:intpgeo%nlat,j))
 
-    FMIN = MINVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,j))
-    FMAX = MAXVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,j))
-    FMEAN = SUM(allfld(1:outgeo%nlon,1:outgeo%nlat,j))/  &
-          FLOAT(outgeo%nlon*outgeo%nlat)
+    FMIN = MINVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,j))
+    FMAX = MAXVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,j))
+    FMEAN = SUM(allfld(1:intpgeo%nlon,1:intpgeo%nlat,j))/  &
+          FLOAT(intpgeo%nlon*intpgeo%nlat)
     WRITE(6,*)'After interpolate, j =', j 
     WRITE(6,*)'       FMIN  =', FMIN 
     WRITE(6,*)'       FMAX  =', FMAX 
@@ -248,15 +266,15 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ! v2: Replace SST values over sea ice with surface temperature
  ! v3: Replace SST values < -1 with surface temperature
  ! v5: Replace SST values < 272.16 with surface temperature
- WHERE( ABS(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst)-missing_data)>1. .and. &
-            allfld(1:outgeo%nlon,1:outgeo%nlat,ksst) < 272.16_jprb)
-    allfld(1:outgeo%nlon,1:outgeo%nlat,ksst) = allfld(1:outgeo%nlon,1:outgeo%nlat,kts) 
+ WHERE( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst)-missing_data)>1. .and. &
+            allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst) < 272.16_jprb)
+    allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst) = allfld(1:intpgeo%nlon,1:intpgeo%nlat,kts) 
  END WHERE
 
- FMIN = MINVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
- FMAX = MAXVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
- FMEAN = SUM(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))/  &
-                    FLOAT(outgeo%nlon*outgeo%nlat)
+ FMIN = MINVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))
+ FMAX = MAXVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))
+ FMEAN = SUM(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))/  &
+                    FLOAT(intpgeo%nlon*intpgeo%nlat)
  WRITE(6,*)'After repl. with 271. over ice, ksst =', ksst
  WRITE(6,*)'After repl. with Ts over ice, ksst =', ksst
  WRITE(6,*)'       FMIN  =', FMIN
@@ -269,25 +287,39 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  WRITE(6,*) 'Max radius to search for valid data points: mr =', mr        
  ! Mask 1 tells you where you have your missing data
  ! Mask 2 tells which data you can use when searching
- ALLOCATE(mask1(outgeo%nlon,outgeo%nlat))
- mask1 = ( ABS(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst)-missing_data)>1. )
- ALLOCATE(rdum(outgeo%nlon,outgeo%nlat))
+ ALLOCATE(mask1(intpgeo%nlon,intpgeo%nlat))
+ mask1 = ( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst)-missing_data)>1. )
+ ALLOCATE(rdum(intpgeo%nlon,intpgeo%nlat))
 
- CALL fill_missing(outgeo%nlon,outgeo%nlat,mr,                             &
-                   mask1,mask1,allfld(1:outgeo%nlon,1:outgeo%nlat,ksst),   &
+ CALL fill_missing(intpgeo%nlon,intpgeo%nlat,mr,                             &
+                   mask1,mask1,allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst),   &
                    rdum,.FALSE.,1.0_jprb,.FALSE.,0)
 
  DEALLOCATE(mask1)
  DEALLOCATE(rdum)
 
- FMIN = MINVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
- FMAX = MAXVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
- FMEAN = SUM(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))/  &
-                    FLOAT(outgeo%nlon*outgeo%nlat)
+ FMIN = MINVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))
+ FMAX = MAXVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))
+ FMEAN = SUM(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))/  &
+                    FLOAT(intpgeo%nlon*intpgeo%nlat)
  WRITE(6,*)'After fill_missing, ksst =', ksst
  WRITE(6,*)'       FMIN  =', FMIN 
  WRITE(6,*)'       FMAX  =', FMAX 
  WRITE(6,*)'       FMEAN =', FMEAN 
+
+ ! 
+ ! Biperiodize the interpolated gridpoint data (because it is not done in output_2_fa ) ?
+ ! BAD IDEA HERE: better set to missing!
+
+ DO j=1,nreadkey 
+
+    IF (readkey(j)%nnn == 1) CYCLE
+    allfld( (outgeo%nlon-outgeo%nlon_e+1):outgeo%nlon,:, j) = missing_data
+    allfld( :, (outgeo%nlat-outgeo%nlat_e+1):outgeo%nlat, j) = missing_data
+
+    IF (printlev > 1 ) CALL print_gribkey('Fill extension zone:',readkey(j))
+
+ ENDDO
 
  !        
  ! Output
