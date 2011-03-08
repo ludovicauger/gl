@@ -12,6 +12,9 @@ sub get_job
    $TARGETNODE  = $SMSHOST;
    $host        = 0;
 
+   $nprocx=1;
+   $nprocy=4;
+   $nproc=$nprocx*$nprocy;
    # Create default job with keywords
    # Environment variables to be exported should be
    # named with a beginning Z
@@ -28,10 +31,10 @@ sub get_job
    # Define the default parallell job
 
    %par_job = (
-     'ZNPROC'        => 'export NPROC=4' ,
-     'ZNPROCX'       => 'export NPROCX=1' ,
-     'ZNPROCY'       => 'export NPROCY=4' ,
-     'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 4"',
+     'ZNPROC'        => 'export NPROC='.$nproc ,
+     'ZNPROCX'       => 'export NPROCX='.$nprox ,
+     'ZNPROCY'       => 'export NPROCY='.$nprocy ,
+     'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np "'.$nproc.'"',
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
 

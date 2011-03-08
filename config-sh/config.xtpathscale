@@ -43,6 +43,11 @@ export HM_CLDATA MESONH_DATA HM_CLDATA_MODE
 HARMONIE_CONFIG=xt5pathscale			# GNU-make (FFLAGS, etc)
 export MAKEUP=${MAKEUP-no}
 [ "$MAKEUP" = yes ] && HARMONIE_CONFIG=DMI.cray_xt5.pathscale.mpi+openmp
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKE_OWN_PRECOMPILED=no
+
 HM_REF_FS=$SCRATCH			# location of climate files directories
 HL_SDOC=				# directory with (support) information
 HL_DOC=https://hirlam.org/UG/HM_Documentation # HARMONIE documentation

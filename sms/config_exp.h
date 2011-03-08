@@ -20,7 +20,6 @@ case $MAKEUP in
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
    ;;
    yes)
-      BUILD_ROOTPACK=no
    ;;
    *)
       echo "MAKEUP not valid or not set, Please set to yes/no in Env_system"
@@ -249,6 +248,16 @@ case $DOMAIN in
       GSIZE=11000.                            # Grid size in meters (x,y)
       BDNLON=80                               # Number of points in intermediate area (x)
       BDNLAT=80                               # Number of points in intermediate area (y)
+   ;;
+   TEST_11_BIG)
+      TSTEP=300                               # Time step
+      NLON=100                                # Number of points (x)
+      NLAT=100                                # Number of points (y)
+      LONC=14.0                               # Longitude of domain centre (degrees)
+      LATC=59.2                               # Latitude of domain center (degrees)
+      LON0=-10.0                              # Reference longitude of the projection (degrees)
+      LAT0=59.2                               # Reference latitude of the projection (degrees)
+      GSIZE=11000.                            # Grid size in meters (x,y)
    ;;
    TEST_8)
       TSTEP=200                               # Time step
@@ -637,4 +646,5 @@ export TL_TEST AD_TEST
 # Defined your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
 export TESTBED_LIST="ALADIN_3DVAR AROME AROME_3DVAR ALARO ALARO_3DVAR ALADIN_4DVAR"
+export MITRAILLETTE=no
 export TESTBED_CASES=`perl -e '$_ ="'"$TESTBED_LIST"'"; split(/ /); $TMP=scalar(@_) ; print "\$TMP" ; '`

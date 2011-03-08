@@ -36,7 +36,7 @@ fi
 export DTG DTGBEG DTGEND LL FGAT OBSCUT
 
 case ${1?"no action specified"} in
-   start|Start|resume|continue|install|Install|testbed)
+   start|Start|resume|continue|install|Install|testbed|mitraillette)
       resume=
       [ $1 = resume ] && { resume=1; CLEAN=false; export CLEAN; }
       if [ $1 = continue ]; then
@@ -62,12 +62,15 @@ case ${1?"no action specified"} in
          fi
       else
 
-         if [ $1 = install ] || [ $1 = Install ] || [ $1 = testbed ]; then
+         if [ $1 = install ] || [ $1 = Install ] || [ $1 = testbed ] || [ $1 = mitraillette ]; then
             DTG=2008061600
 
             if [ $1 = testbed ] ; then
                # Run HARMONIE testbed
                export PLAYFILE=${PLAYFILE-testbed}
+            elif [ $1 = mitraillette ] ; then
+               # Run mitraillette
+               export PLAYFILE=${PLAYFILE-mitraillette}
             else
                # Install HARMONIE
                export PLAYFILE=${PLAYFILE-Install_rootpack}

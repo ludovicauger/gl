@@ -74,3 +74,9 @@ export JOBOUTDIR=$HM_DATA/sms_logfiles
 # leave empty to keep svn functionallity
 export RSYNC_EXCLUDE='--exclude=.svn'
 
+export MAKEUP=no
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKE_OWN_PRECOMPILED=no
+

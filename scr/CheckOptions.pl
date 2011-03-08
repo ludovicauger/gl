@@ -9,7 +9,7 @@ use POSIX ;
 foreach $var ( qw/ HM_LIB 
                    PHYSICS DYNAMICS SURFACE DFI
                    ANAATMO ANASURF 
-                   FCINT NOUTERLOOP DOMAIN
+                   FCINT NOUTERLOOP ILRES DOMAIN
                    NLON NLAT LAT0 TSTEP TFLAG OUTINT
                    NSMAX_LINE NMSMAX_LINE
                    f_JBCV f_JBBAL
@@ -207,6 +207,57 @@ if ( $VERIFY eq yes ) {
  $NLEV =`Vertical_levels.pl $VLEV NLEV `;
  chomp $NLEV ;
 
+# Check grid truncation if it is a linear grid (needed for spectrally smoothed orography)
+my $nfac=qx(factor $NLON);
+my $lfac=qx(factor $NLAT);
+chomp $nfac;
+chomp $lfac;
+my @nfac=split(" ",$nfac);
+my @lfac=split(" ",$lfac);
+# Remove first value (same as input)
+shift @nfac;
+shift @lfac;
+
+my $facstr="";
+my $facerror=0;
+foreach my $fac (@nfac){
+  $facstr.=" $fac";
+  if ( $fac > 5 ) { $facerror=1;} 
+}
+if ( $facerror ) { $error .= "NLON $NLON has factor(s) that are greater than 5. Factors: 1$facstr.\n";}
+
+$facstr="";
+$facerror=0;
+foreach my $fac (@lfac){
+  $facstr.=" $fac";
+  if ( $fac > 5 ) { $facerror=1;}
+}
+if ( $facerror ) { $error .= "NLAT $NLAT has factor(s) that are greater than 5. Factors: 1$facstr.\n";}
+
+#
+# Check grid truncation. Linear grid needed for spectral smoothed orography
+if ( ( $NLON - 2 )% 2 != 0 ){
+  $error .= "NLON $NLON is not divisible by 2\n";
+}
+if ( ( $NLAT - 2 )% 2 != 0 ){
+  $error .= "NLAT $NLAT is not divisible by 2\n";
+}
+if ( $ANAATMO eq "4DVAR" ){
+  foreach my $res (split(',',$ILRES))  {
+    if ( $res != 0 ) {
+      my $nlon=$NLON / $res;
+      my $nlat=$NLAT / $res;
+      if ( ( $nlon - 2 )% 2 != 0 ){
+        $error .= "nlon $nlon is not divisible by 2 for ilres $res\n";
+      }
+      if ( ( $nlat - 2 )% 2 != 0 ){
+        $error .= "nlat $nlat is not divisible by 2 for ilres $res\n";
+      }
+    }else{
+      $error .= "res = 0. Check that ILRES is properly set!\n";
+    }
+  }
+}
 
 #
 # Host specific checks

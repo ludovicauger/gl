@@ -16,6 +16,10 @@ COMPCENTRE=FMI		# computer centre
 export OPERATIVE=no     # Operative directory structure yes|no
 
 export MAKEUP=yes       # Makeup build yes|no
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKE_OWN_PRECOMPILED=no
 
 # 1.0 define hosts and the location of this file on each host
 

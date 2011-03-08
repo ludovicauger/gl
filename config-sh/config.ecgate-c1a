@@ -56,6 +56,10 @@ elif [ $SMSHOST = "$HOST1" ]; then
    HARMONIE_CONFIG=c1a
 fi
 export PRECOMPILED=/c1a/tmp/ms/spsehlam/hlam/common_rootpack/trunk_precompiled
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKE_OWN_PRECOMPILED=no
 
 HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS

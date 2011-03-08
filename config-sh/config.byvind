@@ -11,6 +11,10 @@ export COMPCENTRE=SMHI
 export MAKEUP=${MAKEUP-no}
 export HARMONIE_CONFIG=byvind
 export PRECOMPILED=/nobackup/prod1/sm_uandr/rootpack/trunk_precompiled
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKE_OWN_PRECOMPILED=no
 
 # Location of working data, fast and large system
 SCRATCH=/nobackup/prod1/$USER

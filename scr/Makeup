@@ -12,7 +12,7 @@ set -x
 ROOTDIR=$HM_LIB export ROOTDIR
 
 cd $ROOTDIR/$HARMONIE_CONFIG/src || exit
-if [ -f $HM_DATA/.makeup_changes -o "$BUILD_ROOTPACK" == "yes" ]; then
+if [ -f $HM_DATA/.makeup_changes -o "$MAKE_OWN_PECOMPILED" == "yes" ]; then
 
   [ -f $HM_DATA/.makeup_changes ]        && echo "Building executables/libraries with Makeup because of source code changes"
 
@@ -25,7 +25,7 @@ if [ -f $HM_DATA/.makeup_changes -o "$BUILD_ROOTPACK" == "yes" ]; then
   # Build precompiled stuff (like rootpack in gmkpack) if requested 
   #
 
-  if [ "$BUILD_ROOTPACK" == "yes" ] ; then
+  if [ "$MAKE_OWN_PRECOMPILED" == "yes" ] ; then
     if [ "$PRECOMPILED" != "" ]; then
       echo "make precompiled ROOT=$PRECOMPILED"
 

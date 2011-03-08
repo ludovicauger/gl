@@ -36,7 +36,7 @@ if [ -s $PRECOMPILED/src -a "$PRECOMPILED" != "" ] ; then
 else
    echo "NO precompiled libraries/binaries available or PRECOMPILED is not set"
    echo "Compiling libraries/binaries based on your experiment"
-   if [ "$BUILD_ROOTPACK" == "yes" ]; then
+   if [ "$MAKE_OWN_PRECOMPILED" == "yes" ]; then
      echo "Precompiled libraries/binaries will be built!"
    fi
 fi

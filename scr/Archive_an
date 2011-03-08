@@ -1,0 +1,75 @@
+#!/bin/sh
+# 
+# Archive output
+#
+
+. header.sh
+
+set -x
+
+cd $WRK || exit
+
+if [ $ANASURF != none ] ; then
+
+   # 
+   # Archive surface analysis 
+   # 
+
+   # Archive output from CANARI
+   [ -s ICMSHANAL+0000 ] && mv -f ICMSHANAL+0000 $ARCHIVE/.
+   # Second analysis (4DVAR)
+   [ -s ICMSHANAL+0000_2 ] && mv -f ICMSHANAL+0000_2 $ARCHIVE/.
+   # Archive output from OI_MAIN
+   [ -s PREP.lfi ] && mv -f PREP.lfi $ARCHIVE/.
+
+fi 
+
+if [ $ANAATMO = 3DVAR ] ; then
+
+   # 
+   # Archive 3DVAR analysis 
+   # 
+
+   [ -s MXMIN1999+0000 ] && mv -f MXMIN1999+0000 $ARCHIVE/.
+   [ -s  ANAB1999+0000 ] && mv -f ANAB1999+0000 $ARCHIVE/.
+
+fi 
+
+if [ $ANAATMO = 4DVAR ] ; then
+
+   # 
+   # Archive 4DVAR analysis 
+   # 
+
+   [ -s MXMINI999+0000 ] && mv -f MXMINI999+0000 $ARCHIVE/an_lowres
+   [ -s an_begwin ] && mv -f an_begwin $ARCHIVE/.
+   [ -s ICMSHTRAJ+0003 ] && mv -f ICMSHTRAJ+0003 $ARCHIVE/an
+   [ -s ANAB1999+0000 ] && mv -f ANAB1999+0000 $ARCHIVE/.
+
+fi 
+
+if [ $ANAATMO = blending ] ; then
+
+   #
+   # Archive blended initial data 
+   #
+
+   [ -s blended_first_guess ] && mv -f blended_first_guess $ARCHIVE/.
+
+fi
+
+
+#
+# ODBO
+#
+if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
+
+   for ODB in $( ls -1 | grep odb) ; do
+      tar cvf $ODB.tar $ODB
+      mv -f $ODB.tar $ARCHIVE/.
+   done
+
+fi
+
+trap 0
+exit

@@ -15,12 +15,13 @@ die "Usage: $0 Env_system\n" unless -x $env_system;
 
 foreach $var ( qw/ EXP HM_WD HOST0 HM_REV HOST_INSTALL 
                    HARMONIE_CONFIG
-                   RSYNC_EXCLUDE BUILD_ROOTPACK MAKEUP/ ) {
+                   RSYNC_EXCLUDE MAKEUP/ ) {
    die "$var not in the environment\n" unless defined $ENV{ $var };
    $$var= $ENV{ $var };
 }
 # get the optional environment variables
 
+$BUILD_ROOTPACK = $ENV{ BUILD_ROOTPACK } || "no";
 $RCP = $ENV{ RCP } || "rcp";
 $RSH = $ENV{ RSH } || "rsh";
 $RSYNC = $ENV{ RSYNC } || "rsync";

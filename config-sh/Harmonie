@@ -47,7 +47,7 @@ and 0 if all files were extracted.
 
 =cut
 
-my $setup_usage = "$0" . ' setup [ -r release ] [ -h host ] [ -c config ]';
+my $setup_usage = "$0" . ' setup [ -r release ] [ -h host ] [ -c config ] [ -d domain ] [ -l levels ]';
 
 # 1. list of required start-up files
 $Req =	{ Main	=> { file => "config-sh/Main" },
@@ -96,13 +96,15 @@ sub SetUp {
 
 # 1. Analyse arguments
 
-   my ( $h, $r , $c , $config );
+   my ( $h, $r , $c , $config, $domain, $d, $levels, $l );
 
    $c = 0 ;
    while ( $_ = shift ) {
       if ( s~^-r~~ ) { $r = $_ || shift; next }
       if ( s~^-h~~ ) { $h = $_ || shift; next }
       if ( s~^-c~~ ) { $config = $_ || shift; $c = 1 ; next }
+      if ( s~^-d~~ ) { $domain = $_ || shift; $d = 1; next }
+      if ( s~^-l~~ ) { $levels = $_ || shift; $l = 1; next }
       print STDERR "usage: $setup_usage\n";
       $status = 4;
       return $status;
@@ -176,13 +178,27 @@ sub SetUp {
    }
 
    # Run the setup
-
-   if ( $c ) {
-      $config = "undefined" unless ( $config ) ;
-      if ( -s "scr/Harmonie_testbed.pl" ) {
-         $setup="scr/Harmonie_testbed.pl -c $config" ;
+   my $confstring="";
+   if ( $c ) {$confstring.=" -c $config";}
+   if ( $d ) {$confstring.=" -d $domain";}
+   if ( $l ) {$confstring.=" -l $levels";}
+   if ( $c || $d || $l ){
+      # Find the include module
+      if ( -s "scr/Harmonie_configurations.pm" ) {
+        $confstring.=" -v -f scr/Harmonie_configurations.pm";
+      } elsif ( -s "$ref/scr/Harmonie_configurations.pm" ) {
+        $confstring.=" -v -f $ref/scr/Harmonie_configurations.pm";
+      }else{
+        print "ERROR: No configuration definition file found!\n";
+        exit;  
+      }
+      if ( -s "scr/Harmonie_configurations.pl" ) {
+         $setup="scr/Harmonie_configurations.pl $confstring" ;
+      } elsif  ( -s "$ref/scr/Harmonie_configurations.pl" ) {
+         $setup="$ref/scr/Harmonie_configurations.pl $confstring" ;
       } else {
-         $setup="$ref/scr/Harmonie_testbed.pl -c $config" ;
+         print STDERR "$ref/scr/Harmonie_configurations.pl was not found!\n";
+         print STDERR "Default configuration was used\n";
       } ;
       system($setup) ;
    } ;

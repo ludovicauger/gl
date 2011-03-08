@@ -371,7 +371,7 @@ if(  $ENV{OPERATIONAL_POSTP} eq 'yes' )
   endloop
 endif 
             endfamily #Listen2Forecast
-            task Archive_fc
+            task Archive
             trigger (( Forecast == complete ) and ( Listen2Forecast == complete ))
          endfamily # Forecasting
 
@@ -487,7 +487,7 @@ endif
                        Fldver_family == complete and \
                           obsmonitor == complete and \
                      Verify_harmonie == complete )
-if( $ENV{COMPCENTRE} ne 'ECMWF' )
+if( $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' )
             complete 1
 endif
             edit SMSTRIES 2
@@ -504,7 +504,7 @@ endif
             trigger ( SaniDisk == complete )
             edit ENVT 'FROM=../Postprocessing noABTonABT=1' 
          task Archive_ecgate
-if( $ENV{COMPCENTRE} ne 'ECMWF' )
+if( $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' )
             complete 1
 endif
             edit SMSTRIES 2
