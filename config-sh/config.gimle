@@ -10,10 +10,10 @@ export COMPCENTRE=SMHI
 # Configuration identifier for gmkpack and util config files
 export MAKEUP=${MAKEUP-no}
 export HARMONIE_CONFIG=gimle
-export PRECOMPILED=/nobackup/smhid8/sm_uandr/rootpack/trunk_precompiled
+export PRECOMPILED=/nobackup/smhid7/sm_uandr/rootpack/trunk_precompiled
 
 # Location of working data, fast and large system
-SCRATCH=/nobackup/smhid8/$USER
+SCRATCH=/nobackup/smhid7/$USER
 # Experiment identifier and directories
 # EXP is defined when an experiment is started by "Harmonie start ..."
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
@@ -28,7 +28,7 @@ export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/
 
 
 # GMKPACK, normally only the location of the ROOTPACK should be changed
-export ROOTPACK=/nobackup/smhid8/sm_uandr/rootpack
+export ROOTPACK=/nobackup/smhid7/sm_uandr/rootpack
 export GMKROOT=$HM_LIB/util/gmkpack
 export GMKFILE=INTEL.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
@@ -44,11 +44,12 @@ module load mkl
 module load scampi
 module load svn
 module load mars
+module load netcdf/4.1.1-i111064
 
 export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g')
 
 # Climate data location
-export HM_CLDATA=/nobackup/smhid6/sm_uandr/HARMONIE/clim_database/
+export HM_CLDATA=/nobackup/smhid7/sm_uandr/HARMONIE/data/clim_database/
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl
