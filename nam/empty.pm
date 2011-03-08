@@ -28,6 +28,8 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAMARPHY=>{
 },
+ NAMCA=>{
+},
  NAMCAPE=>{
 },
  NAMCFU=>{
