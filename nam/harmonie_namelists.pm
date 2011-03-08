@@ -1079,7 +1079,6 @@ NAMPHY2=>{
   'GCVPSIE' => '1.,',
   'GCVTAUDE' => '900.,',
   'GDDEVF' => '0.12,',
-  'GWBFAUT' => '10.',
   'GWDCD' => '5.4,',
   'GWDLT' => '1.,',
   'GWDSE' => '0.02,',
