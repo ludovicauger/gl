@@ -53,7 +53,7 @@ FIXED_FRTFLAG = -fixed
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O2 -xS -traceback 
+OPT_FRTFLAGS = -g -O2 -xS -traceback -check uninit
 OPT_VCCFLAGS = 
 
 # Debugging compilation flag
@@ -142,6 +142,10 @@ LD_USR06 = $AUXLIBS/libwamdummy.a
 LD_USR07 = 
 # "Nag":
 LD_USR08 = $AUXLIBS/libnaglitedummy.a
+# "Grib_api":
+LD_USR_GRIB_API_F90 = /home/harmonie/auxlibs/grib_api-1.9.8/ifort_lib/lib/libgrib_api_f90.a
+LD_USR_GRIB_API = /home/harmonie/auxlibs/grib_api-1.9.8/lib/ifort_lib/libgrib_api.a
+LD_USR_JPEG = jasper
 # "OASIS":
 LD_USR09 = $AUXLIBS/liboasisdummy.a
 # "Netcdf :"
@@ -188,7 +192,7 @@ INC_MPI =
 # Dummy include files path (path1:path2:...)
 # ------------------------------------------
 
-DUMMY_INCPATH =
+INCLUDEPATH = /software/apps/netcdf/4.1.1/i111064/include:/home/harmonie/auxlibs/grib_api-1.9.8/ifort_lib/include
 
 # ranlib
 # ------
