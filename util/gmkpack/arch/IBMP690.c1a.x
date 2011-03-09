@@ -162,10 +162,23 @@ LD_SYS02 = /usr/lib/libmass.a
 LD_SYS03 = /usr/lib/libmassvp4.a
 LD_SYS04 = /usr/lib/libz.a
 LD_SYS05 = /usr/pmapi/lib/libpmapi.a
-LD_SYS06 = /usr/local/apps/netcdf/4.0/LP64/lib/libnetcdf.a
+LD_SYS06 = 
 LD_SYS07 = /usr/local/apps/hdf5/1.8.1/LP64/lib/libhdf5.a
 LD_SYS08 = /usr/local/apps/hdf5/1.8.1/LP64/lib/libhdf5_hl.a 
 LD_SYS09 = /usr/local/apps/szip/2.1/LP64/lib/libsz.a
+# "Grib_api":
+LD_USR_GRIB_API_F90 = /usr/local/lib/metaps/lib/grib_api/1.8.4/lib/libgrib_api_f90.a
+LD_USR_GRIB_API = /usr/local/lib/metaps/lib/grib_api/1.8.4/lib/libgrib_api.a
+# "JPEG library":
+LD_USR_JPEG = /usr/local/lib/metaps/lib/grib_api/jasper/lib/libjasper.a
+# "EECFI" for aeolus:
+LD_USR_EECFI =
+# "Netcdf "
+LD_USR_NETCDF = /usr/local/apps/netcdf4/4.0.1/LP64/lib/libnetcdf.a
+# "Meteo-France dummies library (IFS only):"
+LD_USR_MF_DUMMY = mf_dummy
+# "Magics :"
+LD_USR_MAGICS =
 
 # MPI libraries (absolute filename or short name) :
 # -----------------------------------------------
@@ -180,15 +193,10 @@ LD_LIBC  =
 LD_LIBM  = -lm
 LD_LIBVFL =
 
-# MPI include path
-# ----------------
-
-INC_MPI = /usr/lpp/ppe.poe/include
-
 # External include files path (path1:path2:...)
 # ------------------------------------------
 
-INCLUDEPATH =
+INCLUDEPATH = /usr/local/apps/netcdf4/4.0.1/LP64/include:/usr/local/lib/metaps/lib/grib_api/jasper/include:/usr/local/lib/metaps/lib/grib_api/1.8.4/include:/usr/lpp/ppe.poe/include
 
 # ranlib
 # ------
