@@ -1,8 +1,9 @@
 #!/usr/bin/perl -w
 
+my $HM_LIB=$ENV{'HM_LIB'};
 my $HM_DATA=$ENV{'HM_DATA'};
-require("$HM_DATA/lib/scr/Harmonie_configurations.pm");
-require("$HM_DATA/lib/scr/Harmonie_configurations_mitraille.pm");
+require("$HM_LIB/scr/Harmonie_configurations.pm");
+require("$HM_LIB/scr/Harmonie_configurations_mitraille.pm");
 use strict;
 
 #
@@ -106,8 +107,8 @@ my $DECOMPOSITION = '1D';
  },
 
  'gimle' => {
-   'BDDIR'      => '/nobackup/smhid6/sm_uandr/data/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
-   'OBDIR'      => '/nobackup/smhid6/sm_uandr/data/obs',
+   'BDDIR'      => '/nobackup/smhid8/sm_uandr/HARMONIE/testbed_data/36h1/8852/$BDLIB',
+   'OBDIR'      => '/nobackup/smhid8/sm_uandr/HARMONIE/testbed_data/36h1/8852/observations',
    'PPTYPE'     => "\'pp md zz\'",
  },
 
