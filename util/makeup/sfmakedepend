@@ -45,6 +45,10 @@
 # This compiler requires a "-module file.o" option for each object file
 # that contains a module used by your current source file.
 #
+# The [-X name1,name2,... ] option gives comma-separated list of external 
+# module references i.e. module names to be found outside the source tree 
+# and therefore to be skipped from dependencies. 
+#
 # The final arguments contain the list of source files to be
 # searched for dependencies.
 #
@@ -170,7 +174,17 @@ sub find_includes {
             } else {
                $use =~ y/A-Z/a-z/;
             }
-	    $self->{'uses'}{$use} = 1;
+# Skip module reference declared as external via option -X
+            $skip = 0;
+            foreach $extmodname (@main::extmods) {
+		    if ("$extmodname" eq "$use") {
+            	       	    warn "   external module name = '$extmodname' skipped\n";
+                            $skip = 1;
+                    }
+            }
+            if(!$skip) {
+	       $self->{'uses'}{$use} = 1;
+	    }
 	# Fortran 90 module
 	} elsif (/^\s*module\s+(\w+)/i) {
 	    $modname = $1;
@@ -335,7 +349,7 @@ use File::Basename;
 use Getopt::Long;
 @suffixes = qw( .c .C .cc .cxx .cpp .f .F .fcm .FCM .f90 .F90);
 
-GetOptions("s", "e=s", "f=s", "I=s@" => \@incdirs, "m=s", "c", "p","u")
+GetOptions("s", "e=s", "f=s", "I=s@" => \@incdirs, "m=s", "c", "p","u", "X=s@" => \@extmods)
 		       || die "problem in GetOptions";
 
 # For compilers that don't invoke cpp for you
@@ -383,6 +397,9 @@ if ($opt_p) {
 if ($opt_c && $opt_p) {
     die "Doesn't make sense to have both Cray and Parasoft options!";
 }
+
+# list of external modules to be used
+@extmods = split(/,/,join(',',@extmods));
 
 $mystring = '# DO NOT DELETE THIS LINE - used by make depend';
 

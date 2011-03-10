@@ -36,13 +36,15 @@ LDSERIAL:=$(subst mpxlf,xlf,$(LD))
 LDFLAGS=
 LIBHPM=-L/usr/pmapi/lib -lpmapi
 #SYSLIBS=-L /usr/lib/mass -lmass -lmassvp6 -lemos -lessl -lnag -llapack -lblas $(LIBHPM)
-SYSLIBS=-L/usr/lib -lmass -lmassvp6 -lessl -L/usr/local/lib/lapack -llapack64_ -lblas $(LIBHPM)
+SYSLIBS=-L/usr/lib -lmass -lmassvp6 -lessl -L/usr/local/lib/lapack -llapack64_ -lblas $(LIBHPM) $(GRIB_API_LIB) -L/usr/local/apps/netcdf4/4.0.1/LP64/lib -lnetcdf
 
 RANLIB=ls -l
 
 # what instead of these ?
 #PRESEARCH=-Wl,--start-group
 POSTSEARCH=-lxrd -larp -lodb
+
+INCLDIRS=$(GRIB_API_INCLUDE) -I/usr/local/apps/netcdf4/4.0.1/LP64/include
 
 MPIDIR=/usr/lpp/ppe.poe/include/thread64
 
@@ -72,4 +74,7 @@ BUFR_FCFLAGS=$(GRIBEX_FCFLAGS)
 BUFR_CCFLAGS=$(GRIBEX_CCFLAGS)
 
 AUXSOURCES=sources.ibm_power6
+
+# comma-separated list of external module references
+EXTMODS=grib_api,netcdf
 

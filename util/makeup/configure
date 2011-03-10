@@ -144,6 +144,23 @@ else
   exit 1
 fi
 
+found=1
+egrep '^INCLDIRS=' $config >/dev/null 2>&1 || found=0
+if [[ $found -eq 1 ]] ; then
+  extincdirs=$(egrep '^INCLDIRS=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//')
+else
+  extincdirs=""
+fi
+
+found=1
+egrep '^EXTMODS=' $config >/dev/null 2>&1 || found=0
+if [[ $found -eq 1 ]] ; then
+  extmods=$(egrep '^EXTMODS=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//')
+  extmods="-X ${extmods}"
+else
+  extmods=""
+fi
+
 if [[ $grep_auxsources -eq 1 ]] ; then
   found=1
   egrep '^AUXSOURCES=' $config >/dev/null 2>&1 || found=0
@@ -406,7 +423,7 @@ fi
 
 #-- Generate include paths, VPATH etc.
 
-ODBS=${ODBS:="PREODB CCMA ECMA ECMASCR"}
+ODBS=${ODBS:="CCMA ECMA"}
 grep_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("|%s",$i)}')"
 case_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("%s%s",(i > 1) ? "|" : "", $i)}')"
 
@@ -422,7 +439,7 @@ INCL="module include interface common namelist function ddh lfi fa"
 [[ $utilgl -eq 0 ]] || INCL="$INCL mod inc"
 [[ $monitor -eq 0 ]] || INCL="$INCL mod"
 
-surfex_moddirs="ideal aux pgd canopy prep phys init io assim isba"
+surfex_moddirs="ideal aux pgd canopy prep phys init io assim isba internals"
 INCL="$INCL $surfex_moddirs"
 surfex_mods=$(echo "$surfex_moddirs" | perl -pe 's/(\S+)/-o -name \1/g')
 
@@ -582,12 +599,12 @@ if [[ ! -f $inclpath ]] ; then
   done
 
   INCLDIRS="-I . -I \$ROOT/.intfb$(echo "$ALLACC" | sed 's|[@]| -I \$ROOT|g')"
-  INCLPACK="-I . ${netcdfinc}-I \$(ROOT)/.modpath -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb $(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
+  INCLPACK="-I . ${netcdfinc}-I \$(ROOT)/.modpath ${extincdirs} -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb $(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
   if [[ X"$modincl" != X ]] ; then
     INCLPACK="$INCLPACK$(echo "@@@$INCLPACK" | perl -pe 's/-I/###/g')"
     INCLPACK=$(echo "$INCLPACK" | perl -pe 's/[@][@][@]/ /; s/[#][#][#]/-'"$modincl"'/g')
   fi
-     VPATH="\$(MPIDIR_INCL) \$(ROOT)/.intfb$(echo "$ALLACC" | sed 's|[@]| \$\(ROOT\)|g')"
+     VPATH="\$(MPIDIR_INCL) \$(ROOT)/.intfb$(echo "$ALLACC" | sed 's|[@]| \$\(ROOT\)|g') $(eval echo "$extincdirs" | sed 's|-I||g')"
 
   cat /dev/null > $inclpath
   echo "incldirs=$INCLDIRS" >> $inclpath
@@ -599,6 +616,7 @@ else
   INCLPACK=$(egrep ^inclpack= $inclpath | perl -pe 's/^inclpack=//')
      VPATH=$(egrep ^vpath=    $inclpath | perl -pe 's/^vpath=//')
 fi
+
 
 INCLDIRS=$(eval echo $INCLDIRS)
 
@@ -613,7 +631,7 @@ echo "Generating ${mkfile}*'s ..."
 # Use of the following script is probably another culprit for configure slowness. 
 # Script itself is fast enough, but it goes through the same include & module files too many times.
 # Investigating alternative and much faster ways of doing the same ...
-mkdepend=$CMDROOT/sfmakedepend 
+mkdepend="$CMDROOT/sfmakedepend ${extmods}" 
 
 LIBS="-L\$(LIBDISK)"
 LIBSFULL=""
@@ -697,7 +715,7 @@ do
 	  #--echo "  $(pwd)"
 
           files=""
-	  mkdepend=$CMDROOT/sfmakedepend
+	  mkdepend="$CMDROOT/sfmakedepend ${extmods}"
           if [[ "$d" = @(odb|odbport|odbdummy|odbmain|mpi_serial) ]] ; then
 	      case "$d" in
 		       odb) case "$i" in
