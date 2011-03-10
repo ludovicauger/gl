@@ -2,6 +2,8 @@
 %empty=(
 CLOUD_DETECT_COEFFS=>{
 },
+ NACIETEO=>{
+},
  NACOBS=>{
 },
  NACTAN=>{
