@@ -110,8 +110,7 @@ JOBOUTDIR=$HM_DATA
 
 # 6.6 GRIB API
 
-export GRIB_SAMPLES_PATH=/usr/local/lib/metaps/lib/grib_api/1.8.4/ifs_samples/gr
-ib1
+export GRIB_SAMPLES_PATH=/usr/local/lib/metaps/lib/grib_api/1.8.4/ifs_samples/grib1
 
 
 # 6.8 GMKPACK
