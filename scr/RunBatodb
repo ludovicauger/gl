@@ -221,6 +221,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     #-- rename OBSOUL/BUFR file 
 
     if [[ $OFORMAT = "OBSOUL" || $OFORMAT = "BUFR" ]]; then
+      OBSOUL=$WRK/oulan/OBSOUL
       d1=$( head -1 $OBSOUL | awk '{print $1}' )
       d2=$( head -1 $OBSOUL | awk '{print $2}' )
       d2=`perl -e "printf('%2.2i', '$d2')"`
@@ -236,7 +237,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
                $BUOY_OBS -eq 1 || $TEMP_OBS -eq 1     || $PILOT_OBS -eq 1 ]]; then
 
           echo "conv     OBSOUL   conv             ${YMD} ${HH}">> refdata
-          ln -sf $WRK/oulan/OBSOUL ./OBSOUL.conv
+          ln -sf $OBSOUL ./OBSOUL.conv
         fi
 
         # AMV
