@@ -166,6 +166,16 @@ LD_SYS03 = /usr/lib/mass/libmassvp4.a
 LD_SYS04 = /usr/pmapi/lib/libpmapi.a
 LD_SYS05 =
 
+# "Grib_api":
+LD_USR_GRIB_API_F90 = /home/ntnu/forecast/lib/grib_api/lib/libgrib_api_f90.a
+LD_USR_GRIB_API = /home/ntnu/forecast/lib/grib_api/lib/libgrib_api.a
+# "JPEG library":
+LD_USR_JPEG = /usr/lib/libjasper.a
+# "EECFI" for aeolus:
+LD_USR_EECFI =
+# "Netcdf "
+LD_USR_NETCDF = /usr/local/netcdf/netcdf-3.6.2/lib/libnetcdf.a
+
 # MPI libraries (absolute filename or short name) :
 # -----------------------------------------------
 
@@ -187,7 +197,7 @@ INC_MPI = /usr/lpp/ppe.poe/include
 # External include files path (path1:path2:...)
 # ------------------------------------------
 
-INCLUDEPATH =
+INCLUDEPATH = /usr/local/netcdf/netcdf-3.6.2/include:/usr/include/jasper:/home/ntnu/forecast/lib/grib_api/include:/usr/lpp/ppe.poe/include
 
 # ranlib
 # ------

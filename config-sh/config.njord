@@ -109,6 +109,9 @@ export XLFRTEOPTS=namelist=new
 export ECMWF_LOCAL_TABLE_PATH=/home/ntnu/forecast/auxlibs/gribtables/
 export LOCAL_DEFINITION_TEMPLATES=/home/ntnu/forecast/auxlibs/gribtemplates/
 
+export GRIB_SAMPLES_PATH=/home/ntnu/forecast/lib/grib_api/share/samples/
+export GRIB_API=/home/ntnu/forecast/lib/grib_api/
+
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
 export RSYNC_EXCLUDE='--exclude=.svn'
