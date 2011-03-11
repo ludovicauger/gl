@@ -431,6 +431,9 @@ if [ $ANASURF != "none" ] ; then
       #--- get Namelist
       lamflag_namelist $ANASURF
 
+      #--- Get the BUFR mapping file
+      cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
+
       #--- ODB Debug
       if [ $ODB_VERBOSE_OUT -eq 1 ];then
         export ODB_TRACE_PROC=-1
