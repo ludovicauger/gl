@@ -30,8 +30,9 @@ LDFLAGS=
 
 LIBHPM=-L/usr/pmapi/lib -lpmapi
 
-SYSLIBS=-L/usr/lib -lmass -lmassvp4 -lessl -L/gpfs/forecast/lib -llapack64_ -lblas64_ $(LIBHPM)
+SYSLIBS=-L/usr/lib -lmass -lmassvp4 -lessl -L/gpfs/forecast/lib -llapack64_ -lblas64_ $(LIBHPM) $(GRIB_API_LIB) -L/usr/local/netcdf/netcdf-3.6.2/lib/ -lnetcdf
 
+INCLDIRS=$(GRIB_API_INCLUDE) -I/usr/local/netcdf/netcdf-3.6.2/include
 RANLIB=ls -l
 
 PRESEARCH=
@@ -64,6 +65,9 @@ XARGS=/usr/linux/bin/xargs
 FIND=/usr/linux/bin/find
 
 AUXSOURCES=sources.rs6000
+
+# comma-separated list of external module references 
+EXTMODS=grib_api,netcdf 
 
 #############################################################
 # Special rules matching the old xlf_wrap

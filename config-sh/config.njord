@@ -109,8 +109,10 @@ export XLFRTEOPTS=namelist=new
 export ECMWF_LOCAL_TABLE_PATH=/home/ntnu/forecast/auxlibs/gribtables/
 export LOCAL_DEFINITION_TEMPLATES=/home/ntnu/forecast/auxlibs/gribtemplates/
 
-export GRIB_SAMPLES_PATH=/home/ntnu/forecast/lib/grib_api/share/samples/
 export GRIB_API=/home/ntnu/forecast/lib/grib_api/
+export GRIB_API_INCLUDE=-I${GRIB_API}/include
+export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api -L/usr/lib -ljasper"
+export GRIB_SAMPLES_PATH=${GRIB_API}/share/samples/
 
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
