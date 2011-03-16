@@ -317,8 +317,11 @@ sub ECMWF {
  my $limit = 0.8;
  $quota = ` rsh c1a /usr/local/bin/quota | grep ms_dir `;
  @tmp = split(' ',$quota)  ;
- $q = $tmp[3]/$tmp[4] ;
- 
+ if ( $tmp[4] > 0 ) {
+   $q = $tmp[3]/$tmp[4] ;
+ }else{
+   $q=0;
+ }
  if ( $q > $limit ) {
    $quotf = ` rsh c1a /usr/local/bin/quota `;
    $error .= " Clean logfiles from/c1a/ms_dir/ms/$ENV{GROUP}/$ENV{USER}/HARMONIE: ($q/$limit) \n $quotf \n";
