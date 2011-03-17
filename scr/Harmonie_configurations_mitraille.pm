@@ -102,12 +102,11 @@ sub create_mitraillette_job{
     $bddir="ec:hirlam/mitraillette/data/";
     $ECP="ecp";
   }else{
-    # bddir must be set for you own mitraillette boundaries
+    # bddir must be set for your own mitraillette boundaries
     $bddir="";
     $ECP="cp";
   }
   ############################################################################
-  my $bddir="";
 
   my %conf_def=&Harmonie_configurations_mitraille($config);
   my @lmpoffs=split(" ",$conf_def{$config}{'LMPOFF'});
