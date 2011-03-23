@@ -30,7 +30,7 @@ SUBROUTINE any2any(infile,outfile)
                        missing_data
 
  USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon,       &
-                       clear_rotation 
+                       clear_rotation,do_prepare_rotation
 
  USE namelist_control, ONLY : outgeo,readkey,pppkey,                    &
                               order,                                    &
@@ -85,7 +85,7 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Function
 
- LOGICAL :: geo_diff,rot_diff
+ LOGICAL :: geo_diff,rot_diff,keep_rotate
  
  LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem
 
@@ -94,6 +94,7 @@ SUBROUTINE any2any(infile,outfile)
  ounit = 31
 
  low_mem = .FALSE.
+ keep_rotate = .TRUE.
 
  !
  ! Open infile in order to get geometry and fill file index
@@ -425,17 +426,19 @@ SUBROUTINE any2any(infile,outfile)
  !
  ! First rotate SURFEX surface winds from geographical grid to model grid
  !
- IF ( TRIM(input_format) == 'LFI' )         &
- CALL rotate_surfex_winds(nreadkey,npppkey, &
-                          outgeo,readkey,allfld)
+ IF ( TRIM(input_format) == 'LFI' ) THEN
+    CALL rotate_surfex_winds(nreadkey,npppkey, &
+                             outgeo,readkey,allfld)
 
+    keep_rotate=.FALSE.
+ ENDIF
 #endif
 
  !
  ! Find corresponding u and v and rotate them 
  !
 
- IF (rot_diff) THEN
+ IF (rot_diff .AND. keep_rotate ) THEN
 
     ALLOCATE(uout(outgeo%nlon,outgeo%nlat),    &
              vout(outgeo%nlon,outgeo%nlat),    &
@@ -449,7 +452,7 @@ SUBROUTINE any2any(infile,outfile)
     ! Special care if we are dealing with geopoint output
     !
 
-    IF (.NOT. linterp_field) THEN
+    IF (.NOT. linterp_field .AND. do_prepare_rotation) THEN
        rotate_a_field = .FALSE.
        ALLOCATE(rp_lat(outgeo%nlon),rp_lon(outgeo%nlon))
        rp_lat = gplat(1:outgeo%nlon)
