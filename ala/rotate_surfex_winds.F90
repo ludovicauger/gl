@@ -11,7 +11,7 @@ SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
  USE typez, ONLY : geometry,gribkey
  USE griblist, ONLY : print_gribkey
  USE rotations, ONLY : rotate_winds,clear_rotation
- USE namelist_control, ONLY : maxkey
+ USE namelist_control, ONLY : maxkey,printlev
 
  IMPLICIT NONE
 
@@ -55,6 +55,12 @@ SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
                  CALL rotate_winds(surfexgeo,geo,     &
                       uin ,vin,                       &
                       uout,vout)
+
+                 IF ( printlev > 1 ) THEN
+                    WRITE(6,*)'SURFEX ROTATION'
+                    WRITE(6,*)' u:',key( j)%name
+                    WRITE(6,*)' v:',key(jj)%name
+                 ENDIF
                  
                  fld(:,:,j ) = uout
                  fld(:,:,jj) = vout
