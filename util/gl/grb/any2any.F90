@@ -578,57 +578,116 @@ SUBROUTINE any2any(infile,outfile)
         ikey = inkey%pos
         allfld(:,:,ikey)=0._jprb
 
+        ! Stratiform precipitation
         inkey%ppp = 062
         inkey%lll = 000
         inkey%ttt = 105
         CALL soft_check_key(inkey,readkey,nreadkey)
+
         IF ( inkey%pos /= -1 ) THEN
+
+           ! ALARO and AROME before cy36h1
+           
            allfld(:,:,ikey) = allfld(:,:,inkey%pos) 
+
+           ! Convective precipitation
+           inkey%ppp = 063
+           inkey%lll = 000
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Stratiform snow
+           inkey%ppp = 079
+           inkey%lll = 000
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Convective snow
+           inkey%ppp = 078
+           inkey%lll = 000
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Stratiform graupel
+           inkey%ppp = 201
+           inkey%lll = 000
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+   
+           ! Stratiform hail
+           inkey%ppp = 204
+           inkey%lll = 000
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+        ELSE
+
+           !
+           ! AROME cy36h1 and forward
+           ! Calculate total precipitation from
+           ! rain + snow + graupel
+           !
+
+           IF ( printlev > 1 ) WRITE(6,*) ' Calculate total precip. from rain+snow+graupel for AROME '
+
+           ! Accumulated rain
+           inkey%ppp = 061
+           inkey%lll = 457
+           inkey%ttt = 105 
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Accumulated snow
+           inkey%ppp = 062
+           inkey%lll = 457
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Accumulated graupel
+           inkey%ppp = 063
+           inkey%lll = 457
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Accumulated hail
+           inkey%ppp = 064
+           inkey%lll = 457
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+
         ENDIF
 
-        inkey%ppp = 063
-        inkey%lll = 000
-        inkey%ttt = 105
-        CALL soft_check_key(inkey,readkey,nreadkey)
-        IF ( inkey%pos /= -1 ) THEN
-           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF
-
-        inkey%ppp = 079
-        inkey%lll = 000
-        inkey%ttt = 105
-        CALL soft_check_key(inkey,readkey,nreadkey)
-        IF ( inkey%pos /= -1 ) THEN
-           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF
-
-        inkey%ppp = 078
-        inkey%lll = 000
-        inkey%ttt = 105
-        CALL soft_check_key(inkey,readkey,nreadkey)
-        IF ( inkey%pos /= -1 ) THEN
-           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF
-
-        inkey%ppp = 201
-        inkey%lll = 000
-        inkey%ttt = 105
-        CALL soft_check_key(inkey,readkey,nreadkey)
-        IF ( inkey%pos /= -1 ) THEN
-           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF
-
-        inkey%ppp = 204
-        inkey%lll = 000
-        inkey%ttt = 105
-        CALL soft_check_key(inkey,readkey,nreadkey)
-        IF ( inkey%pos /= -1 ) THEN
-           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF
      CASE(65)
 
         !
-        ! AROME and ALARO
+        ! ALARO
         ! Calculate total snow precipitation from 
         ! snow + graupel + hail
         ! We add both convective and stratiform since ALARO
@@ -646,34 +705,77 @@ SUBROUTINE any2any(infile,outfile)
         inkey%lll = 000
         inkey%ttt = 105
         CALL soft_check_key(inkey,readkey,nreadkey)
-        IF ( inkey%pos /= -1 ) THEN
-           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF
 
-        inkey%ppp = 078
-        inkey%lll = 000
-        inkey%ttt = 105
-        CALL soft_check_key(inkey,readkey,nreadkey)
         IF ( inkey%pos /= -1 ) THEN
-           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF
 
-        inkey%ppp = 201
-        inkey%lll = 000
-        inkey%ttt = 105
-        CALL soft_check_key(inkey,readkey,nreadkey)
-        IF ( inkey%pos /= -1 ) THEN
-           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF
+           ! ALARO and AROME before cy36h1
 
-        inkey%ppp = 204
-        inkey%lll = 000
-        inkey%ttt = 105
-        CALL soft_check_key(inkey,readkey,nreadkey)
-        IF ( inkey%pos /= -1 ) THEN
            allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF
+
+           ! Accumulated snow
+           inkey%ppp = 078
+           inkey%lll = 000
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Accumulated graupel
+           inkey%ppp = 201
+           inkey%lll = 000
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
    
+           ! Accumulated hail
+           inkey%ppp = 204
+           inkey%lll = 000
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+        ELSE
+   
+           !
+           ! AROME cy36h1 and forward(?)
+           ! Calculate total snow from
+           ! snow + graupel + hail
+           !
+
+           ! Accumulated snow
+           inkey%ppp = 062
+           inkey%lll = 457
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Accumulated graupel
+           inkey%ppp = 063
+           inkey%lll = 457
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Accumulated hail
+           inkey%ppp = 064
+           inkey%lll = 457
+           inkey%ttt = 105
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+        ENDIF
+
      CASE(66)
 
         ! Snow
