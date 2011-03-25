@@ -9,7 +9,7 @@ INTERFACE
                                 PZ0_SEA, PZ0_WATER, PZ0_NATURE, PZ0_TOWN,     &
                                 PZ0H_SEA, PZ0H_WATER, PZ0H_NATURE, PZ0H_TOWN, &
                                 PQS_SEA, PQS_WATER, PQS_NATURE, PQS_TOWN,     &
-                                PPSNG, PPSNV, PZS                             )
+                                PPSNG, PPSNV, PTWSNOW, PZS                    )
 !
 CHARACTER(LEN=6),   INTENT(IN)            :: HPROGRAM    
 INTEGER,            INTENT(IN)            :: KI         ! number of points
@@ -43,6 +43,7 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_TOWN   ! surface humidity over 
 !
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PPSNG      ! snow fraction over ground           (-)        
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PPSNV      ! snow fraction over vegetation       (-)    
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PTWSNOW    ! Snow total reservoir
 !
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZS        ! surface orography                   (m)    
 !
@@ -56,7 +57,7 @@ END MODULE MODI_GET_SURF_VAR_n
                                 PZ0_SEA, PZ0_WATER, PZ0_NATURE, PZ0_TOWN,    &
                                 PZ0H_SEA, PZ0H_WATER, PZ0H_NATURE, PZ0H_TOWN,&
                                 PQS_SEA, PQS_WATER, PQS_NATURE, PQS_TOWN,    &
-                                PPSNG, PPSNV, PZS                            )
+                                PPSNG, PPSNV, PTWSNOW, PZS                   )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
@@ -92,6 +93,7 @@ END MODULE MODI_GET_SURF_VAR_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    02/2006
+!       S. Riette   06/2010 PTWSNOW added
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -138,6 +140,7 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_TOWN   ! surface humidity over 
 !
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PPSNG      ! snow fraction over ground           (-)        
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PPSNV      ! snow fraction over vegetation       (-)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PTWSNOW    ! Snow total reservoir
 !
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZS        ! surface orography                   (m)    
 !
@@ -169,6 +172,7 @@ REAL, DIMENSION(:),   ALLOCATABLE  :: ZZ0H    ! roughness length for heat
 !
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZPSNG 
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZPSNV 
+REAL, DIMENSION(:),   ALLOCATABLE  :: ZTWSNOW ! Snow total reservoir
 !
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZZS 
 !
@@ -369,7 +373,8 @@ ENDIF
    !
    !-------------------------------------------------------------------------------
    !
-IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) .OR.  PRESENT(PZ0EFF) ) THEN
+IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) .OR.  PRESENT(PZ0EFF) .OR. &
+   & PRESENT(PTWSNOW)) THEN
    !
    ! Get parameters over nature tile
    !
@@ -389,10 +394,12 @@ IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) .OR.  PRESENT(P
    ALLOCATE( ZPSNG       ( KI_NATURE ))
    ALLOCATE( ZPSNV       ( KI_NATURE ))
    ALLOCATE( ZZ0EFF      ( KI_NATURE ))
+   ALLOCATE( ZTWSNOW     ( KI_NATURE ))
    !
    CALL GET_1D_MASK(KI_NATURE,KI, PNATURE, KMASK_NATURE)
    !
-   CALL GET_VAR_NATURE_n('ASCII ', KI_NATURE, ZQS_NATURE, ZPSNG, ZPSNV, ZZ0EFF, ZZ0_NATURE, ZZ0H_NATURE)
+   CALL GET_VAR_NATURE_n('ASCII ', KI_NATURE, ZQS_NATURE, ZPSNG, ZPSNV, ZZ0EFF, ZZ0_NATURE, &
+                        & ZZ0H_NATURE, ZTWSNOW)
    !
    IF ( PRESENT(PQS_NATURE) .AND. PRESENT(PZ0_NATURE) .AND. PRESENT(PZ0H_NATURE) ) THEN
    !
@@ -429,8 +436,16 @@ IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) .OR.  PRESENT(P
    !
    ENDIF
    !
+   IF(PRESENT(PTWSNOW)) THEN
+      PTWSNOW(:)=XUNDEF
+      DO JI = 1, KI_NATURE
+         PTWSNOW(KMASK_NATURE(JI))=ZTWSNOW(JI)
+      ENDDO
+   ENDIF
+   !
    DEALLOCATE( ZPSNG         )
    DEALLOCATE( ZPSNV         )
+   DEALLOCATE( ZTWSNOW       )
    !
    IF ( PRESENT(PZ0EFF) ) THEN
    !

@@ -1,7 +1,7 @@
       SUBROUTINE ARO_GROUND_DIAG( KBL, KGPCOMP, LD_NBLOCKTOT, KLON, KST, KEND, &
            & KLEV, KORDER, PZS, PFEV, PUN, PVN, PHEIGHT, PINDX, PINDY, &
            & PQS, PGZ0, PGZ0H, PT2M, PQ2M, PRH2M, PU10M, PV10M, PFCLL, PFCLN, &
-           & PFEVL, PFEVN )
+           & PFEVL, PFEVN, PTWSNOW )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
@@ -36,6 +36,7 @@
 !                           forcing height
 !       Y. Seity    03/2010 add PFEVN and PFEVL
 !       F. Bouyssel 05/2010 Use of PINDX, PINDY
+!       S. Riette   06/2010 PTWSNOW added
 !-------------------------------------------------------------------------------
 
 !*       0.     DECLARATIONS
@@ -90,6 +91,7 @@ REAL, DIMENSION(KLON),   INTENT(OUT) :: PFCLL     ! flux de chaleur latente (liq
 REAL, DIMENSION(KLON),   INTENT(OUT) :: PFCLN     ! flux de chaleur latente (solide)
 REAL, DIMENSION(KLON),   INTENT(OUT) :: PFEVL     ! flux de vapeur d'eau sur eau liq.
 REAL, DIMENSION(KLON),   INTENT(OUT) :: PFEVN     ! flux de vapeur d'eau sur neige
+REAL, DIMENSION(KLON),   INTENT(OUT) :: PTWSNOW   ! Snow total reservoir
 
 !-------------------------------------------------------------------------------
 
@@ -185,7 +187,8 @@ DO NBLOCK = IBLOCN, IBLOCX
      PQS_SEA    =ZQS_SEA(NINDX1:NINDX2),     PQS_WATER =ZQS_WATER(NINDX1:NINDX2),& 
      PQS_NATURE =ZQS_NATURE(NINDX1:NINDX2),  PQS_TOWN  =ZQS_TOWN(NINDX1:NINDX2),&
      PSEA=ZSEA(NINDX1:NINDX2), PWATER=ZWATER(NINDX1:NINDX2), &
-     PNATURE=ZNATURE(NINDX1:NINDX2),  PTOWN=ZTOWN(NINDX1:NINDX2) )
+     PNATURE=ZNATURE(NINDX1:NINDX2),  PTOWN=ZTOWN(NINDX1:NINDX2), &
+     PTWSNOW=PTWSNOW(NINDX1:NINDX2) )
    
   CALL GET_FLUX_n(CPROGRAM, NKPROMA, ZRN(NINDX1:NINDX2), ZH(NINDX1:NINDX2),&
      ZLE(NINDX1:NINDX2), ZGFLUX(NINDX1:NINDX2), PT2M(NINDX1:NINDX2), &
@@ -301,6 +304,13 @@ WHERE (ZEMASK(:) == 0.)
     PV10M(:) = 0.0
     PFCLL(:) = 0.0
     PFCLN(:) = 0.0
+    PTWSNOW(:) = 0.0
+END WHERE
+
+! Undefined snow values given back to aplpar/apl_arome/hl_aplpar does not make sense
+! The snow analysis in CANARI can not handle undefined values. Forcing them to be zero instead.
+WHERE (PTWSNOW(:) == XUNDEF)
+  PTWSNOW(:)=0.0
 END WHERE
 
 ! Rotate the wind components (not done now)

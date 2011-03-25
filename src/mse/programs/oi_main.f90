@@ -646,9 +646,8 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
  ZEVAP(:)    =  (PEVAP(:)/XLVTT*XDAY)/(NECHGU*3600.) ! conversion W/m2 -> mm/day
 
-! IF ( LAESNM ) THEN
- IF ( .FALSE. ) THEN
-! SST analysis in CANARI
+ IF ( LAESNM ) THEN
+   ! Snow analysis in CANARI
    ZSNS(:)   =  PSNS_O(:)
  ELSE
    ZSNS(:)   =  PSNS(:)
