@@ -36,10 +36,12 @@
 #                : stabfiltn_dem_IBERIA_8Km_2009120100_111.cv.gz
 # IBERIA_2.5     : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.bal.gz
 #                : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv.gz
-# TEST_11        : stabfiltn_TEST_11.cv.gz     Test structure functions for test domain
-#                  stabfiltn_TEST_11.bal.gz    Test structure functions for test domain
-# TEST_8         : stabfiltn_TEST_8.cv.gz     Test structure functions for test domain
-#                  stabfiltn_TEST_8.bal.gz    Test structure functions for test domain
+# TEST_11        : stabfiltn_TEST_11.cv.gz      Test structure functions for test domain
+#                  stabfiltn_TEST_11.bal.gz     Test structure functions for test domain
+# TEST_11_BIG    : stabfiltn_TEST_11_BIG.cv.gz  Test structure functions for test domain
+#                  stabfiltn_TEST_11.BIG.bal.gz Test structure functions for test domain
+# TEST_8         : stabfiltn_TEST_8.cv.gz       Test structure functions for test domain
+#                  stabfiltn_TEST_8.bal.gz      Test structure functions for test domain
  
 export f_JBCV f_JBBAL
 if [ "$DOMAIN" = SCANDINAVIA -a ! "${OLDSTRFUN-no}" = yes ]; then
@@ -107,6 +109,10 @@ elif [ "$DOMAIN" == "TEST_11" ]; then
    JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
    f_JBCV=stabfiltn_TEST_11.cv
    f_JBBAL=stabfiltn_TEST_11.bal
+elif [ "$DOMAIN" == "TEST_11_BIG" ]; then
+   JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
+   f_JBCV=stabfiltn_TEST_11_BIG.cv
+   f_JBBAL=stabfiltn_TEST_11_BIG.bal
 elif [ "$DOMAIN" == "TEST_8" ]; then
    JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
    f_JBCV=stabfiltn_TEST_8.cv
