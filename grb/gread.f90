@@ -75,15 +75,17 @@ SUBROUTINE gread(lunit,nlon,nlat,inkey,fld)
  !
  ! Give some output if requested
  !
- IF (printlev > 0 ) CALL print_gribkey('Read:',inkey)
 
  IF (lmakemean ) THEN
-    inkey%fmax = MAXVAL(fld)
-    inkey%fmin = MINVAL(fld)
-    inkey%fmen = SUM(fld)/FLOAT(nlon*nlat)
-    inkey%fstd = SQRT (SUM(fld*fld)/FLOAT(nlon*nlat) - &
-                      (SUM(fld)/float(nlon*nlat))**2 )
+    CALL soft_check_key(inkey,glist%key,glist%nkey)
+    glist%key(inkey%pos)%fmax = MAXVAL(fld)
+    glist%key(inkey%pos)%fmin = MINVAL(fld)
+    glist%key(inkey%pos)%fmen = SUM(fld)/FLOAT(nlon*nlat)
+    glist%key(inkey%pos)%fstd = SQRT (SUM(fld*fld)/FLOAT(nlon*nlat) - &
+                               (SUM(fld)/float(nlon*nlat))**2 )
  ENDIF
+
+ IF (printlev > 0 ) CALL print_gribkey('Read:',inkey)
 
  RETURN
 

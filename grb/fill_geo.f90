@@ -26,25 +26,25 @@
        glist%geo%nlon       = isec2( 2)
        glist%geo%nlat       = isec2( 3)
        IF (isec2(11) == 0 ) THEN 
-          glist%geo%south      = FLOAT(isec2( 7))*.001
-          glist%geo%north      = FLOAT(isec2( 4))*.001
-          glist%geo%west       = FLOAT(isec2( 5))*.001
-          glist%geo%east       = FLOAT(isec2( 8))*.001
+          glist%geo%south      = FLOAT(isec2( 7))*.001_jprb
+          glist%geo%north      = FLOAT(isec2( 4))*.001_jprb
+          glist%geo%west       = FLOAT(isec2( 5))*.001_jprb
+          glist%geo%east       = FLOAT(isec2( 8))*.001_jprb
        ELSE
-          glist%geo%south      = FLOAT(isec2( 4))*.001
-          glist%geo%north      = FLOAT(isec2( 7))*.001
-          glist%geo%west       = FLOAT(isec2( 5))*.001
-          glist%geo%east       = FLOAT(isec2( 8))*.001
+          glist%geo%south      = FLOAT(isec2( 4))*.001_jprb
+          glist%geo%north      = FLOAT(isec2( 7))*.001_jprb
+          glist%geo%west       = FLOAT(isec2( 5))*.001_jprb
+          glist%geo%east       = FLOAT(isec2( 8))*.001_jprb
        ENDIF
-       glist%geo%dlon       = FLOAT(isec2( 9))*.001
+       glist%geo%dlon       = FLOAT(isec2( 9))*.001_jprb
        glist%geo%dlat       = FLOAT(isec2(10))*.001
 
        IF ( isec2(1) == 0 .AND. isec2(13) == 0 .AND. isec2(14) == 0 ) THEN
           glist%geo%polat = -90._jprb
           glist%geo%polon =   0._jprb
        ELSE
-          glist%geo%polat = FLOAT(isec2(13))*.001
-          glist%geo%polon = FLOAT(isec2(14))*.001
+          glist%geo%polat = FLOAT(isec2(13))*.001_jprb
+          glist%geo%polon = FLOAT(isec2(14))*.001_jprb
        ENDIF
 
     CASE(3)
@@ -55,21 +55,21 @@
        glist%geo%nlon       = isec2(2)
        glist%geo%nlat       = isec2(3)
       
-       glist%geo%projlon    = FLOAT(isec2( 7))*.001
+       glist%geo%projlon    = FLOAT(isec2( 7))*.001_jprb
        IF (glist%geo%projlon > 180._jprb )           &
        glist%geo%projlon = glist%geo%projlon - 360._jprb
 
        glist%geo%dlon       = FLOAT(isec2( 9))
        glist%geo%dlat       = FLOAT(isec2(10))
 
-       glist%geo%projlat    = FLOAT(isec2(14))*.001
-       glist%geo%projlat2   = FLOAT(isec2(15))*.001
+       glist%geo%projlat    = FLOAT(isec2(14))*.001_jprb
+       glist%geo%projlat2   = FLOAT(isec2(15))*.001_jprb
 
        IF (isec2(11) == 0 ) THEN 
 
           ! Upper right corner is first gridpoint
-          glist%geo%north      = FLOAT(isec2( 4))*.001
-          glist%geo%east       = FLOAT(isec2( 5))*.001
+          glist%geo%north      = FLOAT(isec2( 4))*.001_jprb
+          glist%geo%east       = FLOAT(isec2( 5))*.001_jprb
 
           ! Find lower left corner
       
@@ -94,8 +94,8 @@
        ELSE
 
           ! Lower left corner is first gridpoint
-          glist%geo%south      = FLOAT(isec2( 4))*.001
-          glist%geo%west       = FLOAT(isec2( 5))*.001
+          glist%geo%south      = FLOAT(isec2( 4))*.001_jprb
+          glist%geo%west       = FLOAT(isec2( 5))*.001_jprb
 
           ! Find upper right corner
 
@@ -127,7 +127,7 @@
        glist%geo%nlon       = isec2(2)
        glist%geo%nlat       = isec2(3)
       
-       glist%geo%projlon    = FLOAT(isec2( 7))*.001
+       glist%geo%projlon    = FLOAT(isec2( 7))*.001_jprb
        IF (glist%geo%projlon > 180._jprb )           &
        glist%geo%projlon = glist%geo%projlon - 360._jprb
 
@@ -140,8 +140,8 @@
        !
        glist%geo%projlat    = polster_projlat
 
-       glist%geo%south      = FLOAT(isec2( 4))*.001
-       glist%geo%west       = FLOAT(isec2( 5))*.001
+       glist%geo%south      = FLOAT(isec2( 4))*.001_jprb
+       glist%geo%west       = FLOAT(isec2( 5))*.001_jprb
 
        wx = glist%geo%nlon
        wy = glist%geo%nlat
@@ -157,27 +157,27 @@
        glist%geo%nlon       = isec2(2)
        glist%geo%nlat       = isec2(3)
       IF (isec2(11) == 0 ) THEN
-          glist%geo%south      = FLOAT(isec2( 7))*.001
-          glist%geo%north      = FLOAT(isec2( 4))*.001
-          glist%geo%west       = FLOAT(isec2( 8))*.001
-          glist%geo%east       = FLOAT(isec2( 5))*.001
+          glist%geo%south      = FLOAT(isec2( 7))*.001_jprb
+          glist%geo%north      = FLOAT(isec2( 4))*.001_jprb
+          glist%geo%west       = FLOAT(isec2( 8))*.001_jprb
+          glist%geo%east       = FLOAT(isec2( 5))*.001_jprb
        ELSE
-          glist%geo%south      = FLOAT(isec2( 4))*.001
-          glist%geo%north      = FLOAT(isec2( 7))*.001
-          glist%geo%west       = FLOAT(isec2( 5))*.001
-          glist%geo%east       = FLOAT(isec2( 8))*.001
+          glist%geo%south      = FLOAT(isec2( 4))*.001_jprb
+          glist%geo%north      = FLOAT(isec2( 7))*.001_jprb
+          glist%geo%west       = FLOAT(isec2( 5))*.001_jprb
+          glist%geo%east       = FLOAT(isec2( 8))*.001_jprb
        ENDIF
 
 
-       glist%geo%dlon       = FLOAT(isec2( 9))*.001
-       glist%geo%dlat       = FLOAT(isec2(10))*.001
+       glist%geo%dlon       = FLOAT(isec2( 9))*.001_jprb
+       glist%geo%dlat       = FLOAT(isec2(10))*.001_jprb
 
-      glist%geo%latc        = FLOAT(isec2(13))*.001
-      glist%geo%lonc        = FLOAT(isec2(14))*.001
+      glist%geo%latc        = FLOAT(isec2(13))*.001_jprb
+      glist%geo%lonc        = FLOAT(isec2(14))*.001_jprb
       IF (glist%geo%lonc > 180._jprb )           &
        glist%geo%lonc = glist%geo%lonc - 360._jprb
 
-      glist%geo%projlon        = FLOAT(isec2(16))*.001
+      glist%geo%projlon        = FLOAT(isec2(16))*.001_jprb
       IF (glist%geo%projlon > 180._jprb )           &
        glist%geo%projlon = glist%geo%projlon - 360._jprb
 
@@ -190,7 +190,6 @@
     END SELECT
 
     glist%geo%do_geo = .FALSE.
-
 
     RETURN
  END SUBROUTINE fill_geo
