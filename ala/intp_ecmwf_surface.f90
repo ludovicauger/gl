@@ -96,7 +96,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  lsm_pos = key%pos
 
  key%name = 'SURFPROP.ARGILE'
- CALL soft_check_key(key, readkey(1:nreadkey), nreadkey)
+ CALL soft_check_key_name(key, readkey(1:nreadkey), nreadkey)
  IF (key%pos == -1 ) THEN
    WRITE(6,*)'Could not find clay'
    CALL abort
