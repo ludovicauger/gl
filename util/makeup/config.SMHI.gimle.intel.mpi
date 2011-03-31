@@ -24,7 +24,7 @@ AUTODBL=-r8
 #LIBDISK=/dev/shm/$(USER)
 
 LD=ifort -g -traceback
-LDFLAGS=-v -nothreads -fp-stack-check -Nmpi -Nmkl -Nverbose 
+LDFLAGS=-v -nothreads -fp-stack-check -Nverbose 
 
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
@@ -41,15 +41,17 @@ LD_SYS02 = -lpthread
 #LD_USR04 = $(AUXLIBS)/libgribex.a
 
 # Lapack:
-LD_LANG01 = -lmkl_lapack
+LD_LANG01 = -Nmkl -lmkl_lapack
 # Blas:
 LD_LANG02 = -lmkl
 
 # MPI:
-LD_MPI01 =  -lfmpi
+LD_MPI01 = -Nmpi -lfmpi
 
 SYSLIBS= $(LD_SYS01) $(LD_SYS02) \
-         $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
+         $(LD_LANG01) $(LD_LANG02) $(LD_MPI01) \
+         $(GRIB_API_LIB) \
+         -L$(NETCDF_DIR)/lib -lnetcdf
 
 RANLIB=ls -l
 
@@ -57,6 +59,8 @@ PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
 MPIDIR=/usr
+
+INCLDIRS=$(GRIB_API_INCLUDE) -I$(NETCDF_DIR)/include
 
 YACCLEX_LIBS=-lm
 
@@ -66,6 +70,8 @@ NPES=8
 
 AUXSOURCES=sources.linux
 
+# comma-separated list of external module references 
+EXTMODS=grib_api,netcdf 
 
 ifeq ($(PROJ),mse)
 prep_isba_%.o:  FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
