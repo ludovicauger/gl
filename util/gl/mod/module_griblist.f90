@@ -163,6 +163,37 @@ MODULE griblist
             
     CASE(3)
 
+       !
+       ! Calculate south/west if central point is given
+       !
+
+       IF ( geo%lonc < 998._jprb .AND. geo%latc < 998._jprb .AND. &
+          ( ABS(geo%south) < 1.e-06_jprb .AND.         &
+            ABS(geo%west ) < 1.e-06_jprb .AND.         &
+            ABS(geo%north) < 1.e-06_jprb .AND.         &
+            ABS(geo%east ) < 1.e-06_jprb       )       &
+          ) THEN
+
+          CALL reglambert2(geo%lonc,geo%latc,           &
+              wx,wy,1,1,                                &
+              geo%projlon,                              &
+              geo%projlat,                              &
+              geo%projlat2,                             &
+              1)
+
+          wx = wx - (geo%nlon - geo%nlon_e - 1 ) * geo%dlon / 2._jprb
+          wy = wy - (geo%nlat - geo%nlon_e - 1 ) * geo%dlat / 2._jprb
+
+          CALL reglambert2(geo%west,geo%south,	        &
+               wx,wy,1,1,				&
+               geo%projlon,				&
+               geo%projlat,				&
+               geo%projlat2,				&
+               -1)
+
+       ENDIF
+
+
        IF ( ABS(geo%south) < 1.e-06_jprb .AND.         &
             ABS(geo%west ) < 1.e-06_jprb       ) THEN 
 
@@ -205,6 +236,33 @@ MODULE griblist
               geo%projlon,				&
               geo%projlat,				&
               geo%projlat2,				&
+              -1)
+
+       ENDIF
+
+       !
+       ! Calculate central point of domain
+       !
+
+       IF ( geo%lonc > 998._jprb .AND. geo%latc > 998._jprb ) THEN
+
+          ! Find center 
+
+          CALL reglambert2(geo%west,geo%south,  &
+               wx,wy,1,1,                                       &
+               geo%projlon,                             &
+               geo%projlat,                             &
+               geo%projlat2,                            &
+               1)
+
+          wx = wx + (geo%nlon + 1 ) * geo%dlon / 2._jprb
+          wy = wy + (geo%nlat + 1 ) * geo%dlat / 2._jprb
+
+          CALL reglambert2(geo%lonc,geo%latc,           &
+              wx,wy,1,1,                                &
+              geo%projlon,                              &
+              geo%projlat,                              &
+              geo%projlat2,                             &
               -1)
 
        ENDIF
