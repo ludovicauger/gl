@@ -40,7 +40,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
 
  ! Local
 
- INTEGER(jpim) :: i,j,lsm_pos,clay_pos,ts_pos
+ INTEGER(jpim) :: j,lsm_pos,clay_pos,ts_pos
 
  REAL(KIND=jprb),    ALLOCATABLE ::          &
                          fracfld(:,:,:),     &
@@ -54,7 +54,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
                               lst(:,:)
 
  LOGICAL              :: still_fill
- LOGICAL, ALLOCATABLE :: lsm(:,:),mask1(:,:),mask2(:,:)
+ LOGICAL, ALLOCATABLE :: lsm(:,:),mask1(:,:),mask2(:,:),mask3(:,:)
 
  TYPE(gribkey) :: key,climkey
 
@@ -91,6 +91,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
               lsm(  ingeo%nlon,  ingeo%nlat),         &
             mask1(intpgeo%nlon,intpgeo%nlat),         &
             mask2(intpgeo%nlon,intpgeo%nlat),         &
+            mask3(intpgeo%nlon,intpgeo%nlat),         &
               sst(intpgeo%nlon,intpgeo%nlat),         &
         outswifld(intpgeo%nlon,intpgeo%nlat),         &
               lst(intpgeo%nlon,intpgeo%nlat))
@@ -161,7 +162,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  !
 
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,1,1,1,999.,                 &
+                0,0,1,1,1,999._jprb,            &
                 surffld,fullfld,fracfld(:,:,1:ntyp),wfrsum)
 
  CALL clear_interpol
@@ -180,8 +181,8 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  !
 
  mask1  = .TRUE.
- mask2 = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5 ) 
- WHERE( ABS(sst-missing_data) < 1.e-6 .AND. mask2 ) 
+ mask2 = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb ) 
+ WHERE( ABS(sst-missing_data) < 1.e-6_jprb .AND. mask2 ) 
     mask1 = .FALSE.
  ENDWHERE
 
@@ -197,8 +198,8 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  !
 
  mask1  = .TRUE.
- mask2 = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5 ) 
- WHERE( ABS(lst-missing_data)<1.e-6 .AND. mask2 ) 
+ mask2 = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb ) 
+ WHERE( ABS(lst-missing_data)<1.e-6_jprb .AND. mask2 ) 
     mask1 = .FALSE.
  ENDWHERE
 
@@ -227,9 +228,9 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
     WHERE( ABS( allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos)-missing_data) < 1.e-6_jprb )
        mask1 = .FALSE.
     ENDWHERE
-    mask2 = mask1
+    mask3 = mask1
 
-    CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2,       &
+    CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask3,       &
                       allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos),  &
                          hgt(1:intpgeo%nlon,1:intpgeo%nlat),          &
                       .FALSE.,1._jprb,fill_all,0)
@@ -251,7 +252,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
  IF (key%pos == -1 ) CALL abort
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,1,1,1,999.,                 &
+                0,0,1,1,1,999._jprb,            &
                 surffld,fullfld,fracfld(:,:,1:ntyp),wfrsum)
 
  CALL interpolate(order,                         &
@@ -321,13 +322,14 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  ! Interpolate to output grid, and fill missing data
  !
 
+ outswifld=missing_data
  CALL interpolate(order,                         &
            ingeo%nlon,  ingeo%nlat,inswifld,     &
          intpgeo%nlon,intpgeo%nlat,              &
          outswifld)
 
  mask1  = .TRUE.
- WHERE( ABS(outswifld-missing_data) < 1.e-6 .AND. mask2 ) 
+ WHERE( ABS(outswifld-missing_data) < 1.e-6_jprb .AND. mask2 ) 
     mask1 = .FALSE.
  ENDWHERE
 
@@ -367,13 +369,14 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  ! Interpolate to output grid, and fill missing data
  !
 
+ outswifld=missing_data
  CALL interpolate(order,                         &
            ingeo%nlon,  ingeo%nlat,inswifld,     &
          intpgeo%nlon,intpgeo%nlat,              &
          outswifld)
 
  mask1  = .TRUE.
- WHERE( ABS(outswifld-missing_data) < 1.e-6 .AND. mask2 ) 
+ WHERE( ABS(outswifld-missing_data) < 1.e-6_jprb .AND. mask2 ) 
     mask1 = .FALSE.
  ENDWHERE
 
@@ -415,13 +418,14 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  ! Interpolate to output grid, and fill missing data
  !
 
+ outswifld=missing_data
  CALL interpolate(order,                         &
            ingeo%nlon,  ingeo%nlat,inswifld,     &
          intpgeo%nlon,intpgeo%nlat,              &
          outswifld)
 
  mask1  = .TRUE.
- WHERE( ABS(outswifld-missing_data) < 1.e-6 .AND. mask2 ) 
+ WHERE( ABS(outswifld-missing_data) < 1.e-6_jprb .AND. mask2 ) 
     mask1 = .FALSE.
  ENDWHERE
 
@@ -464,13 +468,14 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  ! Interpolate to output grid, and fill missing data
  !
 
+ outswifld=missing_data
  CALL interpolate(order,                         &
            ingeo%nlon,  ingeo%nlat,inswifld,     &
          intpgeo%nlon,intpgeo%nlat,              &
          outswifld)
 
  mask1  = .TRUE.
- WHERE( ABS(outswifld-missing_data) < 1.e-6 .AND. mask2 ) 
+ WHERE( ABS(outswifld-missing_data) < 1.e-6_jprb .AND. mask2 ) 
     mask1 = .FALSE.
  ENDWHERE
 
@@ -715,7 +720,6 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) =                   &
  MAX(0.0_jprb,allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) *      &
      allfld(1:intpgeo%nlon,1:intpgeo%nlat,climkey%pos) * gconv)
-
 
  RETURN
 

@@ -14,7 +14,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
  USE namelist_control, ONLY : outgeo,readkey,printlev,mars_oro_param
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,&
       &espareord,sp_oro,spg,LNOEXTZ, NGPTOT
- USE griblist,         ONLY : print_gribkey,glist
+ USE griblist,         ONLY : print_gribkey,glist,lmakemean
  USE fa_and_grib
 
  IMPLICIT NONE
@@ -116,6 +116,13 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
           CALL print_gribkey('No translation found for:',readkey(j))
           CALL abort
        ENDIF 
+    ENDIF
+
+    IF ( lmakemean ) THEN
+      WRITE(6,*)'FIELD',t%full_name
+      WRITE(6,*)'MAX',MAXVAL(allfld(:,:,j))
+      WRITE(6,*)'MIN',MINVAL(allfld(:,:,j))
+      WRITE(6,*)'AVE',SUM(allfld(:,:,j))/float(outgeo%nlon*outgeo%nlat)
     ENDIF
 
     prefix = t%full_name//'< '

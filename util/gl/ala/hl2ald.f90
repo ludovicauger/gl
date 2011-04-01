@@ -11,6 +11,7 @@ SUBROUTINE hl2ald(infile,outfile)
  USE glkind, ONLY: jpim,jprb
  USE typez,     ONLY : geometry,gribkey,levels
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
+                       clear_gribhead,                                  &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
                        lmakemean,check_key
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
@@ -183,6 +184,7 @@ SUBROUTINE hl2ald(infile,outfile)
  ! Find surface pressure and read the rest of the fields 
  !
 
+ surfkey%name = '#'
  surfkey%ppp = 001
  surfkey%lll = 000
  surfkey%ttt = 105
