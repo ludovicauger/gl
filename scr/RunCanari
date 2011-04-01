@@ -167,6 +167,9 @@ else
   LDIRCLSMOD=.FALSE.
 fi
 
+# Snow analysis in CANARI
+LAESNM=.TRUE.
+
 #--- namelist
 sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/NPROCX/${NPROCX}/g" \
@@ -174,6 +177,7 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/LAEICS=LAEICS/LAEICS=$LAEICS/g" \
     -e "s/LDIRCLSMOD=LDIRCLSMOD/LDIRCLSMOD=$LDIRCLSMOD/g" \
     -e "s/ECMWF_SST/${LECSST}/g" \
+    -e "s/=LAESNM/=$LAESNM/" \
     ${HM_LIB}/nam/namelist_canari > fort.4 || \
         { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
 

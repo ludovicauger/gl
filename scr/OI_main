@@ -49,9 +49,13 @@ else
    LAROME=.FALSE.
 fi
 
+# Snow analysis from CANARI updated in OI_MAIN 
+LAESNM=.TRUE.
+
 sed -e "s/=LAROME/=$LAROME/" \
     -e "s/=CISBA/=\"${CISBA}\"/" \
     -e "s/=LECSST/=$LECSST/" \
+    -e "s/=LAESNM/=$LAESNM/" \
     $HM_LIB/nam/OI_MAIN.nam > OPTIONS.nam
 
 #
