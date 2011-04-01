@@ -87,10 +87,15 @@ MODULE griblist
     IF (ASSOCIATED(g%afull)) DEALLOCATE(g%afull)
     IF (ASSOCIATED(g%bfull)) DEALLOCATE(g%bfull)
 
+    NULLIFY(g%ahalf)
+    NULLIFY(g%bhalf)
+    NULLIFY(g%afull)
+    NULLIFY(g%bfull)
+
     g%nkey       = 0
-    g%allocated  = .false.
-    g%geo%do_geo = .true.
-    g%get_vlev   = .true.
+    g%allocated  = .FALSE.
+    g%geo%do_geo = .TRUE.
+    g%get_vlev   = .TRUE.
 
     g%geo%nlev = 0
     g%geo%lonc = 999._jprb

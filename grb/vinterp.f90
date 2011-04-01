@@ -70,8 +70,9 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  ! Set pointer to model level fields
  !
 
- key%ttt = 109
- key%lll = 1
+ key%name = '#'
+ key%ttt  = 109
+ key%lll  = 1
 
  key%ppp = 011
  CALL soft_check_key(key,readkey,nreadkey)

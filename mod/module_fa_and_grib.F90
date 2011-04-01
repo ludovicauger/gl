@@ -316,7 +316,7 @@ MODULE fa_and_grib
   ENDIF
 
   DO i=1,numtrans
-    WRITE(6,'(I4,X,A,4(I5),X,A)')i,     &
+    WRITE(6,'(I4,1X,A,4(I5),1X,A)')i,     &
                trans_tab(i)%full_name,  &
                trans_tab(i)%tab,        &
                trans_tab(i)%par,        &

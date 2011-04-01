@@ -37,7 +37,7 @@
           glist%geo%east       = FLOAT(isec2( 8))*.001_jprb
        ENDIF
        glist%geo%dlon       = FLOAT(isec2( 9))*.001_jprb
-       glist%geo%dlat       = FLOAT(isec2(10))*.001
+       glist%geo%dlat       = FLOAT(isec2(10))*.001_jprb
 
        IF ( isec2(1) == 0 .AND. isec2(13) == 0 .AND. isec2(14) == 0 ) THEN
           glist%geo%polat = -90._jprb
