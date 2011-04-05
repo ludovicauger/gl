@@ -54,7 +54,8 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
                               lst(:,:)
 
  LOGICAL              :: still_fill
- LOGICAL, ALLOCATABLE :: lsm(:,:),mask1(:,:),mask2(:,:),mask3(:,:)
+ LOGICAL, ALLOCATABLE :: lsm(:,:),mask1(:,:),mask2(:,:),mask3(:,:), &
+                         mask4(:,:)
 
  TYPE(gribkey) :: key,climkey
 
@@ -92,6 +93,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
             mask1(intpgeo%nlon,intpgeo%nlat),         &
             mask2(intpgeo%nlon,intpgeo%nlat),         &
             mask3(intpgeo%nlon,intpgeo%nlat),         &
+            mask4(intpgeo%nlon,intpgeo%nlat),         &
               sst(intpgeo%nlon,intpgeo%nlat),         &
         outswifld(intpgeo%nlon,intpgeo%nlat),         &
               lst(intpgeo%nlon,intpgeo%nlat))
@@ -203,6 +205,10 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
     mask1 = .FALSE.
  ENDWHERE
 
+ ! Missing mask, mask1, and land sea mask, mask2, will be used for the other fields as well.
+ ! mask2 to will be reused so do not touch it.
+ mask4 = mask1
+
  CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2,lst,   &
                    hgt(1:intpgeo%nlon,1:intpgeo%nlat),             &
                    .FALSE.,hgt_lim,.TRUE.,0)
@@ -251,6 +257,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  key%lll = 999
  CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
  IF (key%pos == -1 ) CALL abort
+
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
                 0,0,1,1,1,999._jprb,            &
                 surffld,fullfld,fracfld(:,:,1:ntyp),wfrsum)
@@ -260,6 +267,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
          intpgeo%nlon,intpgeo%nlat,              &
          allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos))
 
+ mask1 = mask4
  CALL fill_missing(intpgeo%nlon,intpgeo%nlat,                      &
                    -1,mask1,mask2,                                 &
                    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos),  &
@@ -322,23 +330,18 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  ! Interpolate to output grid, and fill missing data
  !
 
- outswifld=missing_data
  CALL interpolate(order,                         &
            ingeo%nlon,  ingeo%nlat,inswifld,     &
          intpgeo%nlon,intpgeo%nlat,              &
          outswifld)
 
- mask1  = .TRUE.
- WHERE( ABS(outswifld-missing_data) < 1.e-6_jprb .AND. mask2 ) 
-    mask1 = .FALSE.
- ENDWHERE
-
+ mask1 = mask4
  CALL fill_missing(intpgeo%nlon,intpgeo%nlat,                        &
                    -1,mask1,mask2,outswifld,                         &
                    hgt(1:intpgeo%nlon,1:intpgeo%nlat),               &
                    .FALSE.,hgt_lim,.TRUE.,0)
 
- WHERE( .NOT. mask2 ) outswifld = 0.0_jprb
+ WHERE( .NOT. mask2 ) outswifld = 1.0_jprb
 
  !
  ! Compute water content from it
@@ -369,23 +372,18 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  ! Interpolate to output grid, and fill missing data
  !
 
- outswifld=missing_data
  CALL interpolate(order,                         &
            ingeo%nlon,  ingeo%nlat,inswifld,     &
          intpgeo%nlon,intpgeo%nlat,              &
          outswifld)
 
- mask1  = .TRUE.
- WHERE( ABS(outswifld-missing_data) < 1.e-6_jprb .AND. mask2 ) 
-    mask1 = .FALSE.
- ENDWHERE
-
+ mask1 = mask4
  CALL fill_missing(intpgeo%nlon,intpgeo%nlat,                        &
                    -1,mask1,mask2,outswifld,                         &
                    hgt(1:intpgeo%nlon,1:intpgeo%nlat),               &
                    .FALSE.,hgt_lim,.TRUE.,0)
 
- WHERE( .NOT. mask2 ) outswifld = 1.0_jprb
+ WHERE( .NOT. mask2 ) outswifld = 0.0_jprb
 
  !
  ! Compute water content from it
@@ -418,23 +416,18 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  ! Interpolate to output grid, and fill missing data
  !
 
- outswifld=missing_data
  CALL interpolate(order,                         &
            ingeo%nlon,  ingeo%nlat,inswifld,     &
          intpgeo%nlon,intpgeo%nlat,              &
          outswifld)
 
- mask1  = .TRUE.
- WHERE( ABS(outswifld-missing_data) < 1.e-6_jprb .AND. mask2 ) 
-    mask1 = .FALSE.
- ENDWHERE
-
+ mask1 = mask4
  CALL fill_missing(intpgeo%nlon,intpgeo%nlat,                        &
                    -1,mask1,mask2,outswifld,                         &
                    hgt(1:intpgeo%nlon,1:intpgeo%nlat),               &
                    .FALSE.,hgt_lim,.TRUE.,0)
 
- WHERE( .NOT. mask2 ) outswifld = 0.0_jprb
+ WHERE( .NOT. mask2 ) outswifld = 1.0_jprb
 
  !
  ! Compute water content from it
@@ -468,17 +461,12 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  ! Interpolate to output grid, and fill missing data
  !
 
- outswifld=missing_data
  CALL interpolate(order,                         &
            ingeo%nlon,  ingeo%nlat,inswifld,     &
          intpgeo%nlon,intpgeo%nlat,              &
          outswifld)
 
- mask1  = .TRUE.
- WHERE( ABS(outswifld-missing_data) < 1.e-6_jprb .AND. mask2 ) 
-    mask1 = .FALSE.
- ENDWHERE
-
+ mask1 = mask4
  CALL fill_missing(intpgeo%nlon,intpgeo%nlat,                        &
                    -1,mask1,mask2,outswifld,                         &
                    hgt(1:intpgeo%nlon,1:intpgeo%nlat),               &
@@ -517,8 +505,9 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  key%lll = 000
  CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
  IF (key%pos == -1 ) CALL abort
+
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,0,1,1,0.,                   &
+                0,0,0,1,1,0._jprb,              &
                 surffld,fullfld,fracfld(:,:,1:ntyp),wfrsum)
 
  CALL interpolate(order,                         &
@@ -526,12 +515,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
          intpgeo%nlon,intpgeo%nlat,              &
          allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos))
 
- mask1  = .TRUE.
- mask2 = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5 ) 
- WHERE( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos)-missing_data)<1.e-6 .AND. mask2 ) 
-    mask1 = .FALSE.
- ENDWHERE
- 
+ mask1 = mask4
  CALL fill_missing(intpgeo%nlon,intpgeo%nlat,                      &
                    -1,mask1,mask2,                                 &
                    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos),  &
@@ -539,7 +523,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
                    .FALSE.,hgt_lim,.TRUE.,0)
 
  ! Set sea points interception water
- WHERE( .NOT. mask2 ) allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.0
+ WHERE( .NOT. mask2 ) allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.0_jprb
  
  !
  ! SURFRESERV.NEIGE Snow depth
@@ -563,8 +547,9 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  key%lll = 000
  CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
  IF (key%pos == -1 ) CALL abort
+
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,1,1,1,1,0.,                   &
+                0,1,1,1,1,0._jprb,              &
                 surffld,fullfld,fracfld(:,:,1:ntyp),wfrsum)
 
  CALL interpolate(order,                         &
@@ -572,12 +557,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
          intpgeo%nlon,intpgeo%nlat,              &
          allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos))
  
- mask1  = .TRUE.
- mask2 = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5 ) 
- WHERE( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos)-missing_data)<1.e-6 .AND. mask2 ) 
-    mask1 = .FALSE.
- ENDWHERE
- 
+ mask1 = mask4
  CALL fill_missing(intpgeo%nlon,intpgeo%nlat,                      &
                    -1,mask1,mask2,                                 &
                    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos),  &
@@ -585,7 +565,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
                    .FALSE.,hgt_lim,.TRUE.,0)
 
  ! Set sea points snow 
- WHERE( .NOT. mask2 ) allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.0
+ WHERE( .NOT. mask2 ) allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.0_jprb
 
  !
  ! SURFALBEDO NEIGE Snow albedo
@@ -599,7 +579,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
  IF (key%pos == -1 ) CALL abort
  CALL grweight(ingeo%nlon,ingeo%nlat,ntyp,     &
-               0,1,1,1,1,0.,                   &
+               0,1,1,1,1,0._jprb,              &
                surffld,fullfld,fracfld(:,:,1:ntyp),wfrsum)
 
  CALL interpolate(order,                      &
@@ -607,6 +587,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
       intpgeo%nlon,intpgeo%nlat,              &
       allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos))
 
+ mask1 = mask4
  CALL fill_missing(intpgeo%nlon,intpgeo%nlat,                      &
                    -1,mask1,mask2,                                 &
                    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos),  &
@@ -614,7 +595,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
                    .FALSE.,hgt_lim,.TRUE.,0)
 
  ! Set sea points snow albedo
- WHERE( .NOT. mask2 ) allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.0
+ WHERE( .NOT. mask2 ) allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.0_jprb
 
 
  !
@@ -629,8 +610,9 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  key%lll = 000
  CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
  IF (key%pos == -1 ) CALL abort
+
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-      0,1,1,1,1,0.,                             &
+      0,1,1,1,1,0._jprb,                        &
       surffld,fullfld,fracfld(:,:,1:ntyp),wfrsum)
 
  CALL interpolate(order,                      &
@@ -638,24 +620,25 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
       intpgeo%nlon,intpgeo%nlat,              &
       allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos))
 
+ mask1 = mask4
  CALL fill_missing(intpgeo%nlon,intpgeo%nlat,                      &
                    -1,mask1,mask2,                                 &
                    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos),  &
                    hgt(1:intpgeo%nlon,1:intpgeo%nlat),             &
                    .FALSE.,hgt_lim,.TRUE.,0)
 
- ! Set sea points snow density
+ ! Scale land points snow density and set sea points to zero
  WHERE(  mask2 )
    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) =                   &
    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) * gconv
  ELSEWHERE
-   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.0
+   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.0_jprb
  END WHERE
 
 
  ! Clear some memory
  DEALLOCATE(surffld,fracfld,wfrsum,fullfld,     &
-            lsm,mask1,mask2,sst,lst)
+            lsm,mask1,mask2,mask3,mask4,sst,lst)
 
  ! ------------------------------------------
  ! ------- BEGINNING OF HARD SETTINGS -------
@@ -669,7 +652,7 @@ SUBROUTINE intp_hl_surface(lunit,nreadkey,order,&
  key%lll = 000
  key%ttt = 105
  CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
- allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.1
+ allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.1_jprb
 
  ! ------------------------------------------
  ! ---------- END OF HARD SETTINGS ----------
