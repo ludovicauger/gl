@@ -13,7 +13,7 @@ SUBROUTINE hl2ald(infile,outfile)
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
                        clear_gribhead,                                  &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
-                       lmakemean,check_key
+                       lmakemean,check_key,soft_check_key_name
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,clear_interpol
  USE rotations, ONLY : rotate_winds,clear_rotation
@@ -417,6 +417,14 @@ SUBROUTINE hl2ald(infile,outfile)
     IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
 
  ENDDO
+
+ IF ( .NOT. lskip_surface ) THEN
+    ! Make sure snow density > 0. 
+    surfkey%name = 'SURFDENSIT.NEIGE'
+    CALL soft_check_key_name(surfkey,readkey,nreadkey)
+    allfld(:,:,surfkey%pos) = MAX(0._jprb,allfld(:,:,surfkey%pos))
+ ENDIF
+
 
  !        
  ! Output
