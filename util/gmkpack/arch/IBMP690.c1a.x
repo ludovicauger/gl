@@ -29,7 +29,7 @@ LIBFRT = echo $LIBFRT
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -qarch=pwr6 -q64=largetype -qnohot -qextname -qspillsize=65536
+FRTFLAGS = -c -qarch=pwr6 -q64=largetype -qnohot -qextname -qspillsize=65536 -qnoescape
 VCCFLAGS = -c -qarch=pwr6 -q64
 
 # Option -C in order to create files without compiling inside odb98
