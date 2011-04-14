@@ -85,6 +85,7 @@ INTEGER                          :: ICOUNT
 INTEGER                          :: I,INI,INB
 INTEGER                          :: IRET,INB_FORC,INPATCH
 CHARACTER(LEN=4), DIMENSION(:), ALLOCATABLE  :: ZF
+CHARACTER(LEN=20)                :: FORMATSTR
 !
 !----------------------------------------------------------------------------
 !
@@ -96,16 +97,17 @@ ALLOCATE(ZF(INI))
 !
 IF (HPROGRAM == 'ASCII ') THEN
 !
+ WRITE(FORMATSTR,'(I20.20)') INI
  IF (KFORC_STEP .EQ. 1) THEN
   REWIND(KINIT)
   DO I=1,KNB
-   READ(UNIT=KINIT,FMT='(50(F20.5))') PFIELD(I,:)
+   READ(UNIT=KINIT,FMT='('//FORMATSTR//'(F20.5))') PFIELD(I,:)
   ENDDO
  ELSE
   DO I=1,KNB-1
    PFIELD(I,:) = PFIELD(I+1,:)
   ENDDO     
-  READ(UNIT=KINIT,FMT='(50(F20.5))') PFIELD(KNB,:)
+  READ(UNIT=KINIT,FMT='('//FORMATSTR//'(F20.5))') PFIELD(KNB,:)
  ENDIF
 !
 ELSE IF (HPROGRAM == 'BINARY') THEN
