@@ -73,6 +73,7 @@ INTEGER                         :: IWORK     ! Work integer
 REAL, DIMENSION(:), ALLOCATABLE :: ZWGTOT    ! total water content
 REAL, DIMENSION(:), ALLOCATABLE :: ZDW       ! variation of water in soil
 REAL, DIMENSION(:), ALLOCATABLE :: ZZSFREEZE ! altitude where soil temperature equals XTT
+INTEGER                         :: IDEEP_SOIL! layer corresponding to deep soil temperature
 !
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWGI_CLIM_GRAD ! ice content vertical gradient
 !
@@ -207,7 +208,12 @@ END WHERE
 !*      1.4    Snow variables
 !
 !* vertical shift
-CALL PREP_VER_SNOW(TSNOW,XZS_LS,XZS,ZTG_LS,XTG)
+IF (CISBA=='DIF') THEN
+  IDEEP_SOIL = NGROUND_LAYER
+ELSE
+  IDEEP_SOIL = 2
+END IF
+CALL PREP_VER_SNOW(TSNOW,XZS_LS,XZS,ZTG_LS,XTG,IDEEP_SOIL)
 !
 !-------------------------------------------------------------------------------------
 !

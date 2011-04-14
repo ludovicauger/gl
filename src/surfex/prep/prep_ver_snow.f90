@@ -6,7 +6,7 @@
 !
 INTERFACE
 !
-SUBROUTINE PREP_VER_SNOW(TPSNOW,PZS_LS,PZS,PTG_LS,PTG)
+SUBROUTINE PREP_VER_SNOW(TPSNOW,PZS_LS,PZS,PTG_LS,PTG,KDEEP_SOIL)
 !
 !*      0.1    declarations of arguments
 !
@@ -17,6 +17,7 @@ REAL, DIMENSION(:), INTENT(IN) :: PZS_LS ! initial orography
 REAL, DIMENSION(:), INTENT(IN) :: PZS    ! final   orography
 REAL, DIMENSION(:,:,:),INTENT(IN),OPTIONAL:: PTG_LS ! soil temperature on initial orography
 REAL, DIMENSION(:,:,:),INTENT(IN),OPTIONAL:: PTG    ! soil temperature on final   orography
+INTEGER,               INTENT(IN),OPTIONAL:: KDEEP_SOIL ! index of deep soil temperature
 !
 END SUBROUTINE PREP_VER_SNOW
 !
@@ -26,7 +27,7 @@ END INTERFACE
 !
 END MODULE MODI_PREP_VER_SNOW
 !          ###########################################
-SUBROUTINE PREP_VER_SNOW(TPSNOW,PZS_LS,PZS,PTG_LS,PTG)
+SUBROUTINE PREP_VER_SNOW(TPSNOW,PZS_LS,PZS,PTG_LS,PTG,KDEEP_SOIL)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !          ###########################################
@@ -73,6 +74,7 @@ REAL, DIMENSION(:), INTENT(IN) :: PZS_LS ! initial orography
 REAL, DIMENSION(:), INTENT(IN) :: PZS    ! final   orography
 REAL, DIMENSION(:,:,:),INTENT(IN),OPTIONAL:: PTG_LS ! soil temperature on initial orography
 REAL, DIMENSION(:,:,:),INTENT(IN),OPTIONAL:: PTG    ! soil temperature on final   orography
+INTEGER,               INTENT(IN),OPTIONAL:: KDEEP_SOIL ! index of deep soil temperature
 !
 !*      0.2    declarations of local variables
 !
@@ -156,6 +158,8 @@ DO JPATCH=1,IPATCH
   END DO
 END DO
 !
+WHERE(TPSNOW%WSNOW(:,:,:)/=XUNDEF) TPSNOW%WSNOW = ZWSNOW
+!
 !-------------------------------------------------------------------------------------
 !
 !        5.    Where snow did not exist on initial orography
@@ -174,7 +178,7 @@ IF (PRESENT(PTG)) THEN
   ALLOCATE(ZZSFREEZE(SIZE(TPSNOW%WSNOW,1),IPATCH))
   DO JPATCH=1,IPATCH
     ZZSFREEZE(:,JPATCH) = PZS &
-                        + (XTT - PTG(:,SIZE(PTG,2),JPATCH)) / XT_CLIM_GRAD
+                        + (XTT - PTG(:,KDEEP_SOIL,JPATCH)) / XT_CLIM_GRAD
   END DO
 !
 !*       5.2   Amount and Temperature of new snow (only if soil temperatures are provided)
@@ -189,7 +193,7 @@ IF (PRESENT(PTG)) THEN
     DO JLAYER=1,TPSNOW%NLAYER
       ZWSNOW2(:,JLAYER,JPATCH) =  XWSNOW_CLIM_GRAD  * (PZS(:) - ZZSFREEZE(:,JPATCH))
       ZWSNOW2(:,JLAYER,JPATCH) = MAX(ZWSNOW2(:,JLAYER,JPATCH),0.)
-      ZTSNOW2      (:,JLAYER,JPATCH) = PTG(:,SIZE(PTG,2),JPATCH)
+      ZTSNOW2      (:,JLAYER,JPATCH) = PTG(:,KDEEP_SOIL,JPATCH)
     END DO
   END DO
 !
@@ -203,29 +207,12 @@ IF (PRESENT(PTG)) THEN
         TPSNOW%WSNOW(:,JLAYER,JPATCH) = ZWSNOW2(:,JLAYER,JPATCH)
         ZTSNOW      (:,JLAYER,JPATCH) = ZTSNOW2(:,JLAYER,JPATCH)
       END WHERE
-      WHERE(TPSNOW%WSNOW(:,JLAYER,JPATCH)/=XUNDEF .AND. ZWSNOW_LS(:,JLAYER,JPATCH)>0. &
-                                                  .AND. (PZS(:)>=PZS_LS(:)) )
-        TPSNOW%WSNOW(:,JLAYER,JPATCH) = ZWSNOW (:,JLAYER,JPATCH)
-        ZTSNOW      (:,JLAYER,JPATCH) = ZTSNOW (:,JLAYER,JPATCH)
-      END WHERE
-      WHERE(TPSNOW%WSNOW(:,JLAYER,JPATCH)/=XUNDEF .AND. ZWSNOW_LS(:,JLAYER,JPATCH)>0.  &
-                         .AND. (PZS(:)<PZS_LS(:)) .AND. (ZZSFREEZE(:,JPATCH)<PZS(:)) )
-        TPSNOW%WSNOW(:,JLAYER,JPATCH) = MIN(ZWSNOW_LS(:,JLAYER,JPATCH),ZWSNOW2(:,JLAYER,JPATCH))
-        ZTSNOW      (:,JLAYER,JPATCH) = MAX(ZTSNOW (:,JLAYER,JPATCH),  ZTSNOW2(:,JLAYER,JPATCH))
-      END WHERE
-      WHERE(TPSNOW%WSNOW(:,JLAYER,JPATCH)/=XUNDEF .AND. ZWSNOW_LS(:,JLAYER,JPATCH)>0.  &
-                         .AND. (PZS(:)<PZS_LS(:)) .AND. (ZZSFREEZE(:,JPATCH)>=PZS(:)) )
-        TPSNOW%WSNOW(:,JLAYER,JPATCH) = ZWSNOW (:,JLAYER,JPATCH)
-        ZTSNOW      (:,JLAYER,JPATCH) = ZTSNOW (:,JLAYER,JPATCH)
-      END WHERE
     END DO
   END DO
 
   DEALLOCATE(ZZSFREEZE)
   DEALLOCATE(ZWSNOW2  )
   DEALLOCATE(ZTSNOW2  )
-ELSE
-  WHERE(TPSNOW%WSNOW(:,:,:)/=XUNDEF) TPSNOW%WSNOW = ZWSNOW
 END IF
 !
 !-------------------------------------------------------------------------------------
