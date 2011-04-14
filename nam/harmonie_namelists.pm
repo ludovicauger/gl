@@ -1252,6 +1252,7 @@ NAMPHY2=>{
  NAMFPC=>{
   'CFPFMT' => '\'LELAM\',',
   'LTRACEFP' => '.TRUE.,',
+  'LCRITSNOWTEMP' => '.FALSE.',
  },
  NAMPAR1=>{
   'NSTRIN'    => '1,',

@@ -163,7 +163,8 @@ SAVE
 !     RENTRA     : entrainement coefficient, if 0, (default) no entrainement is performed,
 !                  allows to have an even more complicated choice of options for cape computation
 !     FPRHMIN,FPRHMAX: min and max allowed values for relative humidity in pp.
-
+!     LCRITSNOWTEMP: Use a critical surface temperature (0 C) to remove existing snow in input field
+!
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
 CHARACTER (LEN = 8) ::  CFPIDEN
@@ -264,6 +265,7 @@ LOGICAL :: LPUTZS
 LOGICAL :: LFPISOPV
 LOGICAL :: LFPCAPEX
 LOGICAL :: LFPTTOP
+LOGICAL :: LCRITSNOWTEMP
 INTEGER(KIND=JPIM) :: NFPLAKE
 INTEGER(KIND=JPIM) :: NFPXLEV
 INTEGER(KIND=JPIM) :: NFPDPHY

@@ -86,6 +86,7 @@ SUBROUTINE FPCORPHY(KBLOC,KST,KEND,KFPROMA,KFIELDS,PROW,KAUX,PAUX,KCLI,PCLI,&
 !    K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !    R. El Khatib :  04-Feb-2010 Bugfix : do not call surf_inc if susurf has not
 !                    been called in the setup
+!    T. Aspelien : 11-04-11 Using option 7 if LCRITSNOWTEMP=.false.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -110,7 +111,7 @@ USE YOMAFN   , ONLY : GFP_LSM  ,GFP_ST   ,GFP_DST  ,GFP_SSW  , &
  & GFP_ASN  ,GFP_RSN  ,GFP_CVL  ,GFP_CVH  ,GFP_IDZ0 , &
  & GFP_ITZ0 ,GFP_PVGMX,GFP_Z0V  ,GFP_PURB ,GFP_GFIS ,GFP_PHYDS  
 USE YOMFPC   , ONLY : WSXO     ,WDXO     ,NFPCLI   ,NFPLAKE   , &
- & NFPMASK
+ & NFPMASK, LCRITSNOWTEMP
 USE YOMCST   , ONLY : RG       ,RTT
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,GWPIMX    ,&
@@ -782,7 +783,11 @@ IF (ICSD > 0) THEN
   LLCSN=.TRUE.
   IF (LLSM) THEN
     IF (LMPHYS) THEN
-      ICOR=2
+      IF ( LCRITSNOWTEMP ) THEN
+        ICOR=2
+      ELSE
+        ICOR=7
+      ENDIF
       ZSEA(KST:KEND)=PCLI(KST:KEND,ICTS)
       ZTT(KST:KEND)=RTT
       ZSCAL(KST:KEND)=1.0_JPRB
@@ -1212,13 +1217,18 @@ DO JF=1,KFIELDS
   ELSEIF (ICOD == GFP_SD%ICOD) THEN
     IF (LLSM) THEN
       IF (LMPHYS) THEN
-        IF (LLTS) THEN
-          ICOR=2
-          ZSEA(KST:KEND)=ZTS(KST:KEND)
-          ZTT(KST:KEND)=RTT
-          ZSCAL(KST:KEND)=1.0_JPRB
+        IF ( LCRITSNOWTEMP ) THEN
+          IF (LLTS) THEN
+            ICOR=2
+            ZSEA(KST:KEND)=ZTS(KST:KEND)
+            ZTT(KST:KEND)=RTT
+            ZSCAL(KST:KEND)=1.0_JPRB
+          ELSE
+            CALL ABOR1('FPCORPHY : CANNOT FIND SURF.TEMPERATURE')
+          ENDIF
         ELSE
-          CALL ABOR1('FPCORPHY : CANNOT FIND SURF.TEMPERATURE')
+          ICOR=7
+          ZSCAL(KST:KEND)=1.0_JPRB
         ENDIF
       ELSE
         ICOR=1
