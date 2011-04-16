@@ -146,7 +146,6 @@ LD_USR08 = /home/ntnu/forecast/auxlibs/libnaglitedummy.a
 # "OASIS":
 LD_USR09 = /home/ntnu/forecast/auxlibs/liboasisdummy.a
 
-LD_USR_NETCDF = /home/ntnu/forecast/auxlibs/libnetcdfdummy.a
 LD_MPI_DUMMY = /home/ntnu/forecast/auxlibs/libmpidummy.a
 
 # language libraries (absolute filename or short name) :
@@ -174,7 +173,7 @@ LD_USR_JPEG = /usr/lib/libjasper.a
 # "EECFI" for aeolus:
 LD_USR_EECFI =
 # "Netcdf "
-LD_USR_NETCDF = /usr/local/netcdf/netcdf-3.6.2/lib/libnetcdf.a
+LD_USR_NETCDF = /usr/local/netcdf/netcdf-3.6.3_u/lib/libnetcdf.a
 
 # MPI libraries (absolute filename or short name) :
 # -----------------------------------------------
