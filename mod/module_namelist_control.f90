@@ -38,6 +38,12 @@ MODULE namelist_control
  INTEGER(KIND=jpim) :: lfill                          ! lfi forecast length in hours
  INTEGER(KIND=jpim) :: ffmin                          ! lfi forecast length in minutes used if lffmin = .TRUE.
 
+ ! Namelist variables for generating offline surex forcing
+ INTEGER(KIND=jpim) :: forc_interv=1                ! Forcing intervall in hours or timesteps (depending on lffmin)
+ REAL(KIND=jprb)    :: forc_tstep=60.               ! Timestep (used if lffmin=.true)
+ CHARACTER(LEN=6)   :: YFORCING_FILETYPE="ASCII"    ! output file type:'ASCII ', 'BINARY', 'NETCDF'
+
+
  REAL(KIND=jprb)    :: afull(maxl),bfull(maxl),    &
             ahalf(maxl),bhalf(maxl),               &
             gplat(maxp),gplon(maxp),               &
@@ -144,7 +150,8 @@ MODULE namelist_control
            mars_oro_param,lmisval,                 &
            change_keys,do_shp,sfis,                &
            user_trans,                             &
-           mlevlist
+           mlevlist,forc_interv,forc_tstep,        &
+           yforcing_filetype
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------

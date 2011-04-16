@@ -25,7 +25,11 @@ LIBSACAD  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(ACADLINK))
 LIBSOBSX  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(OBSXLINK))
 LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
 
+ifeq ($(ALADINFLAG),-DALADIN)
+default: gl fldextr obsextr domain_prop xtool create_forcing
+else
 default: gl fldextr obsextr domain_prop xtool
+endif
 
 all: default htbextr acadfa2d acadfa3d dumpfld
 
@@ -69,6 +73,11 @@ prg : depf90mod.x ./$(ARCH)/lib mod
 
 gl: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
+
+ifeq ($(ALADINFLAG),-DALADIN)
+create_forcing: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
+endif
 
 fldextr: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
