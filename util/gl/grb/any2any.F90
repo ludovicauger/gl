@@ -920,14 +920,14 @@ SUBROUTINE any2any(infile,outfile)
         inkey%ttt = readkey(j)%ttt
         CALL soft_check_key(inkey,readkey,nreadkey)
         u_ind=inkey%pos
-        PRINT *,' u_ind  ',u_ind
+        if (printlev > 1) PRINT *,' u_ind  ',u_ind
 
         inkey%ppp = 34
         inkey%lll = readkey(j)%lll
         inkey%ttt = readkey(j)%ttt
         CALL soft_check_key(inkey,readkey,nreadkey)
         v_ind=inkey%pos
-        PRINT *,' v_ind  ',v_ind
+        if (printlev > 1 ) PRINT *,' v_ind  ',v_ind
         IF ( u_ind /= -1 .AND. v_ind /= -1 ) THEN
            IF ( readkey(j)%ppp == 31 ) THEN
               allfld(:,:,j) = ATAN2(allfld(:,:,u_ind),allfld(:,:,v_ind))/radi + 180._jprb
@@ -1062,6 +1062,9 @@ SUBROUTINE any2any(infile,outfile)
                       nreadkey,      &
                       outfile,       &
                       allfld)
+    CASE('FORCING')
+      CALL  output_2_surfex_forcing(nreadkey,      &
+                                    allfld)
 #endif
     CASE('GP_ASCII')
 
