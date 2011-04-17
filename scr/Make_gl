@@ -24,7 +24,7 @@ FAPATH=$HM_LIB/util/$MYTASK/$HARMONIE_CONFIG/falib
 cd $FAPATH || exit
 
 FAPROJ=""
-for F in bip arp tal tfl xla xrd ; do
+for F in bip arp tal tfl xla xrd surfex mse mpa; do
   cp $HM_DATA/gmkpack_build/lib/lib${F}.main.a lib${F}.local.a
   if [ -s $HM_DATA/gmkpack_build/lib/lib${F}.local.a ] ; then
 
