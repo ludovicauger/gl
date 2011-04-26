@@ -213,11 +213,6 @@ subroutine set_surfex_forc_z0(nx,ny,field_in)
     call abort
   endif
 
-  do ii=1,nx
-    do jj=1,ny
-      write(*,*) ii,jj,field_in(ii,jj)/gravit
-    enddo
-  enddo
   call convert2dto1d(nx,ny,field_in,field)
 
   if ( printlev > 1 ) write(*,*) 'Setting PZS',field_in(1,1)
