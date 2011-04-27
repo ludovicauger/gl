@@ -1,5 +1,7 @@
 !****************************************************************************
 MODULE MODI_WRITE_NETCDF
+
+#ifdef ALADIN
 !
 !****************************************************************************
 ! Purpose: set of sebroutine to read and write subroutine.
@@ -136,7 +138,10 @@ END SUBROUTINE WRITE_NETCDF_DOUBLE_2D_PART
 !-------------------------------------------------------------------------------------------------
 END INTERFACE !WRITE_NETCDF
 
+#endif
 END MODULE MODI_WRITE_NETCDF
+
+#ifdef ALADIN
 
 !****************************************************************************
 !
@@ -731,3 +736,5 @@ DO JRET=1,2
   IF (IRET(JRET).NE.NF_NOERR) CALL HANDLE_ERR(IRET(JRET),'WRITE_NETCDF_DOUBLE_2D_PART')
 ENDDO
 END SUBROUTINE WRITE_NETCDF_DOUBLE_2D_PART
+
+#endif
