@@ -440,9 +440,16 @@ SUBROUTINE any2any(infile,outfile)
 
  IF (rot_diff .AND. keep_rotate ) THEN
 
+    
+    ! Make sure the rotation book keeping 
+    ! can store the possible input levels
+
+    i = MAX(ingeo%nlev,outgeo%nlev)
+    i = MAX(10,i)
+    
     ALLOCATE(uout(outgeo%nlon,outgeo%nlat),    &
              vout(outgeo%nlon,outgeo%nlat),    &
-             uv_rot_ind(outgeo%nlev))
+             uv_rot_ind(i))
 
     uv_rot_ind = -1
     uv_rot_cnt = 0
@@ -493,8 +500,8 @@ SUBROUTINE any2any(infile,outfile)
                     v_ind = jj
                     uv_rot_cnt = uv_rot_cnt + 1
                     uv_rot_ind(uv_rot_cnt) = readkey(jj)%lll
-
                     EXIT 
+
                ENDIF
             ENDDO
        ENDIF
@@ -506,10 +513,12 @@ SUBROUTINE any2any(infile,outfile)
                IF ( readkey(jj)%ppp == 33             .AND.  &
                     readkey(jj)%ttt == readkey(j)%ttt .AND.  &
                     readkey(jj)%lll == readkey(j)%lll       ) THEN
+
                     u_ind = jj
                     uv_rot_cnt = uv_rot_cnt + 1
                     uv_rot_ind(uv_rot_cnt) = readkey(jj)%lll
                     EXIT
+
                ENDIF
             ENDDO
           ENDIF
