@@ -1,0 +1,98 @@
+#!/bin/sh
+
+#
+# EKF SURFEX 
+#
+
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+set -x
+
+#
+# Define forcing files
+#
+
+offline_forc_files="Forc_CO2.txt Forc_DIR.txt Forc_DIR_SW.txt Forc_LW.txt Forc_PS.txt Forc_QA.txt Forc_RAIN.txt Forc_SCA_SW.txt Forc_SNOW.txt Forc_TA.txt Forc_WIND.txt Params_config.txt"
+
+#
+# Extract current and first guess date
+#
+
+YY=$( mandtg -year  $DTG )
+MM=$( mandtg -month $DTG )
+DD=$( mandtg -day   $DTG )
+HH=$( mandtg -hour  $DTG )
+HH=$(printf "%.2d" "$HH")
+
+FGDTG=$( mandtg $DTG + -$FCINT )
+FGYY=$( mandtg -year  $FGDTG )
+FGMM=$( mandtg -month $FGDTG )
+FGDD=$( mandtg -day   $FGDTG )
+FGHH=$( mandtg -hour  $FGDTG )
+FGHH=$(printf "%.2d" "$FGHH")
+
+FGDTG2=$( mandtg $FGDTG + -$FCINT )
+FGYY2=$( mandtg -year  $FGDTG2 )
+FGMM2=$( mandtg -month $FGDTG2 )
+FGDD2=$( mandtg -day   $FGDTG2 )
+FGHH2=$( mandtg -hour  $FGDTG2 )
+FGHH2=$(printf "%.2d" "$FGHH2")
+
+case $FGHH in
+   00) NT=0;;
+   06) NT=6;;
+   12) NT=12;;
+   18) NT=18;;
+    *) echo "Error in date $1 !!"; exit 1;;
+esac
+
+#
+# Make the atmospheric forcing data 
+#
+
+I=0
+FORC_FILES=""
+while [ $I -le $FCINT ] ; do
+  LLLL=$(printf "%.4d" "$I")
+   LLL=$(printf "%.3d" "$I")
+
+  FORCING_FA=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLLL
+  FORCING=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/fc${FGYY}${FGMM}${FGDD}${FGHH}+${LLL}grib
+  if [ -s $FORCING -o -s $FORCING_FA ] ; then
+     if [ ! -s $FORCING ]; then
+       echo "Creating grib file without extension zone because not existing: $FORCING"
+       $BINDIR/gl -p -s $FORCING_FA -o $FORCING
+     else
+       echo "Using existing forcing file: $FORCING"
+     fi 
+     FORC_FILES="$FORC_FILES $FORCING"
+  else
+     echo "Could not find $FORCING or $FORCING_FA in EKF_SURFEX"
+     exit 1
+  fi
+  I=$( expr $I + 1 ) 
+done
+
+$BINDIR/create_forcing -igd -s -m $PHYSICS $FORC_FILES
+
+# Save the forcing in $WRK
+for forc_file in $offline_forc_files; do
+  cp $forc_file $WRK/$forc_file
+done
+
+#-------------------------------
+# tidy up and terminate 
+#------------------------------- 
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+ 
+exit 0

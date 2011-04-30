@@ -59,13 +59,12 @@ PROGRAM VARASSIM
  INTEGER                                    :: IYEAR                      ! current year (UTC)
  INTEGER                                    :: IMONTH                     ! current month (UTC)
  INTEGER                                    :: IDAY                       ! current day (UTC)
- INTEGER                                    :: IHOUR                      ! current day (UTC)
+ INTEGER                                    :: IHOUR                      ! current hour (UTC)
  REAL                                       :: ZTIME                      ! current time since start of the run (s)
  REAL                                       :: PTSTEP_OUTPUT,PTSTEP_FORC  ! OUPUT step, Duration and FORCING Step
  INTEGER                                    :: IRESP,PATCH_NUMBER         ! return code
  INTEGER                                    :: ILOBS                      ! Namelist unit number
  TYPE (DATE_TIME)                           :: TTIME                      ! Current date and time
- INTEGER                                    :: INB_FORC                   ! NB Forcing step
  INTEGER                                    :: NBOUTPUT                   ! Number of time step
  INTEGER                                    :: ISTEP                      ! 
  REAL,DIMENSION(:,:,:),ALLOCATABLE          :: YF                         ! Vector of model observations (averaged)
@@ -147,6 +146,7 @@ PROGRAM VARASSIM
  NAMELIST/NAM_OBS/NOBSTYPE, YERROBS, INCO                                       
  NAMELIST/NAM_VAR/IVAR, NVAR, XVAR_M, PREFIX_M, XSIGMA_M, TPRT_M, INCV, SCALE_Q
 !
+ CALL ALLOC_SURFEX(1)
  CALL GOTO_SURFEX(1)
 
  PRINT *
@@ -240,6 +240,7 @@ PROGRAM VARASSIM
  CALL GET_SIZE_FULL_n(YPROGRAM,NDIM_FULL,NSIZE_FULL)
  CALL READ_COVER_n(YPROGRAM)
  CALL END_IO_SURF_n(YPROGRAM)
+ CALL IO_BUFF_CLEAN_n
 !
 !   Perform masks (only nature used)
 !
@@ -281,7 +282,7 @@ PROGRAM VARASSIM
 !
  DO L = 1,NVAR
    CALL READ_SURF(YPROGRAM,XVAR(L),XI(:,:,L),IRESP)
-   PRINT *,XVAR(L),' - initial ',XI(13591,1,L)
+   PRINT *,XVAR(L),' - initial ',XI(1,1,L)
  ENDDO
 !
  ALLOCATE(COFSWI(NSIZE_NATURE))
@@ -295,6 +296,9 @@ PROGRAM VARASSIM
 !
  CALL READ_SURF(YPROGRAM,'CLAY',ZCLAY(:),IRESP)
  CALL READ_SURF(YPROGRAM,'SAND',ZSAND(:),IRESP)
+ CALL END_IO_SURF_n(YPROGRAM)
+ CALL IO_BUFF_CLEAN_n
+
 !
  DO I=1,NSIZE_NATURE
    COFSWI(I)=0.001*(89.0467*((100.*ZCLAY(I))**0.3496)-37.1342*((100.*ZCLAY(I))**0.5))
@@ -313,6 +317,7 @@ PROGRAM VARASSIM
  IMONTH = TTIME%TDATE%MONTH
  IDAY   = TTIME%TDATE%DAY
  ZTIME  = TTIME%TIME
+
 !
 ! ====================================================================
 !
@@ -325,20 +330,20 @@ PROGRAM VARASSIM
 !   (write to PREP.lfi then exit)
 !   Element of the control variable chosen by IVAR in namelist
 !
+
  IF ( LPRT ) THEN
-! read in control variable
+   ! read in control variable
    CFILEOUT_LFI='PREP'
    DO I=1,NSIZE_NATURE
      DO J=1,PATCH_NUMBER
        VECT(I,J) = XI(I,J,IVAR) + TPRT(IVAR)*XI(I,J,IVAR) 
      ENDDO
    ENDDO
-   PRINT *,XVAR(IVAR),' - ptrbd', vect(13591,1)  
-   CALL END_IO_SURF_n(YPROGRAM)
-   CALL IO_BUFF_CLEAN_n
+   PRINT *,XVAR(IVAR),' - ptrbd', vect(1,1) 
    CALL INIT_IO_SURF_n(YPROGRAM,'NATURE','ISBA  ','WRITE')
    CALL WRITE_SURF(YPROGRAM,XVAR(IVAR),VECT,IRESP,PREFIX(IVAR))
    CALL END_IO_SURF_n(YPROGRAM)
+   CALL IO_BUFF_CLEAN_n
 !
 ! Initialisation of B matrix
 !
@@ -370,6 +375,8 @@ PROGRAM VARASSIM
    PRINT *
    STOP
  ENDIF
+
+
 ! ====================================================================
 !
 ! ----------------------
@@ -382,10 +389,9 @@ PROGRAM VARASSIM
 !   1) with reference initial state  (once)
 !   2) with perturbed initial states (NVAR times)
 !
+ 
  IF ( LSIM ) THEN
 !
-   CALL END_IO_SURF_n(YPROGRAM)
-   CALL IO_BUFF_CLEAN_n
    CALL INIT_IO_SURF_n(YPROGRAM,'NATURE','ISBA  ','READ ')
 !
    ALLOCATE(SIMOBS(NSIZE_NATURE,PATCH_NUMBER,NOBSTYPE))
@@ -398,8 +404,6 @@ PROGRAM VARASSIM
    ENDDO
 !
 
-   
-
    OPEN (unit=111,file='OBSIMU',status='unknown')
    DO I=1,NSIZE_NATURE
      DO J=1,PATCH_NUMBER
@@ -411,6 +415,9 @@ PROGRAM VARASSIM
    DO I = 1, NVAR
      CALL READ_SURF(YPROGRAM,XVAR(I),SIMMOD(:,:,I),IRESP)
    ENDDO
+   CALL END_IO_SURF_n(YPROGRAM)
+   CALL IO_BUFF_CLEAN_n
+
    OPEN (unit=111,file='MDSIMU',status='unknown',IOSTAT=istat)
    DO I=1,NSIZE_NATURE
      DO J=1,PATCH_NUMBER
@@ -446,7 +453,7 @@ PROGRAM VARASSIM
    OPEN (unit=111,file='BGROUNDin',status='unknown',IOSTAT=istat)
    READ (111,*) ((B(I,J,:,:),J=1,PATCH_NUMBER),I=1,NSIZE_NATURE)
    CLOSE(111)
-   print *,'read previous B matrix  ==>',B(13591,1,1,1),NVAR
+   print *,'read previous B matrix  ==>',B(1,1,1,1),NVAR
 !
 ! Calculate the TLM of the forecast model
 ! 
@@ -464,7 +471,7 @@ PROGRAM VARASSIM
        ENDDO
      ENDDO
      CLOSE(111)
-     PRINT *, 'read in ptbd forecasts for L ',L, XF(13591,1,L+1,1)
+     PRINT *, 'read in ptbd forecasts for L ',L, XF(1,1,L+1,1)
    ENDDO
 !
 ! b) read in reference forecasts
@@ -480,7 +487,7 @@ PROGRAM VARASSIM
      ENDDO
    ENDDO
    CLOSE(111)
-   PRINT *, 'read in ref forecasts for L',L, XF(13591,1,1,1)
+   PRINT *, 'read in ref forecasts for L',L, XF(1,1,1,1)
 !
 ! c) calculate initial perturbation
 ! 
@@ -510,7 +517,7 @@ PROGRAM VARASSIM
      ENDDO
    ENDDO
 !
-   PRINT *,'LTM d(wg2)/d(wg2)', LTM(13591,1,1,1)
+   PRINT *,'LTM d(wg2)/d(wg2)', LTM(1,1,1,1)
 !
 ! write out the LTM for the forward model
 !
@@ -518,7 +525,7 @@ PROGRAM VARASSIM
      DO K=1,NVAR 
        WRITE(LCHAR,'(I1)') K
        LFNAME='LTM_del'//XVAR(K)//'_del'//XVAR(L)
-       OPEN(UNIT=111,FILE=LFNAME,FORM='FORMATTED',STATUS='UNKNOWN')
+       OPEN(UNIT=111,FILE=LFNAME,FORM='FORMATTED',STATUS='UNKNOWN',POSITION='APPEND')
        DO I=1,NSIZE_NATURE
          DO J=1,PATCH_NUMBER
            WRITE (111,*) LTM(I,J,K,L)
@@ -530,7 +537,7 @@ PROGRAM VARASSIM
 !
 ! write out current B (for use in next cycle)
 !
-   print *,'store B matrix after TL evolution ==>',B(13591,1,1,1)
+   print *,'store B matrix after TL evolution ==>',B(1,1,1,1)
    PRINT *,'writing out B'
    OPEN (unit=111,file='BGROUNDout',status='unknown')
    WRITE (111,*) ((B(I,J,:,:),J=1,PATCH_NUMBER),I=1,NSIZE_NATURE)
@@ -641,14 +648,15 @@ PROGRAM VARASSIM
 !
 ! Read fraction of each patch (=> LPGD=T in OPTIONS.nam)
 !
- CALL END_IO_SURF_n(YPROGRAM)
- CALL IO_BUFF_CLEAN_n
  CALL INIT_IO_SURF_n(YPROGRAM,'NATURE','ISBA  ','READ ')
  IF (PATCH_NUMBER > 1) THEN
    CALL READ_SURF(YPROGRAM,'PATCH',XPATCH,IRESP)
  ELSE
    XPATCH(:,1) = 1.0 
  ENDIF
+ CALL END_IO_SURF_n(YPROGRAM)
+ CALL IO_BUFF_CLEAN_n
+
 !
 
 
@@ -731,7 +739,7 @@ PROGRAM VARASSIM
       YO(:,1)=PT2M_O(:)
       YO(:,2)=PHU2M_O(:)
 
-   PRINT *,'read in obs: ', YO(13591,1), YO(13591,2), NOBS
+   PRINT *,'read in obs: ', YO(1,1), YO(1,2), NOBS
 
 
 
@@ -741,8 +749,8 @@ PROGRAM VARASSIM
 !
    DO L=1,NVAR
      WRITE(LCHAR,'(I1) ') L
-     NMFILE_CANARI='OBSIMU_PRT_'//LCHAR
-!R     CALL GET_FILE_NAME(IYEAR,IMONTH,IDAY,IHOUR,NMFILE_CANARI)
+     NMFILE_CANARI='OBSIMU_PERT_'//LCHAR//'_'
+     CALL GET_FILE_NAME(IYEAR,IMONTH,IDAY,IHOUR,NMFILE_CANARI)
      PRINT *,'--> reading in ptb file: ',NMFILE_CANARI
      OPEN(UNIT=111,FILE=NMFILE_CANARI,FORM='FORMATTED',STATUS='OLD')
      DO I=1,NSIZE_NATURE
@@ -752,16 +760,16 @@ PROGRAM VARASSIM
        ENDDO
      ENDDO
      CLOSE(111)
-     PRINT *, 'read in ptbd forecasts for H',L, YF_PATCH(13591,1,L+1,1), YF_PATCH(13591,1,L+1,2)
+     PRINT *, 'read in ptbd forecasts for H',L, YF_PATCH(1,1,L+1,1), YF_PATCH(1,1,L+1,2)
    ENDDO
 
 
 
 
 !
-   NMFILE_CANARI='OBSIMU_REF'
+   NMFILE_CANARI='OBSIMU_REFR_'
    PRINT *,'--> reading in reference file'
-!R   CALL GET_FILE_NAME(IYEAR,IMONTH,IDAY,IHOUR,NMFILE_CANARI)
+   CALL GET_FILE_NAME(IYEAR,IMONTH,IDAY,IHOUR,NMFILE_CANARI)
    OPEN(UNIT=111,FILE=NMFILE_CANARI,FORM='FORMATTED',STATUS='OLD')
 !
    DO I=1,NSIZE_NATURE
@@ -771,7 +779,7 @@ PROGRAM VARASSIM
      ENDDO
    ENDDO
    CLOSE(111)
-   PRINT *, 'read in ref forecasts for H',L, YF_PATCH(13591,1,1,1),YF_PATCH(13591,1,1,2) 
+   PRINT *, 'read in ref forecasts for', YF_PATCH(1,1,1,1),YF_PATCH(1,1,1,2) 
    10  CONTINUE ! if T2m HU2m observations does not exist
    CLOSE(ILOBS)
 
@@ -930,7 +938,14 @@ PROGRAM VARASSIM
      CALL CHOLDC(NOBSTYPE,K1(I,:,:),ZP(I,:))                     ! Cholesky decomposition (1)
      CALL CHOLSL(NOBSTYPE,K1(I,:,:),ZP(I,:),ZB(I,:),ZX(I,:))     ! Cholesky decomposition (2)
      XINCR(I,J,:) = MATMUL(B(I,J,:,:),MATMUL(HOT(I,J,:,:),ZX(I,:))) 
-     XI(I,J,:) = XI(I,J,:) + XINCR(I,J,:)
+     !TA: A possible safety check for WG2 and WG1. Is something needed? I have seen negative values for soil water
+     DO L=1,NVAR
+       !IF ( L <= 2 ) THEN
+       !  XI(I,J,L) = MAX(0.000001,(XI(I,J,L) + XINCR(I,J,L)))
+       !ELSE
+         XI(I,J,L) = XI(I,J,L) + XINCR(I,J,L)
+       !ENDIF
+     ENDDO
    ENDDO
  ENDDO
 !
@@ -938,28 +953,26 @@ PROGRAM VARASSIM
 !
  OPEN (unit=111,file='ANAL_INCR',status='unknown',IOSTAT=istat)
  DO I=1,NSIZE_NATURE
-   WRITE(111,*) XI(I,1,4), XINCR(I,1,4),ZB(I,1),ZB(I,2)
+   WRITE(111,*) (XI(I,1,J), XINCR(I,1,J),J=1,nvar),ZB(I,1),ZB(I,2)
  ENDDO
  CLOSE(UNIT=111)
 
 ! **********************************************
- PRINT *,'mean increments for TG1=',SUM(XINCR(:,1,4)),SUM(XINCR(:,1,4))/REAL(NSIZE_NATURE)
- PRINT *,'mean increments for TG2=',SUM(XINCR(:,1,3)),SUM(XINCR(:,1,3))/REAL(NSIZE_NATURE)
- PRINT *,'mean increments for WG1=',SUM(XINCR(:,1,2)),SUM(XINCR(:,1,2))/REAL(NSIZE_NATURE)
- PRINT *,'mean increments for WG2=',SUM(XINCR(:,1,1)),SUM(XINCR(:,1,1))/REAL(NSIZE_NATURE)
+ do i=1,nvar
+   PRINT *,'sum and mean increments for ',trim(xvar_m(i)),'=',SUM(XINCR(:,1,i)),SUM(XINCR(:,1,i))/REAL(NSIZE_NATURE)
+ enddo
 !
 !   Write analysis in LFI file  (PREP.lfi) 
 !
- CALL END_IO_SURF_n(YPROGRAM)
- CALL IO_BUFF_CLEAN_n
  CFILEOUT_LFI='PREP'
  CALL INIT_IO_SURF_n(YPROGRAM,'NATURE','ISBA  ','WRITE')
- CALL IO_BUFF_CLEAN_n
  DO L = 1,NVAR
    write(*,*)'coucou',L
    CALL WRITE_SURF(YPROGRAM,XVAR(L),XI(:,:,L),IRESP,PREFIX(L))
  ENDDO
  CALL END_IO_SURF_n(YPROGRAM)
+ CALL IO_BUFF_CLEAN_n
+
 !
 ! Analysis of B (for use in next cycle)
 ! Ba = (I-KH)Bf

@@ -1,0 +1,159 @@
+#!/bin/sh
+
+#
+# EKF SURFEX 
+#
+
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+if [ "$#" -ne "1" ]; then
+  echo "Usage: $0 EKF_PERT"
+  exit 1
+else
+  EKF_PERT=$1
+  if [ "$EKF_PERT" -lt "1" -o "$EKF_PERT" -gt "$EKF_NPERT" ]; then
+    echo "$EKF_PERT must be larger than 0 and less or equal to $EKF_NPERT"
+    exit 1
+  fi
+fi
+
+set -x
+
+#
+# Define forcing files 
+#
+
+offline_forc_files="Forc_CO2.txt Forc_DIR.txt Forc_DIR_SW.txt Forc_LW.txt Forc_PS.txt Forc_QA.txt Forc_RAIN.txt Forc_SCA_SW.txt Forc_SNOW.txt Forc_TA.txt Forc_WIND.txt Params_config.txt"
+
+#
+# Extract current and first guess date
+#
+
+YY=$( mandtg -year  $DTG )
+MM=$( mandtg -month $DTG )
+DD=$( mandtg -day   $DTG )
+HH=$( mandtg -hour  $DTG )
+HH=$(printf "%.2d" "$HH")
+
+FGDTG=$( mandtg $DTG + -$FCINT )
+FGYY=$( mandtg -year  $FGDTG )
+FGMM=$( mandtg -month $FGDTG )
+FGDD=$( mandtg -day   $FGDTG )
+FGHH=$( mandtg -hour  $FGDTG )
+FGHH=$(printf "%.2d" "$FGHH")
+
+
+case $FGHH in
+   00) NT=0;;
+   06) NT=6;;
+   12) NT=12;;
+   18) NT=18;;
+    *) echo "Error in date $1 !!"; exit 1;;
+esac
+
+#
+# Get the SURFEX first initial values
+#
+if [ "${FGYY}${FGMM}${FGDD}${FGHH}" == "$DTGBEG" ]; then
+  IVS=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/PREP_init.lfi
+else
+  IVS=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/PREP.lfi
+fi
+if [ -s $IVS ]; then
+  cp $IVS $WRK/PREP_REF.lfi
+else
+  echo "No initial values $IVS for offline surfex found!"
+  exit 1
+fi
+
+#
+# Get atmospheric forcing data 
+#
+
+for forc_file in $offline_forc_files; do
+  cp -f $WRK/$forc_file $forc_file
+done
+
+# Turn off MPI initialization in Dr.Hook
+export DR_HOOK_NOT_MPI=1
+
+#
+# VARASSIM - define perturbed initial conditions
+#
+
+cp -f $WRK/PREP_REF.lfi PREP.lfi
+cp $HM_LIB/nam/OPTIONS.nam_VARASSIM OPTIONS.nam
+sed "s/LPRT        =  F/LPRT        =  T/" OPTIONS.nam > OPTIONS.nam_
+mv -f OPTIONS.nam_ OPTIONS.nam
+
+#
+# Reset variable name to be read/perturbed/written
+#
+
+sed "s/IVAR         = VV/IVAR         = $EKF_PERT/" OPTIONS.nam > OPTIONS.nam_
+mv -f OPTIONS.nam_ OPTIONS.nam
+sed "s/NVAR         = NV/NVAR         = $EKF_NPERT/" OPTIONS.nam > OPTIONS.nam_
+mv -f OPTIONS.nam_ OPTIONS.nam
+pert=1
+while [ "$pert" -le "$EKF_NPERT" ]; do
+  sed "s/                       INCV($pert)      = 0/                       INCV($pert)      = 1/" OPTIONS.nam > OPTIONS.nam_
+  mv -f OPTIONS.nam_ OPTIONS.nam
+  pert=$(( $pert + 1 ))
+done
+echo 'define perturbation' $EKF_PERT
+$BINDIR/EKF_MAIN || exit
+rm -f fort.10   
+
+#
+#  SURFEX run with perturbed initial conditions
+#
+
+echo 'SURFEX run with perturbation' $EKF_PERT
+$BINDIR/SURFEX || exit
+mv SURFOUT.lfi PREP.lfi
+
+#
+# VARASSIM - storage of perturbed simulated observations
+# 
+cp $HM_LIB/nam/OPTIONS.nam_VARASSIM OPTIONS.nam
+sed "s/IVAR         = VV/IVAR         = $EKF_PERT/" OPTIONS.nam > OPTIONS.nam_
+mv -f OPTIONS.nam_ OPTIONS.nam
+sed "s/NVAR         = NV/NVAR         = $EKF_NPERT/" OPTIONS.nam > OPTIONS.nam_
+mv -f OPTIONS.nam_ OPTIONS.nam
+sed "s/LSIM        =  F/LSIM        =  T/" OPTIONS.nam > OPTIONS.nam_
+mv -f OPTIONS.nam_ OPTIONS.nam
+pert=1
+while [ "$pert" -le "$EKF_NPERT" ]; do
+  sed "s/                       INCV($pert)      = 0/                       INCV($pert)      = 1/" OPTIONS.nam > OPTIONS.nam_
+  mv -f OPTIONS.nam_ OPTIONS.nam
+  pert=$(( $pert + 1 ))
+done
+echo 'store perturbed run' $EKF_PERT
+$BINDIR/EKF_MAIN || exit
+
+# mv results to separate PERT file for each var
+YY2D=`echo $FGYY | cut -c3-4`
+mv -f MDSIMU $WRK/MDSIMU_PERT_${EKF_PERT}_$YY2D$MM${DD}H${FCINT}.DAT
+mv -f OBSIMU $WRK/OBSIMU_PERT_${EKF_PERT}_$YY2D$MM${DD}H${FCINT}.DAT
+
+# Perturbation 1 is saving initial background
+if [ "$EKF_PERT" -eq "1" ]; then
+  cp BGROUNDin0 $WRK/BGROUNDin0
+fi
+
+#------------------------------- 
+# tidy up and terminate 
+#------------------------------- 
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+ 
+exit 0

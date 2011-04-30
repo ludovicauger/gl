@@ -75,7 +75,7 @@ ANASURF_MODE="before"                   # When ANASURF should be done
                                         # before            : Before ANAATMO
                                         # after             : After ANAATMO
                                         # both              : Before and after ANAATMO (Only for ANAATMO=4DVAR) 
-
+EKF_NPERT=4                             # Number of EKF perturbed offline runs 1=WG2 2=WG2+WG1 3=WG2+WG1+TG2 4=WG2+WG1+TG2+TG1
 SST=BOUNDARY                            # Which SST fields to be used in surface analysis
                                         # BOUNDARY          : SST interpolated from the boundary file. ECMWF boundaries utilize a special method.
                                         #                     HIRLAM and HARMONIE boundaries applies T0M which should be SST over sea. 
@@ -628,7 +628,7 @@ export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL TSTEP
 export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD
 export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT OPERATIONAL_POSTP POSTP PPTYPE MAKEGRIB TOGRIB
 export NLON NLAT LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE EZONE LNOEXTZ
-export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
+export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM EKF_NPERT
 export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER

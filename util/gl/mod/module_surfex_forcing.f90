@@ -20,6 +20,7 @@ INTEGER(KIND=jpim)           :: NPOINTS               ! number of forcing points
 INTEGER(KIND=jpim)           :: NTIMES                ! number of forcing time-step in input file
 REAL(KIND=jprb)              :: ZTSTEPFRC             ! time step of atmospheric forcing (s)
 LOGICAL                      :: initialized=.false.
+LOGICAL                      :: dateset=.false.
 INTEGER(KIND=jpim)           :: newdate,newtime
 !
 REAL(KIND=jprb), ALLOCATABLE, DIMENSION(:,:)    :: PCO2      ! CO2 concentration (kg/m3) 
@@ -305,7 +306,12 @@ subroutine make_surfex_compatible(i,nx,ny,field_in)
     ! Dimension
     npoints=outgeo%nlon*outgeo%nlat
     call allocate_forcing_arrays
+    ! Setup interpolation to get lat/lon field
+    CALL setup_interpol(outgeo,outgeo)
+  endif
 
+  ! First time we are here for a file for t=1 we set the date and time from the file
+  if (( .not.dateset ).and.( sfx_t_ind == 1 )) then
     ! Forecast base time + forecast length
     basedate=glist%key(2)%yy*10000+glist%key(2)%mm*100+glist%key(2)%dd
     basetime=glist%key(2)%hh*10000+glist%key(2)%mn*100
@@ -328,8 +334,7 @@ subroutine make_surfex_compatible(i,nx,ny,field_in)
       write(*,*) npoints,outgeo%nlon,outgeo%nlat
       write(*,*) year,month,day,time,glist%key(2)%ff
     endif
-    ! Setup interpolation to get lat/lon field
-    CALL setup_interpol(outgeo,outgeo)
+    dateset=.true.
   endif
 
   if ( printlev > 2 ) write(*,*) 'Setting ',sfxvar(i),field_in(1,1)
@@ -353,6 +358,19 @@ subroutine make_surfex_compatible(i,nx,ny,field_in)
         case('PLW','PDIR_SW')
           tmp=max(0._jprb,field)
           field=(max(0._jprb,field)-lastacc(:,i))/real(ZTSTEPFRC)
+          ! If coldstart we set radiation fluxes in file1 from file2 if fluxes are zero
+          if (sfx_t_ind == 2 ) then
+            select case (trim(sfxvar(i)))
+              case('PLW')
+                if ( MAXVAL(PLW(1,:)) == 0._jprb ) then
+                  PLW(1,:)=field
+                ENDIF
+              case('PDIR_SW')
+                if ( MAXVAL(PDIR_SW(1,:)) == 0._jprb ) then
+                  PDIR_SW(1,:)=field
+                endif
+            end select
+          endif
           lastacc(:,i)=tmp
         case('PSC_SW')
           field=0._jprb
@@ -417,17 +435,17 @@ end subroutine surfex_forcing_finalize
 
 subroutine allocate_forcing_arrays()
   implicit none
-  allocate(PCO2(NTIMES,NPOINTS))
-  allocate(PDIR_SW(NTIMES,NPOINTS))
-  allocate(PSCA_SW(NTIMES,NPOINTS))
-  allocate(PLW(NTIMES,NPOINTS))
-  allocate(PWINDSPEED(NTIMES,NPOINTS))
-  allocate(PWINDDIR(NTIMES,NPOINTS))
-  allocate(PRAIN(NTIMES,NPOINTS))
-  allocate(PSNOW(NTIMES,NPOINTS))
-  allocate(PTA(NTIMES,NPOINTS))
-  allocate(PQA(NTIMES,NPOINTS))
-  allocate(PPS(NTIMES,NPOINTS))
+  allocate(PCO2(1:NTIMES,1:NPOINTS))
+  allocate(PDIR_SW(1:NTIMES,1:NPOINTS))
+  allocate(PSCA_SW(1:NTIMES,1:NPOINTS))
+  allocate(PLW(1:NTIMES,1:NPOINTS))
+  allocate(PWINDSPEED(1:NTIMES,1:NPOINTS))
+  allocate(PWINDDIR(1:NTIMES,1:NPOINTS))
+  allocate(PRAIN(1:NTIMES,1:NPOINTS))
+  allocate(PSNOW(1:NTIMES,1:NPOINTS))
+  allocate(PTA(1:NTIMES,1:NPOINTS))
+  allocate(PQA(1:NTIMES,1:NPOINTS))
+  allocate(PPS(1:NTIMES,1:NPOINTS))
   allocate(PZREF(NPOINTS))
   allocate(PUREF(NPOINTS))
   allocate(PZS(NPOINTS))

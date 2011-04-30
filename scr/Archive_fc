@@ -19,6 +19,12 @@ for MLL in $OUTLIST; do
   mv -f ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
 done
 
+if [ $SURFACE = "surfex" ] ; then
+  if [ "$DTG" -eq "$DTGBEG" ]; then
+    IVS=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+    mv $IVS $ARCHIVE/PREP_init.lfi
+  fi
+fi
 if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" ] ; then
   SFXLIST=$( perl -S Output_freq.pl SFXLIST )
   for MLL in $SFXLIST; do

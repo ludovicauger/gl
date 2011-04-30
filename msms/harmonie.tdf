@@ -227,11 +227,24 @@ if( "$ENV{SURFACE}" eq "surfex" )
   if( "$ENV{ANASURF}" ne "CANARI_OI_MAIN" and "$ENV{ANASURF}" ne "CANARI_EKF_SURFEX" )
                   complete 1 
   endif
-                  trigger ( RunCanari == complete )
   if( "$ENV{ANASURF}" eq "CANARI_EKF_SURFEX" )
+                  trigger ( ../Addsurf == complete )
+                  task OFFLINE_SURFEX_forcing
+                  task EKF_SURFEX_ref
+                    trigger ( OFFLINE_SURFEX_forcing == complete )
+                  family EKF_SURFEX_perturbations
+                    trigger ( OFFLINE_SURFEX_forcing == complete )
+                    loop(PERT,1,$ENV{EKF_NPERT})
+                    family EKF_SURFEX_pert@PERT@
+                      task EKF_SURFEX_perturbed
+                    endfamily # EKF_SURFEX_pert@PERT@
+                    endloop
+                  endfamily # EKF_SURFEX_perturbations
                   task EKF_SURFEX
+                    trigger ( OFFLINE_SURFEX_forcing == complete && EKF_SURFEX_ref == complete && EKF_SURFEX_perturbations == complete ) 
   endif
   if( "$ENV{ANASURF}" eq "CANARI_OI_MAIN" )
+                  trigger ( RunCanari == complete )
                   task OI_main
   endif
                endfamily # Assim_SURFEX

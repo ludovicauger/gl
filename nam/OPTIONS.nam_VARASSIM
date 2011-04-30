@@ -1,69 +1,20 @@
 &NAM_IO_OFFLINE        CSURF_FILETYPE      ='LFI   ',
                        CTIMESERIES_FILETYPE='LFI ',
-                       CFORCING_FILETYPE   ='FA    ',
+                       CFORCING_FILETYPE   ='ASCII',
                        LRESTART=T                   ,
-                       LSET_FORC_ZS=T               ,
                        XTSTEP_SURF = 3600.           ,
                        XTSTEP_OUTPUT = 3600.
-/
-&NAM_FRAC              LECOCLIMAP = T,
-/
-&NAM_PGD_GRID          CGRID = 'CONF PROJ ' 
-/
-&NAM_PGD_SCHEMES       CNATURE = 'ISBA  '    , 
-                       CSEA    = 'SEAFLX'    , 
-                       CTOWN   = 'TEB   '    , 
-                       CWATER  = 'WATFLX' 
-/
-&NAM_COVER             YCOVER  = 'ecoclimats_v2',
-                       YFILETYPE = 'DIRECT'
-/
-&NAM_ZS                YZS           = 'gtopo30'       ,
-                       YFILETYPE     = 'DIRECT'
-/
-&NAM_SEABATHY          XUNIF_SEABATHY = 0.,
 /
 &NAM_ISBA              YCLAY         = 'clay_fao', YCLAYFILETYPE   = 'DIRECT',
                        YSAND         = 'sand_fao', YSANDFILETYPE   = 'DIRECT',
                        XUNIF_RUNOFFB = 0.5           ,
-                       CISBA         = '2-L'         ,
+                       CISBA         = '3-L'         ,
                        CPHOTO        = 'NON'         ,
                        NPATCH        = 1             ,
-                       NGROUND_LAYER = 2
+                       NGROUND_LAYER = 3
 /
-&NAM_PGDFILE    CPGDFILE='PGDFILE_ECOCLIMAP' 
-/
-&NAM_PREPFILE          CPREPFILE = 'PREP' 
-/
-&NAM_PREP_SURF_ATM CFILE        = 'aladin.AN.20060701.00',
-                   CFILETYPE    = 'GRIB' 
-/
-&NAM_PREP_SEAFLUX  CFILE_SEAFLX = 'aladin.AN.20060701.00',
-                   CTYPE        = 'GRIB' 
-/
-&NAM_PREP_WATFLUX  CFILE_WATFLX = 'aladin.AN.20060701.00',
-                   CTYPE        = 'GRIB' 
-/
-&NAM_PREP_TEB      XTI_ROAD= 295.,
-                   XTI_BLD = 295.
-                   XTS_ROAD= 295.
-                   XTS_ROOF= 295.,
-                   XTS_WALL= 295.,
-                   XWS_ROAD= 0.,
-                   XWS_ROOF= 0.,
-                   NYEAR     = 2006,
-                   NMONTH    = 07,
-                   NDAY      = 01,
-                   XTIME     = 0.
-/
-&NAM_PREP_ISBA    CFILE_HUG   = 'aladin.AN.20060701.00',
-                  CTYPE_HUG   = 'GRIB' 
-                  CFILE_TG    = 'aladin.AN.20060701.00',
-                  CTYPE_TG    = 'GRIB' 
-                  CFILE_ISBA  = 'aladin.AN.20060701.00',
-                  CTYPE       = 'GRIB' 
-/
-&NAM_PREP_ISBA_SNOW CSNOW = 'EBA' 
+&NAM_PREP_ISBA_SNOW 
+                       CSNOW = 'D95' 
 /
 &NAM_DIAG_SURFn        LSURF_BUDGET = T      , 
                        N2M          = 2      ,
@@ -81,7 +32,7 @@
 /
 &NAM_SGH_ISBAn         CRUNOFF    = "WSAT"
 /
-&NAM_ISBAn             CROUGH     = "Z01D"     ,
+&NAM_ISBAn             CROUGH     = "BE04"     ,
                        CSCOND     = "NP89"     ,
                        CALBEDO    = "DRY"      ,
                        CC1DRY     = 'DEF '     ,
@@ -107,7 +58,7 @@
 /
 &NAM_IO_VARASSIM       LPRT        =  F,
                        LSIM        =  F,
-                       LBEV        =  T,
+                       LBEV        =  F,
                        LBFIXED     =  F
 /
 &NAM_OBS               NOBSTYPE   = 3	, 
@@ -116,10 +67,10 @@
                        YERROBS(3) = 0.4, 
                        INCO(1)    = 1,
                        INCO(2)    = 1,
-                       INCO(3)    = 1
+                       INCO(3)    = 0
 /
-&NAM_VAR               IVAR         = 1,
-                       NVAR         = 1,
+&NAM_VAR               IVAR         = VV,
+                       NVAR         = NV,
                        XVAR_M(1)    = 'WG2',
                        XVAR_M(2)    = 'WG1',
                        XVAR_M(3)    = 'TG2',
@@ -136,7 +87,7 @@
                        TPRT_M(2)    = 0.0001,
                        TPRT_M(3)    = 0.00001,
                        TPRT_M(4)    = 0.00001,
-                       INCV(1)      = 1,
+                       INCV(1)      = 0,
                        INCV(2)      = 0,
                        INCV(3)      = 0,
                        INCV(4)      = 0,

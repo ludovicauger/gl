@@ -1,0 +1,16 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+EKF_PERT=`echo $SMSPARENT | awk '{print substr($1,16,17)}'`
+
+EKF_SURFEX_perturbed $EKF_PERT
+
+%include <end.h>
+
+%comment
+$Id$
+%end

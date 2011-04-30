@@ -21,7 +21,7 @@ if [ $ANASURF != none ] ; then
    [ -s ICMSHANAL+0000_2 ] && mv -f ICMSHANAL+0000_2 $ARCHIVE/.
    # Archive output from OI_MAIN
    [ -s PREP.lfi ] && mv -f PREP.lfi $ARCHIVE/.
-
+   [ -s BGROUND_${DTG}.DAT ] && cp BGROUND_${DTG}.DAT $ARCHIVE/.
 fi 
 
 if [ $ANAATMO = 3DVAR ] ; then
