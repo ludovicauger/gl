@@ -47,6 +47,7 @@ PROGRAM create_forcing
  INTEGER(KIND=jpim) :: i,iret,numarg,ierr,lunit=30,nfiles=0
    
  INTEGER(KIND=jpim) :: base_date,base_time,valid_date,valid_time,fclength
+ INTEGER(KIND=jpim) :: prev_date,prev_time,prev_fclength,ntry
  INTEGER(KIND=jpim) :: tstep,nrealtimes
  LOGICAL :: found_namelist = .false.
  LOGICAL :: found_model    = .false.
@@ -74,7 +75,7 @@ PROGRAM create_forcing
  do ifile=1,2
    i = 1
    if (ifile == 2) then
-     allocate(infiles(nfiles))
+     allocate(infiles(0:nfiles))
    endif
    nfiles=0
    ARG_LOOP : DO WHILE ( i <= numarg ) 
@@ -133,7 +134,7 @@ PROGRAM create_forcing
  ENDDO
  
  ! Make choices
- IF ( (nfiles == 0 ) .or. ( .not.found_model )) THEN
+ IF ( (nfiles < 1 ) .or. ( .not.found_model )) THEN
 
    if (.not.found_model) then
      write(*,*) 'You must specify a model!'
@@ -142,7 +143,10 @@ PROGRAM create_forcing
 
    ! Print help
    WRITE(6,*)
-   WRITE(6,*)'USAGE: create_forcing file [-n namelist_file] -m input_model -[f]'
+   WRITE(6,*)'USAGE: create_forcing file [-n namelist_file] -m input_model -[f] file1 file2 .... fileN'
+   WRITE(6,*)
+   WRITE(6,*) 'In case two files are valid for the same time, the program assumes that from that file'
+   WRITE(6,*) 'forcasts come from a newer cycle'
    WRITE(6,*)
    WRITE(6,*)'-f    : Input file(s) is FA/lfi file'
    WRITE(6,*)'-s    : silent mode'
@@ -186,36 +190,60 @@ PROGRAM create_forcing
    call adddtg(base_date,base_time,fclength,valid_date,valid_time)
    if ( ifile > 1 ) then
      if ((valid_date /= newdate ) .or. (valid_time /= newtime)) then
-       write(*,*) 'Mismatch in time for intervall (in seconds): ',tstep
-       write(*,*) '  Actual time: ',valid_date,valid_time
-       write(*,*) 'Expected time: ',newdate,newtime
-       call abort
+       if ((valid_date == prev_date ) .and. (valid_time == prev_time)) then
+         write(*,*) 'Same valid time as previous time found. Assuming starting on from a new cycle'
+         write(*,*) 'This lead time: ',fclength,'Previous lead time: ',prev_fclength
+         ntry=ntry+1
+       endif 
+       if (ntry > 1 ) then
+         write(*,*) 'Mismatch in time for intervall (in seconds): ',tstep
+         write(*,*) 'This is your ',ntry,' to find a valid file'
+         write(*,*) '  Actual time: ',valid_date,valid_time
+         write(*,*) 'Expected time: ',newdate,newtime
+         call abort
+       endif
      else
        write(*,*) 'Read file valid for: ',valid_date,valid_time
+       ! Set next expected time
+       call adddtg(valid_date,valid_time,tstep,newdate,newtime)
+       if (printlev > 4 ) write(*,*) valid_date,valid_time,tstep,newdate,newtime
+       ntry=0
+       prev_date=valid_date
+       prev_time=valid_time
+       prev_fclength=fclength
+       sfx_t_ind=sfx_t_ind+1
      endif
+   else
+     ! File1 has nothing to compare against....
+     ! Set next expected time
+     call adddtg(valid_date,valid_time,tstep,newdate,newtime)
+     if (printlev > 4 ) write(*,*) valid_date,valid_time,tstep,newdate,newtime
+     prev_date=valid_date
+     prev_time=valid_time
+     prev_fclength=fclength
+     sfx_t_ind=sfx_t_ind+1
    endif
-   ! Set next expected time
-   call adddtg(valid_date,valid_time,tstep,newdate,newtime)
-   if (printlev > 4 ) write(*,*) valid_date,valid_time,tstep,newdate,newtime
-   sfx_t_ind=sfx_t_ind+1
+
+   ! Cleanup
+#ifdef ALADIN
+   CALL clear_cadre
+   CALL clear_spectral
+#endif
+   CALL clear_gribhead(glist)
  enddo
+ nrealtimes=sfx_t_ind-1
 
  ! Write the forcing from buffer variables
  write(*,*) 'Writing forcing to files in format ',trim(yforcing_filetype)
- CALL write_forcing(YFORCING_FILETYPE,YEAR,MONTH,DAY,TIME,NPOINTS,NTIMES,ZTSTEPFRC,&
-                    PCO2(1:ntimes,1:npoints),PDIR_SW(1:ntimes,1:npoints),PSCA_SW(1:ntimes,1:npoints),&
-                    PLW(1:ntimes,1:npoints),PWINDSPEED(1:ntimes,1:npoints),PWINDDIR(1:ntimes,1:npoints),&
-                    PRAIN(1:ntimes,1:npoints),PSNOW(1:ntimes,1:npoints),PTA(1:ntimes,1:npoints),&
-                    PQA(1:ntimes,1:npoints),PPS(1:ntimes,1:npoints),PZREF(1:npoints),PUREF(1:npoints),&
+ CALL write_forcing(YFORCING_FILETYPE,YEAR,MONTH,DAY,TIME,NPOINTS,NREALTIMES,ZTSTEPFRC,&
+                    PCO2(1:nrealtimes,1:npoints),PDIR_SW(1:nrealtimes,1:npoints),PSCA_SW(1:nrealtimes,1:npoints),&
+                    PLW(1:nrealtimes,1:npoints),PWINDSPEED(1:nrealtimes,1:npoints),PWINDDIR(1:nrealtimes,1:npoints),&
+                    PRAIN(1:nrealtimes,1:npoints),PSNOW(1:nrealtimes,1:npoints),PTA(1:nrealtimes,1:npoints),&
+                    PQA(1:nrealtimes,1:npoints),PPS(1:nrealtimes,1:npoints),PZREF(1:npoints),PUREF(1:npoints),&
                     PZS(1:npoints),PLON(1:npoints),PLAT(1:npoints))
 
 
  ! Cleanup
  call surfex_forcing_finalize()
-#ifdef ALADIN
- CALL clear_cadre
- CALL clear_spectral
-#endif
- CALL clear_gribhead(glist)
 
 END PROGRAM create_forcing
