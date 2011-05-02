@@ -81,7 +81,7 @@ USE YOMCT0   , ONLY : LELAM    ,LFBDAP   ,LOBSC1   ,LOUTPUT ,LSPRT    , &
 USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,LNOEXTZ
+USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2
 USE YOMLUN   , ONLY : NULHWF   ,NULOUT
 USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMOP    , ONLY : CFNHWF
@@ -117,7 +117,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrfu.intfb.h"
 #include "wrgridua.intfb.h"
 #include "wrspeca.intfb.h"
-#include "wrgpa.intfb.h"
 #include "wrxfu.intfb.h"
 #include "wrgrida.intfb.h"
 
@@ -178,11 +177,7 @@ ENDIF
 
 IF ((CDCONF == 'A').OR.(CDCONF == 'F').OR.(CDCONF == 'D').OR.&
    & (CDCONF == 'J').OR.(CDCONF == 'Q')) THEN  
-  IF(LNOEXTZ) THEN
-    CALL WRGPA(IUNTIN)
-  ELSE
-    CALL WRSPECA(IUNTIN)
-  ENDIF
+  CALL WRSPECA(IUNTIN)
 ENDIF
 
 ! * One now restores "Tv" in SPT.

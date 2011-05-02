@@ -225,7 +225,7 @@ LAT1DVA  = .TRUE.
 LAT1DSL  = .TRUE.
 LAT1DUL  = .TRUE.
 LATBICO  = .TRUE.
-call SUCMA(+abs(MDIDB))
+call SUCMAF(+abs(MDIDB))
 
 LLIFS = .FALSE. !*AF Standalone tool; not called from IFS ; to forbid call to grid_nearest in shuffle_odb (update_obsdb)
 if (LLminim) then

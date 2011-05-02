@@ -57,7 +57,6 @@ SAVE
 ! LOPTPROMA : .TRUE. NPROMA will be optimised
 !           : .FALSE. NPROMA will not be optimised (forced by
 !           : negative NPROMA in namelist)
-! LNOEXTZ: do not include the extension zone in the grid-point computations
 
 INTEGER(KIND=JPIM) :: NDGLG
 INTEGER(KIND=JPIM) :: NDGLL
@@ -95,7 +94,6 @@ INTEGER(KIND=JPIM) :: NPROMDLR2
 INTEGER(KIND=JPIM) :: NPROMDLG
 INTEGER(KIND=JPIM) :: NGPBLKS
 LOGICAL :: LOPTPROMA
-LOGICAL :: LNOEXTZ
 
 ! === VERTICAL RESOLUTION =====================================================
 

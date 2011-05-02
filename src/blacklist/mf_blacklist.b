@@ -503,9 +503,6 @@ if (OBSTYP = satem) then
 
        if ((abs(LAT) > 55. or MODTS < 278.) and (PRESS in (12,13,14,15,16,17,18)) ) then fail(CONSTANT);endif;
 
-       ! For 35r2, SSMIS will be passively monitored using the clear-sky stream
- !     fail(EXPERIMENTAL);
-
      endif;   ! sensor = SSMIS
 
 
@@ -533,7 +530,7 @@ if (OBSTYP = satem) then
 
     if (SENSOR = hirs) then
 
-        if (STATID in ("     004","     207","     208")) and (INSTRM = 211) then
+        if ((GEN_CENTRE=211) or (GEN_CENTRE=254 and GEN_SUBCENTRE notin (0))) then
            fail(CONSTANT);
         endif;
 

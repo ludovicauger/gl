@@ -34,6 +34,7 @@ SUBROUTINE SUEZONE
 
 !     Modifications.
 !     --------------
+<<<<<<< .working
 !        Original : 95-12-01
 !        Modified : 98-12-08 C.Fischer Phasing with CY20
 !        C. Fischer:01-03-14 ngptota -> ngptot_cap and remove lmessp
@@ -42,6 +43,13 @@ SUBROUTINE SUEZONE
 !        A.Bogatchev   08-Oct-2004 CY29 Cleaning
 !       R. El Khatib   03-Oct-2008 Remove penalizing abort on NGPTOT_CAP/NPROMA
 !        M. Hortal  14-Oct-2009 Remove extension zone from GP computations
+=======
+!      C. Fischer:01-03-14 ngptota -> ngptot_cap and remove lmessp
+!      R. El Khatib : Ergonomic test on NGPTOT_CAP versus NPROMA
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Bogatchev   08-Oct-2004 CY29 Cleaning
+!      R. El Khatib   03-Oct-2008 Remove penalizing abort on NGPTOT_CAP/NPROMA
+>>>>>>> .merge-right.r9315
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,11 +57,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,NPTRFRSTLAT,&
  & NFRSTLAT ,NLSTLAT  ,NPTRFLOFF
-USE YOMGEM   , ONLY : NGPTOT_CAP, NGPTOT
 USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGLG    ,&
- & NDGSAG   ,NDGUNG   ,NDGUXG  ,NDLUNG   ,NDLUXG ,NDGUXL ,NDGUNL  ,&
- & LNOEXTZ
-USE YOMLUN   , ONLY : NULOUT   
+ & NDGSAG   ,NDGENG   ,NDGUNL   ,NDGUXL  ,NDLUNG   ,NDLUXG
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGEM   , ONLY : NGPTOT_CAP
 USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,LOUTPUT  ,LMPDIAG
 USE YOMLEG   , ONLY : RMU
 
@@ -61,8 +68,7 @@ USE YOMLEG   , ONLY : RMU
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IGL, IGL1, IGL2, IGLOFF, IPROCB, JA, JB, JGL, I_K,&
-  &ISTLAT, IENDLAT
+INTEGER(KIND=JPIM) :: IGL, IGL1, IGL2, IGLOFF, IPROCB, JA, JB, JGL, I_K
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -71,22 +77,15 @@ IF (LHOOK) CALL DR_HOOK('SUEZONE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     Extension  to the E ZONE
-IF(LNOEXTZ) THEN
-  ISTLAT=NDGUNG
-  IENDLAT=NDGUXG
-ELSE
-  ISTLAT=NDGSAG
-  IENDLAT=NDGLG
-ENDIF
 DO JB=1,NPRGPEW
-  DO JGL=ISTLAT,IENDLAT+NPRGPNS-1
+  DO JGL=NDGSAG,NDGLG+NPRGPNS-1
     NDLUNL(JGL,JB)   = 0
     NDLUXL(JGL,JB)   = 0
   ENDDO
 ENDDO
 
 DO I_K=1,NPRGPEW
-  DO JGL=ISTLAT,IENDLAT+NPRGPNS-1
+  DO JGL=1,NDGENG+NPRGPNS-1
     IF (NSTA(JGL,I_K) /= -1) THEN
       IF (NSTA(JGL,I_K) <= NDLUNG) THEN
         NDLUNL(JGL,I_K)=NDLUNG
@@ -107,23 +106,18 @@ DO I_K=1,NPRGPEW
   ENDDO
 ENDDO
 
-IF(LNOEXTZ) THEN
-!  The extension zone has been eliminated from the GP computations
-  NGPTOT_CAP=NGPTOT
-ELSE
-  NGPTOT_CAP=0
-  DO JGL=NDGUNL,NDGUXL
-    NGPTOT_CAP=NGPTOT_CAP+NONL(NPTRFLOFF+JGL,MYSETB)
-  ENDDO
-ENDIF
+NGPTOT_CAP=0
+DO JGL=NDGUNL,NDGUXL
+  NGPTOT_CAP=NGPTOT_CAP+NONL(NPTRFLOFF+JGL,MYSETB)
+ENDDO
 
-DO JGL=ISTLAT,IENDLAT
+DO JGL=NDGSAG,NDGLG
   RMU(JGL)=0.0_JPRB
 ENDDO
 
 IF (LOUTPUT.AND.LMPDIAG) THEN
   WRITE(UNIT=NULOUT,FMT='('' OUTPUT FROM ROUTINE SUEZONE '')')
-  IF(.NOT.LNOEXTZ) WRITE(UNIT=NULOUT,FMT='('' NGPTOT_CAP = '',I5)')NGPTOT_CAP
+  WRITE(UNIT=NULOUT,FMT='(" NGPTOT_CAP = ",I5)')NGPTOT_CAP
   WRITE(UNIT=NULOUT,FMT='('' '')')
   WRITE(UNIT=NULOUT,FMT='('' PARTITIONING INFORMATION '')')
   WRITE(UNIT=NULOUT,FMT='('' '')')

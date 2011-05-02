@@ -38,6 +38,7 @@ SUBROUTINE ACVPPKF( KIDIA,KFDIA,KLON,KTDIA,KLEV, &
 !  02/2010  E. Bazile : Correction for W without TKE scheme.
 !  04/2010  F. Bouyssel : Bug correction on KNLAB computation
 !  09/2010  O. Spaniel : Bug correction in expression SQRT(MIN)
+!  04/2011  F. Bouyssel : Correction of a jlon loop (kidia,kfdia)
 
 !  Peter.Bechtold@ecmwf.int
 
@@ -180,7 +181,7 @@ DO JLEV=1,KLEV
 ENDDO
 
 DO JLEV=1,KLEV
-  DO JLON=1,KLON
+  DO JLON=KIDIA,KFDIA
     ZDTDT (JLON,JLEV) = 0.0_JPRB
     ZDQVDT(JLON,JLEV) = 0.0_JPRB
     ZDQLDT(JLON,JLEV) = 0.0_JPRB

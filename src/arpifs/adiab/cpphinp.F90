@@ -2,7 +2,7 @@ SUBROUTINE CPPHINP(KST,KEND,&
  & PGEMU,PGELAM,&
  & PUT0,PVT0,PQT0,PQT0L,PQT0M,PQSLT0L,PQSLT0M,&
  & PRDELP0,PEVEL0,PCVGQSL,&
- & PMU0,PMU0LU,PMU0M,PCVGQ)  
+ & PMU0,PMU0LU,PMU0M,PMU0N,PCVGQ)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -12,10 +12,11 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM
 USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15, LRAYLU
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMRIP   , ONLY : RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR &
- & ,RCODECLU ,RSIDECLU ,RCOVSRLU ,RSIVSRLU  
+ & ,RCODECLU ,RSIDECLU ,RCOVSRLU ,RSIVSRLU                 &
+ & ,RCODECN  ,RSIDECN  ,RCOVSRN  ,RSIVSRN 
 USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
 USE YOMRIP15 , ONLY : RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
-USE YOMARPHY , ONLY : LMPA
+USE YOMARPHY , ONLY : LMPA,LMSE
 USE YOMDYN   , ONLY : NCOMP_CVGQ
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMSIMPHL, ONLY : LSIMPH
@@ -50,11 +51,11 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 !     Modifications.
 !     --------------
-!        1999-04, J.M. Piriou: Moon radiation.
-!        2002-05, K. YESSAD: consistency with finite element scheme.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        2004-11, Y. Seity: Do not compute Convergence of Humidity for Arome
-!        2005-10  Y. Bouteloup : Modification for computation of CVGQ
+!      2002-05, K. YESSAD: consistency with finite element scheme.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2004-11, Y. Seity: Do not compute Convergence of Humidity for Arome
+!      2005-10  Y. Bouteloup : Modification for computation of CVGQ
+!        2011-03  Y. Seity: add PMU0N from ARPEGE-climat
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -77,6 +78,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0LU(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCVGQ(NPROMM,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0N(NPROMA)
 
 !     ------------------------------------------------------------------
 
@@ -103,6 +105,20 @@ DO JROF=KST,KEND
    & +RCODEC*RSIVSR*SQRT(1.0_JPRB-PGEMU(JROF)**2)*SIN(PGELAM(JROF))&
    & ,0.0_JPRB)  
 ENDDO
+
+IF(LMSE)THEN
+  DO JROF=KST,KEND
+    PMU0N(JROF)=MAX( RSIDECN*PGEMU(JROF)&
+     & -RCODECN*RCOVSRN*SQRT(1.0_JPRB-PGEMU(JROF)**2)*COS(PGELAM(JROF))&
+     & +RCODECN*RSIVSRN*SQRT(1.0_JPRB-PGEMU(JROF)**2)*SIN(PGELAM(JROF))&
+     & ,0.0_JPRB)
+  ENDDO
+ELSE
+  DO JROF=KST,KEND
+    PMU0N(JROF)=0.0
+  ENDDO
+ENDIF
+
 
 !*       Lunar astronomy.
 

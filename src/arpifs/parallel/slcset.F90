@@ -1,6 +1,6 @@
 SUBROUTINE SLCSET(CDSL,KSLWIDE,KSLRPTSUR,KSLSPTSUR,KASET,KBSET,&
  & KDGLG,KDLON,KDGSAG,KDGENG,KDGUXL,KDGUXG,KDGSAL,KDGENL,&
- & KDSUR1,KDLSUR,KDGSUR,KGPTOT,&
+ & KDSUR1,KDLSUR,KDGSUR,KGPTOT,KGPTOT_CAP,&
  & KPTRFLOFF,KFRSTLOFF,KYFRSTACTLAT,KYLSTACTLAT,&
  & KSTA,KONL,KLOENG,KPTRFRSTLAT,KFRSTLAT,KLSTLAT,&
  & PMU,PSQM2,&
@@ -23,9 +23,8 @@ SUBROUTINE SLCSET(CDSL,KSLWIDE,KSLRPTSUR,KSLSPTSUR,KASET,KBSET,&
 !     Additional remarks for ALADIN:
 !     - For the semi-Lagrangian or the observations interpolations the
 !       calculations concern the sub-domain C+I; the consequence is that
-!       KGPTOT and KDGUXG are used instead of KGPTOT and KDGENG 
-!       unless LNOEXTZ in which case KGPTOT and KDGUXG-NDGUNG+1 are used
-!       (KDGUXG < or = KDGENG).
+!       KGPTOT_CAP and KDGUXG are used instead of KGPTOT and KDGENG 
+!       (KGPTOT_CAP < or = KGPTOT; KDGUXG < or = KDGENG).
 !     - For FULL-POS interpolations the 
 !       calculations concern the whole domain C+I+E
 !     - This program assumes that in ALADIN: KDGSAG=KDGSAL=1, KDGENG=KDGLG,
@@ -54,7 +53,7 @@ SUBROUTINE SLCSET(CDSL,KSLWIDE,KSLRPTSUR,KSLSPTSUR,KASET,KBSET,&
 !          KDGSAG      - Global version of KDGSA
 !          KDGENG      - Global version of KDGEN
 !          KDGUXL      - local last row in C+I zone in distributed memory Aladin
-!          KDGUXG      - Global version of NDGUXG 
+!          KDGUXG      - Global version of NDGUX (to be removed !)
 !          KDGSAL      - Local version of KDGSA , always 1
 !          KDGENL      - No. of latitude rows for which this process has grid points
 !          KDSUR1      - over dimensioning of KDLON for technical reasons
@@ -62,6 +61,7 @@ SUBROUTINE SLCSET(CDSL,KSLWIDE,KSLRPTSUR,KSLSPTSUR,KASET,KBSET,&
 !          KDGSUR      - number of additional rows at each pole for semi-lagrangian
 !                        job or calculation of observation equivalents
 !          KGPTOT      - Total number of grid columns on a PE
+!          KGPTOT_CAP  - Size of grid points arrays for ALADIN
 !          KSTA        - Position of first grid column for the latitudes on
 !                        a processor
 !          KONL        - number of grid columns for the latitudes on a processor
@@ -164,10 +164,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LOUTPUT  ,LMPDIAG  ,LALLOPR  ,&
  & LELAM    ,LSLAG   ,NCONF    ,N_REGIONS_NS    ,N_REGIONS_EW
-USE YOMMP    , ONLY : NSLPAD , MYPROC
-USE YOMDIM   , ONLY : NFLEVG,  NDGUNL,  NDGUXL  ,NDGUNG  ,NDGUXG  ,&
- & NDLUNG  ,NDLUXG  ,LNOEXTZ
-USE YOMLUN   , ONLY : NULOUT  
+USE YOMMP    , ONLY : NSLPAD
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RPI
 USE YOMSLREP , ONLY : NSLMAP   ,RSASIGN
 
@@ -191,6 +190,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUXG
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDSUR1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSUR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPTOT_CAP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPTRFLOFF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFRSTLOFF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KYFRSTACTLAT 
@@ -226,12 +226,12 @@ REAL(KIND=JPRB) :: ZLSA(1:KDGENL)
 REAL(KIND=JPRB) :: ZLFA(1:KDGENL)
 
 INTEGER(KIND=JPIM) :: IALF, IALFGLO, IALS, IALSGLO, IBIG, &
- & IDLSUREAST, IDLSURWEST, IFF, IGLGLO, &
- & IGLLOC, IGPREM,  ILF, ILON, ILS, IPERIOD, &
+ & IDGENG, IDLSUREAST, IDLSURWEST, IFF, IGLGLO, &
+ & IGLLOC, IGPREM, IGPTOT, ILF, ILON, ILS, IPERIOD, &
  & IPTF, IPTS, IPTSET, IROFINC, ISLPAD, ISLWM2, &
  & ISS, IU, JGLGLO, JGLGLO2, JGLLOC, JGLLOC2, &
  & JLON, JROC, JROF, JLP, IPT, ILPT, IST, IEND, &
- & JFLD, IGLSLOC, IGLSGLO 
+ & JFLD, IGLSLOC, IGLSGLO  
 
 LOGICAL :: LLCOND, LLP, LLNOR, LLSUD, LLHALO
 
@@ -255,6 +255,15 @@ IF (LHOOK) CALL DR_HOOK('SLCSET',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 KMAPLEN=0
+
+!IF (LELAM .AND. CDSL == 'SL') THEN
+!  Wrong : KGPTOT_CAP is a global variable
+!  IDGENG=KDGUXG
+!  IGPTOT=KGPTOT_CAP
+!ELSE
+  IDGENG=KDGENG
+  IGPTOT=KGPTOT
+!ENDIF
 
 !     IDLSURWEST: number of extra points at start of complete latitude.
 !     IDLSUREAST: number of extra points at end of complete latitude.
@@ -294,19 +303,15 @@ ZISLWM2=REAL(ISLWM2,JPRB)
 
 !OCL  NOPREEX
 IF (LELAM) THEN
-  IF(LNOEXTZ) THEN
-    ZDIST=ZISLWM2/REAL(KLOENG(1),JPRB)
-  ELSE
-    ZDIST=ZISLWM2/REAL(KDLON,JPRB)
-  ENDIF
+  ZDIST=ZISLWM2/REAL(KDLON,JPRB)
 ELSE
   ZDIST=(RPI*ZISLWM2)/(REAL(KDGLG,JPRB)+0.5_JPRB)
 ENDIF
 
 ILS = MAX(KDGSAG,KYFRSTACTLAT-KSLWIDE)-KFRSTLOFF
-ILF = MIN(KDGENG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
+ILF = MIN(IDGENG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
 
-!     Loop over my processors lats, -/+ KSLWIDE, but bound by KDGSAG,KDGENG.
+!     Loop over my processors lats, -/+ KSLWIDE, but bound by KDGSAG,IDGENG.
 
 DO JGLLOC=ILS,ILF
 
@@ -351,7 +356,7 @@ DO JGLLOC=ILS,ILF
     ELSE
 
       IALSGLO = MAX(KDGSAG,JGLLOC+KFRSTLOFF-KSLWIDE)
-      IALFGLO = MIN(KDGENG,JGLLOC+KFRSTLOFF+KSLWIDE)
+      IALFGLO = MIN(IDGENG,JGLLOC+KFRSTLOFF+KSLWIDE)
 
       Z1GPMAX=0.0_JPRB
       ZDLMAX=0.0_JPRB
@@ -493,7 +498,7 @@ IROFINC=0
 IGLLOC=1
 IGPREM=KONL(KPTRFLOFF+IGLLOC,KBSET)
 
-DO JROF=1,KGPTOT
+DO JROF=1,IGPTOT
   IF (IGPREM == 0) THEN
     IGLLOC=IGLLOC+1
     IGPREM=KONL(KPTRFLOFF+IGLLOC,KBSET)
@@ -523,7 +528,7 @@ DO JGLLOC= 1-KSLWIDE,KDGENL+KSLWIDE
 ENDDO
 
 DO JGLGLO=MAX(KDGSAG,KFRSTLAT(KASET)-KSLWIDE)&
-   & ,MIN(KDGENG,KLSTLAT(KASET)+KSLWIDE)  
+   & ,MIN(IDGENG,KLSTLAT(KASET)+KSLWIDE)  
   IGLLOC=JGLGLO-KFRSTLAT(KASET)+1
   DO JLON=1-KDLON,KDLON+KDLON
     ILON=JLON
@@ -688,3 +693,4 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SLCSET',1,ZHOOK_HANDLE)
 END SUBROUTINE SLCSET
+
