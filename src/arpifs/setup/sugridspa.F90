@@ -101,6 +101,7 @@ SUBROUTINE SUGRIDSPA(&
 !     Modifications.
 !     --------------
 !      Original     : Dec 2005.
+!      M. Hortal    : 27 Oct 2010 introduce call to EUVSPE
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -108,7 +109,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMAFN   , ONLY : GFP_GFIS
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NF3D
+USE YOMMP    , ONLY : MYPROC
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NF3D, LNOEXTZ
 USE YOMDYNA  , ONLY : LNHX
 USE YOMCT0   , ONLY : N3DINI   ,LNHDYN   ,LELAM
 USE YOMFA    , ONLY : YFAT     ,YFAPD    ,YFAVD    ,YFASP    ,YFAUGEO  ,YFAVGEO
@@ -166,12 +168,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-!nyc #include "euvgeovd.intfb.h"
 #include "rdpxfa.intfb.h"
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 !nyc #include "suspecg1.intfb.h"
 #include "uvspe.intfb.h"
+#include "euvspe.intfb.h"
 #include "ereespe.intfb.h"
 #include "euvgeovd.intfb.h"
 
@@ -411,9 +413,13 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
     ENDDO
     ! Provides Vor and Div.
     IF (LELAM) THEN
-      CALL EREESPE(NFLSUR,NFLEVG,ZSPU,ZZU)
-      CALL EREESPE(NFLSUR,NFLEVG,ZSPV,ZZV)
-      CALL EUVGEOVD(ZSPU,ZSPV,PSPVOR,PSPDIV,PSPUB,PSPVB)
+      IF(LNOEXTZ) THEN
+        CALL EUVSPE(PSPVOR,PSPDIV,ZZU,ZZV,NFLSUR,NFLEVG,PSPUB,PSPVB)
+      ELSE
+        CALL EREESPE(NFLSUR,NFLEVG,ZSPU,ZZU)
+        CALL EREESPE(NFLSUR,NFLEVG,ZSPV,ZZV)
+        CALL EUVGEOVD(ZSPU,ZSPV,PSPVOR,PSPDIV,PSPUB,PSPVB)
+      ENDIF
     ELSE
       CALL UVSPE(PSPVOR,PSPDIV,ZZU,ZZV,NFLSUR,NFLEVG,1)
     ENDIF
@@ -425,11 +431,12 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
     DO JLEV=1,NFLEVG
       ZZX(IST:IEND,JLEV)=ZGPFIELDS(IST:IEND,IOFF+JLEV)
     ENDDO
-    IF (LELAM) THEN
-       CALL EREESPE(NFLSUR,NFLEVG,PSPT,ZZX)
+    IF(LELAM) THEN
+      CALL EREESPE(NFLSUR,NFLEVG,PSPT,ZZX)
     ELSE
-       CALL REESPE(NFLSUR,NFLEVG,PSPT,ZZX)
+      CALL REESPE(NFLSUR,NFLEVG,PSPT,ZZX)
     ENDIF
+
     ! Pressure departure variable:
     IF (LNHDYN) THEN
       IGMV=IGMV+1
@@ -493,11 +500,11 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
         DO JLEV=1,NFLEVG
           ZZX(IST:IEND,JLEV)=YGFLC(ISPGFL)%REFVALI
         ENDDO
-           IF (LELAM) THEN
-             CALL EREESPE(NFLSUR,NFLEVG,PSPGFL(1:NFLSUR,1:NSPEC2,ISPGFL:ISPGFL),ZZX)
-           ELSE
-             CALL REESPE(NFLSUR,NFLEVG,PSPGFL(1:NFLSUR,1:NSPEC2,ISPGFL:ISPGFL),ZZX)
-           ENDIF
+	IF (LELAM) THEN
+          CALL EREESPE(NFLSUR,NFLEVG,PSPGFL(1:NFLSUR,1:NSPEC2,ISPGFL:ISPGFL),ZZX)
+        ELSE
+          CALL REESPE(NFLSUR,NFLEVG,PSPGFL(1:NFLSUR,1:NSPEC2,ISPGFL:ISPGFL),ZZX)
+        ENDIF
       CASE DEFAULT
         ! fill directly the spectral GFL to zero!
         PSPGFL(:,:,ISPGFL)=0.0_JPRB
@@ -519,9 +526,9 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
     ENDIF
   ENDIF
   IF (LELAM) THEN
-     CALL EREESPE(1,1,PSPSP,ZZSP)
+    CALL EREESPE(1,1,PSPSP,ZZSP)
   ELSE
-     CALL REESPE(1,1,PSPSP,ZZSP)
+    CALL REESPE(1,1,PSPSP,ZZSP)
   ENDIF
 
   ! Surface orography:
@@ -532,7 +539,7 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
        CALL EREESPE(1,1,PSPOR,ZZSP)
 !!!!!! WARNING !!!!!!!!!!!!!!
 ! No check for well spectrally fitted orography as in the NOT LELAM case
-! This might be useful (or not), to be investiguated.
+! This might be useful (or not), to be investigated.
     ELSE
       CALL REESPE(1,1,PSPOR,ZZSP)
       ! * Check that the g.p. initial orography is spectrally fitted,

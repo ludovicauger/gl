@@ -229,7 +229,6 @@ SAVE
 !           = 2 ===> Bi-cubic Rinterpolation
 !           = 3 ===> Conserving interpolation
 ! For Conserving interpolation the style is defined by:
-!     LINFLF1       .T. Neutral inflation (i.e. inflation factor =1)
 
 !========== ALADIN SWITCHES ===================================================
 
@@ -429,7 +428,6 @@ LOGICAL :: LOLDPP
 INTEGER(KIND=JPIM) :: NSTEPINI
 INTEGER(KIND=JPIM) :: NINTERPTRAJ
 INTEGER(KIND=JPIM) :: NINTERPINCR
-LOGICAL :: LINFLF1
 
 ! * ALADIN:
 LOGICAL :: LELAM

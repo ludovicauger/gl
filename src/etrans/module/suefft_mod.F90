@@ -52,7 +52,7 @@ IF (LHOOK) CALL DR_HOOK('SUEFFT_MOD:SUEFFT',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+9 FORMAT(1X,'ARRAY ',A12,' ALLOCATED ',8I8)
 
 END SUBROUTINE SUEFFT
 END MODULE SUEFFT_MOD

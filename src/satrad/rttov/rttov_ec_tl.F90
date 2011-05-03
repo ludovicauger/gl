@@ -579,14 +579,14 @@ SUBROUTINE RTTOV_EC_TL( &
          profiles_tl(j) % co2_data   = .true.
        Else
          If(linterp) Then
-           profiles_tl(j) % co2_data   = .false.
+           profiles(j) % co2_data   = .false.
          Else
-           profiles_tl(j) % co2  (:) = 0.0_JPRB
-           profiles_tl(j) % co2_data   = .true.
+           profiles(j) % co2  (:) = 0.0_JPRB
+           profiles(j) % co2_data   = .true.
          Endif
        Endif
      Else
-       profiles_tl(j) % co2_data   = .false.
+       profiles(j) % co2_data   = .false.
      Endif
 
      If(coef_pt % nn2o > 0) Then
@@ -597,14 +597,14 @@ SUBROUTINE RTTOV_EC_TL( &
          profiles_tl(j) % n2o_data   = .true.
        Else
          If(linterp) Then
-           profiles_tl(j) % n2o_data   = .false.
+           profiles(j) % n2o_data   = .false.
        Else
-           profiles_tl(j) % n2o  (:) = 0.0_JPRB
-           profiles_tl(j) % n2o_data   = .true.
+           profiles(j) % n2o  (:) = 0.0_JPRB
+           profiles(j) % n2o_data   = .true.
          Endif
        Endif
      Else
-       profiles_tl(j) % n2o_data   = .false.
+       profiles(j) % n2o_data   = .false.
      Endif
 
      If(coef_pt % nch4 > 0) Then
@@ -615,14 +615,14 @@ SUBROUTINE RTTOV_EC_TL( &
          profiles_tl(j) % ch4_data   = .true.
        Else
          If(linterp) Then
-           profiles_tl(j) % ch4_data   = .false.
+           profiles(j) % ch4_data   = .false.
        Else
-           profiles_tl(j) % ch4  (:) = 0.0_JPRB
-           profiles_tl(j) % ch4_data   = .true.
+           profiles(j) % ch4  (:) = 0.0_JPRB
+           profiles(j) % ch4_data   = .true.
          Endif
        Endif
      Else
-       profiles_tl(j) % ch4_data   = .false.
+       profiles(j) % ch4_data   = .false.
      Endif
 
      If(coef_pt % nco > 0) Then
@@ -633,14 +633,14 @@ SUBROUTINE RTTOV_EC_TL( &
          profiles_tl(j) % co_data   = .true.
        Else
          If(linterp) Then
-           profiles_tl(j) % co_data   = .false.
+           profiles(j) % co_data   = .false.
          Else
-           profiles_tl(j) % co  (:) = 0.0_JPRB
-           profiles_tl(j) % co_data   = .true.
+           profiles(j) % co  (:) = 0.0_JPRB
+           profiles(j) % co_data   = .true.
        Endif
        Endif
      Else
-       profiles_tl(j) % co_data   = .false.
+       profiles(j) % co_data   = .false.
      Endif
 
 

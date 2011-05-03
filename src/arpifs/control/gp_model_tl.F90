@@ -48,6 +48,7 @@ SUBROUTINE GP_MODEL_TL(CDCONF)
 !   09-Mar-2009 W. Bell    : Add azimuth angle for windsat-like sensors
 !   16-Dec-2009 F. Karbou  : Allow surface emissivity estimation
 !   04-Dec-2009 H. Hersbach: Tag for surface field update
+!   29-Oct-2010 M. Hortal  : Elimination of the extension zone from GP comp.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -56,7 +57,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOEPHY   , ONLY : LEPHYS   ,LEMWAVE
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LELAM
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS    
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS   ,LNOEXTZ 
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB15,NFLDSLB2
 USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,GECLO    , &
  &                    GESLO    ,GM       ,GNORDL   ,GNORDM   ,OROG     , &
@@ -130,11 +131,12 @@ ELSE
 ENDIF
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
+! or (ndguxg-ndgung+1)*(ndluxg-ndlung+1) if LNOEXTZ
 ! used for model computations
 
 ! Changed NGPTOT into IGPCOMP in order to pass properly
 ! the scan of NSLCORE values for the LAM models
-IF(.NOT.LELAM) THEN
+IF(.NOT.LELAM .OR. LNOEXTZ) THEN
   IGPCOMP=NGPTOT
 ELSE
   IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)

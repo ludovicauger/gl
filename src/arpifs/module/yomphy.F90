@@ -215,14 +215,6 @@ SAVE
 !        LRAYFM  : CLE D'APPEL DU RAYONNEMENT FMR CEPMMT (PHYSIQUE M-F)
 !                : KEY FOR CALLING ECMWF FMR RAD. SCHEME IN M-F PHYSICS
 !                  ( RADINT ).
-!        LRMU0M  : CLE DE CALCUL DU  MU0M
-!                : KEY FOR MU0M FORMULATION            
-!        NCALLRAD: Meteo-France control (ARPEGE and AROME) of call to radiation scheme 
-!                  at first and last time step
-!                  NCALLRAD=0 <== Default, no control (as previously)
-!                  NCALLRAD=1 <== No call if LCALLSFX=.FALSE. (diagnostic time step)  (not yet)
-!                  NCALLRAD=2 <== No call at last time step (NSTEP=NSTOP)
-!                  NCALLRAD=3 <== (1) AND (2)                                         (not yet)
 !        LRAYFM15: CLE D'APPEL DU RAYONNEMENT FMR CEPMMT (PHYSIQUE M-F)
 !                : KEY FOR CALLING ECMWF FMR RAD. SCHEME IN M-F PHYSICS
 !                : VERSION GELEE - FROZEN VERSION - PhD 96/11 ~CYCLE 15
@@ -426,7 +418,6 @@ LOGICAL :: LNEBR
 LOGICAL :: LOZONE
 LOGICAL :: LRAY
 LOGICAL :: LRAYFM
-LOGICAL :: LRMU0M
 LOGICAL :: LRAYFM15
 LOGICAL :: LRRMES
 LOGICAL :: LSFHYD
@@ -464,8 +455,7 @@ INTEGER (KIND=JPIM) :: NIMELIT
 INTEGER (KIND=JPIM) :: NSMTBOT
 INTEGER (KIND=JPIM) :: NSMDNEB
 INTEGER (KIND=JPIM) :: NPRAC, NPRRI
-INTEGER (KIND=JPIM) :: NPHY  
-INTEGER (KIND=JPIM) :: NCALLRAD  
+INTEGER(KIND=JPIM)  :: NPHY  
 ! Values that NPHY can obtain: 
 INTEGER(KIND=JPIM), PARAMETER  ::    JPHYEC =   1  ! for ECMWF physics
 INTEGER(KIND=JPIM), PARAMETER  ::    JPHYMF =   2  ! for MF physics

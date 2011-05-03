@@ -1,6 +1,5 @@
 MODULE YOMSIMPHL
 
-USE PARKIND1, ONLY : JPRB
 
 IMPLICIT NONE
 
@@ -38,13 +37,7 @@ SAVE
 !    LRRMESSP : key for calling the mesospheric drag
 !               of simpl. phys. param. (ACDRME)
 !    LCLOUDS  : key for cloud parametrization
-!    LPROCLDTL: q_l and q_i taken into account in trajectory for TL and AD
-!    LMICROTl : activation of autoconversion
-!    LCVRASBM: Betts Miller convective scheme for simplified physics
-!    TADJ: relaxation time in Betts-Miller scheme
-!    LCONSENTH: enthalpy conservation activated for TL variables
-!    LAPPROXCONV: approximate formulation for simplifying adjoint code of BM.
-!    RHCRIT1S,RHCRIT2S: values for RHCRIT1/2 for strat precip(LSTRASPN)
+
 LOGICAL :: LSIMPH
 LOGICAL :: LTRAJPS
 LOGICAL :: LTRAJPST
@@ -61,9 +54,6 @@ LOGICAL :: LRRMESSP
 LOGICAL :: LCLOUDS
 LOGICAL :: LGWDSPNL
 LOGICAL :: LSTRASPN
-LOGICAL :: LPROCLDTL
-LOGICAL :: LMICROTL
-LOGICAL :: LCVRASBM,LCONSENTH,LAPPROXCONV
-REAL(KIND=JPRB):: RHCRIT1S,RHCRIT2S,TADJ
+
 !   ----------------------------------------------------------------
 END MODULE YOMSIMPHL

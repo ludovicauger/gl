@@ -12,6 +12,8 @@ SAVE
 !     980714  JJMorcrette
 !     ------------------------------------------------------------------
 
+
+
 INTEGER(KIND=JPIM), PARAMETER :: JPG    = 16
 INTEGER(KIND=JPIM), PARAMETER :: JPBAND = 16
 INTEGER(KIND=JPIM), PARAMETER :: JPXSEC = 4

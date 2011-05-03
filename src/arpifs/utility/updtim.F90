@@ -8,7 +8,7 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 
 !**   Interface.
 !     ----------
-!        *CALL* *UPDTIM(...)
+!        *CALL* *UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 
 !        Explicit arguments :
 !        --------------------
@@ -38,12 +38,26 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 !     Author.
 !     -------
 !        Mats Hamrud and Philippe Courtier  *ECMWF*
-!        Original : 87-10-15
 
 !     Modifications.
 !     --------------
+!        Original : 87-10-15
+!        modified by Michel Deque 91-02-28  Update of climatic fields
+!        Modified DEC 1992 by K. YESSAD: changing RDTFLS2 into RTDT (=PTDT).
+!        modified by Michel Deque 94-09-05  Update of climatic fields
+!        Modified by Pedro Viterbo: Update of SST for ECMWF long runs
+!        Modified J.-J. Morcrette: 95-06-29 2time-levels for radiation
+!        Modified J.-J. Morcrette: 96-03-08 intermittent EC radiation
+!        Modified by A. Untch: 96-04 Update of O3 chemistry (ECMWF style)
+!        Modified M. Deque: 96-07-02 nudging fields (UPDNUD)
+!        Modified M. Deque: 98-03-04 nudging fields (UPDNUDSM) and frozen FMR
+!        Modified by Pedro Viterbo: 97-10 Add LDCLUPD, to help update of
+!                                        SST for ECMWF long runs
+!        Modified by J.M. Piriou: 99-04 Moon radiation
+!        Modified by J.-J. Morcrette: 98-12 GISS volcanic aer. climatol. 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      20-Apr-2004 Save time by supressing repeated calls to SUECAEOR etc.
+!        M.Hamrud      20-Apr-2004 Save time by supressing repeated calls 
+!                                  to SUECAEOR etc.
 !        Modified by A. Alias: 05-08-30 GMGEC/EAC modif.
 !                    M. Deque   -  nudging with model data
 !                    JPh Piedelievre - Coupled modes (UPDCPL)
@@ -61,11 +75,6 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 !        Modified by A. Alias: 07-10-19 NTOTFNUDG  moved to YOMDIM
 !        Y. Takaya 01-Feb-2009 call UPDCLIE for the ocean mixed layer model
 !        Modified by A. Alias : 07-08-09 Frequency of nudging is now control by NFRNUDG
-!        Modified by A. Voldoire : Dec 2010 Add RCODECN,RSIDECN,RCOVSRN,RSIVSRN
-!                                  (next time step value for LMSE)
-!        Modified by A. Alias : 03-2011 LASTRF to prevent any drift in insolation (A.Voldoire)
-!                               Add RCODECN,RSIDECN,RCOVSRN,RSIVSRN
-!                                  (next time step value for LMSE not for LMPA) (A.Voldoire)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,9 +88,7 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
  & RSOVR    ,RDEASO   ,RDECLI   ,RWSOVR   ,RIP0     ,&
  & RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR   ,RDTSA    ,&
  & RDTSA2   ,RDTS62   ,RDTS22   ,RTDT     ,RTMOLT   ,&
- & RSIVSRLU ,RCOVSRLU ,RDECLU   ,RSIDECLU ,RCODECLU ,&
- & RCODECN  ,RSIDECN  ,RCOVSRN  ,RSIVSRN  ,LASTRF   ,&
- & RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF 
+ & RSIVSRLU ,RCOVSRLU ,RDECLU   ,RSIDECLU ,RCODECLU  
 USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM    ,&
  & RA       ,RI0      ,RV       ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
@@ -89,7 +96,7 @@ USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMDPHY  , ONLY : NTSSG
 USE SURFACE_FIELDS_MIX  , ONLY : YSD_VFD, YSD_VPD, YSD_VVD ,YSD_VAD
-USE YOMPHY   , ONLY : LMPHYS   ,LOZONE   ,LRAYFM   ,LRMU0M  ,LSOLV ,LRAYFM15, LRAYLU
+USE YOMPHY   , ONLY : LMPHYS   ,LOZONE   ,LRAYFM   ,LSOLV    ,LRAYFM15, LRAYLU
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMPHY3  , ONLY : RII0
 USE YOMMCC   , ONLY : LMCC01   ,LMCC03   ,LMCC04   ,LMCC05   ,LMCCEC  , NFRCPL , NPCO2_1 , NPCO2_2,&
@@ -109,7 +116,6 @@ USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
 USE YOMRIP15 , ONLY : RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
 USE YOEPHLI  , ONLY : LPHYLIN
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMARPHY , ONLY : LMSE, LMPA
 
 IMPLICIT NONE
 
@@ -117,23 +123,17 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
 LOGICAL           ,INTENT(IN)    :: LDCLUPD 
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IBASE, IFRHIS, IGP, IMINUT, IOZOCL15, IPR, ISTADD,&
- & ISTASS, ISTASS0, ISTP1, ISTPF, ITIME, IZT, JSTEP, IZTN, ISS
+ & ISTASS, ISTASS0, ISTP1, ISTPF, ITIME, IZT, JSTEP  
 INTEGER(KIND=JPIM) :: ISEC, ICNT, ISTEP, IUPGHG
 LOGICAL :: LLCPL
 
 REAL(KIND=JPRB) :: ZANGOZC, ZCOTHOZ, ZDEASOM, ZDECLIM, ZDEL,&
  & ZEQTIMM, ZHGMT, ZI0, ZSITHOZ, ZSOVRM, ZSTATI, &
- & ZTETA, ZTHETOZ, ZTIMTR, ZWSOVRM, ZSEASON,     &  
- & ZSTATIN, ZHGMTN, ZTIMTRN, ZTETAN, ZEQTIMN, ZSOVRN,       &
- & ZWSOVRN, ZDECLIN, ZTI, ZTIN, ZTETAR
+ & ZTETA, ZTHETOZ, ZTIMTR, ZWSOVRM, ZSEASON  
 
 INTEGER(KIND=JPIM) :: JUV
 INTEGER(KIND=JPIM) :: IFRNUDG
-INTEGER(KIND=JPIM) :: IJ0,IM0,IA0,IMOIS,IJOUR,IAN,ILMOIS(12)
 
 REAL(KIND=JPRB) :: ZUNIT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -166,12 +166,8 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 #include "fctast.h"
 #include "fcttim.h"
 #include "fcttrm.h"
-#include "updcal.intfb.h"
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDTIM',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 ITIME=NINT(PTSTEP)
 
 IF (LTWOTL) THEN
@@ -199,21 +195,7 @@ IF(IPR == 1)THEN
 ENDIF
 RHGMT=REAL(MOD(NINT(RSTATI)+NSSSSS,NINT(RDAY)),JPRB)
 
-IF (LASTRF) THEN
-  IJ0=NDD(NINDAT)
-  IM0=NMM(NINDAT)
-  IA0=NCCAA(NINDAT)
-  CALL UPDCAL (IJ0,IM0,IA0,NSTADD,IJOUR,IMOIS,IAN,ILMOIS,NULOUT)
-  ! Keep a year close to year 2000 (reference year) 
-  ! so that RET is correctly used
-  IAN = MOD(IAN,4)+2000
-  ISS = INT(RHGMT)
-  ZTI=RTIME(IAN,IMOIS,IJOUR,ISS,RDAY)
-  ZTETA=RTETA(ZTI)
-ELSE
-  ZTETA=RTETA(RTIMTR)
-ENDIF
-ZTETAR=ZTETA
+ZTETA=RTETA(RTIMTR)
 IF( LAQUA ) THEN
   RDEASO=RRSAQUA(ZTETA)
   RDECLI=RDSAQUA(ZTETA)
@@ -248,30 +230,6 @@ RSIDEC=SIN(RDECLI)
 RCOVSR=COS(RWSOVR)
 RSIVSR=SIN(RWSOVR)
 
-IF(LMSE)THEN
-! Calculation of RCODEC, RSIDEC, RCOVSR, RSIVSR at next time step for SURFEX
-  IF (LTWOTL) THEN
-    IZTN=NINT(PTSTEP*(REAL(KSTEP+1,JPRB)+0.5_JPRB))
-  ELSE
-    IZTN=ITIME*(KSTEP+1)
-  ENDIF
-  ZSTATIN=REAL(IZTN,JPRB)
-  ZHGMTN=REAL(MOD(NINT(ZSTATIN)+NSSSSS,NINT(RDAY)),JPRB)
-  ZTIMTRN=RTIMST+KSTEP+ZSTATIN
-  ZTETAN=RTETA(ZTIMTRN)
-  ZEQTIMN=RET(ZTETAN)
-  ZSOVRN=ZEQTIMN+ZHGMTN
-  ZWSOVRN=ZSOVRN*2.0_JPRB*RPI/RDAY
-
-  ZDECLIN=RDS(ZTETAN)
-
-  RCODECN=COS(ZDECLIN)
-  RSIDECN=SIN(ZDECLIN)
-
-  RCOVSRN=COS(ZWSOVRN)
-  RSIVSRN=SIN(ZWSOVRN)
-ENDIF
-
 ICNT=5
 ISTEP=ICNT*INT(KSTEP/ICNT)
 IF (ISTEP == KSTEP) THEN
@@ -280,39 +238,6 @@ IF (ISTEP == KSTEP) THEN
   WRITE(NULOUT,FMT='(''ISTEP='',I8,'' ZI0='',F10.4,'' ZSEASON='',F12.9,&
     & '' REA='',F15.2,'' RDEASO='',F15.2)') ISTEP,ZI0,ZSEASON,REA,RDEASO
 ENDIF
-! Not for AROME 
-IF(LMSE.AND..NOT.LMPA)THEN
-! Calculation of RCODEC, RSIDEC, RCOVSR, RSIVSR at next time step for SURFEX
-  IF (LTWOTL) THEN
-    IZTN=NINT(PTSTEP*(REAL(KSTEP+1,JPRB)+0.5_JPRB))
-  ELSE
-    IZTN=ITIME*(KSTEP+1)
-  ENDIF
-  ZSTATIN=REAL(IZTN,JPRB)
-  ZHGMTN=REAL(MOD(NINT(ZSTATIN)+NSSSSS,NINT(RDAY)),JPRB)
-  ZTIMTRN=RTIMST+KSTEP+ZSTATIN
-  IF (LASTRF) THEN
-    ISTADD = NSTADD + PTSTEP/NINT(RDAY)
-    CALL UPDCAL (IJ0,IM0,IA0,ISTADD,IJOUR,IMOIS,IAN,ILMOIS,NULOUT)
-    IAN = MOD(IAN,4)+2000
-    ISS = INT(ZHGMTN)
-    ZTIN=RTIME(IAN,IMOIS,IJOUR,ISS,RDAY)
-    ZTETAN=RTETA(ZTIN)
-  ELSE
-    ZTETAN=RTETA(ZTIMTRN)
-  ENDIF
-  ZEQTIMN=RET(ZTETAN)
-  ZSOVRN=ZEQTIMN+ZHGMTN
-  ZWSOVRN=ZSOVRN*2.0_JPRB*RPI/RDAY
-  
-  ZDECLIN=RDS(ZTETAN)
-
-  RCODECN=COS(ZDECLIN)
-  RSIDECN=SIN(ZDECLIN)
-
-  RCOVSRN=COS(ZWSOVRN)
-  RSIVSRN=SIN(ZWSOVRN)
-ENDIF  
 
 ! MOON LOCATION COMPUTATIONS.
 
@@ -448,16 +373,8 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
         & '' RIP0='',F10.4)') ISTEP,RSOLINC,RIP0
     ENDIF
   ENDIF
-  IF (LASTRF) THEN
-    CALL UPDCAL (IJ0,IM0,IA0,ISTADD,IJOUR,IMOIS,IAN,ILMOIS,NULOUT)
-    IAN = MOD(IAN,4)+2000
-    ISS = INT(ZHGMT)
-    ZTI=RTIME(IAN,IMOIS,IJOUR,ISS,RDAY)
-    ZTETA=RTETA(ZTI)
-  ELSE
-    ZTETA=RTETA(ZTIMTR)
-  ENDIF
 
+  ZTETA=RTETA(ZTIMTR)
   IF( LAQUA ) THEN
     ZDEASOM=RRSAQUA(ZTETA)
     ZDECLIM=RDSAQUA(ZTETA)
@@ -480,7 +397,7 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
 
   RCOVSRM=COS(ZWSOVRM)
   RSIVSRM=SIN(ZWSOVRM)
-  ZTHETOZ=ZTETAR
+  ZTHETOZ=RTETA(RTIMTR)
   ZANGOZC=REL(ZTHETOZ)-1.7535_JPRB
   ZCOTHOZ=COS(ZANGOZC)
   ZSITHOZ=SIN(ZANGOZC)
@@ -537,31 +454,6 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
   ENDIF
   CALL GSTATS(1904,1)
 
-   IF (LRMU0M) THEN
-     ZSTATI=REAL(IZT,JPRB)+NRADFR*ITIME
-     ZTIMTR=RTIMST+ZSTATI
-     ZHGMT=REAL(MOD(NINT(ZSTATI)+NSSSSS,NINT(RDAY)),JPRB)
- 
-     ZTETA=RTETA(ZTIMTR)
-     IF( LAQUA ) THEN
-       ZDEASOM=RRSAQUA(ZTETA)
-       ZDECLIM=RDSAQUA(ZTETA)
-       ZEQTIMM=RETAQUA(ZTETA)
-     ELSE 
-       ZDEASOM=RRS(ZTETA)
-       ZDECLIM=RDS(ZTETA)
-       ZEQTIMM=RET(ZTETA)
-     ENDIF
-     ZSOVRM =ZEQTIMM+ZHGMT
-     ZWSOVRM=ZSOVRM*2.0_JPRB*RPI/RDAY
-  
-     RCODECF=COS(ZDECLIM)
-     RSIDECF=SIN(ZDECLIM)
- 
-     RCOVSRF=COS(ZWSOVRM)
-     RSIVSRF=SIN(ZWSOVRM)
-  ENDIF
-
 ELSEIF (LRAYFM15) THEN
 
   IOZOCL15=1
@@ -586,15 +478,7 @@ ELSEIF (LRAYFM15) THEN
   ZTIMTR=RTIMST+ZSTATI
   ZHGMT=REAL(MOD(NINT(ZSTATI)+NSSSSS,NINT(RDAY)),JPRB)
 
-  IF (LASTRF) THEN
-    CALL UPDCAL (IJ0,IM0,IA0,ISTADD,IJOUR,IMOIS,IAN,ILMOIS,NULOUT)
-    IAN = MOD(IAN,4)+2000
-    ISS = INT(ZHGMT)
-    ZTI=RTIME(IAN,IMOIS,IJOUR,ISS,RDAY)
-    ZTETA=RTETA(ZTI)
-  ELSE
-    ZTETA=RTETA(ZTIMTR)
-  ENDIF
+  ZTETA=RTETA(ZTIMTR)
   IF( LAQUA ) THEN
     ZDEASOM=RRSAQUA(ZTETA)
     ZDECLIM=RDSAQUA(ZTETA)
@@ -612,7 +496,7 @@ ELSEIF (LRAYFM15) THEN
 
   RCOVSRM15=COS(ZWSOVRM)
   RSIVSRM15=SIN(ZWSOVRM)
-  ZTHETOZ=ZTETAR
+  ZTHETOZ=RTETA(RTIMTR)
   ZANGOZC=REL(ZTHETOZ)-1.7535_JPRB
   ZCOTHOZ=COS(ZANGOZC)
   ZSITHOZ=SIN(ZANGOZC)
@@ -682,9 +566,9 @@ LLCPL=LMCC03.OR.LMCC05
 IF (NFRCPL>0) THEN
   IF (LLCPL.AND.MOD(KSTEP,NFRCPL) == 0) THEN
     IF(LMCC03)THEN
-      IGP=6+NTSSG
+      IGP=3+NTSSG
     ELSE
-      IGP=6
+      IGP=3
     ENDIF
     IF(.NOT.LSCMEC) THEN
       CALL UPDCPL(IGP)

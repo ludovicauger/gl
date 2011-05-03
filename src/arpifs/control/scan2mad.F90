@@ -27,30 +27,61 @@ SUBROUTINE SCAN2MAD(CDCONF)
 
 !     Author.
 !     -------
-!      Mats Hamrud   *ECMWF*
-!      Original : 91-04-01
+!        Mats Hamrud   *ECMWF*
 
 !     Modifications.
 !     --------------
-!      Modified 01-01-29 C. Temperton : case LSPRT=.TRUE.
-!      C. Fischer   01-03-06: Merge LAM version into global code
-!      Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_AD
-!      Modified 01-08-24 E. Holm     : Modified calls to  JGNRAD/IAD
-!                                      because of new control variable for humidity
-!      Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
-!      Modified 03-06-02 C. Soci : nullify GPP when reallocated
-!      C. Fischer : 03-06-03 use igpcomp/ngptot_cap in call to cobs for LAM/Jo
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      R. El Khatib 04-05-24 Allocate MASK_SL1 anytime because it is argument of subroutine
-!      C Soci & C Fischer 04-06-18 GMVs set to zero up to NGPTOT for aladin/ifs compliency
-!      Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2M
-!      D Salmond 21-09-05 Fix for LSPRT=.true.
-!      E. Holm   06-07-11 Move NSTEP=0 to CVARGPAD and remove unused option CDCONF(6)=W.
-!      K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
-!      K. Yessad (Jan 2010): revised code (first draft)
-!      H. Hersbach Dec 2009: reset surface perts (moved from ec_phys_ad)
-!      O.Riviere Oct 2010 : move reset_spert under key lephys
-!      M. Hortal 29-Oct-2010: Elimination of the extension zone from GP comp.
+!        Original : 91-04-01
+!        Bill Heckley and Mats Hamrud - 31:03:92 io schem
+!        Drasko Vasiljevic and Mats Hamrud - 31:03:92 io schem
+!        Laurent Labbe - 15:04:93 orography as control var. (SC2CGAP,CPG2AD)
+!        Mats hamrud   - 93-11-19 (use only one Fourier file)
+!        J.N.Thepaut - 94-05-18 Humidity control in var. job
+!        Mats Hamrud - 94-11-02 New transform for Jb computaions
+!        Modified 93-11-10 by R. EL Khatib (Non hydrostatic variables)
+!        F.Bouttier 95-12-07 change COBSLAGAD interface
+!        Modified 96-02-20 L. Isaksen  : Message passing option added
+!        Modified 97-04-04 M. Janiskova : spectral transforms for rad.coef.
+!        Modified 97-12-18 E. Holm: Ozone included in Eulerian model
+!                                   for data assimilation
+!        Modified 98-03-04 C. Temperton : bugfix for adjoint of SWE
+!        Modified 98-01-21 K. YESSAD : add dummy arguments to SLEXTPOLAD.
+!        Modified 98-10-22 C. Temperton : adjoint of semi-Lagrangian SWE
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!        Modified 98-10-27 G. Mozdzynski : load grid-point trajectory
+!        Modified 99-01-26 C. Temperton : NTRSLTYPE=2
+!        Modified 99-02-01 M. Charron : non-hydrostatic
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!        Modified 99-03-18 C. Temperton: Add code for the case
+!                                        (LMESSP.AND.LSLAG)
+!        Modified 99-08    D.Salmond   : Remove NSLBCT for LMESSP=.TRUE.
+!        Modified 99-10-19 C. Temperton : adjoint of 3D semi-Lagrangian !!
+!        Modified 00-03-07 C. Temperton : bugfix for SWE
+!        Modified 00-08-11 Y. Tremolet  : use module TRAJECTORY
+!        Modified 00-07-19 G. Mozdzynski: bit reproducibility support
+!        Modified 00-10-26 M. Fisher: wavelet Jb and Jb vertical coordinate
+!        Modified 00-10-25 M.Hamrud     : Transform package
+!        Modified 01-01-29 C. Temperton : case LSPRT=.TRUE.
+!        C. Fischer   01-03-06: Merge LAM version into global code
+!        Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_AD
+!        Modified 01-08-24 E. Holm     : Modified calls to  JGNRAD/IAD
+!                                        because of new control variable for humidity
+!        Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
+!        Modified 03-06-02 C. Soci : nullify GPP when reallocated
+!        C. Fischer : 03-06-03 use igpcomp/ngptot_cap in call to cobs for LAM/Jo
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib 04-05-24 Allocate MASK_SL1 anytime because it is argument of subroutine
+!        C Soci & C Fischer 04-06-18 GMVs set to zero up to NGPTOT for aladin/ifs compliency
+!        Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2M
+!        D Salmond 21-09-05 Fix for LSPRT=.true.
+!        E. Holm   06-07-11 Move NSTEP=0 to CVARGPAD and remove unused option 
+!                           CDCONF(6)=W.
+!        K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
+!        K. Yessad (Jan 2010): revised code (first draft)
+!        H. Hersbach Dec 2009: reset surface perts (moved from ec_phys_ad)
+!        O.Riviere Oct 2010 : move reset_spert under key lephys
+!        M. Hortal 29-Oct-2010: Elimination of the extension zone from GP comp.
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

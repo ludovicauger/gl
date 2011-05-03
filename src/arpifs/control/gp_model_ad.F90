@@ -53,7 +53,7 @@ SUBROUTINE GP_MODEL_AD(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,&
- & NDGSAG   ,NDGENG   ,NDGLG    ,NDGSAL   ,NDGENL  ,NSMAX
+ & NDGSAG   ,NDGENG   ,NDGLG    ,NDGSAL   ,NDGENL  ,NSMAX  ,LNOEXTZ
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LELAM    ,LPC_FULL ,&
  & LSPRT
 USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB2 ,NFLDSLB1 ,NFLDSLB15
@@ -145,11 +145,12 @@ ELSE
 ENDIF
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
+! or (ndguxg-ndgung+1)*(ndluxg-ndlung+1) if LNOEXTZ
 ! used for model computations
 
 ! Changed NGPTOT into IGPCOMP in order to pass properly
 ! the scan of NSLCORE values for the LAM models
-IF(.NOT.LELAM) THEN
+IF(.NOT.LELAM .OR. LNOEXTZ) THEN
   IGPCOMP=NGPTOT
 ELSE
   IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)

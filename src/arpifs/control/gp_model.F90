@@ -78,6 +78,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   16-Dec-2009   F. Karbou	 Allow surface emissivity handling
 !   27-Sep-2010   O. Spaniel,K. Yessad	 Fix of the allocation of ZPB[X]P9 arrays
+!   M. Hortal Oct 2010: Elimination of the extension zone from GP comp.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -85,7 +86,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMVAR , ONLY: NUPTRA, MUPTRA
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,NDGENL   ,&
- & NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL  
+ & NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL ,LNOEXTZ 
 USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,NPROC    ,LRETCFOU ,LWRTCFOU ,&
  & NCONF    ,LELAM    ,LCANARI  ,LPC_FULL ,LTWOTL, LSCREEN, LCOUPLO4_ENV
 USE YOMCT3   , ONLY : NSTEP
@@ -103,7 +104,7 @@ USE YOMMP    , ONLY : NSLCORE  ,NASLB1   ,NSLPROCS ,NSLPAD   ,&
  & NSLRPT  ,NSLSPT   ,NSLSENDPOS,&
  & NSLRECVPOS,NSENDPTR,NRECVPTR ,NSLCOMM   ,&
  & NSLSTA    ,NSLONL  ,NSLOFF   ,NFRSTLOFF ,&
- & MYFRSTACTLAT       ,MYLSTACTLAT
+ & MYFRSTACTLAT       ,MYLSTACTLAT  ,MYPROC
 USE PTRSLB1  , ONLY : RPARSL1   
 USE YOMGMV   , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT9,YT1,YPH9
 USE YOMGFL   , ONLY : GFL,GFLT1,GFLPT,GFLPC
@@ -224,11 +225,12 @@ IF (LHOOK) CALL DR_HOOK('GP_MODEL',0,ZHOOK_HANDLE)
 ZEXTRADYN(:,:,:,:)=0.0_JPRB
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
+! or (ndguxg-ndgung+1)*(ndluxg-ndlung+1) if LNOEXTZ
 ! used for model computations
 
 ! Changed NGPTOT into IGPCOMP in order to pass properly
 ! the scan of NSLCORE values for the LAM models
-IF(.NOT.LELAM) THEN
+IF(.NOT.LELAM .OR. LNOEXTZ) THEN
   IGPCOMP=NGPTOT
 ELSE
   IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)

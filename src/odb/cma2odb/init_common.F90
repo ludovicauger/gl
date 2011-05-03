@@ -318,7 +318,7 @@ else if (CLNAME == 'OBSPROC') then
 
   call SUCMOCTP(log_io)                 ! From OBSPROC
 
-  call SUCMAF(NMDI) ! From OBSPROC
+  call SUCMA(NMDI) ! From OBSPROC
 
 else if (CLNAME == 'CMASORT_RUN') then
 

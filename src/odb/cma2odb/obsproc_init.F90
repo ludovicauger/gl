@@ -63,7 +63,7 @@ if (.not. obsproc_init_done) then
   call SETCOMCM(ion)
   call SUVNMB(ion)
   call SUCMOCTP(ion)
-  call SUCMAF(+abs(MDIDB))
+  call SUCMA(+abs(MDIDB))
 
   obsproc_init_done = .TRUE.
 endif

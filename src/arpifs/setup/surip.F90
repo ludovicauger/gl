@@ -8,7 +8,7 @@ SUBROUTINE SURIP(KULOUT)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SURIP(...)
+!        *CALL* *SURIP(KULOUT)
 
 !        Explicit arguments :
 !        --------------------
@@ -32,14 +32,17 @@ SUBROUTINE SURIP(KULOUT)
 
 !     Author.
 !     -------
-!      Mats Hamrud and Philippe Courtier  *ECMWF*
-!      Original : 87-10-15
+!        Mats Hamrud and Philippe Courtier  *ECMWF*
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 2011-Mar A.Alias LASTRF added to prevent drift in insolation
-!        Y. Bouteloup (Feb 2011) : Add RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF
+!        Original : 87-10-15
+!        Modified DEC 1992 by K. YESSAD: changing RDTFLS2 into RTDT (=PTDT).
+!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
+!        Modified by R. El Khatib  :93-05-06 Set-up through command line
+!        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 without arguments)
+!        Modified : 99-04-19 J.M. Piriou (Moon radiation).
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,8 +55,7 @@ USE YOMRIP   , ONLY : NINDAT    ,NSSSSS   ,NSTADD   ,NSTASS   ,&
  & RSOVR    ,RDEASO   ,RDECLI   ,RWSOVR   ,RIP0     ,&
  & RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR   ,RDTSA    ,&
  & RDTSA2   ,RDTS62   ,RDTS22   ,RTDT     ,&
- & RDECLU   ,RTMOLT   ,RIP0LU   ,RCODECLU ,RSIDECLU,RCOVSRLU,RSIVSRLU,&
- & LASTRF   ,RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF
+ & RDECLU   ,RTMOLT   ,RIP0LU   ,RCODECLU ,RSIDECLU,RCOVSRLU,RSIVSRLU  
 USE YOMCT0   , ONLY : LFPART2
 USE YOMCT0B  , ONLY : LECMWF
 
@@ -76,7 +78,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SURIP',0,ZHOOK_HANDLE)
 NINDAT=19880826
 NSSSSS=43200
-LASTRF=.FALSE.
 
 !        1.2 Modify default values according to LECMWF
 
@@ -114,10 +115,6 @@ RCODEC=0._JPRB
 RSIDEC=0._JPRB
 RCOVSR=0._JPRB
 RSIVSR=0._JPRB
-RCODECF=0._JPRB
-RSIDECF=0._JPRB
-RCOVSRF=0._JPRB
-RSIVSRF=0._JPRB
 
 RDECLU=0._JPRB
 RTMOLT=0._JPRB

@@ -40,11 +40,6 @@ SAVE
 !     RCOVSR : COSINE OF TRUE SOLAR TIME
 !     RSIVSR :   SINE OF TRUE SOLAR TIME
 
-!     RCODECF : COSINE OF THE DECLINATION at the end of radiation step
-!     RSIDECF :   SINE OF THE DECLINATION at the end of radiation step
-!     RCOVSRF : COSINE OF TRUE SOLAR TIME at the end of radiation step
-!     RSIVSRF :   SINE OF TRUE SOLAR TIME at the end of radiation step
-
 !     ------------------------------------------------------------------
 
 !*    Moon related variables (updated in UPDTIM)
@@ -90,10 +85,6 @@ REAL(KIND=JPRB) :: RCODEC
 REAL(KIND=JPRB) :: RSIDEC
 REAL(KIND=JPRB) :: RCOVSR
 REAL(KIND=JPRB) :: RSIVSR
-REAL(KIND=JPRB) :: RCODECF
-REAL(KIND=JPRB) :: RSIDECF
-REAL(KIND=JPRB) :: RCOVSRF
-REAL(KIND=JPRB) :: RSIVSRF
 REAL(KIND=JPRB) :: RDTSA
 REAL(KIND=JPRB) :: RDTSA2
 REAL(KIND=JPRB) :: RDTS62

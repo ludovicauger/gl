@@ -3,83 +3,8 @@
 #endif
 SUBROUTINE SUCT0(KULOUT)
 
-!**** *SUCT0*   - Routine to initialize level 0 control common
-
-!     Purpose.
-!     --------
-!           Initialize level 0 control commons
-!**   Interface.
-!     ----------
-!        *CALL* *SUCT0(KULOUT)
-
-!        Explicit arguments :
-!        --------------------
-!        KULOUT : Logical unit for the output
-
-!        Implicit arguments :
-!        --------------------
-
-!     Method.
-!     -------
-!        See documentation
-
-!     Externals.
-!     ----------
-!        Called by SU0YOMA.
-
-!     Reference.
-!     ----------
-!        ECMWF Research Department documentation of the IFS
-
-!     Author.
-!     -------
-!      Mats Hamrud and Philippe Courtier  *ECMWF*
-!      Original : 87-10-15
-
-! Modifications
-! -------------
-!   D.Salmond (15-10-01) FULLIMP mods
-!   R. El Khatib  : 01-03-19 N3DINI+LFPART2 for tests
-!   Modified 01-07-06 by K. YESSAD: lvercor=.true. for SL3TL.
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   R. El Khatib 02-01-21 default value for LSLAG
-!   Modified 03-01-03 by J. HAGUE: added MASS VF Option (N_VMASS)
-!   J. Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
-!   Modified 02-09-06 by C. Moussy( via jma): LTENC,LALLTC,RTENC
-!   Modified 03-01-21 by D.Giard : no LSLAG for creation of clim files
-!   01-Oct-2003 M. Hamrud   CY28 Cleaning
-!   Dec-2003 K. YESSAD   remove NOPGMR; move LSIDG to SUDYN/YOMDYN.
-!   26-Feb-2004 C. Fischer  some extra default initialization for yemct0
-!   09-Jun-2004 J. Masek    NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
-!   07-Jul-2004 K. Yessad   LPC_XIDT has moved in YOMDYN/SUDYN.
-!   21-Jan-2004 C. Temperton Fix for SWE
-!   21-Dec-2004 S. Saarinen Introduced LSCREEN_OPENMP
-!   15-Mar-2005 R. El Khatib Setup N_VMASS moved to SUJFH
-!   25-Nov-2004 Y. Seity Init. LAROME key
-!   G. Desroziers and K. Yessad (sept 2005):
-!    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
-!    - adapt option LTRAJHR to METEO-FRANCE configurations.
-!   16-Jan-2006 A. Alias Init. CLIMATE (NFRCORM)
-!   06-Jun-2006 M. Ko"hler  Single Column Model option (LSCMEC) 
-!   15-May-2006 K. Yessad: ABOR1 when LSPRT with EUL scheme.
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   23-Oct-2008 R. El Khatib CFPATH now a directory ending with a '/'
-!   K. Yessad (Sep 2008): prune conf 951.
-!   K. Yessad (Sep 2008): LREGETA -> LREGETA+LVFE_REGETA.
-!   07-Aug-2009 A. Alias NSFXHISTS/NFRSFXHIS replace NSHISTS/NFSRHIS
-!                        and LCALLSFX introduced
-!   K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
-!   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
-!   K. Yessad (Aug 2009): remove LSITRIC option
-!   K. Yessad (Nov 2009): prune lpc_old.
-!   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
-!   A. Alias  (Feb 2011): LSFXLSM added
-! End Modifications
-!      ----------------------------------------------------------------
-
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
+USE YEMCT0   , ONLY : NFRLSG, LRDLSG, LE0COTA, NECOAD, NECOTL, N1LSG
 USE YOMARG   , ONLY : NUCONF   ,NUSTOP   ,NUECMWF  ,NUSLAG   ,NARGS    , &
  &                    CUNMEXP  ,LUELAM   ,UGEMU    ,UTSTEP
 USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
@@ -98,22 +23,24 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    LNHDYN   ,LCANARI  ,LOLDPP   ,LGUESS   ,LOBS     , &
  &                    LOBSC1   ,LOBSREF  ,LSIMOB   ,LELAM    ,LRPLANE  , &
  &                    LFBDAP   ,LBACKG   ,LMINIM   ,LSCREEN  ,LREFOUT  , &
- &                    L_SCREEN_CALL, L_SPLIT_SCREEN,LINFLAT  ,LINFLP9  , &
- &                    LINFLF1  ,LRFRIC   ,LALLOPR  ,LNOBGON  ,LREFGEN  , &
+ &                    L_SCREEN_CALL, L_SPLIT_SCREEN                    , &
+ &                    LRFRIC   ,LALLOPR  ,LNOBGON  ,LREFGEN  , &
  &                    LCASIG   ,LRUBC    ,LRETCFOU ,LWRTCFOU ,           &
  &                    LRFOUTCNORM        ,LRGPTCNORM         ,LVERCOR  , &
  &                    NPROC    ,LIFSTRAJ ,LIFSMIN  ,LPC_FULL ,LPC_NESC , &
- &                    LAROME   ,LPC_CHEAP,LPC_NESCT, &
+ &                    LPC_OLD  ,LTENC    ,LALLTC   ,RTENC    ,LAROME   , &
+ &                    LPC_CHEAP,LPC_NESCT, &
  &                    NINTERPTRAJ, NINTERPINCR     ,LSCREEN_OPENMP,&
- &                    NFRCORM,LSFORC,LSFORCS,LSCMEC,LSPBSBAL,NSFXHISTS,NFRSFXHIS, &
+ &                    NFRCORM,LSFORC,LSCMEC,LSPBSBAL,NSFXHISTS,NFRSFXHIS, &
  &                    LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG, &
- &                    LCALLSFX,LSFXLSM
+ &                    LCALLSFX
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
 USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
 USE YOMGSTATS, ONLY : LSYNCSTATS         ,LSTATS   ,LSTATS_OMP         , &
  &                    LSTATS_COMMS       ,LTRACE_STATS       ,           &
  &                    LDETAILED_STATS    ,LXML_STATS
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   
 USE YOMMP    , ONLY : MP_TYPE  ,MBX_SIZE
@@ -122,7 +49,133 @@ USE YOMPLDSW , ONLY : LOPT_SCALAR,LOPT_RS6K
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 
-!      ----------------------------------------------------------------
+!**** *SUCT0*   - Routine to initialize level 0 control common
+
+!     Purpose.
+!     --------
+!           Initialize level 0 control commons
+!**   Interface.
+!     ----------
+!        *CALL* *SUCT0(KULOUT)
+
+!        Explicit arguments :
+!        --------------------
+!        KULOUT : Logical unit for the output
+
+!        Implicit arguments :
+!        --------------------
+!        COMMON YOMCT0
+!        COMMON YOMCT0B
+!        COMMON YOMARG
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+!        Called by SU0YOMA.
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Mats Hamrud and Philippe Courtier  *ECMWF*
+
+! Modifications
+! -------------
+!   Original : 87-10-15
+!   MODIFIED : 90-06-20 BY D. VASILJEVIC & J. PAILLEUX TO CATER FOR
+!                          SIMULATED OBSERVATIONS
+!   Modified by W. HECKLEY   : 91-10-10
+!   Modified by C.Dreveton   : 92.05.25 (frequency of coupled fields)
+!   Modified by R.El Khatib  : 92.09.16 (logical LFBDAP to write some
+!                              diagnostics on trajectory files)
+!   Modified by K. YESSAD    : DEC 1992 (adding logicals LVENIN, LREGETA).
+!   Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
+!   Modified by K. YESSAD    : 08/03/1993 (adding LHDCDIV,LHDCVOR,
+!                              LHDCHV,LHDCSV).
+!   R. El Khatib  :93-05-06 Set-up through command line
+!   M. Hamrud     :93-07-05 Make use of above for ECMWF
+!   Modified by K. YESSAD    : OCTOBER 1993. Semi-implicit scheme with
+!                              not reduced divergence.
+!   R. El Khatib  :94-03-02 Full-POS inplementation
+!   C. Temperton : 94-05-18 Spectral RT option
+!   M.Hamrud      :94-04-08 Upper air gridpoint workfile
+!   R. El Khatib  :94-08-30 Memory savings for off-line Full-Pos
+!   Ryad El Khatib- 94/11/10 LNHDYN : switch for non-ydrostatic dynamics
+!   K. YESSAD (APRIL 1994): unified horizontal diffusion scheme.
+!   M. Tolstykh   :31-08-94 CUD interpolation, modified decentering
+!                  in semi-Lagrangian scheme
+!   L. Isaksen    :95-06-06 LMESSP : distributed memory switch
+!   F. Bouttier   :96-02-08 Preset NCONF to imply other defaults
+!   Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 without arguments)
+!   Modified : 95-11-16 Ryad El Khatib (Fullpos : IO switches on 
+!                       safe-keeping gridpoint files)
+!   K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
+!   F. Veerse     :96.01.22 Command line dependent variational setup
+!   C. Temperton  :96-05-17 New semi-implicit solver
+!   Modified SEPT 1996 by  K. YESSAD: Spectral transforms for
+!                                     transmission coefficients
+!   Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
+!   M. Tolstykh : (OCT 1996) Fourier space horizontal diffusion.
+!   C. Temperton  :96-10-23 Two-time-level scheme becomes default
+!   G. Radnoti:   (DEC 1996) Spectral blending for ALADIN
+!   C. Temperton  :98-01-22 Option to call new FFT992 routine
+!   R. El Khatib  :97-06-02 3 NH fields
+!   M. Siroka :   97-11-13 : protect LTREC and LWRTC in lam case
+!   P. Le Moigne: 97-10-24   setup of LELAM
+!   Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!    - removal of LRPOLE in YOMCT0 and NAMCT0.
+!    - removal of LRPOLE calculation.
+!   Modified 98-09-01 by N. Wedi, sl-physics
+!   C. Fischer+C. Soci 98-09-24: NTRALO=1 for 801 / meteo-france
+!   Modified 98-12-04 by K. YESSAD: new option 'lradvtoro'.
+!   M. Charron :  99-02-01 non-hydrostatic
+!   Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!   C. Temperton : 00-11-06 LSLPHY only allowed if LTWOTL is true.
+!   Modified 00-08-07 by K. YESSAD: relaxation of thin layer hypothesis.
+!   Modified 00-12-18 by P. SAEZ: only 1 proc with C901 and C923
+!   D.Salmond (15-10-01) FULLIMP mods
+!   R. El Khatib  : 01-03-19 N3DINI+LFPART2 for tests
+!   Modified 01-07-06 by K. YESSAD: lvercor=.true. for SL3TL.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   R. El Khatib 02-01-21 default value for LSLAG
+!   Modified 03-01-03 by J. HAGUE: added MASS VF Option (N_VMASS)
+!   J. Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
+!   Modified 02-09-06 by C. Moussy( via jma): LTENC,LALLTC,RTENC
+!   Modified 03-01-21 by D.Giard : no LSLAG for creation of clim files
+!   01-Oct-2003 M. Hamrud   CY28 Cleaning
+!      Dec-2003 K. YESSAD   remove NOPGMR; move LSIDG to SUDYN/YOMDYN.
+!   26-Feb-2004 C. Fischer  some extra default initialization for yemct0
+!   09-Jun-2004 J. Masek    NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
+!   07-Jul-2004 K. Yessad   LPC_XIDT has moved in YOMDYN/SUDYN.
+!   21-Jan-2004 C. Temperton Fix for SWE
+!   21-Dec-2004 S. Saarinen Introduced LSCREEN_OPENMP
+!   15-Mar-2005 R. El Khatib Setup N_VMASS moved to SUJFH
+!   25-Nov-2004 Y. Seity Init. LAROME key
+!   G. Desroziers and K. Yessad (sept 2005):
+!    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!    - adapt option LTRAJHR to METEO-FRANCE configurations.
+!   16-Jan-2006 A. Alias Init. CLIMATE (NFRCORM)
+!   06-Jun-2006 M. Ko"hler  Single Column Model option (LSCMEC) 
+!   15-May-2006 K. Yessad: ABOR1 when LSPRT with EUL scheme.
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   23-Oct-2008 R. El Khatib CFPATH now a directory ending with a '/'
+!   K. Yessad (Sep 2008): prune conf 951.
+!   K. Yessad (Sep 2008): LREGETA -> LREGETA+LVFE_REGETA.
+
+!   07-Aug-2009 A. Alias NSFXHISTS/NFRSFXHIS replace NSHISTS/NFSRHIS
+!                        and LCALLSFX introduced
+!   K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
+!   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
+!   K. Yessad (Aug 2009): remove LSITRIC option
+!   K. Yessad (Nov 2009): prune lpc_old.
+! End Modifications
+!------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -153,16 +206,21 @@ IF (LHOOK) CALL DR_HOOK('SUCT0',0,ZHOOK_HANDLE)
 !     1.1 Set implicit default values
 
 IF (NCONF < 1) NCONF=1
+NFRLSG=1
+LE0COTA=.FALSE.
+NECOAD=0
+NECOTL=0
+N1LSG=0
 LSLAG=.TRUE.
 
 LPC_FULL=.FALSE.
 LPC_CHEAP=.FALSE.
 LPC_NESCT=.FALSE.
 LPC_NESC=.FALSE.
+LPC_OLD =.FALSE.
 
 !     Forcing
 LSFORC=.FALSE.
-LSFORCS=.FALSE.
 
 LFPSPEC=.FALSE.
 
@@ -205,7 +263,6 @@ LAROME=.FALSE.
 
 ! SURFEX key
 LCALLSFX=.TRUE.
-LSFXLSM=.FALSE.
 
 ! ECMWF Single Column Model off by default
 LSCMEC=.FALSE.
@@ -239,6 +296,10 @@ ELSE
 ENDIF
 !     Advection scheme
 IF(NUSLAG >= 0) LSLAG=(NUSLAG==3)
+! Tendency coupling in ALADIN
+LTENC = .FALSE.
+LALLTC = .FALSE.
+RTENC = 1.0_JPRB
 
 !     Other variables may depend of the previous ones and the command line arg.
 
@@ -257,9 +318,6 @@ LSPBSBAL=.FALSE.
 LOLDPP  =.FALSE.
 LOPDIS=.TRUE.
 NTASKS = 1
-LINFLAT=.FALSE.
-LINFLP9=.FALSE.
-LINFLF1=.FALSE.
 IF (LECMWF) THEN
   LOLDPP  =.TRUE.
   LTWOTL=.TRUE.
@@ -792,6 +850,14 @@ ELSE
 ENDIF
 LVERCOR=LLVERCOR
 
+! * caution tendency coupling (use improper value of LTENC?):
+IF (.NOT.LTENC.AND.LALLTC) THEN
+  CALL ABOR1 ('SUCT0: ABOR1 CALLED: .NOT.LTENC.AND.LALLTC')
+ENDIF
+IF (LTENC.AND.LRDLSG) THEN
+  CALL ABOR1 ('SUCT0: ABOR1 CALLED: LTENC.AND.LRDLSG')
+ENDIF
+
 IF(.NOT.LVERTFE) NVSCH=0
 
 ! * Use LVERTFE=T when not coded?
@@ -845,6 +911,12 @@ ENDIF
 ! * Save T9 arrays in I/O buffer is mandatory in NHS tl ad models
 IF (LNHDYN.AND. (ANY(SPREAD(NCONF,1,4) == (/401,501,601,801/)))) THEN  
   LTRAJNH=.TRUE.
+ENDIF
+
+! * LPC_OLD no longer existing.
+IF (LPC_OLD) THEN
+  WRITE (KULOUT,*) 'SUCT0: LPC_OLD=T no longer existing'
+  CALL ABOR1('SUCT0: ABOR1 CALLED: LPC_OLD=T no longer existing')
 ENDIF
 
 !      -----------------------------------------------------------
@@ -919,7 +991,7 @@ WRITE(UNIT=KULOUT,FMT='('' LCANARI= '',L2,'' LCASIG= '',L2 &
 WRITE(UNIT=KULOUT,FMT='('' LSCREEN = '',L2,'' L_SCREEN_CALL = '',L2, &
  & '' L_SPLIT_SCREEN = '',L2,'' LBACKG = '',L2,'' LMINIM = '',L2)') &
  & LSCREEN,L_SCREEN_CALL,L_SPLIT_SCREEN,LBACKG,LMINIM  
-WRITE(UNIT=KULOUT,FMT='('' NPRINTLEV  = '',I2,'' LALLOPR = '',L2)') NPRINTLEV,LALLOPR
+WRITE(UNIT=KULOUT,FMT='('' NPRINTLEV  = '',I2)') NPRINTLEV
 WRITE(UNIT=KULOUT &
  & ,FMT='('' LELAM  = '',L2,'' LRPLANE  = '',L2)') LELAM,LRPLANE  
 WRITE(UNIT=KULOUT,FMT='('' LREGETA = '',L2)') LREGETA
@@ -935,7 +1007,7 @@ WRITE(UNIT=KULOUT,FMT='('' CFPNCF = '',A6,'' LFPART2 = '',L2)')&
  & CFPNCF, LFPART2  
 WRITE(UNIT=KULOUT,FMT='('' LOLDPP ='',L2)')LOLDPP
 WRITE(UNIT=KULOUT,FMT='('' LAROME ='',L2)')LAROME
-WRITE(UNIT=KULOUT,FMT='('' LCALLSFX ='',L2,'' LSFXLSM ='',L2)')LCALLSFX,LSFXLSM  
+WRITE(UNIT=KULOUT,FMT='('' LCALLSFX ='',L2)')LCALLSFX
 
 IF (NCONF/100 == 1.OR.NCONF == 801) THEN
   IF (NCNTVAR == 1) THEN
@@ -965,11 +1037,15 @@ WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(1) = ',LRGPTCNORM(1)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(2) = ',LRGPTCNORM(2)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(3) = ',LRGPTCNORM(3)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LVERCOR = ',LVERCOR
+IF (LELAM) THEN
+  WRITE(KULOUT,*) ' LTENC = ',LTENC,' LALLTC = ',LALLTC,' RTENC = ',RTENC
+ENDIF
 
 ! PC output
 
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_FULL = ',LPC_FULL
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_CHEAP = ',LPC_CHEAP
+WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_OLD = ',LPC_OLD
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_NESCT = ',LPC_NESCT
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_NESC = ',LPC_NESC
 WRITE(UNIT=KULOUT,FMT='(A,L2,A,L2)')&

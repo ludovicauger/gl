@@ -35,14 +35,16 @@ SUBROUTINE EINCLI8
 !        D. Giard 05-04-07 new call to EBICLI
 !     ------------------------------------------------------------------
 
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,&
- & NDLON    , NDGLG
+ & NDLON    , NDGLG  ,LNOEXTZ
+USE YOMGEM   , ONLY : NGPTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY   
 
 !     ------------------------------------------------------------------
 
@@ -58,7 +60,7 @@ PARAMETER (JPBX=2,JPBY=2)
 !  Initial and interpolated datasets
 REAL(KIND=JPRB),ALLOCATABLE :: ZA(:,:), ZB(:,:), ZC(:,:), ZRES(:)
 !  Final data
-REAL(KIND=JPRB) :: ZS(NDLON*NDGLG,3)
+REAL(KIND=JPRB) :: ZS(NGPTOTG,3)
 REAL(KIND=JPRB) :: ZLAT, ZLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -228,7 +230,11 @@ CLPREF(:)='SURF'
 CLSUFF(1)='A.OF.OZONE  '
 CLSUFF(2)='B.OF.OZONE  '
 CLSUFF(3)='C.OF.OZONE  '
-LLBIP(:)=.TRUE.
+IF(LNOEXTZ) THEN
+  LLBIP(:)=.FALSE.
+ELSE
+  LLBIP(:)=.TRUE.
+ENDIF
 LLWRI(:)=.TRUE.
 LLPAC(:)=.TRUE.
 INIVL(:)= 0

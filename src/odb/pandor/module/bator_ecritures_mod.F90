@@ -544,25 +544,12 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
   INTEGER(KIND=JPIM)                     :: ibnsv, ibnst, ibnvx, ibtro, ibsur, ibpar, iidnv
   INTEGER(KIND=JPIM)                     :: idsta, iotp, iprod, iprodsec, inlv, iflgz, iflg
   INTEGER(KIND=JPIM)                     :: iflgp, iniv, iovnm, j, jj, jw0
-  INTEGER(KIND=JPIM)                     :: iovnm2,iwagon2,jw2
   INTEGER(KIND=JPIM),DIMENSION(JPMXVNM)  :: ilndiap
   INTEGER(KIND=JPIM),DIMENSION(NBLOCMAX) :: itlnloc
   INTEGER(KIND=JPIM)                     :: ilndiapw, ilnlocw
   INTEGER(KIND=JPIM),DIMENSION(3)        :: info
-  REAL(KIND=JPRB)                        :: zalt, zpres, zzdt, zzdz, zff, zdd, vppp, ZT4HU
+  REAL(KIND=JPRB)                        :: zalt, zpres, zzdt, zzdz, zff, zdd, vppp
   REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
-  REAL(KIND=JPRB)                        :: EWS,EWL
-  REAL(KIND=JPRB)                        :: PTARG
-
-  EWS(PTARG) = EXP( 60.22274788372 -                                              &
- &             27.60156807553*AMAX1(0.,SIGN(1._JPRB,273.16_JPRB-PTARG)) -         &
- &             ( 6822.400210096 -                                                 &
- &             526.9788711908*AMAX1(0.,SIGN(1._JPRB,273.16_JPRB-PTARG)) )/PTARG - &
- &             LOG(PTARG)*( 5.139266694451 -                                     &
- &             4.576133536908*AMAX1(0.,SIGN(1._JPRB,273.16_JPRB-PTARG)) )      )
-
-  EWL(PTARG) = EXP( 60.22274788372 -                                              &
- &             6822.400210096/PTARG - 5.139266694451*LOG(PTARG) )
 
 #include "openmp_obs.h"
 
@@ -835,20 +822,6 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 !----------------------------------------------------
       ELSEIF ((iovnm == NVNUMB(5)).OR.(iovnm == NVNUMB(7)).OR.  &
         & (iovnm == NVNUMB(58))) THEN  
-
-        IF ((iotp == NSYNOP).AND.(iovnm == NVNUMB(7))) THEN
-          iwagon2 = iwagon-jw-1
-          ZT4HU=-999.
-          boucle_wagon_body2 : DO jw2=1,inlv   ! on cherche la temperature
-            iwagon2 = iwagon2 + 1
-            iovnm2 = INT(ZWAGON(iw0+jw2,NCIVNM))
-            IF (iovnm2 == NVNUMB(10)) ZT4HU=ZWAGON(iw0+jw2,NCIVAR)
-          ENDDO boucle_wagon_body2
-          IF ((ZT4HU > 0.).AND.(ZT4HU < 400.)) THEN
-            ZWAGON(iw0+jw,NCIVAR) = ZWAGON(iw0+jw,NCIVAR)*EWL(ZT4HU)/EWS(ZT4HU)
-          ENDIF
-        ENDIF
-
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) * 0.01_JPRB
         IF ((iovnm == NVNUMB(5)).AND.(iotp == NRADAR)) THEN
           ROBODY(iwagon,MDBPRL) = RABSO

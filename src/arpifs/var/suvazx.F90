@@ -55,7 +55,7 @@ SUBROUTINE SUVAZX
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFD2D, NFLEVG, NPROMA
+USE YOMDIM   , ONLY : NFD2D, NFLEVG, NPROMA,  LNOEXTZ
 USE YOMSP    , ONLY : SPA3     ,SPA2 ,SPA1
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB   ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
@@ -121,7 +121,7 @@ IF (.NOT.LECMWF .OR. (NCONF /= 131) ) THEN
 ! The non-analysed fields are read as in suinif, from ICMGGVAxxIMIN/IMIUA files.
 ! They usually contain the background, but they could be an analysis.
   WRITE(NULOUT,*) 'MODEL FIELDS ARE INITIALIZED BY SUVAZX'
-  CALL SUINIF(1)
+  CALL SUINIF(1,LDRDGRIDSP=LNOEXTZ)
 ENDIF
 
 !*       2.    Setup of non-minimization jobs.

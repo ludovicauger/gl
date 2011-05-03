@@ -13,11 +13,69 @@ SUBROUTINE CPG(&
  ! - OUTPUT .
  & PB1, PB2, PGMVT1,PGMVT1S,PGFLT1,PEXTRA)
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMNH  ,NPROMVC  , &
+ & NPROMDLW ,NPROMDLR ,NGPBLKS  ,NDGENL   ,NFLSA    ,NFLEN
+USE YOMSLPHY , ONLY : LSLPHY   ,SAVTEND
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LPC_FULL ,LPC_CHEAP
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NCURRENT_ITER  ,NSITER   , &
+ &          SLHDA    ,SLHDD0   ,NSPLTHOI
+USE YOMDYNA  , ONLY : LSLDIA
+USE YOMGC    , ONLY : RCORI    ,GAW      ,GEMU     ,GSQM2    ,GELAM    ,&
+ &          GECLO    ,GESLO    ,GM       ,GOMVRL   ,GOMVRM   ,&
+ &          GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM    ,&
+ &          OROGLL   ,OROGMM   ,OROGLM   ,&
+ &          NGPLAT   ,RCORIC   ,GNORDLCL ,GNORDMCL ,GNORDMCM  
+USE YOMGEM   , ONLY : NGPTOT   ,RATATH   ,RATATX   ,RCOLON   ,&
+ &          RINDX    ,RINDY
+USE YOMLUN   , ONLY : NULOUT
+USE YOMMP    , ONLY : NSLCORE  ,NFRSTLOFF,NASLB1
+USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
+USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YL       ,YI       ,YCPF     , &
+ &          YSPF     ,YS       ,YR       ,YG       ,YH       ,YA       , &
+ &          YLRAD    ,YIRAD                                            , &
+ &          YSRC     ,YTKE     ,YEXT     ,YCVGQ    ,YQVA     ,YSDSAT   , &
+ &          YCVV     ,YFORC    ,YEZDIAG  ,YDAL     ,YDOM     ,YUEN     , &
+ &          YUAL     ,YUOM     ,YUNEBH   ,YRKTH    ,YRKTQV   ,YRKTQC
+USE YOMGFL   , ONLY : GFL      ,GFLSLP   ,GFLPT    ,GFLPC
+USE YOMPHY   , ONLY : LMPHYS
+USE YOMSIMPHL, ONLY : LSIMPH   
+USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   
+USE YOMDPHY  , ONLY : NVEXTRDYN,NVCLIS   ,NTSSG
+USE YOMLDDH  , ONLY : LSDDH
+
+USE YOMMDDH  , ONLY : NDHCVSUN 
+USE YOMXFU   , ONLY : LRESET, NMEANSTEPS, NXGSTTS
+USE SURFACE_FIELDS_MIX  , ONLY :  &
+ &          SP_SB    ,YSP_SB   ,YSP_SBD  ,SP_RR    ,YSP_RR   ,SP_SG    , &
+ &          YSP_SG   ,SD_VF    ,YSD_VF   ,SD_VP    ,SD_VV    ,SD_VH    , &
+ &          SD_VA    ,SD_VC
+USE YOMRADF  , ONLY : EMTD     ,EMTU     ,TRSW     ,RMOON 
+USE PTRSLB1  , ONLY : MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1GFLP9         , &
+ &          MSLB1SP9 ,MSLB1GFL9,MSLB1T9  ,MSLB1V9  ,MSLB1U9            , &
+ &                   MSLB1GFLF9,MSLB1TF9 ,MSLB1VF9 ,MSLB1UF9
+USE PTRSLB2  , ONLY : MSLB2VVEL
+USE YOMGMV   , ONLY : YT0      ,YT9      ,YT1      ,NDIMGMV  ,NDIMGMVS
+USE OML_MOD  , ONLY : OML_MY_THREAD
+USE YOMPARAR  , ONLY : NGPAR
+USE YOMCOAPHY, ONLY : NPHYINT
+USE PAR_RDLR , ONLY : JP_DIMR9 ,JP_DIMR0
+USE YOMGPDDH , ONLY : GMV_TNDSI_DDH   ,GFL_TNDHD_DDH   ,GMV_TNDHD_DDH
+
+
 !**** *CPG* - Grid point calculations.
 
 !     Purpose.
 !     --------
 !           Grid point calculations.
+
+!           The current stage of CPG is rewritten in order to be
+!           put in the future routine "GP_MODEL", which will directly
+!           call CPG_GP, MF_PHYS, etc...
+!           The unlagged physics is now in a separate "jkglo"-loop.
 
 !           Abbreviation "vwv" stands for "vertical wind variable".
 
@@ -36,7 +94,7 @@ SUBROUTINE CPG(&
 !        KGPCOMP      : total number of grid points:
 !                       ndglg*ndlon in global / ndguxg*ndlon in LAM
 !                       used for model computations.
-!        KBLKS        : number of NPROMA blocks.
+!        KBLKS        : ???
 !        LDCPG_SPLIT  : see LCPG_SPLIT in YOMCPG.
 
 !     INPUT/OUTPUT:
@@ -69,11 +127,151 @@ SUBROUTINE CPG(&
 
 !     Author.
 !     -------
-!      Philippe Courtier  *DMN*
-!      Original : 90-03-19
+!        Philippe Courtier  *DMN*
 
 ! Modifications
 ! -------------
+!   Original : 90-03-19
+!   Alain Joly, pour l introduction de l'interface physique
+!   Modified 91-02-28 by Michel Deque (Relaxation of deep soil values)
+!   Modified 91-03-15 by Michel Deque (Ozone parameterization)
+!   P. Marquet (91-04-01) : ACUMTND1 and ACUMTND2.
+!   Modified 91-04-01 by Michel Deque (pseudo-historical cloudiness)
+!   Implantation des cumuls diagnostics DDH, A.Joly, 1-3/91
+!   Modified 91-06-05 by Michel Deque (Loops 121 and 941)
+!   Modified 91-05-21 by A.Lasserre-Bigorry (scalar variables)
+!   Modified 91-06-10 by A.Lasserre-Bigorry (middle atmosphere model)
+!   Modified 91-06-25 by A.Lasserre-Bigorry (ozone chemistry)
+!   Modified 91-10-01 by Michel Deque (Anisotropic orography variance)
+!   Modified 91-11-01 by F Rabier (U V Formulation)
+!   Modified 91-11-12 by J.J. Morcrette (ECMWF Physics)
+!   Modified 92-01-03 by E.Bazile ( CPTEND and CPUTQY )
+!   Modified 92-02-01 by M.H. Hamrud (IO scheme)
+!   Modified 92-03-01 by M. Janousek (entropy diagnosis).
+!   Modified 92-03-25 by V. Ducrocq and L. Spacek (Cpdyn calls)
+!   Modified 92-02-01 by J.M. Piriou (relative humidity diagnosis).
+!   Modified 92-04-08 by L. Labbe (ajout de ZQICE).
+!   Modified 92-05-02 by H. Giordani P Lemoigne W Maurel
+!   Soil and vegetation parametrization.
+!   Modified 92-05-10 by M. Deque : update of ozone and cloudiness to cycle 9
+!   Modified 92-05-05 by J.M. Piriou (internal areas DDH).
+!   Modified 92-05-25 by C. Dreveton (diagnostics)
+!   Modified 92-06-01 by M. Janousek (angular momentum diagnosis).
+!   Modified 92-05-22 by D. Giard (NNMI for semi-lag. scheme)
+!   Modified 92-05-25 by D. Giard (NNMI with deltam, acc. of diab. tend.)
+!   Modified 06/92 by O.Clary (ACCUMULATED AND INSTANTANEOUS FLUX)
+!   Modified 92-06-18 by C. Dreveton (call of subroutine for diagnostic)
+!   Modified 92-07-08 by V. Ducrocq (introduction of a new curvature term
+!    and modification of the calls to CPDYN and CPDYDDH)
+!   Modified 92-09-16 by D. Giard (NNMI with dm, with physics skipped now)
+!   Modified 92-10-28 by D. Giard (no cumul of flux diagnostics during NNMI)
+!   Modified 92-10-30 by D. Giard (CDCONF='M' for the last NNMI iteration
+!      with the diabatic EMERAUDE scheme --> total tendencies are computed )
+!   Modified 92-11-19 by J.J. Morcrette (ECMWF Physics Diagnostics)
+!   K. Yessad: 18/12/1992. Non interpolating vertical semi-lag scheme.
+!   Modified 92-12-23 by D. Giard (correction of CDCONF='M',time-step)
+!   Modified 93-04-08 by D. Giard (time-step for dynamical tendencies)
+!   Modified 93-03-29 by C. Dreveton (call ZODIFI and CPCFU)
+!   Modified 93-05-10 BY R. EL Khatib : Spectral "brake"
+!   Modified 93-05-17 by D. Giard (LLDIAB,LLADNMI)
+!   Modified 93-05-24 by D. Giard (ACUMTNDx --> CPACTNDx)
+!   Modified 93-06-01 by M. Hortal (prep. for extra diffusion in
+!                                   Eulerian model)
+!   Modified 93-05-24 by M. Deque (subgrid surface temperature and fluxes)
+!   Modified 94-02-14 by E.Bazile ( Surface Fluxes CPCFU )
+!   Modified 93-11-17 by Ph. Dandin : FMR scheme with MF physics
+!   Modified 94-01-24 by D.Giard (conditions for zonal diagnostics)
+!   Modified 93-12-14 by K. YESSAD: interpolations at medium point for
+!                                   semi-lagrangian temperature equation.
+!   Modified by K. YESSAD  93-12-31 (adding map factor and CFL in ZDI).
+!   Modified 93-12-21 by C. Temperton: interpolations at medium point for
+!                                   semi-lagrangian moisture equation.
+!   Modified 94-03-23 by M. Hortal: interpolations at medium point for
+!                                   semi-lagrangian momentum equations.
+!   Modified by K. YESSAD and R. EL KHATIB: 18/02/1994:
+!                    Harmonisation of enhanced diffusions (LFREIN).
+!   Modified 94-07-08 by M. Deque (additional diagnostics for sea-ice)
+!   Modified 94-09-05 by M. Deque (aerosols and thermal roughness)
+!   Modified 94-10-17 by M. Deque (4-layer soil temperature)
+!   Modified 94-05-11 by C. Temperton: spectral RT option
+!   Modified 94-06-20 by M.Hamrud : upper air grid-point file
+!   Modified 93-09-04 by E. Bazile (Liquid Water )
+!   Modified 93-11-10 by R. EL Khatib (Non hydrostatic variables)
+!   Modified 94-10-16 by M. Tolstykh: CUD-5 interpolation
+!   Modified 94-10-07 by EB and DG (Surface Fluxes CPXFU )
+!   K. YESSAD (JAN 1995):
+!         - Modification in call to LACUDL for optimisations.
+!   Modified 95-01-18 by M.Hamrud (cleaning and splitting)
+!   Modified 95-02-06 by C. Temperton: two-time-level scheme
+!   Modified 95-03-07 by E. Bazile : Cleaning and the call to CPFHPFS
+!                                    and CPUTQY
+!   Modified 95-06-06 by D. Giard : time-step for semi-lag. tendencies
+!   Modified 95-10-12 by C. Temperton: treatment of orography
+!                                      in continuity equation
+!   Modified OCT 1995 by K. YESSAD:
+!     - Update dimension of Z(X)NLT9 and dummy arguments of LACDYN
+!       for accurate 2TL SL scheme and Tanguay/Ritchie modification.
+!   Modified 95-11-23 by M. Deque : double call to APLPAR for land/sea.
+!   Modified 95-12-07 by M. Janiskova: call for simplified phys.param.
+!   Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
+!   Modified APRIL 1996 by K. YESSAD: call to INIPEX.
+!   Modified 96-05-29 by D. Giard : CDCONF='X' for initial fluxes
+!   Modified 96-06-01 by Th. Lagarde : double physics for land/sea (update)
+!   Modified 96-07-03 by M. Deque :  nudging for surface variables
+!   Modified 96-11    by M. Janiskova: transmission coef. for simpl.
+!                                      radiation scheme
+!   Modified 97-02    by J.M. Piriou: soil inertia to diagnostics.
+!   Modified 97-03-10 by JPh. Piedelievre : call to CPCFU
+!   Modified 97-05-10 by M. Deque : frozen FMR
+!   Modified 97-07-11 by P. Le Moigne :
+!     - Dimensioning of OROGLL, OROGLM and OROGMM to NPROMNH
+!   Modified 97-08    by J.M. Piriou: APLPAR's arguments lock.
+!   Modified 97-11-19 By E. Bazile: Soil freezing (LFGEL IF LSOLV)
+!   Modified 97-11-07 by R. EL Khatib (RT+derivatives computed in GPRT)
+!   Modified 98-01-05 by E. Holm: Ozone in Eulerian model (for assimilation)
+!   Modified 98-01-07 by M. Deque : nudging and PRCORI to APLPAR
+!   Modified 98-05-26 by E. Holm: Order of ozone in call to LACDYN changed
+!   Modified 98-07-31 by K. YESSAD: cleanings.
+!     - Bug correction in CALL CPUTQY for liquid water/ice in SL.
+!     - Removal of 2TLSL options requiring an anterior point.
+!     - Removal of the useless dummy argument PSQM2.
+!     - No longer third dimension to 'NLT9' arrays (removal of VESLA).
+!   Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!    - LRPOLE removed from YOMCT0 and 'CALL INIPEX'.
+!   Modified 98-09-01 by N. Wedi: split physics in semi-lagrangian mode
+!   Modified 98-09-01 by P. Le Moigne : LAM case, land sea mask value
+!                        in the extension zone (op only).
+!   Modified 99-02-21 by M. Janiskova: reading and writting radiation
+!                        coefficients in the level of cpg
+!   Modified 98-10-21 by Z. Bencetic Klaic: control on NTOZ1D
+!   Modified 98-12-04 by K. YESSAD: option 'lradvtoro'.
+!   Modified 99-01-04 By E. Bazile: Surface Soil freezing.
+!   Modified 99-01-04 by P. Le Moigne : LAM case, land sea mask value
+!                        in the extension zone (op only).
+!   Modified 99-08-20 by C. Temperton: write semi-Lagrangian trajectory
+!   Modified 99-09-17 by C. Temperton: change CPDYN call to enable
+!                        the combination Eulerian + LIMPF
+!   Modified 99-10-06 by C. Temperton: VDIFLCZ for semi-Lagrangian
+!   Modified 99-02-01 by M. Charron : non-hydrostatic
+!   Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!   Modified 99-04-19 by J.M. Piriou: Moon radiation.
+!   Modified 99-06-04 by J.Vivoda: Sponge for 2D plane model (LEPONGE)
+!   Modified 99-07-19 by D. Giard : LINITER moved from YOMNMIA to YOMINI
+!   Modified 00-02-14 by C. Temperton: LSLAG for NCONF=601
+!   Modified 99-11-15 by K. YESSAD: cleanings.
+!    - 'lrubc' and 'delta m=1' cases rewritten in a more consistent manner.
+!    - avoid duplication of the same calculation of divergence integral
+!      in "gpcty" and "lattes".
+!   Modified 2000-04-03 E. Bazile & R. El Khatib - CAPE etc.
+!   Modified 2000-08-16 K.YESSAD: relaxation of thin layer hypothesis in
+!    the Eulerian hydrostatic model (adiabatic part) and in the DDH.
+!   Modified 2000-06-13 R. El Khatib - Height of PBL & gusts
+!   Modified 2000-07-07 E. Bazile (j'ai signe !) and R. El Khatib - MOCON
+!   Modified 2000-10-02 C. Fischer : call gnhsim (moved from scan2m)
+!   Modified 2000-10-10 R. El Khatib No large scale precip. contrib. for mocon.
+!   Modified 00-10-10 by C. Temperton: LSLAG for NCONF=801
+!   Modified 2000-12-04 F. Bouyssel & J.M. Piriou: move away APLPAR from CPG
 !   Modified 01-01-16 R. El Khatib Interface for CPXFU
 !   Modified 2001-02-08 K. YESSAD and F. BOUYSSEL: debug code for SL2TL.
 !   Modified 2001-02-08 K. YESSAD and F. BOUYSSEL: debug code for SL2TL.
@@ -143,65 +341,13 @@ SUBROUTINE CPG(&
 !   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !   18-May-2009 S. Riette : mean cls wind added 
 !   F. Vana  15-Oct-2009: NSPLTHOI option
-!   15-October-2009 Y. Bouteloup : Store radiative cloud water and ice in GFL (YIRAD and YLRAD)
+!  15-October-2009 Y. Bouteloup : Store radiative cloud water and ice in GFL (YIRAD and YLRAD)
 !   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP.
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   24-Feb-2010 S. Riette : max gust avec NXGSTPERIOD seconds
-!   11-Mai-2010 F. Bouyssel : RINDX, RINDY in argument
-!   L. Bengtsson-Sedlar & F. Vana  18-Feb-2011 : CA arrays for MF physics
-!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures + cleanings.
-!   F. Vana  21-Feb-2011: horiz. turbulence, N[x]LAG=4, diffus. on phys. tend.
+!  11-Mai-2010 F. Bouyssel : RINDX, RINDY in argument
 ! End Modifications
-!     ------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMNH  ,NPROMVC  , &
- & NPROMDLW ,NPROMDLR ,NGPBLKS  ,NDGENL   ,NFLSA    ,NFLEN
-USE YOMSLPHY , ONLY : LSLPHY   ,SAVTEND
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LPC_FULL ,LPC_CHEAP
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NCURRENT_ITER  ,NSITER   , &
- &          SLHDA    ,SLHDD0
-USE YOMDYNA  , ONLY : LSLDIA
-USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
- &          GECLO    ,GESLO    ,GM       ,GOMVRL   ,GOMVRM   ,&
- &          GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM    ,&
- &          OROGLL   ,OROGMM   ,OROGLM   ,&
- &          NGPLAT   ,RCORIC   ,GNORDLCL ,GNORDMCL ,GNORDMCM  
-USE YOMGEM   , ONLY : NGPTOT   ,RATATH   ,RATATX   ,RCOLON   ,RINDX    ,RINDY
-USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : NSLCORE  ,NFRSTLOFF,NASLB1
-USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
-USE YOM_YGFL , ONLY : YGFL
-USE YOMGFL   , ONLY : GFL      ,GFLSLP   ,GFLPT    ,GFLPC
-USE YOMPHY   , ONLY : LMPHYS
-USE YOMSIMPHL, ONLY : LSIMPH
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOMDPHY  , ONLY : NVEXTRDYN,NVCLIS   ,NTSSG
-USE YOMLDDH  , ONLY : LSDDH
-USE YOMMDDH  , ONLY : NDHCVSUN
-USE YOMXFU   , ONLY : LRESET, NMEANSTEPS, NXGSTTS
-USE SURFACE_FIELDS_MIX  , ONLY :  &
- &          SP_SB    ,YSP_SB   ,YSP_SBD  ,SP_RR    ,YSP_RR   ,SP_SG    , &
- &          YSP_SG   ,SD_VF    ,YSD_VF   ,SD_VP    ,SD_VV    ,SD_VH    , &
- &          SD_VA    ,SD_VC    ,SD_VD    ,SD_SFL   ,SD_SFO
-USE YOMRADF  , ONLY : EMTD     ,EMTU     ,TRSW     ,RMOON
-USE PTRSLB1  , ONLY : MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1GFLP9,MSLB1SP9
-USE PTRSLB2  , ONLY : MSLB2VVEL
-USE YOMGMV   , ONLY : YT0      ,YT9      ,YT1      ,NDIMGMV  ,NDIMGMVS
-USE OML_MOD  , ONLY : OML_MY_THREAD
-USE YOMPARAR , ONLY : NGPAR
-USE YOMCOAPHY, ONLY : NPHYINT
-USE PAR_RDLR , ONLY : JP_DIMR9 ,JP_DIMR0
-USE YOMGPDDH , ONLY : GMVTNDSI_DDH   ,GFLTNDHD_DDH   ,GMVTNDHD_DDH    ,&
- & GFLTNDSL_DDH   ,GMVTNDSL_DDH
-USE YOE_CUCONVCA, ONLY : RCUCONVCA, RNLCONVCA
-USE INTDYN_MOD,ONLY : YYTVC0   ,YYTTND   ,YYTHW0   ,YYTCTY0  , &
- & YYTRCP0  ,YYTRCP9  ,YYTXYB0_PHY,YYTXYB9_PHY,YYTXYB0  ,YYTXYB9
-
-!     ------------------------------------------------------------------
+!------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -232,31 +378,54 @@ REAL(KIND=JPRB) :: ZPRE0L(NPROMA,KBLKS)              ! cf. PRE0L in CPG_GP
 REAL(KIND=JPRB) :: ZPRE0M(NPROMA,KBLKS)              ! cf. PRE0M in CPG_GP
 REAL(KIND=JPRB) :: ZNHPRE0F(NPROMNH,NFLEVG,KBLKS)    ! cf. PNHPRE0F in CPG_GP
 REAL(KIND=JPRB) :: ZNHPRE0H(NPROMNH,0:NFLEVG,KBLKS)  ! cf. PNHPRE0H in CPG_GP
-REAL(KIND=JPRB) :: ZPRE0_PHY(NPROMA,0:NFLEVG)        ! true pressure for physics (/= ZPRE0 in NH, = in H)
-REAL(KIND=JPRB) :: ZPRE0F_PHY(NPROMA,NFLEVG)         ! true pressure for physics (/= ZPRE0F in NH, = in H)
+REAL(KIND=JPRB) :: ZPRE0_PHY(NPROMA,0:NFLEVG,KBLKS)  ! true pressure for physics
+                                                     ! /= ZPRE0 in NH, = in H  
+REAL(KIND=JPRB) :: ZPRE0F_PHY(NPROMA,NFLEVG,KBLKS)   ! true pressure for physics
+                                                     ! /= ZPRE0F in NH, = in H  
 REAL(KIND=JPRB) :: ZRT0L(NPROMA,NFLEVG,KBLKS)        ! cf. PRT0L in CPG_GP
 REAL(KIND=JPRB) :: ZRT0M(NPROMA,NFLEVG,KBLKS)        ! cf. PRT0M in CPG_GP
-REAL(KIND=JPRB) :: ZXYB0(NPROMA,NFLEVG,YYTXYB0%NDIM,KBLKS) ! cf. PXYB0 in CPG_GP
+REAL(KIND=JPRB) :: ZDELP0(NPROMA,0:NFLEVG+1,KBLKS)   ! cf. PDELP0 in CPG_GP
+REAL(KIND=JPRB) :: ZRDELP0(NPROMA,NFLEVG,KBLKS)      ! cf. PRDELP0 in CPG_GP
+REAL(KIND=JPRB) :: ZLNPR0(NPROMA,NFLEVG,KBLKS)       ! cf. PLNPR0 in CPG_GP
+REAL(KIND=JPRB) :: ZALPH0(NPROMA,NFLEVG,KBLKS)       ! cf. PALPH0 in CPG_GP
+REAL(KIND=JPRB) :: ZRTGR0(NPROMA,NFLEVG,KBLKS)       ! cf. PRTGR0 in CPG_GP
 REAL(KIND=JPRB) :: ZSGRTL(NPROMA,NFLEVG,KBLKS)       ! cf. PSGRTL in CPG_GP
 REAL(KIND=JPRB) :: ZSGRTM(NPROMA,NFLEVG,KBLKS)       ! cf. PSGRTM in CPG_GP
-REAL(KIND=JPRB) :: ZUVH0(NPROMA,0:NFLEVG,YYTHW0%NDIM,KBLKS) ! cf. PUVH0 in CPG_GP
-REAL(KIND=JPRB) :: ZRCP0(NPROMA,NFLEVG,YYTRCP0%NDIM,KBLKS)  ! cf. PRCP0 in CPG_GP
+REAL(KIND=JPRB) :: ZLHU0(NPROMA,0:NFLEVG,KBLKS)      ! cf. PLHU0 in CPG_GP
+REAL(KIND=JPRB) :: ZLHV0(NPROMA,0:NFLEVG,KBLKS)      ! cf. PLHV0 in CPG_GP
+REAL(KIND=JPRB) :: ZR0(NPROMA,NFLEVG,KBLKS)          ! cf. PR0 in CPG_GP
+REAL(KIND=JPRB) :: ZCP0(NPROMA,NFLEVG,KBLKS)         ! cf. PCP0 in CPG_GP
+REAL(KIND=JPRB) :: ZKAP0(NPROMA,NFLEVG)              ! cf. PKAP0 in CPG_GP
 REAL(KIND=JPRB) :: ZPHI0(NPROMA,0:NFLEVG,KBLKS)      ! cf. PHI0 in CPG_GP
 REAL(KIND=JPRB) :: ZPHIF0(NPROMA,NFLEVG,KBLKS)       ! cf. PHIF0 in CPG_GP
 REAL(KIND=JPRB) :: ZPHI0FL(NPROMA,NFLEVG,KBLKS)      ! cf. PHI0FL in CPG_GP
 REAL(KIND=JPRB) :: ZPHI0FM(NPROMA,NFLEVG,KBLKS)      ! cf. PHI0FM in CPG_GP
-REAL(KIND=JPRB) :: ZCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM,KBLKS) ! cf. PCTY0 in CPG_GP
+REAL(KIND=JPRB) :: ZEVEL0(NPROMA,0:NFLEVG,KBLKS)     ! cf. PEVEL0 in CPG_GP
+REAL(KIND=JPRB) :: ZSDIV0(NPROMA,0:NFLEVG,KBLKS)     ! cf. PSDIV0 in CPG_GP
+REAL(KIND=JPRB) :: ZSDVBC0(NPROMA,0:NFLEVG,KBLKS)    ! cf. PSDVBC0 in CPG_GP
+REAL(KIND=JPRB) :: ZVVEL0(NPROMA,NFLEVG,KBLKS)       ! cf. PVVEL0 in CPG_GP
 REAL(KIND=JPRB) :: ZGWFT0(NPROMA,NFLEVG,KBLKS)       ! cf. PGWFT0 in CPG_GP
+REAL(KIND=JPRB) :: ZSDFI0(NPROMA,0:NFLEVG,KBLKS)     ! cf. PSDFI0 in CPG_GP
+REAL(KIND=JPRB) :: ZDIVP0(NPROMA,NFLEVG,KBLKS)       ! cf. PDIVP0 in CPG_GP
 REAL(KIND=JPRB) :: ZKENE0(NPROMA,NFLEVG,KBLKS)       ! cf. PKENE0 in CPG_GP
-REAL(KIND=JPRB) :: ZVCRS0(NPROMVC,0:NFLEVG,YYTVC0%NDIM,KBLKS) ! arrays for LVERCOR=T at time t
+REAL(KIND=JPRB) :: ZVCTS0F(NPROMVC,NFLEVG,KBLKS)     ! cf. PVCTS0F in CPG_GP
+REAL(KIND=JPRB) :: ZVCRSSA0F(NPROMVC,NFLEVG,KBLKS)   ! cf. PVCRSSA0F in CPG_GP
+REAL(KIND=JPRB) :: ZVCRSSA0H(NPROMVC,0:NFLEVG,KBLKS) ! cf. PVCRSSA0H in CPG_GP
+REAL(KIND=JPRB) :: ZVCASRS0F(NPROMVC,NFLEVG,KBLKS)   ! cf. PVCASRS0F in CPG_GP
+REAL(KIND=JPRB) :: ZVCASRS0H(NPROMVC,0:NFLEVG,KBLKS) ! cf. PVCASRS0H in CPG_GP
+REAL(KIND=JPRB) :: ZVCRSSA0FL(NPROMVC,NFLEVG,KBLKS)  ! cf. PVCASRS0FL in CPG_GP
+REAL(KIND=JPRB) :: ZVCRSSA0FM(NPROMVC,NFLEVG,KBLKS)  ! cf. PVCASRS0FM in CPG_GP
 REAL(KIND=JPRB) :: ZVCMUS0F(NPROMVC,NFLEVG,KBLKS)    ! cf. PVCMUS0F in CPG_GP
 REAL(KIND=JPRB) :: ZVCW0F(NPROMVC,NFLEVG,KBLKS)      ! cf. PVCW0F in CPG_GP
 REAL(KIND=JPRB) :: ZWDLW0F(NPROMDLW,NFLEVG,KBLKS)    ! cf. PWDLW0F in CPG_GP
 REAL(KIND=JPRB) :: ZRDLR0(NPROMDLR,0:NFLEVG,JP_DIMR0,KBLKS)
 REAL(KIND=JPRB) :: ZRDLR9(NPROMDLR,0:NFLEVG,JP_DIMR9,KBLKS)
-REAL(KIND=JPRB) :: ZW0_PHY(NPROMA,NFLEVG)            ! for 3Dturb or AROME
-REAL(KIND=JPRB) :: ZW0L_PHY(NPROMA,NFLEVG)           ! for 3Dturb
-REAL(KIND=JPRB) :: ZW0M_PHY(NPROMA,NFLEVG)           ! for 3Dturb
+REAL(KIND=JPRB) :: ZW0(NPROMA,NFLEVG,KBLKS)          ! for AROME Physics
+REAL(KIND=JPRB) :: ZTNDT(NPROMA,NFLEVG,KBLKS)        ! cf. PTNDT in CPG_GP
+REAL(KIND=JPRB) :: ZTNDPD(NPROMNH,NFLEVG,KBLKS)      ! cf. PTNDPD in CPG_GP
+REAL(KIND=JPRB) :: ZTNDVD(NPROMNH,NFLEVG,KBLKS)      ! cf. PTNDVD in CPG_GP
+REAL(KIND=JPRB) :: ZTNDGW(NPROMNH,NFLEVG,KBLKS)      ! cf. PTNDGW in CPG_GP
+REAL(KIND=JPRB) :: Z3DIVG(NPROMNH,NFLEVG)            ! cf. P3DIVG in CPG_GP
 REAL(KIND=JPRB) :: ZNHX0(NPROMA,NFLEVG,KBLKS)        ! cf. PNHXT0 in CPG_GP
 REAL(KIND=JPRB) :: ZQCHA0L(NPROMNH,NFLEVG,KBLKS)     ! cf. PQCHA0L in CPG_GP
 REAL(KIND=JPRB) :: ZQCHA0M(NPROMNH,NFLEVG,KBLKS)     ! cf. PQCHA0M in CPG_GP
@@ -264,26 +433,18 @@ REAL(KIND=JPRB) :: ZDBBC(NPROMNH,KBLKS)              ! cf. PDBBC in CPG_GP
 REAL(KIND=JPRB) :: ZRDPHI(NPROMNH,NFLEVG,KBLKS)      ! cf. PRDPHI in CPG_GP
 REAL(KIND=JPRB) :: ZGWT0(NPROMNH,NFLEVG,KBLKS)       ! cf. PGWT0 in CPG_GP
 REAL(KIND=JPRB) :: ZGWS(NPROMNH,KBLKS)               ! cf. PGWS in CPG_GP
-REAL(KIND=JPRB) :: ZGWFL(NPROMNH,NFLEVG,KBLKS)       ! cf. PGWFL in CPG_GP
-REAL(KIND=JPRB) :: ZGWFM(NPROMNH,NFLEVG,KBLKS)       ! cf. PGWFM in CPG_GP
-REAL(KIND=JPRB) :: ZPREHYD0F_PHY(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZPREHYD0_PHY(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB) :: ZXYB0_PHY(NPROMA,NFLEVG,YYTXYB0_PHY%NDIM)
-! - adiabatic Lagrangian tendencies
-REAL(KIND=JPRB) :: ZATND(NPROMA,NFLEVG,YYTTND%NDIM,KBLKS)
-! - miscellaneous NPROMA-dimensioned arrays.
+REAL(KIND=JPRB) :: ZPREHYD0F_PHY(NPROMA,NFLEVG,KBLKS)
+REAL(KIND=JPRB) :: ZPREHYD0_PHY(NPROMA,0:NFLEVG,KBLKS)
+REAL(KIND=JPRB) :: ZDELP0_PHY(NPROMA,0:NFLEVG+1,KBLKS)
+REAL(KIND=JPRB) :: ZRDELP0_PHY(NPROMA,NFLEVG,KBLKS)
+REAL(KIND=JPRB) :: ZLNPR0_PHY(NPROMA,NFLEVG,KBLKS)
+REAL(KIND=JPRB) :: ZALPH0_PHY(NPROMA,NFLEVG,KBLKS)
+! - miscellaneous.
 REAL(KIND=JPRB) :: ZKOZO(NPROMA,NFLEVG*NVCLIS+1,KBLKS) ! cf. PKOZO in CPG_GP
 REAL(KIND=JPRB) :: ZNEB(NPROMA,NFLEVG)                 ! cf. PNEB in MF_PHYS
 REAL(KIND=JPRB) :: ZQLI(NPROMA,NFLEVG,KBLKS)           ! cf. PQLI in CPG_GP
 REAL(KIND=JPRB) :: ZQICE(NPROMA,NFLEVG,KBLKS)          ! cf. PQICE in CPG_GP
-REAL(KIND=JPRB) :: ZRH(NPROMA,NFLEVG)                  ! cf. PRH in MF_PHYS
-REAL(KIND=JPRB) :: ZQS(NPROMA,KBLKS)                   ! cf. PQS in MF_PHYS
-REAL(KIND=JPRB) :: ZQSOL(NPROMA,KBLKS)                 ! cf. PQSOL in MF_PHYS
-REAL(KIND=JPRB) :: ZDHSF(NPROMA)                       ! cf. PDHSF in CPG_DIA
-REAL(KIND=JPRB) :: ZDHCV(NPROMA,0:NFLEVG,NDHCVSUN)     ! cf. PDHCV in CPG_DIA
-REAL(KIND=JPRB) :: ZCLCT(NPROMA)                       ! cf. PCLCT in MF_PHYS
-
-! - quantities for physics (with dimension NPROMM, to be gathered in bigger structures later).
+! - quantities for physics.
 REAL(KIND=JPRB) :: ZDIFCQ(NPROMM,0:NFLEVG)           ! cf. PDIFCQ in MF_PHYS
 REAL(KIND=JPRB) :: ZDIFCQL(NPROMM,0:NFLEVG)          ! cf. PDIFCQL in MF_PHYS
 REAL(KIND=JPRB) :: ZDIFCQN(NPROMM,0:NFLEVG)          ! cf. PDIFCQN in MF_PHYS
@@ -340,6 +501,7 @@ REAL(KIND=JPRB) :: ZFEPFP(NPROMM,0:NFLEVG)           ! cf. PFEPFP  in MF_PHYS
 REAL(KIND=JPRB) :: ZFCMPCQ(NPROMM,0:NFLEVG)          ! cf. PFCMPCQ in MF_PHYS
 REAL(KIND=JPRB) :: ZFCMPSN(NPROMM,0:NFLEVG)          ! cf. PFCMPSN in MF_PHYS
 REAL(KIND=JPRB) :: ZFCMPSL(NPROMM,0:NFLEVG)          ! cf. PFCMPSL in MF_PHYS
+REAL(KIND=JPRB) :: ZRH(NPROMA,NFLEVG)                ! cf. PRH in MF_PHYS
 REAL(KIND=JPRB) :: ZFRSOC(NPROMM,0:1)                ! cf. PFRSOC in MF_PHYS
 REAL(KIND=JPRB) :: ZFRTHC(NPROMM,0:1)                ! cf. PFRTHC in MF_PHYS
 REAL(KIND=JPRB) :: ZFCHSP(NPROMM,YSP_SBD%NLEVS)      ! cf. PFCHSP in MF_PHYS
@@ -365,11 +527,13 @@ REAL(KIND=JPRB) :: ZRUISP(NPROMM)                    ! cf. PRUISP in MF_PHYS
 REAL(KIND=JPRB) :: ZRUISS(NPROMM)                    ! cf. PRUISS in MF_PHYS
 REAL(KIND=JPRB) :: ZFRSOPT(NPROMM)                   ! cf. PFRSOPT in MF_PHYS
 REAL(KIND=JPRB) :: ZFRSOLU(NPROMM)                   ! cf. PFRSOLU in MF_PHYS
+REAL(KIND=JPRB) :: ZQS(NPROMA,KBLKS)                 ! cf. PQS in MF_PHYS
 REAL(KIND=JPRB) :: ZQCLS(NPROMM)                     ! cf. PQCLS in MF_PHYS
 REAL(KIND=JPRB) :: ZTCLS(NPROMM)                     ! cf. PTCLS in MF_PHYS
 REAL(KIND=JPRB) :: ZUCLS(NPROMM)                     ! cf. PUCLS in MF_PHYS
 REAL(KIND=JPRB) :: ZVCLS(NPROMM)                     ! cf. PVCLS in MF_PHYS
 REAL(KIND=JPRB) :: ZRHCLS(NPROMM)                    ! cf. PRHCLS in MF_PHYS
+REAL(KIND=JPRB) :: ZCLCT(NPROMA)                     ! cf. PCLCT in MF_PHYS
 REAL(KIND=JPRB) :: ZCLCH(NPROMM)                     ! cf. PCLCH in MF_PHYS
 REAL(KIND=JPRB) :: ZCLCM(NPROMM)                     ! cf. PCLCM in MF_PHYS
 REAL(KIND=JPRB) :: ZCLCL(NPROMM)                     ! cf. PCLCL in MF_PHYS
@@ -381,36 +545,49 @@ REAL(KIND=JPRB) :: ZMOCON(NPROMM)                    ! cf. PMOCON in MF_PHYS
 REAL(KIND=JPRB) :: ZUGST(NPROMM)                     ! cf. PUGST in MF_PHYS
 REAL(KIND=JPRB) :: ZVGST(NPROMM)                     ! cf. PVGST in MF_PHYS
 REAL(KIND=JPRB) :: ZCT(NPROMA)                       ! cf. PCT in MF_PHYS
+REAL(KIND=JPRB) :: ZQSOL(NPROMA,KBLKS)               ! cf. PQSOL in MF_PHYS
+REAL(KIND=JPRB) :: ZDHSF(NPROMA)                     ! cf. PDHSF in CPG_DIA
+REAL(KIND=JPRB) :: ZDHCV(NPROMA,0:NFLEVG,NDHCVSUN)   ! cf. PDHCV in CPG_DIA
 REAL(KIND=JPRB) :: ZTENDU(NPROMM,NFLEVG)             ! cf. PTENDU in MF_PHYS
 REAL(KIND=JPRB) :: ZTENDV(NPROMM,NFLEVG)             ! cf. PTENDV in MF_PHYS
 REAL(KIND=JPRB) :: ZFCQRNG(NPROMM,0:NFLEVG)          ! cf. PFCQRNG in MF_PHYS
 REAL(KIND=JPRB) :: ZFCQSNG(NPROMM,0:NFLEVG)          ! cf. PFCQSNG in MF_PHYS
-REAL(KIND=JPRB) :: ZDIAGH(NPROMA)                    ! cf. PDIAGH in MF_Phys
 ! - quantities at time 9 (could become 'allocatable' later).
-REAL(KIND=JPRB) :: ZW9_PHY(NPROMA,NFLEVG)            ! for AROME Physics
+REAL(KIND=JPRB) :: ZW9(NPROMA,NFLEVG,KBLKS)          ! for AROME Physics
 ! - other auxiliary quantities at time 9.
 REAL(KIND=JPRB),ALLOCATABLE :: ZPRE9(:,:,:)          ! cf. PRE9 in CPG_GP
 REAL(KIND=JPRB),ALLOCATABLE :: ZPRE9F(:,:,:)         ! cf. PRE9F in CPG_GP
 REAL(KIND=JPRB),ALLOCATABLE :: ZNHPRE9F(:,:,:)       ! cf. PNHPRE9F in CPG_GP
 REAL(KIND=JPRB),ALLOCATABLE :: ZNHPRE9H(:,:,:)       ! cf. PNHPRE9H in CPG_GP
-REAL(KIND=JPRB),ALLOCATABLE :: ZPRE9_PHY(:,:)        ! true pressure for physics (/= ZPRE9 in NH, = in H)
-REAL(KIND=JPRB),ALLOCATABLE :: ZPRE9F_PHY(:,:)       ! true pressure for physics (/= ZPRE9F in NH, = in H)
-REAL(KIND=JPRB),ALLOCATABLE :: ZXYB9(:,:,:,:)        ! cf. PXYB9 in CPG_GP
-REAL(KIND=JPRB),ALLOCATABLE :: ZRCP9(:,:,:,:)        ! cf. PRCP9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZPRE9_PHY(:,:,:)      ! true pressure for physics
+                                                     ! /= ZPRE9 in NH, = in H  
+REAL(KIND=JPRB),ALLOCATABLE :: ZPRE9F_PHY(:,:,:)     ! true pressure for physics
+                                                     ! /= ZPRE9F in NH, = in H 
+REAL(KIND=JPRB),ALLOCATABLE :: ZDELP9(:,:,:)         ! cf. PDELP9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZRDELP9(:,:,:)        ! cf. PRDELP9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZLNPR9(:,:,:)         ! cf. PLNPR9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZALPH9(:,:,:)         ! cf. PALPH9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZR9(:,:,:)            ! cf. PR9 in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZCP9(:,:,:)           ! cf. PCP9 in CPG_GP
 REAL(KIND=JPRB),ALLOCATABLE :: ZPHI9(:,:,:)          ! cf. PHI9 in CPG_GP
 REAL(KIND=JPRB),ALLOCATABLE :: ZPHIF9(:,:,:)         ! cf. PHIF9 in CPG_GP
 REAL(KIND=JPRB),ALLOCATABLE :: ZGWFT9(:,:,:)         ! cf. PGWFT9 in CPG_GP
 REAL(KIND=JPRB),ALLOCATABLE :: ZGWT9(:,:,:)          ! cf. PGWT9 in CPG_GP
 REAL(KIND=JPRB),ALLOCATABLE :: ZVCRSSA9F(:,:,:)      ! cf. PVCRSSA9F in CPG_GP
+REAL(KIND=JPRB),ALLOCATABLE :: ZD3Y9(:,:,:)          ! cf. PD3Y9 in CPG_GP
 REAL(KIND=JPRB),ALLOCATABLE :: ZNHX9(:,:,:)          ! cf. PNHXT9 in CPG_GP
-REAL(KIND=JPRB),ALLOCATABLE :: ZPREHYD9F_PHY(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZPREHYD9_PHY(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZXYB9_PHY(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZPREHYD9F_PHY(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZPREHYD9_PHY(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZDELP9_PHY(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZRDELP9_PHY(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZLNPR9_PHY(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZALPH9_PHY(:,:,:)
 ! - other quantities.
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPAR (:,:,:)         ! cf. PGPAR in CPG_GP.
 REAL(KIND=JPRB),ALLOCATABLE :: ZSLBUF1AU(:,:,:)      ! local version of SLBUF1
 
 REAL(KIND=JPRB) :: ZDT, ZDTPHY, ZTE
+REAL(KIND=JPRB) :: ZDUMARR(1)
 
 INTEGER(KIND=JPIM) :: IDDHI(NPROMA)                  ! cf. KDDHI in CPG_GP
 
@@ -423,7 +600,7 @@ INTEGER(KIND=JPIM) :: IGPCOMP
 INTEGER(KIND=JPIM) :: IOFF
 INTEGER(KIND=JPIM) :: ISTGLO
 INTEGER(KIND=JPIM) :: ILL, ILP, JSPLIT
-INTEGER(KIND=JPIM) :: ISLB1GFL9,ISLB1T9,ISLB1V9,ISLB1U9,ISLB1VD9
+INTEGER(KIND=JPIM) :: ISLB1GFL9,ISLB1T9  ,ISLB1V9  ,ISLB1U9
 
 LOGICAL :: LLADNMI, LLDIAB, LLFSTEP, LLRESET, LLSLPHY, LLUSEPB1, LLCT, LLCTC
 LOGICAL :: LLGET
@@ -438,8 +615,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cpg_dyn.intfb.h"
 #include "cpg_end.intfb.h"
 #include "cpg_gp.intfb.h"
-#include "cpg_pt_ulp.intfb.h"
-#include "cp_ptrslb1.intfb.h"
+#include "cpg_pt.intfb.h"
 #include "ec_phys_lslphy.intfb.h"
 #include "gpiniddh.intfb.h"
 #include "mf_phys_prep.intfb.h"
@@ -517,40 +693,56 @@ IF (.NOT.LTWOTL) THEN
   IF (.NOT.ALLOCATED(ZPRE9F)) ALLOCATE(ZPRE9F(NPROMA,NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZNHPRE9F)) ALLOCATE(ZNHPRE9F(NPROMNH,NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZNHPRE9H)) ALLOCATE(ZNHPRE9H(NPROMNH,0:NFLEVG,KBLKS))
-  IF (.NOT.ALLOCATED(ZXYB9)) ALLOCATE(ZXYB9(NPROMA,NFLEVG,YYTXYB9%NDIM,KBLKS))
-  IF (.NOT.ALLOCATED(ZRCP9)) ALLOCATE(ZRCP9(NPROMA,NFLEVG,YYTRCP9%NDIM,KBLKS))
+  IF (.NOT.ALLOCATED(ZDELP9)) ALLOCATE(ZDELP9(NPROMA,0:NFLEVG+1,KBLKS))
+  IF (.NOT.ALLOCATED(ZRDELP9)) ALLOCATE(ZRDELP9(NPROMA,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZLNPR9)) ALLOCATE(ZLNPR9(NPROMA,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZALPH9)) ALLOCATE(ZALPH9(NPROMA,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZR9)) ALLOCATE(ZR9(NPROMA,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZCP9)) ALLOCATE(ZCP9(NPROMA,NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZGWFT9)) ALLOCATE(ZGWFT9(NPROMA,NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZGWT9)) ALLOCATE(ZGWT9(NPROMNH,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZD3Y9)) ALLOCATE(ZD3Y9(NPROMNH,NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZNHX9)) ALLOCATE(ZNHX9(NPROMA,NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZPHI9)) ALLOCATE(ZPHI9(NPROMA,0:NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZPHIF9)) ALLOCATE(ZPHIF9(NPROMA,NFLEVG,KBLKS))
   ! input arrays for MF physics
-  IF (.NOT.ALLOCATED(ZPRE9F_PHY)) ALLOCATE(ZPRE9F_PHY(NPROMA,NFLEVG))
-  IF (.NOT.ALLOCATED(ZPRE9_PHY)) ALLOCATE(ZPRE9_PHY(NPROMA,0:NFLEVG))
+  IF (.NOT.ALLOCATED(ZPRE9F_PHY)) ALLOCATE(ZPRE9F_PHY(NPROMA,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZPRE9_PHY)) ALLOCATE(ZPRE9_PHY(NPROMA,0:NFLEVG,KBLKS))
   LLALLOC_PRE9FPHY=ALLOCATED(ZPRE9F_PHY)
   LLALLOC_PRE9PHY=ALLOCATED(ZPRE9_PHY)
-  IF (.NOT.ALLOCATED(ZPREHYD9F_PHY)) ALLOCATE(ZPREHYD9F_PHY(NPROMA,NFLEVG))
-  IF (.NOT.ALLOCATED(ZPREHYD9_PHY)) ALLOCATE(ZPREHYD9_PHY(NPROMA,0:NFLEVG))
-  IF (.NOT.ALLOCATED(ZXYB9_PHY)) ALLOCATE(ZXYB9_PHY(NPROMA,NFLEVG,YYTXYB9_PHY%NDIM))
+  IF (.NOT.ALLOCATED(ZPREHYD9F_PHY)) ALLOCATE(ZPREHYD9F_PHY(NPROMA,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZPREHYD9_PHY)) ALLOCATE(ZPREHYD9_PHY(NPROMA,0:NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZDELP9_PHY)) ALLOCATE(ZDELP9_PHY(NPROMA,0:NFLEVG+1,KBLKS))
+  IF (.NOT.ALLOCATED(ZRDELP9_PHY)) ALLOCATE(ZRDELP9_PHY(NPROMA,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZLNPR9_PHY)) ALLOCATE(ZLNPR9_PHY(NPROMA,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZALPH9_PHY)) ALLOCATE(ZALPH9_PHY(NPROMA,NFLEVG,KBLKS))
 ELSE
   IF (.NOT.ALLOCATED(ZPRE9F)) ALLOCATE(ZPRE9F(1,NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZNHPRE9F)) ALLOCATE(ZNHPRE9F(1,NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZNHPRE9H)) ALLOCATE(ZNHPRE9H(1,0:NFLEVG,KBLKS))
-  IF (.NOT.ALLOCATED(ZXYB9)) ALLOCATE(ZXYB9(1,NFLEVG,YYTXYB9%NDIM,KBLKS))
-  IF (.NOT.ALLOCATED(ZRCP9)) ALLOCATE(ZRCP9(1,NFLEVG,YYTRCP9%NDIM,KBLKS))
+  IF (.NOT.ALLOCATED(ZDELP9)) ALLOCATE(ZDELP9(1,0:NFLEVG+1,KBLKS))
+  IF (.NOT.ALLOCATED(ZRDELP9)) ALLOCATE(ZRDELP9(1,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZLNPR9)) ALLOCATE(ZLNPR9(1,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZALPH9)) ALLOCATE(ZALPH9(1,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZR9)) ALLOCATE(ZR9(1,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZCP9)) ALLOCATE(ZCP9(1,NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZGWFT9)) ALLOCATE(ZGWFT9(1,NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZGWT9)) ALLOCATE(ZGWT9(1,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZD3Y9)) ALLOCATE(ZD3Y9(1,NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZNHX9)) ALLOCATE(ZNHX9(1,NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZPHI9)) ALLOCATE(ZPHI9(1,0:NFLEVG,KBLKS))
   IF (.NOT.ALLOCATED(ZPHIF9)) ALLOCATE(ZPHIF9(1,NFLEVG,KBLKS))
   ! input arrays for MF physics
-  IF (.NOT.ALLOCATED(ZPRE9F_PHY)) ALLOCATE(ZPRE9F_PHY(1,NFLEVG))
-  IF (.NOT.ALLOCATED(ZPRE9_PHY)) ALLOCATE(ZPRE9_PHY(1,0:NFLEVG))
+  IF (.NOT.ALLOCATED(ZPRE9F_PHY)) ALLOCATE(ZPRE9F_PHY(1,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZPRE9_PHY)) ALLOCATE(ZPRE9_PHY(1,0:NFLEVG,KBLKS))
   LLALLOC_PRE9FPHY=.FALSE.
   LLALLOC_PRE9PHY=.FALSE.
-  IF (.NOT.ALLOCATED(ZPREHYD9F_PHY)) ALLOCATE(ZPREHYD9F_PHY(1,NFLEVG))
-  IF (.NOT.ALLOCATED(ZPREHYD9_PHY)) ALLOCATE(ZPREHYD9_PHY(1,0:NFLEVG))
-  IF (.NOT.ALLOCATED(ZXYB9_PHY)) ALLOCATE(ZXYB9_PHY(1,NFLEVG,YYTXYB9_PHY%NDIM))
+  IF (.NOT.ALLOCATED(ZPREHYD9F_PHY)) ALLOCATE(ZPREHYD9F_PHY(1,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZPREHYD9_PHY)) ALLOCATE(ZPREHYD9_PHY(1,0:NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZDELP9_PHY)) ALLOCATE(ZDELP9_PHY(1,0:NFLEVG+1,KBLKS))
+  IF (.NOT.ALLOCATED(ZRDELP9_PHY)) ALLOCATE(ZRDELP9_PHY(1,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZLNPR9_PHY)) ALLOCATE(ZLNPR9_PHY(1,NFLEVG,KBLKS))
+  IF (.NOT.ALLOCATED(ZALPH9_PHY)) ALLOCATE(ZALPH9_PHY(1,NFLEVG,KBLKS))
 ENDIF
 
 IF ((.NOT.LTWOTL).AND.LSLAG) THEN
@@ -602,11 +794,14 @@ DO JSPLIT=1,ILP
   ENDIF
 
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) &
-!$OMP& PRIVATE (JKGLO,IOFF,ISTGLO,IBL,ICEND,ICENDE,IEND,IENDC,JROF,JFLD) &
+!$OMP& PRIVATE (JKGLO,IOFF,ISTGLO,IBL,ICEND,ICENDE,IEND,IENDC) &
+!$OMP& PRIVATE (JROF,JFLD) &
 !$OMP& PRIVATE (IGL3,IGL4,ILL) &
-!$OMP& PRIVATE (ZDHSF,ZALB,ZCAPE,ZCLCC,ZCLCH,ZCLCL,ZCLCM,ZCLCT,ZCLPH,ZCT) &
+!$OMP& PRIVATE (ZDHSF) &
+!$OMP& PRIVATE (ZALB,ZCAPE,ZCLCC,ZCLCH,ZCLCL,ZCLCM,ZCLCT,ZCLPH,ZCT) &
 !$OMP& PRIVATE (ZDIFCQ,ZDIFCQN,ZDIFCQL,ZDIFCS,ZDIFTQ,ZDIFTQN,ZDIFTQL,ZDIFTS) &
-!$OMP& PRIVATE (ZFCCQL,ZFCCQN,ZFCHOZ,ZFCHSP,ZFCLL,ZFCLN,ZFCQNNG,ZFCQLNG,ZFCQNG)&
+!$OMP& PRIVATE (ZFCCQL,ZFCCQN,ZFCHOZ,ZFCHSP,ZFCLL,ZFCLN,ZFCQNNG,ZFCQLNG)&
+!$OMP& PRIVATE (ZFCQNG)&
 !$OMP& PRIVATE (ZFCS) &
 !$OMP& PRIVATE (ZFCSQL,ZFCSQN,ZFEVL,ZFEVN,ZFEVV,ZFGEL,ZFGELS,ZFLWSP,ZFONTE) &
 !$OMP& PRIVATE (ZFPLCL,ZFPLCN,ZFPLCG,ZFPLCH,ZFPLSL,ZFPLSN,ZFPLSG,ZFPLSH) &
@@ -614,13 +809,16 @@ DO JSPLIT=1,ILP
 !$OMP& PRIVATE (ZFPFPSL,ZFPFPSN,ZFPFPCL,ZFPFPCN)&
 !$OMP& PRIVATE (ZFPEVPSL,ZFPEVPSN,ZFPEVPCL,ZFPEVPCN,ZDRNSHF)&
 !$OMP& PRIVATE (ZFRSOPS,ZFRSOPT,ZFRTH,ZFRTHC,ZFRTHDS,ZFTR,ZGZ0,ZGZ0H,ZNEB) &
-!$OMP& PRIVATE (ZQCLS,ZRH,ZRHCLS,ZRUISL,ZRUISP,ZRUISS) &
+!$OMP& PRIVATE (ZQCLS) &
+!$OMP& PRIVATE (ZRH,ZRHCLS,ZRUISL,ZRUISP,ZRUISS) &
 !$OMP& PRIVATE (ZSTRCU,ZSTRCV,ZSTRDU,ZSTRDV,ZSTRMU,ZSTRMV,ZSTRTU,ZSTRTV) &
-!$OMP& PRIVATE (ZUCLS,ZVCLS,ZTCLS,ZUGST,ZVGST,ZMOCON,ZFDIS) &
+!$OMP& PRIVATE (ZUCLS,ZVCLS,ZTCLS,ZUGST,ZVGST) &
+!$OMP& PRIVATE (ZMOCON,ZFDIS) &
 !$OMP& PRIVATE (ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN) &
-!$OMP& PRIVATE (ZFEPFP, ZFCMPCQ, ZFCMPSN, ZFCMPSL, ZFCQRNG, ZFCQSNG, ZDIAGH) &
-!$OMP& PRIVATE (ZTENDU,ZTENDV,ZATND,ZDHCV,IDDHI)
-!$OMP& PRIVATE (ZW0L_PHY,ZW0M_PHY,ZW0_PHY,ZW9_PHY)
+!$OMP& PRIVATE (ZFEPFP, ZFCMPCQ, ZFCMPSN, ZFCMPSL, ZFCQRNG, ZFCQSNG) &
+!$OMP& PRIVATE (ZTENDU,ZTENDV)  &
+!$OMP& PRIVATE (ZTNDT,ZKAP0,Z3DIVG) &
+!$OMP& PRIVATE (ZDHCV,IDDHI)
 
   DO JKGLO=1,IGPCOMP,NPROMA
 
@@ -643,39 +841,52 @@ DO JSPLIT=1,ILP
       CALL CPG_GP(&
        !---------------------------------------------------------------------
        ! - INPUT .
-       & IST,IEND,ISTC,IENDC,IBL,ISTGLO,LLFSTEP,LLDIAB,LLADNMI,ZTE, &
+       & IST,IEND,ISTC,IENDC,IBL,ISTGLO, &
+       & LLFSTEP,LLDIAB,LLADNMI, &
+       & ZTE, &
        & GM(IOFF),GNORDL(IOFF),GNORDM(IOFF),RCORI(IOFF),RCORIC(IOFF), &
        & GNORDLCL(IOFF),GNORDMCL(IOFF),GNORDMCM(IOFF), &
        & RATATX(IOFF),RATATH(IOFF),OROG(IOFF), &
        & OROGL(IOFF),OROGM(IOFF),OROGLL(IOFF),OROGMM(IOFF),OROGLM(IOFF), &
        !---------------------------------------------------------------------
        ! - INPUT/OUTPUT .
-       & GFL(1,1,1,IBL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
+       & GFL(1,1,1,IBL), &
+       & PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
        !---------------------------------------------------------------------
        ! - OUTPUT .
        & ZOROGL(1,ILL),ZOROGM(1,ILL), &
        & ZPRE0(1,0,ILL),ZPRE0L(1,ILL),ZPRE0M(1,ILL),ZPRE0F(1,1,ILL), &
-       & ZNHPRE0F(1,1,ILL),ZNHPRE0H(1,0,ILL),ZXYB0(1,1,1,ILL), &
-       & ZUVH0(1,0,1,ILL), &
+       & ZNHPRE0F(1,1,ILL),ZNHPRE0H(1,0,ILL), &
+       & ZDELP0(1,0,ILL),ZRDELP0(1,1,ILL),ZLNPR0(1,1,ILL),ZALPH0(1,1,ILL), &
+       & ZLHU0(1,0,ILL),ZLHV0(1,0,ILL), &
        & ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL),ZPHI0FL(1,1,ILL),ZPHI0FM(1,1,ILL), &
-       & ZRCP0(1,1,1,ILL),ZCTY0(1,0,1,ILL),ZGWFT0(1,1,ILL),ZKENE0(1,1,ILL), &
+       & ZCP0(1,1,ILL),ZR0(1,1,ILL),ZRTGR0(1,1,ILL), &
+       & ZKAP0, &
+       & ZEVEL0(1,0,ILL),ZVVEL0(1,1,ILL),ZGWFT0(1,1,ILL), &
+       & ZSDVBC0(1,0,ILL),ZKENE0(1,1,ILL), &
        & ZSGRTL(1,1,ILL),ZSGRTM(1,1,ILL), &
+       & ZSDIV0(1,0,ILL),ZDIVP0(1,1,ILL),ZSDFI0(1,0,ILL), &
        & ZRT0L(1,1,ILL),ZRT0M(1,1,ILL), &
-       & ZVCRS0(1,0,1,ILL),ZVCMUS0F(1,1,ILL),ZVCW0F(1,1,ILL),ZWDLW0F(1,1,ILL), &
+       & ZVCRSSA0F(1,1,ILL),ZVCRSSA0FL(1,1,ILL),ZVCRSSA0FM(1,1,ILL), &
+       & ZVCRSSA0H(1,0,ILL), ZVCASRS0F(1,1,ILL),ZVCASRS0H(1,0,ILL), &
+       & ZVCTS0F(1,1,ILL),ZVCMUS0F(1,1,ILL),ZVCW0F(1,1,ILL),ZWDLW0F(1,1,ILL), &
        & ZRDLR0(1,0,1,ILL),ZRDLR9(1,0,1,ILL), &
        & ZPRE9(1,0,ILL),ZPRE9F(1,1,ILL), &
-       & ZNHPRE9F(1,1,ILL),ZNHPRE9H(1,0,ILL),ZXYB9(1,1,1,ILL), &
-       & ZPHI9(1,0,ILL),ZPHIF9(1,1,ILL),ZRCP9(1,1,1,ILL), &
+       & ZNHPRE9F(1,1,ILL),ZNHPRE9H(1,0,ILL), &
+       & ZDELP9(1,0,ILL),ZRDELP9(1,1,ILL),ZLNPR9(1,1,ILL),ZALPH9(1,1,ILL), &
+       & ZPHI9(1,0,ILL),ZPHIF9(1,1,ILL),ZCP9(1,1,ILL),ZR9(1,1,ILL), &
        & ZGWFT9(1,1,ILL), &
        & ZVCRSSA9F(1,1,ILL), &
-       & ZGPAR(1,1,ILL),PB2(1,1,IBL),&
+       & ZGPAR(1,1,ILL), &
+       & PB2(1,1,IBL),&
        & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL), &
-       & ZKOZO(1,1,ILL),ZQS(1,ILL),ZQICE(1,1,ILL),ZQLI(1,1,ILL), &
-       & ZATND(1,1,1,ILL), &
+       & ZKOZO(1,1,ILL), &
+       & ZQS(1,ILL),ZQICE(1,1,ILL),ZQLI(1,1,ILL), &
+       & ZTNDT(1,1,ILL), &
+       & ZTNDPD(1,1,ILL),ZTNDVD(1,1,ILL),ZTNDGW(1,1,ILL),Z3DIVG, &
        & ZDBBC(1,ILL),ZRDPHI(1,1,ILL),ZGWT0(1,1,ILL),ZGWT9(1,1,ILL),&
-       & ZGWS(1,ILL),ZGWFL(1,1,ILL),ZGWFM(1,1,ILL),ZNHX0(1,1,ILL),ZNHX9(1,1,ILL),&
-       & ZQCHA0L(1,1,ILL),ZQCHA0M(1,1,ILL),&
-       & GMVTNDSL_DDH(1,1,1,IBL),GFLTNDSL_DDH(1,1,1,IBL))
+       & ZGWS(1,ILL),ZNHX0(1,1,ILL),ZNHX9(1,1,ILL),&
+       & ZQCHA0L(1,1,ILL),ZQCHA0M(1,1,ILL))
 
     ENDIF
     
@@ -709,7 +920,9 @@ DO JSPLIT=1,ILP
 !               A subset of these quantities may be modified by the MF-physics.
 
       IF (LSDDH.AND. NCURRENT_ITER == 0 .AND. NPHYINT == 0) THEN
-        CALL GPINIDDH(IST,IEND,IDDHI,ZDHSF,ZDHCV,ZNEB,ZCLCT,ISTGLO)  
+        CALL GPINIDDH(IST,IEND,&
+         & IDDHI,ZDHSF,ZDHCV,ZNEB,ZCLCT,&
+         & ISTGLO)  
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -741,37 +954,81 @@ DO JSPLIT=1,ILP
 
         CALL MF_PHYS_PREP( &
          & IST,IEND,LLALLOC_PRE9FPHY,LLALLOC_PRE9PHY,OROG(IOFF), &
-         & PGMV(1,1,1,IBL),ZRCP0(1,1,YYTRCP0%M_R,ILL),ZRCP9(1,1,YYTRCP9%M_CP,ILL), &
-         & ZGWFT0(1,1,ILL),ZGWFT9(1,1,ILL),ZGWFL(1,1,ILL),ZGWFM(1,1,ILL), &
-         & ZNHPRE0F(1,1,ILL),ZNHPRE9F(1,1,ILL),ZNHPRE0H(1,0,ILL),ZNHPRE9H(1,0,ILL), &
+         & PGMV(1,1,1,IBL),ZR0(1,1,ILL),ZR9(1,1,ILL), &
+         & ZGWFT0(1,1,ILL),ZGWFT9(1,1,ILL), &
+         & ZNHPRE0F(1,1,ILL),ZNHPRE9F(1,1,ILL), &
+         & ZNHPRE0H(1,0,ILL),ZNHPRE9H(1,0,ILL), &
          & ZPRE0F(1,1,ILL),ZPRE9F(1,1,ILL),ZPRE0(1,0,ILL),ZPRE9(1,0,ILL), &
-         & ZXYB0(1,1,1,ILL),ZXYB9(1,1,1,ILL), &
-         & ZW0_PHY,ZW9_PHY,ZW0L_PHY,ZW0M_PHY,ZPRE0F_PHY,ZPRE9F_PHY,ZPRE0_PHY,ZPRE9_PHY,&
-         & ZPREHYD0F_PHY,ZPREHYD9F_PHY,ZPREHYD0_PHY,ZPREHYD9_PHY, &
-         & ZXYB0_PHY,ZXYB9_PHY)
+         & ZDELP0(1,0,ILL),ZDELP9(1,0,ILL),ZRDELP0(1,1,ILL),ZRDELP9(1,1,ILL), &
+         & ZLNPR0(1,1,ILL),ZLNPR9(1,1,ILL),ZALPH0(1,1,ILL),ZALPH9(1,1,ILL), &
+         & ZW0(1,1,ILL),ZW9(1,1,ILL),ZPRE0F_PHY(1,1,ILL),ZPRE9F_PHY(1,1,ILL), &
+         & ZPRE0_PHY(1,0,ILL),ZPRE9_PHY(1,0,ILL),ZPREHYD0F_PHY(1,1,ILL), &
+         & ZPREHYD9F_PHY(1,1,ILL),ZPREHYD0_PHY(1,0,ILL),ZPREHYD9_PHY(1,0,ILL), &
+         & ZDELP0_PHY(1,0,ILL),ZDELP9_PHY(1,0,ILL), &
+         & ZRDELP0_PHY(1,1,ILL),ZRDELP9_PHY(1,1,ILL), &
+         & ZLNPR0_PHY(1,1,ILL),ZLNPR9_PHY(1,1,ILL), &
+         & ZALPH0_PHY(1,1,ILL),ZALPH9_PHY(1,1,ILL))
 
         CALL MF_PHYS &
          & (CDCONF,IBL,IGPCOMP,IST,IEND,IGL1,IGL2,IGL3,IGL4,IOFF,ISTGLO, &
-         & LDRETCFOU,LDWRTCFOU0,LLADNMI, &
+         & LDRETCFOU,LDWRTCFOU0,LLADNMI,YI%LADV,YL%LADV,YS%LADV,YR%LADV, &
+         & YG%LADV,YH%LADV,YTKE%LADV,YEXT(1)%LADV, &
          & RINDX(IOFF),RINDY(IOFF),ZDTPHY, &
+         & GAW(IOFF),&
          & GECLO(IOFF),GESLO(IOFF),GELAM(IOFF),GEMU(IOFF), &
-         & GM(IOFF),OROG(IOFF),RCORI(IOFF),RCUCONVCA(IOFF),RNLCONVCA(IOFF), &
-         & PGMV(1,1,1,IBL),PGMVS(1,1,IBL),GFL(1,1,1,IBL),&
-         & ZW0_PHY,ZW0L_PHY,ZW0M_PHY,ZRCP0(1,1,1,ILL),ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL), &
-         & ZPREHYD0_PHY,ZPREHYD0F_PHY,ZPRE0_PHY,ZPRE0F_PHY,ZXYB0_PHY, &
-         & ZVCRS0(1,0,YYTVC0%M_VCASRSH,ILL), &
-         & ZW9_PHY,ZRCP9(1,1,1,ILL),ZPHI9(1,0,ILL),ZPHIF9(1,1,ILL), &
-         & ZPREHYD9_PHY,ZPREHYD9F_PHY,ZPRE9_PHY,ZPRE9F_PHY,ZXYB9_PHY, &
-         & ZKOZO(1,1,ILL), &
+         & GM(IOFF),OROG(IOFF),RCORI(IOFF), &
+         & PGMV(1,1,YT0%MU,IBL),PGMV(1,1,YT0%MV,IBL),&
+         & ZW0(1,1,ILL),PGMV(1,1,YT0%MT,IBL), &
+         & GFL(1,1,YQ%MP,IBL),GFL(1,1,YQ%MPL,IBL),GFL(1,1,YQ%MPM,IBL),&
+         & GFL(1,1,YL%MP,IBL),GFL(1,1,YI%MP,IBL),ZDUMARR, &
+         & GFL(1,1,YS%MP,IBL),GFL(1,1,YR%MP,IBL),GFL(1,1,YG%MP,IBL),&
+         & GFL(1,1,YH%MP,IBL),&
+         & GFL(1,1,YTKE%MP,IBL),GFL(1,1,YA%MP,IBL),GFL(1,1,YSRC%MP,IBL),&
+         & GFL(1,1,YSDSAT%MP,IBL),GFL(1,1,YCVV%MP,IBL),&
+         & GFL(1,1,YQVA%MP,IBL),GFL(1,1,YEXT(1)%MP,IBL),&
+         & PGMV(1,1,YT0%MDIV,IBL),PGMV(1,1,YT0%MVOR,IBL), &
+         & ZCP0(1,1,ILL),ZR0(1,1,ILL),ZDELP0_PHY(1,0,ILL),ZRDELP0_PHY(1,1,ILL), &
+         & ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL), &
+         & ZPREHYD0_PHY(1,0,ILL),ZPREHYD0F_PHY(1,1,ILL), &
+         & ZPRE0_PHY(1,0,ILL),ZPRE0F_PHY(1,1,ILL), &
+         & ZALPH0_PHY(1,1,ILL),ZLNPR0_PHY(1,1,ILL), &
+         & ZVCASRS0H(1,0,ILL), &
+         & GFL(1,1,YDAL%MP,IBL),GFL(1,1,YDOM%MP,IBL),&
+         & GFL(1,1,YUEN%MP,IBL), &
+         & GFL(1,1,YUAL%MP,IBL),GFL(1,1,YUOM%MP,IBL), &
+         & GFL(1,1,YUNEBH%MP,IBL),GFL(1,1,YRKTH%MP,IBL), &
+         & GFL(1,1,YRKTQV%MP,IBL),GFL(1,1,YRKTQC%MP,IBL), &
+         & PGMV(1,1,YT9%MU,IBL),PGMV(1,1,YT9%MV,IBL),ZW9(1,1,ILL),&
+         & PGMV(1,1,YT9%MT,IBL),GFL(1,1,YQ%MP9,IBL),GFL(1,1,YL%MP9,IBL), &
+         & GFL(1,1,YI%MP9,IBL),GFL(1,1,YS%MP9,IBL),GFL(1,1,YR%MP9,IBL), &
+         & GFL(1,1,YG%MP9,IBL),GFL(1,1,YH%MP9,IBL),GFL(1,1,YTKE%MP9,IBL),&
+         & GFL(1,1,YSRC%MP9,IBL),&
+         & GFL(1,1,YSDSAT%MP9,IBL),GFL(1,1,YCVV%MP9,IBL),&
+         & ZDUMARR,GFL(1,1,YEXT(1)%MP9,IBL),PGMVS(1,YT9%MSP,IBL),&
+         & ZCP9(1,1,ILL),ZR9(1,1,ILL),ZDELP9_PHY(1,0,ILL), &
+         & ZRDELP9_PHY(1,1,ILL),ZPHI9(1,0,ILL),ZPHIF9(1,1,ILL), &
+         & ZPREHYD9_PHY(1,0,ILL),ZPREHYD9F_PHY(1,1,ILL), &
+         & ZPRE9_PHY(1,0,ILL),ZPRE9F_PHY(1,1,ILL), &
+         & ZALPH9_PHY(1,1,ILL),ZLNPR9_PHY(1,1,ILL), &
+         & ZKOZO(1,1,ILL),GFL(1,1,YCPF%MP,IBL),GFL(1,1,YSPF%MP,IBL), &
+         & GFL(1,1,YCVGQ%MP,IBL),GFL(1,1,YCVGQ%MPL,IBL),GFL(1,1,YCVGQ%MPM,IBL),&
+         ! - Modification for SCM model extraction ----------------------------
          & ZOROGL(1,ILL), ZOROGM(1,ILL),RATATH(IOFF),RATATX(IOFF), &
-         & ZCTY0(1,0,1,ILL), &
-         & ZSLBUF1AU(1,1,ILL),PB2(1,1,IBL),&
+         & PGMVS(1,YT0%MSP,IBL),PGMVS(1,YT0%MSPL,IBL),PGMVS(1,YT0%MSPM,IBL), &
+         & PGMV(1,1,YT0%MTL,IBL),PGMV(1,1,YT0%MTM,IBL) , &
+         & PGMV(1,1,YT9%MVOR,IBL),&
+         ! --------------------------------------------------------------------
+         & ZEVEL0(1,0,ILL),ZVVEL0(1,1,ILL), &
+         & ZSDFI0(1,0,ILL),ZSDVBC0(1,0,ILL), &
+         & ZSLBUF1AU(1,1,ILL),&
          & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL), &
          & SP_SB(1,1,1,IBL),SP_SG(1,1,IBL),SP_RR(1,1,IBL),&
          & SD_VF(1,1,IBL),SD_VP(1,1,IBL),SD_VV(1,1,IBL),SD_VH(1,1,IBL), &
-         & SD_VA(1,1,IBL),SD_VC(1,1,IBL),SD_VD(1,1,IBL),SD_SFL(1,1,IBL),SD_SFO(1,1,IBL),&
+         & SD_VA(1,1,IBL),SD_VC(1,1,IBL),&
          & EMTD(1,1,IBL), EMTU(1,1,IBL), TRSW(1,1,IBL),RMOON(1,IBL),&
-         & ZGPAR(1,1,ILL) ,ZDHSF, &
+         & ZGPAR(1,1,ILL) , &
+         & PGFLT1(1,1,YA%MP,IBL),PGFLT1(1,1,YLRAD%MP,IBL),PGFLT1(1,1,YIRAD%MP,IBL),&
+         & PGFLT1(1,1,YSRC%MP,IBL),ZDHSF, &
          & ZALB,ZCAPE,ZCLCC,ZCLCH,ZCLCL,ZCLCM,ZCLCT,ZCLPH,ZCT, &
          & ZDIFCQ,ZDIFCQN,ZDIFCQL,ZDIFCS,ZDIFTQ,ZDIFTQN,ZDIFTQL,ZDIFTS, &
          & ZFCCQL,ZFCCQN,ZFCHOZ,ZFCHSP,ZFCLL,ZFCLN,ZFCQNNG,ZFCQLNG,ZFCQNG, &
@@ -790,7 +1047,8 @@ DO JSPLIT=1,ILP
          & ZQSOL(1,ILL), &
          & ZFPFPSL,ZFPFPSN,ZFPFPCL,ZFPFPCN,ZFPEVPSL,ZFPEVPSN, &
          & ZFPEVPCL,ZFPEVPCN,ZDRNSHF, &
-         & ZFCQRNG, ZFCQSNG, ZDIAGH)
+         & ZFCQRNG, ZFCQSNG, &
+         & GFL(1,1,YEZDIAG(1)%MP,IBL))
 
       ENDIF
 
@@ -798,23 +1056,44 @@ DO JSPLIT=1,ILP
 
       IF ( LPC_FULL.AND.(.NOT.LPC_CHEAP).AND.LSLAG.AND.(LMPHYS.OR.LSIMPH) ) THEN
 
-        CALL CP_PTRSLB1(ISLB1U9,ISLB1V9,ISLB1T9,ISLB1VD9,ISLB1GFL9)
+        IF (NSPLTHOI /= 0) THEN
+          ISLB1U9  = MSLB1UF9
+          ISLB1V9  = MSLB1VF9
+          ISLB1T9  = MSLB1TF9
+          ISLB1GFL9= MSLB1GFLF9
+        ELSE
+          ISLB1U9  = MSLB1U9
+          ISLB1V9  = MSLB1V9
+          ISLB1T9  = MSLB1T9
+          ISLB1GFL9= MSLB1GFL9
+        ENDIF  
+
 
         ! * currently valid only for SL2TL advection scheme.
         !   Remarks KY:
         !   - PC scheme with Eulerian scheme: physics is passed differently
-        !     from predictor to corrector step, and no call of CPG_PT_ULP is done.
+        !     from predictor to corrector step, and no call of CPG_PT is done.
         !   - LPC_CHEAP: physics is passed differently from predictor to
-        !     corrector step (in LAPINEB), and no call of CPG_PT_ULP is done.
-        !   - pressure departure variable: its diabatic tendency is currently
-        !     assumed to be zero and it is ignored.
+        !     corrector step (in LAPINEB), and no call of CPG_PT is done.
+        !   - SL2TL: this call of CPG_PT assumes, for a GFL which has a physical
+        !     tendency passed from predictor to corrector, that this GFL
+        !     SHOULD be advected. Case where attributes LPT=T and LADV=F is
+        !     not yet coded.
         LLGET=(NCURRENT_ITER > 0)
-        CALL CPG_PT_ULP(IST,IEND,LLGET,NFLSA,NFLEN, &
-         & PTENDU=ZSLBUF1AU(1,ISLB1U9,ILL), &
-         & PTENDV=ZSLBUF1AU(1,ISLB1V9,ILL), &
-         & PTENDT=ZSLBUF1AU(1,ISLB1T9,ILL), &
-         & PTENDVD=ZSLBUF1AU(1,ISLB1VD9,ILL), &
-         & PTENDGFL=ZSLBUF1AU(1,ISLB1GFL9,ILL), &
+        CALL CPG_PT( &
+         & IST,IEND,LLGET,NFLSA,NFLEN, &
+         & PTENDU=ZSLBUF1AU(1,ISLB1U9+1-NFLSA,ILL), &
+         & PTENDV=ZSLBUF1AU(1,ISLB1V9+1-NFLSA,ILL), &
+         & PTENDT=ZSLBUF1AU(1,ISLB1T9+1-NFLSA,ILL), &
+         & PTENDQ=ZSLBUF1AU(1,ISLB1GFL9+YQ%MP_SLX+1-NFLSA,ILL), &
+         & PTENDL=ZSLBUF1AU(1,ISLB1GFL9+YL%MP_SLX+1-NFLSA,ILL), &
+         & PTENDI=ZSLBUF1AU(1,ISLB1GFL9+YI%MP_SLX+1-NFLSA,ILL), &
+         & PTENDS=ZSLBUF1AU(1,ISLB1GFL9+YS%MP_SLX+1-NFLSA,ILL), &
+         & PTENDR=ZSLBUF1AU(1,ISLB1GFL9+YR%MP_SLX+1-NFLSA,ILL), &
+         & PTENDG=ZSLBUF1AU(1,ISLB1GFL9+YG%MP_SLX+1-NFLSA,ILL), &
+         & PTENDH=ZSLBUF1AU(1,ISLB1GFL9+YH%MP_SLX+1-NFLSA,ILL), &
+         & PTENDTKE=ZSLBUF1AU(1,ISLB1GFL9+YTKE%MP_SLX+1-NFLSA,ILL),&
+         & PTENDEXT=ZSLBUF1AU(1,ISLB1GFL9+YEXT(1)%MP_SLX,ILL),&
          & PTENDSP=ZSLBUF1AU(1,MSLB1SP9,ILL), &
          & PGFLPT=GFLPT(1,1,1,IBL),&
          & PGFLT1=PGFLT1(1,1,1,IBL),PGFL=GFL(1,1,1,IBL),&
@@ -829,23 +1108,37 @@ DO JSPLIT=1,ILP
 !*              - for physics, uses outputs of MF_PHYS (MF only).
 
       IF (NCURRENT_ITER == 0 .AND. NPHYINT == 0) THEN
-        CALL CPG_DIA(CDCONF,IST,IEND,ISTC,IENDC,ISTGLO,IDDHI, &
+        CALL CPG_DIA( &
+         & CDCONF, &
+         & IST,IEND,ISTC,IENDC,ISTGLO,IDDHI, &
          & LLDIAB,LLADNMI,LLFSTEP,LLRESET,NMEANSTEPS, NXGSTTS,&
          & GM(IOFF),GEMU(IOFF),GSQM2(IOFF),GELAM(IOFF), &
          & GNORDL(IOFF),GNORDM(IOFF), &
          & RCORI(IOFF),RCORIC(IOFF),RATATX(IOFF),RATATH(IOFF), &
          & ZOROGL(1,ILL),ZOROGM(1,ILL), &
-         & PGMV(1,1,1,IBL),GFL(1,1,1,IBL), &
-         & ZPRE0(1,0,ILL),ZPRE0F(1,1,ILL),ZXYB0(1,1,1,ILL), &
+         & PGMV(1,1,YT0%MU,IBL),PGMV(1,1,YT0%MV,IBL),PGMV(1,1,YT0%MT,IBL), &
+         & GFL(1,1,1,IBL), &
+         & PGMV(1,1,YT0%MDIV,IBL),PGMV(1,1,YT0%MVOR,IBL), &
+         & PGMV(1,1,YT0%MUL,IBL),PGMV(1,1,YT0%MVL,IBL), &
+         & PGMV(1,1,YT0%MTL,IBL),PGMV(1,1,YT0%MTM,IBL), &
+         & ZPRE0(1,0,ILL),ZPRE0F(1,1,ILL),ZDELP0(1,0,ILL),ZRDELP0(1,1,ILL), &
+         & ZLNPR0(1,1,ILL),ZRTGR0(1,1,ILL), &
          & ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL),ZPHI0FL(1,1,ILL),ZPHI0FM(1,1,ILL), &
-         & ZRCP0(1,1,1,ILL),ZCTY0(1,0,1,ILL),PB2(1,MSLB2VVEL,IBL),ZKENE0(1,1,ILL), &
+         & ZCP0(1,1,ILL),ZR0(1,1,ILL), &
+         & ZEVEL0(1,0,ILL), &
+         & PB2(1,MSLB2VVEL,IBL),ZKENE0(1,1,ILL), &
+         & ZSDIV0(1,0,ILL),ZDIVP0(1,1,ILL), &
          & ZRT0L(1,1,ILL),ZRT0M(1,1,ILL),ZPRE0L(1,ILL),ZPRE0M(1,ILL), &
          & ZSGRTL(1,1,ILL),ZSGRTM(1,1,ILL), &
          & ZNHPRE0F(1,1,ILL),ZNHPRE0H(1,0,ILL), &
          & ZQCHA0L(1,1,ILL),ZQCHA0M(1,1,ILL), &
-         & ZVCRS0(1,0,1,ILL),ZVCW0F(1,1,ILL),ZVCMUS0F(1,1,ILL),ZWDLW0F(1,1,ILL), &
+         & ZVCRSSA0F(1,1,ILL),ZVCRSSA0FL(1,1,ILL),ZVCRSSA0FM(1,1,ILL), &
+         & ZVCRSSA0H(1,0,ILL), ZVCASRS0F(1,1,ILL),ZVCASRS0H(1,0,ILL), &
+         & ZVCW0F(1,1,ILL),ZVCMUS0F(1,1,ILL),ZWDLW0F(1,1,ILL), &
          & ZRDLR0(1,0,1,ILL), &
-         & SD_VF(1,1,IBL),SP_SG(1,1,IBL),SP_SB(1,1,1,IBL),SP_RR(1,1,IBL),&
+         & SD_VF(1,YSD_VF%YLSM%MP,IBL),SP_SG(1,YSP_SG%YF%MP0,IBL),&
+         & SP_SB(1,1,YSP_SB%YT%MP0,IBL),SP_RR(1,YSP_RR%YT%MP0,IBL),&
+         & SP_SB(1,1,YSP_SB%YQ%MP0,IBL),SP_RR(1,YSP_RR%YW%MP0,IBL),&
          & ZDHSF, &
          & ZALB,ZCAPE,ZCLCC,ZCLCH,ZCLCL,ZCLCM,ZCLCT,ZCLPH,ZCT, &
          & ZDIFCQ,ZDIFCQN,ZDIFCQL,ZDIFCS,ZDIFTQ,ZDIFTQN,ZDIFTQL,ZDIFTS, &
@@ -863,9 +1156,9 @@ DO JSPLIT=1,ILP
          & ZFEPFP, ZFCMPCQ, ZFCMPSN, ZFCMPSL, &
          & ZFPFPSL,ZFPFPSN,ZFPFPCL,ZFPFPCN,ZFPEVPSL,ZFPEVPSN, &
          & ZFPEVPCL,ZFPEVPCN,ZGPAR(1,1,ILL), &
-         & ZFCQRNG, ZFCQSNG,ZDIAGH, &
-         & GMVTNDSI_DDH(1,1,1,IBL),GMVTNDHD_DDH(1,1,1,IBL),&
-         & GFLTNDHD_DDH(1,1,1,IBL),ZATND(1,1,1,ILL),&
+         & ZFCQRNG, ZFCQSNG, &
+         & GMV_TNDSI_DDH(1,1,1,IBL),GMV_TNDHD_DDH(1,1,1,IBL),&
+         & GFL_TNDHD_DDH(1,1,1,IBL),ZTNDT(1,1,ILL),&
          & ZDHCV, ZDRNSHF)
       ENDIF
 
@@ -873,7 +1166,7 @@ DO JSPLIT=1,ILP
         ! * Calculate and print SL dynamics diagnostics.
         CALL CPDYSLDIA(NPROMA,LLFSTEP,IST,IEND,NFLEVG, &
          & GEMU(IOFF),GSQM2(IOFF),RCOLON(IOFF), & 
-         & PGMVS(1,YT0%MSP,IBL),ZXYB0(1,1,YYTXYB0%M_DELP,ILL),ZPRE0F(1,1,ILL), &
+         & PGMVS(1,YT0%MSP,IBL),ZDELP0(1,1,ILL),ZPRE0F(1,1,ILL), &
          & PGMV(1,1,YT0%MT,IBL),GFL(1,1,1,IBL),PEXTRA(1,1,1,IBL))
       ENDIF
 
@@ -891,27 +1184,37 @@ DO JSPLIT=1,ILP
       CALL CPG_DYN( &
        !---------------------------------------------------------------------
        ! - INPUT .
-       & CDCONF,IST,IEND,ISTGLO,LLADNMI,ZDT, &
+       & CDCONF, &
+       & IST,IEND,ISTGLO, &
+       & LLADNMI, &
+       & ZDT, &
        & SLHDA(IOFF),SLHDD0(IOFF), &
        & GM(IOFF),GNORDL(IOFF),GNORDM(IOFF),RCORI(IOFF),RCORIC(IOFF), &
        & GOMVRL(IOFF),GOMVRM(IOFF),RATATX(IOFF),RATATH(IOFF), &
-       & OROG(IOFF),ZOROGL(1,ILL),ZOROGM(1,ILL), &
-       & ZPRE0(1,0,ILL),ZXYB0(1,1,YYTXYB0%M_RDELP,ILL),ZUVH0(1,0,1,ILL), &
-       & ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL),ZRCP0(1,1,1,ILL), &
-       & ZCTY0(1,0,1,ILL),ZKENE0(1,1,ILL), &
+       & OROG(IOFF), &
+       & ZOROGL(1,ILL),ZOROGM(1,ILL), &
+       & ZPRE0(1,0,ILL),ZRDELP0(1,1,ILL), &
+       & ZLHU0(1,0,ILL),ZLHV0(1,0,ILL), &
+       & ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL),ZCP0(1,1,ILL),ZR0(1,1,ILL), &
+       & ZEVEL0(1,0,ILL),ZSDVBC0(1,0,ILL),ZKENE0(1,1,ILL), &
        & ZSGRTL(1,1,ILL),ZSGRTM(1,1,ILL), &
-       & ZVCRS0(1,0,1,ILL),ZVCW0F(1,1,ILL),ZWDLW0F(1,1,ILL), &
-       & ZVCRSSA9F(1,1,ILL),ZRDLR0(1,0,1,ILL),ZRDLR9(1,0,1,ILL), &
+       & ZVCRSSA0F(1,1,ILL),ZVCASRS0F(1,1,ILL),ZVCASRS0H(1,0,ILL), &
+       & ZVCW0F(1,1,ILL),ZWDLW0F(1,1,ILL), &
+       & ZVCRSSA9F(1,1,ILL), &
+       & ZRDLR0(1,0,1,ILL),ZRDLR9(1,0,1,ILL), &
        & SD_VF(1,YSD_VF%YLSM%MP,IBL),SP_RR(1,YSP_RR%YT%MP0,IBL),ZQSOL(1,ILL), &
-       & ZATND(1,1,1,ILL), &
+       & GFL(1,1,1,IBL), &
+       & ZTNDT(1,1,ILL),ZTNDPD(1,1,ILL),ZTNDVD(1,1,ILL),ZTNDGW(1,1,ILL), &
        & ZDBBC(1,ILL),ZRDPHI(1,1,ILL),ZGWT0(1,1,ILL),ZGWT9(1,1,ILL),&
        & ZNHX0(1,1,ILL),ZNHX9(1,1,ILL),&
-       & GFL(1,1,1,IBL), &
        !---------------------------------------------------------------------
        ! - INPUT/OUTPUT .
-       & GFLPC(1,1,1,IBL),ZGWS(1,ILL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
-       & ZSLBUF1AU(1,1,ILL),PB2(1,1,IBL),PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL), &
-       & PGFLT1(1,1,1,IBL),GMVTNDSI_DDH(1,1,1,IBL))
+       & GFLPC(1,1,1,IBL),&
+       & ZGWS(1,ILL),&
+       & PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
+       & ZSLBUF1AU(1,1,ILL),PB2(1,1,IBL), &
+       & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL), &
+       & PGFLT1(1,1,1,IBL))
     
 !*       5.2   Update PB1.
 
@@ -945,6 +1248,8 @@ DO JSPLIT=1,ILP
 
 !$OMP END PARALLEL DO
 
+
+
   IF(LDCPG_SPLIT) THEN
     IF(JSPLIT == 1) CALL GSTATS(1025,1)
     IF(JSPLIT == 2) CALL GSTATS(1026,1)
@@ -968,17 +1273,25 @@ IF (ALLOCATED(ZPRE9F)) DEALLOCATE(ZPRE9F)
 IF (ALLOCATED(ZNHPRE9F)) DEALLOCATE(ZNHPRE9F)
 IF (ALLOCATED(ZNHPRE9H)) DEALLOCATE(ZNHPRE9H)
 IF (ALLOCATED(ZPRE9F_PHY)) DEALLOCATE(ZPRE9F_PHY)
-IF (ALLOCATED(ZXYB9)) DEALLOCATE(ZXYB9)
-IF (ALLOCATED(ZRCP9)) DEALLOCATE(ZRCP9)
+IF (ALLOCATED(ZDELP9)) DEALLOCATE(ZDELP9)
+IF (ALLOCATED(ZRDELP9)) DEALLOCATE(ZRDELP9)
+IF (ALLOCATED(ZLNPR9)) DEALLOCATE(ZLNPR9)
+IF (ALLOCATED(ZALPH9)) DEALLOCATE(ZALPH9)
+IF (ALLOCATED(ZR9)) DEALLOCATE(ZR9)
+IF (ALLOCATED(ZCP9)) DEALLOCATE(ZCP9)
 IF (ALLOCATED(ZGWFT9)) DEALLOCATE(ZGWFT9)
 IF (ALLOCATED(ZGWT9)) DEALLOCATE(ZGWT9)
+IF (ALLOCATED(ZD3Y9)) DEALLOCATE(ZD3Y9)
 IF (ALLOCATED(ZNHX9)) DEALLOCATE(ZNHX9)
 IF (ALLOCATED(ZPHI9)) DEALLOCATE(ZPHI9)
 IF (ALLOCATED(ZPHIF9)) DEALLOCATE(ZPHIF9)
 IF (ALLOCATED(ZVCRSSA9F)) DEALLOCATE(ZVCRSSA9F)
 IF (ALLOCATED(ZPREHYD9F_PHY)) DEALLOCATE(ZPREHYD9F_PHY)
 IF (ALLOCATED(ZPREHYD9_PHY)) DEALLOCATE(ZPREHYD9_PHY)
-IF (ALLOCATED(ZXYB9_PHY)) DEALLOCATE(ZXYB9_PHY)
+IF (ALLOCATED(ZDELP9_PHY)) DEALLOCATE(ZDELP9_PHY)
+IF (ALLOCATED(ZRDELP9_PHY)) DEALLOCATE(ZRDELP9_PHY)
+IF (ALLOCATED(ZLNPR9_PHY)) DEALLOCATE(ZLNPR9_PHY)
+IF (ALLOCATED(ZALPH9_PHY)) DEALLOCATE(ZALPH9_PHY)
 
 ! * Deallocate the other variables.
 

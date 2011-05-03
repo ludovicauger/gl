@@ -42,7 +42,6 @@ SUBROUTINE SUEGEO1(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 
 !     Modifications.
 !     --------------
-<<<<<<< .working
 !        Original : 92-02-24
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
@@ -69,20 +68,6 @@ SUBROUTINE SUEGEO1(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !        J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0
 !                   for latlon Clim Files
 !        m. Hortal 2010-10-28 : Eliminate extension zone from GP comp.
-=======
-!      M. Janousek 01-03-23 : Move of CALL EGGX from SUEGEO2 here
-!      R. El Khatib : 01-08-07 Pruning options
-!      J. Masek 2001-05-25: Setting of Coriolis via namelist for acad. case
-!      R. El Khatib : 01-12-06 Cleaning sm variables
-!      M. Janousek 01-04-09 : Port of new EGGX parameters
-!      C. Fischer & J.D. Gril 02-04-16 : Improve new EGGX calls
-!      O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
-!      R. El Khatib : 04-08-06 Initialize RNLGINC
-!      J-D Gril : 04-11-16  calls modif. for Mercator Rotated/tilted
-!      S. Ivatek-Sahdan : 04-12-03 Initialization of ERPK for LAT-LON e923
-!      F. Bouyssel 05-03-01: REFLRHC
-!      J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0 for latlon Clim Files
->>>>>>> .merge-right.r9315
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -90,7 +75,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY :     NDGSAG   ,NDGENG   ,NDLON    ,&
  & NSMAX   ,NMSMAX   ,NDGNH    ,NDLSUR   ,&
- & NDGUNG  ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG  
+ & NDGUNG  ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG  ,LNOEXTZ
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
  & RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,&
  & RC2M1    ,RCOR0    ,RCOR1    ,REFLCAPE ,REFLKUO  ,&
@@ -125,9 +110,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGELAT(0:NDLSUR,NDGSAG:NDGENG)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ISGL, IULERR, JGL, JLON,  JM
+INTEGER(KIND=JPIM) :: ISGL, IULERR, JGL, JLON,  JM, ISTROW, IENDROW
 INTEGER(KIND=JPIM) :: IDNLGINC
-INTEGER(KIND=JPIM) :: IDGLU(0:NMSMAX,NDGSAG:NDGNH)
+INTEGER(KIND=JPIM),ALLOCATABLE :: IDGLU(:,:)
 
 LOGICAL :: LLMAP, LLMRT
 
@@ -172,7 +157,7 @@ PGELAT=0.0_JPRB
 PGELAM=0.0_JPRB
 PGNORX=0.0_JPRB
 PGNORY=0.0_JPRB
-PGM=0.0_JPRB
+PGM(:,:)=0.0_JPRB
 ZEPS=EPSILON(1.0_JPRB)*100.0_JPRB
 ZRDTODG=180._JPRB/RPI
 IF (MYPROC == 1) THEN
@@ -290,15 +275,26 @@ ENDIF
 !*       2.   Initialize NLOENG AND NMENG
 !             -------------------------
 
-DO JGL=NDGSAG,NDGENG
-  NLOENG(JGL)=NDLON
+IF(LNOEXTZ) THEN
+  ISTROW=NDGUNG
+  IENDROW=NDGUXG
+ELSE
+  ISTROW=NDGSAG
+  IENDROW=NDGENG
+ENDIF
+DO JGL=ISTROW,IENDROW
+  IF(LNOEXTZ) THEN
+    NLOENG(JGL)=NDLUXG-NDLUNG+1
+  ELSE
+    NLOENG(JGL)=NDLON
+  ENDIF
   NMENG (JGL)=NMSMAX
 ENDDO
 
 IF (LOUTPUT) THEN
   WRITE(UNIT=NULOUT,FMT='(''(JGL,NLOENG,NMENG) '')')
   WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,I4,'')''))')&
-   & (JGL,NLOENG(JGL),NMENG(JGL),JGL=NDGSAG,NDGENG)  
+   & (JGL,NLOENG(JGL),NMENG(JGL),JGL=ISTROW,IENDROW)  
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -325,7 +321,11 @@ RLOCEN = 0.0_JPRB
 RSTRET = 1.0_JPRB
 NSTTYP = 1
 NHTYP  = 0
-R4JP   = REAL(NDGLG,JPRB)/RPI
+IF(LNOEXTZ) THEN
+  R4JP   = REAL(NDGUXG,JPRB)/RPI
+ELSE
+  R4JP   = REAL(NDGLG,JPRB)/RPI
+ENDIF
 RC2P1  = 2.0_JPRB
 RC2M1  = 0.0_JPRB
 
@@ -348,13 +348,21 @@ ENDIF
 !*       3.   Initialize NDGLU
 !             ----------------
 
-DO JGL=NDGSAG,NDGNH
+IF(LNOEXTZ) THEN
+  ISTROW=NDGUNG
+  IENDROW=NDGUXG
+ELSE
+  ISTROW=NDGSAG
+  IENDROW=NDGNH
+ENDIF
+ALLOCATE(IDGLU(0:NMSMAX,ISTROW:IENDROW))
+DO JGL=ISTROW,IENDROW
   DO JM =NMENG(JGL)+1,NMSMAX
     IDGLU(JM,JGL)=0
   ENDDO
 ENDDO
 
-DO JGL=NDGSAG,NDGNH
+DO JGL=ISTROW,IENDROW
   DO JM =0,NMENG(JGL)
     IDGLU(JM,JGL)=1
   ENDDO
@@ -363,7 +371,7 @@ ENDDO
 ISGL=1
 DO JM =0,NMSMAX
   NDGLU(JM)=0
-  DO JGL=ISGL,NDGNH
+  DO JGL=ISGL,IENDROW
     NDGLU(JM)=NDGLU(JM)+IDGLU(JM,JGL)
   ENDDO
 ENDDO
@@ -572,6 +580,7 @@ IF (LOUTPUT) THEN
   WRITE(NULOUT,'('' ELON2 = '',F15.8,'' ELAT2 = '',F15.8)')&
    & ELON2*ZRDTODG,ELAT2*ZRDTODG  
 ENDIF
+DEALLOCATE(IDGLU)
 
 !     ------------------------------------------------------------------
 
