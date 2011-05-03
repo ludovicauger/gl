@@ -1,0 +1,153 @@
+SUBROUTINE SUEZONE
+
+!**** *SUEZONE * - Routine to initialize parallel environment
+
+!     Purpose.
+!     --------
+!           Calculation of ALADIN's zone's parameters
+!           Calculation of distribution of grid points to processors :
+!           Splitting of grid in b direction
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUEZONE *
+
+!        Explicit arguments :
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!        See documentation
+
+!     Externals.   NONE.
+!     ----------
+
+!     Reference.
+!     ----------
+!        METEO-FRANCE Research Department documentation of the ALADIN
+
+!     Author.
+!     -------
+!        MPP Group *METEO-FRANCE*
+
+!     Modifications.
+!     --------------
+!        Original : 95-12-01
+!        Modified : 98-12-08 C.Fischer Phasing with CY20
+!        C. Fischer:01-03-14 ngptota -> ngptot_cap and remove lmessp
+!     R. El Khatib : Ergonomic test on NGPTOT_CAP versus NPROMA
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev   08-Oct-2004 CY29 Cleaning
+!       R. El Khatib   03-Oct-2008 Remove penalizing abort on NGPTOT_CAP/NPROMA
+!        M. Hortal  14-Oct-2009 Remove extension zone from GP computations
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,NPTRFRSTLAT,&
+ & NFRSTLAT ,NLSTLAT  ,NPTRFLOFF
+USE YOMGEM   , ONLY : NGPTOT_CAP, NGPTOT
+USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGLG    ,&
+ & NDGSAG   ,NDGUNG   ,NDGUXG  ,NDLUNG   ,NDLUXG ,NDGUXL ,NDGUNL  ,&
+ & LNOEXTZ
+USE YOMLUN   , ONLY : NULOUT   
+USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,LOUTPUT  ,LMPDIAG
+USE YOMLEG   , ONLY : RMU
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM) :: IGL, IGL1, IGL2, IGLOFF, IPROCB, JA, JB, JGL, I_K,&
+  &ISTLAT, IENDLAT
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEZONE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+!     Extension  to the E ZONE
+IF(LNOEXTZ) THEN
+  ISTLAT=NDGUNG
+  IENDLAT=NDGUXG
+ELSE
+  ISTLAT=NDGSAG
+  IENDLAT=NDGLG
+ENDIF
+DO JB=1,NPRGPEW
+  DO JGL=ISTLAT,IENDLAT+NPRGPNS-1
+    NDLUNL(JGL,JB)   = 0
+    NDLUXL(JGL,JB)   = 0
+  ENDDO
+ENDDO
+
+DO I_K=1,NPRGPEW
+  DO JGL=ISTLAT,IENDLAT+NPRGPNS-1
+    IF (NSTA(JGL,I_K) /= -1) THEN
+      IF (NSTA(JGL,I_K) <= NDLUNG) THEN
+        NDLUNL(JGL,I_K)=NDLUNG
+      ELSEIF (NSTA(JGL,I_K) < NDLUXG) THEN
+        NDLUNL(JGL,I_K)=NSTA(JGL,I_K)
+      ELSE
+        NDLUNL(JGL,I_K)=0
+      ENDIF
+
+      IF (NSTA(JGL,I_K)+NONL(JGL,I_K) > NDLUXG) THEN
+        NDLUXL(JGL,I_K)=NDLUXG
+      ELSEIF (NSTA(JGL,I_K)+NONL(JGL,I_K) > NDLUNG) THEN
+        NDLUXL(JGL,I_K)=NSTA(JGL,I_K)+NONL(JGL,I_K)-1
+      ELSE
+        NDLUXL(JGL,I_K)=0
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+
+IF(LNOEXTZ) THEN
+!  The extension zone has been eliminated from the GP computations
+  NGPTOT_CAP=NGPTOT
+ELSE
+  NGPTOT_CAP=0
+  DO JGL=NDGUNL,NDGUXL
+    NGPTOT_CAP=NGPTOT_CAP+NONL(NPTRFLOFF+JGL,MYSETB)
+  ENDDO
+ENDIF
+
+DO JGL=ISTLAT,IENDLAT
+  RMU(JGL)=0.0_JPRB
+ENDDO
+
+IF (LOUTPUT.AND.LMPDIAG) THEN
+  WRITE(UNIT=NULOUT,FMT='('' OUTPUT FROM ROUTINE SUEZONE '')')
+  IF(.NOT.LNOEXTZ) WRITE(UNIT=NULOUT,FMT='('' NGPTOT_CAP = '',I5)')NGPTOT_CAP
+  WRITE(UNIT=NULOUT,FMT='('' '')')
+  WRITE(UNIT=NULOUT,FMT='('' PARTITIONING INFORMATION '')')
+  WRITE(UNIT=NULOUT,FMT='('' '')')
+  IPROCB=MIN(32,NPRGPEW)
+  WRITE(UNIT=NULOUT,FMT='(17X," SETB=",32(1X,I3))')(JB,JB=1,IPROCB)
+  DO JA=1,NPRGPNS
+    WRITE(UNIT=NULOUT,FMT='('' '')')
+    IGLOFF=NPTRFRSTLAT(JA)
+    IGL1=NFRSTLAT(JA)
+    IGL2=NLSTLAT(JA)
+    DO JGL=IGL1,IGL2
+      IGL=IGLOFF+JGL-IGL1
+      WRITE(UNIT=NULOUT,FMT='(" SETA=",I3," LAT=",I3," NDLUNL=",&
+       & 32(1X,I3))') JA,JGL,(NDLUNL(IGL,JB),JB=1,IPROCB)  
+      WRITE(UNIT=NULOUT,FMT='(" SETA=",I3," LAT=",I3," NDLUXL=",&
+       & 32(1X,I3))') JA,JGL,(NDLUXL(IGL,JB),JB=1,IPROCB)  
+      WRITE(UNIT=NULOUT,FMT='('' '')')
+    ENDDO
+    WRITE(UNIT=NULOUT,FMT='('' '')')
+  ENDDO
+  WRITE(UNIT=NULOUT,FMT='('' '')')
+  WRITE(UNIT=NULOUT,FMT='('' '')')
+ENDIF
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEZONE',1,ZHOOK_HANDLE)
+END SUBROUTINE SUEZONE
