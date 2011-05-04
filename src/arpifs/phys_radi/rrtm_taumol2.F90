@@ -5,13 +5,15 @@ SUBROUTINE RRTM_TAUMOL2 (KIDIA,KFDIA,KLEV,P_TAU,P_COLDRY,&
 
 !     BAND 2:  250-500 cm-1 (low - H2O; high - H2O)
 
-! Modifications
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      JJMorcrette, ECMWF
 
-!     D Salmond   2000-05-15 speed-up
-!     JJMorcrette 2000-05-17 speed-up
-!     JJMorcrette 2000-07-14 bugfix
-!        NEC           25-Oct-2007 Optimisations
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      NEC           25-Oct-2007 Optimisations
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -21,10 +23,6 @@ USE YOERRTWN , ONLY : NSPA   ,NSPB
 USE YOERRTA2 , ONLY : ABSA   ,ABSB   ,FRACREFA, FRACREFB,&
  & FORREF   ,SELFREF , REFPARAM  
 USE YOERRTBG2, ONLY : CORR1  ,CORR2
-
-!  Input
-!#include "yoeratm.h"
-
 USE YOMDIM , ONLY : NFLEVG
 
 IMPLICIT NONE
@@ -49,15 +47,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SELFFAC(KIDIA:KFDIA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SELFFRAC(KIDIA:KFDIA,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_INDSELF(KIDIA:KFDIA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRAC(KIDIA:KFDIA,JPGPT,NFLEVG) 
-!  Output
-!- from AER
-!- from INTFAC      
-!- from INTIND
-!- from PROFDATA             
-!- from SELF             
-!- from SP             
+
+! ---------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: Z_FC00(NFLEVG),Z_FC01(NFLEVG),Z_FC10(NFLEVG),Z_FC11(NFLEVG)
-!      REAL TAUAER(NFLEVG)
 REAL(KIND=JPRB) :: Z_FRACINT(NFLEVG)
 INTEGER(KIND=JPIM) :: IND0(NFLEVG),IND1(NFLEVG),INDS(NFLEVG), INDEX(KIDIA:KFDIA,NFLEVG)
 
@@ -66,8 +59,6 @@ INTEGER(KIND=JPIM) :: JLON
 
 REAL(KIND=JPRB) :: Z_FP, Z_H2OPARAM, Z_WATER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!      EQUIVALENCE (TAUAERL(1,2),TAUAER)
 
 !     Compute the optical depth by interpolating in ln(pressure) and 
 !     temperature.  Below LAYTROP, the water vapor self-continuum is 

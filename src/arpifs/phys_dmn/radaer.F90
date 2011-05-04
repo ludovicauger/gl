@@ -2,7 +2,7 @@
 SUBROUTINE RADAER ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV,&
  & PAPRS , PAPRSF, PT    , PTS,&
  & PAESEA, PAELAN, PAESOO, PAEDES, PAESUL, PAEVOL,&
- & PAER                                  )  
+ & PAER, PAERINDS                        )  
 
 ! ======================================================================
 
@@ -52,6 +52,8 @@ SUBROUTINE RADAER ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV,&
 !        ==== OUTPUT ===
 
 ! PAER   : (KPROMA,KLEV,6)      ; OPTICAL THICKNESS OF THE AEROSOLS
+! PAERINDS : (KPROMA,KLEV)      ; OPTICAL THICKNESS OF THE SULFATE AEROSOL
+!                               ; USED FOR COMPUTATION OF ITS INDIRECT EFFECT
 
 !        IMPLICIT ARGUMENTS 
 !        --------------------
@@ -85,14 +87,15 @@ SUBROUTINE RADAER ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV,&
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!     95/12 : Ph. DANDIN - USE OF KPROMA LONG VECTORS
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     04/09 : F. BOUYSSEL - USE OF TEGEN'S AEROSOLS (LNEWAER)
 !     09/09 : A.Alias  - SULFAT AEROSOLS (combined to land) (J.F.Gueremy)
 !                      - PAEVOL  put in stratospheric aerosols category 
 !                                instead of  RCSTBGA=cste (A.Voldoire)
-
+!     09/07 : A. VOLDOIRE  - Add a table for sulfate aerosols alone 
+!                            used for indirect effect calculation only
+!                            For the direct effect, sulfate aerosols are 
+!                            mixed with Land aerosols
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -122,6 +125,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAEDES(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAESUL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAEVOL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAER(KPROMA,KLEV,6) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAERINDS(KPROMA,KLEV) 
 !     -----------------------------------------------------------------
 
 !*       0.1   ARGUMENTS.
@@ -140,6 +144,7 @@ REAL(KIND=JPRB) :: ZAEQLN(KPROMA),ZAEQLO(KPROMA)
 REAL(KIND=JPRB) :: ZAEQUN(KPROMA),ZAEQUO(KPROMA)
 REAL(KIND=JPRB) :: ZAEQDN(KPROMA),ZAEQDO(KPROMA)
 REAL(KIND=JPRB) :: ZAETRN(KPROMA),ZAETRO(KPROMA)
+REAL(KIND=JPRB) :: ZAEQFN(KPROMA),ZAEQFO(KPROMA)
 REAL(KIND=JPRB) :: ZTOT(KPROMA)
 
 INTEGER(KIND=JPIM) :: JK, JL, JAER
@@ -187,6 +192,7 @@ DO JL=KIDIA,KFDIA
   IF (LNEWAER) THEN
     ZAEQSO(JL)=PAESEA(JL)*CVDAES(1)
     ZAEQLO(JL)=(PAELAN(JL)+PAESUL(JL))*CVDAEL(1)
+    ZAEQFO(JL)=PAESUL(JL)*CVDAEL(1)
     ZAEQUO(JL)=PAESOO(JL)*CVDAEU(1)
     ZAEQDO(JL)=PAEDES(JL)*CVDAED(1)
   ELSE
@@ -207,6 +213,7 @@ DO JK=1,KLEV
     IF (LNEWAER) THEN
       ZAEQSN(JL)=PAESEA(JL)*CVDAES(JK+1)
       ZAEQLN(JL)=(PAELAN(JL)+PAESUL(JL))*CVDAEL(JK+1)
+      ZAEQFN(JL)=PAESUL(JL)*CVDAEL(JK+1)
       ZAEQUN(JL)=PAESOO(JL)*CVDAEU(JK+1)
       ZAEQDN(JL)=PAEDES(JL)*CVDAED(JK+1)
     ELSE
@@ -227,6 +234,9 @@ DO JK=1,KLEV
     ZAETR=SQRT  (ZAETRN(JL)*ZAETRO(JL))
     ZDPNMO    =ZDPN(JL)-ZDPO(JL)
     ZTOT(JL) = ZTOT(JL) + ZAETR * ZDPNMO
+    IF (LNEWAER) THEN
+      PAERINDS(JL,JK)=(1.0_JPRB-ZAETR)*(ZAEQFN(JL)-ZAEQFO(JL))
+    ENDIF
     PAER(JL,JK,1)=(1.0_JPRB-ZAETR)*(RCTRBGA*ZDPNMO+ ZAEQLN(JL)-ZAEQLO(JL))
     PAER(JL,JK,2)=(1.0_JPRB-ZAETR)*(ZAEQSN(JL)-ZAEQSO(JL))
     PAER(JL,JK,3)=(1.0_JPRB-ZAETR)*(ZAEQDN(JL)-ZAEQDO(JL))
@@ -246,6 +256,11 @@ DO JK=1,KLEV
     ZAEQDO(JL)=ZAEQDN(JL)
     ZAETRO(JL)=ZAETRN(JL)
   ENDDO
+  IF (LNEWAER) THEN
+    DO JL=KIDIA,KFDIA
+      ZAEQFO(JL)=ZAEQFN(JL)
+    ENDDO
+  ENDIF
 ENDDO
 
 IF (LAEROVOL) THEN
@@ -262,6 +277,13 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
+IF (LNEWAER) THEN
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+       PAERINDS(JL,JK)=MAX(PAERINDS(JL,JK),ZREPAER)
+    ENDDO
+  ENDDO
+ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RADAER',1,ZHOOK_HANDLE)

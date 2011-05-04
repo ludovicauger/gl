@@ -9,9 +9,6 @@ SUBROUTINE CUININ2 &
  & PUU,      PVU,      PUD,      PVD,&
  & PLU  )  
 
-!          M.TIEDTKE         E.C.M.W.F.     12/89
-!          P. LOPEZ          E.C.M.W.F.     12/2003
-
 !          VERSION FOR SIMPLIFIED CONVECTION SCHEME
 
 !          PURPOSE
@@ -77,13 +74,16 @@ SUBROUTINE CUININ2 &
 !          ---------
 !          *CUADJTQ* TO SPECIFY QS AT HALF LEVELS
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P. Lopez      11-Jan-2007 Added LDRAIN switch (1D-Var rain)
-!        A. Geer       01-Oct-2008 LDRAIN1D name change to reflect usage
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE         E.C.M.W.F.     12/89
 
+!     MODIFICATIONS.
+!     --------------
+!      P. LOPEZ          E.C.M.W.F.     12/2003
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Lopez      11-Jan-2007 Added LDRAIN switch (1D-Var rain)
+!      A. Geer       01-Oct-2008 LDRAIN1D name change to reflect usage
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

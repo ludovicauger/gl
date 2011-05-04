@@ -1,77 +1,66 @@
-SUBROUTINE GPGRXYB(KPROMA,KD,KF,KFLEV,PVC,PVBH,&
- & PREL,PREM,PRDELP,PRPRE,PRPP,PLNPR,PALPH,PRTGR,&
- & PLNPRL,PLNPRM,PALPHL,PALPHM,PALPHPLL,PALPHPLM,&
- & PCOEFD,PCOEFA,PCOEFAPL &
- & )  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDYN   , ONLY : NDLNPR
-USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : VDELB
+SUBROUTINE GPGRXYB(KPROMA,KD,KF,KFLEV,LDCOEF,PVC,PVBH,PREL,PREM,PXYB,PXYBDER)
 
 !**** *GPGRXYB* - Complement to routine "GPXYB".
 !                 Computation of the horizontal gradient of quantities
-!                 "alpha" and "delta" on model layers.
+!                 "alpha" and "delta" at model levels.
 
 !     Purpose.
 !     --------
 
-!     "alpha" and "delta" are computed on model layers in routine "GPXYB",
+!     "alpha" and "delta" are computed at model levels in routine "GPXYB",
 !     but not their horizontal gradient. So this routine provides the
-!     horizontal gradients on layers. Quantity
-!     "(rssavnabla(alpha)) + (rssavnabla(prehyd)/prehyd)"
+!     horizontal gradients at full levels. Quantity
+!     "(grad(alpha)) + (grad(prehyd)/prehyd)"
 !     is also provided separately (for case LVERTFE=.F.
 !     its "NDLNPR=0" expression is simpler than the expressions
-!     of "rssavnabla(alpha)" and "rssavnabla(prehyd)/prehyd").
+!     of "grad(alpha)" and "grad(prehyd)/prehyd").
 !     Discretisation depends on variables "NDLNPR" and "LVERTFE".
 
 !     For LVERTFE=.F., NDLNPR=0, discretisations are:
 
-!      (rssavnabla(delta))[l] =
+!      (grad(delta))[l] =
 !      - (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])/(prehyd[lbar]*prehyd[lbar-1])
-!      * (rssavnabla prehyds)
+!      * (grad prehyds)
 
-!      (rssavnabla(alpha))[l] + (rssavnabla(prehyd)/prehyd)[l] =
-!      B[lbar]/prehyd[lbar] * (rssavnabla prehyds)
+!      (grad(alpha))[l] + (grad(prehyd)/prehyd)[l] =
+!      B[lbar]/prehyd[lbar] * (grad prehyds)
 
-!      Quantity "(rssavnabla(alpha))[l]" is computed by substracting
-!      "(rssavnabla(prehyd)/prehyd)[l]" from
-!      "(rssavnabla(alpha))[l] + (rssavnabla(prehyd)/prehyd)[l]"
+!      Quantity "(grad(alpha))[l]" is computed by substracting
+!      "(grad(prehyd)/prehyd)[l]" from
+!      "(grad(alpha))[l] + (grad(prehyd)/prehyd)[l]"
 
 !     For LVERTFE=.F., NDLNPR=1, discretisations are:
 
-!      (rssavnabla(delta))[l] =
+!      (grad(delta))[l] =
 !      - delta[l] * (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])
 !      * (1/sqrt(prehyd[lbar]*prehyd[lbar-1])) * (1/(delta prehyd[l]))
-!      * (rssavnabla prehyds)
+!      * (grad prehyds)
 
-!      (rssavnabla(alpha))[l] =
+!      (grad(alpha))[l] =
 !      - alpha[l] * (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])
 !      * (1/sqrt(prehyd[lbar]*prehyd[lbar-1])) * (1/(delta prehyd[l]))
-!      * (rssavnabla prehyds)
+!      * (grad prehyds)
 
-!      (rssavnabla(prehyd)/prehyd)[l] = prtgr[l] * (rssavnabla prehyds)
+!      (grad(prehyd)/prehyd)[l] = prtgr[l] * (grad prehyds)
 !      where "prtgr[l]" is computed in routine "gpxyb" as:
 !      prtgr[l] = { (delta B)[l]
 !      + delta[l] * (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])/(delta prehyd[l]) }
 !      * { 1/(delta prehyd[l]) }
 
-!      In this case "(rssavnabla(alpha))[l]" is computed prior to
-!      "(rssavnabla(alpha))[l] + (rssavnabla(prehyd)/prehyd)[l]"
+!      In this case "(grad(alpha))[l]" is computed prior to
+!      "(grad(alpha))[l] + (grad(prehyd)/prehyd)[l]"
 
 !     For LVERTFE=.T., NDLNPR=0, discretisations are:
 
-!      (rssavnabla(delta))[l] =
+!      (grad(delta))[l] =
 !      delta[l] * ((Delta B)[l]/(Delta prehyd)[l] - B[l]/prehyd[l])
-!      * (rssavnabla prehyds)
+!      * (grad prehyds)
 
-!      rssavnabla(alpha) is useless in this case.
+!      grad(alpha) is useless in this case.
 
 !     Notations:
-!      - "rssavnabla" is the semi-reduced horizontal gradient operator.
-!        (rssavnabla X = (rs/a) vnabla X = M vnabla' X)
+!      - "grad" is the semi-reduced horizontal gradient operator.
+!        (grad X = (rs/a) vnabla X = M vnabla' X)
 !      - "prehyd" is the hydrostatic pressure.
 !      - "prehyds" is the surface hydrostatic pressure.
 
@@ -86,33 +75,15 @@ USE YOMGEM   , ONLY : VDELB
 !           KD           : start of work
 !           KF           : working length
 !           KFLEV        : number of levels
+!           LDCOEF       : if T, stores ZCOEFD, ZCOEFA, ZCOEFAPL in PXYBDER.
 !           PVC          : A[lbar]*B[lbar-1] - A[lbar-1]*B[lbar]
-!           PVBH         : B[lbar] on interlayers
-!           PREL         : zonal component of "rssavnabla prehyds"
-!           PREM         : meridian component of "rssavnabla prehyds"
-!           PRDELP       : 1./( prehyd[lbar] - prehyd[lbar-1] )
-!           PRPRE        : 1./(prehyd[lbar]) (on interlayers) 
-!           PRPP         : 1./((prehyd[lbar])*(prehyd[lbar-1]))
-!           PLNPR        : "delta" on layers (is equal to
-!                          "log(prehyd[lbar]/prehyd[lbar-1])" if "ndlnpr=0")
-!           PALPH        : "alpha" on layers
-!           PRTGR        : scalar ratio of vectors "(rssavnabla prehyd)/prehyd"
-!                          and "rssavnabla prehyds" (computed in GPXYB).
+!           PVBH         : B[lbar] at half levels
+!           PREL         : zonal component of "grad prehyds"
+!           PREM         : meridian component of "grad prehyds"
+!           PXYB         : contains pressure depth, "delta", "alpha".
 
 !         * OUTPUT:
-!           PLNPRL       : zonal component of "rssavnabla(delta)" on layers
-!           PLNPRM       : meridian component of "rssavnabla(delta)" on layers
-!           PALPHL       : zonal component of "rssavnabla(alpha)" on layers
-!           PALPHM       : meridian component of "rssavnabla(alpha)" on layers
-!           PALPHPLL     : zonal component of "rssavnabla (alpha + log prehyd)"
-!                          on layers
-!           PALPHPLM     : meridian component "rssavnabla (alpha + log prehyd)"
-!                          on layers
-
-!         * OUTPUT OPTIONAL:
-!           PCOEFD       : coefficient to compute (PLNPRL,PLNPRM)
-!           PCOEFA       : coefficient to compute (PALPHL,PALPHM)
-!           PCOEFAPL     : coefficient to compute (PALPHPLL,PALPHPLM)
+!           PXYBDER      : contains grad(delta), grad(alpha), grad(alpha + log prehyd)
 
 !        Implicit arguments :   None.
 !        --------------------
@@ -139,6 +110,17 @@ USE YOMGEM   , ONLY : VDELB
 !        K. YESSAD: Dec 2004: bug correction for NDLNPR=1 + cleanings.
 !        K. YESSAD: Mar 2006: Save some quantities in optional arg for TL/AD.
 !        K. Yessad (Dec 2008): remove dummy CDLOCK
+!        K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDYN   , ONLY : NDLNPR
+USE YOMCVER  , ONLY : LVERTFE 
+USE YOMGEM   , ONLY : VDELB
+USE INTDYN_MOD,ONLY : YYTXYB   ,YYTXYBDER
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -147,25 +129,13 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KD 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KF 
+LOGICAL           ,INTENT(IN)    :: LDCOEF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVC(KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRE(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTGR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLNPRL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLNPRM(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHM(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHPLL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHPLM(KPROMA,KFLEV) 
-REAL(KIND=JPRB),OPTIONAL ,INTENT(OUT) :: PCOEFD(KPROMA,KFLEV)
-REAL(KIND=JPRB),OPTIONAL ,INTENT(OUT) :: PCOEFA(KPROMA,KFLEV)
-REAL(KIND=JPRB),OPTIONAL ,INTENT(OUT) :: PCOEFAPL(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYB(KPROMA,KFLEV,YYTXYB%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXYBDER(KPROMA,KFLEV,YYTXYBDER%NDIM) 
 
 !     ------------------------------------------------------------------
 
@@ -180,60 +150,60 @@ IF (LHOOK) CALL DR_HOOK('GPGRXYB',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!*    1/ Calculation of "rssavnabla delta" on layers.
+!*    1/ Calculation of "grad delta" at full levels.
 
 IF(LVERTFE) THEN
   DO JLEV=1,KFLEV
     DO JROF=KD,KF
-      ZCOEFD(JROF)=(VDELB(JLEV)*PRDELP(JROF,JLEV)-PRTGR(JROF,JLEV))&
-       & *PLNPR(JROF,JLEV)  
-      PLNPRL(JROF,JLEV)=ZCOEFD(JROF)*PREL(JROF)
-      PLNPRM(JROF,JLEV)=ZCOEFD(JROF)*PREM(JROF)
+      ZCOEFD(JROF)=(VDELB(JLEV)*PXYB(JROF,JLEV,YYTXYB%M_RDELP)-PXYB(JROF,JLEV,YYTXYB%M_RTGR))&
+       & *PXYB(JROF,JLEV,YYTXYB%M_LNPR)  
+      PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)=ZCOEFD(JROF)*PREL(JROF)
+      PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)=ZCOEFD(JROF)*PREM(JROF)
     ENDDO
-    IF (PRESENT(PCOEFD)) PCOEFD(KD:KF,JLEV)=ZCOEFD(KD:KF)
+    IF (LDCOEF) PXYBDER(KD:KF,JLEV,YYTXYBDER%M_COEFD)=ZCOEFD(KD:KF)
   ENDDO
 ELSE
   DO JLEV=1,KFLEV
     DO JROF=KD,KF
-      ZCOEFD(JROF)=-PVC(JLEV)*PRPP(JROF,JLEV)
-      PLNPRL(JROF,JLEV)=ZCOEFD(JROF)*PREL(JROF)
-      PLNPRM(JROF,JLEV)=ZCOEFD(JROF)*PREM(JROF)
+      ZCOEFD(JROF)=-PVC(JLEV)*PXYB(JROF,JLEV,YYTXYB%M_RPP)
+      PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)=ZCOEFD(JROF)*PREL(JROF)
+      PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)=ZCOEFD(JROF)*PREM(JROF)
     ENDDO
-    IF (PRESENT(PCOEFD)) PCOEFD(KD:KF,JLEV)=ZCOEFD(KD:KF)
+    IF (LDCOEF) PXYBDER(KD:KF,JLEV,YYTXYBDER%M_COEFD)=ZCOEFD(KD:KF)
   ENDDO
 ENDIF
 
-!*    2/ Calculation of "rssavnabla (alpha + log prehyd)" on layers
-!        discretised as "rssavnabla alpha + (rssavnabla prehyd) / prehyd ",
-!        and calculation of "rssavnabla alpha" on layers.
+!*    2/ Calculation of "grad (alpha + log prehyd)" at full levels
+!        discretised as "grad alpha + (grad prehyd) / prehyd ",
+!        and calculation of "grad alpha" at full levels.
 
 IF(.NOT.LVERTFE) THEN
   IF(NDLNPR == 0) THEN
     DO JLEV=1,KFLEV
       DO JROF=KD,KF
-        ZCOEFAPL(JROF)=PVBH(JLEV)*PRPRE(JROF,JLEV)
-        ZCOEFA(JROF)=ZCOEFAPL(JROF)-PRTGR(JROF,JLEV)
-        PALPHPLL(JROF,JLEV)=ZCOEFAPL(JROF)*PREL(JROF)
-        PALPHPLM(JROF,JLEV)=ZCOEFAPL(JROF)*PREM(JROF)
-        PALPHL(JROF,JLEV)=ZCOEFA(JROF)*PREL(JROF)
-        PALPHM(JROF,JLEV)=ZCOEFA(JROF)*PREM(JROF)
+        ZCOEFAPL(JROF)=PVBH(JLEV)*PXYB(JROF,JLEV,YYTXYB%M_RPRE)
+        ZCOEFA(JROF)=ZCOEFAPL(JROF)-PXYB(JROF,JLEV,YYTXYB%M_RTGR)
+        PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHPLL)=ZCOEFAPL(JROF)*PREL(JROF)
+        PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHPLM)=ZCOEFAPL(JROF)*PREM(JROF)
+        PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHL)=ZCOEFA(JROF)*PREL(JROF)
+        PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHM)=ZCOEFA(JROF)*PREM(JROF)
       ENDDO
-      IF (PRESENT(PCOEFA)) PCOEFA(KD:KF,JLEV)=ZCOEFA(KD:KF)
-      IF (PRESENT(PCOEFAPL)) PCOEFAPL(KD:KF,JLEV)=ZCOEFAPL(KD:KF)
+      IF (LDCOEF) PXYBDER(KD:KF,JLEV,YYTXYBDER%M_COEFA)=ZCOEFA(KD:KF)
+      IF (LDCOEF) PXYBDER(KD:KF,JLEV,YYTXYBDER%M_COEFAPL)=ZCOEFAPL(KD:KF)
     ENDDO
   ELSEIF(NDLNPR == 1) THEN
     DO JLEV=1,KFLEV
       DO JROF=KD,KF
-        ZCOEFA(JROF)=-PVC(JLEV)*PRPP(JROF,JLEV)*PALPH(JROF,JLEV) &
-         & /PLNPR(JROF,JLEV)
-        ZCOEFAPL(JROF)=ZCOEFA(JROF)+PRTGR(JROF,JLEV)
-        PALPHPLL(JROF,JLEV)=ZCOEFAPL(JROF)*PREL(JROF)
-        PALPHPLM(JROF,JLEV)=ZCOEFAPL(JROF)*PREM(JROF)
-        PALPHL(JROF,JLEV)=ZCOEFA(JROF)*PREL(JROF)
-        PALPHM(JROF,JLEV)=ZCOEFA(JROF)*PREM(JROF)
+        ZCOEFA(JROF)=-PVC(JLEV)*PXYB(JROF,JLEV,YYTXYB%M_RPP)*PXYB(JROF,JLEV,YYTXYB%M_ALPH) &
+         & /PXYB(JROF,JLEV,YYTXYB%M_LNPR)
+        ZCOEFAPL(JROF)=ZCOEFA(JROF)+PXYB(JROF,JLEV,YYTXYB%M_RTGR)
+        PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHPLL)=ZCOEFAPL(JROF)*PREL(JROF)
+        PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHPLM)=ZCOEFAPL(JROF)*PREM(JROF)
+        PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHL)=ZCOEFA(JROF)*PREL(JROF)
+        PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHM)=ZCOEFA(JROF)*PREM(JROF)
       ENDDO
-      IF (PRESENT(PCOEFA)) PCOEFA(KD:KF,JLEV)=ZCOEFA(KD:KF)
-      IF (PRESENT(PCOEFAPL)) PCOEFAPL(KD:KF,JLEV)=ZCOEFAPL(KD:KF)
+      IF (LDCOEF) PXYBDER(KD:KF,JLEV,YYTXYBDER%M_COEFA)=ZCOEFA(KD:KF)
+      IF (LDCOEF) PXYBDER(KD:KF,JLEV,YYTXYBDER%M_COEFAPL)=ZCOEFAPL(KD:KF)
     ENDDO
   ENDIF
 ENDIF

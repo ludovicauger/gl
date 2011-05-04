@@ -11,7 +11,7 @@ SUBROUTINE UPDCLIE(PTSTEP)
 !**   INTERFACE.
 !     ----------
 
-!     CALL UPDCLIE(PTSTEP)
+!     CALL UPDCLIE(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -38,25 +38,11 @@ SUBROUTINE UPDCLIE(PTSTEP)
 
 !     AUTHORS.
 !     --------
-
-!         P. VITERBO (ECMWF) APR 94.  (based on M. DEQUE  routine UPDCLI)
+!        P. VITERBO (ECMWF) APR 94.  (based on M. DEQUE  routine UPDCLI)
 
 !     MODIFICATIONS.
 !     --------------
-
-!         P. VITERBO (ECMWF) MAR 95.  (OPTION OF NO TIME INTERPOLATION OF
-!                                      SST ADDED)
-!         T.Stockdale  24.08.95   OASIS coupling with unformatted i/o
-!         G.Mozdzynski 19.03.96   support distributed memory
-!         P. Viterbo    6.10.97   Cleaning distributed memory stuff,
-!                                 tighter checking of files/options,
-!                                 support several fields (instead of SST
-!                                 only)
-!         T.Stockdale  15.07.98   Merge updcliesm and updcliedm,
-!                                 include latest OASIS coupling.
-!    R. El Khatib : 99-12-28 remove poles rows
-!         P. Viterbo   23.06.99   Tiling of the surface.
-!         P. Viterbo   13.01.03   Fix for Sea-Ice Gribex.
+!        P. Viterbo   13.01.03   Fix for Sea-Ice Gribex.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        T.Stockdale   08-Feb-2005 Initial sea-ice to OASIS

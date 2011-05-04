@@ -15,7 +15,6 @@ SUBROUTINE SUARG
 
 !        Implicit arguments :
 !        --------------------
-!        COMMON YOMLUN
 
 !     Method.
 !     -------
@@ -31,33 +30,23 @@ SUBROUTINE SUARG
 
 !     Author.
 !     -------
-!        Ryad El Khatib *METEO-FRANCE*
+!      Ryad El Khatib *METEO-FRANCE*
+!      Original : 93-05-06
 
 !     Modifications.
 !     --------------
-!        Original : 93-05-06
-!        Modified : 93-07-05 M.Hamrud (Using GRIB files not ARPEGE)
-!        Modified : 93-09-16 M.Hortal (Flexibility in argument reading)
-!        Modified : 95-02-06 Ryad El Khatib (LELAM in argument reading)
-!        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 without arguments)
-!        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 case ALADIN)
-!        Modified : 96-01-03 Ryad El Khatib (Substential rewrite for GRIB)
-!        Modified : 97-12-04 Ryad El Khatib (LFI portability)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of LLPOLE in 'CALL CHIEN'.
-!        Modified : 98-08-26 Ryad El Khatib (correct comment on UGEMU)
-!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
-!        Modified : 01-02-06 by S.Martinez : move GETOPT to GET_OPT (!!!)
-!        Modified : 01-03-20 Ryad El Khatib : "927 without command line options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G.Mozdzynski  03-12-12 Broadcast commmand line arguments
-!        Modified : 05-03-01 Ryad El Khatib : Cleanups
-!        M.Hamrud      01-May-2006 Generalized IO scheme
-!        R. El Ouaraini & JM. Audoin 03-Oct-06: NVGRIB default value is that of
-!                                                              the initial file
-!        R. El Khatib  27-Apr-2007 Re-enable the possibility to switch off MPI
-!        J.Woyciech/R. El Khatib Dec 09 Bf: call to fanion replaced by call to faveur 
-!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      Modified : 01-02-06 by S.Martinez : move GETOPT to GET_OPT (!!!)
+!      Modified : 01-03-20 Ryad El Khatib : "927 without command line options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G.Mozdzynski  03-12-12 Broadcast commmand line arguments
+!      Modified : 05-03-01 Ryad El Khatib : Cleanups
+!      M.Hamrud      01-May-2006 Generalized IO scheme
+!      R. El Ouaraini & JM. Audoin 03-Oct-06: NVGRIB default value is that of
+!                                                            the initial file
+!      R. El Khatib  27-Apr-2007 Re-enable the possibility to switch off MPI
+!      J.Woyciech/R. El Khatib Dec 09 Bf: call to fanion replaced by call to faveur 
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!        M. Mile  : 20-Okt-2010 GRIB_API for setup args from grib
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -78,8 +67,11 @@ USE YOMMP    , ONLY : MYPROC
 USE YOMFPCT0 , ONLY : NFPCT0
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST,  &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, IO_INQUIRE, &
- & CLOSE_IOREQUEST, INI_IOSTREAM
+ & CLOSE_IOREQUEST
 USE MPL_MODULE, ONLY : MPL_BROADCAST,MPL_ALLGATHERV
+
+USE grib_api, ONLY : grib_open_file, grib_new_from_file, grib_get ,&
+ &  grib_close_file
 
 !     ------------------------------------------------------------------
 
@@ -100,13 +92,13 @@ CHARACTER (LEN =4 ), PARAMETER :: CDPREF='SURF'
 CHARACTER (LEN =16), PARAMETER :: CDSUFF='PRESSION        '
 
 REAL(KIND=JPRB) :: ZGEMU(JPMXGL), ZVALH(0:JPMXLE), ZVBH (0:JPMXLE)
+REAL(KIND=JPRB) :: ZPV(0:JPMXLE*2+1)
 
 INTEGER(KIND=JPIM) :: IABORT, IDGNH, ILEN, ILEN1, &
  & ILEN2, ILEN4, ILENR2, ILEVMN, ILEVMX, INBARI, INC, IOPTVAL, IREP, &
  & ISDAY, ISHOUR, ISSSS, ITAG, IUDATE, IUDGL, IUDLON, IUFLEV, &
  & IUNTIN, IUQUAD, IUSMAX, IUSSSS, IUSTTYP, JGL, JLEV,ISTEP  ,&
  & IKNGRIB, INGRIB, IKNBPDG, IKNBCSP, IKSTRON, ISTRON, IKPUILA, IKDMOPL
-! INTEGER(KIND=JPIM) :: IPUILA, INBITS
 
 INTEGER(KIND=JPIM) :: IARGS=0
 INTEGER(KIND=JPIM) :: GET_OPT
@@ -114,7 +106,6 @@ INTEGER(KIND=JPIM) :: IEXIST,IIEXIST(NPROC)
 
 LOGICAL :: LLEXIST, LLFICP, LLGGEXIST, LLMAP, LLSPEXIST, LLARPEGE
 LOGICAL :: LLARGBROADCAST
-! LOGICAL :: LLEXIS, LLCOSP
 
 REAL(KIND=JPRB) :: Z_RINC, ZEPS, ZLOCEN, ZMUCEN, ZPREF, ZSTRET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -122,8 +113,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 
-!     ------------------------------------------------------------------
 
+integer(kind=JPIM)    :: i,jgrib, IRET, IERR, ifile, itypeofgrid, &
+                        & iPLPresent, IDZONL, ISTROE
+!     ------------------------------------------------------------------
 INTERFACE
 #include "chien.h"
 #include "echien.h"
@@ -298,7 +291,7 @@ IF (CLSTOP /= '-9') THEN
 ENDIF
 
 !        2.2   Information from initial conditions file
-CALL INI_IOSTREAM(KULOUT=NULOUT,LDIFS_INTERNAL=.TRUE.)
+!CALL INI_IOSTREAM(KULOUT=NULOUT,LDIFS_INTERNAL=.TRUE.)
 IF(NARGS > 0.OR.NFPCT0==0) THEN
   IF(NARGS /= 2.AND.NFPCT0 /= 0) THEN
     WRITE(NULOUT,*) '  ERROR IN PARAMETER INPUT'
@@ -351,7 +344,7 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
       CLLEC='CADRE LECTURE   '
       INBARI=0
       CALL FAITOU(IREP,IUNTIN,.TRUE.,CLFNISH,'OLD',.TRUE.,&
-       & .TRUE.,1,1,INBARI,CLLEC)  
+       & .TRUE.,1,1,INBARI,CLLEC)
       CALL LFIMST(IREP,IUNTIN,.FALSE.)
       NUFLEV=JPMXLE
       IF (.NOT.LUELAM) THEN
@@ -430,14 +423,40 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
       LLSPEXIST = .TRUE.
     ENDIF
     IF (LLSPEXIST) THEN
-      CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFNISH),CDMODE='r',KIOMASTER=1)
-      CALL SETUP_IOREQUEST(YL_IOREQUEST,'SPECTRAL_FIELDS',LDGRIB=.TRUE.,&
-       & LDINTONLY=.TRUE.,KCHUNKSIZE=1)
-      CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,&
-       & KDATE=IUDATE,KTIME=IUSSSS,KSTEP=ISTEP,&
-       & KSMAX=NUSMAX,KFLEV=IUFLEV,PVALH=ZVALH,PVBH=ZVBH)
-      CALL CLOSE_IOREQUEST(YL_IOREQUEST)
-      CALL CLOSE_IOSTREAM(YL_IOSTREAM)
+      IF (NUCONF == 901 ) THEN
+         CALL grib_open_file(ifile, CLFNISH,'r',IRET)
+         IF(IRET /= 0) THEN
+        WRITE(NULOUT,'(A,I2)')'SUARG: PROBLEM IN grib_open_file, IRET=',IRET
+        CALL ABOR1('SUARG: PROBLEM IN grib_open_file')
+         ENDIF
+
+        CALL grib_new_from_file(ifile,jgrib,IRET)
+        CALL grib_get(jgrib,'gridDefinitionTemplateNumber',itypeofgrid,IERR)
+        WRITE(NULOUT,*) 'typeofgrid=',itypeofgrid
+        CALL grib_get(jgrib,'dataDate',IUDATE,IERR)
+        CALL grib_get(jgrib,'dataTime',IUSSSS,IERR)
+        CALL grib_get(jgrib,'step',ISTEP,IERR)
+        CALL grib_get(jgrib,'pentagonalResolutionParameterJ',NUSMAX,IERR)
+        CALL grib_get(jgrib,'numberOfVerticalCoordinateValues',IUFLEV,IERR)
+        IUFLEV=(IUFLEV/2)-1
+        CALL grib_get(jgrib,'pv' ,ZPV,IERR)
+        ZVALH(0:IUFLEV)=ZPV(0:IUFLEV)
+        ZVBH(0:IUFLEV)=ZPV(IUFLEV+1:IUFLEV*2+2)
+        CALL grib_close_file(ifile, IRET)
+        IF(IRET /= 0) THEN
+        WRITE(NULOUT,'(A,I2)')'SUARG: PROBLEM IN grib_close_file, IRET=',IRET
+        CALL ABOR1('SUARG: PROBLEM IN grib_close_file')
+        ENDIF
+       ELSE
+        CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFNISH),CDMODE='r',KIOMASTER=1)
+        CALL SETUP_IOREQUEST(YL_IOREQUEST,'SPECTRAL_FIELDS',LDGRIB=.TRUE.,&
+         & LDINTONLY=.TRUE.,KCHUNKSIZE=1)
+        CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,&
+         & KDATE=IUDATE,KTIME=IUSSSS,KSTEP=ISTEP,&
+         & KSMAX=NUSMAX,KFLEV=IUFLEV,PVALH=ZVALH,PVBH=ZVBH)
+        CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+        CALL CLOSE_IOSTREAM(YL_IOSTREAM)
+        ENDIF     
       NUSTTYP=1
       USTRET=1.0_JPRB
       UMUCEN=1.0_JPRB
@@ -501,14 +520,59 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
       LLGGEXIST = .TRUE.
     ENDIF
     IF (LLGGEXIST) THEN
-      CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFNIGG),CDMODE='r',KIOMASTER=1)
-      CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
-       & LDINTONLY=.TRUE.,KCHUNKSIZE=1)
-      CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,&
-       & KDATE=IUDATE,KTIME=IUSSSS,KSTEP=ISTEP,&
-       & KLATS=IUDGL,KLONS=IULOEN)
-      CALL CLOSE_IOREQUEST(YL_IOREQUEST)
-      CALL CLOSE_IOSTREAM(YL_IOSTREAM)
+       IF (NUCONF == 901 ) THEN
+         CALL grib_open_file(ifile, CLFNIGG,'r',IRET)
+          IF(IRET /= 0) THEN
+          WRITE(NULOUT,'(A,I2)')'SUARG: PROBLEM IN grib_open_file, IRET=',IRET
+          CALL ABOR1('SUARG: PROBLEM IN grib_open_file')
+          ENDIF
+         CALL grib_new_from_file(ifile,jgrib,IRET)
+         CALL grib_get(jgrib,'gridDefinitionTemplateNumber',itypeofgrid,IERR)
+         WRITE(NULOUT,*) 'typeofgrid=',itypeofgrid
+         CALL grib_get(jgrib,'dataDate',IUDATE,IERR)
+         CALL grib_get(jgrib,'dataTime',IUSSSS,IERR)
+         CALL grib_get(jgrib,'step',ISTEP,IERR)
+         CALL grib_get(jgrib,'NV',IUFLEV,IERR)
+         CALL grib_get(jgrib,'Nj' ,IUDGL,IERR)
+         WRITE(NULOUT,*) "Nj =",IUDGL
+      
+      USTRET=1._JPRB
+      UMUCEN=1._JPRB
+      ULOCEN=0._JPRB
+
+      IUSTTYP=1
+      NUSTTYP=IUSTTYP
+
+      CALL grib_get(jgrib,' PLPresent' ,iPLPresent,IERR)
+      WRITE(NULOUT,*) ' PLPresent=' ,iPLPresent
+      IF (iPLPresent/=0) THEN
+          CALL grib_get(jgrib,'pl' ,IULOEN,IERR)
+      ELSE
+        DO i=1,IUDGL
+          IULOEN(i)=IUDGL*2
+        ENDDO
+      ENDIF
+      CALL grib_close_file(ifile, IRET)
+      IF(IRET /= 0) THEN
+        WRITE(NULOUT,'(A,I2)')'SUARG: PROBLEM IN grib_close_file, IRET=',IRET
+        CALL ABOR1('SUARG: PROBLEM IN grib_close_file')
+      ENDIF
+      !                Date
+     !                 NUDATE=IUDATE
+     !                 NUSSSS=IUSSSS
+        ELSE
+        CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFNIGG),CDMODE='r',KIOMASTER=1)
+        CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+        & LDINTONLY=.TRUE.,KCHUNKSIZE=1)
+        CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,&
+        & KDATE=IUDATE,KTIME=IUSSSS,KSTEP=ISTEP,&
+        & KFLEV=IUFLEV,PVALH=ZVALH,PVBH=ZVBH,&
+        & KLATS=IUDGL,KLONS=IULOEN)
+        CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+        CALL CLOSE_IOSTREAM(YL_IOSTREAM)
+        ENDIF
+
+
       CALL MOD_INI(IUDATE,IUSSSS,ISTEP,NUCONF,NUSTOP,&
        & NSTEPINI,UTSTEP,NULOUT)
 ! obsolete, Nils ?!

@@ -2,23 +2,12 @@
 SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,&
  & PSP_SB,PSP_SG,PSP_RR,PSP_CI,PSP_X2,PSD_VF,PSD_VV,PSD_VX,&
  & PGELAT,PGELAM,PGEMU)
+
 !****---------------------------------------------------------------------------
 !****   CACSTS : INITIALISE LES CHAMPS DE SURFACE
 !****   ------
-!****  Auteurs :   CB 01/91, BU 05/92, VC 05/93, DG 03/94, PA 09/95, DG 05/96
-!****      Mod : E. Bazile 01/97 Soustraction du biais moyen de temperature
-!****                            et/ou d'humidite pour les increments utilises
-!****                            pour l'analyse de l'eau du sol
-!****      Mod : D. Giard  03/99 ACSOL -> ACSOLW
-!****            E. Bazile , F. Bouyssel : Remplacement du logique LLLACW par
-!****                une fonction continue ZDACW (LSOLV).
-!****      Mod : F. Taillefer 09/02 : mise a jour constantes surface selon SST
-!****      Mod : F. Bouyssel 02/04 : Seuil utilisant l'angle zenithal solaire
-!****      Mod : E. Bazile 01/2007 : Parametre pour la correction PSNS et WPI
-!        M.Hamrud      01-Jul-2006  Revised surface fields
-!        A.Trojakova   27-Jun-2007 bugfixing ZV10M (surface pointers)
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !****---------------------------------------------------------------------------
+
 !**  BUT : INITIALISE LES CHAMPS DE SURFACE PROGNOSTIQUES
 !**  ---
 !**  SEQUENCE D'APPEL :
@@ -60,6 +49,16 @@ SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,&
 !**               - INITIALISE LE RESERVOIR DE SURFACE.
 !**               - INITIALISE LE RESERVOIR PROFOND.
 !**               - CORRIGE LA QUANTITE DE NEIGE.
+
+!****  Auteurs :   CB 01/91, BU 05/92, VC 05/93, DG 03/94, PA 09/95, DG 05/96
+
+!****  Modifications:
+!       F. Taillefer 09/02 : mise a jour constantes surface selon SST
+!       F. Bouyssel 02/04 : Seuil utilisant l'angle zenithal solaire
+!       E. Bazile 01/2007 : Parametre pour la correction PSNS et WPI
+!       M.Hamrud      01-Jul-2006  Revised surface fields
+!       A.Trojakova   27-Jun-2007 bugfixing ZV10M (surface pointers)
+!       K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !***-----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

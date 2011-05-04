@@ -13,7 +13,7 @@ SUBROUTINE BLACK(KSET,KLEN)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL BLACK(KSET)
+!     ***CALL BLACK(...)
 !     WHERE KOBS = NUMBER OF THE OBSERVATION SET
 
 !        BLACK IS CALLED BY SUBROUTINE DECIS
@@ -34,12 +34,6 @@ SUBROUTINE BLACK(KSET,KLEN)
 
 !**   MODIFICATIONS
 !     -------------
-!     96/10/15  H. Jarvinen: Introduce tovs into data selection
-!     97/02/15  H. Jarvinen: Introduce satob data proecessing technique
-!     97/06/16  S. Saarinen: Runtime M.D.I. testing under a flag
-!     97/12/19  M. Rohn    : Introduce 3 QI's for SATOB AMV 
-!     00/04/12  S. Saarinen: Pass ANALYSIS DATE & TIME TO BLACKLIST (ERA40 REQUEST)
-!     00/06/23  Xu Li      : Add window channel definition for VTPR (Sami's idea)
 !     01/04/19  E. Holm    : Add solar elevation and retrieval quality for REO3
 !     01/05/08  g kelly    : Add line number to black for atovs
 !     01/08/07  A. Dethof  : Add FOV, CLC, CP, PT for REO3
@@ -93,7 +87,6 @@ USE GOMS_MIX , ONLY : YGOMS,YGOMS_2D,YGOMEC, YGOMEC_2D
 USE YOMOBS, ONLY : LSLRW10, LSOE
 USE YOMECTAB , ONLY : NOBSPROFS
 USE YOMCMBDY, ONLY : NCMABFOC, NCMABFBP
-USE YOMLUN , ONLY : NULERR
 USE YOMSCREE , ONLY : NDFLMX, NDFLMN
 USE YOMDB ! only robody and mdbflg of yomdb_vars.h
 
@@ -819,7 +812,7 @@ REPORT_LOOP: DO JOBS = 1,KLEN
         WRITE(NULERR,'(''     - min.limit  '',I4)') NDFLMN
         WRITE(NULERR,'(''     - max.limit  '',I4)') NDFLMX
         CALL ABOR1('BLACK: DATUM FLAG OUT OF RANGE')
-      END IF 
+      ENDIF 
       CALL MVBITS(IFLAG,0,NCMABFOC,ICMFLG,NCMABFBP)
 !      Update the datum flag word
       ROBODY(JBODY,MDBFLG)=ICMFLG  

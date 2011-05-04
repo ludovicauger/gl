@@ -62,8 +62,6 @@ SUBROUTINE UPDSST ( KPROMA, KSTART, KPROF, KFNUDG, KCSS, KBLK,&
 
 !     AVEC LES MODIFS DE
 !     ------------------
-!       1999-02-25: Michel Deque: nudging with correction
-!       2000-01-10: Michel Deque: fix of bug with NTVGLA and with Z0
 !       2001-07-04: Michel Deque: no update when coupled
 !       2006-08-30: A. Alias    : RZHMER replaced by RZHZ0M*RZ0MER
 !       2006-09-05: A. Alias    : RZHGLA replaced by RZHZ0G*RZ0GLA

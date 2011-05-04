@@ -19,17 +19,15 @@ SUBROUTINE PRTJO
 !**         The common YOMCOSJO is an implicit INPUT of SUDIMO  AS IT
 !**         CONTAINS THE COST FUNCTION TABLE JOT.
 
-!     Author: Jean Pailleux
-!     Date  : 89-12-29
+!     AUTHOR.
+!     -------
+!      Author: Jean Pailleux
+!      Date  : 89-12-29
 
 !     Modifications
 !     -------------
-!     Name changed to PRTJO on 90-4-2: Jean Pailleux
-!     Names changed again            :  "     "
-!     Erik Andersson - 980818 : Introduced total ozone
-!     Erik Andersson - 001003 : JOT Jo table
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Tremolet    29-May-2008 Print Jo table by bins
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Tremolet    29-May-2008 Print Jo table by bins
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,9 +50,10 @@ CHARACTER(LEN=16) ::  CLJOB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PRTJO',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 ! Print the JO table
-IF (LHOOK) CALL DR_HOOK('PRTJO',0,ZHOOK_HANDLE)
 IF(LSCREEN) THEN
   CLJOB='SCREENING JOB   '
 ELSEIF(LOBSC1) THEN

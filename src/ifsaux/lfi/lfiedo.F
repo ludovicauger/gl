@@ -1,64 +1,19 @@
-      SUBROUTINE LFIEDO ( KREP, KNUMER, KREC, KTAB, KNBECR, KFACTM,
-     S                    KRETIN )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      USE SAMIO_MOD
-#include "lficomt.h"
-C****
-C        Sous-programme charge des Ecritures de DOnnees du logiciel LFI,
-C     *SAUF* pour les articles d'index de type caractere.
-C**
-C     Arguments: KREP   (Sortie) ==> Code-reponse ( zero si OK; code-
-C                                    reponse du "WRITE" FORTRAN sinon);
-C                KNUMER (Entree) ==> NUMERo d'unite logique FORTRAN;
-C                KREC   (Entree) ==> Numero d'enregistrement a ecrire;
-C                KTAB   (Sortie) ==> Zone a ecrire, de Longueur
-C                                    JPLARD*KFACTM *mots*;
-C                KNBECR (Entree  ==> Compteur d'ECRitures sur l'unite;
-C                       +Sortie)
-C                KFACTM (Entree) ==> FACteur Multiplicatif LFI de
-C                                    l'unite logique;
-C                KRETIN (Sortie) ==> Code-retour interne.
-C
-#include "lficom0.h"
+C Jan-2011 P. Marguinaud Interface to thread-safe LFI
+      SUBROUTINE LFIEDO ( KREP, KNUMER, KREC, KTAB, KNBECR, 
+     S                      KFACTM, KRETIN )
+      USE LFIMOD, ONLY : LFICOM_DEFAULT,
+     S                   LFICOM_DEFAULT_INIT,
+     S                   NEW_LFI_DEFAULT
+      IMPLICIT NONE
+      INTEGER KREP, KNUMER, KREC, KNBECR, KFACTM, KRETIN
 #ifndef f77
 #include "precision.h"
-C
-      INTEGER KREP, KNUMER, KREC, KNBECR, KFACTM, KRETIN
-C
-      INTEGER (KIND=JPDBLE)  KTAB (JPLARD*KFACTM)
+      INTEGER (KIND=JPDBLE)  KTAB (LFICOM_DEFAULT%JPLARD*KFACTM)
 #else
-      INTEGER KTAB (JPLARD*KFACTM)
+      INTEGER KTAB (LFICOM_DEFAULT%JPLARD*KFACTM)
 #endif
-      LOGICAL :: LLSAMIO
-C
-C        ECRITURE .
-C
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
-      IF (LHOOK) CALL DR_HOOK('LFIEDO',0,ZHOOK_HANDLE)
-      LLSAMIO = SAMIO_HAS_OPENED(KNUMER)
-      IF (LLSAMIO) THEN
-         CALL SAMIO_WRITE (UNIT=KNUMER,REC=KREC,ERR=901,IOSTAT=KREP, 
-     &        ARRAY=KTAB)
-         IF (KREP /= 0) GOTO 901
-      ELSE
-         WRITE (UNIT=KNUMER,REC=KREC,ERR=901,IOSTAT=KREP) KTAB
-      ENDIF
-C
-      IF (LMISOP) THEN
-        PRINT *,'+++++ LFIEDO - WRITE / ',KNUMER,', REC = ',KREC,
-     S          ' +++++'
-      ENDIF
-C
-      KNBECR=KNBECR+1
-      KRETIN=0
-      GOTO 1001
-C
-  901 CONTINUE
-      KRETIN=1
-C
- 1001 CONTINUE
-C
+      IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
+      CALL LFIEDO_MT (LFICOM_DEFAULT, KREP, KNUMER, KREC, KTAB, KNBECR, 
+     S                      KFACTM, KRETIN )
+      END SUBROUTINE
 
-      IF (LHOOK) CALL DR_HOOK('LFIEDO',1,ZHOOK_HANDLE)
-      END

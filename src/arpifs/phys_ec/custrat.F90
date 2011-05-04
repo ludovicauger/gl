@@ -8,8 +8,6 @@ SUBROUTINE CUSTRAT &
 !**** *CUSTRAT* - COMPUTES T,Q TENDENCIES FOR STRATOCUMULUS
 !                 CONVECTION
 
-!     M.TIEDTKE      E.C.M.W.F.    4/89 MODIF. 12/89
-
 !     PURPOSE.
 !     --------
 
@@ -75,11 +73,13 @@ SUBROUTINE CUSTRAT &
 
 !          *CUADJTQ* ADJUST T AND Q DUE TO CONDENSATION IN ASCENT
 
-!     Modifications.
-!     --------------
-!     G. Mozdzynski 2000-11-29: Corrections required for reproducibility
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE      E.C.M.W.F.    4/89 MODIF. 12/89
 
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

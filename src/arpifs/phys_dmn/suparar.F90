@@ -43,6 +43,7 @@ SUBROUTINE SUPARAR(KULOUT)
 !     17-Apr-2007 S.Ivatek-S: Cleaning of not used ZGPAR and ZGPAR2
 !     11-Jan-2008 Y.Seity: delete NDIAGFR for Surfex output replaced by nshists
 !     07-Aug-2009 A.Alias: replace NSHISTS by NSFXHISTS
+!     Dec-2010 A.Alias: MLSM added when LMSE is used
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -56,9 +57,9 @@ USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          LOSUBG_COND        ,CSUBG_AUCV        ,LOWARM   , LOSEDIC , &
  &          LOSIGMAS ,LSQUALL  ,NREFROI1 ,NREFROI2 ,VSQUALL  ,NPTP     , &
  &          NPRINTFR ,LDIAGWMAX,NDIAGWMAX,NDTCHEM  ,LAROBU_ENABLE,&
- &          MRAIN    ,MSNOW    ,MGZ0     ,MGZ0H    ,MVQS, NSPLITG,&
+ &          MRAIN    ,MSNOW    ,MGZ0     ,MGZ0H    ,MVQS, MLSM, NSPLITG,&
  &          CMF_UPDRAFT, CMF_CLOUD, LMIXUV,NSPLITMICRO,CMICRO,CSEDIM,&
- &          LHGT_CLDVAR
+ &          VSIGQSAT,LHGT_CLDVAR
 USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
 USE YOMDIM    ,ONLY : NUNDEFLD
 USE YOMARPHY  ,ONLY : LMPA     ,LMSE
@@ -92,11 +93,9 @@ IF (LHOOK) CALL DR_HOOK('SUPARAR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !         1. Set implicit default values for YOMPARAR
-!  certaines à mettre en namelist ?
+!  certaines ï¿½ mettre en namelist ?
 ! for microphysics
 !default for time splitting in  microphysics
-NSPLITMICRO=1_JPIM
-NSPLITG=1_JPIM
 CSEDIM='STAT'
 
 IF (YH%LACTIVE) THEN
@@ -112,6 +111,7 @@ ELSE
 ENDIF
 LOSUBG_COND=.FALSE.
 CSUBG_AUCV='SIGM'
+VSIGQSAT=0._JPRB
 LOSIGMAS=.FALSE.
 LOSEDIC=.FALSE.
 NSWB_MNH=6
@@ -179,6 +179,7 @@ MSWDIF=INDEF
 MRAIN=INDEF
 MSNOW=INDEF
 MVQS=INDEF
+MLSM=INDEF
 MGZ0=INDEF
 MGZ0H=INDEF
 
@@ -193,26 +194,28 @@ IF (LMPA) THEN
   MINPRG=5
   MACPRG=6
   IF (LMSE) THEN
-    NGPAR=NGPAR+3+4*NSWB_MNH
+    NGPAR=NGPAR+4+4*NSWB_MNH
     MALBDIR=7
     MALBSCA=7+NSWB_MNH
     MVTS=MALBSCA+NSWB_MNH
     MVQS=MVTS+1
-    MVEMIS=MVQS+1
+    MLSM=MVQS+1
+    MVEMIS=MLSM+1
     MSWDIR=MVEMIS+1
     MSWDIF=MSWDIR+NSWB_MNH
   ENDIF
 ELSE
   IF (LMSE) THEN
-    NGPAR=7
+    NGPAR=8
     MRAIN=1
     MSNOW=2
     MVTS=3
     MVQS=4
     MGZ0=5
     MGZ0H=6
-    MVEMIS=7
-    MALBSCA=8
+    MLSM=7
+    MVEMIS=8
+    MALBSCA=9
     MALBDIR=MALBSCA+NSWB_MNH
     NGPAR=NGPAR+2*NSWB_MNH
     IF (LRAYFM.OR.LRAYFM15) THEN
@@ -233,29 +236,32 @@ ENDIF
 !         4. Write in kulout
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPARAR '')')
 WRITE(UNIT=KULOUT,FMT='('' LOSUBG_COND = '',L5,'' CSUBG_AUCV = '',A4, &
- & '' LOSEDIC = '',L5,''LOSIGMAS ='',L5,''LSQUALL = '',L5)')&
- & LOSUBG_COND, CSUBG_AUCV, LOSEDIC, LOSIGMAS,LSQUALL  
+ & '' LOSEDIC = '',L5,''LOSIGMAS ='',L5,''LSQUALL = '',L5,&
+ & '' VSIGQSAT = '',F6.2)')&
+ & LOSUBG_COND, CSUBG_AUCV, LOSEDIC, LOSIGMAS,LSQUALL,VSIGQSAT
 WRITE(UNIT=KULOUT,FMT='('' NREFROI1 = '',I3, &
  & '' NREFROI2 = '',I3,'' VSQUALL = '',f6.2)')NREFROI1, NREFROI2,VSQUALL  
 WRITE(UNIT=KULOUT,FMT='('' NGPAR = '',I3, &
  & '' MINPRR = '',I3,'' MACPRR = '',I3,'' MINPRS = '',I3,&
  & '' MACPRS = '',I3,'' MINPRG = '',I3,'' MACPRG = '',I3)')&
  & NGPAR,MINPRR,MACPRR,MINPRS,MACPRS,MINPRG,MACPRG  
+WRITE(UNIT=KULOUT,FMT='('' MSWDIR = '',I3, &
+ & '' MSWDIF = '',I3)')MSWDIR,MSWDIF
 WRITE(UNIT=KULOUT,FMT='('' MALBDIR = '',I3, &
- & '' MALBSCA = '',I3,'' MVTS = '',I3,'' MVEMIS = '',I3,&
- & ''NSWB_MNH = '',I3)')&
- & MALBDIR,MALBSCA,MVTS,MVEMIS,NSWB_MNH  
+& '' MALBSCA = '',I3,'' MVTS = '',I3,'' MVQS = '',I3,'' MVEMIS = '',I3,&
+ & '', MLSM = '',I3,'' MGZ0 = '',I3,'' MGZ0H = '',I3,''NSWB_MNH = '',I3)')&
+ & MALBDIR,MALBSCA,MVTS,MVQS,MVEMIS,MLSM,MGZ0,MGZ0H,NSWB_MNH
 WRITE(UNIT=KULOUT,FMT='('' NPRINTFR = '',I3, ''NPTP = '',I3)')&
  & NPRINTFR,NPTP
 WRITE(UNIT=KULOUT,FMT='('' LDIAGWMAX = '',L5, &
  & '' NDIAGWMAX = '',I3,'' NDTCHEM = '',I3)')&
  & LDIAGWMAX, NDIAGWMAX,NDTCHEM  
 WRITE(UNIT=KULOUT,FMT='('' NRR = '',I3, &
- & '' NRRL = '',I3,'' NRRI = '',I3,'' NSPLITMICRO = '',I3)')&
- & NRR, NRRL, NRRI,NSPLITMICRO
-WRITE(UNIT=KULOUT,FMT='('' NSPLITG = '',I3, &
+ & '' NRRL = '',I3,'' NRRI = '',I3)')&
+ & NRR, NRRL, NRRI
+WRITE(UNIT=KULOUT,FMT='( &
  & '' CMICRO  = '',A4,'' CSEDIM = '',A4)')&
- & NSPLITG,CMICRO,CSEDIM
+ & CMICRO,CSEDIM
 WRITE(UNIT=KULOUT,FMT='('' CMF_UPDRAFT = '',A5,&
  & '' CMF_CLOUD = '',A5,&
  & '' LMIXUV = '',L5,&

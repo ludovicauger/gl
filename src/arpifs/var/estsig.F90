@@ -17,10 +17,6 @@ SUBROUTINE ESTSIG
 !   Externals.
 !   ----------
 
-!      INQGRIB   READGRIB   COMMFCE1    COMMFCE2
-!      SUHIFCE       SPEREE  SC2RDG     SC2WRG      GPPRE
-!      SUVIFCE
-
 !   Reference.
 !   ----------
 !      RD Tech Memo 220.
@@ -28,25 +24,17 @@ SUBROUTINE ESTSIG
 
 !   Author.
 !   -------
-!      Mike Fisher *ECMWF*
+!    Mike Fisher *ECMWF*
+!    Original   95-11-21
 
 !   Modifications.
 !   --------------
-!      Original   95-11-21
-!      L. Isaksen 96-05-05 Adapted for Message Passing
-!      M. Fisher  96-07-11 Modified error growth model for Q
-!      M. Fisher  96-10-08 Spatially varying asymptotic std deviations
-!      E. Holm    98-01-12 Included ozone
-!      E.Andersson98-06-18 Bg errors for radiances and tcw.
-!      E.Andersson98-08-10 Correct SQRT(2.0) factor on Ps, MESSP-loop
-!      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREE'.
-!        R. El Khatib : 01-08-07 Pruning options
-!      E. Holm    03-04-23 New humidity control variable std estimate
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      E. Holm    03-12-10 Correction for old humidity analysis
-!      E. Holm    04-01-23 New ozone control variable std estimate
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
+!    R. El Khatib : 01-08-07 Pruning options
+!    E. Holm    03-04-23 New humidity control variable std estimate
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    E. Holm    03-12-10 Correction for old humidity analysis
+!    E. Holm    04-01-23 New ozone control variable std estimate
+!    M.Hamrud      01-Dec-2005 Generalized IO scheme
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -44,16 +44,15 @@ USE YOMDIM   , ONLY : NSMAX    ,NSEFRE   ,NSPEC2G
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original : 95-06-10
 
 !     Modifications.
 !     --------------
-!        Original : 95-06-10
-!        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib : 04-04-14 : optimization
-!        R. El Ouaraini : 03-Oct-2006 : use IDIM0GG instead of NDIM0G !
-!        R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 04-04-14 : optimization
+!      R. El Ouaraini : 03-Oct-2006 : use IDIM0GG instead of NDIM0G !
+!      R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -67,11 +66,11 @@ INTEGER(KIND=JPIM) :: II, IM, ISP, JLEV, JM, JN, IPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SPAREORD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.   Rearrange spectral data structure 
 !             ---------------------------------
-
-IF (LHOOK) CALL DR_HOOK('SPAREORD',0,ZHOOK_HANDLE)
 
 IPOS=1
 DO JN=0,NSMAX

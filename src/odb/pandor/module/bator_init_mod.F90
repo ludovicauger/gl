@@ -10,8 +10,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
                        & batnam, batout, it_date_slot, inbslot, ndate, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
-                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,&
-                       & LMFBUFR
+                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq
 USE BATOR_IMPR_MOD
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, &
                        & NSCAT2SQ, NSCAT3SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -272,10 +271,10 @@ SUBROUTINE bator_initloc
                          & 22.0_JPRB, 24.4_JPRB, 27.0_JPRB, 30.0_JPRB, 31.5_JPRB, &
                          & 36.0_JPRB /)  
   ECTERO(NTEMP,1,1,:)=ECTERO(NTEMP,1,1,:)*RG
-  ECTERO(NTEMP,1,2,1:19)=(/ 1.0_JPRB, 0.9_JPRB, 0.9_JPRB, 0.9_JPRB, &    ! tempes
-                         & 0.9_JPRB, 0.9_JPRB, 0.9_JPRB, 0.95_JPRB, 1.0_JPRB, 1.0_JPRB, &
-                         & 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.05_JPRB, &
-                         & 1.1_JPRB, 1.2_JPRB, 1.2_JPRB /)  
+  ECTERO(NTEMP,1,2,1:19)=(/ 1.7_JPRB, 1.6_JPRB, 1.5_JPRB, 1.4_JPRB, &    ! tempes
+                         & 1.4_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.4_JPRB, &
+                         & 1.5_JPRB, 1.5_JPRB, 1.6_JPRB, 1.6_JPRB, 1.6_JPRB, 1.7_JPRB, &
+                         & 1.8_JPRB, 1.9_JPRB, 2.0_JPRB /)  
   ECTERO(NTEMP,1,2,1:19) = ECTERO(NTEMP,1,2,1:19) / 1.2_JPRB
   ECTERO(NTEMP,1,39,1:19) = ECTERO(NTEMP,1,2,1:19)
   ECTERO(NTEMP,1,3,1:19)=(/ 2.3_JPRB, 2.3_JPRB, 2.3_JPRB, 2.4_JPRB, &  ! vents
@@ -329,7 +328,6 @@ SUBROUTINE bator_initloc
   NFREQ_SEV=5
   NLON_GRIB=1150
   NLAT_GRIB=700
-  LMFBUFR=.TRUE.
 
   LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
   ASCAT_RESOL=25000._JPRB
@@ -353,8 +351,6 @@ SUBROUTINE bator_initloc
     TS_AIRS(xx)%t_select  =  SATOBSSEL(2,1,-9,-9,.FALSE.,324,-9,.TRUE.) 
     TS_GEOWIND(xx)%t_select = SATOBSWIND('TBD',0,.FALSE.,-9,-9,.TRUE.)
   ENDDO
-
-if(LMFBUFR) then
 
 ! ----->> actual (36t1) default values for AMSUA selection structure
   TS_AMSUA(206)%t_select%ChannelsList(:) = -1
@@ -403,56 +399,7 @@ if(LMFBUFR) then
   TS_AMSUB(223)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
   TS_AMSUB(223)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
   TS_AMSUB(223)%t_satsens%ModSensor = 15
-else
 
-  TS_IASI(xx)%t_select  =  SATOBSSEL(0,0,-9,-9,.TRUE.,366,-9,.TRUE.)
-  TS_AMSUA(206)%t_select%ChannelsList(:) = -1
-  TS_AMSUA(206)%t_select%TabFov(:) = -1
-  TS_AMSUA(206)%t_select%TabFovInterlace(:) = -1
-  TS_AMSUA(206)%t_satsid%ModSid = -1
-  TS_AMSUA(207)%t_select%ChannelsList(:) = -1
-  TS_AMSUA(207)%t_select%TabFov(:) =  -1
-  TS_AMSUA(207)%t_select%TabFovInterlace(:) = -1
-  TS_AMSUA(207)%t_satsid%ModSid = -1
-  TS_AMSUA(209)%t_select%ChannelsList(:) = -1
-  TS_AMSUA(209)%t_select%TabFov(:) = -1
-  TS_AMSUA(209)%t_select%TabFovInterlace(:) = -1
-  TS_AMSUA(209)%t_satsid%ModSid = -1
-  TS_AMSUA(223)%t_select%ChannelsList(:) = -1
-  TS_AMSUA(223)%t_select%TabFov(:) = -1
-  TS_AMSUA(223)%t_select%TabFovInterlace(:) = -1
-  TS_AMSUA(223)%t_satsid%ModSid = -1
-  TS_AMSUA(4)%t_select%ChannelsList(:) = -1
-  TS_AMSUA(4)%t_select%TabFov(:) = -1
-  TS_AMSUA(4)%t_select%TabFovInterlace(:) = -1
-  TS_AMSUA(4)%t_satsid%ModSid = -1
-  TS_AMSUA(784)%t_select%ChannelsList(:) = -1
-  TS_AMSUA(784)%t_select%TabFov(:) = -1
-  TS_AMSUA(784)%t_select%TabFovInterlace(:) = -1
-  TS_AMSUA(784)%t_satsid%ModSid = 222
-
-  TS_AMSUB(207)%t_select%ChannelsList(:) = -1
-  TS_AMSUB(207)%t_select%TabFov(:) = -1
-  TS_AMSUB(207)%t_select%TabFovInterlace(:) = -1
-  TS_AMSUB(207)%t_satsens%ModSensor = -1
-  TS_AMSUB(208)%t_select%ChannelsList(:) = -1
-  TS_AMSUB(208)%t_select%TabFov(:) = -1
-  TS_AMSUB(208)%t_select%TabFovInterlace(:) = -1
-  TS_AMSUB(208)%t_satsens%ModSensor = -1
-  TS_AMSUB(209)%t_select%ChannelsList(:) = -1
-  TS_AMSUB(209)%t_select%TabFov(:) = -1
-  TS_AMSUB(209)%t_select%TabFovInterlace(:) = -1
-  TS_AMSUB(209)%t_satsens%ModSensor = -1
-  TS_AMSUB(4)%t_select%ChannelsList(:) = -1
-  TS_AMSUB(4)%t_select%TabFov(:) = -1
-  TS_AMSUB(4)%t_select%TabFovInterlace(:) = -1
-  TS_AMSUB(4)%t_satsens%ModSensor = 15
-  TS_AMSUB(223)%t_select%ChannelsList(:) = -1
-  TS_AMSUB(223)%t_select%TabFov(:) = -1
-  TS_AMSUB(223)%t_select%TabFovInterlace(:) = -1
-  TS_AMSUB(223)%t_satsens%ModSensor = 15
-
-endif
 ! ----->> actual (36t1) default values for HIRS selection structure
   TS_HIRS(207)%t_select%ChannelsList(:) = -1
   TS_HIRS(207)%t_select%TabFov(1:14) = (/ 1,5,9,13,17,21,25,29,33,37,41,45,49,53 /)
@@ -488,17 +435,17 @@ endif
     TS_SSMIS(xx)%t_satsid%ModSid = -1
   ENDDO
 
-! ----->> actual (36t1) default values for IASI selection structure
+! ----->> actual (35t2) default values for IASI selection structure
   TS_IASI(4)%t_select%ChannelsList(:) = -1
   TS_IASI(4)%t_select%TabFov(1:15) = (/ 1,9,17,25,33,41,49,57,65,73,81,89,97,105,113 /)
   TS_IASI(4)%t_select%TabFovInterlace(1:15) = (/ 5,13,21,29,37,45,53,61,69,77,85,93,101,109,117 /)
 
-! ----->> actual (36t1) default values for AIRS selection structure
+! ----->> actual (35t2) default values for AIRS selection structure
   TS_AIRS(784)%t_select%ChannelsList(:) = -1
   TS_AIRS(784)%t_select%TabFov(1:35) = (/ 13,14,15,19,20,21,25,26,27,31,32,33,37,38,39,43,44,45,&
                                         & 49,50,51,55,56,57,61,62,63,67,68,69,73,74,75,79,80 /)
 
-! ----->> actual (36t1) default values for GEOWIND selection structure
+! ----->> actual (35t2) default values for GEOWIND selection structure
   TS_GEOWIND(54)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
   TS_GEOWIND(54)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
   DO xx=55,56
@@ -595,8 +542,6 @@ SUBROUTINE bator_initgene
 !       determination du timeslot
 !       determination du pool et decompte des obs
 !       initialisations pour sst
-!  S. Saarinen CSC/FMI         06/2010
-!       Le fix du ipool calculus
 !-------------------------------------------------------------
 ! Modifications  ODB
 ! 18/06/2010 F. Guillaume : call ABOR1 instead using STOP 
@@ -614,8 +559,7 @@ SUBROUTINE bator_initgene
   IF (iretalloc /= 0) CALL Abor1('** ERROR :  bator_initgene() cannot allocate memory for ZDATALOC(:,:)')
   ZDATALOC(:,:) = 0
 
-!-ss  inbp0 = (INBOBS/INBPOOL)+1
-  ipool = 0
+  inbp0 = (INBOBS/INBPOOL)+1
 
   jwagon = 0
   DO jobs=1,INBOBS
@@ -642,8 +586,7 @@ SUBROUTINE bator_initgene
     LL_FLAG60SEC(jobs)=.FALSE.
 
 ! determination du pool
-!-ss    ipool = (jobs/inbp0)+1  ! numero de pool
-    ipool = mod(ipool,INBPOOL)+1  ! numero de pool
+    ipool = (jobs/inbp0)+1  ! numero de pool
     ZDATALOC(jobs,6) = ipool
     ITNBOPO(ipool) = ITNBOPO(ipool)+1
     INBOTP(iotp) = INBOTP(iotp)+1

@@ -8,10 +8,10 @@ SUBROUTINE CARCFO
 !  ----------------
 !  Sous-programme amont : CANARI
 !  --------------------
-!  Modifications        : Ph. Caille  08/96  passage du cmafoc au cmafoc
-!  -------------          D. Paradis  11/97  retrait du halo si LMESSP=T
-!                         F.Taillefer 12/00  passage CMAFOC --> ODB
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
+!  Modifications:
+!  -------------
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

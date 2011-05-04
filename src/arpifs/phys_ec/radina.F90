@@ -72,15 +72,16 @@ SUBROUTINE RADINA &
 !     ----------
 !        ECMWF RESEARCH DEPARTMENT DOCUMENTATION OF THE IFS
 
+!     AUTHOR.
+!     -------
+!      Original : 96-10-11 JJ MORCRETTE
+
 !     MODIFICATIONS.
 !     --------------
-!        Original : 96-10-11 JJ MORCRETTE
-!        JJMorcrette 990128 : sunshine duration
-!        JJMorcrette 990128 : sunshine duration
-!        99-05-25   JJMorcrette  Revised aerosols
-!        01-10-10   JJMorcrette  CCNs
-!        01-11-08   JJMorcrette  Safety checks
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      01-10-10   JJMorcrette  CCNs
+!      01-11-08   JJMorcrette  Safety checks
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        2011-02    A.Alias Change of call to RADLSW
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -132,17 +133,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSOD(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDUR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSRP(KLON) 
+
 !-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS.
-!              ----------
-
-!     ==== COMPUTED IN RADLSW ===
-
-!     ------------------------------------------------------------------
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
 
 REAL(KIND=JPRB) :: ZQAER(KLON,6,KLEV) , ZQOZ(KLON,KLEV)
 
@@ -159,7 +151,7 @@ REAL(KIND=JPRB) :: ZQIWP(KLON,KLEV) , ZQLWP(KLON,KLEV)
 REAL(KIND=JPRB) :: ZUVDF(KLON) , ZPARF(KLON), ZPARCF(KLON), ZTINCF(KLON)
 REAL(KIND=JPRB) :: ZFSDNN(KLON) , ZFSDNV(KLON)
 REAL(KIND=JPRB) :: ZSFSWDIR(KLON,NSW),ZSFSWDIF(KLON,NSW)
-REAL(KIND=JPRB) :: ZDUMMY(KLON,KLEV,NSW)
+REAL(KIND=JPRB) :: ZDUMMY(KLON,KLEV,NSW),ZDUMMY2(KLON,KLEV)
 
 INTEGER(KIND=JPIM) :: JAER, JK, JL
 
@@ -306,7 +298,7 @@ CALL RADLSW &
  & PEMIT , ZFRTHC , ZFRTH , ZFRSOC , ZFRSO,&
  & ZFRSOD, ZSUDU , ZUVDF  , ZPARF , ZPARCF , ZTINCF,&
  & ZSFSWDIR,ZSFSWDIF,ZFSDNN,ZFSDNV, &
- & .FALSE., ZDUMMY, ZDUMMY, ZDUMMY)   
+ & .FALSE., ZDUMMY, ZDUMMY, ZDUMMY,ZDUMMY2)   
 
 !     ------------------------------------------------------------------
 

@@ -32,15 +32,13 @@ SUBROUTINE DISGRID(KNUM,KIND,KGPTOT,PREAL,LDC,KIOPROC)
 
 !     Author.
 !     -------
-!        MPP Group *METEO-FRANCE*
+!      MPP Group *METEO-FRANCE*
+!      96-01-01 : Original
 
 !     Modifications.
 !     --------------
-!        96-01-01 : Original
-!        Modified : 97-12-08 R. El Khatib NPRINTLEV
-!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad : Sept 2008: merge DISGRID and DISGRID_C
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad : Sept 2008: merge DISGRID and DISGRID_C
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

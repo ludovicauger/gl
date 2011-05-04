@@ -14,7 +14,7 @@ SUBROUTINE REDUN(KTSLOT)
 !*    INTERFACE
 !     ---------
 
-!     ***CALL REDUN(KTSLOT)
+!     ***CALL REDUN(...)
 !     WHERE KTSLOT = TIME SLOT
 
 !        REDUN IS CALLED BY SUBROUTINE DECIS
@@ -109,9 +109,7 @@ SUBROUTINE REDUN(KTSLOT)
 
 !**   MODIFICATIONS
 !     -------------
-!     98082900 : J-N Thepaut : allow for the use of french SYNOR stations
 !     27/11/2001 A. Deckmyn  : added profiler redundancy check (3.)
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

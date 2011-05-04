@@ -57,28 +57,13 @@ SUBROUTINE INCLI1
 
 !     AUTHORS.
 !     --------
-
 !      E. Cordoneanu 96-12-15 from INCLIA
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!      D. Giard 97-03-12 : cleaning, calls to GEO923 and RELNEW
-!               97-04-29 : urbanization fraction
-!      P. Le Moigne 98-06-04 : new argument to RELNEW (only Aladin)
-!      N.Pristov & M.El Abed : 30-11-98 Modify CALL GTOPTX2 GTOPTY2 GTOPTXY
-!      Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
-!       - Call to POLADD and write poles on FA files is still made.
-!      D. Giard 98-08-24 : suppression of pole points (no pole written on 
-!                          file).
-!      D. Giard 99-06-11 : corrections for keys LNORO/LNLSM
-!                          smoothing of z0 before read of a new mask
-!      P.Marguinaud,Y.Moudden 99-06-22 : modified envelope (INIRP) 
-!      D. Giard 00-09-26 : control of urbanisation fraction
-!      D. Giard 00-10-19 : new interface to LISLAP
 !      D. Giard 01-11-19 : message passing
-!    R. El Khatib : 03-08-18 Roughness lengths not packed
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 03-08-18 Roughness lengths not packed
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !      D. Giard 04-01-07 : ARPEGE-ALADIN consistency for spectral fit
 !      D. Giard 05-04-04 : update and cleaning

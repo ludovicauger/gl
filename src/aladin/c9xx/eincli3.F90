@@ -70,19 +70,11 @@ SUBROUTINE EINCLI3
 
 !     AUTHORS.
 !     --------
-
-!          L. Gerard 30/05/97 from INCLI3, EINCLIA
+!      L. Gerard 30/05/97 from INCLI3, EINCLIA
 
 !     MODIFICATIONS.
 !     --------------
-!     D. Giard 97-11-07 : call to EGEO923
-!                         call to EINTER6 and mask interpolation modified
-!     D. Giard 97-12-09 : YSP_SBD%NLEVS=1 for ISBA
-!     P. LeMoigne 98-04-24 : calling sequence of FANION corrected.
-!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
-!                     the new EBICLI subroutine for biperiodicisation & writing
-!     D. Giard 99-12-21 : case of lakes
-!    R. El Khatib : 01-12-06 Cleaning sm variables
+!     R. El Khatib : 01-12-06 Cleaning sm variables
 !     S. Alexandru & N. Pristov 00-06-01 : use of the allocatable arrays
 !     D. Giard 00-03-10 : roughness length of sea-ice;  preparing the case when 
 !                         the initial albedo does not fit the minimum sea-ice 

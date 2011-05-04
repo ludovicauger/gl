@@ -2,9 +2,11 @@ SUBROUTINE CAIFC1
 !--------------------------------------------------------------------
 !   CAIFC1 : Initialisation de NCMIFC1(1) a partir de NCMOMF
 !   ------   
+
 !  auteur        : Ph. Caille    12/96
-!  modifications : F. Taillefer  09/00  passage CMAFOC --> ODB
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
+!  modifications :
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

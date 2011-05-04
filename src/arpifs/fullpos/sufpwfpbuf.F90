@@ -7,7 +7,7 @@ SUBROUTINE SUFPWFPBUF
 !     PURPOSE.
 !     --------
 !        READ OR COMPUTE INPUT/OUTPUT LAND-SEA MASK, COMPUTE WEIGHTS AND INDEX,
-!        (computes MLAT,MLON,MLOS,MLONN,MLOSS,WSTD04,WSTD12).
+!        (computes MLAT,MLON,MLOS,MLONN,MLOSS,WSTD04,WSTD12,WSTDML).
 
 !       Numbering of the points (I is the interpolation point):
 !                     13       5       6      14
@@ -19,6 +19,7 @@ SUBROUTINE SUFPWFPBUF
 !                     15      11      12      16
 !       Points number 1 to 12 are used if 12 points interpolations.
 !       Points number 1 to 4 are used if bilinear interpolations.
+!       All points are used for multi-linear interpolations.
 
 !       DM-environment is the one of departure geometry.
 
@@ -42,35 +43,19 @@ SUBROUTINE SUFPWFPBUF
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        g. radnoti 95-01-30: call suehow in ALADIN case
-!        M.Hamrud : 95-10-20 Interface block for EXTGPF
-!        Modified by K. YESSAD (MARCH 1997):
-!          - optimisations.
-!          - parallelisation of FULL-POS.
-!        K.YESSAD : (AUGUST 1997):
-!          - cleaning for cy18: corrections of false comments.
-!        C.Fischer: 97-10-23 Plug in SUEHOW2, SUEHOWLSM for Aladin
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!          - removal of NDGLG, LRPOLE/LLPOLE in 'CALL SUHOW2/SUHOWLSM'.
-!        G. Radnoti: 98-09-09 new calling sequence for rdclimo
-!        R. El Khatib : 98-10-07 Simplified scanning & substantial rewrite
-!        D. Giard : 99-07-26 argument KBINL suppressed 
-!        R. El Khatib : 99-03-18 NFPSIZEL replaced by NFPNUMD
-!        J.Boutahar : 2000-03-01 new treatment of the Lakes in Fullpos
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      R. El Khatib : 03-01-29 Remove SM aspects.
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        K.Yessad : 27-02-2007  Optimisations of distributed memory in FULL-POS.
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      K.Yessad : 27-02-2007  Optimisations of distributed memory in FULL-POS.
+!      K. Yessad (oct 2010): multi-linear interpolations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,30 +65,26 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LELAM    ,LALLOPR
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAFPH ,NDGENFPH ,NDGUXG   ,NDLUXG
 USE YOMLEG   , ONLY : RLATIG
-USE YOMFPG   , ONLY : NFPRGPL_DEP,RFPLA_DEP,RFPLO_DEP,LFPOSBUF
+USE YOMFPC   , ONLY : LFPML_STD,RFPCR_STD
+USE YOMFPG   , ONLY : NFPRGPL_DEP,RFPLA_DEP,RFPLO_DEP,RFPGMS_DEP,LFPOSBUF
 USE YOMWFPDS , ONLY : LWSTD12  ,LWSTD04  ,LQUAD
 USE YOMWFPB  , ONLY : MLAT     ,MLON     ,MLOS     ,MLONN    ,MLOSS    ,&
- & WSTD04   ,WSTD12
+ & WSTD04   ,WSTD12   ,WSTDML
 USE YOMMP    , ONLY : NFRSTLOFF
 USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMCST   , ONLY : RPI
-USE YOMGEM   , ONLY : NLOENG   ,R4JP
+USE YOMCST   , ONLY : RPI      ,RA
+USE YOMGEM   , ONLY : NLOENG   ,R4JP     ,RSTRET   ,RC2P1    ,RC2M1
 
 !-----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! ZDLAT : Meridian linear weight.
-! ZDLO  : Zonal linear weight for the latitude of the point numbered 5.
-! ZDLO1 : Zonal linear weight for the latitude of the point numbered 1.
-! ZDLO2 : Zonal linear weight for the latitude of the point numbered 3.
-! ZDLO3 : Zonal linear weight for the latitude of the point numbered 11.
+REAL(KIND=JPRB) :: ZDLAT(NFPRGPL_DEP,4),ZDLO(NFPRGPL_DEP,0:3,4)
+REAL(KIND=JPRB) :: ZRGMSD(NFPRGPL_DEP)
+REAL(KIND=JPRB) :: ZMSD
 
-REAL(KIND=JPRB) :: ZDLAT(NFPRGPL_DEP)
-REAL(KIND=JPRB) :: ZDLO(NFPRGPL_DEP), ZDLO1(NFPRGPL_DEP)
-REAL(KIND=JPRB) :: ZDLO2(NFPRGPL_DEP), ZDLO3(NFPRGPL_DEP)
-
-INTEGER(KIND=JPIM) :: IBINL
+INTEGER(KIND=JPIM) :: IBINL, J
+LOGICAL :: LLML
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -123,6 +104,22 @@ IF (LHOOK) CALL DR_HOOK('SUFPWFPBUF',0,ZHOOK_HANDLE)
 ! 1. Compute adresses & linear weights
 !    ---------------------------------
 
+LLML=LFPML_STD
+
+! * departure grid: 1/(local geographic mesh-size).
+IF (LWSTD04.OR.LWSTD12) THEN
+  IF (LELAM) THEN
+    ! * departure grid mapping factor is assumed to be close to 1 everywhere.
+    ZMSD=SQRT(0.5_JPRB*(EDELX*EDELX+EDELY*EDELY))
+    ZRGMSD(:)=1._JPRB/ZMSD
+  ELSE
+    ZMSD=RPI*RA/REAL(NDGLG,JPRB)
+    DO J=1,NFPRGPL_DEP
+      ZRGMSD(J)=(RC2P1+RC2M1*SIN(RFPLA_DEP(J)))/(2._JPRB*RSTRET*ZMSD)
+    ENDDO
+  ENDIF
+ENDIF
+
 IF (LFPOSBUF) THEN
   IF (LQUAD) THEN
     IBINL=0
@@ -140,13 +137,15 @@ IF (LFPOSBUF) THEN
     WRITE(NULOUT,9990) 'MLOSS    ',SIZE(MLOSS),SHAPE(MLOSS)
   ENDIF
   IF (LELAM) THEN
-    CALL SUEHOW1(NDGLG,NDGSAFPH,NDGENFPH,NFRSTLOFF,RPI,&
-     & NLOENG(NDGSAFPH+NFRSTLOFF),IBINL,RFPLA_DEP,RFPLO_DEP,NFPRGPL_DEP,EDELX,EDELY,1,&
-     & NDLUXG,1,NDGUXG,MLAT,MLON,MLONN,MLOS,MLOSS,ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
+    CALL SUEHOW1(NDGSAFPH,NDGENFPH,NFRSTLOFF,NFPRGPL_DEP,&
+     & IBINL,LLML,RFPLA_DEP,RFPLO_DEP,&
+     & EDELX,EDELY,1,NDLUXG,1,NDGUXG,&
+     & MLAT,MLON,MLONN,MLOS,MLOSS,ZDLAT,ZDLO)
   ELSE
-    CALL SUHOW1(NDGSAFPH,NDGENFPH,NFRSTLOFF,R4JP,RPI,&
-     & NLOENG(NDGSAFPH+NFRSTLOFF),RLATIG(NDGSAFPH+NFRSTLOFF),IBINL,RFPLA_DEP,&
-     & RFPLO_DEP,NFPRGPL_DEP,MLAT,MLON,MLONN,MLOS,MLOSS,ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
+    CALL SUHOW1(NDGSAFPH,NDGENFPH,NFRSTLOFF,NFPRGPL_DEP,&
+     & R4JP,RPI,NLOENG(NDGSAFPH+NFRSTLOFF),RLATIG(NDGSAFPH+NFRSTLOFF),&
+     & IBINL,LLML,RFPLA_DEP,RFPLO_DEP,&
+     & MLAT,MLON,MLONN,MLOS,MLOSS,ZDLAT,ZDLO)
   ENDIF
 ENDIF
 
@@ -154,37 +153,50 @@ ENDIF
 ! 3. Compute weights without mask
 !    ----------------------------
 
-! 3.1 For quadratic interpolations
+IF (LWSTD04.OR.LWSTD12) THEN
+  WRITE (NULOUT,*) ' SUFPWFPBUF: max ratio DX_arr/DX_dep:',MAXVAL(ZRGMSD*RFPGMS_DEP)
+  WRITE (NULOUT,*) ' SUFPWFPBUF: min ratio DX_arr/DX_dep:',MINVAL(ZRGMSD*RFPGMS_DEP)
+ENDIF
+
+! 3.1 For quadratic interpolations or mixed quadratic+multi-linear interpolations
 
 IF (LWSTD12) THEN
+  WRITE (NULOUT,*) ' SUFPWFPBUF: weights STD12 computed'
   IBINL=12
   ALLOCATE(WSTD12(NFPRGPL_DEP,IBINL))
+  ALLOCATE(WSTDML(NFPRGPL_DEP,5:16))
   IF (LALLOPR) THEN
     WRITE(NULOUT,9990) 'WSTD12   ',SIZE(WSTD12),SHAPE(WSTD12)
+    WRITE(NULOUT,9990) 'WSTDML   ',SIZE(WSTDML),SHAPE(WSTDML)
   ENDIF
   IF (LELAM) THEN
-    CALL SUEHOW2(NDGLG,NDGSAFPH,NDGENFPH,NFRSTLOFF,IBINL,NFPRGPL_DEP,MLAT,&
-     & ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3,EDELY,WSTD12)  
+    CALL SUEHOW2(NFPRGPL_DEP,RFPCR_STD,ZRGMSD,RFPGMS_DEP,IBINL,LLML,&
+     & ZDLAT,ZDLO,EDELY,WSTD12,WSTDML)  
   ELSE
-    CALL SUHOW2(NDGSAFPH,NDGENFPH,NFRSTLOFF,RLATIG(NDGSAFPH+NFRSTLOFF),&
-     & IBINL,NFPRGPL_DEP,MLAT,ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3,WSTD12)  
+    CALL SUHOW2(NDGSAFPH,NDGENFPH,NFRSTLOFF,NFPRGPL_DEP,RFPCR_STD,&
+     & RLATIG(NDGSAFPH+NFRSTLOFF),ZRGMSD,RFPGMS_DEP,IBINL,LLML,MLAT,&
+     & ZDLAT,ZDLO,WSTD12,WSTDML)
   ENDIF
 ENDIF
 
-! 3.2 For bilinear interpolations
+! 3.2 For bilinear interpolations or multi-linear interpolations
 
 IF (LWSTD04) THEN
+  WRITE (NULOUT,*) ' SUFPWFPBUF: weights STD04 computed'
   IBINL=4
   ALLOCATE(WSTD04(NFPRGPL_DEP,IBINL))
+  ALLOCATE(WSTDML(NFPRGPL_DEP,5:16))
   IF (LALLOPR) THEN
     WRITE(NULOUT,9990) 'WSTD04   ',SIZE(WSTD04),SHAPE(WSTD04)
+    WRITE(NULOUT,9990) 'WSTDML   ',SIZE(WSTDML),SHAPE(WSTDML)
   ENDIF
   IF (LELAM) THEN
-    CALL SUEHOW2(NDGLG,NDGSAFPH,NDGENFPH,NFRSTLOFF,IBINL,NFPRGPL_DEP,MLAT,&
-     & ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3,EDELY,WSTD04)  
+    CALL SUEHOW2(NFPRGPL_DEP,RFPCR_STD,ZRGMSD,RFPGMS_DEP,IBINL,LLML,&
+     & ZDLAT,ZDLO,EDELY,WSTD04,WSTDML)  
   ELSE
-    CALL SUHOW2(NDGSAFPH,NDGENFPH,NFRSTLOFF,RLATIG(NDGSAFPH+NFRSTLOFF),&
-     & IBINL,NFPRGPL_DEP,MLAT,ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3,WSTD04)  
+    CALL SUHOW2(NDGSAFPH,NDGENFPH,NFRSTLOFF,NFPRGPL_DEP,RFPCR_STD,&
+     & RLATIG(NDGSAFPH+NFRSTLOFF),ZRGMSD,RFPGMS_DEP,IBINL,LLML,MLAT,&
+     & ZDLAT,ZDLO,WSTD04,WSTDML)
   ENDIF
 ENDIF
 

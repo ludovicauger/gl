@@ -25,16 +25,13 @@ SUBROUTINE SUEJBCOV
 
 !     Author : Andras Horanyi *CNRM/GMAP/EXT* (based on SUJBCOV)
 !     --------
+!      97-11-?? Original
 
 !     Modifications :
 !     ---------------
-!     97-11-?? Original
-!     98-04-20 : M. Siroka : adaptation of new Jb
-!     99-07-06 : M. Siroka : cleanning NONSEP93
-!     01-03-16 : C. Fischer: SUEJBBAL and SUJBWAVELET now called directly
-!                           from SU0YOMB.
-!     02-03-26 : M. Jerczynski : removal of LNONSEP
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      01-03-16 : C. Fischer: SUEJBBAL and SUJBWAVELET now called directly from SU0YOMB.
+!      02-03-26 : M. Jerczynski : removal of LNONSEP
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

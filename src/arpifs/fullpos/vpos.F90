@@ -61,42 +61,31 @@ SUBROUTINE VPOS(KST,KEND,KSTGLO,KGFL,CDCONF,YDIN,YDGFL, &
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified : 95-01-20 Thierry Bergot (spectral filtering for all
-!                   fields in PV levels except wind component and Psi/Khi)
-!        Modified : 95-03-01 by M.Hamrud (F90 re-write)
-!        Modified : MARCH 1997 by K. YESSAD (parallelisation).
-!    R. El Khatib : 97-06-02  3 NH fields
-!    R. El Khatib : 98-08-27  Adiabatic pp.
-!    R. El Khatib : 99-04-01 PEV
-!    D.Dent       : 99-05-06  Support for log surface pressure
-!    R. El Khatib : 99-08-25 Bugfix on surface temperatures 
-!    R. El Khatib : 00-07-28 Cleaning
-!       D. Dent   : 00-04-12 Support for computation of Montgomery geopotential
-!       N. Wedi   : 01-11-08 Correct fullpos extrapolation
-!    R. El Khatib : 01-04-23 send RHcls instead of Qcls to PHYMFPOS
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-08-12 gfl
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      N. Wedi   : 01-11-08 Correct fullpos extrapolation
+!      R. El Khatib : 01-04-23 send RHcls instead of Qcls to PHYMFPOS
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-08-12 gfl
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      R. Engelen      15-Mar-2005 Greenhouse Gases
-!        A. Untch      15-Mar-2005 Aerosols
-!        J. Flemming   11-Apr-2005 Aerosol replaced with GRG
-!    G. Hello     : 05-01-26 arome gfl
-!    R. El Ouaraini & R. El Khatib : 05-07-28 Full-pos of CUF fields
-!    M. Bellus    : 29-Sep-2006 Prognostic convection and MAC scheme (ALARO-0)
-!    S. Serrar    : 07-09-2006 include tracers used for diagnostics only (GEMS)
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!    S. Serrar    : 22-03-2007 Post-Process ERA40 diagnostic fields
-!    S. Serrar    : 17-07-2007 Two GFL fields methane related
-!    N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!    K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
+!      A. Untch      15-Mar-2005 Aerosols
+!      J. Flemming   11-Apr-2005 Aerosol replaced with GRG
+!      G. Hello     : 05-01-26 arome gfl
+!      R. El Ouaraini & R. El Khatib : 05-07-28 Full-pos of CUF fields
+!      M. Bellus    : 29-Sep-2006 Prognostic convection and MAC scheme (ALARO-0)
+!      S. Serrar    : 07-09-2006 include tracers used for diagnostics only (GEMS)
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      S. Serrar    : 22-03-2007 Post-Process ERA40 diagnostic fields
+!      S. Serrar    : 17-07-2007 Two GFL fields methane related
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

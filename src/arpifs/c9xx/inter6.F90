@@ -10,8 +10,8 @@ SUBROUTINE INTER6 (KLAT,KLON,KLAT0,KLON0,KNCH,KPP,KNPT,KNCO,&
 !**   INTERFACE.
 !     ----------
 
-!     CALL INTER6(KLAT,KLON,KLAT0,KLON0,KNCH,KPP,KNPT,KNCO,
-!    &  KNJQ,KNIQ,KNIP,KLEN,PZI,PZ0,PSLAC,PSLOC,PCLOC,PSEA0,PSEA,PSPCM)
+!     CALL INTER6(...)
+
 !        KLAT  = number of latitudes of the final grid
 !        KLON  = number of longitudes of the final grid
 !        KLAT0 = number of latitudes of the initial grid
@@ -56,15 +56,12 @@ SUBROUTINE INTER6 (KLAT,KLON,KLAT0,KLON0,KNCH,KPP,KNPT,KNCO,&
 
 !     AUTHORS.
 !     --------
-
-!         J.F. GELEYN  M. DEQUE  20 MAY 92.
+!      J.F. GELEYN  M. DEQUE  20 MAY 92.
 
 !     MODIFICATIONS.
 !     --------------
-!     M. DEQUE 13 MAY 97: no more use of PSEA1 (interpolated fraction of sea)
-!                         but recalculation (safer)
-!     D. GIARD 22 OCT.97  PSEA1 no longer as argument
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

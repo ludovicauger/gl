@@ -31,17 +31,13 @@ SUBROUTINE COBSLAGAD(KASLB1,PB1)
 
 !     Author.
 !     -------
-!        Drasko Vasiljevic and Mats Hamrud  *ECMWF*
+!      Drasko Vasiljevic and Mats Hamrud  *ECMWF*
+!      Original  : 92-03-21
 
 !     Modifications.
 !     --------------
-!      Original  : 92-03-21
-!     F.Bouttier   95-12-07 : Introduce LDMVO5 in interfaces, remove CDCONF
-!     L. Isaksen   96-02-20 : NFLEV --> NFLEVG
-!     F.Taillefer  97-05-27 : Add DL and DM arrays
-!     E. Andersson 97-11-17 : Introduce CIW and O3
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     K. Yessad (Jan 2010): revised code (first draft)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jan 2010): revised code (first draft)
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

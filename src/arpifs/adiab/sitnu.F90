@@ -8,7 +8,7 @@ SUBROUTINE SITNU(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SITNU(KLEV,KLON,PD,PT,PSP,KNLON)
+!        *CALL* *SITNU(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -41,16 +41,15 @@ SUBROUTINE SITNU(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        MPP group  95-10-01 Adapted for Message Passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
-!                   value of LVERTFE in the SI NH linear model.
-!        F. Vana + NEC 28-Apr-2009: OpenMP + optimization
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
+!                 value of LVERTFE in the SI NH linear model.
+!      F. Vana + NEC 28-Apr-2009: OpenMP + optimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

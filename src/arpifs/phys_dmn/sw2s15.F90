@@ -1,6 +1,6 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE SW2S15 ( KIDIA, KFDIA, KLON , KLEV , KAER, KNU,&
- & PAER  ,PAKI, PALBD, PALBP, PCG   , PCLD, PCLEAR, PCLDSW,&
+ & PAER  ,PAKI, PALBD, PALBP, PCG   , PCLD, PCLEAR, &
  & PDSIG ,POMEGA,POZ , PRMU , PSEC  , PTAU,&
  & PUD   ,PWV , PQS,&
  & PFDOWN,PFUP,PFDOWNC,PFUPC                               )  
@@ -57,6 +57,7 @@ SUBROUTINE SW2S15 ( KIDIA, KFDIA, KLON , KLEV , KAER, KNU,&
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias       29-09-2005 sulfate aerosols (Hu Rong Ming)
+!        K.Yessad (Dec 2010): cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,6 +65,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSW15  , ONLY : RRAY15   ,RSUN15
 USE YOMRDU15 , ONLY : REELOG15
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -80,7 +83,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCG(KLON,2,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLD(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLEAR(KLON) 
-REAL(KIND=JPRB)                  :: PCLDSW(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSIG(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POMEGA(KLON,2,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POZ(KLON,KLEV) 
@@ -94,14 +96,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDOWN(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDOWNC(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUPC(KLON,KLEV+1) 
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 INTEGER(KIND=JPIM) :: IIND2(2), IIND3(3)
 REAL(KIND=JPRB) :: ZCGAZ(KLON,KLEV)&
@@ -131,12 +127,16 @@ INTEGER(KIND=JPIM) :: IABS, IKL, IKM1, JABS, JAJ, JAJP, JK, JKKI,&
 REAL(KIND=JPRB) :: ZAA, ZBB, ZCNEB, ZRE11, ZRKI, ZRMUM1, ZWH2O
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "swclr15.intfb.h"
 #include "swde15.intfb.h"
 #include "swr15.intfb.h"
 #include "swtt115.intfb.h"
 #include "swtt15.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SW2S15',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*         1.     SECOND SPECTRAL INTERVAL (0.68-4.00 MICRON)
@@ -145,7 +145,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*         1.1    OPTICAL THICKNESS FOR RAYLEIGH SCATTERING
 !                 -----------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SW2S15',0,ZHOOK_HANDLE)
 DO JL = KIDIA,KFDIA
   ZRMUM1 = 1.0_JPRB - PRMU(JL)
   ZRAYL(JL) =  RRAY15(KNU,1) + ZRMUM1   * (RRAY15(KNU,2) + ZRMUM1 &
@@ -169,8 +168,8 @@ CALL SWCLR15 ( KIDIA , KFDIA , KLON, KLEV, KAER, KNU,&
 !*         2.2   CLOUDY FRACTION OF THE COLUMN
 !                -----------------------------
 
-CALL SWR15 ( KIDIA , KFDIA, KLON, KLEV , KAER , KNU,&
- & PALBD , PCG   , PCLD , PDSIG, POMEGA, PSEC , PTAU,&
+CALL SWR15 ( KIDIA , KFDIA, KLON, KLEV , KNU,&
+ & PALBD , PCG   , PCLD , POMEGA, PSEC , PTAU,&
  & ZCGAZ , ZPIZAZ, ZRAY1, ZRAY2, ZREFZ , ZRJ  , ZRK, ZRMUE,&
  & ZTAUAZ, ZTRA1 , ZTRA2 )  
 

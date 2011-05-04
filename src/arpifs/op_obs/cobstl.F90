@@ -25,28 +25,19 @@ SUBROUTINE COBSTL(KSTART,KPROF,KSTGLO,&
 
 !     Author.
 !     -------
-!        F. Bouttier *ECMWF*
+!      F. Bouttier *ECMWF*
+!      Original     95-12-05 : according to cobs (Hamrud,Vasiljevic,Casse)
 
 !     Modifications.
 !     --------------
-!      Original     95-12-05 : according to cobs (Hamrud,Vasiljevic,Casse)
-!      L. Isaksen   96-02-20 : NFLEV --> NFLEVG
-!      E. Andersson 97-11-17 : Introduce CIW and O3
-!      E.Holm       98-01-05 : Include logical switch LSPO3 for ozone
-!      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!       - removal of LRPOLE in YOMCT0.
-!       - removal of code under LRPOLE.
-!       - use routine INIPEX.
-!      P.Moll       99-08-03 : implementation of achmt in cy21t1
-!      P.Viterbo    99-09-01 : Surface tiles
 !      R. El Khatib : 01-08-07 Pruning options
-!     C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
+!      C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
 !      M.Hamrud     03-08-01 : GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Tremolet    18-Mar-2004 Option for model bias
-!     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
-!     K. Yessad (Jan 2010): revised code (first draft)
-!     H. Hersbach(Dec 2009): Introduce perturbations in surface fields (neutral wind).
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Tremolet    18-Mar-2004 Option for model bias
+!      K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
+!      K. Yessad (Jan 2010): revised code (first draft)
+!      H. Hersbach(Dec 2009): Introduce perturbations in surface fields (neutral wind).
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -15,8 +15,6 @@ SUBROUTINE GWDRAGAD( KIDIA,KFDIA,KLON,KLEV,&
 !**** *GWDRAGAD* - DOES THE GRAVITY WAVE PARAMETRIZATION.
 !                  (Adjoint)
 
-!     J.-F. MAHFOUF           E.C.M.W.F.               07/05/96
-
 !     PURPOSE.
 !     --------
 
@@ -110,16 +108,12 @@ SUBROUTINE GWDRAGAD( KIDIA,KFDIA,KLON,KLEV,&
 
 !     AUTHOR.
 !     -------
-!     M.MILLER + B.RITTER   E.C.M.W.F.     15/06/86.
+!      M.MILLER + B.RITTER   E.C.M.W.F.     15/06/86.
+!      J.-F. MAHFOUF           E.C.M.W.F.               07/05/96
 
 !     MODIFICATIONS.
 !     --------------
-!     REVISED BY MARTIN MILLER   E.C.M.W.F.   22/03/89.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!     NEW VERSION MARTIN MILLER  E.C.M.W.F.   1993
-
-!     CODED FOR IFS BY F.LOTT    E.C.M.W.F.   22/11/93
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -174,12 +168,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRDV(KLON,KLEV+1)
 
 !-----------------------------------------------------------------------
 
-!*       0.1   ARGUMENTS
-!              ---------
-
-!-----------------------------------------------------------------------
-
-!              ------------
 INTEGER(KIND=JPIM) ::  &
  & ICRIT(KLON),&
  & IKCRITH(KLON),&

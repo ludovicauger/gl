@@ -30,47 +30,14 @@ SUBROUTINE SULEGA
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15 (originally named SULEG)
 
 !     Modifications.
-!     -------------- !        Original : 87-10-15
-!        MODIFICATION : 91-04  J.M. Piriou:
-!                       - Read gaussian latitudes and PNM on LFI
-!                       - If file missing, computes
-!                       91-04 M.Hamrud:
-!                       - IO Scheme introduced
-!        MODIFICATION : 91-07-03 P.Courtier suppress derivatives
-!        MODIFICATION : 91-07-03 P.Courtier computes RATATH and RACTHE
-!        MODIFICATION : 91-07-03 P.Courtier change upper limit (NSMAX+1)
-!        MODIFICATION : 91-07-03 P.Courtier change ordering
-!     Order of the PNM in the file, as in the model :
-!         - increasing wave numbers m
-!         - for a given m, from n=NSMAX+1 to m
-!        MODIFICATION : 92-07-02 R. Bubnova: shift RATATH calculation
-!                                            to SUGEM1
-!        MODIFICATION : 92-12-17 P.Courtier multitask computations
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        MODIFICATION : 93-03-19 D.Giard : n <= NTMAX
-!        K. YESSAD    : 93-05-11 : DLMU --> global array DRMU(NDGSAG:NDGENG).
-!                       (not stored currently on LFI files).
-!        MODIFICATION : 94-02-03 R. El Khatib : subroutine SULEGA2 to write out
-!                       the Leg. polynomials on workfile or LFI file
-!        Modification : 94-08-31 M. Tolstykh: Setup for CUD interpolation
-!        Modified by K. YESSAD (MARCH 1995): Extra-latitudes computations
-!                 according to value of NDGSUR and LRPOLE only.
-!                 + change fancy loop numbering.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!          - removal of code under LRPOLE.
-!        Modified NOV 1999 by K. YESSAD:
-!         - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
-!           'nrlatx', 'nindlat' and 'rdllat' become useless.
-!         - 'ndgl' becomes 'ndglg'.
-!         - 'ndgsa' becomes 'ndgsag'.
-!         - 'ndgen' becomes 'ndgeng'.
-!    R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!     --------------
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

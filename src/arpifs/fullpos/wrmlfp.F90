@@ -8,7 +8,7 @@ SUBROUTINE WRMLFP(CDCONF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *WRMLFP(CDCONF)
+!        *CALL* *WRMLFP(...)
 
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
@@ -32,46 +32,30 @@ SUBROUTINE WRMLFP(CDCONF)
 
 !     Author.
 !     -------
-!        Nils Wedi *ECMWF*
+!      Nils Wedi *ECMWF*
+!      Original : 97-02-20 adapted from WRMLPPG,WRHFPG
 
 !     Modifications.
 !     --------------
-!       Original : 97-02-20 adapted from WRMLPPG,WRHFPG
-!       R. El Khatib (98-10-05) : calling sequence to extfpf
-!       D.Dent       (99-05-05) : allow different field code lists
-!       D.Dent       (99-05-05) : constrain physical range for cloud fields
-!                                 enable budget values
-!       R. El Khatib 99-02-03   : FPSPNORM
-!       R. El Khatib 99-03-09   : Simplify fullpos control
-!       J. Teixeira (99-03-26)  : Surface tiling
-!       D.Dent       (00-01-10) : pass first dimension to FPSPNORM
-!       T. Stockdale (00-02-16) : seasonal stream / local use 15
-!       D. Dent       00-04-12  : Support for computation of 
-!                                 potential temperature
-!       R. El Khatib  99-12-28  : remove poles rows
-!       D.Dent        00-09-01  : convert from MPE to MPL
-!    R. El Khatib : 00-11-03 Optional communications in extgpf
-!    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!       D.Dent       (02-05-15) : remove reference to extra field 099
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!       A. Tompkins : 11-02-04: adding TCLW, TCIW
-!       P. Viterbo  : 24-05-2004   Change surface units
-!       S. Serrar   : 26-09-2005 total column CO2 and SF6 added for postprocessing
-!        M.Hamrud      01-May-2006 Generalized IO scheme
-!       A. Dethof   : 15-Dec-05  : Add total column GRG fields
-!       R. Engelen  : 02-Jun-06  : CO2 and SF6 replaced by generic GHG
-!       JJMorcrette : 20060630   : MODIS Albedo
-!       S. Serrar    : 07-Sep-06  : post-process in lagged mode total columns
-!                                   for a few tracers
-!       JJMorcrette  20060925    DU, BC, OM, SU, VOL, SOA climatological fields 
-!       G. Balsamo  : 20070115   : Soil Type (SOTY)
-!       P. Bechtold : 20070829   : CAPE
-!       H. Hersbach : 04-Dec-2009: 10m-neutral wind and friction velocity
-
+!      R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      D.Dent       (02-05-15) : remove reference to extra field 099
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      A. Tompkins : 11-02-04: adding TCLW, TCIW
+!      P. Viterbo  : 24-05-2004   Change surface units
+!      S. Serrar   : 26-09-2005 total column CO2 and SF6 added for postprocessing
+!      M.Hamrud      01-May-2006 Generalized IO scheme
+!      A. Dethof   : 15-Dec-05  : Add total column GRG fields
+!      R. Engelen  : 02-Jun-06  : CO2 and SF6 replaced by generic GHG
+!      JJMorcrette : 20060630   : MODIS Albedo
+!      S. Serrar   : 07-Sep-06  : post-process in lagged mode total columns for a few tracers
+!      JJMorcrette  20060925    DU, BC, OM, SU, VOL, SOA climatological fields 
+!      G. Balsamo  : 20070115   : Soil Type (SOTY)
+!      P. Bechtold : 20070829   : CAPE
+!      H. Hersbach : 04-Dec-2009: 10m-neutral wind and friction velocity
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -108,8 +92,7 @@ USE YOMGRB   , ONLY : &
  & NGRBAERLS07,NGRBAERLS08,NGRBAERLS09 ,NGRBAERLS10,NGRBAERLS11,NGRBAERLS12,&
  & NGRBDNDZN, NGRBDNDZA, NGRBDCTB, NGRBTPLB, NGRBTPLT,&
  & NGRB100U, NGRB100V,NGRB10NU,NGRB10NV,NGRBZUST,&
- & NGRBOCT  ,NGRBOCS  ,NGRBOCU  ,NGRBOCV  ,          &  !KPP
- & NGRBOCDEP,NGRBOCLDP,NGRBOCLZ ,NGRBADVT ,NGRBADVS ,&  !KPP
+ & NGRBOCLDP,NGRBOCLZ ,&  !KPP
  & NGRBOCUC  ,NGRBOCVC  
 
 USE YOMCST   , ONLY : RG
@@ -139,7 +122,6 @@ USE MPL_MODULE, ONLY : MPL_BARRIER
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 

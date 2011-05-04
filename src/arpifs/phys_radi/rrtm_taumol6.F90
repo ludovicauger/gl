@@ -5,12 +5,15 @@ SUBROUTINE RRTM_TAUMOL6 (KIDIA,KFDIA,KLEV,P_TAU,P_WX,&
 
 !     BAND 6:  820-980 cm-1 (low - H2O; high - nothing)
 
-! Modifications
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      JJMorcrette, ECMWF
 
-!     D Salmond   2000-05-15 speed-up
-!     JJMorcrette 2000-05-17 speed-up
-!        NEC           25-Oct-2007 Optimisations
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      NEC           25-Oct-2007 Optimisations
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -19,12 +22,6 @@ USE PARRRTM  , ONLY : JPBAND ,JPGPT  ,JPXSEC ,NG6   ,NGS5
 USE YOERRTWN , ONLY : NSPA   
 USE YOERRTA6 , ONLY : ABSA   ,ABSCO2 ,CFC11ADJ , CFC12  ,&
  & FRACREFA,SELFREF  
-
-!  Input
-!#include "yoeratm.h"
-
-!      REAL TAUAER(NFLEVG)
-
 USE YOMDIM , ONLY : NFLEVG
 
 IMPLICIT NONE
@@ -49,20 +46,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SELFFAC(KIDIA:KFDIA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SELFFRAC(KIDIA:KFDIA,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_INDSELF(KIDIA:KFDIA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRAC(KIDIA:KFDIA,JPGPT,NFLEVG) 
-!  Output
-!- from AER
-!- from INTFAC      
-!- from INTIND
-!- from PROFDATA             
-!- from SELF             
-!- from SP             
+
+! ---------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IND0(NFLEVG),IND1(NFLEVG),INDS(NFLEVG)
 
 INTEGER(KIND=JPIM) :: JG, JLAY
 INTEGER(KIND=JPIM) :: JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!      EQUIVALENCE (TAUAERL(1,6),TAUAER)
 
 !     Compute the optical depth by interpolating in ln(pressure) and
 !     temperature. The water vapor self-continuum is interpolated

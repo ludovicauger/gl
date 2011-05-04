@@ -69,14 +69,11 @@ SUBROUTINE SUAERV &
 
 !     AUTHOR
 !     ------
-!     J.-F. GELEYN     E.C.M.W.F.     04/11/82.
+!      J.-F. GELEYN     E.C.M.W.F.     04/11/82.
 
 !     MODIFICATIONS
 !     -------------
-!     J.-J. MORCRETTE  E.C.M.W.F.     91/07/14   ADAPTATION TO I.F.S.
-!     JJ Morcrette 960903  block data SUAERH moved after end of SUAERV
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

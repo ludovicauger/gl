@@ -22,16 +22,7 @@ SUBROUTINE PREINTS(KDLEN,KLEN,KSET,&
 !**   INTERFACE
 !     ---------
 
-!        CALL PREINTS(KDLEN,KLEN,KSET,
-!       1             PRESH5,
-!       2             PUF5,PVF5,PTF5,PQF5,
-!       3             PTS5,PSST5,PU05,PV05,PCHN5,
-!       4             PRF5,
-!       5             PWS5,PVEG5,PCI5,PWL5,
-!       6             PSN5,PSLM5,PZ05,
-!       7             PCPTGZ5,PWET5,PQS5,PCPTS5,PAPHI5,
-!       8             PRI5,PBN5,PBM5,PBH5,
-!       9             PLNPR5,PALPH5)
+!        CALL PREINTS(...)
 
 !        WHERE KDLEN   = FIRST DIMENSION (OBSERVATIONS)
 !              KLEN    = ACTUAL NUMBER OF OBSERVATIONS
@@ -86,16 +77,6 @@ SUBROUTINE PREINTS(KDLEN,KLEN,KSET,&
 
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 96-02-01 : Incorporating Scat in SURFACEO
-!     L. Isaksen  96-02-20 : NFLEV --> NFLEVG
-!     M. Fisher   96-05-16 : Fill from GSTS5, etc. if in tangent linear
-!     P. MOLL     96-07-18 : ACHMT transplantation
-!                            (modification of surbound and exchco)
-!     E.Andersson 97-11-17 : Flexible GOM arrays. Model Z0 for SCAT.
-!     E.Andersson 97-11-17 : Use model's Z0.
-!     P. Moll     99-08-02 : ACHMT final transplantation
-!     E. Gerard   99-05-05 : Interpolation of SATEM type obs.
-!     P. Viterbo  99-09-01 : Surface tiles.
 !     F.Taillefer 02-05-22 : Add array for SST
 !     P. Viterbo  04-05-28 : surf library and new surface units.
 !     C. Payan    05-05-10 : GOM%ECCI controlled by NUSE_ECCI key
@@ -121,7 +102,7 @@ USE YOEVDF   , ONLY : NVTYPES
 USE YOMDB
 USE GOMS_MIX , ONLY : YGOMS,YGOMS5,YGOMEC,NUSE_ECCI
 USE YOEPHY   , ONLY : LECURR, LEPHYS
-USE YOMPHY   , ONLY : LRAYFM, LRAYFM15 ,LRAY, LMPHYS
+USE YOMPHY   , ONLY : LRAYFM15 ,LRAY, LMPHYS
 
 IMPLICIT NONE
 

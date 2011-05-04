@@ -6,8 +6,8 @@ SUBROUTINE WRPHTRAJTM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
  & PSTRCU,PSTRCV,PSTRDU,PSTRDV,PSTRTU,PSTRTV,&
  & PSTRMU,PSTRMV,PFRMH,&
  & PKTROV,PKUROV,PXTROV,PXUROV,&
- & PCDROV,PCHROV,PXDROV,PXHROV,PRAPGWD,&
- & PTENDU,PTENDV,PTENDH,PTENDQ )  
+ & PCDROV,PCHROV,PXDROV,PXHROV,PTRIGCONV,PRAPGWD,&
+ & PTENDU,PTENDV,PTENDH,PTENDQ,PTENDQL,PTENDQI )  
 
 !     Purpose.  Write out the trajectory of phys.tendencies 
 !               to work file
@@ -36,17 +36,15 @@ SUBROUTINE WRPHTRAJTM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 
 !     Author.
 !     -------
-!        F. Bouyssel  *METEO-FRANCE*
+!      F. Bouyssel  *METEO-FRANCE*  2000-03-09
 
 !     Modifications.
 !     --------------
-!        Original : 2000-03-09
-!        Modified : 2000-12-18 M.Janiskova: renamed packing factor
-!                                           for phys.tendecies
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        O.Riviere  Oct 2009 Additional term for LGWDSPNL 
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      O.Riviere  Oct 2009 Additional term for LGWDSPNL 
+!      O.Riviere  Feb 2011 Additional storage of tendencies for QL/QI
 !        ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,6 +52,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMIOP   , ONLY : NPCKFPH5 ,NEXPBPH5
 USE YOMTPHY  , ONLY : NLENGTT5B,TRAJPHTE
+USE YOMSIMPHL, ONLY : LPROCLDTL
+!        ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -95,25 +95,34 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCDROV(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHROV(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXDROV(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXHROV(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRIGCONV(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDU(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDV(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDH(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDQ(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDQL(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDQI(NPROMA,NFLEVG)
+
+!        ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, ILENB, IPCKUNIT,&
  & ISTAGPB, IWORDS, JF  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!        ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "fillb.intfb.h"
 
-!     ------------------------------------------------------------------
+!        ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRPHTRAJTM',0,ZHOOK_HANDLE)
+!        ------------------------------------------------------------------
 
 !*       1.    WRITE OUT GRIDPOINT ARRAY.
 !              --------------------------
 
 !*       1.1       CALCULATE LENGTHS
 
-IF (LHOOK) CALL DR_HOOK('WRPHTRAJTM',0,ZHOOK_HANDLE)
 IWORDS = KEND-KSTA+1
 
 !*       1.2       WRITE OUT BUFFER
@@ -148,7 +157,13 @@ DO JF=1,NFLEVG
   CALL FILLB(IWORDS,PTENDH(KSTA,JF),TRAJPHTE(:,KSTEP),&
    & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
   CALL FILLB(IWORDS,PTENDQ(KSTA,JF),TRAJPHTE(:,KSTEP),&
-   & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
+   & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5) 
+  IF(LPROCLDTL) THEN
+    CALL FILLB(IWORDS,PTENDQL(KSTA,JF),TRAJPHTE(:,KSTEP),&
+     & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
+    CALL FILLB(IWORDS,PTENDQI(KSTA,JF),TRAJPHTE(:,KSTEP),&
+     & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
+  ENDIF
 ENDDO
 DO JF=1,NFLEVG+1
   CALL FILLB(IWORDS,PDIFCQ(KSTA,JF),TRAJPHTE(:,KSTEP),&
@@ -215,6 +230,8 @@ CALL FILLB(IWORDS,PCHROV(KSTA),TRAJPHTE(:,KSTEP),&
 CALL FILLB(IWORDS,PXDROV(KSTA),TRAJPHTE(:,KSTEP),&
  & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
 CALL FILLB(IWORDS,PXHROV(KSTA),TRAJPHTE(:,KSTEP),&
+ & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
+CALL FILLB(IWORDS,PTRIGCONV(KSTA),TRAJPHTE(:,KSTEP),&
  & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
 
 !     ------------------------------------------------------------------

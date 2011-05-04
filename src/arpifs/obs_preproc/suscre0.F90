@@ -31,15 +31,13 @@ SUBROUTINE SUSCRE0
 
 !     Author.
 !     -------
-!        Heikki Jarvinen *ECMWF*
+!      Heikki Jarvinen *ECMWF*
+!      Original : 95-03-15
 
 !     Modifications.
 !     --------------
-!        Original : 95-03-15
-!     Erik Andersson 971017 : Move setting of CAMBPL to this routine
-!     Per Unden      971030 : Add 925 standard level
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

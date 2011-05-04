@@ -29,14 +29,13 @@ SUBROUTINE DLADDH(KLALIST)
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original: 95-10-01 
 
 !     Modifications.
 !     --------------
-!        Original: 95-10-01 
-!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib 06-Jul-2009 Preserve bounds checking
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 06-Jul-2009 Preserve bounds checking
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

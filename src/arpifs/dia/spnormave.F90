@@ -37,15 +37,12 @@ SUBROUTINE SPNORMAVE(KSMAX,PMFG,KDIM1,KLEVXG,LDKINER,PNORM,PAVE)
 
 !     Author.
 !     -------
-!        Philippe Courtier  *ECMWF*
+!      Philippe Courtier  *ECMWF*
+!      Original : 92-12-20
 
 !     Modifications.
 !     --------------
-!        Original : 92-12-20
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        Modified : 96-08-08 L.Isaksen   Merged with MP version
-!        Modified : 99-02-09 R. El Khatib NSMAX => arg KSMAX
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,4 +1,10 @@
-!     ######spl
+!-----------------------------------------------------------------
+!--------------- special set of characters for RCS information
+!-----------------------------------------------------------------
+! $Source: /sxturb1/data1/mesonh/CODEMNH/modd_dust.f90,v $ $Revision: 1.1 $
+! MASDEV4_7 modd 2007/02/22 10:05:39
+!-----------------------------------------------------------------
+!!     ######################
        MODULE MODD_DUST
 !!     ######################
 !!
@@ -33,10 +39,14 @@ IMPLICIT NONE
 !
 LOGICAL      :: LDUST     = .FALSE.   ! switch to active pronostic dusts
 LOGICAL      :: LDSTINIT  = .FALSE.   ! switch to initialize pronostic dusts
+LOGICAL      :: LDSTPRES  = .FALSE.   ! switch to know if pronostic dusts exist
+LOGICAL      :: LRADEXP   = .FALSE.   ! switch to couple pronostic dusts with radiation
+                                      ! in the analysis file
 LOGICAL,DIMENSION(JPMODELMAX)  :: LDEPOS_DST = .FALSE.    ! switch to DST wet depositon
 INTEGER      :: NMODE_DST= 3  ! number of dust modes (max 3; default = 3)
 !
 CHARACTER(LEN=6),DIMENSION(:),ALLOCATABLE :: CDUSTNAMES
+
 CHARACTER(LEN=6),DIMENSION(9), PARAMETER  :: YPDUST_INI = &
      (/'DSTM01','DSTM31','DSTM61' &
       ,'DSTM02','DSTM32','DSTM62' &

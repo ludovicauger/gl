@@ -31,52 +31,13 @@ SUBROUTINE SUNMI
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original    : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original    : 87-10-15
-!        Bill Heckley: 88-12-07 option to compute normal modes LCONMO
-!        CLIVE TEMPERTON : 90-02-02 : ADD NVMOD FOR 3-D NMI
-!        Bill Heckley: 90-06-14 options for diabatic initialization,
-!                               filtering, and handling of tidal signal.
-!        P. Marquet  : 91-04-01 NTIDL, LTIDEDG, FREQ2, FILTR,
-!                               and options for computing LTYPxx arrays
-!        Bill Heckley: 91-06-05 SET LCONMO IF FILTERING OR Jc IS REQUIRED
-!        Bill Heckley: 91-10-10 SET SWITCHES IF 3/4-D VAR IF LCVROSS IS .T.
-!        P. Marquet  : 91-10-15 NTIDMIN, LTIDEME, LTIDCEP
-!        P. Marquet  : 91-05-11 YOMNMI --> (YOMNMIA and YOMNMIB)
-!        D. Giard    : 92-01-16 some tests on LCONMO suppressed
-!                               test on (LNMIDB,LEXTIDE,LSTDNMI) added
-!                               tests on LEXTIDE, LNMIDB simplified
-!        D. Giard    : 92-03-09 logical switch LNOINI added
-!        Bill Heckley: 92-03    logical switch LVPROJ added
-!        D. Giard    : 92-07-10 FILTER,REFHEI suppressed
-!                               LICONV,NOPTMAR,NOPTEME,LNMIPR added
-!        Bill Heckley: 93-02-02 logical switch LVPROJ removed
-!                               logical switch LFLTBAL added
-!        Bill Heckley: 93-03-04 Move NITNMI from SUCT0 to SUNMI
-!        Bill Heckley: 93-??-?? add NVMODF,NVMODF1,NVMODF2
-!        D. Giard    : 93-03-19 some additionnal tests
-!        D. Giard    : 93-04-02 cleaning
-!        R. El khatib: 93-02-09 control variable NEINI
-!        D. Giard    : 93-04-27 LCOTYxx=.FALSE. if NEINI=0 or 2; output
-!                               on NULOUT (argument KULOUT suppressed)
-!        Modified by R. El Khatib  :93-05-06 Set-up through command line
-!        D. Giard    : 93-05-13 test on LCOIMP/LRPIMP ; tests on NCONF ;
-!                               case of 3d lnmi
-!        C. Temperton: 93-11-01 changes and additions to ECMWF defaults
-!        F.Rabier and J-N Thepaut 94-01-13 :
-!                 a) ECMWF variational defaults
-!                 b) switch to initialise increments (incremental 3d/4d)
-!        D. Giard    : 94-01-09 corrections, NOPTDIA for diabatic terms
-!        D. Giard    : 95-06-06 time-step for tendencies = RTACUMT
-!        C. Temperton: 96-01-09 LASSI (adiabatic NMI of small scales only)
-!        C. Temperton: 97-04-10 LASSI always TRUE at ECMWF for NCONF=1    
-!                               (even when LOBSC1 is also TRUE)
-!        D. Giard    : 99-07-19 LINITER moved from YOMNMIA to YOMINI
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M. Drusch   : 07-02-01 introduce nconf 302
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M. Drusch   : 07-02-01 introduce nconf 302
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

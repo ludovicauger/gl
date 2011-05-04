@@ -18,7 +18,6 @@ SAVE
 !     L3DBGERR:.T. ===> Use 3d (nonseperable) variances of background error
 !     LJBTEST  To activate the technical test of Jb components
 !     REDNMC   Rate of standard deviation reduction from the NMC covariances
-!     REDQGLOLAM: Factor between sigmab(q) from GLObal model Arpege and the LAM Aladin  
 !     LFACHRO: Increase climate variance in tropics using ad hoc factor
 !     LCLMSFCE: Use climatalogical variances in error growth model
 !     LRDQERR: T=Read background error for Q from file. F=Calculate it.
@@ -130,11 +129,19 @@ SAVE
 !                   results are truncated to NSMAXT (to avoid aliasing)
 !     NFLEVTR       Vertical geometry of the input truncation file
 
+!-------------- Inflation of ensemble members ---------------------
+!     LINFLATCALC   .T. Calculate inflation factors
+!     LENSMEAN_CALC .T. Calculate ensemble mean
+
 !-------------- Specific Humidity variances inflation --------------
-!     LREDNMCQ
-!     REDNMC_Q
+!     LREDNMCQ       .T. Activate Q variance inflation
+!     REDNMC_Q       .T. Inflation factor at the lowest model level
+!     LSBQ_STRATOLOW .T. Set stratospheric values to 1.E-8
+
+!     LFIX105L Fix sujbcor.F90 failure with 105L (MF benchmark 2010)
 
 LOGICAL :: LREDNMCQ
+LOGICAL :: LSBQ_STRATOLOW
 LOGICAL :: L3DBGERR
 LOGICAL :: LCFCE
 LOGICAL :: LSUBBG
@@ -162,6 +169,8 @@ LOGICAL :: LJBBALBETA
 LOGICAL :: LFLTBGVARENS
 LOGICAL :: LFLTBGCALC
 LOGICAL :: LOBJTRUNC
+LOGICAL :: LINFLATCALC
+LOGICAL :: LENSMEAN_CALC
 LOGICAL :: LJB_TLBALSTAT
 
 INTEGER(KIND=JPIM) :: NGEOBAL
@@ -176,7 +185,6 @@ INTEGER(KIND=JPIM) :: NLEVBAL0, NLEVBAL1
 
 REAL(KIND=JPRB) :: REDNMC
 REAL(KIND=JPRB) :: REDNMC_Q
-REAL(KIND=JPRB) :: REDQGLOLAM
 REAL(KIND=JPRB) :: RAMENER
 REAL(KIND=JPRB) :: RSCENER
 REAL(KIND=JPRB) :: RJB_CSLEN
@@ -250,6 +258,8 @@ INTEGER(KIND=JPIM) :: NMSMAX_JB
 
 INTEGER(KIND=JPIM) :: NAEROCV
 INTEGER(KIND=JPIM), PARAMETER :: JPAEROCV=1
+
+LOGICAL :: LFIX105L
 !     ------------------------------------------------------------------
 
 END MODULE YOMJG

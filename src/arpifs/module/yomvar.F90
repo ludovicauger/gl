@@ -202,8 +202,9 @@ SAVE
 ! LPROPTL: .T. => 3DFGAT through 4DVAR looping with backward TL propagation
 ! LAEOLUSAMD  : .F. = include Aeolus production of auxiliary met data
 ! LAEOLUSL2BP : .F. = include Aeolus L2B processing
-! LBACKGE    : .T. = compute background error variance from an ensemble
-! LBACKGECV    : .T. = compute background error variance from an ensemble for control variables
+! LBACKGE    : .T. = compute background error variance from an ensemble for full variables
+! LBACKGECV  : .T. = compute background error variance from an ensemble for control variables
+! LWRISB_VPROF:.T. = write vertical profile of sigmab from writesd/fltbgerr (in bgvecs and bgevecs)
 ! LFEMARSF   : .T. = transform full ARPEGE file in GRIB format (to be used in femars)
 ! LFEMARSD   : .T. = transform difference ARPEGE file in GRIB format (to be used in femars)
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
@@ -325,8 +326,10 @@ LOGICAL :: LAEOLUSAMD
 LOGICAL :: LAEOLUSL2BP
 LOGICAL :: LBACKGE
 LOGICAL :: LBACKGECV
+LOGICAL :: LWRISB_VPROF
 LOGICAL :: LFEMARSF
 LOGICAL :: LFEMARSD
+LOGICAL :: LTOY42
 LOGICAL :: LJBIMPACT = .false.
 LOGICAL :: LJCIMPACT = .false.
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD

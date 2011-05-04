@@ -9,7 +9,7 @@ SUBROUTINE OBSV(CDOBJOB)
 !**
 !**   INTERFACE.
 !**   ---------
-!**   *CALL* * OBSV(CDOBJOB)*
+!**   *CALL* *OBSV(...)*
 !**         CDOBJOB = switch to select direct/TL/AD obs computations
 !**         THE COMMON YOMOBA IS AN IMPLICIT INPUT OF OBSV BECAUSE
 !**         OF THE DIFFERENT POINTERS NEEDED TO FETCH THE OBS NUMBERS.
@@ -22,20 +22,8 @@ SUBROUTINE OBSV(CDOBJOB)
 
 !     MODIFICATIONS
 !     -------------
-!     JEAN PAILLEUX:   90-06-05
-!     PATRICK MOLL :   90-11-23
-!     JEAN PAILLEUX:   90-11-28
-!     ERIK ANDERSSON:  92-07-01 MAKE TOVS SETS LOOK LIKE ANY OTHER SETS
-!     ERIK ANDERSSON:  94-03-28 Make Jo accumulation reproducible
-!     F. Bouttier :    95-12-28 Use configuration string
-!     ERIK ANDERSSON:  96-02-01 Incorporating Scat in SURFACEO
-!     ERIK ANDERSSON:  96-02-13 Diagnostic print of GOM arrays
-!     ERIK ANDERSSON:  97-10-02 Time correlated SYNOP obs errors
-!     D.   Dent  :     97-10-02 replace SECOND and TIMEF with USER_CLOCK
-!     F. Veerse :      97-12-04 No call to SUOBAREA at low-resolution
-!                               for DMN 4D-Var
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     R. El Kathib  :  28-Aug-2009 Optimization.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Kathib  :  28-Aug-2009 Optimization.
 !----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

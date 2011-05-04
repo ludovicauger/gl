@@ -9,7 +9,7 @@ SUBROUTINE OBSPREP(CDCONF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *OBSPREP(CDCONF)
+!        *CALL* *OBSPREP(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -33,13 +33,12 @@ SUBROUTINE OBSPREP(CDCONF)
 
 !     Author.
 !     -------
-!        Drasko Vasiljevic *ECMWF*
+!      Drasko Vasiljevic *ECMWF*
+!      Original : 92-03-04
 
 !     Modifications.
 !     --------------
-!        Original : 92-03-04
-!        M.Hamrud : 95-09-20 New CMA format
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

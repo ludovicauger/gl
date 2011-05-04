@@ -62,8 +62,7 @@ USE YOMOP    , ONLY : CFNTRAJHR,CFNGSH
 !     5 q field errors.
 
 !     Externals.
-!     ----------   SUSPEC   - Read in the first guess
-!                  SPEREE - Direct spectral to grid-point transform
+!     ----------
 
 !     Reference.
 !     ----------
@@ -71,41 +70,16 @@ USE YOMOP    , ONLY : CFNTRAJHR,CFNGSH
 
 !     Author.
 !     -------
-!        Bill Heckley                       *ECMWF*
+!      Bill Heckley   *ECMWF*  90-03-09
 
 !     Modifications.
 !     --------------
-!        Original : 90-03-09
-!        Modified : 91-09-25 Bill Heckley ECMWF - Preparation for IO scheme
-!                                                 Filtering of sigma fields
-!        Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
-!                            Use of MIOLIB for IO on forecast error files
-!        Modified : 92-10-05 Bill Heckley - more 'realistic' specification
-!                                           of relative humidity errors.
-!        Modified : 93-10-27 Roberto Buizza - for conf 601
-!        M. Hamrud  :  95-10-01 - Interface block for SUSPEC
-!        Modified : 95-11-30 Per Unden - Get surface fields for hum error
-!        M. Hamrud  :  95-10-01 - Interface block for SUSPEC
-!        Modified : 95-12-22 M.Hamrud    Change of ZFIELD layout
-!        M. Hamrud  :  95-10-30 - Removed CLCONF
-!        M. Hamrud  :  95-12-15 - Removed call to SUFLFCE
-!        M. Fisher  :  96-04-17 - Moved lots of code into SUINFCE
-!        J.N.Thepaut :  96-11-12 - Read SP7OR and fill SPOR afterwards.
-!        E. Holm    :  97-11-28 - Call to SUSPEC changed (incl. ozone) 
-!        L. Dragulanescu :  97 MAY - ALADIN 3DVAR
-!        R. El Khatib : 98-04-02 - Cleanup ALADIN 3DVAR
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREE'.
-!        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
-!        M. Siroka  :  99-06-16 - debug ALADIN 3D-VAR 
-!        M. Fisher  :  00-10-26 - Removed setup of variances to SU0YOMB
-!        M. Fisher  :  00-10-26 - setup for Jb vertical coordinate
-!        P.Smolikova:  02-09-30 - Interface to SUSPEC for d4 in NH
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
-!        K.Yessad      09-Aug-2006 Bugfixes for LTRAJHR
-!        R. El Khatib  26-Nov-2008  Cleaning
+!      P.Smolikova:  02-09-30 - Interface to SUSPEC for d4 in NH
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
+!      K.Yessad      09-Aug-2006 Bugfixes for LTRAJHR
+!      R. El Khatib  26-Nov-2008  Cleaning
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

@@ -1,10 +1,6 @@
-SUBROUTINE GPCTYTL(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVBH,&
- & PU,PV,PD,&
- & PDELP,PRDELP,PLNPR,PALPH,PRTGR,PSPL,PSPM,&
- & PEVEL,PVVEL,PSDIV,PSDVBC,PDIVDP,PRPREF,&
- & PU5,PV5,PD5,&
- & PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,PSPL5,PSPM5,&
- & PSDIV5,PRPREF5)  
+SUBROUTINE GPCTYTL(KPROMA,KD,KF,KFLEV,PVDELB,PVBH,&
+ & PU,PV,PD,PXYB,PSPL,PSPM,PRPREF,PCTY,&
+ & PU5,PV5,PD5,PXYB5,PSPL5,PSPM5,PSDIV5,PRPREF5)  
 
 !**** *GPCTYTL* - Computes vertical velocities, tangent linear
 
@@ -14,34 +10,31 @@ SUBROUTINE GPCTYTL(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVBH,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPCTYTL(...
+!        *CALL* *GPCTYTL(...)
 
 !        Explicit arguments :
 !        --------------------
-!     KPROMA                 : DIMENSIONING
-!     KSTART                 : START OF THE PACKET
-!     KPROF                  : DEPTH OF WORK
-!     KFLEV                  : VERT. DIMENSIONING
-!     PVDELB(KFLEV)          : RELATED TO VERT. COORDINATE
-!     PVBH  (0:KFLEV)        :  "     "      "     "    "
-!     PU(KPROMA,KFLEV)     :  CONTRAVARIANT U COMPONENT OF THE WIND
-!     PV(KPROMA,KFLEV)     :  CONTRAVARIANT V COMPONENT OF THE WIND
-!     PD(KPROMA,KFLEV)     :  DIVERGENCE OF THE WIND
-!     PDELP(KPROMA,KFLEV)   :  PRESSURE DIFFERENCE ACROSS LAYERS
-!     PRDELP(KPROMA,KFLEV)  :  THEIR INVERSE
-!     PLNPR(KPROMA,KFLEV)   :  LOG OF RATIO OF PRESSURE
-!     PALPH(KPROMA,KFLEV)   :  FOR HYDROSTATICS
-!     PRTGR(KPROMA,KFLEV)   :  FOR PRES. GRAD. TERM AND ENE. CONV.
-!     PSPL(KPROMA)          :  COVARIANT E-O DERIVATIVE
-!     PSPM(KPROMA)          :  COVARIANT N-S DERIVATIVE
-!     PEVEL(KPROMA,0:KFLEV) :  ETADOT DP/DETA
-!     PVVEL(KPROMA,KFLEV)   :  (W/P)
-!     PSDIV                 : vertical integral of divergence
-!                             without the "lrubc" contribution
-!     PSDVBC                : vertical integral of divergence
-!                             with the "lrubc" contribution
-!     PDIVDP(KPROMA,KFLEV)  : DIVERGENCE (V x DELTA P)
-!     PRPREF(KPROMA,KFLEV)  :  INVERSE OF FULL LEVEL PRESSURE
+!        * INPUT:
+!          KPROMA       : horizontal dimensioning
+!          KD           : start of work
+!          KF           : depth of work
+!          KFLEV        : number of layers
+!          PVDELB       : delta B's at full levels
+!          PVBH         : B's at half levels
+!          PU           : U component of the wind, at full levels
+!          PV           : V component of the wind, at full levels
+!          PD           : horizontal divergence of the wind, at full levels
+!                         (semi-reduced divergence (M**2 D')= grad vec(V))
+!          PXYB         : contains pressure depth, "delta", "alpha".
+!          PSPL         : zonal component of "grad prehyds"
+!          PSPM         : meridian component of "grad prehyds"
+!          PRPREF       : inverse of full level pressures.
+
+!        * OUTPUT:
+!          PCTY         : contains vertical velocities, vertical integral of divergence.
+
+!        * TRAJECTORY (INPUT): PU5 to PRPREF5
+
 
 !        Implicit arguments :   None.
 !        --------------------
@@ -59,70 +52,60 @@ SUBROUTINE GPCTYTL(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVBH,&
 
 !     Author.
 !     -------
-!        Jean-Noel THEPAUT METEO FRANCE/EERM/CRMD
+!      Jean-Noel THEPAUT METEO FRANCE/EERM/CRMD
+!      Original : 89-12-12
 
 !     Modifications.
 !     --------------
-!        Original : 89-12-12
-!        J.N Thepaut: 92-04-08 . loop indexes (IO scheme)
-!        A. Untch: 2000-11 . Vertical finite elements
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad (June 2009): proper calculation of PSDVBC for LVERTFE=T and F
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad (June 2009): proper calculation of PSDVBC for LVERTFE=T and F
+!      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : VBF,  VFE_RDETAH
+USE YOMGEM   , ONLY : VBF      ,VFE_RDETAH
+USE INTDYN_MOD,ONLY : YYTCTY   ,YYTXYB   ,YYTXYBT
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDELB(KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PD(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTGR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVEL(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVVEL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDVBC(KPROMA,0:KFLEV)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIVDP(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPREF(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PU5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PV5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PD5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTGR5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL5(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM5(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV5(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPREF5(KPROMA,KFLEV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KD
+INTEGER(KIND=JPIM),INTENT(IN)    :: KF
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDELB(KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PD(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYB(KPROMA,KFLEV,YYTXYB%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPREF(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCTY(KPROMA,0:KFLEV,YYTCTY%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU5(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV5(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PD5(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYB5(KPROMA,KFLEV,YYTXYBT%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL5(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM5(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV5(KPROMA,0:KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPREF5(KPROMA,KFLEV)
 
 !     ------------------------------------------------------------------
-!          ZVP(KPROMA,KFLEV)     : V.GRAD(PS)
-REAL(KIND=JPRB) :: ZVP(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZVP5(KPROMA,KFLEV)
+
 REAL(KIND=JPRB) :: ZSDIV(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZPSDIV(KPROMA,KFLEV+1)
+REAL(KIND=JPRB) :: ZVP(KPROMA,KFLEV),ZVP5(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZT_EVEL(KPROMA,0:KFLEV),ZT_VVEL(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZT_PSDIV(KPROMA,0:KFLEV),ZT_PSDVBC(KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZT_DIVDP(KPROMA,KFLEV)
 
-INTEGER(KIND=JPIM) :: JLEV, JROF
+INTEGER(KIND=JPIM) :: JROF,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -135,58 +118,54 @@ IF (LHOOK) CALL DR_HOOK('GPCTYTL',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!*      5.     COMPUTES V.GRAD(PS).TRAJECTORY
-!              --------------------
+!*      0.     Trajectory:
+!              -----------
 
 DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
+  DO JROF=KD,KF
     ZVP5(JROF,JLEV)= PU5(JROF,JLEV)*PSPL5(JROF)+PV5(JROF,JLEV)*PSPM5(JROF)
   ENDDO
 ENDDO
 !     ------------------------------------------------------------------
 
-!*      1.    COMPUTES V.GRAD(PS).
-!              --------------------
+!*    1. Computes "vec(V) * grad prehyds" at full levels.
+!     ---------------------------------------------------------
 
 DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    ZVP(JROF,JLEV)= PU(JROF,JLEV)*PSPL5(JROF)&
-     & +PU5(JROF,JLEV)*PSPL(JROF)&
-     & +PV(JROF,JLEV)*PSPM5(JROF)&
-     & +PV5(JROF,JLEV)*PSPM(JROF)  
+  DO JROF=KD,KF
+    ZVP(JROF,JLEV)= PU(JROF,JLEV)*PSPL5(JROF)+PU5(JROF,JLEV)*PSPL(JROF)&
+     & +PV(JROF,JLEV)*PSPM5(JROF)+PV5(JROF,JLEV)*PSPM(JROF)  
   ENDDO
 ENDDO
 !     ------------------------------------------------------------------
 
-!*       2.    SUM DIVERGENCE.
-!              ---------------
+!*    2. Sum divergence.
+!     ------------------
 
 DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    PDIVDP(JROF,JLEV)= PD(JROF,JLEV)*PDELP5(JROF,JLEV)&
-     & +PD5(JROF,JLEV)*PDELP(JROF,JLEV)&
+  DO JROF=KD,KF
+    ZT_DIVDP(JROF,JLEV)= PD(JROF,JLEV)*PXYB5(JROF,JLEV,YYTXYBT%M_DELP)&
+     & +PD5(JROF,JLEV)*PXYB(JROF,JLEV,YYTXYB%M_DELP)&
      & +PVDELB(JLEV)*ZVP(JROF,JLEV)  
   ENDDO
 ENDDO
 
-DO JROF=KSTART,KPROF
-  PSDIV(JROF,0)=0.0_JPRB
-ENDDO
+ZT_PSDIV(KD:KF,0)=0.0_JPRB
 
 IF(LVERTFE) THEN
   DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      ZSDIV(JROF,JLEV)=PDIVDP(JROF,JLEV)*VFE_RDETAH(JLEV)
+    DO JROF=KD,KF
+      ZSDIV(JROF,JLEV)=ZT_DIVDP(JROF,JLEV)*VFE_RDETAH(JLEV)
     ENDDO
   ENDDO
-  CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZSDIV,ZPSDIV,0)
+  CALL VERINT(KPROMA,KD,KF,KFLEV,ZSDIV,ZPSDIV,0)
   DO JLEV=1,KFLEV
-    PSDIV(KSTART:KPROF,JLEV)=ZPSDIV(KSTART:KPROF,JLEV)
+    ZT_PSDIV(KD:KF,JLEV)=ZPSDIV(KD:KF,JLEV)
   ENDDO
 ELSE
   DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      PSDIV(JROF,JLEV)=PSDIV(JROF,JLEV-1) + PDIVDP(JROF,JLEV)
+    DO JROF=KD,KF
+      ZT_PSDIV(JROF,JLEV)=ZT_PSDIV(JROF,JLEV-1) + ZT_DIVDP(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
@@ -194,63 +173,68 @@ ENDIF
 ! Valid for LRUBC=F; case LRUBC=T not coded.
 IF(LVERTFE) THEN
   ! only bottom value is used in this case.
-  PSDVBC(KSTART:KPROF,KFLEV)=ZPSDIV(KSTART:KPROF,KFLEV+1)
+  ZT_PSDVBC(KD:KF,KFLEV)=ZPSDIV(KD:KF,KFLEV+1)
 ELSE
-  PSDVBC(KSTART:KPROF,0:KFLEV)=PSDIV(KSTART:KPROF,0:KFLEV)
+  ZT_PSDVBC(KD:KF,0:KFLEV)=ZT_PSDIV(KD:KF,0:KFLEV)
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       3.    ETADOT DP/DETA.
-!              ---------------
+!*    3. Computes "etadot (d prehyd / d eta)".
+!     ----------------------------------------
 
 DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
+  DO JROF=KD,KF
     IF(LVERTFE) THEN
-      PEVEL(JROF,JLEV)=VBF(JLEV)*ZPSDIV(JROF,KFLEV+1)&
-       & -PSDIV(JROF,JLEV)  
+      ZT_EVEL(JROF,JLEV)=VBF(JLEV)*ZPSDIV(JROF,KFLEV+1)-ZT_PSDIV(JROF,JLEV)  
     ELSE
-      PEVEL(JROF,JLEV)=PVBH(JLEV)*PSDIV(JROF,KFLEV)&
-       & -PSDIV(JROF,JLEV)   
+      ZT_EVEL(JROF,JLEV)=PVBH(JLEV)*ZT_PSDIV(JROF,KFLEV)-ZT_PSDIV(JROF,JLEV)   
     ENDIF
   ENDDO
 ENDDO
-DO JROF=KSTART,KPROF
-  PEVEL(JROF,0    )=0.0_JPRB
-  IF(.NOT.LVERTFE) PEVEL(JROF,KFLEV)=0.0_JPRB
+DO JROF=KD,KF
+  ZT_EVEL(JROF,0    )=0.0_JPRB
+  IF(.NOT.LVERTFE) ZT_EVEL(JROF,KFLEV)=0.0_JPRB
 ENDDO
 !     ------------------------------------------------------------------
 
-!*       4.    W/P.
-!              ----
+!*    4. Computes "(omega/prehyd)" at full levels.
+!     --------------------------------------------
 IF(LVERTFE) THEN
   DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      PVVEL(JROF,JLEV)=(-PSDIV(JROF,JLEV)&
+    DO JROF=KD,KF
+      ZT_VVEL(JROF,JLEV)=(-ZT_PSDIV(JROF,JLEV)&
        & +VBF(JLEV)*ZVP(JROF,JLEV))*PRPREF5(JROF,JLEV)&
-       & +(-PSDIV5(JROF,JLEV)&
-       & +VBF(JLEV)*ZVP5(JROF,JLEV))*PRPREF(JROF,JLEV)  
+       & +(-PSDIV5(JROF,JLEV)+VBF(JLEV)*ZVP5(JROF,JLEV))*PRPREF(JROF,JLEV)  
     ENDDO
   ENDDO
 ELSE
   DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      PVVEL(JROF,JLEV)=+PRTGR(JROF,JLEV)*ZVP5(JROF,JLEV)&
-       & +PRTGR5(JROF,JLEV)*ZVP(JROF,JLEV)&
-       & -PRDELP5(JROF,JLEV)*PSDIV5(JROF,JLEV-1)*PLNPR(JROF,JLEV)&
-       & -PRDELP5(JROF,JLEV)*PSDIV(JROF,JLEV-1)*PLNPR5(JROF,JLEV)&
-       & -PRDELP(JROF,JLEV)*PSDIV5(JROF,JLEV-1)*PLNPR5(JROF,JLEV)&
-       & -PRDELP5(JROF,JLEV)*PALPH5(JROF,JLEV)*PVDELB(JLEV)*ZVP(JROF,&
-       & JLEV)&
-       & -PRDELP5(JROF,JLEV)*PALPH(JROF,JLEV)*PVDELB(JLEV)*ZVP5(JROF,&
-       & JLEV)&
-       & -PRDELP(JROF,JLEV)*PALPH5(JROF,JLEV)*PVDELB(JLEV)*ZVP5(JROF,&
-       & JLEV)&
-       & -PALPH5(JROF,JLEV)*PD(JROF,JLEV)&
-       & -PALPH(JROF,JLEV)*PD5(JROF,JLEV)  
+    DO JROF=KD,KF
+      ZT_VVEL(JROF,JLEV)=+PXYB(JROF,JLEV,YYTXYB%M_RTGR)*ZVP5(JROF,JLEV)&
+       & +PXYB5(JROF,JLEV,YYTXYBT%M_RTGR)*ZVP(JROF,JLEV)&
+       & -PXYB5(JROF,JLEV,YYTXYBT%M_RDELP)*PSDIV5(JROF,JLEV-1)*PXYB(JROF,JLEV,YYTXYB%M_LNPR)&
+       & -PXYB5(JROF,JLEV,YYTXYBT%M_RDELP)*ZT_PSDIV(JROF,JLEV-1)*PXYB5(JROF,JLEV,YYTXYBT%M_LNPR)&
+       & -PXYB(JROF,JLEV,YYTXYB%M_RDELP)*PSDIV5(JROF,JLEV-1)*PXYB5(JROF,JLEV,YYTXYBT%M_LNPR)&
+       & -PXYB5(JROF,JLEV,YYTXYBT%M_RDELP)*PXYB5(JROF,JLEV,YYTXYBT%M_ALPH)*PVDELB(JLEV)*ZVP(JROF,JLEV)&
+       & -PXYB5(JROF,JLEV,YYTXYBT%M_RDELP)*PXYB(JROF,JLEV,YYTXYB%M_ALPH)*PVDELB(JLEV)*ZVP5(JROF,JLEV)&
+       & -PXYB(JROF,JLEV,YYTXYB%M_RDELP)*PXYB5(JROF,JLEV,YYTXYBT%M_ALPH)*PVDELB(JLEV)*ZVP5(JROF,JLEV)&
+       & -PXYB5(JROF,JLEV,YYTXYBT%M_ALPH)*PD(JROF,JLEV)&
+       & -PXYB(JROF,JLEV,YYTXYB%M_ALPH)*PD5(JROF,JLEV)  
     ENDDO
   ENDDO
 ENDIF
+
+!     ------------------------------------------------------------------
+
+!*    5. Final memory transfer in PCTY.
+!     ---------------------------------
+
+PCTY(KD:KF,0:KFLEV,YYTCTY%M_EVEL)=ZT_EVEL(KD:KF,0:KFLEV)
+PCTY(KD:KF,1:KFLEV,YYTCTY%M_VVEL)=ZT_VVEL(KD:KF,1:KFLEV)
+PCTY(KD:KF,0:KFLEV,YYTCTY%M_PSDIV)=ZT_PSDIV(KD:KF,0:KFLEV)
+PCTY(KD:KF,0:KFLEV,YYTCTY%M_PSDVBC)=ZT_PSDVBC(KD:KF,0:KFLEV)
+PCTY(KD:KF,1:KFLEV,YYTCTY%M_DIVDP)=ZT_DIVDP(KD:KF,1:KFLEV)
 
 !     ------------------------------------------------------------------
 

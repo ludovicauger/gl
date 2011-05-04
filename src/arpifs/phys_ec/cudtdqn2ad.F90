@@ -19,12 +19,6 @@ SUBROUTINE CUDTDQN2AD &
 !                   DOES GLOBAL DIAGNOSTICS
 !                   (Adjoint)
 
-!          J.F. MAHFOUF      E.C.M.W.F      05/12/96
-
-!          Adapted from
-
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-
 !**   INTERFACE.
 !     ----------
 
@@ -107,18 +101,17 @@ SUBROUTINE CUDTDQN2AD &
 
 !----------------------------------------------------------------------
 
-!               MODIFICATIONS
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF      E.C.M.W.F      05/12/96
 
-!        M.Hamrud     01-Oct-2003 CY28 Cleaning
-
-!        D.Gregory    1996-09-20  Changed so can be used with diagnostic 
-!                                 cloud scheme 
-
-!        P. Lopez     2002-08-13  Full adjoint version 
-!        P. Lopez     11-01-2007  Removed LPHYLIN switch
-!        P. Lopez     22-10-2007  Implicit option added
-!        A. Geer      01-10-2008  LDRAIN1D name change to reflect usage
-
+!     MODIFICATIONS.
+!     --------------
+!      P. Lopez     2002-08-13  Full adjoint version 
+!      M.Hamrud     01-Oct-2003 CY28 Cleaning
+!      P. Lopez     11-01-2007  Removed LPHYLIN switch
+!      P. Lopez     22-10-2007  Implicit option added
+!      A. Geer      01-10-2008  LDRAIN1D name change to reflect usage
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -209,7 +202,6 @@ REAL(KIND=JPRB) :: ZTSPHY, ZIMP
 
 LOGICAL :: LLTEST
 
-!       ALLOCATABLE ARAYS
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZDTDT5, ZDQDT5, ZGDP5
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZDTDT15, ZDQDT15
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZDTDT , ZDQDT , ZGDP

@@ -51,9 +51,7 @@ SUBROUTINE DUPLI_NO_SQ(KLEN)
 
 !**   MODIFICATIONS
 !     -------------
-!     Sami Saarinen 980224 - Calls to the new (multi-)keysort added
 !     Christophe Payan 061127 - Change from I3 to F5.1 for printing ROBODY
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

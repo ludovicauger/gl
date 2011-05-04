@@ -15,33 +15,19 @@ SUBROUTINE CVAR3AD(YDSPEC,YDCV,PGP3,PGP2,KCOMP,LDJBBAL)
 
 !     Modifications.
 !     --------------
-!        W. HECKLEY    91:09:30  Change in call to STEPO
-!        Bill Heckley  06:02:92 - Provision for use of mass variable P
-!        Bill Heckley  04:03:93 - Horizontal Jg correlation computation now a
-!                                 part of the control variable.
-!        Bill Heckley  07:06:93   separation of code into lower level routines
-!        Mike Fisher   95-01-20   LSUBFG and CALL MLTEPS
-!        Mike Fisher   95-09-20   LMVCHV switch
-!        Mats Hamrud   95-12-15   Remove NFGM .ne. 1, cleaning
-!        Mike Fisher   96-05-30   Reverse order of CVARU2 and MLTEPS
-!        F. Bouttier   96-07-17   Clean comments
-!        F. Bouttier   96-12-13   Implement LSTABAL option
-!        Mike Fisher   97-02-21   Simplified Kalman Filter
-!        M. Siroka     98-05-13   LELAM for LSTABAL option
-!        Mike Fisher 2000-10-26   Jb vertical coordinate
-!        Mike Fisher 2001-12-03   Omega-equation balance operator
-!        Y.Tremolet  2002-08-05   Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Fisher      17-Mar-2004 Pass a control vector rather than an array
-!        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
-!        R. El Khatib  04-08-05   simplified interface to ebalbetaad
-!        G. Faure      20-Jan-2006 Non linear and omega balances for LELAM
-!        Elias Holm    08-10-20   Add jbchvarad call for variable         
-!                                 transform (normalized humidity etc).
-!                                 Move Jb coordinate transform besides
-!                                 fc-error normalization in cvargpad
-!        Y.Tremolet    27-Nov-2008 Option for no balance in stratosphere 
-!        David Tan     07-Dec-2009 Correct zu for balance in stratosphere 
+!      Mike Fisher 2001-12-03   Omega-equation balance operator
+!      Y.Tremolet  2002-08-05   Use control_vectors.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher      17-Mar-2004 Pass a control vector rather than an array
+!      R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
+!      R. El Khatib  04-08-05   simplified interface to ebalbetaad
+!      G. Faure      20-Jan-2006 Non linear and omega balances for LELAM
+!      Elias Holm    08-10-20   Add jbchvarad call for variable         
+!                               transform (normalized humidity etc).
+!                               Move Jb coordinate transform besides
+!                               fc-error normalization in cvargpad
+!      Y.Tremolet    27-Nov-2008 Option for no balance in stratosphere 
+!      David Tan     07-Dec-2009 Correct zu for balance in stratosphere 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

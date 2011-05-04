@@ -9,7 +9,7 @@ SUBROUTINE PE2SET(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
 
 !**   Interface.
 !     ----------
-!        *CALL* *PE2SET(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
+!        *CALL* *PE2SET(...)
 
 !        Explicit arguments :  
 !        --------------------
@@ -49,15 +49,14 @@ SUBROUTINE PE2SET(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
 
 !     Author.
 !     -------
-!        David Dent *ECMWF*
+!      David Dent *ECMWF*
+!      Original : 98-08-19
 
 !     Modifications.
 !     --------------
-!        Original : 98-08-19
-!        Revision : 98-10-13 row ordering
-!        Y.Tremolet: 02-03-13 use groups
-!        R. El Khatib : 03-01-23 Case LMPOFF
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Tremolet: 02-03-13 use groups
+!      R. El Khatib : 03-01-23 Case LMPOFF
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

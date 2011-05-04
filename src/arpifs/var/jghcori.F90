@@ -36,19 +36,12 @@ SUBROUTINE JGHCORI(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KVALUE)
 
 !     AUTHOR.
 !     -------
-
-!        F. Bouttier Meteo-France, using JGHCOR written by
-!        W. HECKLEY    *ECMWF*
+!      F. Bouttier Meteo-France, using JGHCOR written by W. HECKLEY    *ECMWF*
+!      ORIGINAL    94-10-10.
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        ORIGINAL    94-10-10.
-!        L.Isaksen   95-06-06  Reordering of spectral arrays
-!        Mats Hamrud 95-12-15  Remove NFGM .ne. 1, cleaning
-!        L.Isaksen   96-05-05  Adapted for Message Passing
-!        E. Holm     97-09-05  Ozone included
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,7 +59,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP2D(:,:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVALUE(:) 
-! === END OF INTERFACE BLOCK ===
 
 INTEGER(KIND=JPIM) :: ILV, IN, JLV, JNM, JFIELD, IPTJB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

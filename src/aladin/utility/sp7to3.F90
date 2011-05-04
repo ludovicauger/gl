@@ -27,17 +27,14 @@ SUBROUTINE SP7TO3
 
 !     Author.
 !     -------
-!        J.-N. Thepaut *ECMWF*
+!      J.-N. Thepaut *ECMWF*
+!      Original : 94-01-26
 
 !     Modifications.
 !     --------------
-!        Original : 94-01-26
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        Modified : 95-12-15 M.Hamrud  Prep. for dist.mem.
-!        Modified : 97-05    G. Gregoric and S. Issara 3DVAR ALADIN
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        A.Bogatchev:  22-Feb-2006 SP7 arrays in YOMSPJB
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      A.Bogatchev:  22-Feb-2006 SP7 arrays in YOMSPJB
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB

@@ -4,7 +4,7 @@
 !
 INTERFACE
       SUBROUTINE RAIN_ICE ( OSEDIC,HSEDIM, HSUBG_AUCV, OWARM,&
-  &                         KSPLITR, KSPLITG,       &
+  &                         KSPLITR,        &
                             PTSTEP, KMI, KRR,                                     &
                             PZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
                             PTHT, PRVT, PRCT, PRCM, PRRT, PRRM, PRIT, PRST, PRSM, &
@@ -23,8 +23,6 @@ LOGICAL,                  INTENT(IN)    :: OWARM   ! .TRUE. allows raindrops to
 !
 INTEGER,                  INTENT(IN)    :: KSPLITR ! Number of small time step 
                                       ! integration for  rain sedimendation
-INTEGER,                  INTENT(IN)    :: KSPLITG ! Number of small time step 
-                                      ! for graupel processes
 REAL,                     INTENT(IN)    :: PTSTEP  ! Double Time step
                                                    ! (single if cold start)
 INTEGER,                  INTENT(IN)    :: KMI     ! Model index 

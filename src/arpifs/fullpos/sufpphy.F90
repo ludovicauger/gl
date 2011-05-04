@@ -32,16 +32,14 @@ SUBROUTINE SUFPPHY(LDNOFIL,CDYFILE)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified : 99-05-06 D.Dent   : more flexible PP options
-!        Modified : 00-05-25 R. El Khatib : abort if unknown fields
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

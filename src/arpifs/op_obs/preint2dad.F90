@@ -22,19 +22,8 @@ SUBROUTINE PREINT2DAD(KDLEN,KLEN,KSET,KHORIZ,&
 !**   INTERFACE
 !     ---------
 
-!    1   CALL PREINT2DAD(KDLEN,KLEN,KSET,KHORIZ
-!    2                 PRESH,PRESF,PGEOPH,PGEOPF,
-!    3                 PXP,PXPD,PXZ,PXZD,PCP,PRF,PKAP,
-!    4                 PUF,PVF,PTF,PQF,PO3F,PCLWF,PCIWF,PCCF,
-!    5                 PTSTAR,PT0,
-!    6                 PDELP,PRDELP,PLNPR,PALPH,PRTGR,
-!    7                 PRPRE,PRPP,
-!    1                 PRESH5,PRESF5,
-!    2                 PXP5,PXPD5,PXZ5,PXZD5,PCP5,PRF5,PKAP5,
-!    3                 PUF5,PVF5,PTF5,PQF5,PO3F5,PCLWF5,PCIWF5,PCCF5,
-!    4                 PTSTAR5,PT05,
-!    5                 PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,
-!    6                 PRPRE5,PRPP5)
+!      CALL PREINT2DAD(...)
+
 !      WHERE KDLEN   = FIRST DIMENSION (OBSERVATIONS)
 !            KLEN    = ACTUAL NUMBER OF OBSERVATIONS
 !            KSET    = NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
@@ -87,12 +76,6 @@ SUBROUTINE PREINT2DAD(KDLEN,KLEN,KSET,KHORIZ,&
 
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 92-06-22 : Introduce SATEM
-!     E.Andersson 96-02-07 : Introduce SCATT
-!     L.Isaksen   96-02-20 : NFLEV --> NFLEVG
-!     E.Andersson 96-07-08 : Fujitsu vectorisation
-!     E.Andersson 97-11-14 : GOM-variables more flexible
-!     E.Andersson 99-07-02 : Incorporate clouds
 !     R. El Khatib : 01-08-07 Pruning options
 !     S. Healy     : 04-10-27 Switch-off surface pressure increment for GPSRO
 !     M.Hamrud    15-Jan-2006  Revised GPRCP

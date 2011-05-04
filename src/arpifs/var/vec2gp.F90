@@ -24,7 +24,7 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 !                     pv       - gridpoint values of meridional wind
 !                     pt       - gridpoint values of temperature
 !                     pq       - gridpoint values of relative humidity
-!		      pdiv     - gridpoint values of divergence
+!                     pdiv     - gridpoint values of divergence
 !                     pvor     - gridpoint values of vorticity
 !                     po3      - gridpoint values of ozone
 !                     pgfl     - gridpoint values of GFL variables
@@ -46,21 +46,15 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 
 !   Author.
 !   -------
-!      Mike Fisher *ECMWF*
+!    Mike Fisher *ECMWF*  Nov 95
 
 !   Modifications.
 !   --------------
-!      Original:     95/11/95
-!      M. Fisher:    96/03/25 - Moved under STEPO
-!      M. Fisher:    96/07/09 - Included vorticity
-!      E. Andersson  98/06/04 - Radiance and tcw Bg Errors and BgQC
-!      P.Viterbo     99/09/01 - Surface tiles
-!      Y.Tremolet    00/08/15 - Module TRAJECTORY
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        G. Desroziers 16-Mar-2006 No computation for surface variables if LECMWF=.F.
-!        A. Dethof     17-Nov-2008 LOGNOX JB
-!	 H.Varella : 2010-04-20 Divergence included
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!    G. Desroziers 16-Mar-2006 No computation for surface variables if LECMWF=.F.
+!    A. Dethof     17-Nov-2008 LOGNOX JB
+!    H.Varella : 2010-04-20 Divergence included
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,7 +73,6 @@ USE SURFACE_FIELDS_MIX , ONLY :  &
  & YSP_RRD, YSP_RR, YSD_VFD, YSD_VF
 USE YOEVDF   , ONLY : NVTYPES
 USE YOMCT3   , ONLY : NSTEP
-
 USE TRAJECTORY_MOD, ONLY: GET_TRAJ_SFC
 USE YOMJG , ONLY : SPJB_VARS_INFO, NAEROCV, JPAEROCV
 USE YOMGRB , ONLY : NGRBO3, NGRBGHG, NGRBGRG, NGRBAERLG, NGRBNOXLOG

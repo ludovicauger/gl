@@ -42,21 +42,18 @@ SUBROUTINE CUN3
 
 !     Author.
 !     -------
-!        Jan Barkmeijer :  adapted from CUN2 by Roberto Buizza
+!      Jan Barkmeijer :  adapted from CUN2 by Roberto Buizza
+!      Original       : 96-09-23
 
 !     Modifications.
 !     --------------
-!        Original       : 96-09-23
-!        Mike Fisher    : 97-01-31 write vectors for SKF
-!        Mike Fisher    : 97-12-03 spectral SCALP for NLANTYPE=5,6,8,9
-!        Mike Fisher    : 97-12-05 call cun3 directly from CNT0
-!        P.Smolikova    : 02-09-30 interface to SUSPEC for d4 in NH
-!        C.Fischer      : 03-10-01 remove call to suellt7
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        JJMorcrette    : 04-04-2005 SRTM
-!        M.Janiskova   04-Jan-2006 Set cloud related perturbations to zero
-!        M.Hamrud      01-May-2006 Generalized IO scheme
+!      P.Smolikova    : 02-09-30 interface to SUSPEC for d4 in NH
+!      C.Fischer      : 03-10-01 remove call to suellt7
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      JJMorcrette    : 04-04-2005 SRTM
+!      M.Janiskova   04-Jan-2006 Set cloud related perturbations to zero
+!      M.Hamrud      01-May-2006 Generalized IO scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

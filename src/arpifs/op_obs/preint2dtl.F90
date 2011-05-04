@@ -82,11 +82,6 @@ SUBROUTINE PREINT2DTL(KDLEN,KLEN,KSET,KHORIZ,&
 
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 92-06-22 : Introduce SATEM
-!     L. Isaksen  96-02-20 : NFLEV --> NFLEVG
-!     E.Andersson 96-02-07 : Introduce SCATT
-!     E.Andersson 97-11-14 : GOM-variables more flexible
-!     E.Andersson 99-07-02 : Incorporate clouds
 !     R. El Khatib : 01-08-07 Pruning options
 !     S. Healy    04-10-22 : Switch off surface pressure for NRARAD (gps)
 !     ------------------------------------------------------------------

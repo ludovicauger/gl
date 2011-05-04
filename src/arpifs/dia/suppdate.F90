@@ -43,21 +43,16 @@ SUBROUTINE SUPPDATE(KDTIME,KEVENTTS,KDIME,KFREVENT,K1EVENT,KPPDATE)
 
 !     Author.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 99-07-20 from NEWFA
 
 !     Modifications.
 !     --------------
-!        ORIGINAL : 99-07-20 from NEWFA
-!    R. El Khatib : 99-10-20 model forecast range rounded to the nearest hour 
-!                   as the file stamp
-!    R. El Khatib : 99-12-21 Fix : If the initial file is initialized,
-!                            then the output files are necessarily initialized.
-!    R. El Khatib : 00-06-05 : LTIMEP0
-!    R. El Khatib : 01-03-16 : KPPDATE(10)=time of the previous event if any ;
+!      R. El Khatib : 01-03-16 : KPPDATE(10)=time of the previous event if any ;
 !                    =0 else ; LFPART2 more robust
-!    R. El Khatib : 03-09-12 : fix for negative NSTEP
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    R. El Khatib : 05-02-21 : bugfixes on this mess ...
+!      R. El Khatib : 03-09-12 : fix for negative NSTEP
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 05-02-21 : bugfixes on this mess ...
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

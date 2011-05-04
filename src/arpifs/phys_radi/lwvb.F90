@@ -59,14 +59,13 @@ SUBROUTINE LWVB &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 89-07-14
+
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-07-14
-!        JJ Morcrette 96-06-07  Surface LW Window Emissivity
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Janiskova   16-Jan-2006 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Janiskova   16-Jan-2006 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -98,14 +97,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGATOP(KLON,NIPD,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGBTOP(KLON,NIPD,2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDWFSU(KLON,NSIL) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUC(KLON,2,KLEV+1) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZBSUR(KLON,NSIL), ZTT(KLON,NTRA)&
  & ,  ZUU(KLON,NUA) , ZCNSOL(KLON)   , ZCNTOP(KLON)  

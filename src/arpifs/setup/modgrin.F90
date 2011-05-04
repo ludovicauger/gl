@@ -30,20 +30,16 @@ SUBROUTINE MODGRIN(KFIELDS,KPAR,PFPDGG)
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 93-05-15 (From CPREP1)
 
 !     Modifications.
 !     --------------
-!        Original : 93-05-15 (From CPREP1)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of dummy argument LDCPOLE and parts under LDCPOLE.
-!         - removal of dummy argument KIND.
-!        Modified : 99-03-26 by P. Viterbo (Surface tiling)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P. Viterbo    24-05-2004   Change surface units
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        H.Hersbach    03-Apr-2008 reset ocean current to zero over land and sea ice
-!        H.Hersbach    04-Dec-2009 rescale forecast surface roughness
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Viterbo    24-05-2004   Change surface units
+!      M.Hamrud      01-Dec-2005 Generalized IO scheme
+!      H.Hersbach    03-Apr-2008 reset ocean current to zero over land and sea ice
+!      H.Hersbach    04-Dec-2009 rescale forecast surface roughness
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +57,6 @@ USE YOETHF   , ONLY : RHOH2O
 USE YOEVDF   , ONLY : NVTYPES
 USE YOEPHY   , ONLY : LEOCWA    ,LEOCCO   ,LECURR
 USE YOMMCC   , ONLY : LMCC04
-
 USE YOMDYNCORE, ONLY : LDYNCORE
 
 IMPLICIT NONE
@@ -72,12 +67,12 @@ END INTERFACE
 
 #include "abor1.intfb.h"
 
-!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KPAR(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPDGG(:,:) 
+
 REAL(KIND=JPRB) :: ZSCALE(KFIELDS+1)
 
 INTEGER(KIND=JPIM) :: ICI, ICVH, ICVL, IITVH, IITVL, ILSM, IPARAM, ISD,&

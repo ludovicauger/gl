@@ -39,33 +39,17 @@ USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 93-03-01
 
 !     Modifications.
 !     --------------
-!        Original : 93-03-01
-!        R. El Khatib : 93-05-10 Spectral brake"
-!        Modified : 93-01-18 M.Hamrud (use only one Fourier file)
-!        Modified by K. YESSAD and R. EL KHATIB: 18/02/1994:
-!                         Harmonisation of enhanced diffusions (LFREIN).
-!        Modified : 94-04-05 Ryad El Khatib (Full-POS implementation)
-!        Modified : 94-04-08 M.Hamrud (upper air grid point workfile)
-!        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
-!        Modified by D. Dent (OCTOBER 1997): replace SECOND by USER_CLOCK
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
-!        Modified : 00-02-10 C. Temperton (NVSEP, used in S/L adjoint)
-!        Modified 00-06-15 by C. Temperton: NVSEP -> NVSEPC,NVSEPL.
-!        Modified 00-04-18 by M. Szczech: add horizontal diffusion for O3.
-!        R. El Khatib : 00-07-28 fullpos buffer 2 only in  new conf. 'G'  ;
-!                    reorganize fullpos conf(5:5)
-!        Modified 00-08-03 by M.Hamrud : remove shared memory option
-!        R. El Khatib : 02-21-20 Fullpos B-level distribution + rm IO scheme
-!        R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad 04-11-15: debugging in enhanced diffusion + minor cleanings
-!        20-Feb-2005 J. Vivoda     2D vertical model fix
-!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + rm IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad 04-11-15: debugging in enhanced diffusion + minor cleanings
+!      20-Feb-2005 J. Vivoda     2D vertical model fix
+!      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

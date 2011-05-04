@@ -28,16 +28,13 @@ SUBROUTINE SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPGFL,&
 
 !     Author.
 !     -------
-!        George Mozdzynski *ECMWF*
+!      George Mozdzynski *ECMWF*
+!      Original : 97-09-18 from SUINIF (CY12R1 MPP version)
 
 !     Modifications.
 !     --------------
-!        Original : 97-09-18 from SUINIF (CY12R1 MPP version)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREE'.
-!        Modified 00-02-23 by M. SZCZECH: added initialization of ozone. 
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,7 +51,6 @@ USE YOM_YGFL , ONLY : YQ       ,YGFL
 
 IMPLICIT NONE
 
-! * INPUT:
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVOR(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIV(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPT(:,:) 
@@ -63,8 +59,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSP(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPOR(:) 
 LOGICAL           ,INTENT(IN)    :: LDINOR 
 LOGICAL           ,INTENT(OUT)   :: LDSPOR 
-! * OUTPUT:
-! === END OF INTERFACE BLOCK ===
 
 REAL(KIND=JPRB) :: ZREEL(NGPTOT)
 

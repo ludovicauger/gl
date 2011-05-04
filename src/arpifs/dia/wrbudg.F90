@@ -8,7 +8,7 @@ SUBROUTINE WRBUDG
 
 !**   Interface.
 !     ----------
-!        *CALL* *WRBUDG(KDB)
+!        *CALL* *WRBUDG(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -31,16 +31,14 @@ SUBROUTINE WRBUDG
 
 !     Author.
 !     -------
-!        Mats Hamrud *ECMWF*
+!      Mats Hamrud *ECMWF*
+!      Original : 93-08-15
 
 !     Modifications.
 !     --------------
-!       Original : 93-08-15
-!       M.Hamrud : 95-12-12 Cleaning
-!       Modified : 00-09-01 D.Dent: convert from MPE to MPL
-!       P.Towers 23-04-03 - Added ISETFIELDCOUNTFDB logic
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      P.Towers 23-04-03 - Added ISETFIELDCOUNTFDB logic
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,7 +60,6 @@ USE FDBSUBS_MOD
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM) :: JPLENR
 INTEGER(KIND=JPIM) :: JPMAXFL
 

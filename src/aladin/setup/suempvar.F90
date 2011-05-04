@@ -30,13 +30,12 @@ SUBROUTINE SUEMPVAR
 
 !     Author.
 !     -------
-!        Claude Fischer *Meteo-France*
+!      Claude Fischer *Meteo-France*
+!      Original : 99-06-10
 
 !     Modifications.
 !     --------------
-!        Original : 99-06-10
-!        J,Vivoda, 00-04-10 move YEMMPVAR to YEMMP
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -491,6 +491,7 @@ TYPE(FPDSPHY) :: GFP_INCTN !Increment to mini temperature (ECMWF)
 TYPE(FPDSPHY) :: GFP_INCHX !Increment to maxi relative moisture (ECMWF)
 TYPE(FPDSPHY) :: GFP_INCHN !Increment to mini relative moisture (ECMWF)
 TYPE(FPDSPHY) :: GFP_XTHW  ! Theta'w' surface flux (AROME)
+TYPE(FPDSPHY) :: GFP_XXDIAGH! Hail diagnostic (AROME)
 
 !     ------------------------------------------------------------------
 END MODULE YOMAFN

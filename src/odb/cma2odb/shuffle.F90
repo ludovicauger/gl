@@ -23,6 +23,9 @@ USE yomcma
 !  If -M (Mandalay) option given, then open input databases
 !  here in READONLY mode
 
+!  R. El Khatib 21-Jan-2011 Env.variable TO_ODB_FULL=1 <=> force the selection
+!  of all observations in shuffle ECMA->CCMA
+
 implicit none
 INTERFACE
 #include "abortdb.h"
@@ -47,6 +50,7 @@ logical :: LLswapout, LLbufr2odb, LLrevmatchup, LLsink, LLIFS
 character(len=256) :: env, arg
 INTEGER(KIND=JPIM) :: info(2), iresupd
 INTEGER(KIND=JPIM) :: iWTMETHOD, inumsubwin         ! AF [31/10/2008] inumsubwin - number of subwindows
+logical :: LL_fulldb  ! =.T. <=> force selection of all observations in shuffle ECMA->CCMA
 logical :: LLWTINDEP, LLWTREMAP, LLignore_timeslots
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -147,6 +151,10 @@ L_canalt = .false.
 call codb_getenv('TO_ODB_CANALT',env)
 if (env /= ' ') L_canalt = (trim(env) == '1')
 
+LL_fulldb = .false.
+call codb_getenv('TO_ODB_FULL',env)
+if (env /= ' ') LL_fulldb = (trim(env) == '1')
+
 LLscreen  = (inbase == 'ECMASCR' .and. outbase == 'ECMA')
 LLminim   = (inbase == 'ECMA'    .and. outbase == 'CCMA')
 if (LLminim .and. LLrevmatchup) LLminim = .FALSE. ! ... Just to make it clearer
@@ -225,13 +233,20 @@ LAT1DVA  = .TRUE.
 LAT1DSL  = .TRUE.
 LAT1DUL  = .TRUE.
 LATBICO  = .TRUE.
-call SUCMA(+abs(MDIDB))
+call SUCMAF(+abs(MDIDB))
 
 LLIFS = .FALSE. !*AF Standalone tool; not called from IFS ; to forbid call to grid_nearest in shuffle_odb (update_obsdb)
 if (LLminim) then
-  if (myproc == 1) write(log_io,*) '== ECMA  ==> CCMA (i.e. only active obs.)'
+  if (myproc == 1) then
+    if (LL_fulldb) then
+      write(log_io,*) '== *CMA reshuffle (i.e. ALL obs.)'
+    else
+      write(log_io,*) '== ECMA  ==> CCMA (i.e. only active obs.)'
+    endif
+  endif
   LLinputdb_writable = .TRUE.
   CALL SHUFFLE_ODB(log_io, inbase, outbase, LLinputdb_writable, LLswapout,&
+   & LL_fulldb, &
    & basedate, basetime, mxup_traj, &
    & lmargin,  rmargin, &
    & numtsl, &
@@ -247,6 +262,7 @@ else if (LLmandalay) then
    & '== Mandalay execution: No. of pools upon input (ECMASCR) = ',info(1) 
   LLinputdb_writable = .FALSE.
   CALL SHUFFLE_ODB(log_io, inbase, outbase, LLinputdb_writable, LLswapout,&
+   & LL_fulldb, &
    & basedate, basetime, mxup_traj, &
    & lmargin,  rmargin, &
    & numtsl, &
@@ -258,6 +274,7 @@ else if (LLscreen) then
   if (myproc == 1) write(log_io,*) '== ECMASCR  ==> ECMA (L_reduc = ',L_reduc,' )'
   LLinputdb_writable = .TRUE.
   CALL SHUFFLE_ODB(log_io, inbase, outbase, LLinputdb_writable, LLswapout,&
+   & LL_fulldb, &
    & basedate, basetime, mxup_traj, &
    & lmargin,  rmargin, &
    & numtsl, &
@@ -267,6 +284,7 @@ else if (LLbufr2odb) then
   if (myproc == 1) write(log_io,*) '== ECMA  ==> ECMA (update all obs.)'
   LLinputdb_writable = .TRUE.
   CALL SHUFFLE_ODB(log_io, inbase, outbase, LLinputdb_writable, LLswapout,&
+   & LL_fulldb, &
    & basedate, basetime, mxup_traj, &
    & lmargin,  rmargin, &
    & numtsl, &

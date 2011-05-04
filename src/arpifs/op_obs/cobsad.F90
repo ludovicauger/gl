@@ -20,28 +20,17 @@ SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,PGM,&
 
 !     Author.
 !     -------
-!        Mats Hamrud and Drasko Vasiljevic  *ECMWF*
+!      Mats Hamrud and Drasko Vasiljevic  *ECMWF*
+!      Original   : 92-03-31
 
 !     Modifications.
 !     --------------
-!        Original   : 92-03-31
-!     F.Bouttier  92-12-01 : Securities for small models
-!     V.Casse     93-05    : cleaning and use of GT1 and GPP for CANAR
-!     M.Hamrud    95-03-01 : (F90 re-write)
-!     V.Casse     96-12    : interpolation in the model geometry
-!     L. Isaksen  96-02-20 : Adapted for Message Passing
-!     E.Andersson 97-11-17 : Introduce CIW and O3
-!     E.Holm      98-01-05 : Include logical switch LSPO3 for ozone
-!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!       - removal of LRPOLE in YOMCT0.
-!       - removal of code under LRPOLE.
-!       - use routine INIPEX.
-!     C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
-!     M.Hamrud    03-08-01 : GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
-!     K. Yessad (Jan 2010): revised code (first draft)
-!     H. Hersbach(Dec 2009): Introduce perturbations in surface fields (neutral wind).
+!      C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
+!      M.Hamrud    03-08-01 : GFL introduction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
+!      K. Yessad (Jan 2010): revised code (first draft)
+!      H. Hersbach(Dec 2009): Introduce perturbations in surface fields (neutral wind).
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

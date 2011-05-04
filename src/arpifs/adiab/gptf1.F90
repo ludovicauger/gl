@@ -48,19 +48,11 @@ SUBROUTINE GPTF1(&
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 92-02-01
 
 ! Modifications
 ! -------------
-!   Original : 92-02-01
-!   Modified 94-06-20 by M.Hamrud : upper air grid-point file
-!   Modified 93-11-10 by R. EL Khatib (Non hydrostatic variables)
-!   Modified 95-03-01 by M.Hamrud (F90 re-write)
-!   Modified 96-03-07 by C. Temperton (no time-filter if LTWOTL)
-!   Modified 96-02-20 by L.Isaksen (Adapted for Message Passing)
-!   Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
-!   Modified 98-01-08 by E.Holm (Included spectral ozone)
-!   Modified 99-08-16 by C. Temperton (removed redundant RKROMA)
 !   Modified 15-10-01 D.Salmond FULLIMP mods
 !   J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !   Modified 30-09-02 P.Smolikova : variable d4 in NH

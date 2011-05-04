@@ -9,7 +9,7 @@ SUBROUTINE GEFGER(KTSLOT)
 
 !**   INTERFACE .
 !     ----------
-!        *CALL* *GEFGER(KLEN)
+!        *CALL* *GEFGER(...)
 !     WHERE KLEN  = DB LEN
 
 !        EXPLICIT ARGUMENTS:
@@ -46,15 +46,13 @@ SUBROUTINE GEFGER(KTSLOT)
 
 !     MODIFICATIONS.
 !     --------------
-!     Jean-Noel Thepaut Meteo-France 4/11/98 : use geographical coordinates
-!                of the observation points to do the interpolations.
 !     M Hamrud 22/01/2001 : move the reading of errors to new routine 
 !                           INIFGER to avoid repeating for all time slots
 !     C Koepken 30/10/2001: use HIRS channels to estimate errors for 
 !                           GOES imager channels
-!        R. El Khatib : 01-08-07 Pruning options
+!     R. El Khatib : 01-08-07 Pruning options
 !     M Szyndel 15/8/03:  Use HIRS channels to estimate errors in MSG radiances
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     M Szyndel        23-Mar-2004 Add MTSAT and FY-2
 !     P Poli           28-Aug-2006 Set GPSRO f.g. error for MF
 !     Antje Dethof     12-May-2005 Introduce GRG fields

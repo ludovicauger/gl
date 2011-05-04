@@ -31,16 +31,15 @@ SUBROUTINE ECHNORM(YD_PVIN,YD_PVOUT)
 
 !     Author.
 !     -------
-!        Claude Fischer                     *Meteo-France*
-!        based on SUESCAL and CHNORMTL
+!      Claude Fischer                     *Meteo-France*
+!      based on SUESCAL and CHNORMTL
+!      Original : 98-04-30
 
 !     Modifications.
 !     --------------
-!        Original : 98-04-30
-!        Modified : 99-10-18 C. Fischer newnorm=3 (enstrophy)
-!        Modified : 02-03-13 C. Fischer merge ecain* into cain*
-!        Modified : 03-03-26 C. Fischer Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified : 02-03-13 C. Fischer merge ecain* into cain*
+!      Modified : 03-03-26 C. Fischer Use control_vectors.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -49,20 +49,16 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PALPH,PRESH,PRESF,LDSI)
 
 !     Author.
 !     -------
-!        Erik Andersson, Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Erik Andersson, Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 92-11-23
 
 !     Modifications.
 !     --------------
-!        Original : 92-11-23
-!        Modified : 95-01-31 by Radmila Bubnova: correction in the case
-!                            of the other approximation of d (ln p).
-!        Modified : 00-11-22 by Agathe Untch: modifications for vertical
-!                            finite elements
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 04-11-15 by K. YESSAD: improve the hierarchy of tests
-!        Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
-!        Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
-!                   value (LVERTFE,NDLNPR)=(F,1) in the SI NH linear model. 
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified : 04-11-15 by K. YESSAD: improve the hierarchy of tests
+!      Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
+!      Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
+!                 value (LVERTFE,NDLNPR)=(F,1) in the SI NH linear model. 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

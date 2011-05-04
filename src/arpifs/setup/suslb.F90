@@ -38,59 +38,11 @@ SUBROUTINE SUSLB
 
 !     Author.
 !     -------
-!        Mats Hamrud *ECMWF*
+!      Mats Hamrud *ECMWF*
+!      Original : 92-08-01
 
 ! Modifications
 ! -------------
-!   Original : 92-08-01
-!   Modifications:
-!   K. Yessad: 18/12/1992. Non interpolating vertical scheme.
-!   M.Hamrud : 93-06-01   ( Supress some fields from non-interpolating
-!                          vertical scheme)
-!   Modified 93-12-14 by K. YESSAD: interpolations at medium point for
-!                                 semi-lagrangian temperature equation.
-!   C.Temperton: 93-12-20 interpolation at mid-point for
-!                           semi-Lagrangian moisture equation
-!   M.Hortal: 94-03-23 interpolation at mid-point for
-!                           semi-Lagrangian momentum equations
-!   C.Temperton: 94-05-17 spectral RT option
-!   Modified 93-11-10 by R. EL Khatib (Non hydrostatic variables)
-!   M. Tolstykh: 94-10-17 CUD-5 interpolation
-!   Modified JAN 1995 by K. YESSAD:
-!       - corrections for computation of NBFLDA.
-!       - remove useless quantities NBFLDO and NBFLDM.
-!       - definitions of local pointers for CUD-5 derivatives.
-!       - correction of computation of RPARSL1 for CUD-5 derivatives,
-!         especially for new variables (liquid water, ice, cloudiness),
-!         and configurations NVLAG=3, NWLAG=3, NTLAG=3.
-!       - Simplification of treatment of NVLAG=2 formulation of
-!         2D shallow-water continuity equation.
-!   K. YESSAD (OCTOBER 1995):
-!       - Add pointers for accurate 2TL SL scheme and second-order
-!         decentering for 2TL SL scheme.
-!       - Rewriting according to F90 norms.
-!   A. Untch: 96-03 grid-point prognostic ozone 
-!   K. YESSAD and R. BUBNOVA (MAY 1996): non-hydrostatic SL scheme.
-!   C.Temperton: 97-05-14: NVLAG=3 and NWLAG=3 for SWE model
-!   E.Holm: 98-01-08 spectral ozone option included
-!   C.Temperton: 98-01-19: 2TL SL scheme for SWE model
-!   C.Temperton: 98-03-04: Repair 3TL semi-Lagrangian scheme
-!   Modified 98-09-01 by N. Wedi: split physics in semi-lagrangian mode
-!   K. YESSAD: 98-03-20: bug corrections.
-!   K. YESSAD: 98-05-07: adapt L2TLFF to LAGPHY=.F. + cleaning.
-!   K. YESSAD: July 1998: some cleanings
-!       - removal of SL2TL options requiring an anterior point.
-!       - correction of false comments.
-!       - transfer of 2D model items in new SUSLB2. 
-!   C.Temperton: 99-08-23: Pointers for TL/AD of semi-Lagrangian;
-!                          allow LSPO3+LSLAG.
-!   K. YESSAD: 98-12-04: New option 'lradvtoro'.
-!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!   C.Temperton: 00-02-07: MSLB1SP0 (& SP05) removed if NVLAG=3        
-!   C.Temperton: 00-02-08: MSLB1C0 included for SL TL/AD               
-!    (for improved vectorization in the "update loop" in LARCINAD)
-!   C.Temperton: 00-02-14: LSLAG and NCONF=601       
-!   C.Temperton: 00-10-10: LSLAG and NCONF=801       
 !   C.Temperton: 01-01-29: TL/AD of the case LSPRT=.T.
 !   Modified 01-06-26 by K. YESSAD:
 !    - cleanings (remove useless variables),
@@ -118,6 +70,7 @@ SUBROUTINE SUSLB
 !   F. Vana  13-Jan-2009 : MSLB2KAPPA5 for TL/AD of SLHD
 !   F. Vana  16-Oct-2009 : option NSPLTHOI
 !   K. Yessad (Nov 2009): prune lpc_old.
+!   F. Vana  22-Feb-2011: Horiz. turbulence, phys. tend. diffusion, N[X]LAG=4
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -129,10 +82,10 @@ USE YOMSLPHY , ONLY : LSLPHY
 USE YOMCT0   , ONLY : NPRINTLEV,LSLAG    ,LSPRT    ,&
  & LNHDYN   ,LALLOPR  ,NCONF    ,LVERCOR
 USE YOMDYNA  , ONLY : LSLHD    ,LRDBBC   ,NVDVAR   ,LNH_PDVD ,LGWADV   ,&
- & LRWSDLW  ,LRWSDLR
+ & LRWSDLW  ,LRWSDLR  ,L3DTURB
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,&
  & NSVDLAG  ,L2TLFF   ,LADVF    ,LADVFW   ,LSLINLC1 ,LSLINLC2 ,LSLINL  ,&
- & NSPLTHOI
+ & NSPLTHOI ,LSPLTHOIGFL
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY :    LMPHYS
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2,NFLDSLB15
@@ -160,6 +113,7 @@ USE PTRSLB2  , ONLY : MSLBUF2  ,&
  & MSLB2VDSI,MSLB2SPSI,MSLB2VVEL,MSLB2URL,MSLB2VRL,&
  & MSLB2WRL ,MSLB2U15 ,MSLB2V15 ,MSLB2T15 ,MSLB2Q15 , &
  & MSLB2URL5,MSLB2VRL5,MSLB2WRL5,MSLB2VCVWEI,MSLB2KAPPA, &
+ & MSLB2KAPPAM,MSLB2KAPPAH, &
  & MSLB2GWF ,MSLB2GDW ,MSLB2GWS ,MSLB2KAPPA5
 USE YOM_YGFL , ONLY : YGFL
 USE YOMMASK , ONLY : MFIELD_TYPE1, MFIELD_TYPE15, LNEW_MASK_SL
@@ -282,10 +236,11 @@ MSLB2VRL5=NUNDEFLD
 MSLB2WRL5=NUNDEFLD
 ! * MSLB2VCVWEI
 MSLB2VCVWEI=NUNDEFLD
-! * MSLB2KAPPA
+! * MSLB2KAPPA..
 MSLB2KAPPA=NUNDEFLD
-! * MSLB2KAPPA5
 MSLB2KAPPA5=NUNDEFLD
+MSLB2KAPPAM=NUNDEFLD
+MSLB2KAPPAH=NUNDEFLD
 ! * MSLB2GWF, MSLB2GDW, MSLB2GWS
 MSLB2GWF=NUNDEFLD
 MSLB2GDW=NUNDEFLD
@@ -403,7 +358,7 @@ IF (LVERCOR.AND.LSLAG) THEN
   IPTR2    = MAX(IPTX,IPTR2)
 ENDIF
 
-! * MSLB2KAPPA(5)
+! * MSLB2KAPPA...
 
 IF (LSLHD) THEN
   MSLB2KAPPA = IPTX
@@ -416,6 +371,16 @@ IF (LSLHD) THEN
     IPTX    = IPTX + NFLEVG
     IPTR2    = MAX(IPTX,IPTR2)
   ENDIF
+ENDIF
+IF (L3DTURB) THEN
+  MSLB2KAPPAM = IPTX
+  IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2KAPPAM= ',IPTX,NFLEVG
+  IPTX    = IPTX + NFLEVG
+  IPTR2    = MAX(IPTX,IPTR2)
+  MSLB2KAPPAH = IPTX
+  IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2KAPPAH= ',IPTX,NFLEVG
+  IPTX    = IPTX + NFLEVG
+  IPTR2    = MAX(IPTX,IPTR2)
 ENDIF
 
 ! * MSLB2GWF, MSLB2GDW, MSLB2GWS
@@ -613,6 +578,22 @@ IF(LSLAG) THEN
       IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1VDF9   = ',IPTX,ILVP2
       IPTX     = IPTX + ILVP2
     ENDIF
+  ELSE
+    ! * In case the LPHYLIN=.T. atribute is activated for any GFL,
+    !   the MSLB1GFLF9 (and MSLB1GFLSPF9) buffers are used for this purpose.
+    !   (The slots for LPHYLIN=.F. variables will remain empty.
+    !    This can be still optimized one day...)
+    IF((INUMGFL_SL1> 0).AND.LSPLTHOIGFL) THEN
+      MSLB1GFLF9 = IPTX
+      IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1GFLF9  = ',IPTX,ILVP2*INUMGFL_SL1
+      IPTX     = IPTX + ILVP2*INUMGFL_SL1
+      IF(INUMGFL_SPL > 0) THEN
+        MSLB1GFLSPF9 = IPTX
+        IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1GFLSPF9    = ' &
+         & ,IPTX,ILVP2*INUMGFL_SPL
+        IPTX    = IPTX + ILVP2*INUMGFL_SPL
+      ENDIF
+    ENDIF
   ENDIF
 
 !        * Buffers for high order interpolations,
@@ -633,9 +614,9 @@ IF(LSLAG) THEN
   ENDIF
 
 !        * Buffers for separate linear terms
-!          (linear interpolations if N(X)LAG=3). 
+!          (linear interpolations if N(X)LAG=3 or 4). 
 
-  IF (LSLINL .AND. NWLAG==3) THEN
+  IF (LSLINL .AND. NWLAG>=3) THEN
     MSLB1U9_SI = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1U9_SI  = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
@@ -643,12 +624,12 @@ IF(LSLAG) THEN
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1V9_SI  = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
   ENDIF
-  IF (LSLINL .AND. NTLAG==3) THEN
+  IF (LSLINL .AND. NTLAG>=3) THEN
     MSLB1T9_SI = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1T9_SI  = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
   ENDIF
-  IF (LNHDYN .AND. LSLINL .AND. NSVDLAG==3) THEN
+  IF (LNHDYN .AND. LSLINL .AND. NSVDLAG>=3) THEN
     MSLB1VD9_SI = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1VD9_SI = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
@@ -662,7 +643,7 @@ IF(LSLAG) THEN
 !        * Buffers for linear interpolations,
 !          for terms specific to diagnostic BBC in NH
 
-  IF (LRDBBC .AND. (NSVDLAG == 3)) THEN
+  IF (LRDBBC .AND. (NSVDLAG >= 3)) THEN
     MSLB1DBBC9 = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1DBBC9   = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
@@ -689,7 +670,7 @@ IF(LSLAG) THEN
   MSLB1WR0 = IPTX
   IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1WR0    = ',IPTX,ILVP2
   IPTX     = IPTX + ILVP2
-  IF (NWLAG == 3) THEN
+  IF (NWLAG >= 3) THEN
     MSLB1U0  = IPTX
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1U0     = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
@@ -697,7 +678,7 @@ IF(LSLAG) THEN
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1V0     = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
   ENDIF
-  IF (NTLAG == 3) THEN
+  IF (NTLAG >= 3) THEN
     MSLB1T0  = IPTX
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1T0     = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
@@ -719,7 +700,7 @@ IF(LSLAG) THEN
     IPTX     = IPTX + ILVP2
   ENDIF
   IF (LNHDYN) THEN
-    IF (NSVDLAG == 3) THEN
+    IF (NSVDLAG >= 3) THEN
       MSLB1VD0  = IPTX
       IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1VD0    = ',IPTX,ILVP2
       IPTX     = IPTX + ILVP2
@@ -936,17 +917,17 @@ IF (LSLAG) THEN
     ENDIF
 
     ! * MSLB1[X]9_SI
-    IF (LSLINL .AND. NWLAG==3) THEN
+    IF (LSLINL .AND. NWLAG>=3) THEN
       IU9_SI=MSLB1U9_SI-1
       RPARSL1(JF+IU9_SI)=-1.0_JPRB
       IV9_SI=MSLB1V9_SI-1
       RPARSL1(JF+IV9_SI)=-1.0_JPRB
     ENDIF
-    IF (LSLINL .AND. NTLAG==3) THEN
+    IF (LSLINL .AND. NTLAG>=3) THEN
       IT9_SI=MSLB1T9_SI-1
       RPARSL1(JF+IT9_SI)=-1.0_JPRB
     ENDIF
-    IF (LNHDYN .AND. LSLINL .AND. NSVDLAG==3) THEN
+    IF (LNHDYN .AND. LSLINL .AND. NSVDLAG>=3) THEN
       IVD9_SI=MSLB1VD9_SI-1
       RPARSL1(JF+IVD9_SI)=-1.0_JPRB
     ENDIF
@@ -966,7 +947,7 @@ IF (LSLAG) THEN
     ENDIF
     IWR0=MSLB1WR0-1
     RPARSL1(JF+IWR0)=1.0_JPRB
-    IF (NWLAG == 3) THEN
+    IF (NWLAG >= 3) THEN
       IU0=MSLB1U0-1
       RPARSL1(JF+IU0)=-1.0_JPRB
       MFIELD_TYPE1(JF+IU0)=2
@@ -974,13 +955,13 @@ IF (LSLAG) THEN
       RPARSL1(JF+IV0)=-1.0_JPRB
       MFIELD_TYPE1(JF+IV0)=2
     ENDIF
-    IF (NTLAG == 3) THEN
+    IF (NTLAG >= 3) THEN
       IT0=MSLB1T0-1
       RPARSL1(JF+IT0)=1.0_JPRB
       MFIELD_TYPE1(JF+IT0)=2
     ENDIF
     IF (LNHDYN) THEN
-      IF (NSVDLAG == 3) THEN
+      IF (NSVDLAG >= 3) THEN
         IVD0=MSLB1VD0-1
         RPARSL1(JF+IVD0)=1.0_JPRB
       ENDIF

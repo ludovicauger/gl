@@ -8,7 +8,7 @@ SUBROUTINE CASND1(KLOC,KTOT,KDIM,KTAI)
 
 !**   Interface.
 !     ----------
-!        *CALL* *CASND1(KLOC,KTOT,KDIM,KTAI)
+!        *CALL* *CASND1(...)
 
 !        Explicit arguments : 
 !        -------------------- 
@@ -22,13 +22,12 @@ SUBROUTINE CASND1(KLOC,KTOT,KDIM,KTAI)
 
 !     Author.
 !     -------
-!        MPP Group Meteo-France
+!      MPP Group Meteo-France
+!      Original:   98-02-12 
 
 !     Modifications.
 !     --------------
-!        Original:   98-02-12 
-!        Modified: D.Dent : 09/00  MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

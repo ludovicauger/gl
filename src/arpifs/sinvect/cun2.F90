@@ -45,27 +45,18 @@ SUBROUTINE CUN2
 
 !     Author.
 !     -------
-!        Roberto Buizza :                   *ECMWF*
+!      Roberto Buizza :                   *ECMWF*
+!      Original : 92-02-25
 
 !     Modifications.
 !     --------------
-!        Original : 92-02-25
-!        Modification: R Buizza  93-10-27 Covariance matrix constraint
-!                      R Buizza  94-01-28 To read trajectory from miotra
-!                      R Buizza  94-11-02 To avoid memory overwrite
-!                      L Isaksen 96-02-20 Change VATRA to ZVATRA
-!                       Buizza   96-06-05 Output in GRIB format 
-!                      C Fischer 98-05-05 Add Aladin specific routines
-!                      T Bergot  98-08    tests in NALAN1 if not LECMWF
-!                                         + traj in cun1
-!        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
-!                      Y Tremolet 02-08-08 Use control_vectors.
-!        C. Fischer 03-09-30 remove call to suellt
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        JJMorcrette 04-04-2005 SRTM
-!        M. Janiskova  01-Jan-2006 Set cloud related perturbations to zero
-!        M.Hamrud      01-May-2006 Generalized IO scheme
-!        M. Leutbecher 01-Nov-2007 SMS event i when initial SVs available
+!      Y Tremolet 02-08-08 Use control_vectors.
+!      C. Fischer 03-09-30 remove call to suellt
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JJMorcrette 04-04-2005 SRTM
+!      M. Janiskova  01-Jan-2006 Set cloud related perturbations to zero
+!      M.Hamrud      01-May-2006 Generalized IO scheme
+!      M. Leutbecher 01-Nov-2007 SMS event i when initial SVs available
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

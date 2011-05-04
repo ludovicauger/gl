@@ -12,7 +12,8 @@ SUBROUTINE GATHERTC(KLEN,KDIM,PIN,KOWNI,POUT,KOWNO)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL COMTC(KLEN,KDIM,PIN,KOWNI,POUT,KOWNO)
+!     ***CALL GATHERTC(...)
+
 !     WHERE KLEN  = LENGTH OF ARRAYS
 !           KDIM  = SECOND DIMENSION
 !           PIN   = INPUT ARRAY
@@ -38,12 +39,9 @@ SUBROUTINE GATHERTC(KLEN,KDIM,PIN,KOWNI,POUT,KOWNO)
 
 !**   MODIFICATIONS
 !     -------------
-
-!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC

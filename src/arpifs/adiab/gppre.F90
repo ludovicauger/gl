@@ -8,7 +8,7 @@ SUBROUTINE GPPRE(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH,PRESF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPPRE(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH,PRESF)
+!        *CALL* *GPPRE(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -40,14 +40,12 @@ SUBROUTINE GPPRE(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH,PRESF)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 88-02-04
 
 !     Modifications.
 !     --------------
-!        Original : 88-02-04
-!     Erik Andersson  920326: Altered computation of full level pressure
-!     Erik Andersson  930225: Use GPPREH/F.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

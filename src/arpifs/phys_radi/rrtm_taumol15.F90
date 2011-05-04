@@ -5,11 +5,15 @@ SUBROUTINE RRTM_TAUMOL15 (KIDIA,KFDIA,KLEV,P_TAU,&
 
 !     BAND 15:  2380-2600 cm-1 (low - N2O,CO2; high - nothing)
 
-! Modifications
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      JJMorcrette, ECMWF
 
-!     D Salmond 1999-07-14 speed-up
-!        NEC           25-Oct-2007 Optimisations
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      NEC           25-Oct-2007 Optimisations
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -17,12 +21,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARRRTM  , ONLY : JPBAND ,JPGPT  ,NGS14
 USE YOERRTWN , ONLY : NSPA   
 USE YOERRTA15, ONLY : ABSA   ,FRACREFA,SELFREF,STRRAT
-
 USE YOMDIM , ONLY : NFLEVG
 
 IMPLICIT NONE
 
-!  Output
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -44,25 +46,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SELFFAC(KIDIA:KFDIA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SELFFRAC(KIDIA:KFDIA,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_INDSELF(KIDIA:KFDIA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRAC(KIDIA:KFDIA,JPGPT,NFLEVG) 
-!- from AER
-!- from INTFAC      
-!- from INTIND
-!- from PRECISE             
-!- from PROFDATA             
-!- from SELF             
-!- from SP             
+
+! ---------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IG, IND0, IND1, INDS, JS, JLAY
 INTEGER(KIND=JPIM) :: JLON
 
 REAL(KIND=JPRB) :: Z_FAC000, Z_FAC001, Z_FAC010, Z_FAC011, Z_FAC100, Z_FAC101,&
  & Z_FAC110, Z_FAC111, Z_FS, Z_SPECCOMB, Z_SPECMULT, Z_SPECPARM  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!  Input
-!#include "yoeratm.h"
-
-!      REAL TAUAER(NFLEVG)
-!      EQUIVALENCE (TAUAERL(1,15),TAUAER)
 
 !     Compute the optical depth by interpolating in ln(pressure), 
 !     temperature, and appropriate species.  Below LAYTROP, the water

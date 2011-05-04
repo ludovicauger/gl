@@ -16,8 +16,7 @@ SUBROUTINE EDOG(PLON0,PLAT0,PLON1,PLAT1,PLON2,PLAT2,&
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *EDOG(PLON0,PLAT0,PLON1,PLAT1,PLON2,PLAT2,
-!    &                KDGL,KDLON,KDGUX,KDLUX,KSMAX,KMSMAX,KLEVG)
+!        *CALL* *EDOG(...)
 
 !     EXPLICIT ARGUMENTS
 !     ------------------
@@ -41,17 +40,14 @@ SUBROUTINE EDOG(PLON0,PLAT0,PLON1,PLAT1,PLON2,PLAT2,&
 
 !     AUTHOR.
 !     -------
-
-!        G. Gregoric GMAP/stage
+!      G. Gregoric GMAP/stage
+!      Original: 97-05-24
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!  Original: 97-05-24
-!  Modified: 98-06-24 : M. Siroka - change checked parameters (new Jb matrixes)
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!    B. Chapnik   : 09-sep-2008 : introduces the LABORT optional argument
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      B. Chapnik   : 09-sep-2008 : introduces the LABORT optional argument
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -14,7 +14,7 @@ SUBROUTINE REDTS(KOBS_TE,KOBS_SY)
 !**   INTERFACE
 !     ---------
 
-!        CALL REDTS(KOBS_TE,KOBS_SY)
+!        CALL REDTS(...)
 !     WHERE KOBS_TE = POINTER TO TEMP REPORT
 !           KOBS_SY = POINTER TO SYNOP REPORT
 
@@ -32,8 +32,6 @@ SUBROUTINE REDTS(KOBS_TE,KOBS_SY)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -40,14 +40,12 @@ SUBROUTINE RADGHG ( KIDIA, KFDIA, KLON, KLEV, &
 
 !     AUTHOR.
 !     -------
-!     J.-J. MORCRETTE  E.C.M.W.F.  20080424
+!      J.-J. MORCRETTE  E.C.M.W.F.  20080424
 
 !     MODIFICATIONS.
 !     --------------
-!        D.SALMOND   ECMWF 1999-06-14  Optimisation
-!        M.Hamrud    ECMWF 2003-10-01  CY28 Cleaning
-!        JJMorcrette ECMWF 20090217    vertical interpolation from 91 lev climatol.
-
+!      M.Hamrud    ECMWF 2003-10-01  CY28 Cleaning
+!      JJMorcrette ECMWF 20090217    vertical interpolation from 91 lev climatol.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
@@ -63,9 +61,6 @@ IMPLICIT NONE
 
 !     -----------------------------------------------------------------
 
-!*       0.1   ARGUMENTS.
-!              ----------
-
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLON 
@@ -80,9 +75,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCO2(KLON,KLEV), PCH4(KLON,KLEV), PN2O(KLON,
   & PC22(KLON,KLEV), PCL4(KLON,KLEV)
 
 !     ----------------------------------------------------------------- 
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
 
 REAL(KIND=JPRB) :: ZCO2(KLON,0:91), ZCH4(KLON,0:91), ZN2O(KLON,0:91), &
   & ZNO2(KLON,0:91), ZC11(KLON,0:91), ZC12(KLON,0:91), ZOZO(KLON,0:91), &

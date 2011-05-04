@@ -13,7 +13,7 @@ SUBROUTINE STORD(KCURPO,LDLOCAL)
 !*    INTERFACE
 !     ---------
 
-!     ***CALL STORD(KCURPO,LDLOCAL)
+!     ***CALL STORD(...)
 !     WHERE KCURPO  = REPORT'S CURRENT POINTER
 !           LDLOCAL = .TRUE.  IF THE REPORT IF FROM THE LOCAL CMA
 !                     .FALSE. IF THE REPORT IS FROM ANOTHER PE
@@ -28,7 +28,6 @@ SUBROUTINE STORD(KCURPO,LDLOCAL)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

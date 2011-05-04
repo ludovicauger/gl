@@ -28,9 +28,9 @@ SUBROUTINE CASGRA (KTYPA,KTYPO,KH,KTSK,PLAT,PLON,PDISTR,KMXGSL)
 !  COMMON utilises      : QABOIT QANADA
 !  ---------------        YOMCST YOMLUN YOMDB YOMANCS YOMCT0
 
-!  Modifications        : VC 02/93  PC 05/96
-!  -------------          FT 11/00  CMAFOC --> ODB
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!  Modifications:
+!  -------------
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

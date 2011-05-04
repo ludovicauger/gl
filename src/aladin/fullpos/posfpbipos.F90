@@ -33,21 +33,15 @@ SUBROUTINE POSFPBIPOS(KEBLOCK,CDCONF)
 
 !     AUTHOR.
 !     -------
-!        G. Radnoti
+!      G. Radnoti
+!      980909 ORIGINAL
 
 !     MODIFICATIONS.
 !     --------------
-!        980909 ORIGINAL
-!        R. El Khatib : 99-02-18 interface
-!        J. Boutahar: 2000-03-01:new treatment of the Lakes in Fullpos
-!        R. El Khatib : 00-04-13 IKIND for fpnilphy
-!        R. Randriamampianina remove all *IO* 
-!        R. El Khatib : 00-08-23 CFPVT0
-!        R. El Khatib : 00-08-18 derived type
-!        R. El Khatib : 01-03-26 change IKIND to prevent unexpected abort
-!        R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad: 31-01-2007 Cleaning + adapt calls to FPCLIPHY and FPNILPHY
+!      R. El Khatib : 01-03-26 change IKIND to prevent unexpected abort
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad: 31-01-2007 Cleaning + adapt calls to FPCLIPHY and FPNILPHY
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

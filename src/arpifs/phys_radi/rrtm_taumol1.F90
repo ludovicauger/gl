@@ -1,3 +1,7 @@
+SUBROUTINE RRTM_TAUMOL1 (KIDIA,KFDIA,KLEV,P_TAU,&
+ & P_TAUAERL,P_FAC00,P_FAC01,P_FAC10,P_FAC11,P_FORFAC,K_JP,K_JT,K_JT1,&
+ & P_COLH2O,K_LAYTROP,P_SELFFAC,P_SELFFRAC,K_INDSELF,PFRAC)  
+
 !******************************************************************************
 !                                                                             *
 !                  Optical depths developed for the                           *
@@ -18,19 +22,6 @@
 !        following people:  Patrick D. Brown, Michael J. Iacono,              *
 !        Ronald E. Farren, Luke Chen, Robert Bergstrom.                       *
 !                                                                             *
-!******************************************************************************
-! Modified by:                                                                *
-!      JJ Morcrette 980714 ECMWF      for use on ECMWF's Fujitsu VPP770       *
-!         Reformatted for F90 by JJMorcrette, ECMWF                           * 
-!         - replacing COMMONs by MODULEs                                      *
-!         - changing labelled to unlabelled DO loops                          *
-!         - creating set-up routines for all block data statements            *
-!         - reorganizing the parameter statements                             * 
-!         - passing KLEV as argument                                          *
-!         - suppressing some equivalencing                                    *
-!                                                                             *
-!      D Salmond    9907   ECMWF      Speed-up modifications                  *
-!      D Salmond    000515 ECMWF      Speed-up modifications                  *
 !******************************************************************************
 !     TAUMOL                                                                  *
 !                                                                             *
@@ -122,21 +113,19 @@
 !                                                                             *
 !******************************************************************************
 
-SUBROUTINE RRTM_TAUMOL1 (KIDIA,KFDIA,KLEV,P_TAU,&
- & P_TAUAERL,P_FAC00,P_FAC01,P_FAC10,P_FAC11,P_FORFAC,K_JP,K_JT,K_JT1,&
- & P_COLH2O,K_LAYTROP,P_SELFFAC,P_SELFFRAC,K_INDSELF,PFRAC)  
-
-!     Written by Eli J. Mlawer, Atmospheric & Environmental Research.
-!     Revised by Michael J. Iacono, Atmospheric & Environmental Research.
-
 !     BAND 1:  10-250 cm-1 (low - H2O; high - H2O)
  
-! Modifications
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      JJMorcrette, ECMWF, from
+!      Eli J. Mlawer, Atmospheric & Environmental Research.
+!      (Revised by Michael J. Iacono, Atmospheric & Environmental Research.)
 
-!     D Salmond   2000-05-15 speed-up
-!     JJMorcrette 2000-05-17 speed-up
-!        NEC           25-Oct-2007 Optimisations
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      NEC           25-Oct-2007 Optimisations
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -145,16 +134,10 @@ USE PARRRTM  , ONLY : JPBAND ,JPGPT  ,NG1
 USE YOERRTWN , ONLY : NSPA   ,NSPB
 USE YOERRTA1 , ONLY : ABSA   ,ABSB   ,FRACREFA, FRACREFB,&
  & FORREF   ,SELFREF   
-
-!#include "yoeratm.h"
-
-!      REAL TAUAER(NFLEVG)
-
 USE YOMDIM , ONLY : NFLEVG
 
 IMPLICIT NONE
 
-!  Output
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -174,20 +157,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SELFFAC(KIDIA:KFDIA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SELFFRAC(KIDIA:KFDIA,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_INDSELF(KIDIA:KFDIA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRAC(KIDIA:KFDIA,JPGPT,NFLEVG) 
-!- from AER
-!- from INTFAC      
-!- from INTIND
-!- from PRECISE             
-!- from PROFDATA             
-!- from SELF             
-!- from SP             
+
+! ---------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IND0(NFLEVG),IND1(NFLEVG),INDS(NFLEVG)
 
 INTEGER(KIND=JPIM) :: JG, JLAY
 INTEGER(KIND=JPIM) :: JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!      EQUIVALENCE (TAUAERL(1,1),TAUAER)
 
 !     Compute the optical depth by interpolating in ln(pressure) and 
 !     temperature.  Below LAYTROP, the water vapor self-continuum 

@@ -33,21 +33,18 @@ SUBROUTINE DYNFPOS(CDCONF,LDCONF)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        M.Hamrud : 95-10-30 Changed CDCONF def.
-!    R. El Khatib : 98-04-06  Tunable spectral packing
-!    R. El Khatib 98-08-14 Simplify(?) scan controls
-!    R. El Khatib : 00-08-25 remove arrays for packing
 !    R. El Khatib : 01-04-10 systematic go to spectral space if any spectral fit
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !    R. El Khatib : 03-08-26 LFPMAT (bugfix)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    R. El Khatib : 04-08-10 optimisation
+!    K. Yessad    : Nov 2010 new treatment for stretched geometry.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,15 +57,23 @@ USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB  ,NFPSPD   ,NFPDYNB  ,NAFPOS   , &
  & NFPBFOUT  
 USE YOMFPC   , ONLY : CFPFMT   ,LTRACEFP
 USE YOMCT0   , ONLY : LALLOPR  ,LFPART2
-USE YOMFPF   , ONLY : LFPFIL   ,LFPMAT
+USE YOMFPF   , ONLY : LFPFIL   ,LFPMAT   ,LSTRFPF
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=9)  ,INTENT(INOUT) :: CDCONF
 LOGICAL           ,INTENT(IN)    :: LDCONF
+
+!     CLVFP : Configuration for vertical post-processing
+!     CLHFP : Configuration for horizontal post-processing
+!     CLLFP : Configuration for lagged post-processing
+!     CLWFP : Configuration for IOPACK
 CHARACTER (LEN = 1) ::  CLVFP,CLHFP,CLLFP,CLWFP
+
 INTEGER(KIND=JPIM) :: IEN, IST, JSCAN
 
 LOGICAL, SAVE :: LLFILTER=.FALSE.
@@ -76,22 +81,23 @@ LOGICAL :: LLSCAN1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "cpvpospr.intfb.h"
 #include "fpfilter.intfb.h"
 #include "stepo.intfb.h"
 #include "sufpconf.intfb.h"
+#include "sufpuf.intfb.h"
 #include "suvfpos.intfb.h"
 #include "suvfposl.intfb.h"
 
-!     CLVFP : Configuration for vertical post-processing
-!     CLHFP : Configuration for horizontal post-processing
-!     CLLFP : Configuration for lagged post-processing
-!     CLWFP : Configuration for IOPACK
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DYNFPOS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1. FIND SCANS TO PERFORM
 !           ---------------------
 
-IF (LHOOK) CALL DR_HOOK('DYNFPOS',0,ZHOOK_HANDLE)
 IF (LDCONF) THEN
   IST=1
   IEN=6
@@ -140,9 +146,14 @@ DO JSCAN=IST,IEN
   IF (NFPDYNB > 0) THEN
 
 !   Compute matrixes once :
-    IF (LFPMAT.AND.ANY(LFPFIL).AND.(NFPSPD > 0).AND.(.NOT.LLFILTER)) THEN
-      CALL FPFILTER
-      LLFILTER=.TRUE.
+    IF (ANY(LFPFIL).AND.(NFPSPD > 0).AND.(.NOT.LLFILTER)) THEN
+      IF (LSTRFPF) THEN
+        CALL SUFPUF
+        LLFILTER=.TRUE.
+      ELSEIF (LFPMAT) THEN
+        CALL FPFILTER
+        LLFILTER=.TRUE.
+      ENDIF
     ENDIF
 
 !*       2.1.3 PRINT OUT DIMENSIONNING

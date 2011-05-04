@@ -13,13 +13,12 @@ SUBROUTINE SUJBWAVELET
 
 !     Modifications:
 !     -------------
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!        M.Fisher   : 00-10-26  Distributed the matrices over PEs
 !      R. El Khatib : 01-08-07  Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Fisher   : 01-Aug-2007 Skylined file format
-!        M.Fisher   : 06-Aug-2007 use IOSTREAM_MIX
-!     ------------------------------------------------------------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher   : 01-Aug-2007 Skylined file format
+!      M.Fisher   : 06-Aug-2007 use IOSTREAM_MIX
+!	 H.Varella  : 22-09-2010 Normal exit when wavelet Jb stats file is written
+!     -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -39,7 +38,7 @@ USE YOMWAVELET, ONLY : N_WAVELET_SCALES, N_WAVELET_CUTOFFS,  &
                      & WAVELET_VCOR_STRUCT, LJBWSTATS, &
                      & L_IN_WAVELET_STATS_CALC, WAVELET_VCORS
 USE YOM_YGFL , ONLY : YGHG, NGHG, YGRG, NGRG
-USE MPL_MODULE, ONLY : MPL_BROADCAST
+USE MPL_MODULE, ONLY : MPL_BROADCAST, MPL_END
 USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
                    & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, &
                    & CLOSE_IOREQUEST
@@ -53,7 +52,7 @@ INTEGER(KIND=JPIM) :: JSCALE, JN, INSCALES, IOMASTER, ITAG, ICUTOFF, &
                     & IVAR,IPTJBGHG(NGHG),IPTJBGRG(NGRG),IGHG,IGRG, &
                     & IPTJBAERO(NAEROCV), IAERO, IORIG, IDATE, ITIME, &
                     & INBSET, IARR(1), JK, ILEFT, IRIGHT, INLEVS, INP, &
-                    & INPP1, INSMAX
+                    & INPP1, INSMAX, IERROR
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: INLONSG(:), ICUTOFFS(:), IBUF(:), &
                        & I_MAT_SKYLINE_LEFT(:), I_MAT_SKYLINE_RIGHT(:)
@@ -95,10 +94,14 @@ IF (LJBWSTATS) THEN
 
   L_IN_WAVELET_STATS_CALC = .FALSE.
 
-!       The statistics file has been written and closed. It should be possible to 
-!       continue with the analysis. This does not yet work, so do a controlled abort.
+  ! The statistics file has been written and closed. It should be possible to 
+  ! continue with the analysis. This does not yet work, so do a controlled exit.
+  ! Normal exit
+  WRITE (NULOUT,*) 'Jb stats file has been written'
+  WRITE (NULOUT,*) 'Normal exit'
+  CALL MPL_END (IERROR)
+  STOP
 
-  CALL ABOR1 ('Jb stats file has been written. Continuing with the analysis does not yet work')
 ENDIF
 
 !       Open the stats file and skip past the header

@@ -151,21 +151,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 98/10/21
 
 !     Modifications.
 !     --------------
-!     Original : 98/10/21
-!     Modified 98-12-23 by C.Temperton: Cleaning, following LARMES2.
-!     Modified 99-01-06 by C.Temperton: NVLAG=1 option added.
-!     Modified 99-01-11 by C.Temperton: KITER>1 option added.
-!     Modified 00-03-06 by C.Temperton: Repairs following optimization
-!                                       of 3-D semi-Lagrangian adjoint
-!     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!     R. El Khatib : 01-08-07 Pruning options
-!     M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     K. Yessad (Sep 2008): update comments + cleanings.
-!     K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Sep 2008): update comments + cleanings.
+!      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

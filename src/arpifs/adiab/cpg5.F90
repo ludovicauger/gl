@@ -61,20 +61,18 @@ USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 
 !     Author.
 !     -------
-!        Clive Temperton *ECMWF* (after CPG25)
+!      Clive Temperton *ECMWF* (after CPG25)
+!      Original : 99-10-19
 
 !     Modifications.
 !     --------------
-!        Original : 99-10-19
-!        C.Temperton: 00-02-08: MSLB1C0 included for SL TL/AD
-!         (for improved vectorization in the "update loop" in LARCINAD)
-!        C.Temperton: 01-01-29: Call to RDSLTRAJ (for case LSPRT=.T.)
-!        Y.Tremolet: 01-03-29: New module for trajectory
-!        K. YESSAD 04-JAN-2002: pruning (rm obsolete NVLAG=1, PCL05, PX05)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.YESSAD (Jan 2004): adapt code to any value of NFLSA.
-!        K. Yessad (Dec 2008): remove useless dummy arguments
-!        F. Vana  13-Jan-2009: KAPPA5 for TL/AD of SLHD
+!      C.Temperton: 01-01-29: Call to RDSLTRAJ (for case LSPRT=.T.)
+!      Y.Tremolet: 01-03-29: New module for trajectory
+!      K. YESSAD 04-JAN-2002: pruning (rm obsolete NVLAG=1, PCL05, PX05)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.YESSAD (Jan 2004): adapt code to any value of NFLSA.
+!      K. Yessad (Dec 2008): remove useless dummy arguments
+!      F. Vana  13-Jan-2009: KAPPA5 for TL/AD of SLHD
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

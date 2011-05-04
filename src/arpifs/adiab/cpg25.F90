@@ -77,17 +77,10 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2USI5,&
 !     Author.
 !     -------
 !        Clive Temperton *ECMWF* (after CPG2)
+!        Original : 98-12-22
 
 !     Modifications.
 !     --------------
-!        Original : 98-12-22
-!        Modified 99-01-22 by C.Temperton: stored semi-Lag. trajectory
-!        Modified 99-01-26 by C.Temperton: NTRSLTYPE=2
-!        Modified 99-03-15 by C.Temperton: bugfixes for LMESSP=.T.
-!        Modified 99-06-22 by C.Temperton: add L2TLFF option
-!        Modified 99-08-16 by C.Temperton: removed redundant RKROMA
-!        Modified 99-08-20 by C.Temperton: RDSLTRAJ -> RDSLTRAJ2
-!        Modified 99-11-19 by C.Temperton: bugfix, NSLB2 -> KSLB2
 !        Modified 02-11-14 by K. YESSAD  : cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces

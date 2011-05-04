@@ -5,18 +5,6 @@ SUBROUTINE RRTM_RTRN1A_140GP (KIDIA,KFDIA,KLEV,K_ISTART,K_IEND,K_ICLDLYR,P_CLDFR
  & P_OD,P_TAUSF1,P_TOTDFLUC,P_TOTDFLUX,P_TOTUFLUC,P_TOTUFLUX,&
  & P_TAVEL,P_TZ,P_TBOUND,PFRAC,P_SEMISS,P_SEMISLW)  
 
-!     Reformatted for F90 by JJMorcrette, ECMWF, 980714
-!     Speed-up by D.Salmond, ECMWF, 9907
-!     Bug-fix by M.J. Iacono, AER, Inc., 9911
-!     Bug-fix by JJMorcrette, ECMWF, 991209 (RAT1, RAT2 initialization)
-!     Speed-up by D. Salmond, ECMWF, 9912
-!     Bug-fix by JJMorcrette, ECMWF, 0005 (extrapolation T<160K)
-!     Speed-up by D. Salmond, ECMWF, 000515
-!        NEC           25-Oct-2007 Optimisations
-!        D. Salmond    11-Dec-2007 Optimizations
-!        O. Riviere    15-Sep-2008 Deallocate Z_BBU1, Z_BBUTOT1, Z_ATOT1
-!        NEC/FC        05-Oct-2009 Optimisations
-
 !-* This program calculates the upward fluxes, downward fluxes,
 !   and heating rates for an arbitrary atmosphere.  The input to
 !   this program is the atmospheric profile and all Planck function
@@ -27,6 +15,18 @@ SUBROUTINE RRTM_RTRN1A_140GP (KIDIA,KFDIA,KLEV,K_ISTART,K_IEND,K_ICLDLYR,P_CLDFR
 !   with maximum overlap, and non-adjacent cloud groups are treated
 !   with random overlap.  For adjacent cloud layers, cloud information
 !   is carried from the previous two layers.
+
+!     AUTHOR.
+!     -------
+!      JJMorcrette, ECMWF
+
+!     MODIFICATIONS.
+!     --------------
+!      NEC           25-Oct-2007 Optimisations
+!      D. Salmond    11-Dec-2007 Optimizations
+!      O. Riviere    15-Sep-2008 Deallocate Z_BBU1, Z_BBUTOT1, Z_ATOT1
+!      NEC/FC        05-Oct-2009 Optimisations
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -61,9 +61,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TBOUND(KIDIA:KFDIA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRAC(KIDIA:KFDIA,JPGPT,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SEMISS(KIDIA:KFDIA,JPBAND) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_SEMISLW(KIDIA:KFDIA)
-!- from PROFILE             
-!- from SP             
-!- from SURFACE             
+
+! ---------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: INDLAY(KIDIA:KFDIA,NFLEVG),INDLEV(KIDIA:KFDIA,0:NFLEVG)
 
 REAL(KIND=JPRB),ALLOCATABLE :: Z_BBU1(:,:),Z_BBUTOT1(:,:)
@@ -728,7 +728,7 @@ ENDDO
 !cdir on_adb(Z_DRAD1__)
 !cdir on_adb(Z_DRADCL1__)
   DO JLON = KIDIA, KFDIA
-   IF (K_ICLDLYR(JLON,JLEV).ne.1 .and. ICLDDN_(JLON).ne.1) then
+   IF (K_ICLDLYR(JLON,JLEV) /= 1 .and. ICLDDN_(JLON) /= 1) then
         Z_DRADCL1__(JLON) = Z_DRAD1__(JLON)
    ENDIF
   ENDDO

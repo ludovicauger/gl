@@ -11,8 +11,6 @@ SUBROUTINE CUFLXN &
  & PDMFUP,   PDMFDP,   PDPMEL,   PLGLAC,&
  & PMFLXR,   PMFLXS,   PRAIN,    PMFDDE_RATE )  
 
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-
 !          PURPOSE
 !          -------
 
@@ -87,15 +85,15 @@ SUBROUTINE CUFLXN &
 !          ---------
 !          NONE
 
-!          MODIFICATIONS
-!          -------------
-!             99-06-14 : Optimisation        D.SALMOND
-!             03-08-28 : Clean up LINPHYS    P.BECHTOLD
-!                        Bugs in Evapor.
-!             05-02-11 : Extend DDMflux to   P.BECHTOLD
-!                        surface if zero
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
 
+!     MODIFICATIONS.
+!     --------------
+!      03-08-28 : Clean up LINPHYS; Bugs in Evapor.    P.BECHTOLD
+!      05-02-11 : Extend DDMflux to surface if zero    P.BECHTOLD
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -11,10 +11,6 @@ SUBROUTINE CUDTDQN &
 !**** *CUDTDQ* - UPDATES T AND Q TENDENCIES, PRECIPITATION RATES
 !                DOES GLOBAL DIAGNOSTICS
 
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-!          P.BECHTOLD        E.C.M.W.F.     10/05
-
-
 !**   INTERFACE.
 !     ----------
 
@@ -74,16 +70,15 @@ SUBROUTINE CUDTDQN &
 
 !----------------------------------------------------------------------
 
-!               MODIFICATIONS
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
 
-!       96-09-20       : changed so can be used with diagnost
-!                        cloud scheme      D.GREGORY
-!       99-06-04       : Optimisation      D.SALMOND   
-!       03-08-28       : Clean up LINPHYS  P.BECHTOLD
-!       05-10-13       : implicit solution P.BECHTOLD
-
-
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      03-08-28       : Clean up LINPHYS  P.BECHTOLD
+!      05-10-13       : implicit solution P.BECHTOLD
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -143,8 +138,6 @@ REAL(KIND=JPRB)    :: ZTSPHY, ZIMP, ZORCPD, ZALV, ZOEALFA, ZTARG,&
 REAL(KIND=JPRB) :: ZMFUS(KLON,KLEV), ZMFUQ(KLON,KLEV),&
                   &ZMFDS(KLON,KLEV), ZMFDQ(KLON,KLEV)
 
-
-!       ALLOCATABLE ARAYS
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZDTDT, ZDQDT, ZDP
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZB,    ZR1,   ZR2
 LOGICAL,           DIMENSION(:,:), ALLOCATABLE :: LLCUMBAS

@@ -141,22 +141,20 @@ SUBROUTINE LASCAWTL(KPROMA,KPROMB,KST,KPROF,KFLEV,KGLN,KGLX,&
 
 !     Author.
 !     -------
-!        C. Temperton, ECMWF
+!      C. Temperton, ECMWF
+!      Original : 98/06/12.
 
 !     Modifications.
 !     --------------
-!        Original : 98/06/12.
-!        Modified 98-12-16 by C.Temperton: Cleaning, following LASCAW.
-!        Modified 99-07-08 by C.Temperton: 3D options added.          
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 28-07-2006 R. El Khatib + NEC support team : optimization
-!        for vector platforms (translation of VPP list_copy directives)
-!        Modified 26-May-2008 : F. Vana - weights driven interpolation fully
-!                                projected to TL (still excluding P/C and half
-!                                level interpolation) + vectorization support
-!        K. Yessad (Dec 2008): remove useless dummy arguments
-!        K. Yessad (Feb 2009): split loops, rewrite in a shorter way.
-!        K. Yessad (Aug 2009): use RIPI, RSLD
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 28-07-2006 R. El Khatib + NEC support team : optimization
+!       for vector platforms (translation of VPP list_copy directives)
+!      Modified 26-May-2008 : F. Vana - weights driven interpolation fully
+!                              projected to TL (still excluding P/C and half
+!                              level interpolation) + vectorization support
+!      K. Yessad (Dec 2008): remove useless dummy arguments
+!      K. Yessad (Feb 2009): split loops, rewrite in a shorter way.
+!      K. Yessad (Aug 2009): use RIPI, RSLD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

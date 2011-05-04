@@ -38,35 +38,23 @@ SUBROUTINE SUEGEO1(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 
 !     Author.
 !     -------
-!        Sylvie Malardel and Andras Horanyi *COMPAS/GMAP MICECO*
+!      Sylvie Malardel and Andras Horanyi *COMPAS/GMAP MICECO*
+!      Original : 92-02-24
 
 !     Modifications.
 !     --------------
-!        Original : 92-02-24
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        Radmila Bubnova 92-07-04: Separation of horizontal and
-!                                  vertical parts.
-!        Radmila Bubnova 92-09-24: Set up biperiodicisation keys
-!        Radmila Bubnova 95-02-03: Some corrections and cleaning
-!        Modified  95-06-01 :  F90
-!        Radmila Bubnova 96-02-08: New geometrical comdeck yemgsl
-!        L. Gerard 98-11-30: REFLKUO, REFLCAPE instead of TEQREF
-!        Ryad El Khatib  98-08-26: bugfix on setup ELX/ELY/LMAP
-!        M. Janousek 01-03-23 : Move of CALL EGGX from SUEGEO2 here
-!        Ryad El Khatib  00-12-20: Remove erroneous prints after reading command line
-!        R. El Khatib : 01-08-07 Pruning options
-!        J. Masek 2001-05-25: Setting of Coriolis via namelist for acad. case
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!        M. Janousek 01-04-09 : Port of new EGGX parameters
-!        C. Fischer & J.D. Gril 02-04-16 : Improve new EGGX calls
-!        O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
-!        R. El Khatib : 04-08-06 Initialize RNLGINC
-!        J-D Gril : 04-11-16  calls modif. for Mercator Rotated/tilted
-!    S. Ivatek-Sahdan : 04-12-03 Initialization of ERPK for LAT-LON e923
-!        F. Bouyssel 05-03-01: REFLRHC
-!        J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0
-!                   for latlon Clim Files
+!      M. Janousek 01-03-23 : Move of CALL EGGX from SUEGEO2 here
+!      R. El Khatib : 01-08-07 Pruning options
+!      J. Masek 2001-05-25: Setting of Coriolis via namelist for acad. case
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      M. Janousek 01-04-09 : Port of new EGGX parameters
+!      C. Fischer & J.D. Gril 02-04-16 : Improve new EGGX calls
+!      O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
+!      R. El Khatib : 04-08-06 Initialize RNLGINC
+!      J-D Gril : 04-11-16  calls modif. for Mercator Rotated/tilted
+!      S. Ivatek-Sahdan : 04-12-03 Initialization of ERPK for LAT-LON e923
+!      F. Bouyssel 05-03-01: REFLRHC
+!      J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0 for latlon Clim Files
 !        m. Hortal 2010-10-28 : Eliminate extension zone from GP comp.
 !     ------------------------------------------------------------------
 

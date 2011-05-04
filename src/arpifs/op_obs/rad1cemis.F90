@@ -40,14 +40,12 @@ SUBROUTINE RAD1CEMIS(KOBS,K_ISENSOR,PANGL,P_ZANGL,&
 ! AUTHOR.
 ! -------
 ! Tony McNally (aug 98)
+
 ! MODIFICATIONS
-! Xu Li          00/05/23 : Add the handle of emissivity for VTPR 
-! g kelly        00/08/23 : Add window chans for microwave emissivity   
-! c koepken      00/10/17 : add ISATID as input arg. for EMIS_IR
-!                00/11/06 : add IR emiss calculation (SSIREM) for VTPR
+! -------------
 ! c koepken      01/10/30 : do IR emiss computations for goes imager
 ! M Szyndel      15/08/03 : Added MSG
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+! M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! M Szyndel      01/03/05 : Added MSG-2, MTSAT,FY2C
 ! P Bauer, G Kelly, N Bormann  05/02/06 : Added AMSRE, SSMIS, TMI
 ! N Bormann      17/02/06 : METOP

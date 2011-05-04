@@ -59,26 +59,20 @@ SUBROUTINE SWNITL &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 96-09-27
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 96-09-27
-!        Modified : 99-05-27 M.Janiskova - correction for the security
-!                                          condition for cloudiness 
-!                 2000-02-24 M.Janiskova - adopted for  revised aerosols
-!                                          as in swni
-!                 2002-05-06 M.Janiskova - revised according to JJMorcrette
-!                                          modiffications
-!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!                 2008-03-26 M.Janiskova - code optimization and cleaning
+!      2002-05-06 M.Janiskova - revised according to JJMorcrette modifications
+!      03-10-10 Deborah Salmond and Marta Janiskova Optimisation
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2008-03-26 M.Janiskova - code optimization and cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMJFH   , ONLY : N_VMASS
-
 USE YOESW    , ONLY : RRAY     ,RSUN     ,RSWCE    ,RSWCP
 USE YOERAD   , ONLY : NSW
 USE YOERDU   , ONLY : REPLOG   ,REPSCQ   ,REPSC
@@ -131,14 +125,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDOWN(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP(KLON,KLEV+1) 
 !REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDOWN(KLON,KLEV+1)
 !REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUP(KLON,KLEV+1)
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 INTEGER(KIND=JPIM) :: IIND2(2), IIND3(3)
 

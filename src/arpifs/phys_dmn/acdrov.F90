@@ -117,12 +117,6 @@ SUBROUTINE ACDROV ( KIDIA,KFDIA,KLON,KLEV,KCSS,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY2/
-! COMMON/YOMPHY1/
-! COMMON/YOMPHY0/
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -133,19 +127,14 @@ SUBROUTINE ACDROV ( KIDIA,KFDIA,KLON,KLEV,KCSS,&
 
 !     Auteur.
 !     -------
-!        91-12, J. Noilhan.
+!      91-12, J. Noilhan.
 
 !     Modifications.
 !     --------------
-!        95-01, calcul du taux de fonte de la neige - H. Douville.
-!        95-03, reduction of the interception with high rainfall, M. Deque
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        97-11, Calcul du flux de gel de l'eau du sol - E. Bazile.
-!        98-01, Calcul du flux de gel de l'eau de surface - E. Bazile.
-!        2001-02, Cor. d'une petite erreur dans PFONTE - E.Bazile.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      2001-02, Cor. d'une petite erreur dans PFONTE - E.Bazile.
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

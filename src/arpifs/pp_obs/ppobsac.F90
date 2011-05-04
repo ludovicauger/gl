@@ -45,23 +45,12 @@ SUBROUTINE PPOBSAC(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,&
 
 !     MODIFIED
 !     --------
-!     L. Isaksen   96-02-20 : NFLEV --> NFLEVG
-!     E. Andersson 97-11-14 : GOM-variables more flexible
-!     E. Andersson 98-06-11 : Pass dimension as argument
-!     V. Lorant    98-08-05 : ZPCLS in ACHMT call
-!     D. Giard     99-03-15 : ACSOLW called instead of ACSOL
-!     D. Puech     99-06-30 : Add KCOUNT and init for NSCATT
-!     F. Bouyssel  98-11-25 : Simplified ro run with PREINTS
-!     P. Moll      99-08-03 : implementation in cy21t1  
-!     P. Moll      99/10/15 : Put Apache and ACHMT in cy22 (for MF)
-!     R. El Khatib 00-08-21 : Turbulent gusts out of ACHMT
-!     F. Taillefer 00/10/20 : Land/sea mask for surface obs rejection
 !     R. El Khatib 01-08-07 : Pruning options
 !     J.M. Piriou / J.F Geleyn  01-08-23 : New definition and use of the thermal mixing length.
 !     M. Bellus  2003-04-24 : Change of arguments in ACHMT calling
 !                             + removing LSOLV and some cleaning
 !     M. Tudor   2003-10-21 : Change args in ACHMT, reintroduce LSOLV
-!        M.Hamrud      01-Jul-2006 Revised surface fields
+!     M.Hamrud      01-Jul-2006 Revised surface fields
 !     A. Alias   2007-10-11 : Change args in ACHMT, PRTI is introduced
 !     C. Payan   2008-11    : Neutral Wind
 !     K. Yessad (Jul 2009): remove CDLOCK + some cleanings

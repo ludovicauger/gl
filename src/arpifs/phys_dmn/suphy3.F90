@@ -11,7 +11,7 @@ SUBROUTINE SUPHY3(KULOUT)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUPHY3(KULOUT)
+!        *CALL* *SUPHY3(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -34,24 +34,16 @@ SUBROUTINE SUPHY3(KULOUT)
 
 !     Author.
 !     -------
-!        J.-F. Geleyn .
+!      J.-F. Geleyn .
+!      Original : 90-9-1
 
 !     Modifications.
 !     --------------
-!        Original : 90-9-1
-!        Ajout de GCE4 et
-!         modification de toutes les constantes optiques : 91-2-1
-!        Ajout des nuages de glace : 92-04, L. Labbe.
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified 97-04-17 J.M. Piriou: radiative coefficients default values, and new QSUSX default.
-!        Modified 2000-08 R. Randriamampianina, J.F. Geleyn et J.M. Piriou: change infra-red interaction between layers (GIREC*).
-!        Modified 2000-12-12 by E. Bazile: CYCORA's default value.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R.Brozkova    24-Sep-2006 ALARO-0 (new cloud model)
-!        03-Oct-2008 J. Masek      parameters for NER statistical model
-!        22-Oct-2008 T. Kral       parameters for new gaseous transmission
-!                                  functions
-!        K. Yessad (Jan 2010): remove useless variables.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R.Brozkova    24-Sep-2006 ALARO-0 (new cloud model)
+!      03-Oct-2008 J. Masek      parameters for NER statistical model
+!      22-Oct-2008 T. Kral       parameters for new gaseous transmission functions
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

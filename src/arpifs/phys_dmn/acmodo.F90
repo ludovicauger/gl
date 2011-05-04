@@ -100,12 +100,6 @@ SUBROUTINE ACMODO( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   IMPLICIT ARGUMENTS.
 !     -------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-! COMMON/FCTTRM /
-
 ! ----------------------------------------------------------------------
 
 !     Externals.

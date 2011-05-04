@@ -30,14 +30,12 @@ SUBROUTINE RDPINMI(KMODES,PFP,PFQ,PB,PLOW,PUP,PC,PDIAG)
 
 !     Author.
 !     -------
-!        M. HAMRUD      *ECMWF*
+!      M. HAMRUD      *ECMWF*
+!      Original : 93-02-08
 
 !     Modifications.
 !     --------------
-!        Original : 93-02-08
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        Modified : 97-07-07 L.Isaksen   Arrays distributed
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

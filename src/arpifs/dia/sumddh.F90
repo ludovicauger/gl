@@ -86,27 +86,11 @@ SUBROUTINE SUMDDH
 
 !     MODIFICATIONS
 !     -------------
-!     92-05-05, J.M. Piriou: partition des points en bandes de latitude.
-!     94-01-21, J.M. Piriou: allegement des contraintes d'intervalle
-!                            sur les valeurs de longitude fournies
-!                            via namelist.
-!     94-06-01, J.M. Piriou:
-!                      - distance de deux points sur la sphere
-!                        estimee par la distance orthodromique
-!                        et non plus par une distance euclidienne
-!                        en (lamda/pi) et mu.
-!                      - lors de l'introduction de points isoles,
-!                        controle de leur existence prealable
-!                        afin d'eviter la redondance.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!      Modified 95-03-01 by M.Hamrud (F90 re-write)
-!      Modified 97-03-07 by P. Marquet (rm bug for serial in section 3.)
-!    Modified 2000-05-19 by J.M. Piriou(rm bug for SM in section 1).
 !      R. El Khatib : 01-08-07 Pruning options
-!     2005-07-13, M. Jerczynski: ddh for Aladin restored; improvements expected
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2005-07-13, M. Jerczynski: ddh for Aladin restored; improvements expected
 !      D.Salmond      22-Nov-2005 Mods for coarser/finer physics
-!     2008-12-15, J.M. Piriou: rm bug when defining a DDH domain from integer indices (ITYPE=1).
+!      2008-12-15, J.M. Piriou: rm bug when defining a DDH domain from integer indices (ITYPE=1).
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -163,7 +147,7 @@ INTEGER(KIND=JPIM) :: IA, IADD, IB, ICOUNT, IDBM, IDHNOM, &
 
 LOGICAL :: LLDEJS, LLFIRST
 
-REAL(KIND=JPRB) :: PX, PY, Z2PI, ZA1, ZA2, ZCONRD, ZDIST, ZDISTN,&
+REAL(KIND=JPRB) :: Z2PI, ZA1, ZA2, ZCONRD, ZDIST, ZDISTN,&
  & ZL1, ZL2, ZL3, ZL4, ZLG, ZLP2, ZLP4, ZM1, &
  & ZM2, ZM3, ZM4, ZMG, ZMP1, ZMP3  
 

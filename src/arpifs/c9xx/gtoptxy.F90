@@ -9,7 +9,7 @@ SUBROUTINE GTOPTXY(KLAT,KLON,KJJ1,KJJ2,PREL)
 !     INTERFACE
 !     ---------
 
-!     CALL GTOPTXY(KLAT,KLON,PREL)
+!     CALL GTOPTXY(...)
 !        KLAT-number of latitudes
 !        KLON-number of longitudes
 !        PREL-height of orography (component 12 of symmetric TGCT)
@@ -26,13 +26,12 @@ SUBROUTINE GTOPTXY(KLAT,KLON,KJJ1,KJJ2,PREL)
 
 !     AUTHORS
 !     -------
-
-!     E. Cordoneanu 96-12-15 from GTOPT
+!      E. Cordoneanu 96-12-15 from GTOPT
 
 !     MODIFICATIONS:
 !     --------------
-!     N.Pristov & M.El Abed : 30-11-98 Support not global grid (from E. Cordoneanu gtoptxyla)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

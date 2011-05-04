@@ -35,43 +35,6 @@ SUBROUTINE SCAN2M(CDCONF)
 
 ! Modifications
 ! -------------
-!   L. Isaksen 97-05-05 : Distributed memory version of SCAN2MSM
-!   E.Andersson 97-11-17 : Introduce O3 and CIW to obs points
-!   E. Holm    97-12-18  : Ozone included in assimilation/Eulerian model
-!   L. Isaksen  97-05-05: Distributed memory version of SCAN2MSM
-!   P.Le Moigne 97-12-02: cdconf(3:3)='2' in case of canari and Aladin
-!   R.El Khatib 97-06-02: 3 NH fields
-!   F.Taillefer 98-02-04: CANARI MP development (CAPOTX call)
-!   K. YESSAD (JAN 1998): merge of some FULL-POS and SL routines
-!      relative to the halo.
-!      - FPEXTPOL and SLEXTPOL merged into SLEXTPOL.
-!      - FPREAD,FPWRIT and SLCOMM merged into SLCOMM.
-!      - call to FPADD3P replaced by a simple memory transfer.
-!   K. YESSAD 98-07-31: Removal of useless RSQM2 in 'CALL CPG'.
-!      Modified 98-08-10 by K. YESSAD : removal of LRPOLE option.
-!      - removal of false comments about calls to SC2GTP.
-!   R.El Khatib 98-08-27: cleanup adiabatic pp.
-!   98-10-08 R.El Khatib remove useless ISTGLO while calling
-!            ENDVPOS or HPOSLAG ; fullpos communications only if
-!            NFPWIDE >0
-!   G. Mozdzynski 98-10-27: save grid-point trajectory
-!   D. Dent       99-05-06: support for log surface pressure in FULL-POS
-!   D.Salmond     99-08   : Remove NSLBCT for LMESSP=.TRUE.
-!   99-04-01 R.El Khatib use ZGP(1,IEVT0 ,IBL) in fullpos
-!   Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!   Modified 98-12-02 by K. YESSAD: new option LRADVTORO.
-!   R.El Khatib   00-04-18 Allocation of fullpos buffer HFPBUF moved from
-!                          stepo saves memory
-!   D. Dent & D.Salmond 99-09-27: 'On demand' SL communications
-!   00-07-28 R.El Khatib fullpos buffer 2 only in new conf. 'G' ; 
-!                        reorganize fullpos conf(5:5)
-!   D. Dent       00-04-12: Support for computation of 
-!                           Montgomery geopotential in full-pos
-!   C. Temperton 00-02-11: computation of NVSEP (used in S/L adjoint)
-!   C. Temperton 00-06-15: NVSEP -> NVSEPC,NVSEPL.
-!   Y. Tremolet  00-08-09: use module TRAJECTORY
-!   M. Fisher    00-10-26: wavelet Jb and Jb vertocal coordinate
-!   M. Hamrud    00-10-25: Transform package
 !   C. Fischer   01-03-06: Merge LAM version into global code
 !   K. YESSAD    01-08-20: complete rewriting and cleaning of CPG.
 !   C. Fischer   01-11-15: small bugfix for aladin Jo computation (AL15_op2)
@@ -95,33 +58,33 @@ SUBROUTINE SCAN2M(CDCONF)
 !   G. Radnoti: 03-10-01 : update calls to eslextpol1
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   05-Jan-2004 Y. Seity   time stepping only for not coupled GFL(bug LGPQ=T)
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!   M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !   27-Feb-2004 M. Tudor   time stepping only for during predictor     
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests about PC schemes.
 !   R. El Khatib : 04-10-21 Fullpos fix for extra gfl
 !   14-Mar-2005 R. Engelen   Fullpos of greenhouse gases
 !   14-Mar-2005 A. Untch   Fullpos of aerosols
-!        Y.Tremolet    01-Aug-2005 Number sections consistently with TL and AD
-!    Y.Bouteloup : 05-01-19 : Add QL QI in the call to capotx
-!    Y.Bouteloup : 05-01-31 : Add YR in the call to VPOS
+!   Y.Tremolet    01-Aug-2005 Number sections consistently with TL and AD
+!   Y.Bouteloup : 05-01-19 : Add QL QI in the call to capotx
+!   Y.Bouteloup : 05-01-31 : Add YR in the call to VPOS
 !   Y. Seity : 04-11-16: new arguments to CTVTOT for R and Cp calc.
 !   G. Hello: 05-01-26 Fullpos fix for arome gfl
-!        M.Hamrud  15-Jan-2005  Revised GPRCP
+!   M.Hamrud  15-Jan-2005  Revised GPRCP
 !   G. Desroziers and K. Yessad (sept 2005):
 !    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !    - adapt option LTRAJHR to METEO-FRANCE configurations.
 !   R. El Ouaraini & R. El Khatib : 05-07-28 Allocate CUF fields and CALL fpinvtrcuf.
 !   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
-!    Y.Bouteloup : 05-12-25 : Add QR QS in the call to capotx
-!    O.Spaniel :   22-02-2006 : Phasing CY31
+!   Y.Bouteloup : 05-12-25 : Add QR QS in the call to capotx
+!   O.Spaniel :   22-02-2006 : Phasing CY31
 !   M. Bellus :   29-Sep-2006 : Add prognostic convection variables (ALARO-0)
 !    - YDAL, YDOM, YUAL, YUOM, YUEN, YUNEBH in the call to VPOS
 !   11-Apr-2005 J. Flemming Aerosol replaced with GRG (global ractive gases)
 !   02-May-2005 A. Dethof  More changes for GRG fields
 !   E. Holm      05-10-20: Move jbvcoord_interpolate to cvargptl
 !   08-08-2006  S. Serrar diagnostic tracers (TRAC) added to GFL fields
-!        M.Hamrud      01-Jul-2006  Revised surface fields
+!   M.Hamrud      01-Jul-2006  Revised surface fields
 !   K. Yessad (oct 2006): bug correction for LTRAJHR in part 2.
 !   J.Haseler 27-Feb-2007  Generalise read of gridpoint trajectory
 !   S. Serrar 22-03-2007: changes for the post-processing of ERA40 GFL fields

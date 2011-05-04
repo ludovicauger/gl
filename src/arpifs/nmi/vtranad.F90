@@ -8,7 +8,7 @@ SUBROUTINE VTRANAD(KSE,KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *VTRANAD(KSE,KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,PT,KSIGN,KMODE)
+!        *CALL* *VTRANAD(...)
 
 !        EXPLICIT ARGUMENTS :  KSE    - NUMBER OF COLUMNS PROCESSED
 !        ------------------    KSPEC2 - "HORIZONTAL" DIMENSION OF ARRAYS
@@ -50,18 +50,12 @@ SUBROUTINE VTRANAD(KSE,KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,&
 
 !     AUTHOR.
 !     -------
-!        JEAN-NOEL THEPAUT    *METEO FRANCE EERM/CRMD*
+!      JEAN-NOEL THEPAUT    *METEO FRANCE EERM/CRMD*
+!      ORIGINAL : 90-03-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 90-03-15
-!        MODIFIED : 93-02-02 Bill Heckley - To allow flexibility of
-!                                           T, ln(ps) as input or "P".
-!        D. Giard : 93-04-05 KSPEC2 as argument
-!        L. Isaksen: 95-01-11 Number of columns processed an argument
-!        L. Isaksen: 95-06-06 Reordering of spectral arrays
-!        L. Isaksen: 96-02-20 Adapted for Message Passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

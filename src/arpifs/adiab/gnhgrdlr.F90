@@ -1,7 +1,7 @@
 !OCL  NOEVAL
 SUBROUTINE GNHGRDLR(KPROMA,KFLEV,KD,KF,&
  & PT,PR,PRNHPPI,PRTL,PRTM,&
- & PLNPR,PLNPRL,PLNPRM,PALPH,PALPHL,PALPHM,&
+ & PLNPR,PALPH,PXYBDER,&
  & PQCHAL,PQCHAM,POROGL,POROGM,PRDLR,&
  & PHIFL,PHIFM,PHIHL,PHIHM)
 
@@ -38,11 +38,8 @@ SUBROUTINE GNHGRDLR(KPROMA,KFLEV,KD,KF,&
 !         PRTL     : zonal component of "grad(RT)" at full levels     (input) 
 !         PRTM     : merid component of "grad(RT)" at full levels     (input)
 !         PLNPR    : term "delta" at full levels                      (input)
-!         PLNPRL   : zonal component of "grad(delta)" at full levels  (input)
-!         PLNPRM   : merid component of "grad(delta)" at full levels  (input)
 !         PALPH    : term "alpha" at full levels                      (input)
-!         PALPHL   : zonal component of "grad(alpha)" at full levels  (input)
-!         PALPHM   : merid component of "grad(alpha)" at full levels  (input)
+!         PXYBDER  : contains grad(delta), grad(alpha), grad(alpha + log prehyd)  (input)
 !         PQCHAL   : zonal comp of "grad(log(pre/presim))" at full lev (input)
 !         PQCHAM   : merid comp of "grad(log(pre/presim))" at full lev (input)
 !         POROGL   : zonal component of "grad(surf orography)"        (input)
@@ -80,6 +77,7 @@ SUBROUTINE GNHGRDLR(KPROMA,KFLEV,KD,KF,&
 !     Modifications.
 !     --------------
 !      Original : March 2008 
+!      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -91,6 +89,7 @@ USE YOMCST   , ONLY : RA       ,RG
 USE YOMDYNA  , ONLY : LRWSDLR
 USE PAR_RDLR , ONLY : JP_RSAF  ,JP_RSAH  , &
  & JP_RSAFL ,JP_RSAFM ,JP_RSAHL ,JP_RSAHM ,JP_DIMR
+USE INTDYN_MOD,ONLY : YYTXYBDER
 
 !     ------------------------------------------------------------------
 
@@ -106,11 +105,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRNHPPI(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYBDER(KPROMA,KFLEV,YYTXYBDER%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KPROMA) 
@@ -184,12 +180,12 @@ DO JLEV=KFLEV,1,-1
     ZRDLR3HL(JROF,JLEV-1)= ZRDLR3HL(JROF,JLEV)+3.0_JPRB*ZRAG* &
      & ( PLNPR(JROF,JLEV)*PRNHPPI(JROF,JLEV)*&
      & (PRTL(JROF,JLEV)+ZNH1L(JROF,JLEV))&
-     & +PLNPRL(JROF,JLEV)*PRNHPPI(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV) )
+     & +PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)*PRNHPPI(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV) )
     PRDLR(JROF,JLEV-1,JP_RSAHL)=ZRDLR3HL(JROF,JLEV-1)*ZFAC
     ZRDLR3HM(JROF,JLEV-1)= ZRDLR3HM(JROF,JLEV)+3.0_JPRB*ZRAG* &
      & ( PLNPR(JROF,JLEV)*PRNHPPI(JROF,JLEV)*&
      & (PRTM(JROF,JLEV)+ZNH1M(JROF,JLEV))&
-     & +PLNPRM(JROF,JLEV)*PRNHPPI(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV) )
+     & +PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)*PRNHPPI(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV) )
     PRDLR(JROF,JLEV-1,JP_RSAHM)=ZRDLR3HM(JROF,JLEV-1)*ZFAC
   ENDDO
 ENDDO
@@ -201,11 +197,11 @@ IF(LVERTFE) THEN
     DO JROF=KD,KF
       ZINL(JROF,JLEV)=3.0_JPRB*ZRAG*(-PLNPR(JROF,JLEV)*PRNHPPI(JROF,JLEV)*&
        & (PRTL(JROF,JLEV)+ZNH1L(JROF,JLEV))&
-       & -PLNPRL(JROF,JLEV)*PRNHPPI(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV))&
+       & -PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)*PRNHPPI(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV))&
        & *VFE_RDETAH(JLEV)  
       ZINM(JROF,JLEV)=3.0_JPRB*ZRAG*(-PLNPR(JROF,JLEV)*PRNHPPI(JROF,JLEV)*&
        & (PRTM(JROF,JLEV)+ZNH1M(JROF,JLEV))&
-       & -PLNPRM(JROF,JLEV)*PRNHPPI(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV))&
+       & -PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)*PRNHPPI(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV))&
        & *VFE_RDETAH(JLEV)  
     ENDDO
   ENDDO
@@ -229,12 +225,12 @@ ELSE
       ZRDLR3FL(JROF,JLEV)= ZRDLR3HL(JROF,JLEV)+3.0_JPRB*ZRAG* &
        & ( PALPH(JROF,JLEV)*PRNHPPI(JROF,JLEV)*&
        & (PRTL(JROF,JLEV)+ZNH1L(JROF,JLEV))&
-       & +PALPHL(JROF,JLEV)*PRNHPPI(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV) )
+       & +PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHL)*PRNHPPI(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV) )
       PRDLR(JROF,JLEV,JP_RSAFL)=ZRDLR3FL(JROF,JLEV)*ZFAC
       ZRDLR3FM(JROF,JLEV)= ZRDLR3HM(JROF,JLEV)+3.0_JPRB*ZRAG* &
        & ( PALPH(JROF,JLEV)*PRNHPPI(JROF,JLEV)*&
        & (PRTM(JROF,JLEV)+ZNH1M(JROF,JLEV))&
-       & +PALPHM(JROF,JLEV)*PRNHPPI(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV) )
+       & +PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHM)*PRNHPPI(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV) )
       PRDLR(JROF,JLEV,JP_RSAFM)=ZRDLR3FM(JROF,JLEV)*ZFAC
     ENDDO
   ENDDO

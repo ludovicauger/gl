@@ -1,15 +1,11 @@
-SUBROUTINE GPHLUVTL(&
- ! --- INPUT -----------------------------------------------------------------
- & KPROMA,KSTART,KPROF,PUT5,PVT5,PWW5,PWW0,PUT0,PVT0,&
- ! --- OUTPUT ----------------------------------------------------------------
- & PLHU0,PLHV0)
+SUBROUTINE GPHLUVTL(KPROMA,KSTART,KPROF,PU5,PV5,PWW5,PU,PV,PUVH)
 
 !**** *GPHLUVTL* - wind components calculation in half-levels (tangent linear)
 
 !     Purpose.
 !     --------
 !           Compute wind components in half-levels
-!           for non-hydrostatic dynamics in tangent linear model
+!           in tangent linear model
 
 !**   Interface.
 !     ----------
@@ -49,13 +45,15 @@ SUBROUTINE GPHLUVTL(&
 !   21-Mar-2006 K. Yessad  debugging, rewrite according to the direct code.
 !   07-Mar-2007 K. Yessad  Remove LVERAVE_HLUV.
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 ! End Modifications
 !---------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCVER  , ONLY : LVERTFE
-USE YOMDIM   , ONLY : NFLEVG
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG
+USE INTDYN_MOD,ONLY : YYTHW
 
 !     ------------------------------------------------------------------
 
@@ -64,23 +62,19 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT5(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU5(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHU0(KPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHV0(KPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUVH(KPROMA,0:NFLEVG,YYTHW%NDIM) 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JLEV, JROF
+INTEGER(KIND=JPIM) :: JROF, JLEV
+REAL(KIND=JPRB) :: ZWW
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -88,26 +82,17 @@ IF (LHOOK) CALL DR_HOOK('GPHLUVTL',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-IF (LVERTFE) THEN
-  ! * case LVERTFE not yet coded.
-  !   For lvertfe=true no half level wind must be computed, the code must use
-  !    only full level winds and the proper discretisation of "dV/d eta"
-  !    has to be coded.
-  CALL ABOR1(' GPHLUVTL: case LVERTFE not yet coded!')
-ENDIF
-
-!     ------------------------------------------------------------------
-
 !*    1. General case:
 
 DO JLEV=1, NFLEVG - 1
   DO JROF=KSTART,KPROF
-    PLHU0(JROF,JLEV) = PWW5(JROF,JLEV)*PUT0(JROF,JLEV)+&
-     & (1.0_JPRB-PWW5(JROF,JLEV))*PUT0(JROF,JLEV+1)&
-     & +(PUT5(JROF,JLEV)-PUT5(JROF,JLEV+1))*PWW0(JROF,JLEV)
-    PLHV0(JROF,JLEV) = PWW5(JROF,JLEV)*PVT0(JROF,JLEV)+&
-     & (1.0_JPRB-PWW5(JROF,JLEV))*PVT0(JROF,JLEV+1)&
-     & +(PVT5(JROF,JLEV)-PVT5(JROF,JLEV+1))*PWW0(JROF,JLEV)
+    ZWW=PUVH(JROF,JLEV,YYTHW%M_WWI)
+    PUVH(JROF,JLEV,YYTHW%M_UH) = PWW5(JROF,JLEV)*PU(JROF,JLEV)+&
+     & (1.0_JPRB-PWW5(JROF,JLEV))*PU(JROF,JLEV+1)&
+     & +(PU5(JROF,JLEV)-PU5(JROF,JLEV+1))*ZWW
+    PUVH(JROF,JLEV,YYTHW%M_VH) = PWW5(JROF,JLEV)*PV(JROF,JLEV)+&
+     & (1.0_JPRB-PWW5(JROF,JLEV))*PV(JROF,JLEV+1)&
+     & +(PV5(JROF,JLEV)-PV5(JROF,JLEV+1))*ZWW
   ENDDO
 ENDDO
 
@@ -115,15 +100,15 @@ ENDDO
 
 !*    2. Top.
 
-PLHU0(KSTART:KPROF,0) = PUT0(KSTART:KPROF,1)
-PLHV0(KSTART:KPROF,0) = PVT0(KSTART:KPROF,1)
+PUVH(KSTART:KPROF,0,YYTHW%M_UH) = PU(KSTART:KPROF,1)
+PUVH(KSTART:KPROF,0,YYTHW%M_VH) = PV(KSTART:KPROF,1)
 
 !     ------------------------------------------------------------------
 
-!*    3. Bottom.
+!*    3. Surface.
 
-PLHU0(KSTART:KPROF,NFLEVG) = PUT0(KSTART:KPROF,NFLEVG)
-PLHV0(KSTART:KPROF,NFLEVG) = PVT0(KSTART:KPROF,NFLEVG)
+PUVH(KSTART:KPROF,NFLEVG,YYTHW%M_UH) = PU(KSTART:KPROF,NFLEVG)
+PUVH(KSTART:KPROF,NFLEVG,YYTHW%M_VH) = PV(KSTART:KPROF,NFLEVG)
 
 !     ------------------------------------------------------------------
 

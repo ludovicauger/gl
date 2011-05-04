@@ -24,10 +24,6 @@ subroutine suhlrad
 
 !     Modifications:
 !     --------------
-!     Feb-1994 Modified by Laura Rontu and Bent H.Sass
-!     Aug-1998 Modified by Carl Fortelius and Laura Rontu
-!     Dec-1998 Modified by Laura Rontu and Klaus Wyser
-!     Oct-2000 Modified by Laura Rontu and Petri Raisanen
 !     Jun-2002 Modified by Colin Jones and Laura Rontu
 
 !     02-Jun-2005 S.Niemela     Original version for ARPEGE/IFS/ALADIN.      

@@ -8,7 +8,7 @@ SUBROUTINE GPNORM1(PGP,KFIELDS,LDLEVELS,CDLABEL,PNORMS)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPNORM1(PGP,KFIELDS) *
+!        *CALL* *GPNORM1(...) *
 
 !        Explicit arguments :
 !        --------------------
@@ -32,21 +32,19 @@ SUBROUTINE GPNORM1(PGP,KFIELDS,LDLEVELS,CDLABEL,PNORMS)
 
 !     Author.
 !     -------
-!        L. Isaksen *ECMWF*
+!      L. Isaksen *ECMWF*
+!      Original : 96-07-07
 
 !     Modifications.
 !     --------------
-!        Original : 96-07-07
-!        Modified : 99-09-05 Inserted SET2PE. D.Salmond 
-!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
-!        Modified : 02-05-10 by S.Checker : changed MIMIMUM to MINIMUM
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        L.Isaksen : Support printing of average for all levels
-!        G.Mozdzynski : 25-Oct-2005 use all available tasks and threads for norms
-!        Y.Tremolet    03-Aug-2005 Optional output argument
-!        N.Wedi    : Proper area-weighted mean
-!        G.Mozdzynski  19-Sept-2008 gpnorm optimisations
-!        A.Bogatchev: 12-Jun-2009 call to egpnorm_trans
+!      Modified : 02-05-10 by S.Checker : changed MIMIMUM to MINIMUM
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      L.Isaksen : Support printing of average for all levels
+!      G.Mozdzynski : 25-Oct-2005 use all available tasks and threads for norms
+!      Y.Tremolet    03-Aug-2005 Optional output argument
+!      N.Wedi    : Proper area-weighted mean
+!      G.Mozdzynski  19-Sept-2008 gpnorm optimisations
+!      A.Bogatchev: 12-Jun-2009 call to egpnorm_trans
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

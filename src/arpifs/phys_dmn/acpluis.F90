@@ -72,11 +72,6 @@ SUBROUTINE ACPLUIS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMCST /
-! COMMON/YOMPHY /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -94,13 +89,8 @@ SUBROUTINE ACPLUIS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Modifications.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        00-10, Correction d'erreurs de code dans ql (ql/nebs) et
-!               dans le calcul de la proportion solide
-!               des precipitations - J.F. Gueremy
 !        02-10, Flux d'évaporation des precip LCONDWT - J.F. Gueremy
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        04-01, ZINEBGY, ZIWTNEBGY - J.F. Gueremy/P. Marquet
 !        04-03, retour ariere sur la modif - J.F. Gueremy/P. Marquet
 !               du 00-10 (proportion solide des precipitations...)

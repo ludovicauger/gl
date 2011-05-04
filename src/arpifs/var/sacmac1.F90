@@ -31,13 +31,11 @@ SUBROUTINE SACMAC1
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut  *ECMWF*
+!      Jean-Noel Thepaut  *ECMWF* 92-11-26
 
 !     Modifications.
 !     --------------
-!        Original : 92-11-26
-!        M.Hamrud : 95-09-25 New CMA format
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

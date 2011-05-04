@@ -43,14 +43,11 @@ SUBROUTINE AER_CLIST &
 
 !     AUTHOR.
 !     -------
-!     J.-J. MORCRETTE  E.C.M.W.F.    20/04/2005
+!      J.-J. MORCRETTE  E.C.M.W.F.    20/04/2005
 
 !     MODIFICATIONS.
 !     --------------
-!     J.-J. MORCRETTE  E.C.M.W.F.    93/03/15   OPERATIONAL CLIMATOLOGY
-!     JJMorcrette 98-12-21 GISS volcanic aerosol climatology
-!     JJMorcrette 99-09    monthly climatology of tropospheric aerosols
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,15 +74,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLON(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLON(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAERCLIS(KLON,KLEV,2) 
-!     -----------------------------------------------------------------
-
-!*       0.1   ARGUMENTS.
-!              ----------
 
 !     -----------------------------------------------------------------
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
 
 INTEGER(KIND=JPIM) :: IRINT, ISHIFT, ICF 
 

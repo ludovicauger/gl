@@ -30,24 +30,15 @@ SUBROUTINE UPSPEC
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut *ECMWF*
+!      Jean-Noel Thepaut *ECMWF*  92-12-25
 
 !     Modifications.
 !     --------------
-!        Original : 92-12-25 (Merry Christmas !!)
-!        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
-!        Modified : 95-10-30 M.Hamrud - Removed CLCONF
-!        Modified : 96-01-29 M.Fisher - Allow NTLPEC2G.ne.NSPEC2
-!     J-N Thepaut : 95-08-29 (update spectral array via fullpos)
-!     E Andersson : 96-04-29 LARCHFP for ECMWF use
-!     E. Holm     : 97-11-28 Call to SUSPEC changed (incl. ozone) 
-!     L.Dragulanescu : 97-05-05 ALADIN 3DVAR
-!     R. El Khatib: 98-04-02 Cleanup ALADIN 3DVAR
-!     Y.Tremolet  : 02-05-21 Cleanup
-!     Y.Tremolet  : 02-08-21 Cleanup more
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        G. Radnoti    21-Jun-2007 Allow late4dstart for overlapping long windows
+!      Y.Tremolet  : 02-05-21 Cleanup
+!      Y.Tremolet  : 02-08-21 Cleanup more
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      G. Radnoti    21-Jun-2007 Allow late4dstart for overlapping long windows
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -61,11 +52,13 @@ USE YOMMODEL_ERROR, ONLY : NTYPE_MODERR, L_WARM_START_MODERR, &
   & NVE3GP, NVE2GP, NGRBMERRGP, NSERR, NVE3SP,NVE2SP, NGRBMERRSP
 USE GRIDPOINT_FIELDS_MIX
 USE SPECTRAL_FIELDS_MOD
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 TYPE(GRIDPOINT_FIELD) :: YLGRID
 TYPE(SPECTRAL_FIELD) :: YLSPEC
+
 #include "abor1.intfb.h"
 #include "rdfpinc.intfb.h"
 #include "stepo.intfb.h"

@@ -61,14 +61,14 @@ SUBROUTINE CPSPE(&
 !     PTO1     : OCEAN TEMPERATURE 
 !     PSO1     : OCEAN SALINITY    
 
+!     AUTHOR.
+!     -------
+!      ORIGINAL     J.-J. Morcrette
+
 !     MODIFICATION
 !     ------------
-!     ORIGINAL     J.-J. Morcrette
-!     MODIFIED     M.HAMRUD  93-10-05 (NEW SURFACE SCHEME)
-!     Modified     P Viterbo 99-03-26 Tiling of the land-surface
-!     Modified     D.Salmond 15-10-01 FULLIMP mods
-!     Modified     Y.Takaya  02-02-09 Ocean mixed layer model
-
+!      Modified     D.Salmond 15-10-01 FULLIMP mods
+!      Modified     Y.Takaya  02-02-09 Ocean mixed layer model
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

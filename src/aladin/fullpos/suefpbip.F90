@@ -32,18 +32,15 @@ SUBROUTINE SUEFPBIP(LDAUX,LDBIP)
 
 !     Author.
 !     -------
-!        Ryad El Khatib
+!      Ryad El Khatib
+!      Original : 99-02-17 from G. Radnoti (FPEZO2H)
 
 !     Modifications.
 !     --------------
-!        Original : 99-02-17 from G. Radnoti (FPEZO2H)
-!    Ryad El Khatib 00-04-13 - IKIND for fpnilphy
-!    Ryad El Khatib 00-08-23 - CFPVT0
-!    R. El Khatib : 00-08-18 derived type
-!    R. El Khatib : 01-03-26 change IKIND to prevent unexpected abort
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad: 31-01-2007 Cleaning + adapt calls to FPCLIPHY and FPNILPHY
+!      R. El Khatib : 01-03-26 change IKIND to prevent unexpected abort
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad: 31-01-2007 Cleaning + adapt calls to FPCLIPHY and FPNILPHY
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

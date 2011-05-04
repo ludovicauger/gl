@@ -49,18 +49,18 @@ SUBROUTINE TJQUD (PX1,PY1,PX2,PY2,PX3,PY3,PXM,PYM,PENT,PEPS)
 
 !     AUTHOR.
 !     -------
-!        F. Autones and V. Martin *METEO-FRANCE*
+!      F. Autones and V. Martin *METEO-FRANCE*
+!      ORIGINAL : 89-03-01
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-03-01
-!        Modified : 93-01-01 J.-Marie Carriere
-!        Modified : 94-11-01 X. RAGOT, R. El Khatib (adaptation to ARPEGE/IFS)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -74,11 +74,16 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXM
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PYM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PENT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZA, ZB, ZC, ZDELTA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TJQUD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 ZDELTA=(PX2-PX3)*(PX1-PX2)*(PX1-PX3)
 
 ZA=(PY1*(PX2-PX3)-PX1*(PY2-PY3)+PY2*PX3-PY3*PX2)/ZDELTA
@@ -94,6 +99,7 @@ ELSE
   PYM=ZA*PXM**2+ZB*PXM+ZC
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TJQUD',1,ZHOOK_HANDLE)
 END SUBROUTINE TJQUD
 

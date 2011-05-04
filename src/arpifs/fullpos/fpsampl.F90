@@ -30,7 +30,7 @@ SUBROUTINE FPSAMPL(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,PBUF,PROW,KL0,LDONE,&
 !         KGPEND   : last output point in row.
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
-!                    4 points (n³13,7,9,15) if NFPWIDE=3 ;
+!                    4 points (nr13,7,9,15) if NFPWIDE=3 ;
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
 !         LDONE    : Logical mask : signal fields (.TRUE.) already computed
@@ -58,24 +58,27 @@ SUBROUTINE FPSAMPL(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,PBUF,PROW,KL0,LDONE,&
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 98-09-09
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 98-09-09
-!        Modified :2000-03-01 by  Jaouad Boutahar (bilinear interpolation)
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
-!        K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
+!      K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
+!      K. Yessad (oct 2010): multi-linear interpolations.
 !     --------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMLUN    ,ONLY : NULOUT
+
+USE YOMFPC    ,ONLY : LFPML_STD
 USE YOMWFPDS  ,ONLY : NFPWIDE  ,LWSTD04  ,LWSTD12
 USE YOMMP     ,ONLY : NAFPB1
-USE YOMWFPB   ,ONLY : WSTD04   ,WSTD12
+USE YOMWFPB   ,ONLY : WSTD04   ,WSTD12   ,WSTDML
 USE YOMFPSC2  ,ONLY : NFPBLOFF_DEP
 
 !     --------------------------------------------------------------------
@@ -101,6 +104,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCK
 !              nearest point
 
 LOGICAL :: LLMONO(KFIELDS), LLMNMX(KFIELDS)
+LOGICAL :: LLML
 
 INTEGER(KIND=JPIM) :: IBOX(KFPROMA), IDER(KFIELDS), IDMP(KFLDBUF)
 
@@ -145,12 +149,15 @@ ELSE
   LLMONO(:)=.FALSE.
   ! Search for the nearest point in all cases : 
   LLMNMX(:)=.TRUE.
+  LLML=LFPML_STD
   IF (LWSTD04) THEN
-    CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP,LLMNMX,&
-     & IBOX,KL0,WSTD04(ISTB:IENB,1:4),LDONE,PBUF,PROW)
+    IF (KBLOCK==1) WRITE (NULOUT,*) ' FPSAMPL: FPINT4 STD is called'
+    CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP,LLML,LLMNMX,&
+     & IBOX,KL0,WSTD04(ISTB:IENB,1:4),WSTDML(ISTB:IENB,5:16),LDONE,PBUF,PROW)
   ELSEIF (LWSTD12) THEN
-    CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP,LLMNMX,&
-     & LLMONO,IBOX,KL0,WSTD12(ISTB:IENB,1:12),LDONE,PBUF,PROW)
+    IF (KBLOCK==1) WRITE (NULOUT,*) ' FPSAMPL: FPINT12 STD is called'
+    CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP,LLML,LLMNMX,&
+     & LLMONO,IBOX,KL0,WSTD12(ISTB:IENB,1:12),WSTDML(ISTB:IENB,5:16),LDONE,PBUF,PROW)
   ELSE
     CALL ABOR1('FPSAMPL: NO INTERPOLATOR FOUND !')
   ENDIF

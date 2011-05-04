@@ -10,7 +10,7 @@ subroutine scaleae (pscale)
 !   Interface.
 !   ----------
 
-!      CALL SCALEAE (PSCALE)
+!      CALL SCALEAE (...)
 
 !   Externals.
 !   ----------
@@ -22,15 +22,12 @@ subroutine scaleae (pscale)
 
 !   Author.
 !   -------
-!      Mike Fisher *ECMWF*
+!    Mike Fisher *ECMWF*  96-03-28
 
 !   Modifications.
 !   --------------
-!      Original   96-03-28
-!      L. Isaksen 96-05-05  Adapted for Message Passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -44,7 +41,6 @@ USE YOMANEB  , ONLY : ANEBUF
 
 IMPLICIT NONE
 
-! * DUMMY:
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCALE 
 REAL(KIND=JPRB) :: zane(NPROMA,NOANEF)
 

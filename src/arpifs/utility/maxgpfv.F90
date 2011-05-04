@@ -38,29 +38,17 @@ SUBROUTINE MAXGPFV(PFLD,PMAX)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        M.Hamrud : 95-10-20 Interface block for EXTGPF
-!        Modified : 95-12-18 R. El Khatib (case LRPOLE)
-!        Modified by K. YESSAD (APRIL 1997): parallelisation of FULL-POS.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - ZREAL does not contain polar values any longer, and non polar
-!            values are stored from its element 1, so (IGL1,IGL2) is always
-!            (1,NDGLG).
-!    R. El Khatib : 99-12-28 remove poles rows
-!        Modified : 00-04-24 A.Bogatchev, J.Vivoda, call mpe for nproc>1 only
-!        Modified : 00-05-26 E.Sevault introduction of LMPOFF
-!        Modified : 00-09-01 D.Dent: convert from MPE to MPL
-!    R. El Khatib : 00-11-03 Optional communications in extgpf
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!    R. El Khatib & J-F Estrade : 04-08-03 No comminication if 1 proc only.
-!        M.Hamrud      01-Jul-2006  Revised surface fields
-!    K.Yessad (Oct 2009) Use DIWRGRID for DM communications.
-!        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      R. El Khatib & J-F Estrade : 04-08-03 No comminication if 1 proc only.
+!      M.Hamrud      01-Jul-2006  Revised surface fields
+!      K.Yessad (Oct 2009) Use DIWRGRID for DM communications.
+!      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

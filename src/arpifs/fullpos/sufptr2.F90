@@ -37,25 +37,23 @@ SUBROUTINE SUFPTR2
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      Original : 98-10-08 from SUFPSC2B
 
 !     MODIFICATIONS.
 !     --------------
-!        Original : 98-10-08 from SUFPSC2B
-!        R. El Khatib,W. Owcarz : 00-04-20 - descriptor array + new fields
-!     R. El Khatib : 00-07-24 MAT2M (debug Tx - Tn)
-!        D.Dent :   00-01-10 control prints with LTRACEFP
-!     R. El Khatib : 01-01-05 plug-in FPCICA
-!     R. El Khatib : 01-04-23 MAQ2M -> relative moisture ; HUn,HUx
-!     R. El Khatib : 01-06-14 Interpolated Ts+alt.corr for iso-0 & NFPLAKE
-!        R. El Khatib : 02-09-04 Iso -10 Celsius
-!        O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-! S. Ivatek-Sahdan : 04-11-30 pre29 dbg lsm not needed for O3 and aeros in e923
-!     R. El Khatib : 09-May-2003 preparatory fields for SURFEX
+!      R. El Khatib : 01-01-05 plug-in FPCICA
+!      R. El Khatib : 01-04-23 MAQ2M -> relative moisture ; HUn,HUx
+!      R. El Khatib : 01-06-14 Interpolated Ts+alt.corr for iso-0 & NFPLAKE
+!      R. El Khatib : 02-09-04 Iso -10 Celsius
+!      O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      S. Ivatek-Sahdan : 04-11-30 pre29 dbg lsm not needed for O3 and aeros in e923
+!      R. El Khatib : 09-May-2003 preparatory fields for SURFEX
 !      F. Bouyssel : 17-Jul-2009 LFPCAPEX
 !      Y. Seity    : 4-April-2010 bf for running prepsurfex in the same geometry
+!      Y. Seity    : 4-Feb-2011 bf for activating Ts if proftemperature required
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -286,9 +284,9 @@ IF (LMPHYS.OR.LEPHYS) THEN
   LLTS=LLDYPP.OR.LLTCLS.OR.LLFPSX1
 ! Output surface temperature is needed for several surface fields :
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
-!   Surface temperature needed for snow depth correction
+!   Surface temperature needed for snow depth correction or Proftemperature
     DO JFLD=1,NFPPHY
-      IF (CFPPHY(JFLD)==GFP_SD%CLNAME) THEN
+      IF (CFPPHY(JFLD)==GFP_SD%CLNAME.OR.CFPPHY(JFLD)==GFP_DST%CLNAME) THEN
         LLTS=.TRUE.
         EXIT
       ENDIF

@@ -126,24 +126,16 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF), by simplification of LARMES
+!      C. Temperton (ECMWF), by simplification of LARMES
+!      Original : 98/01/19
 
 !     Modifications.
 !     --------------
-!     Original : 98/01/19
-!     Modifications:
-!     Modified 98-03-04 by C. Temperton: remove redundant ILOC function
-!     Modified July 1998 by K. YESSAD and C. TEMPERTON: cleaning
-!          - removal of options NODEC=2, L2TLAW=T, L2TLAT=T
-!          - removal of the CUD-5 interpolations.
-!          - removal of useless dummy arguments.
-!          - complete declaration of dummy arguments.
-!          - correction of false comments.
-!     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!   01-Oct-2003 M. Hamrud   CY28 Cleaning
-!   30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
-!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      R. El Khatib : 01-08-07 Pruning options
+!      01-Oct-2003 M. Hamrud   CY28 Cleaning
+!      30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
+!      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 ! End Modifications
 !-------------------------------------------------------------------------------
 

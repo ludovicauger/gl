@@ -12,8 +12,6 @@ SUBROUTINE CUDLFSN &
 !          THIS ROUTINE CALCULATES LEVEL OF FREE SINKING FOR
 !          CUMULUS DOWNDRAFTS AND SPECIFIES T,Q,U AND V VALUES
 
-!          M.TIEDTKE         E.C.M.W.F.    12/86 MODIF. 12/89
-
 !          PURPOSE.
 !          --------
 !          TO PRODUCE LFS-VALUES FOR CUMULUS DOWNDRAFTS
@@ -89,14 +87,14 @@ SUBROUTINE CUDLFSN &
 !          ---------
 !          *CUADJTQ* FOR CALCULATING WET BULB T AND Q AT LFS
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!             99-06-04 : Optimisation        D.SALMOND 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P. Lopez      20-Jun-2007 CY32R2 Bug correction in latent heat
-!                                         when LPHYLIN=T.
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE         E.C.M.W.F.    12/86 MODIF. 12/89
 
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Lopez      20-Jun-2007 CY32R2 Bug correction in latent heat when LPHYLIN=T.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

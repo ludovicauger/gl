@@ -22,40 +22,14 @@ SUBROUTINE SURAD
 !**         TOVCLR, RADTR and below..., and for thicknesses and PWC in
 !**         routine SATEM.
 
+!     Externals.
+!     ----------
+
 !     Author: Jean Pailleux
 !     Date  : 91-01-10
 
-!     Externals.T
-
-!     ----------
-!              RTSETUP  - SET-UP ROUTINE OF THE RT-CODE
-!              SUADVAR  - SET-UP ROUTINE FOR ADVAR
-!              GETSATID - GET SATELLITE SERIES, ID'S AND SUBTYPES
-!              MATRIXIN - MATRIX INVERSE
-
 !     Modifications
 !     -------------
-!     Erik Andersson : 91-12-17 Use less chan. over land
-!     Erik Andersson : 92-07-15 Thickness and PWC
-!     Erik Andersson : 92-08-18 New version of RT-code
-!     Erik Andersson : 92-09-17 SATEM thickn. vertical correlations
-!     Erik Andersson : 93-03-18 Use SSU
-!     Erik Andersson : 94-03-25 Optionally, use NESDIS above 100 hPa
-!                               + reduced No of channels
-!     Erik Andersson : 95-11-14 Deal with satellite ID in this routine
-!                               only. Nowhere else!!
-!     Heikki Jarvinen: 96-02-06 Setup ADVAR here
-!     Per Unden      : 96-03-11 Set up default sat id:s when <2 present
-!     Roger Saunders : 96-07-24 Restructure to allow more than 2 sats
-!                               sat id part now done in GETSATID
-!     Ph. Caille     : 96-10-08 Let SATEM Lannion in!
-!     Erik Andersson : 96-10-16 Manage TOVS data usage through black list
-!     Roger Saunders : 97-09-10 Added HIRS chan 8 for RTOVS
-!     Rose Munro     : 97-11-26 Modified to accept multiple satellite
-!                               series, id's and subtypes
-!     Erik Andersson : 98-08-18 Moved TOVS allocations to SURAD
-!     Erik Andersson : 98-08-18 TOVS control variable
-!     Erik Andersson : 00-11-14 Satellite Data Groups and new Jo-Table
 !     Jan Haseler    : 01-05-15 Real MDI for ERA40 satob method
 !     Erik Andersson : 01-09-21 Allow RT-calculations for SATOBs
 !     Antje Dethof   : 02-07-03 Add ozone sensors for MLS and ENVISAT
@@ -89,7 +63,7 @@ USE PARDIMO  , ONLY : JPXVAR
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMDIMO  , ONLY : NMXTCH   ,NMXTCHU
-USE YOMCT0   , ONLY : LSCREEN  ,LELAM
+USE YOMCT0   , ONLY : LSCREEN
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : LBGOBS   ,LVARBC
 USE YOMTVRAD , ONLY : NVALCHAN ,NJPPF    ,&
@@ -100,7 +74,7 @@ USE YOMTVRAD , ONLY : NVALCHAN ,NJPPF    ,&
  & NSATOBGRP,SATOBGRP_TABLE,&
  & MSENSOR_CHANCOUNT  , MXSENSOR  ,&
  & MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,&
- & MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI, NSENSOR_MERIS, &
+ & MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI, &
  & MSENSOR_AIRS, MSENSOR_IASI, M__NumAIRSChans, M__NumIASIChans, &
  & AIRSCHAN, IASICHAN, AIRSCHAN_BACK, IASICHAN_BACK 
 ! BEN do not use for now, MSENSOR_MODIS

@@ -45,9 +45,9 @@ SUBROUTINE CATRMA (KTASK, KASELS, KOSELS, KNSELS, KNOUT,PCOVAR, PRESID, KNIV)
 !                   Par ailleurs, on calcule les residus normes pendant qu'on
 !                   a sous la main les bons ecart-types d'erreur du guess
 
-!  MODIFICATIONS:   LG 03/00  p.9 for snow added
-!  -------------    LG 11/00  vert. part of the covar. for snow added
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!  MODIFICATIONS:
+!  -------------
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -37,15 +37,14 @@ SUBROUTINE FPEZO2H(CDCONF)
 
 !     Author.
 !     -------
-!        G. Radnoti
+!      G. Radnoti
+!      Original : 98-09-29
 
 !     Modifications.
 !     --------------
-!        Original : 98-09-29
-!                   00-11-03 R. Randriamampianina remove all *IO*... 
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

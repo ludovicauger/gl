@@ -1,9 +1,72 @@
 SUBROUTINE SUFPC(CDPATH)
 
+!**** *SUFPC*  - INITIALIZE FULL POST PROCESSING (scientif. and techn. options)
+
+!     PURPOSE.
+!     --------
+!        SETS DEFAULT VALUES, THEN READS NAMELIST NAMFPC AND CHECKS IT.
+
+!**   INTERFACE.
+!     ----------
+!       *CALL* *SUFPC(CDPATH)
+
+!        EXPLICIT ARGUMENTS     CDPATH - CHARACTER VARIABLE
+!        --------------------   CONTAINING PATH NAME OF NAMELIST FILE
+!                               IF CDPATH=' ', FILE NULNAM IS READ
+
+!        IMPLICIT ARGUMENTS
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
+
+!     MODIFICATIONS.
+!     --------------
+!    R. El Khatib : 01-05-07 control HUn,HUx
+!    R. El Khatib : 01-06-14 LFPLAKE => NFPLAKE
+!    R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-08-25 gfl
+!    O.Spaniel    : 03-04-15 cleaning - a same named entity from modules
+!    R. El Khatib : 03-04-17 Fullpos improvments
+!    R. El Khatib : 03-09-03 LTRACEFP active per default if not LECMWF
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!    G. Hello     : 05-04-25 lground specificities (Arome + ee927)
+!    R. El Khatib : 05-03-23 NFPSURFEX NFPMASK
+!    S. Serrar    : 05-06-23 GFP_PHYDS include parameters from table 210
+!    Y. Seity     : 06-07-10 LMSE = T in case NFPSURFEX=1
+!    R. El Ouaraini : 03-Oct-2006 NFPGRIB= -1,0,1,2,3 (Before: NFPGRIB=0,1,2,3)
+!    Y. Seity     : 07-03-06 Tests if LNEIGE for Graupel and Hail.
+!    F. Bouyssel  : 08-02-15 LPUTZS
+!    P. Marquet   : 09-01-16 (RENTR->RENTRA by ??) ; allow NFPCAPE=5 ;
+!                            print the final value for RENTRA
+!    K.Maynard    : 09-07-01 LFPISOPV new diagnostic of iso-PV level
+!                            NITERPV nb of vertical iter for this diagnostic
+!    F. Bouyssel  : 09-07-15 LFPCAPEX
+!    K. Yessad (Aug 2009): add FPRHMAX et FPRHMIN.
+!    G. Kerdraon  : 10-09-02 add L_READ_MODEL_DATE
+!    K. Yessad (oct 2010): multi-linear interpolations, organigramme simplification.
+!    T. Aspelien  : 11-04-11 Add LCRITSNOWTEMP
+!     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR   ,NINISH
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOS3DF  ,JPOS2DF  ,JPOSPHY  , &
  & JPOSCFU  ,JPOSXFU  ,JPOS3P   ,JPOS3H   ,JPOS3TH  ,JPOS3PV  ,JPOS3I , &
  & JPOS3S   ,JPOSDYN  ,JPOSSGP
@@ -26,20 +89,19 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM    ,&
  & LFPMOIS  ,LMOCONVAR,RENTRA   ,FPRHMIN  ,FPRHMAX  ,&
  & NFPINCR  ,NFPCAPE  ,LTRACEFP ,LFPCNT   ,&
  & NFPINDYN ,NFPINPHY ,LFPRH100 ,NFPLAKE  ,NFPSURFEX,&
- & LFPISOPV ,NITERPV  ,NFPCHKDAT ,LFPTTOP, L_READ_MODEL_DATE,LCRITSNOWTEMP
+ & LFPISOPV ,NITERPV  ,NFPCHKDAT ,LFPTTOP, L_READ_MODEL_DATE,&
+ & LFPML_STD,LFPML_LAN,LFPML_SEA ,RFPCR_STD,RFPCR_LAN,RFPCR_SEA
 USE YOMAFN   , ONLY : GFP_PHYDS ,TFP_FIS  ,GFP_GFIS ,GFP_ST   ,GFP_RDST   , &
  & GFP_STL1   ,GFP_SSW   ,GFP_SWL1 ,GFP_CLSS ,GFP_CCSF ,GFP_CTO3   , &
- & GFP_CLSG   ,GFP_CCSG  ,GFP_CLSH   ,GFP_CCSH  , &
+ & GFP_CLSG   ,GFP_CCSG  ,GFP_CLSH ,GFP_CCSH , &
  & GFP_CIRU   ,GFP_CETP  ,GFP_CTP  ,GFP_X10U ,GFP_X10V ,GFP_X2T    , &
  & GFP_X2SH   ,GFP_X2RH  ,GFP_XX2T ,GFP_XN2T ,GFP_XLSS ,GFP_XCSF   , &
- & GFP_XLSG   ,GFP_XCSG  ,GFP_XLSH   ,GFP_XCSH  ,&
- & GFP_XX2HU  ,GFP_XN2HU ,TFP_PD   ,TFP_VD   ,TFP_VW   ,GFP_IVEG   , &
- & GFP_RSMIN  ,GFP_ARG   ,GFP_SAB  ,GFP_D2   ,GFP_LAI  ,TFP_DYNDS
+ & GFP_XLSG   ,GFP_XCSG  ,GFP_XLSH ,GFP_XCSH ,TFP_WWS  ,&
+ & GFP_XX2HU  ,GFP_XN2HU ,TFP_PD   ,TFP_VD   ,TFP_VW   ,TFP_DYNDS
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,LSOLV
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMCST   , ONLY : RG
-USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LELAM    ,LFPOS    ,&
- & LARPEGEF ,CNMEXP   ,LNHDYN   ,N3DINI, LFPSPEC
+USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LELAM    ,LFPSPEC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMARG   , ONLY : NUFLEV
 USE YOMDIM   , ONLY : NFLEVG
@@ -48,126 +110,27 @@ USE YOMFA    , ONLY : NVGRIB
 USE YOM_YGFL , ONLY : YO3
 USE YOMARPHY , ONLY : LMSE
 
-!**** *SUFPC*  - INITIALIZE FULL POST PROCESSING (scientif. and techn. options)
-
-!     PURPOSE.
-!     --------
-!        SETS DEFAULT VALUES, THEN READS NAMELIST NAMFPC AND CHECKS IT.
-
-!**   INTERFACE.
-!     ----------
-!       *CALL* *SUFPC(CDPATH)
-
-!        EXPLICIT ARGUMENTS     CDPATH - CHARACTER VARIABLE
-!        --------------------   CONTAINING PATH NAME OF NAMELIST FILE
-!                               IF CDPATH=' ', FILE NULNAM IS READ
-
-!        IMPLICIT ARGUMENTS
-!        --------------------
-!        PARDIM
-!        PARFPOS
-!        YOMFPC
-!        NAMFPC
-
-!     METHOD.
-!     -------
-!        SEE DOCUMENTATION
-
-!     EXTERNALS.
-!     ----------
-
-!     REFERENCE.
-!     ----------
-!        ECMWF Research Department documentation of the IFS
-
-!     AUTHOR.
-!     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
-
-!     MODIFICATIONS.
-!     --------------
-!        ORIGINAL : 94-04-08
-!       Nils Wedi : 95-12-10  LECMWF options added
-!      G. Radnoti : 95-01-19  no gaussian output grid for aladin
-!     R. ElKhatib : 95-11-08  initialisation of NFPXFLD moved to SUFPIOS
-!      G. Radnoti : 96-12-06  separate switches for gp. and sp. compactage
-!     P. Le Moigne: 97-01-02  move NDOMFP from yomfpd to yomfpc
-!    R. El Khatib : 97-06-02  3 NH fields
-!    C. Madeira   : 97-07-29  ISBA CHECK
-!        K. YESSAD (APRIL 1997): add variable NKORR2.
-!        K. YESSAD and J. NICOLAU (97-09-04): cleaning for cy18, modifications
-!          due to the removal of the 'EQUIVALENCE' instructions in YOMFPC,
-!          removal of the useless variables M1FP3DF,M1FP2DF,M1FPPHY,M1FPCFU,
-!          M1FPXFU.
-!    R. El Khatib : 98-02-26  LFPMOIS
-!    R. El Khatib : 98-04-06  Tunable spectral packing
-!    D.Dent       : 98-10-30  Optional path for namelist file added
-!    R. El Khatib : 98-04-06  Test (LMPHYS or LEPHYS with NFPPHY)
-!    R. El Khatib : 98-09-17 Remove NKORR2
-!    R. El Khatib : 98-12-11 Cleanup pp of liquid water
-!    R. El Khatib : 98-12-17 NFPINCR for pp. aladin to arpege
-!    R. El Khatib : 98-12-30 NFPGRIB depending of LFPART2 and LFPSPEC
-!    R. El Khatib : 99-03-09 Simplify fullpos control
-!    R. El Khatib : 99-04-01 LFPRUBC
-!    D.Dent       : 99-05-06  allow differing field code lists
-!    D. Giard     : 99-07-26 NFPINDYN, NFPINPHY for 4/12 points interpolations
-!    R. El Khatib : 99-04-01 LFPLOSP, LFPRH100
-!    D.Dent       : 00-01-10 make reading of NAMDIM conditional
-!    D.Dent       : 00-04-05 add RFPVCAP to NAMFPC
-!                            and allow NGRBMONT,NGRBPRES
-!    J. Boutahar  :2000-03-01 (NFPINDYN=0 , NFPINPHY=0; for
-!        the search of the nearst point instead of the interpolation)
-!    R. El Khatib : 00-08-18 derived type for dynamic fields
-!    R. El Khatib : 01-05-07 control HUn,HUx
-!    R. El Khatib : 01-06-14 LFPLAKE => NFPLAKE
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-08-25 gfl
-!    O.Spaniel    : 03-04-15 cleaning - a same named entity from modules
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!    R. El Khatib : 03-09-03 LTRACEFP active per default if not LECMWF
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
-!    G. Hello     : 05-04-25 lground specificities (Arome + ee927)
-!    R. El Khatib : 05-03-23 NFPSURFEX NFPMASK
-!        S. Serrar    : 05-06-23 GFP_PHYDS include parameters from
-!                       table 210
-!    Y. Seity     : 06-07-10 LMSE = T in case NFPSURFEX=1
-!    R. El Ouaraini : 03-Oct-2006 NFPGRIB= -1,0,1,2,3 (Before: NFPGRIB=0,1,2,3)
-!    Y. Seity     : 07-03-06 Tests if LNEIGE for Graupel and Hail.
-!    F. Bouyssel  : 08-02-15 LPUTZS
-!    P. Marquet   : 09-01-16 (RENTR->RENTRA by ??) ; allow NFPCAPE=5 ;
-!                            print the final value for RENTRA
-!    K.Maynard    : 09-07-01 LFPISOPV new diagnostic of iso-PV level
-!                            NITERPV nb of vertical iter for this diagnostic
-!    F. Bouyssel  : 09-07-15 LFPCAPEX
-!    K. Yessad (Aug 2009): add FPRHMAX et FPRHMIN.
-!    G. Kerdraon  : 10-09-02 add L_READ_MODEL_DATE
-!    T. Aspelien  : 11-04-11 Add LCRITSNOWTEMP
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPATH
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
-CHARACTER :: CLSHELL*500, CLFNISH*50, CLLEC*16
+CHARACTER :: CLSHELL*500
 
-INTEGER(KIND=JPIM) :: IBL, ICNARG, ICND2, ICNIVEG, ICNLAI,&
- & ICNRSMIN, ICNSAB, IERR, ILEND, ILENP, INBARI, &
- & IND, IPD, IPOSEX, IREP, IUNTIN, IVD, &
- & IVW, IWARN, J, JFLD, JJ
+INTEGER(KIND=JPIM) :: IBL, IERR, IND, IPD, IVD, IVW, IWARN, J, JFLD, JJ
 
-LOGICAL :: LLEXIST, LLISBA, LLNH
+LOGICAL :: LLEXIST, LLNH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "sufpdim.intfb.h"
 
 !     ------------------------------------------------------------------
 #include "namfpc.h"
@@ -297,6 +260,15 @@ LMOCONVAR=.FALSE.
 LPUTZS=.TRUE.
 LFPTTOP=.FALSE.
 L_READ_MODEL_DATE=.FALSE.
+LFPML_STD=.FALSE.
+LFPML_LAN=.FALSE.
+LFPML_SEA=.FALSE.
+RFPCR_STD(1)=1.0_JPRB
+RFPCR_STD(2)=0.0_JPRB
+RFPCR_LAN(1)=1.0_JPRB
+RFPCR_LAN(2)=0.0_JPRB
+RFPCR_SEA(1)=1.0_JPRB
+RFPCR_SEA(2)=0.0_JPRB
 
 IF (LECMWF) THEN
   NFP3DF=0
@@ -722,6 +694,17 @@ NFPXLEV=MAX(NFP3P,NFP3H,NFP3TH,NFP3PV,NFP3I,NFP3S,NFLEVG)
 
 NFPDPHY=NFPPHY+NFPCFU+NFPXFU
 
+! Attribute TFP_..%ILMOD:
+IF (LFPNHPD) THEN
+  ! NH Pressure departure
+  TFP_PD%ILMOD=NFLEVG ; TFP_DYNDS(TFP_PD%ICOD)%ILMOD=NFLEVG
+ENDIF
+IF (LFPNHVD.OR.LFPNHVW) THEN
+  ! True vertical velocity ON UPPER HALF LEVELS +  True vertical velocity ON SURFACE
+  TFP_VW%ILMOD=NFLEVG ; TFP_DYNDS(TFP_VW%ICOD)%ILMOD=NFLEVG
+  TFP_WWS%ILMOD=1 ; TFP_DYNDS(TFP_WWS%ICOD)%ILMOD=1
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       4. CHECK NAMELIST VALUES
@@ -839,35 +822,6 @@ IF (NFPCLI == 3) THEN
   ENDIF
 ENDIF
 
-IF (LFPOS.AND.NFPCT0 /= 0.AND.LARPEGEF.AND.(NFPCLI == 3)) THEN
-  CLLEC='CADRE LECTURE   '
-  INBARI=0
-  CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'
-  IUNTIN=NINISH
-  CALL FAITOU(IREP,IUNTIN,.TRUE.,CLFNISH,'OLD',.TRUE.,&
-   & .TRUE.,1,1,INBARI,CLLEC)
-  CALL LFIMST(IREP,IUNTIN,.FALSE.)
-  ICNIVEG=0
-  CALL LFINFO(IREP,IUNTIN,GFP_IVEG%CLNAME, ICNIVEG, IPOSEX)
-  ICNRSMIN=0
-  CALL LFINFO(IREP,IUNTIN,GFP_RSMIN%CLNAME,ICNRSMIN,IPOSEX)
-  ICNARG=0
-  CALL LFINFO(IREP,IUNTIN,GFP_ARG%CLNAME,  ICNARG,  IPOSEX)
-  ICNSAB=0
-  CALL LFINFO(IREP,IUNTIN,GFP_SAB%CLNAME,  ICNSAB,  IPOSEX)
-  ICND2=0
-  CALL LFINFO(IREP,IUNTIN,GFP_D2%CLNAME,   ICND2,   IPOSEX)
-  ICNLAI=0
-  CALL LFINFO(IREP,IUNTIN,GFP_LAI%CLNAME,  ICNLAI,  IPOSEX)
-  LLISBA=(ICNIVEG+ICNRSMIN+ICNARG+ICNSAB+ICND2+ICNLAI) > 0
-  IF (.NOT.LLISBA) THEN
-    CALL LFILAF(IREP,IUNTIN,.FALSE.)
-    IERR=IERR+1
-    WRITE(NULOUT,*) 'NON-ISBA FILE !'
-  ENDIF
-  CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
-ENDIF
-
 IF (IERR > 0) THEN
   CALL ABOR1(' SUFPC: ABOR1 CALLED')
 ENDIF
@@ -933,24 +887,6 @@ IF (LMPHYS.AND..NOT.LSOLV) THEN
   ENDIF
 ENDIF
 
-IF (LFPOS.AND.NFPCT0 /= 0.AND.LARPEGEF.AND.(N3DINI==0)) THEN
-  CLLEC='CADRE LECTURE   '
-  INBARI=0
-  CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'
-  IUNTIN=NINISH
-  CALL FAITOU(IREP,IUNTIN,.TRUE.,CLFNISH,'OLD',.TRUE.,&
-   & .TRUE.,1,1,INBARI,CLLEC)
-  CALL LFIMST(IREP,IUNTIN,.FALSE.)
-  CALL LFINFO(IREP,IUNTIN,'S001'//TFP_PD%CLNAME(1:12),ILENP,IPOSEX)
-  CALL LFINFO(IREP,IUNTIN,'S001'//TFP_VD%CLNAME(1:12),ILEND,IPOSEX)
-  IF ( ((ILENP > 0).OR.(ILEND > 0)).AND..NOT.LNHDYN) THEN
-    CALL LFILAF(IREP,IUNTIN,.FALSE.)
-    WRITE(NULOUT,*) 'WARNING : INPUT FILE CONTAINS NH FIELDS !'
-    WRITE(NULERR,*) 'WARNING : INPUT FILE CONTAINS NH FIELDS !'
-  ENDIF
-  CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
-ENDIF
-
 IWARN=0
 IF (NFPINDYN /= 0 .AND. NFPINDYN /= 4 .AND. NFPINDYN /= 12) THEN
   NFPINDYN=12
@@ -1007,6 +943,12 @@ IF(LTRACEFP) THEN
    & RENTRA
   WRITE(UNIT=NULOUT,FMT='('' FPRHMIN  = '',E13.6,'' FPRHMAX  = '',E13.6 )') &
    & FPRHMIN,FPRHMAX
+  WRITE(UNIT=NULOUT,FMT='('' LFPML_STD = '',L2)') LFPML_STD
+  WRITE(UNIT=NULOUT,FMT='('' LFPML_LAN = '',L2)') LFPML_LAN
+  WRITE(UNIT=NULOUT,FMT='('' LFPML_SEA = '',L2)') LFPML_SEA
+  WRITE(UNIT=NULOUT,FMT='('' RFPCR_STD(1)='',E20.14,'', RFPCR_STD(2)='',E20.14)') RFPCR_STD(1),RFPCR_STD(2)
+  WRITE(UNIT=NULOUT,FMT='('' RFPCR_LAN(1)='',E20.14,'', RFPCR_LAN(2)='',E20.14)') RFPCR_LAN(1),RFPCR_LAN(2)
+  WRITE(UNIT=NULOUT,FMT='('' RFPCR_SEA(1)='',E20.14,'', RFPCR_SEA(2)='',E20.14)') RFPCR_SEA(1),RFPCR_SEA(2)
 
   IF (NFPDOM > 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' (JDOM CFPDOM)'')')
@@ -1168,7 +1110,6 @@ IF(LTRACEFP) THEN
    & NFPINPHY
 ENDIF
 
-CALL SUFPDIM
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPC',1,ZHOOK_HANDLE)

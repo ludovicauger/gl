@@ -12,7 +12,7 @@ SUBROUTINE GERSTA_V(POBHDR,KCOUNT,KRSTA)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL GERSTA(POBHDR,KCOUNT,KRSTA)
+!     ***CALL GERSTA(...)
 !     WHERE POBHDR  = OBS HEADER REP. STATUS WORD-VECTOR
 !           KCOUNT  = NUMBER OF DIFFERENT STATUSES
 !           KRSTA   = REPORT STATUS ARRAY
@@ -29,8 +29,7 @@ SUBROUTINE GERSTA_V(POBHDR,KCOUNT,KRSTA)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
-!        S. Saarinen 25 Feb 2005 : Modified the subr. args
+!      S. Saarinen 25 Feb 2005 : Modified the subr. args
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

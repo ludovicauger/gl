@@ -10,7 +10,7 @@ SUBROUTINE WRPLFP(CDCONF)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *WRPLFP(CDCONF)
+!        *CALL* *WRPLFP(...)
 
 !        EXPLICIT ARGUMENTS :     CDCONF - CONFIGURATION OF CALL
 !        --------------------
@@ -31,27 +31,18 @@ SUBROUTINE WRPLFP(CDCONF)
 
 !     AUTHOR.
 !     -------
-!        NILS WEDI  *ECMWF*
+!      NILS WEDI  *ECMWF*
+!      ORIGINAL : 97-02-20 (From WRPLPPG)
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 97-02-20 (From WRPLPPG)
-!       R. El Khatib 98-10-05 calling sequence to extfpf
-!       R. El Khatib 99-02-03 FPSPNORM
-!       D.Dent       99-05-06 allow different field code lists
-!       D.Dent       00-01-10 Pass first dimension to FPSPNORM 
-!       T.Stockdale  00-02-16 Seasonal stream
-!    R. El Khatib : 00-08-18 derived type
-!       D. Dent      00-04-12 Output of potential temperature
-!       D.Dent       00-09-01 : convert from MPE to MPL
-!      R. El Khatib  00-11-03 Optional communications in extgpf
-!    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!       D.Dent     :02-05-15 remove references to extra field 099
-!    D. Salmond   : 05-22-02 Fix to stop Orography overwriting of Geopotential
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      D.Dent     :02-05-15 remove references to extra field 099
+!      D. Salmond   : 05-22-02 Fix to stop Orography overwriting of Geopotential
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -78,7 +69,6 @@ USE YOMFPSC2 , ONLY : NFPROMA
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 

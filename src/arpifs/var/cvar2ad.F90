@@ -5,7 +5,7 @@ SUBROUTINE CVAR2AD (YDVAZG)
 !     Purpose: Transform from model variables
 !     --------           to Jb-normalized departures w.r.t. background, adjoint
 
-!     Externals: CVARU3AD CVARU2AD BALVERTIAD BALSTATAD
+!     Externals:
 !     ----------
 
 !     Author.     W. HECKLEY    *ECMWF*
@@ -13,35 +13,18 @@ SUBROUTINE CVAR2AD (YDVAZG)
 
 !     Modifications.
 !     --------------
-!        W. HECKLEY    91:09:30  Change in call to STEPO
-!        Bill Heckley  06:02:92 - Provision for use of mass variable P
-!        Bill Heckley  21:02:92 - Use of eigenvectors of vertical correlations
-!        Bill Heckley  04:03:93 - Horizontal Jg correlation computation now a
-!                                 part of the control variable.
-!        Bill Heckley  07:06:93   separation of code into lower level routines
-!        Mike Fisher   95-01-20   LSUBFG and CALL MLTEPSAD
-!        Mike Fisher   95-09-20   LMVCHV switch
-!        Mats Hamrud   95-12-15   Remove NFGM .ne.1 ,cleaning
-!        Mike Fisher   96-05-30   Reverse order of CVARU2AD and MLTEPSAD
-!        F. Bouttier   96-07-17   Clean comments
-!        John Derber   96-07-17   No call to MLTEPS if LSTABAL
-!        F. Bouttier   96-12-13   Implement LSTABAL option
-!        Mike Fisher   97-02-21   Simplified Kalman Filter
-!        M. Siroka     98-06-16   LSTABAL & LELAM option
-!        Mike Fisher 2000-10-26   Jb vertical coordinate
-!        Mike Fisher 2001-12-03   Omega-equation balance operator
-!        Y.Tremolet  2002-08-05   Use control_vectors.
-!        D. Dee      2003-12-12   Variational bias correction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Fisher    17-Mar-2004  Wavelet Jb
-!        Y.Tremolet    18-Mar-2004 Model error change of variable
-!        Y.Tremolet    10-Jun-2004 Initial condition optional in control vector
-!        Y.Tremolet    27-Jul-2004 Improve model error
-!        P.Burton :  29-09-04 LVARBC cleanup
-!        C. Fischer    21-May-2005 Really loop on lam1d cv component 
+!      Mike Fisher 2001-12-03   Omega-equation balance operator
+!      Y.Tremolet  2002-08-05   Use control_vectors.
+!      D. Dee      2003-12-12   Variational bias correction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher    17-Mar-2004  Wavelet Jb
+!      Y.Tremolet    18-Mar-2004 Model error change of variable
+!      Y.Tremolet    10-Jun-2004 Initial condition optional in control vector
+!      Y.Tremolet    27-Jul-2004 Improve model error
+!      P.Burton :  29-09-04 LVARBC cleanup
+!      C. Fischer    21-May-2005 Really loop on lam1d cv component 
 !                                  and scale by its mean wind std dev
-!        Elias Holm    08-10-20  Interface cvar3ad includes gridpoint
-!                                fields.
+!      Elias Holm    08-10-20  Interface cvar3ad includes gridpoint fields.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

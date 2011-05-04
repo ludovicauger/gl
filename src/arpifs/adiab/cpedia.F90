@@ -1,4 +1,4 @@
-SUBROUTINE CPEDIA(KPROMA,KIDIA,KFDIA,KSTGLO,LDFSTEP,LDMLPP,LDRS6,LDRSACC,&
+SUBROUTINE CPEDIA(KPROMA,KIDIA,KFDIA,LDFSTEP,LDMLPP,LDRS6,LDRSACC,&
  & PFPLCL ,PFPLCN ,PFPLSL ,PFPLSN,&
  & PFRSO  ,PFRSOD ,PFRTH  ,PFRTHD ,PUVDF  , PPARF ,&
  & PCAPE , PPARCF, PTINCF ,PFDIR  ,PCDIR  , PCBASE,P0DEGL ,PVISIH,&
@@ -176,21 +176,14 @@ SUBROUTINE CPEDIA(KPROMA,KIDIA,KFDIA,KSTGLO,LDFSTEP,LDMLPP,LDRS6,LDRSACC,&
 
 !     Author.
 !     -------
-!        M. Hamrud    ECMWF
+!      M. Hamrud    ECMWF
+!      Original     : 93-02-15
 
 !     Modifications.
 !     --------------
-!      Original     : 93-02-15
-!      Modification : 93-06-01 M.Hamrud (Runoff fields)
-!      Modification : 93-09-15 M.Hamrud/P.Viterbo (more fields)
-!      Modification : 94-04-26 M.Hamrud (max and min temp. mod.)
-!      Modification : 96-06-04 D.Dent   (reset accumulated fluxes)
-!      Modification : 99-03-26 J.Teixeira  (surface tiling)
-!      Modified     : 00-03-06 by A.Beljaars: PP of TTRC,TSRC,STRC,SSRC,ES,SMLT,10FG,LSPF
-!      Modified     : 00-11-27 S. Abdalla: Force MSL computations at first step (line~350)
 !      Modified     : 15-10-01 D.Salmond FULLIMP mods
 !      Modified     : 02-09-01 JJMorcrette UV, PAR, CAPE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified     : 04-02-12 A.Tompkins TCLW, TCIW
 !      Modified     : 15-Dec-05 A.Dethof Add total column GRG fields
 !      Modified     : 26-Sep-05 S.Serrar Add total column CO2, SF6
@@ -204,6 +197,7 @@ SUBROUTINE CPEDIA(KPROMA,KIDIA,KFDIA,KSTGLO,LDFSTEP,LDMLPP,LDRS6,LDRSACC,&
 !      JJMorcrette 20091201 Total and clear-sky direct SW radiation at the surface
 !      Modified     : 01-Mar-10 R. Forbes TCRW, TCSW
 !      Modified     : 25-Mar-10 T. Wilhelmsson Add 6 hourly min/max fields
+!      K. Yessad (Jan 2011): remove useless overdimension.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -225,7 +219,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 LOGICAL           ,INTENT(IN)    :: LDFSTEP 
 LOGICAL           ,INTENT(IN)    :: LDMLPP 
 LOGICAL           ,INTENT(IN)    :: LDRSACC 
@@ -261,7 +254,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRUISS(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRUISP(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH(KPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KPROMA,0:NFLEVG+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(KPROMA,NFLEVG) 

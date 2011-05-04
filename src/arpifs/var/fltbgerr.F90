@@ -16,40 +16,39 @@ SUBROUTINE FLTBGERR
 !   Externals.
 !   ----------
 
-!      MIO routines  SC2RDG SC2WRG
-
 !   Reference.
 !   ----------
 
 !   Author.
 !   -------
-!      Mike Fisher *ECMWF*
+!    Mike Fisher *ECMWF*
+!    Original   97-05-19
 
 !   Modifications.
 !   --------------
-!      Original   97-05-19
-!      M.Hamrud   98-06-02 Changed forced by change of reespe/speree
-!      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREE'.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        G. Desroziers 16-Mar-2006 Enable sigmab filtering for radiances if LECMWF=.F.
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!    G. Desroziers 16-Mar-2006 Enable sigmab filtering for radiances if LECMWF=.F.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NPROMA   ,NSMAX    ,NSPEC2   ,NUMP
+USE YOMDIM   , ONLY : NPROMA   ,NSMAX    ,NSPEC2   ,NUMP ,NFLEVG
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMGEM   , ONLY :    NGPTOT
 USE YOMCST   , ONLY : RPI
-USE YOMVAR   , ONLY : NOANEF   ,NBGTRUNC
+USE YOMCT0   , ONLY : LBACKG
+USE YOMVAR   , ONLY : NOANEF   ,NBGTRUNC ,LBACKGE ,LWRISB_VPROF
 USE YOMANEB  , ONLY : ANEBUF   ,NANEBRAD ,&
- & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS
+ & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS ,&
+ & NANEBVO  ,NANEBT   ,NANEBSP  ,NANEBQ   ,NANEBU   ,NANEBV
 USE YOMCT0B  , ONLY : LECMWF
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
+
+CHARACTER(LEN=30) ::  clfile
 
 REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zspec(NOANEF,NSPEC2),zreel(NGPTOT,NOANEF)
 
@@ -99,6 +98,51 @@ DO jmloc=1,NUMP
 enddo
 
 call SPEREE (NOANEF,NOANEF,zspec,zreel)
+
+!--- optionally write spectral coefficient of wn (im,jn)=(0,0)
+!--- for knowledge about horizontally averaged variances 
+!--- (e.g. for ensemble inflation calculations)
+
+IF (LWRISB_VPROF) THEN
+
+  IF (LBACKGE) THEN
+    clfile='std_eb_profile_bgevecs'
+  ELSEIF (LBACKG) THEN
+    clfile='std_eb_profile_bgvecs'
+  ENDIF
+
+  OPEN(UNIT=60,FILE=TRIM(clfile),FORM='FORMATTED')
+  DO jmloc=1,NUMP
+    im=MYMS(jmloc)
+    IF (im==0) THEN
+      inm=NASM0(im)
+      WRITE(60,*) "Vor std deviations"
+      DO j=1,NFLEVG
+        WRITE(60,*) SQRT(zspec(NANEBVO+j,inm))
+      ENDDO
+      WRITE(60,*) "T std deviations"
+      DO j=1,NFLEVG
+        WRITE(60,*) SQRT(zspec(NANEBT+j,inm))
+      ENDDO
+      WRITE(60,*) "PS std deviations"
+      WRITE(60,*) SQRT(zspec(NANEBSP+1,inm))
+      WRITE(60,*) "Q std deviations"
+      DO j=1,NFLEVG
+        WRITE(60,*) SQRT(zspec(NANEBQ+j,inm))
+      ENDDO
+      WRITE(60,*) "U std deviations"
+      DO j=1,NFLEVG
+        WRITE(60,*) SQRT(zspec(NANEBU+j,inm))
+      ENDDO
+      WRITE(60,*) "V std deviations"
+      DO j=1,NFLEVG
+        WRITE(60,*) SQRT(zspec(NANEBV+j,inm))
+      ENDDO
+    ENDIF
+  ENDDO
+  CLOSE(60)
+
+ENDIF
 
 !--- copy errors back into the analysis error buffer
 

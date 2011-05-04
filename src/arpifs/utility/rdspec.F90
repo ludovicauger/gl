@@ -29,15 +29,13 @@ SUBROUTINE RDSPEC(LDKEEP)
 
 !     Author.
 !     -------
-!        M.Hamrud   *ECMWF*
+!      M.Hamrud   *ECMWF*
+!      Original : 93-11-18
 
 !     Modifications.
 !     --------------
-!        Original : 93-11-18
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        Modified : 98-02-17 R. El Khatib Conditionnal allocation of SPA3 +case aladin
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -53,13 +51,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "euvcopy.intfb.h"
 #include "sualspa.intfb.h"
 
-
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RDSPEC',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPECTRAL ARRAYS
 !              ------------------------
 
-IF (LHOOK) CALL DR_HOOK('RDSPEC',0,ZHOOK_HANDLE)
 IF (.NOT.ALLOCATED(SPA3)) THEN
   CALL SUALSPA
 ENDIF

@@ -10,10 +10,11 @@ SUBROUTINE CANALI
 !****-------------------------------------------------------------------
 ! NAMELIST : NALORI - NACTEX - NAIMPO - NAMCOK - NADOCK
 !-----------------------------------------------------------------------
-! CAUTION :    modif. :  QC for snow excluded - temporary solution
-!        R. El Khatib : 01-08-07 Pruning options
-!        O.Spaniel    : 03-04-15 cleaning-syntax expression
-!        E. Bazile    : 01-2007 Initialisation of RSNSA, RSNSB, RWPIA, RWPIB
+
+! MODIFICATIONS:
+!   R. El Khatib : 01-08-07 Pruning options
+!   O.Spaniel    : 03-04-15 cleaning-syntax expression
+!   E. Bazile    : 01-2007 Initialisation of RSNSA, RSNSB, RWPIA, RWPIB
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

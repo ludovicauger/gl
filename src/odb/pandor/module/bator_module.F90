@@ -87,6 +87,8 @@ REAL(KIND=JPRB)                 :: RABSI, RABSO
 LOGICAL                                              :: LLPRINT
 INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
 INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
+! NSAMPL_RADAR : First arbitrary sampling of radar data
+INTEGER(KIND=JPIM)                                   :: NSAMPL_RADAR
 
 ! to chose between MF Harmonie BUFR/settings
 LOGICAL                                              :: LMFBUFR
@@ -121,7 +123,7 @@ REAL(KIND=JPRB),DIMENSION(JPNVS,6)                     :: REF_STAT
 REAL(KIND=JPRB),DIMENSION(JPNOTP,JPEOTO,JPMXVNM,JPNVS) :: ECTERO 
 
 ! modification sigmao par un facteur uniforme
-REAL(KIND=JPRB) :: SIGMAO_COEF
+REAL(KIND=JPRB) :: SIGMAO_COEF(JPNOTP)
 
 ! tableaux de donnees
 INTEGER(KIND=JPIM) :: NDATE, NRESO
@@ -258,6 +260,23 @@ TYPE(S_AMSUB),DIMENSION(-1:NMxSat)       :: TS_AMSUB
 TYPE(S_AIRS),DIMENSION(-1:NMxSat)        :: TS_AIRS
 TYPE(S_GEOWIND),DIMENSION(-1:NMxSat)     :: TS_GEOWIND
 
+! aeolus declarations
+INTEGER(KIND=JPIM),PARAMETER :: naeolus_channel  =  2
+INTEGER(KIND=JPIM),PARAMETER :: naeolus_profile  = 24
+INTEGER(KIND=JPIM),PARAMETER :: naeolus_class_2b =  5
+INTEGER(KIND=JPIM),PARAMETER :: naeolus_hdrperbrc =  naeolus_channel * ( naeolus_class_2b + 1 ) * naeolus_profile
+INTEGER(KIND=JPIM),PARAMETER :: NSPECTROMETER_20061125 =  20
+INTEGER(KIND=JPIM),PARAMETER :: naeolus_spectrometer =  NSPECTROMETER_20061125
+INTEGER(KIND=JPIM),PARAMETER :: naeolus_tripod_corr  =  16
+INTEGER(KIND=JPIM),PARAMETER :: naeolus_frequency_step =  60 ! Not a constant; can be changed via ODB_getval()
+INTEGER(KIND=JPIM),PARAMETER :: naeolus_variable = 1
+
+REAL(KIND=JPRB),allocatable :: aeolus_hdr(:,:)
+REAL(KIND=JPRB),allocatable :: aeolus_hdr_cal(:,:)
+REAL(KIND=JPRB),allocatable :: aeolus_1b(:,:)
+REAL(KIND=JPRB),allocatable :: aeolus_auxmet(:,:)
+REAL(KIND=JPRB),allocatable :: aeolus_2b(:,:)
+
 ! types spécifiques aeolus
 type aeolus_hdr_t
 INTEGER(KIND=JPIM) :: l_hdrflag
@@ -285,6 +304,9 @@ INTEGER(KIND=JPIM) :: l_ray_meas_mean_sensitivity
 INTEGER(KIND=JPIM) :: l_ray_meas_zero_frequency
 INTEGER(KIND=JPIM) :: l_ray_meas_response_err_stdev
 INTEGER(KIND=JPIM) :: l_ray_ref_pulse_mean_sensitiv
+INTEGER(KIND=JPIM) :: l_dem_int_lat
+INTEGER(KIND=JPIM) :: l_dem_int_lon
+INTEGER(KIND=JPIM) :: l_dem_int_alt
 end type aeolus_hdr_t
 
 type aeolus_hdr_cal_t

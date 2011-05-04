@@ -7,7 +7,7 @@ SUBROUTINE SUDIMO(KULOUT)
 !***  -------  of arrays related to observations.
 !**   Interface.
 !**   ---------
-!**   *CALL* * SUDIMO(KULOUT)*
+!**   *CALL* * SUDIMO(...)*
 !**         KULOUT:  logical unit for the output
 !**         The common YOMDIMO is an implicit output of SUDIMO
 !**   Externals.
@@ -15,17 +15,9 @@ SUBROUTINE SUDIMO(KULOUT)
 !        OBADAT - GET RELEVANT INFORMATIONS FROM OBS. FILE
 !     Modifications
 !     -------------
-!        Jean Pailleux and Drasko Vasiljevic 89 - 92
-!        H. Jarvinen   : 95-09-20  New CMA- file format
-!        R. Saunders   : 97-09-19  Add 1 more TOVS channel
-!        Per Unden     : 97-10-23  Use TEMP significant levels
-!        Erik Andersson: 98-08-18  Moved TOVS levels/chans to SURAD
-!        Erik Andersson: 98-08-18  TOVS control variable
-!        D.Dent        : 99-05-06  allow re-ALLOCATE
-!        V. Casse      : 99-08     Cleaning
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        S.Saarinen    04-Sep-2007 NMXLEN from namelist NAMDIMO
-!        K. Yessad (Jan 2010): remove useless variables.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      S.Saarinen    04-Sep-2007 NMXLEN from namelist NAMDIMO
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

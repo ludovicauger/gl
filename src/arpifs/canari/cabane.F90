@@ -14,9 +14,10 @@ SUBROUTINE CABANE
 !  ------------------
 !  ARGUMENTS DE SORTIE :   common  QACOSS
 !  -------------------
-!  MODIFICATIONS :  LG 03/00  XPOHSN added
-!  -------------    LG 11/00  XPOHPSN added
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
+!  MODIFICATIONS :
+!  -------------
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

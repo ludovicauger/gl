@@ -31,20 +31,13 @@ SUBROUTINE COSJR
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15 under the name COSTRA
 
 !     Modifications.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!                  Original : 87-10-15 under the name COSTRA
-!       Modified F.Bouttier : 95-04-12 transferred to routine COSJR
-!       Modified L.Isaksen  : 95-06-06 Reordering of spectral arrays
-!       Modified M.Hamrud   : 95-10-30 removed CLCONF
-!       Modified L.Isaksen  : 96-04-04 Adapted for Message Passing
-!       Modified E.Holm     : 97-12-01 Ozone included
-!       Modified F.Bouttier : 99-10-30 Fix L801TL cost-function computation
-!       Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

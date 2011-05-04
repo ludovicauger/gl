@@ -1,9 +1,8 @@
 SUBROUTINE LARMESAD(KSTGLO,KST,KPROF,KSTABUF,LDSETTLS,PB1,PB15,PB2,&
  & PINC,KINC,KDIM1,KDIM2,&
  & PLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PNORDL,PNORDM,&
- & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KL0,KLOCK,&
- & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PQX5,PQY5,PUF5,PVF5,&
- & PDLO5,PDLAT5,PDVER5)  
+ & PSCO,PLEV,PCCO,KL0,KLOCK,&
+ & PSCO5,PLEV5,PCCO5,PUF5,PVF5,PLSCAW5)  
 
 !**** *LARMESAD - semi-LAgrangian scheme:  (adjoint version)
 !                Research of the origin point on the Sphere.
@@ -38,10 +37,8 @@ SUBROUTINE LARMESAD(KSTGLO,KST,KPROF,KSTABUF,LDSETTLS,PB1,PB15,PB2,&
 !          KINC    - addresses of interpolation increments in global buffer
 !          PINC    - interpolation increments to global buffer (vector only)
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
-!          PCOLON  - cosine of the grid-point longitude on the 
-!                    computational sphere.
-!          PSILON  - sine of the grid-point longitude on the
-!                    computational sphere.
+!          PCOLON  - cosine of the grid-point longitude on the computational sphere.
+!          PSILON  - sine of the grid-point longitude on the computational sphere.
 !          PGEMU   - sine of the grid-point geographical latitude.
 !          PGSQM2  - cosine of the grid-point geographical latitude.
 !          PGECLO  - cosine of the grid-point geographical longitude.
@@ -50,37 +47,20 @@ SUBROUTINE LARMESAD(KSTGLO,KST,KPROF,KSTABUF,LDSETTLS,PB1,PB15,PB2,&
 !                    towards the geographical north pole.
 !          PNORDM  - meridian component of the normalized vector directed
 !                    towards the geographical north pole.
-!          PLON    - computational sphere longitude of interpolation point.
-!          PLAT    - computational sphere latitude of interpolation point.
-!          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographical longitude
-!                    and latitude).
-!          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographical longitude
-!                    and latitude).
-!          PSINLA  - sine of the interpolation point geographical latitude.
-!          PCOPHI  - cosine of the geographical angle between the
-!                    interpolation point and the grid-point.
+!          PSCO    - information about geographic position of interpol. point.
 !          PLEV    - vertical coordinate of the interpolation point.
+!          PCCO    - information about comput. space position of interpol. point.
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          KLOCK   - ??? (used for OpenMP purposes).
 
 !        TRAJECTORY:
-!          PLON5   - cf. PLON                                       (out)
-!          PLAT5   - cf. PLAT                                       (out)
-!          PCOSCO5 - cf. PCOSCO                                     (in)
-!          PSINCO5 - cf. PSINCO                                     (in)
-!          PSINLA5 - cf. PSINLA                                     (in)
-!          PCOPHI5 - cf. PCOPHI                                     (in)
+!          PSCO5   - cf. PSCO                                       (in)
 !          PLEV5   - cf. PLEV                                       (in)
-!          PQX5    - cf. PQX                                        (in)
-!          PQY5    - cf. PQY                                        (in)
+!          PCCO5   - cf. PCCO                                       (in)
 !          PUF5    - interpolated U-wind.                           (in)
 !          PVF5    - interpolated V-wind.                           (in)
-!          PDLO5   - cf. PDLO                                       (in)
-!          PDLAT5  - cf. PDLAT                                      (in)
-!          PDVER5  - cf. PDVER                                      (in)
+!          PLSCAW5 - cf. PLSCAW                                     (in)
 
 !        Implicit arguments :
 !        --------------------
@@ -92,25 +72,21 @@ SUBROUTINE LARMESAD(KSTGLO,KST,KPROF,KSTABUF,LDSETTLS,PB1,PB15,PB2,&
 !     Externals.
 !     ----------
 !        Calls  LARCINAAD.
-!        Is called by LAPINEAAD (3D model) 
+!        Is called by LAPINEAAD (3D model)
 
 !     Reference.
 !     ----------
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 99/10/11
 
 !     Modifications.
 !     --------------
-!      Original : 99/10/11
-!      Modified 00-02-09 by C. Temperton: changed call to LARCINAD
-!      Modified 00-06-12 by C. Temperton: Bugfixes related to vertical
-!                                         bounding of medium point.
-!      Modified 00-06-15 by C. Temperton: KVSEP -> KVSEPC,KVSEPL.
 !      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !      Modified 03-04-14 by D. Salmond FIX for event logic
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 05-01-11 by C. Temperton: streamlining.
 !      Modified 05-02-02 by C. Temperton: transfer computations from
 !                               end of LAIDEPAD to start of LARMESAD.
@@ -123,6 +99,7 @@ SUBROUTINE LARMESAD(KSTGLO,KST,KPROF,KSTABUF,LDSETTLS,PB1,PB15,PB2,&
 !      F. Vana :     11-Dec-2008 OpenMP for vector platforms
 !      K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !      K. Yessad (Nov 2009): keep LLO.OR.LELTRA=T only.
+!      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -139,55 +116,44 @@ USE YOMSEP    , ONLY : NVSEPC   ,NVSEPL
 USE PTRSLB1   , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0
 USE PTRSLB15  , ONLY : MSLB1UR05,MSLB1VR05,MSLB1WR05
 USE PTRSLB2   , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2URL5,MSLB2VRL5
+USE INTDYN_MOD, ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAW ,YYTLSCAW
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH) 
-LOGICAL           ,INTENT(IN)    :: LDSETTLS 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NASLB1,NFLDSLB1) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH)
+LOGICAL           ,INTENT(IN)    :: LDSETTLS
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(NASLB1,NFLDSLB15)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM1
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM2
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KINC(KDIM1,KDIM2,NITMP)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PINC(KDIM1,KDIM2,NITMP)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDL(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDL(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDM(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCO(NPROMA,NFLEVG,YYTSCO%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO(NPROMA,NFLEVG,YYTCCO%NDIM)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(NPROMA,NFLEVG,0:3,NITMP)
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KLOCK(:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX5(NPROMA,NFLEVG,NITMP-1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY5(NPROMA,NFLEVG,NITMP-1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF5(NPROMA,NFLEVG,NITMP-1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF5(NPROMA,NFLEVG,NITMP-1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO5(NPROMA,NFLEVG,0:3,NITMP)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT5(NPROMA,NFLEVG,NITMP)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER5(NPROMA,NFLEVG,NITMP)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KLOCK(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCO5(NPROMA,NFLEVG,YYTSCO%NDIM,NITMP)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(NPROMA,NFLEVG,NITMP)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO5(NPROMA,NFLEVG,YYTCCO%NDIM,NITMP)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF5(NPROMA,NFLEVG,NITMP-1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF5(NPROMA,NFLEVG,NITMP-1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSCAW5(NPROMA,NFLEVG,YYTLSCAW%NDIM,NITMP)
 
 !     ------------------------------------------------------------------
 
@@ -204,25 +170,16 @@ REAL(KIND=JPRB) :: ZDTS22, ZDTS62, ZDTSA, ZINT, &
 REAL(KIND=JPRB) :: ZUF(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZVF(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZWF(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZQX(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZQY(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZDLAT(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZCLA(NPROMA,NFLEVG,3)
-REAL(KIND=JPRB) :: ZDLO(NPROMA,NFLEVG,0:3)
-REAL(KIND=JPRB) :: ZDVER(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZVINTW(NPROMA,NFLEVG,3)
+REAL(KIND=JPRB) :: ZLSCAW(NPROMA,NFLEVG,YYTLSCAW%NDIM)
+REAL(KIND=JPRB) :: ZRSCAW(NPROMA,NFLEVG,YYTRSCAW%NDIM)
 
-!  unused arguments to LARCINAAD (they can be passed to LAPINEAAD
+! unused arguments to LARCINAAD (they can be passed to LAPINEAAD
 !  but there's no reason for it, as only the linear interpolation
 !  is concerned at this stage)
 ! a) input arrays
 REAL(KIND=JPRB) :: ZUN_KAPPA5(1)
 ! b) input/output arrays - dimensions kept for safety
 REAL(KIND=JPRB) :: ZUN_KAPPA(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZUN_CLO(NPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB) :: ZUN_CLOSLD(NPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB) :: ZUN_CLASLD(NPROMA,NFLEVG,3)
-REAL(KIND=JPRB) :: ZUN_VINTWSLD(NPROMA,NFLEVG,3)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -282,20 +239,14 @@ DO JITER=NITMP,1,-1
     CALL LARCINAAD(IINC,KSTGLO,KST,KPROF, &
      & KSTABUF,LLSLHD,LLSLHDQUAD,ITIP,IROT,.FALSE.,LLOCK_UP,PLSDEPI,&
      & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
-     & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
-     & PCOSCO5(1,1,JITER),PSINCO5(1,1,JITER),&
-     & PSINLA5(1,1,JITER),PCOPHI5(1,1,JITER),PLEV5(1,1,JITER),&
+     & PSCO,PLEV,PSCO5(1,1,1,JITER),PLEV5(1,1,JITER),&
      & ZUN_KAPPA,ZUN_KAPPA5,&
      & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
      & PB15(1,MSLB1UR05),PB15(1,MSLB1VR05),PB15(1,MSLB1WR05),&
      & NVSEPC,NVSEPL,KLOCK, &
      & PINC(1,1,JITER),KINC(1,1,JITER),KDIM1,KDIM2,&
-     & PLON,PLAT,ZQX,ZQY,&
-     & ZUF,ZVF,ZWF,&
-     & PLON5(1,1,JITER),PLAT5(1,1,JITER),&
-     & KL0(1,1,0,JITER),&
-     & ZDLO,ZUN_CLO,ZUN_CLOSLD,ZDLAT,ZCLA,ZUN_CLASLD,ZDVER,ZVINTW,ZUN_VINTWSLD,&
-     & PDLO5(1,1,0,JITER),PDLAT5(1,1,JITER),PDVER5(1,1,JITER))  
+     & PCCO,ZUF,ZVF,ZWF,PCCO5(1,1,1,JITER),&
+     & KL0(1,1,0,JITER),ZLSCAW,ZRSCAW,PLSCAW5(1,1,1,JITER))
 
   ENDIF
 
@@ -317,17 +268,17 @@ DO JITER=NITMP,1,-1
         ZSPHSV5=ZDTSA*(1.0_JPRB-ZDTS62*ZNOR25)
 
         ZSPHSV=-( PB2(JROF,MSLB2URL5+JLEV-1)*PNORDM(JROF)&
-         & -PB2(JROF,MSLB2VRL5+JLEV-1)*PNORDL(JROF) )*PSINCO(JROF,JLEV)  
+         & -PB2(JROF,MSLB2VRL5+JLEV-1)*PNORDL(JROF) )*PSCO(JROF,JLEV,YYTSCO%M_SINCO)  
         PB2(JROF,MSLB2URL+JLEV-1)=PB2(JROF,MSLB2URL+JLEV-1)&
-         & -ZSPHSV5*PNORDM(JROF)*PSINCO(JROF,JLEV)  
+         & -ZSPHSV5*PNORDM(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINCO)  
         PB2(JROF,MSLB2VRL+JLEV-1)=PB2(JROF,MSLB2VRL+JLEV-1)&
-         & +ZSPHSV5*PNORDL(JROF)*PSINCO(JROF,JLEV)  
-        ZINT=PGEMU(JROF)*PCOSCO(JROF,JLEV)
-        PCOPHI(JROF,JLEV)=PCOPHI(JROF,JLEV)&
-         & +PGSQM2(JROF)*PCOSCO(JROF,JLEV)  
-        ZINT=ZINT-PGSQM2(JROF)*PSINLA(JROF,JLEV)
-        PCOPHI(JROF,JLEV)=PCOPHI(JROF,JLEV)&
-         & +PGEMU(JROF)* PSINLA(JROF,JLEV)  
+         & +ZSPHSV5*PNORDL(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINCO)  
+        ZINT=PGEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)
+        PSCO(JROF,JLEV,YYTSCO%M_COPHI)=PSCO(JROF,JLEV,YYTSCO%M_COPHI)&
+         & +PGSQM2(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)  
+        ZINT=ZINT-PGSQM2(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA)
+        PSCO(JROF,JLEV,YYTSCO%M_COPHI)=PSCO(JROF,JLEV,YYTSCO%M_COPHI)&
+         & +PGEMU(JROF)* PSCO(JROF,JLEV,YYTSCO%M_SINLA)  
         ZSPHSV=ZSPHSV+( PB2(JROF,MSLB2URL5+JLEV-1)*PNORDL(JROF)&
          & +PB2(JROF,MSLB2VRL5+JLEV-1)*PNORDM(JROF) )*ZINT  
         PB2(JROF,MSLB2URL+JLEV-1)=PB2(JROF,MSLB2URL+JLEV-1)&
@@ -335,15 +286,15 @@ DO JITER=NITMP,1,-1
         PB2(JROF,MSLB2VRL+JLEV-1)=PB2(JROF,MSLB2VRL+JLEV-1)&
          & +ZSPHSV5*PNORDM(JROF)*ZINT
         ZNOR2=-ZDTSA*ZDTS62*ZSPHSV
-        ZNOR2=ZNOR2-ZDTS22*PCOPHI(JROF,JLEV)
+        ZNOR2=ZNOR2-ZDTS22*PSCO(JROF,JLEV,YYTSCO%M_COPHI)
         PB2(JROF,MSLB2URL+JLEV-1)=PB2(JROF,MSLB2URL+JLEV-1)&
          & +2.0_JPRB*PB2(JROF,MSLB2URL5+JLEV-1)*ZNOR2
         PB2(JROF,MSLB2VRL+JLEV-1)=PB2(JROF,MSLB2VRL+JLEV-1)&
          & +2.0_JPRB*PB2(JROF,MSLB2VRL5+JLEV-1)*ZNOR2
-        PSINCO(JROF,JLEV)=0.0_JPRB
-        PCOSCO(JROF,JLEV)=0.0_JPRB
-        PSINLA(JROF,JLEV)=0.0_JPRB
-        PCOPHI(JROF,JLEV)=0.0_JPRB
+        PSCO(JROF,JLEV,YYTSCO%M_SINCO)=0.0_JPRB
+        PSCO(JROF,JLEV,YYTSCO%M_COSCO)=0.0_JPRB
+        PSCO(JROF,JLEV,YYTSCO%M_SINLA)=0.0_JPRB
+        PSCO(JROF,JLEV,YYTSCO%M_COPHI)=0.0_JPRB
 
         ! computations on a vertical.
 
@@ -373,64 +324,64 @@ DO JITER=NITMP,1,-1
         ! ZPU,ZPV are the coordinates of VM in the local repere related to G.
 
         IF(LELTRA) THEN
-          ZPU5= PQX5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
-           & +PQY5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)  
-          ZPV5=-PQY5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
-           & +PQX5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)  
+          ZPU5= PCCO5(JROF,JLEV,YYTCCO%M_RQX,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
+           & +PCCO5(JROF,JLEV,YYTCCO%M_RQY,JITER-1)*PVF5(JROF,JLEV,JITER-1)  
+          ZPV5=-PCCO5(JROF,JLEV,YYTCCO%M_RQY,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
+           & +PCCO5(JROF,JLEV,YYTCCO%M_RQX,JITER-1)*PVF5(JROF,JLEV,JITER-1)  
         ELSEIF(LLO) THEN
-          ZPU5= 0.5_JPRB*(PQX5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
-           & +PQY5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)&
+          ZPU5= 0.5_JPRB*(PCCO5(JROF,JLEV,YYTCCO%M_RQX,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
+           & +PCCO5(JROF,JLEV,YYTCCO%M_RQY,JITER-1)*PVF5(JROF,JLEV,JITER-1)&
            & +PB2(JROF,MSLB2URL5+JLEV-1)*PNORDM(JROF)&
            & -PB2(JROF,MSLB2VRL5+JLEV-1)*PNORDL(JROF))  
-          ZPV5=0.5_JPRB*(-PQY5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
-           & +PQX5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)&
+          ZPV5=0.5_JPRB*(-PCCO5(JROF,JLEV,YYTCCO%M_RQY,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
+           & +PCCO5(JROF,JLEV,YYTCCO%M_RQX,JITER-1)*PVF5(JROF,JLEV,JITER-1)&
            & +PB2(JROF,MSLB2URL5+JLEV-1)*PNORDL(JROF)&
            & +PB2(JROF,MSLB2VRL5+JLEV-1)*PNORDM(JROF))  
         ENDIF
         ZNOR25            =(ZPU5*ZPU5+ZPV5*ZPV5)
         ZSPHSV5           =ZDTSA*(1.0_JPRB-ZDTS62*ZNOR25)
 
-        ZPU=-ZSPHSV5*PSINCO(JROF,JLEV)
-        ZSPHSV=-ZPU5*PSINCO(JROF,JLEV)
-        ZINT=PGEMU(JROF)*PCOSCO(JROF,JLEV)
-        PCOPHI(JROF,JLEV)=PCOPHI(JROF,JLEV)&
-         & +PGSQM2(JROF)*PCOSCO(JROF,JLEV)  
-        ZINT=ZINT-PGSQM2(JROF)*PSINLA(JROF,JLEV)
-        PCOPHI(JROF,JLEV)=PCOPHI(JROF,JLEV)&
-         & +PGEMU(JROF)*PSINLA(JROF,JLEV)  
+        ZPU=-ZSPHSV5*PSCO(JROF,JLEV,YYTSCO%M_SINCO)
+        ZSPHSV=-ZPU5*PSCO(JROF,JLEV,YYTSCO%M_SINCO)
+        ZINT=PGEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)
+        PSCO(JROF,JLEV,YYTSCO%M_COPHI)=PSCO(JROF,JLEV,YYTSCO%M_COPHI)&
+         & +PGSQM2(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)  
+        ZINT=ZINT-PGSQM2(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA)
+        PSCO(JROF,JLEV,YYTSCO%M_COPHI)=PSCO(JROF,JLEV,YYTSCO%M_COPHI)&
+         & +PGEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA)  
         ZSPHSV=ZSPHSV+ZPV5*ZINT
         ZPV=ZSPHSV5*ZINT
-        ZNOR2=-ZDTSA*ZDTS62*ZSPHSV-ZDTS22*PCOPHI(JROF,JLEV)
+        ZNOR2=-ZDTSA*ZDTS62*ZSPHSV-ZDTS22*PSCO(JROF,JLEV,YYTSCO%M_COPHI)
         ZPU=ZPU+2.0_JPRB*ZPU5*ZNOR2
         ZPV=ZPV+2.0_JPRB*ZPV5*ZNOR2
         IF(LELTRA) THEN
-          ZQX(JROF,JLEV)=PUF5(JROF,JLEV,JITER-1)*ZPU&
+          PCCO(JROF,JLEV,YYTCCO%M_RQX)=PUF5(JROF,JLEV,JITER-1)*ZPU&
            & +PVF5(JROF,JLEV,JITER-1)*ZPV  
-          ZQY(JROF,JLEV)=PVF5(JROF,JLEV,JITER-1)*ZPU&
+          PCCO(JROF,JLEV,YYTCCO%M_RQY)=PVF5(JROF,JLEV,JITER-1)*ZPU&
            & -PUF5(JROF,JLEV,JITER-1)*ZPV  
-          ZUF(JROF,JLEV)=PQX5(JROF,JLEV,JITER-1)*ZPU&
-           & -PQY5(JROF,JLEV,JITER-1)*ZPV  
-          ZVF(JROF,JLEV)=PQY5(JROF,JLEV,JITER-1)*ZPU&
-           & +PQX5(JROF,JLEV,JITER-1)*ZPV  
+          ZUF(JROF,JLEV)=PCCO5(JROF,JLEV,YYTCCO%M_RQX,JITER-1)*ZPU&
+           & -PCCO5(JROF,JLEV,YYTCCO%M_RQY,JITER-1)*ZPV  
+          ZVF(JROF,JLEV)=PCCO5(JROF,JLEV,YYTCCO%M_RQY,JITER-1)*ZPU&
+           & +PCCO5(JROF,JLEV,YYTCCO%M_RQX,JITER-1)*ZPV  
         ELSEIF(LLO) THEN
-          ZQX(JROF,JLEV)=0.5_JPRB*(PUF5(JROF,JLEV,JITER-1)*ZPU&
+          PCCO(JROF,JLEV,YYTCCO%M_RQX)=0.5_JPRB*(PUF5(JROF,JLEV,JITER-1)*ZPU&
            & +PVF5(JROF,JLEV,JITER-1)*ZPV)  
-          ZQY(JROF,JLEV)=0.5_JPRB*(PVF5(JROF,JLEV,JITER-1)*ZPU&
+          PCCO(JROF,JLEV,YYTCCO%M_RQY)=0.5_JPRB*(PVF5(JROF,JLEV,JITER-1)*ZPU&
            & -PUF5(JROF,JLEV,JITER-1)*ZPV)  
-          ZUF(JROF,JLEV)=0.5_JPRB*(PQX5(JROF,JLEV,JITER-1)*ZPU&
-           & -PQY5(JROF,JLEV,JITER-1)*ZPV)  
-          ZVF(JROF,JLEV)=0.5_JPRB*(PQY5(JROF,JLEV,JITER-1)*ZPU&
-           & +PQX5(JROF,JLEV,JITER-1)*ZPV)  
+          ZUF(JROF,JLEV)=0.5_JPRB*(PCCO5(JROF,JLEV,YYTCCO%M_RQX,JITER-1)*ZPU&
+           & -PCCO5(JROF,JLEV,YYTCCO%M_RQY,JITER-1)*ZPV)  
+          ZVF(JROF,JLEV)=0.5_JPRB*(PCCO5(JROF,JLEV,YYTCCO%M_RQY,JITER-1)*ZPU&
+           & +PCCO5(JROF,JLEV,YYTCCO%M_RQX,JITER-1)*ZPV)  
           PB2(JROF,MSLB2URL+JLEV-1)=PB2(JROF,MSLB2URL+JLEV-1)&
            & +0.5_JPRB*(PNORDM(JROF)*ZPU+PNORDL(JROF)*ZPV)  
           PB2(JROF,MSLB2VRL+JLEV-1)=PB2(JROF,MSLB2VRL+JLEV-1)&
            & +0.5_JPRB*(PNORDM(JROF)*ZPV-PNORDL(JROF)*ZPU)  
         ENDIF
 
-        PSINCO(JROF,JLEV)=0.0_JPRB
-        PCOSCO(JROF,JLEV)=0.0_JPRB
-        PSINLA(JROF,JLEV)=0.0_JPRB
-        PCOPHI(JROF,JLEV)=0.0_JPRB
+        PSCO(JROF,JLEV,YYTSCO%M_SINCO)=0.0_JPRB
+        PSCO(JROF,JLEV,YYTSCO%M_COSCO)=0.0_JPRB
+        PSCO(JROF,JLEV,YYTSCO%M_SINLA)=0.0_JPRB
+        PSCO(JROF,JLEV,YYTSCO%M_COPHI)=0.0_JPRB
 
         ! computations on a vertical.
 

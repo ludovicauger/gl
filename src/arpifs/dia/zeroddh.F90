@@ -56,12 +56,14 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMMDDH  , ONLY : NDHCS    ,NDHCV    ,&
  & NDHVV    ,NDHVS    ,NDHVFS  ,NDHIDH
 USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
-USE YOMLDDH, ONLY : LFLEXDIA 
-USE DDH_MIX, ONLY:NTOTFIELD,NTOTVAR,LALLOC,LMASKDDH,MK_MASK
+USE YOMLDDH  , ONLY : LFLEXDIA 
+USE DDH_MIX  , ONLY : NTOTFIELD,LMASKDDH ,MK_MASK,&
+ & NTOTSURF ,LMASKDDHSURF ,MK_MASKSURF
 USE OML_MOD, ONLY : OML_MAX_THREADS
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IPLFIL, IPLVAR,ITHRMAX,JTHREAD,JDHI
+INTEGER(KIND=JPIM) :: IPLFIS, IPLVAS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -72,8 +74,10 @@ IF (LHOOK) CALL DR_HOOK('ZERODDH',0,ZHOOK_HANDLE)
 
 ITHRMAX=OML_MAX_THREADS()
 IPLVAR = NDHVV*(NFLEVG+1)
+IPLVAS = NDHVS+NDHVFS
 !       DERNIER MOT CONTENANT UN CHAMP
 IPLFIL = NDHCV*(NFLEVG+1)
+IPLFIS = NDHCS
 
 !*
 !     ------------------------------------------------------------------
@@ -81,7 +85,6 @@ IPLFIL = NDHCV*(NFLEVG+1)
 
 
 IF (LFLEXDIA) THEN
-  IPLVAR=(1+NFLEVG)*(NTOTFIELD-NDHVV)
 
 IF (NTOTFIELD /=0) THEN
 
@@ -124,9 +127,49 @@ ELSE
 
 ENDIF
 
-HDCS1(1:NDHVS+NDHVFS,:,:) = 0.0_JPRB
 
-HDCS0(NDHVS+NDHVFS+1:NDHCS,:,:) = HDCS1(NDHVS+NDHVFS+1:NDHCS,:,:)
+!     ------------------------------------------------------------------
+!     2.- ZEROING OUT THE INSTANTANEOUS SURFACE VALUES 
+
+IF (LFLEXDIA) THEN
+
+  IF (NTOTSURF /=0) THEN
+
+    IF (.NOT.ALLOCATED(LMASKDDHSURF)) THEN
+      ! creates mask for DDH
+      CALL MK_MASKSURF
+      ! if NTOTSURF greater than size of hdcs0/1 aborts
+      ! in this case value of NDHCS in sunddh.F90 should
+      ! be manually increased
+      IF(NDHCS<NTOTSURF) CALL ABOR1('ZERODDH')
+    ENDIF
+
+    IPLFIS=NTOTSURF
+    DO JTHREAD=1,ITHRMAX
+      DO JDHI=1,NDHIDH
+        WHERE (LMASKDDHSURF(1:IPLFIS)) ! mask true if element is a variable
+          !zeroing inst. values
+          HDCS1(1:IPLFIS,JDHI,JTHREAD)=0.0_JPRB
+        ELSEWHERE
+          !copying accumulated fluxes/tendencies
+          HDCS0(1:IPLFIS,JDHI,JTHREAD)=HDCS1(1:IPLFIS,JDHI,JTHREAD)
+        ENDWHERE
+      ENDDO
+    ENDDO
+
+  ELSE
+    HDCS0(:,:,:)=0.0_JPRB
+    HDCS1(:,:,:)=0.0_JPRB
+  ENDIF
+
+ELSE ! LFLEXDIA
+
+  !     zeroing inst. surface values      
+  HDCS1(1:IPLVAS,:,:) = 0.0_JPRB
+  !     copying accumulated surface fluxes/tendencies
+  HDCS0(IPLVAS+1:IPLFIS,:,:) = HDCS1(IPLVAS+1:IPLFIS,:,:)
+
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('ZERODDH',1,ZHOOK_HANDLE)
 END SUBROUTINE ZERODDH

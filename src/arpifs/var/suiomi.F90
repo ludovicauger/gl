@@ -7,7 +7,7 @@ SUBROUTINE SUIOMI(KULOUT)
 !           Initialize minimisation IO scheme
 !**   Interface.
 !     ----------
-!        *CALL* *SUIOMI(KULOUT) (from SU0YOMA)
+!        *CALL* *SUIOMI(...) (from SU0YOMA)
 
 !        Explicit arguments :
 !        --------------------
@@ -30,20 +30,11 @@ SUBROUTINE SUIOMI(KULOUT)
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut *ECMWF*
+!      Jean-Noel Thepaut *ECMWF*  92-03-6
 
 !     Modifications.
 !     --------------
-!        Original : 92-03-6
-!        R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        F. Bouttier  : 94-07-28 Check NMUPD vs NMTRA if LINMEM
-!        L. Isaksen   : 95-06-06 Reordering of spectral arrays
-!        L. Isaksen   : 96-02-20 NFLEV --> NFLEVL
-!        F. Bouttier  : 96-05-30 now NMTRA is computed from NMUPD
-!        F. Rabier    : 98-01-06 add check on NCONF for warm start
-!        E. Andersson : 98-07-06 TOVS control variable
-!        R. Randriamampianina : 97-05  3DVAR ALADIN
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

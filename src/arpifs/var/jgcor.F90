@@ -31,7 +31,6 @@ SUBROUTINE JGCOR(LDTOUQ,KSPSTA,KSPEND,YDCV,YDSPEC)
 
 !     EXTERNALS.
 !     ----------
-!        JGHCOR, JGVCOR, JGHCOS
 
 !     REFERENCE.
 !     ----------
@@ -40,27 +39,18 @@ SUBROUTINE JGCOR(LDTOUQ,KSPSTA,KSPEND,YDCV,YDSPEC)
 
 !     AUTHOR.
 !     -------
-
-!        F. Bouttier   *CNRM/GMAP*
+!      F. Bouttier   *CNRM/GMAP*
+!      ORIGINAL     94-10-07
 
 !     MODIFICATIONS.
 !     --------------
-
-!        ORIGINAL     94-10-07
-!        L. Isaksen   95-06-06  Reordering of spectral arrays
-!        Mats Hamrud  95-12-15  Remove NFGM .ne. 1, cleaning
-!        L. Isaksen   96-05-05  Adapted for Message Passing
-!        F.Bouttier   96-16-12  John Derber's balance option
-!        E.Holm       97-08-20  Ozone included
-!        S.Issara     97-05-09  3DVAR ALADIN
-!        M.Siroka     98-05-04  phasing new Jb + ALADIN
-!        Y.Tremolet   02-08-05  Use control_vectors.
-!        M.Hamrud     03-08-01  GFL introduction
-!        C.Fischer    03-09-30  GFL introduction for Aladin
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Fisher      17-Mar-2004 Wavelet Jb
-!        B.Chapnik    03-Mar-2006 Phase 30R2, Merge ejgvcor(i) jgvcor 
+!      Y.Tremolet   02-08-05  Use control_vectors.
+!      M.Hamrud     03-08-01  GFL introduction
+!      C.Fischer    03-09-30  GFL introduction for Aladin
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Fisher      17-Mar-2004 Wavelet Jb
+!      B.Chapnik    03-Mar-2006 Phase 30R2, Merge ejgvcor(i) jgvcor 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

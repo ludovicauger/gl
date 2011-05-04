@@ -1,6 +1,6 @@
 MODULE YEMDYN
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 
 IMPLICIT NONE
 
@@ -43,17 +43,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: RDSVDE(:,:)
 ! XKCOEF   : RUBC coefficient
 
 REAL(KIND=JPRB),ALLOCATABLE:: XKCOEF(:)
-
-!===========   UPDATE FREQUENCY OF LBC ========================================
-
-! NEFRCL   : frequency of updating the lateral boundary coupling fields.
-!            The LBC fields will be updated every NEFRCL time steps.
-! NDIMCPL  : number of fields with true LCOUPLING attribute.
-! TEFRCL   : Time interval between two updatings of the lateral boundary fields
-
-INTEGER(KIND=JPIM) :: NEFRCL
-INTEGER(KIND=JPIM) :: NDIMCPL
-REAL(KIND=JPRB) :: TEFRCL
 
 !===========   SEMI-IMPLICIT SCHEME ===========================================
 

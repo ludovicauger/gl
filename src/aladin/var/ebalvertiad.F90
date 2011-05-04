@@ -36,15 +36,14 @@ SUBROUTINE EBALVERTIAD(PSPZZP,YDSPEC)
 
 !     Author. Maria SIROKA (based on balverti, ecvaru2i + L. Berre's
 !     -------               documentation)
+!      Original : 98-04-20 M. Siroka
 
 !     Modifications.
 !     --------------
-!        Original : 98-04-20 M. Siroka
-!        Modified : 98-06-22 M. Siroka : change call of TRMTOS, TRSTOM
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!        M.Hamrud      03-08-01 GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Janousek: 2005-05-20 TRMTOS,TRSTOM call with all agrs optional
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      M.Hamrud      03-08-01 GFL introduction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Janousek: 2005-05-20 TRMTOS,TRSTOM call with all agrs optional
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -30,27 +30,16 @@ SUBROUTINE SUFPGRIB
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 88-03-01
 
 !     Modifications.
 !     --------------
-!        Original : 88-03-01
-!        Modified : 93-04-15 L.Labbe - NCONF=821 : 2D model
-!        Modified : 93-12-02 M.Hamrud - ECMWF extended GRIB
-!        Modified : 94-04-26 M.Hamrud - NSTEPLPP
-!        Modified : 95-10-01 N. Wedi - full-pos use 
-!        Modified : MARCH 1997 by K. YESSAD: parallelisation of FULL-POS.
-!          - RFPLA(1) becomes RFPLA1.
-!          - RFPLA(NLAT(1)) becomes RFPLANLAT1.
-!        Modified : 98-10-31 D.Dent - MSTEPLPP changed to NSTEPLPP l-p
-!        Modified : 98-10-06 R. El Khatib - replace RFPLA1, RFPLANLAT1 by
-!                   ArcSin (RFPMU(1)), ArcSin(RFPMU(NLAT(1)))
-!        Modified : 00-02-16  T. Stockdale - seasonal stream
-!        Modified : 01-05-31  D. Richardson - multi-analysis stream
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        S. Serrar    : 05-06-23 missing values to -9999.
-!                       (in case section 3 defined for GRIB)
-!        K. Yessad (Jan 2010): remove useless variables.
+!      Modified : 01-05-31  D. Richardson - multi-analysis stream
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      S. Serrar    : 05-06-23 missing values to -9999.
+!                     (in case section 3 defined for GRIB)
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

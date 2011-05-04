@@ -81,18 +81,11 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 92-02-01
 
 !     Modifications.
 !     --------------
-!      Original : 92-02-01
-!      D.Dent   : 92-06-25   Remove event logic
-!      Modified 95-03-01 by M.Hamrud (F90 re-write)
-!      Modified 96-04-04 by L.Isaksen (Adapted for Message Passing)
-!      Modified 98-08-05 by K. YESSAD: cleanings according to the CPG2LAG ones.
-!      Modified 98-06-16 by C.Temperton (TL of semi-Lagrangian)
-!      Modified 99-03-10 by C.Temperton (bugfix for LMESSP=.T.)
-!      Modified 99-06-16 by C.Temperton (L2TLFF option added)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------

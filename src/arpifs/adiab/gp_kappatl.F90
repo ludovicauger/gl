@@ -75,7 +75,6 @@ SUBROUTINE GP_KAPPATL( &
 
 !  Modifications.
 !  --------------
-!   16-Oct-2009 F. Vana     Different triggering for D2, SLHDDIVTR
 
 !     ------------------------------------------------------------------
 
@@ -83,7 +82,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDYNA  , ONLY : LSLHD_STATIC
-USE YOMDYN   , ONLY : SLHDB    ,SLHDDIV  ,SLHDRATDDIV ,SLHDDIVTR
+USE YOMDYN   , ONLY : SLHDB    ,SLHDDIV  ,SLHDRATDDIV
 
 !     ------------------------------------------------------------------
 
@@ -144,10 +143,10 @@ ELSE
       ! compute kappa function
       ZKAP5 = SQRT(ZDT5*ZDT5+ZDS5*ZDS5)
       PKAPPA(JROF,JLEV)=(1.0_JPRB-SLHDDIV)*(ZDT5*ZDT + ZDS5*ZDS)/ZKAP5 &
-       & + SLHDDIV*SLHDRATDDIV*(0.5_JPRB-SIGN(0.5_JPRB, &
-       &  SLHDDIVTR-SLHDRATDDIV*PDIVT05(JROF,JLEV)))* PDIVT0(JROF,JLEV)
+       & + SLHDDIV*SLHDRATDDIV*SIGN(1.0_JPRB,PDIVT05(JROF,JLEV)) &
+       & * PDIVT0(JROF,JLEV)
       ZKAPPA5(JROF,JLEV)=  (1.0_JPRB-SLHDDIV)* ZKAP5 &
-       & + SLHDDIV*MAX(SLHDDIVTR,SLHDRATDDIV*PDIVT05(JROF,JLEV))
+       & + SLHDDIV*SLHDRATDDIV*ABS(PDIVT05(JROF,JLEV))
 
       ZMAX=MAX(1.0_JPRB,ZKAPPA5(JROF,JLEV)/PSLHDD0(JROF))
       ZMAXE=ZMAX**SLHDB

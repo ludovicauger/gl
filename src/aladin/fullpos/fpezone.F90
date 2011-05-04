@@ -8,8 +8,7 @@ SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,PEBUF,KLENEBUF,KSTAEBUF)
 
 !**    Interface.
 !      ----------
-!      *CALL* *FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,
-!                      PEBUF,KLENEBUF,KSTAEBUF)
+!      *CALL* *FPEZONE(...)
 
 !      Explicit arguments :
 !      --------------------
@@ -28,20 +27,17 @@ SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,PEBUF,KLENEBUF,KSTAEBUF)
 !      ---------
 !      Author.
 !      -------
-!        G. Radnoti
+!       G. Radnoti
+!       Original : 98-09-29
 
 !      Modifications.
 !      --------------
-!        Original : 98-09-29
-!        R. El Khatib 99-02-03 new interface to EXTFPF ; reunification SM/DM ;
-!                              symetry EXTFPEZO/INCFPEZO.
-!        R. Randriamampianina Remove all *IO* 
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
-!     ------------------------------------------------------------------
-
+!       R. El Khatib : 01-08-07 Pruning options
+!       R. El Khatib : 03-04-17 Fullpos improvments
+!       M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       A. Stanesic   18-Apr-2008 Externalise biperiodicisation
+!       P.Marguinaud   28-May-2010 Change SUMPIOH interface
+!     -------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -142,7 +138,7 @@ DO JCH=1,ICHUNKS
   IEFA=MIN(JCH*IFLDSCH,NFPBFOUT)
   INFG=IEFA-IBFA+1
   IPRBIP=NSTREFP ! but it could be NSTROUT, NSTRIN, NPROC ... as well
-  CALL SUMPIOH(INFG,NPROC,IPRBIP,INFD,IFLDOFF)
+  CALL SUMPIOH(NPROC,IPRBIP,INFG,INFD,IFLDOFF)
   INFL=INFD(MYPROC)
 
 !*       2.2 ALLOCATE FIELD-DISTRIBUTED ARRAYS

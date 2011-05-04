@@ -24,24 +24,19 @@ SUBROUTINE SUEJBCOR(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 !     Author : Andras Horanyi *CNRM/GMAP/EXT* (based on SUJBCOR and
 !                                 also on former SUENSFCE and SUEGERCO)
 !     --------
+!      97-11-17 Original
 
 !     Modifications :
 !     ---------------
-!     97-11-17 Original
-!     98-04-22 : M. Siroka : adaptation for new Jb
-!     99-06-10 : C. Fischer: update for cy21t2
-!     99-06-16 : M. Siroka : remove 'NONSEP93'
-!     00-04-10 : J. Vivoda : clean ALADIN DM in YEMMP
-!     01-03-14 : C. Fischer: remove lmessp / fgscnm becomes a structure
-!     01-08-13 : C. Fischer: add 10^-20 for fgscnm (zspec can be 0 in aladin)
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!     03-04-03 : C. Fischer & V. Guidard: correction of various bugs
-!     03-04-16 : C. Fischer & V. Guidard: remove aborts when lcorcosu
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        C.Soci     07-Oct-2004 CY29 cleaning
+!      01-03-14 : C. Fischer: remove lmessp / fgscnm becomes a structure
+!      01-08-13 : C. Fischer: add 10^-20 for fgscnm (zspec can be 0 in aladin)
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      03-04-03 : C. Fischer & V. Guidard: correction of various bugs
+!      03-04-16 : C. Fischer & V. Guidard: remove aborts when lcorcosu
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      C.Soci     07-Oct-2004 CY29 cleaning
 !      A.Trojakova  22-Jun-2006 phasing CY31T1
-!     K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive
-!       definite.
+!      K.Yessad : Nov 2006  Check that the matrix entering EIGENMD is positive definite.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

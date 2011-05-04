@@ -58,6 +58,7 @@ SUBROUTINE TRANSINV_NHCONV(&
 !   13-Oct-2005 K. Yessad       : B-level parallelisation.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2009): bug corrections
+!   K. Yessad (Jan 2011): merge SPEREE and SPEREE_DER.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -107,7 +108,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
 
 #include "speree.intfb.h"
-#include "speree_der.intfb.h"
 #include "speuv.intfb.h"
 
 !------------------------------------------------------------------------------
@@ -128,14 +128,14 @@ IF (LNH_PDVD) THEN
 
   ! * temperature
   IF ( NVDVAR == 4 ) THEN
-    CALL SPEREE_DER(NFLSUR,NFLEVG,SPT,PT,PTL,PTM)
+    CALL SPEREE(NFLSUR,NFLEVG,SPT,PT,PREELL=PTL,PREELM=PTM)
   ELSEIF ( NVDVAR == 3 ) THEN
     CALL SPEREE(NFLSUR,NFLEVG,SPT,PT)
   ENDIF
 
   ! * NH pressure departure variable
   IF ( NVDVAR == 4 ) THEN
-    CALL SPEREE_DER(NFLSUR,NFLEVG,SPSPD,PSPD,PSPDL,PSPDM)
+    CALL SPEREE(NFLSUR,NFLEVG,SPSPD,PSPD,PREELL=PSPDL,PREELM=PSPDM)
   ELSEIF ( NVDVAR == 3 ) THEN
     CALL SPEREE(NFLSUR,NFLEVG,SPSPD,PSPD)
   ENDIF
@@ -149,10 +149,10 @@ ELSEIF (LNH_GEOGW) THEN
   CALL SPEUV(SPVOR,SPDIV,PU,PV,NFLSUR,NFLEVG,1)
 
   ! * temperature
-  CALL SPEREE_DER(NFLSUR,NFLEVG,SPT,PT,PTL,PTM)
+  CALL SPEREE(NFLSUR,NFLEVG,SPT,PT,PREELL=PTL,PREELM=PTM)
 
   ! * NH pressure departure variable
-  CALL SPEREE_DER(NFLSUR,NFLEVG,SPSPD,PSPD,PSPDL,PSPDM)
+  CALL SPEREE(NFLSUR,NFLEVG,SPSPD,PSPD,PREELL=PSPDL,PREELM=PSPDM)
 
   ! * NH vertical divergence variable
   CALL SPEREE(NFLSUR,NFLEVG,SPSVD,PSVD)
@@ -166,13 +166,13 @@ ENDIF
 IF (LNH_PDVD) THEN
   IF ( NPDVAR == 2 ) THEN
     IF ( NVDVAR == 4 ) THEN
-      CALL SPEREE_DER(1,1,SPSP,PSP,PSPL,PSPM)
+      CALL SPEREE(1,1,SPSP,PSP,PREELL=PSPL,PREELM=PSPM)
     ELSEIF ( NVDVAR == 3 ) THEN
       CALL SPEREE(1,1,SPSP,PSP)
     ENDIF
   ENDIF
 ELSEIF (LNH_GEOGW) THEN
-  CALL SPEREE_DER(1,1,SPSP,PSP,PSPL,PSPM)
+  CALL SPEREE(1,1,SPSP,PSP,PREELL=PSPL,PREELM=PSPM)
 ENDIF
 
 
@@ -185,7 +185,7 @@ IF ( (LNH_PDVD.AND.NVDVAR == 4).OR.LNH_GEOGW ) THEN
 
   ! * specific humidity
   IF (YQ%LSP) THEN
-    CALL SPEREE_DER(NFLSUR,NFLEVG,SPQ,PQ,PQL,PQM)
+    CALL SPEREE(NFLSUR,NFLEVG,SPQ,PQ,PREELL=PQL,PREELM=PQM)
   ELSE
     PQ (1:NGPTOT,1:NFLEVG)=0.0_JPRB
     PQM(1:NGPTOT,1:NFLEVG)=0.0_JPRB
@@ -194,7 +194,7 @@ IF ( (LNH_PDVD.AND.NVDVAR == 4).OR.LNH_GEOGW ) THEN
 
   ! * specific mass of liquid
   IF (YL%LSP) THEN
-    CALL SPEREE_DER(NFLSUR,NFLEVG,SPL,PL,PLL,PLM)
+    CALL SPEREE(NFLSUR,NFLEVG,SPL,PL,PREELL=PLL,PREELM=PLM)
   ELSE
     PL (1:NGPTOT,1:NFLEVG)=0.0_JPRB
     PLM(1:NGPTOT,1:NFLEVG)=0.0_JPRB
@@ -203,7 +203,7 @@ IF ( (LNH_PDVD.AND.NVDVAR == 4).OR.LNH_GEOGW ) THEN
 
   ! * specific mass of ice
   IF (YI%LSP) THEN
-    CALL SPEREE_DER(NFLSUR,NFLEVG,SPI,PI,PIL,PIM)
+    CALL SPEREE(NFLSUR,NFLEVG,SPI,PI,PREELL=PIL,PREELM=PIM)
   ELSE
     PI (1:NGPTOT,1:NFLEVG)=0.0_JPRB
     PIM(1:NGPTOT,1:NFLEVG)=0.0_JPRB

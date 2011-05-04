@@ -41,26 +41,18 @@ USE YOMJG    , ONLY : SIBI
 
 !     Author.
 !     -------
-!        Mats Hamrud *ECMWF*
+!      Mats Hamrud *ECMWF*
+!      Original : 95-11-20  From SUALLO
 
 !     Modifications.
 !     --------------
-!        Original : 95-11-20  From SUALLO
-!        K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
-!        M. Hortal: 96-05-16 Terms for new thermodynamic equation
-!        C. TEMPERTON (MAY 1996): new semi-implicit solver
-!        Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
-!        M. TOLSTYKH (OCTOBER 1996): Fourier space horizontal diffusion
-!        M. TOLSTYKH (December 1997): Bug correction for Fourier diffusion
-!        M. SZCZECH (April 2000): New allocations for hor diffusion of O3
-!        M. TOLSTYKH (December 2000):  Vert. dependency for Fourier diffusion
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M. TOLSTYKH (Feb 2002): Some optimization for Fourier diffusion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. YESSAD (Dec 2003): clean horizontal diffusion scheme.
-!        K. YESSAD (Feb 2005): NH in ARPEGE
-!        K. Yessad (Aug 2009): remove LSITRIC option
-!        K. Yessad (Jan 2010): remove useless variables.
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      M. TOLSTYKH (Feb 2002): Some optimization for Fourier diffusion
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. YESSAD (Dec 2003): clean horizontal diffusion scheme.
+!      K. YESSAD (Feb 2005): NH in ARPEGE
+!      K. Yessad (Aug 2009): remove LSITRIC option
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 IMPLICIT NONE
 

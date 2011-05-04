@@ -15,7 +15,7 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL*FGCHK(KOBS,KBODY)
+!     ***CALL*FGCHK(...)
 !     WHERE KOBS  = CURRENT REP. POINTER
 !           KBODY = CURRENT LEV POINTER
 
@@ -29,14 +29,8 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 
 !        ABOR1   - ABORT
 
-
 !**   MODIFICATIONS
 !     -------------
-!     H. Jarvinen 12 Dec 1996 : A modified subroutine call
-!     98-05-15 E. Andersson - Changed BgQC limits (in namelist)
-!     J.N. Thepaut 26 august 98 : use geographical coordinate for diagnostics.
-!     98-12-04 E. Andersson - BgQC for TCWV and TCO3
-!     99-04-25 R. Munro - Altered BqQC for Geo radiances
 !     01-11-29 A. Dethof - Set fg-err for ozone layers to 20% of fg-value. This is 
 !                          a rough first-guess check until the background errors for
 !                          ozone layers are calculated properly
@@ -491,7 +485,7 @@ IF(IFLAG > NFLLIM(0)) THEN
     WRITE(NULERR,'(''     - min.limit  '',I4)') NDFLMN
     WRITE(NULERR,'(''     - max.limit  '',I4)') NDFLMX
     CALL ABOR1('FGCHK: DATUM FLAG OUT OF RANGE')
-  END IF
+  ENDIF
   CALL MVBITS(IFLAG,0,NCMAGFOC,ICMFLG,NCMAGFBP)
   !Update the datum flag
   ROBODY(KBODY,MDBFLG)=ICMFLG

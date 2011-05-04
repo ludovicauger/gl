@@ -13,7 +13,7 @@ SUBROUTINE FLGDMX(KOBS,KMXVAL,KFLAGS)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL FLGDMX(KOBS,KMXVAL,KFLAGS)
+!     ***CALL FLGDMX(...)
 !     WHERE KOBS    = CURRENT OBSERVATION
 !           KMXVAL  = VALUE OF THE MAXIMUM FLAG
 !           KFLAGS  = VALUES OF ALL (5) FLAGS
@@ -30,7 +30,6 @@ SUBROUTINE FLGDMX(KOBS,KMXVAL,KFLAGS)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !        F. Taillefer   Oct 2007 : possible different use of this BL flag between MF and ECMWF
 !     ------------------------------------------------------------------
 

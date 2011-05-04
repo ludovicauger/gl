@@ -75,18 +75,17 @@ USE MODULE_RADTC_MIX, ONLY : YM_RADTC
 
 !     Author.
 !     -------
-!        K. YESSAD (CNRM/GMAP).
+!      K. YESSAD (CNRM/GMAP).
+!      Original : FEB 1999
 
 !     Modifications.
 !     --------------
-!        Original : FEB 1999
-!        Modified by G> Radnoti 99/11/07  ALADIN geometry
-!        27 Aug 2002 by K. YESSAD: bug correction.
-!        K. YESSAD (10-2002): allow to compute a temporal
-!         average of transmission coefficients.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
-!        K.Yessad (Feb 2010): use YM_RADTC, PFORADTC and PRADTC.
+!      27 Aug 2002 by K. YESSAD: bug correction.
+!      K. YESSAD (10-2002): allow to compute a temporal
+!       average of transmission coefficients.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A. Stanesic   18-Apr-2008 Externalise biperiodicisation
+!      K.Yessad (Feb 2010): use YM_RADTC, PFORADTC and PRADTC.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

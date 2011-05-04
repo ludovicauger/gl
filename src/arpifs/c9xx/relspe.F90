@@ -12,7 +12,7 @@ SUBROUTINE RELSPE(LDOPT)
 !**   INTERFACE.
 !     ----------
 
-!    *CALL* *RELSPE (LDOPT)*
+!    *CALL* *RELSPE(...)*
 
 !       *LDOPT*       - Key for optimizing the spectral orography
 
@@ -37,25 +37,16 @@ SUBROUTINE RELSPE(LDOPT)
 
 !     AUTHOR.
 !     -------
+!      Y. BOUTELOUP and M. DEQUE   1 FEB 91.
 
-!         Y. BOUTELOUP and M. DEQUE   1 FEB 91.
-!         Modified by R. EL Khatib : 94-03-08 comdeck PTRSPOR
-!         Modified by L. Isaksen   : 95-06-06  Reordering of spectral arrays
-!         Modified : 95-12-22 M.Hamrud    Change of XREV,XPDS layout
-!         98-03-17: R. EL KHATIB : SPREORD
-!         Modified by P. Le Moigne : 98-09-29 , minimization parallelized.
-!         Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of one dummy argument in 'CALL SPEREESM'.
-!         Modified 99-07-21 by D. Giard : diagnostics for modified envelope
-!         Modified 99-09-27 by V. Ivanovici : two way diagnostics for modified envelope
-!         Modified 99-11-17 by D. Giard : new spectral transforms
-!         Modified 00-09-15 by D. Giard : message passing
-!         03-04-07: C. Fischer - use control_vector type (phasing for CY26)
-!         Modified 02-11-25 by D. Giard : cleaning for minimization
-!         Modified 02-12-16 by D. Giard : LNEWORO3 -> LNEWENV
-!         Modified 04-01-07 by D. Giard : ARPEGE-ALADIN consistency for spectral
-!                                         fit (with the help of J. Woyciechowska)
-!         Modified 05-04-04 by D. Giard : update and merge with ERELSPE
+!     MODIFICATIONS.
+!     --------------
+!      03-04-07: C. Fischer - use control_vector type (phasing for CY26)
+!      Modified 02-11-25 by D. Giard : cleaning for minimization
+!      Modified 02-12-16 by D. Giard : LNEWORO3 -> LNEWENV
+!      Modified 04-01-07 by D. Giard : ARPEGE-ALADIN consistency for spectral
+!                                      fit (with the help of J. Woyciechowska)
+!      Modified 05-04-04 by D. Giard : update and merge with ERELSPE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

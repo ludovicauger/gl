@@ -8,8 +8,7 @@ SUBROUTINE BALADS(LDADD,PNOR,KFIELD,KFLSUR,KUMP,KSMAX,KASM0,KSPEC2,PVOR,PZ)
 
 !**   Interface.
 !     ----------
-!        *CALL* *BALADS(LDADD,PNOR,KFIELD,KFLSUR,KUMP,KSMAX,KASM0,KSPEC2,PVOR:input,
-!                      PZ:output)
+!        *CALL* *BALADS(...)
 
 !     Explicit arguments :
 !     --------------------
@@ -57,18 +56,12 @@ SUBROUTINE BALADS(LDADD,PNOR,KFIELD,KFLSUR,KUMP,KSMAX,KASM0,KSPEC2,PVOR,PZ)
 
 !     Author.
 !     -------
-!        Francois Bouttier *Meteo-France*
+!      Francois Bouttier *Meteo-France*
+!      Original : 92-03-27 Francois Bouttier
 
 !     Modifications.
 !     --------------
-!        Original : 92-03-27 Francois Bouttier
-!        Modified : 93-12-21 F.Bouttier coherence SUSPECB for stretching
-!                   94-09-05 F.Bouttier for compatibility with stretched
-!                          3DVAR (designed to replace FLTLBAL/FLTLBALAD)
-!                   95-10-12 F.Veerse add KFLSUR dummy argument
-!                   96-03-07 P.Courtier  call BALADSM
-!                   96-04-04 L.Isaksen   Adapted for message passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

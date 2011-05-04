@@ -12,17 +12,6 @@ SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV  , KTOP  ,PTMST  , &
 !**   *VDFINCR* - INCREMENTS U,V,T AND Q-TENDENCIES; COMPUTE MULTILEVEL
 !                 FLUXES AND DISSIPATION.
 
-!     A.C.M. BELJAARS  18/01/90   DERIVED FROM VDIFF (CY34)
-!     A.C.M. BELJAARS  26/03/90   OBUKHOV-L UPDATE
-!     M. Ko"hler        3/12/2004 Conserved variables (qt and slg)
-!     A. Beljaars       4/04/2005 TURBULENT OROGR. DRAG ACMB
-!     A  Beljaars      30/09/2005 Include Subgr. Oro. in solver  
-!     OCEAN CURRENT B.C.    ACMB          12/11/02.
-!     P. Lopez         02/06/2005 Removed option for linearized
-!                                 physics (now called separately)
-!     P.de Rosnay/G.Balsamo   07/03/2009 Offline Jacobians EKF      
-!     P.de Rosnay/G.Balsamo   October 2009 commented EKF (offline in callpar)      
-
 !     PURPOSE
 !     -------
 
@@ -91,6 +80,19 @@ SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV  , KTOP  ,PTMST  , &
 
 !     SEE DOCUMENTATION
 
+!     AUTHOR.
+!     -------
+!      A.C.M. BELJAARS  18/01/90   DERIVED FROM VDIFF (CY34)
+
+!     MODIFICATIONS.
+!     --------------
+!      OCEAN CURRENT B.C.    ACMB          12/11/02.
+!      M. Ko"hler    3/12/2004 Conserved variables (qt and slg)
+!      A. Beljaars   4/04/2005 TURBULENT OROGR. DRAG ACMB
+!      A  Beljaars  30/09/2005 Include Subgr. Oro. in solver  
+!      P. Lopez     02/06/2005 Removed option for linearized physics (now called separately)
+!      P.de Rosnay/G.Balsamo   07/03/2009 Offline Jacobians EKF      
+!      P.de Rosnay/G.Balsamo   October 2009 commented EKF (offline in callpar)      
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -98,12 +100,9 @@ USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCST   , ONLY : RG
 USE YOEVDF   , ONLY : RVDIFTS
-USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF, LUSE_JATM
+!! USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF, LUSE_JATM
 
 IMPLICIT NONE
-
-
-!*         0.1    GLOBAL VARIABLES
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -144,7 +143,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRSOV(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOFDU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOFDV(KLON) 
 
-!*         0.2    LOCAL VARIABLES
 
 INTEGER(KIND=JPIM) :: JK, JL, ILEV
 

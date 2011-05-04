@@ -50,22 +50,15 @@ SUBROUTINE EXTGPF (KFIELDS,YD_PGPBUF,KFLDPTP,KSTAF,PREALG,KNFL,KDIMG,KNFD,&
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 92-10-01
 
 !     Modifications.
 !     --------------
-!        Original : 92-10-01
-!        M.Hamrud : 95-10-15 Interface block
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         -> polar values are not computed and stored any longer, only
-!            non polar values are stored in the elements 1 to NGPTOTG of PREALG.
-!        R. El Khatib : 99-12-28 remove poles rows
-!        R. El Khatib : 00-11-02 Optional communications included so the output 
-!         array can really be a global output array 
-!        R. El Khatib : 01-01-17 Remove SM aspect
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        K. Yessad    : 31-01-2007 Cleanings + adapt call to DIWRGRFP.
+!      R. El Khatib : 01-01-17 Remove SM aspect
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      K. Yessad    : 31-01-2007 Cleanings + adapt call to DIWRGRFP.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

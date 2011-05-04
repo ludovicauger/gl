@@ -10,18 +10,18 @@ subroutine precond (YD_PX,kmat)
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *PRECOND (PX,KMAT)
+!        *CALL* *PRECOND (...)
 
 !        INPUT:
 !        EXPLICIT:-
-!              PX     : vector to which preconditioner is to be applied
+!              YD_PX  : vector to which preconditioner is to be applied
 !              KMAT   : 1 => apply preconditioner (i.e. approx Hessian)
 !                      -1 => apply inverse of preconditioner
 !                       2 => apply square root of preconditioner
 !                      -2 => apply inverse of square root
 
 !        OUTPUT:
-!              PX       - result of applying preconditioner to PX
+!              YD_PX    - result of applying preconditioner to PX
 
 !     METHOD.
 !     -------
@@ -36,18 +36,14 @@ subroutine precond (YD_PX,kmat)
 
 !     AUTHOR.
 !     -------
-
-!        M. Fisher     *ECMWF*
+!      M. Fisher     *ECMWF*   94-04-28.
 
 !     MODIFICATIONS.
 !     --------------
-
-!        ORIGINAL 94-04-28.
-!        97-11-26 Mike Fisher - USE DISTRIBUTED_VECTORS_MIX
-!        02-08-05 Y.Tremolet  - Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        M.Fisher      17-Mar-2004 OpenMP
+!      02-08-05 Y.Tremolet  - Use control_vectors.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Fisher      17-Mar-2004 OpenMP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

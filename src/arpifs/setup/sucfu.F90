@@ -9,7 +9,7 @@ SUBROUTINE SUCFU(KULOUT)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *SUCFU(KULOUT)*
+!        *CALL* *SUCFU(...)*
 
 !     EXPLICIT ARGUMENTS :  KULOUT
 !     --------------------
@@ -29,33 +29,16 @@ SUBROUTINE SUCFU(KULOUT)
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 91-05-23
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 91-05-23
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled
-!                                   by LECMWF
-!        Modified: 93-03-29 by C. Dreveton (liquid and solid humidity)
-!        Modified: 93-08-18 by R. El Khatib (partial cloudiness)
-!        Modified: 94-03-03 by R. El Khatib (LREACFU)
-!        Modified BY E. BAZILE   11/02/94 (Surface Fluxes)
-!        Modified: 94-06-16 by R. El Khatib (Modify default values for
-!                  Full-POS)
-!        Modified: 95-04 by Ph. Dandin - FMR scheme with MF physics.
-!        Modified: 97-05 by M. Deque   - frozen FMR
-!        Modified: 97-08 by D. Giard - case LFSOIL and LSOLV
-!        Modified: 99-02 by E. Bazile - Soil freezing.
-!        Modified: 99-04 by J.M. Piriou - Moon radiation.
-!        Modified: 00-03 by R. El Khatib - Indexes of convection
-!        Modified: 00-03 by R. El Khatib - derived types
-!                              + indefined pointer set to 0
-!                              + filtered duration of precipitations
-!        Modified: 01-08-07 by R. El Khatib - pruning options
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified: 04-09-15 by F.Bouyssel - LCUMFU forced to false if LMPHYS=F
-!        Y.Seity      15-Jan-2007 add Graupel and Hail in CFU 
+!      Modified: 01-08-07 by R. El Khatib - pruning options
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified: 04-09-15 by F.Bouyssel - LCUMFU forced to false if LMPHYS=F
+!      Y.Seity      15-Jan-2007 add Graupel and Hail in CFU 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -104,11 +87,9 @@ USE YOMAFN   , ONLY : GFP_CBLD ,GFP_CCCC ,GFP_CCHS ,GFP_CWS  ,GFP_CVSS ,&
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-!     PARAMETERS
+
 INTEGER(KIND=JPIM), PARAMETER :: JPKIND=6
-
 INTEGER(KIND=JPIM) :: IP, J, IPAR, IK, INF550, INF850, JF, JL, IADD
-
 INTEGER(KIND=JPIM) :: INLEV(NFLEVG+1,JPKIND), ILEV(JPKIND)
 
 CHARACTER(LEN=4) ::  CLPRE(NFLEVG+1,JPKIND), CLEVS(1)

@@ -33,58 +33,36 @@ SUBROUTINE WRFU(KNUMER)
 
 !     AUTHOR.
 !     -------
-!        PHILIPPE COURTIER
+!      PHILIPPE COURTIER
+!      ORIGINAL : 91-05-23
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 91-05-23
-!        FICHIERS ARPEGE (O. CLARY D'APRES WRTRA ET CPREP2) : 09/91
-!        DIMENSION DE ZREAL: O.CLARY 06/92
-!        Modified by C. Dreveton, 29-03-93 : solid and liquid water
-!        Modififed: 93-08-18 by R. El Khatib (partial cloudiness)
-!        Modified : 94-06-06 by J.L. Ricard (Cleaning LFSOIL)
-!        Modififed: 95-06-02 by R. El Khatib (GRNORMA)
-!        Modified : 95-10-22 by M.Hamrud (inteface block for EXTGPFT)
-!        Modified : 97-02-27 by J.Ph. Piedelievre (Distributed Memory)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of the last argument (.F. or .T.) in 'CALL DIWRGRID'.
-!        Modified 99-02-12 by JF Estrade: correct send of aladin map factor
-!        Modified 99-02-12 by E.Bazile: (Frozen soil fluxes)
-!        Modified 99-04-19 by J.M. Piriou: Moon radiation.
-!    R. El Khatib : 99-12-28 remove poles rows
-!        Modified : 00-03-29 R. El Khatib Indexes of convection
-!        Modified : 00-03 by R. El Khatib - derived types
-!        Modified : 01-11 by S. Ivatek-Sahdan - bf - problem in ALADIN extension
+!      Modified : 01-11 by S. Ivatek-Sahdan - bf - problem in ALADIN extension
 !                        zone, all fluxes from NGPTOT_CAP+1 to NGPTOT => 0
-!    R. El Khatib : 02-01-17 ALADIN E-zone treatment moved to cnt4.
-!    R. El Khatib : 02-21-20 Cleaning
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      R. El Khatib : 02-01-17 ALADIN E-zone treatment moved to cnt4.
+!      R. El Khatib : 02-21-20 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!    P. Marguinaud :   14-Jan-2011 Use WRFU_MOD
 !        -----------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCFU   , ONLY : NFDCFU   ,NTYPCFU  ,TYPE_CFU
-USE YOMDIM   , ONLY : NPROMA
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMCT0   , ONLY : LRPLANE
-USE YOMGFUB  , ONLY : GFUBUF
-USE YOMGC    , ONLY : GM
-
+USE WRFU_MOD  ,ONLY : WRFU_COUNT, WRFU_SELECT
+USE YOMGEM    ,ONLY : NGPTOT
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMER 
-REAL(KIND=JPRB) :: ZREAL(NGPTOT,NFDCFU)
-REAL(KIND=JPRB) :: ZGP(NPROMA,NFDCFU)
+INTEGER (KIND=JPIM), INTENT(IN) :: KNUMER 
 
-CHARACTER(LEN=4) :: CLPREF(NFDCFU)
-CHARACTER(LEN=16) :: CLSUFF(NFDCFU)
-INTEGER(KIND=JPIM) :: ILEV(NFDCFU), IPAR(NFDCFU)
+REAL (KIND=JPRB),    ALLOCATABLE :: ZREAL(:,:)
+CHARACTER (LEN=8),   ALLOCATABLE :: CLPREF(:)
+CHARACTER (LEN=16),  ALLOCATABLE :: CLSUFF(:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: ILEV(:)
+INTEGER (KIND=JPIM) :: IFNUM, IFCUR
 
-INTEGER(KIND=JPIM) :: IEND, JF, JROF, IST, JKGLO, IOFF, JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "sc2rdg.intfb.h"
 #include "wrgp2fa.intfb.h"
 
 !     ---------------------------------------------------------------
@@ -92,45 +70,28 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.  PREPARATIONS
 
 IF (LHOOK) CALL DR_HOOK('WRFU',0,ZHOOK_HANDLE)
-IOFF=0
-DO JF=1,NTYPCFU
-  DO JL=1,TYPE_CFU(JF)%ILEV
-    CLPREF(IOFF+JL)=TYPE_CFU(JF)%CLPREF(JL)
-    ILEV(IOFF+JL)=TYPE_CFU(JF)%INUMLEV(JL)
-    CLSUFF(IOFF+JL)=TYPE_CFU(JF)%CLSUFF
-    IPAR(IOFF+JL)=TYPE_CFU(JF)%IPARITY
-  ENDDO
-  IOFF=IOFF+TYPE_CFU(JF)%ILEV
-ENDDO
 
-!*       2.  READ THE BUFFER
+IFNUM = 0
 
-IST=1
-DO JKGLO=1,NGPTOT,NPROMA
-  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-  CALL SC2RDG(GFUBUF,JKGLO,IST,IEND,ZGP)
-  DO JF=1,NFDCFU
-    DO JROF=IST,IEND
-      ZREAL(JROF+JKGLO-1,JF)=ZGP(JROF,JF)
-    ENDDO
-  ENDDO
-ENDDO
+CALL WRFU_COUNT (IFNUM)
 
-!       3.  DE-REDUCE VECTOR FIELDS
+IF (IFNUM > 0) THEN
 
-IF (LRPLANE) THEN
-  DO JF=1,NFDCFU
-    IF (IPAR(JF) == 1) THEN
-      ZREAL(1:NGPTOT,JF)=ZREAL(1:NGPTOT,JF)*GM(1:NGPTOT)
-    ENDIF
-  ENDDO
+  ALLOCATE (ZREAL (NGPTOT, IFNUM), CLPREF (IFNUM), &
+          & CLSUFF (IFNUM), ILEV (IFNUM))
+
+  IFCUR = 0
+  CALL WRFU_SELECT (ZREAL, CLPREF, CLSUFF, ILEV, IFCUR)
+
+  CALL WRGP2FA (ZREAL, CLPREF, ILEV, CLSUFF, IFNUM, KNUMER)
+
+  DEALLOCATE (ZREAL, CLPREF, CLSUFF, ILEV)
+
 ENDIF
-
-!       4.   PACK & WRITE OUT TO FILE
-
-CALL WRGP2FA(ZREAL,CLPREF,ILEV,CLSUFF,NFDCFU,KNUMER)
 
 !     ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRFU',1,ZHOOK_HANDLE)
 END SUBROUTINE WRFU
+
+

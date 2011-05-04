@@ -137,37 +137,28 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !     Externals.
 !     ----------
 
-!        Called by LARMES2, ELARMES2 and LAINOR2.
-!        Calls LARCHE, LASCAW, ELARCHE, ELASCAW,
-!              LAIDDI, LAIDLI.
-
 !     Reference.
 !     ----------
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF), by simplification of LARCIN
+!      C. Temperton (ECMWF), by simplification of LARCIN
+!      Original : 98/01/19
 
 !     Modifications.
 !     --------------
-!        Original : 98/01/19
-!        Modified July 1998 by K. YESSAD and C. TEMPERTON: cleaning
-!               - removal of the CUD-5 interpolations.
-!               - removal of the useless dummy arguments. 
-!               - complete declaration of dummy arguments.
-!               - correction of false comments.
-!               - improvement of code readability (indentation and numbering
-!                 of comments for ex.).
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
 !   01-Oct-2003 M. Hamrud   CY28 Cleaning
 !   ??-Nov-2004 F. Vana     update of arguments for (E)LASCAW
-!        Modified 09-Jan-2007 by F. Vana: update of arguments for ELASCAW
-!        Modified 28-Aug-2007 by F. Vana: update of arguments for (E)LASCAW
+!   Modified 09-Jan-2007 by F. Vana: update of arguments for ELASCAW
+!   Modified 28-Aug-2007 by F. Vana: update of arguments for (E)LASCAW
 !   30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad Nov 2008: interpolation routines: merge QM with not-QM version.
 !   K. Yessad (Aug 2009): use RIPI, RSLD
+!   K. Yessad (Jan 2011): LARCHE2 instead of LARCHE; remove LRPLANE features.
+!   F. Vana  21-Feb-2011:  update of arguments for (E)LASCAW
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -252,24 +243,25 @@ REAL(KIND=JPRB) :: ZTF  (KPROMA)
 
 INTEGER(KIND=JPIM) :: IL0 (KPROMA,1,0:3)
 INTEGER(KIND=JPIM) :: ILH0(KPROMA,1,0:3)
-INTEGER(KIND=JPIM) :: IDEP (KPROMA,1)
 
+INTEGER(KIND=JPIM) :: ISPLTHOI, IDIMK
 INTEGER(KIND=JPIM) :: IHOR, IVLAG, IWIS, IWLAG, JROF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! unused arguments in call to LASCAW/ELASCAW
+! unused arguments in call to LASCAW
 ! a) input - array dimensions omitted
 INTEGER(KIND=JPIM) :: IUN_VAUTF(1)
 REAL(KIND=JPRB) :: ZUN_SLD(1,3)
 REAL(KIND=JPRB) :: ZUN_SLDW(1)
+REAL(KIND=JPRB) :: ZUN_3DTW(1)
 REAL(KIND=JPRB) :: ZUN_LEV(1)
 REAL(KIND=JPRB) :: ZUN_VETAF(1)
 REAL(KIND=JPRB) :: ZUN_VETAH(1)
 REAL(KIND=JPRB) :: ZUN_VCUICO(1)
 REAL(KIND=JPRB) :: ZUN_VSLD(1)
 REAL(KIND=JPRB) :: ZUN_VSLDW(1)
-REAL(KIND=JPRB) :: ZUN_KAPPA(1)
+REAL(KIND=JPRB) :: ZUN_KAPPA(1),ZUN_KAPPAM(1),ZUN_KAPPAH(1)
 ! b) output - array dimensions kept for safety
 INTEGER(KIND=JPIM) :: IUN_LEV(KPROMA,1)
 REAL(KIND=JPRB) :: ZUN_CLASLD(KPROMA,1,3)
@@ -281,16 +273,14 @@ REAL(KIND=JPRB) :: ZUN_VINTWS(KPROMA,1,1:4)
 REAL(KIND=JPRB) :: ZUN_VDERW(KPROMA,1,0,0)  ! case KHVI=0
 REAL(KIND=JPRB) :: ZUN_HVW(KPROMA,1,0)      ! case KHVI=0
 
-LOGICAL         :: LLSLHD,LLSLHDQUAD
+LOGICAL         :: LLSLHD,LLSLHDQUAD,LL3DTURB
 
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "elarche.intfb.h"
-#include "elascaw.intfb.h"
 #include "laiddi.intfb.h"
 #include "laidli.intfb.h"
-#include "larche.intfb.h"
+#include "larche2.intfb.h"
 #include "lascaw.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -305,6 +295,10 @@ IF (LHOOK) CALL DR_HOOK('LARCIN2',0,ZHOOK_HANDLE)
 ! Switching off the SLHD related weights computation (not coded for 2D model)
 LLSLHD=.FALSE.
 LLSLHDQUAD=.FALSE.
+
+ISPLTHOI=0
+LL3DTURB=.FALSE.
+IDIMK=1
 
 IHOR=0
 
@@ -338,31 +332,10 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LDPLANE) THEN
-
-  IF (KROT == 1) THEN
-    CALL ELARCHE(KPROMA,KSTART,KPROF,1,&
-     & PGEMU,PGSQM2,PGECLO,PGESLO,&
-     & PCOSCO,PSINCO,PO,PQ,PLON,PLAT)  
-  ENDIF
-
-  CALL ELASCAW( &
-   ! --- INPUT ----------------------------------------------------------------
-   & KASLB1,KPROMA,KSTART,KPROF,1,1,KGLN,KGLX,&
-   & KDLUN,KDLUX,KDGUN,KDGUX,&
-   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,0,&
-   & LLSLHD,LLSLHDQUAD,&
-   & PCOSCO,PSINCO,ZUN_LEV,&
-   & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
-   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,ZUN_KAPPA,&
-   ! --- OUTPUT ---------------------------------------------------------------
-   & ZDLAT,ZCLA,ZUN_CLASLD,ZDLO,ZCLO,ZUN_CLOSLD,&
-   & IL0,ILH0,IUN_LEV,&
-   & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWS,&
-   & ZUN_VDERW,ZUN_HVW,IDEP)
-
+  ! not implemented in the 2D model
 ELSE
 
-  CALL LARCHE(KPROMA,KSTART,KPROF,1,&
+  CALL LARCHE2(KPROMA,KSTART,KPROF,&
    & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
    & PLOCEN,PMUCEN,PCOLON,PSILON,&
    & PGEMU,PGSQM2,PGECLO,PGESLO,&
@@ -371,14 +344,15 @@ ELSE
 
   CALL LASCAW( &
    ! --- INPUT ----------------------------------------------------------------
-   & KASLB1,KPROMA,KSTART,KPROF,1,1,KGLN,KGLX,&
+   & KASLB1,KPROMA,IDIMK,KSTART,KPROF,1,1,KGLN,KGLX,&
    & KFLDN,KSTABUF,IWIS,IHOR,0,&
-   & LLSLHD,LLSLHDQUAD,&
+   & LLSLHD,LLSLHDQUAD,LL3DTURB,ISPLTHOI,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
-   & RIPI(KGLN:KGLX,1:3),ZUN_SLD,ZUN_SLDW,&
+   & RIPI(KGLN:KGLX,1:3),ZUN_SLD,ZUN_SLDW,ZUN_3DTW,&
    & PLON,PLAT,ZUN_LEV,&
    & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
-   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,ZUN_KAPPA,&
+   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,&
+   & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,&
    ! --- OUTPUT ---------------------------------------------------------------
    & ZDLAT,ZCLA,ZUN_CLASLD,ZDLO,ZCLO,ZUN_CLOSLD,&
    & IL0,ILH0,IUN_LEV,&

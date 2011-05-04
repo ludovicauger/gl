@@ -23,17 +23,6 @@ SUBROUTINE RDFPINC(YDSPEC_INCR,YDGRID_INCR)
 
 !     Externals.
 !     ----------
-!        SUINIF   - READ DATA FROM GRIB/ARPEGE FILES
-!        CPGRIDF  - COPY GRID-POINT WORK FILES/BUFFERS
-!        CHGRIDF  - ADD/SUB GRID-POINT WORK FILES/BUFFERS
-!        WRSPBUF  - WRITE SPECTRAL WORK FILES/BUFFERS
-!        RDSPBUF  - WRITE SPECTRAL WORK FILES/BUFFERS
-!        CMAC     - NORMAL MODE INITIALIZATION
-!        SPECRT   - CONVERT TV to T, or T to TV (Distributed Memory).
-!        SYMTRANSIN - Nonlinear inverse transform of humidity control
-!                     variable (LGPQ.and.LECMWF)
-!        SUGPQLIM - Limit Q to between 0. and QSat (Dist Memory)
-!        SUSPQLIM - Limit Q to between 0. and QSat (.NOT.LGPQ) (Dist Memory)
 
 !     Reference.
 !     ----------
@@ -41,49 +30,30 @@ SUBROUTINE RDFPINC(YDSPEC_INCR,YDGRID_INCR)
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut  *ECMWF*
+!      Jean-Noel Thepaut  *ECMWF*   96-02-23
 
 !     Modifications.
 !     --------------
-!        Original    : 96-02-23
-!     Erik Andersson : 96-04-25  Code for grid-point q and LSPRT
-!     Lars Isaksen   : 96-05-05  Adapted for Message Passing
-!     Erik Andersson : 96-07-08  Fujitsu vectorisation
-!     Adrian Simmons : 96-11-25  No humidity increment if dry background
-!     J.-N. Thepaut  : 97-03-12  No humidity increment above 300 hPa
-!     F. Taillefer   : 98-03-28  Message Passing for MF
-!     F.Bouttier/M.Hortal 98-01-23 Shrink LADJORO constructs to ease maintenance
-!     E.Holm         : 98-06-28  Included grid-point ozone
-!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREESM/DM'.
-!     V.Casse        : 99-02     modification suspqlim
-!     Adrian Simmons : 99-10-25  Reinstate humidity inc for dry background
-!     JN Thepaut     : 00-06     disable suspqlim if canari called after 4dvar
-!      D.Salmond     : 15-10-01  FULLIMP mods
+!     D.Salmond      : 15-10-01  FULLIMP mods
 !     Y.Tremolet     : 02-05-21  Form increment before adding to FG.
 !     E. Holm        : 03-04-14  New humidity analysis removes SUGPQLIM
 !                                and replaces it with nonlinear inverse
 !                                transform from control variables to
 !                                increments in SYMTRANSIN (only q so far).
 !     M.Hamrud       : 03-08-01  GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     E. Holm        : 04-01-26  Ozone nonlinear analysis version included
-!                                in SYMTRANSIN.
-!     G. Desroziers  : 04-02-18 restore possibility to read low res an and
-!                               bg separately
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     E. Holm        : 04-01-26  Ozone nonlinear analysis version included in SYMTRANSIN.
+!     G. Desroziers  : 04-02-18 restore possibility to read low res an and bg separately
 !     JJMorcrette 20070226 prognostic aerosols
 !     G. Radnoti     : 06-11-28 for model errors: increment as dummy
-!     E. Holm        : 07-06-04 Remove zeroing and tapering off of increments
-!                               at model top
+!     E. Holm        : 07-06-04 Remove zeroing and tapering off of increments at model top
 !     E. Holm        : 08-06-09 For conserving interpolation, calculate
-!                               global gridpoint ps on each processor
-!                               in GRID_PSGLOBAL.
+!                               global gridpoint ps on each processor in GRID_PSGLOBAL.
 !     E. Holm        : 09-06-23 Add back scaling down of model top increments (NLEV_REDINC>0)
 !     E. Holm        : 08-11-12 Add background reading (for symtransin) and
 !                               clean GEMS contributions 
 !     B. Chapnik     : 22-Sep-2008 Introduction of LELAM case
 !     F. Bouyssel    : 10-Nov-2009 Remove incremental approach for GP fields
-!     
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

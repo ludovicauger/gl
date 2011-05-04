@@ -10,7 +10,7 @@ SUBROUTINE APLM1G(PF,PRXMIN,PDF1,KMODE,KNITER,KRZ)
 !**   INTERFACE.
 !     ----------
 
-!     *CALL* *APLM1G(PF,PRXMIN,PDF1,KMODE,KNITER,KRZ)*
+!     *CALL* *APLM1G(...)*
 
 !         *PF*     - Value of the function
 !         *PRXMIN* - Minimum step (input)
@@ -31,14 +31,10 @@ SUBROUTINE APLM1G(PF,PRXMIN,PDF1,KMODE,KNITER,KRZ)
 
 !     AUTHOR.
 !     -------
-
 !       Y. BOUTELOUP and M. DEQUE   1 FEB 91.
 
 !     Modifications.
 !     --------------
-!       J.N THEPAUT  : 93-04-07 (change of algorithm : M1QN3)
-!       R. EL Khatib : 94-03-08 comdeck PTRSPOR
-!       P. Le Moigne : 98-09-29 minimization parallelized.
 !       D. Giard     : 01-11-22 printing unit + misc.
 !       Y. Tremollet : 02-??-?? control_vectors used (CF)
 !       C. Fischer   : 03-04-02 added ks1d as optional arg

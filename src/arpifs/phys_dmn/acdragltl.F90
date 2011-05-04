@@ -102,13 +102,6 @@ SUBROUTINE ACDRAGLTL (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   IMPLICIT ARGUMENTS.
 !     ---------------------
 !
-! COMMON/YOMCST /
-! COMMON/YOMPHY/
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-! COMMON/FCTTRM/
-! COMMON/FCTTRMTL/
-!
 !-----------------------------------------------------------------------
 !
 !     Externals.
@@ -119,17 +112,13 @@ SUBROUTINE ACDRAGLTL (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !
 !     Author.
 !     -------
-!          95-10, M.Janiskova
+!      95-10, M.Janiskova
 !
 !     Modifications.
 !     --------------
-!        96-05, GWDBC,GWDCD according to ACDRAG modif. - M.Janiskova
-!        97-08, introduce CDLOCK - J.M. Piriou.
-!        99-10, suppression of USURIC - F. Bouyssel.
-!        99-12, form drag set to zero (if LSMOOTHB=.T.) :  - F. Bouyssel.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!        Oct 09 O.Riviere new option LGWDSPNL: retrieves ZRAPP from traj.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      Oct 09 O.Riviere new option LGWDSPNL: retrieves ZRAPP from traj.
 !-----------------------------------------------------------------------
 !
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

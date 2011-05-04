@@ -8,7 +8,7 @@ SUBROUTINE UPDTIER(KSTEP,KRADFR,PTSTEP)
 
 !**   Interface.
 !     ----------
-!        *CALL* *UPDTIER(KSTEP,KRADFR,PTSTEP)      from *ECRADFR*
+!        *CALL* *UPDTIER(...)      from *ECRADFR*
 
 !        Explicit arguments :
 !        --------------------
@@ -33,13 +33,12 @@ SUBROUTINE UPDTIER(KSTEP,KRADFR,PTSTEP)
 
 !     Author.
 !     -------
-!        Jean-Jacques Morcrette             *ECMWF*
+!      Jean-Jacques Morcrette             *ECMWF*
+!      Original : 93-02-22
 
 !     Modifications.
 !     --------------
-!        Original : 93-02-22
-!        Modified J-J Morcrette 95-06-29  2time-levels for radiation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -4,7 +4,7 @@ SUBROUTINE SUJBTEST(KPRT)
 !     Purpose. Check the change of variable.
 !     --------
 
-!     Interface. CALL SUJBTEST(KPRT)
+!     Interface. CALL SUJBTEST(...)
 !     ----------
 
 !     Explicit arguments : KPRT (input) = level of verbosity
@@ -22,15 +22,13 @@ SUBROUTINE SUJBTEST(KPRT)
 !     Externals: see below.
 !     ----------
 
-!     Author : Francois Bouttier *ECMWF*
+!     Author : Francois Bouttier *ECMWF*  96-11-14
 !     --------
 
 !     Modifications :
 !     ---------------
-!     96-11-14 F.Bouttier : write original
-!     97-12-15 E.Holm     : ozone included
-!     02-09-30 M.FIsher   : RANDOM_NUMBERS_MIX
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      02-09-30 M.FIsher   : RANDOM_NUMBERS_MIX
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,10 +44,8 @@ USE YOMCVA   , ONLY : YVAZX     ,YVAZG,   NVA3D, NVA2D
 USE RANDOM_NUMBERS_MIX
 USE SPECTRAL_FIELDS_MOD
 
-
 IMPLICIT NONE
 
-!        Arguments
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
 REAL(KIND=JPRB) :: ZRAND(NSPEC2)
 REAL(KIND=JPRB) ::  ZX3(NFLSUR,NSPEC2,NVA3D), ZX2(NSPEC2,NVA2D)

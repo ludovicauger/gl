@@ -164,13 +164,6 @@ SUBROUTINE APLPARSADT ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 ! -   IMPLICIT ARGUMENTS.
 !     ---------------------
 
-! COMMON/YOMLUN /: UNITE NULOUT.
-! COMMON/YOMCST /: UNIVERSAL CONSTANTS.
-! COMMON/YOMPHY /: LOGICAL INDICATORS.
-! COMMON/YOMPHY0, YOMPHY1, YOMPHY2, YOMPHY3/:
-!       PHYSICAL CONSTANTS   (USED WITHIN METEO-FRANCE PHYSICS)
-!       ( TEMPORARILY DIMENSIONLESS VERTICAL COORDINATE /YOMGEM/).
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -185,20 +178,14 @@ SUBROUTINE APLPARSADT ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 
 !     Author.
 !     -------
-!        96-01-24 M.Janiskova
+!      96-01-24 M.Janiskova
 
 !     Modifications.
 !     --------------
-!        96-11-13 transmission coefficients for radiation scheme
-!        97-08, introduce CDLOCK - J.M. Piriou.
-!        97-11, call ACDIFSP instead of ACDIFSPADT,
-!               calling radiation at the end due to changed cloudiness
-!               parametrization - M. Janiskova
-!        98-01, code optimalization and cleaning - M. Janiskova
-!        01-03, mesospheric drag - F. Bouyssel
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        05-10, PQ introduced in ACDRME (P.Simon) - A. Alias
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      01-03, mesospheric drag - F. Bouyssel
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      05-10, PQ introduced in ACDRME (P.Simon) - A. Alias
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

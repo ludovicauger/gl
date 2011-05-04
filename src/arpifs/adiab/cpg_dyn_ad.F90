@@ -3,44 +3,17 @@
 #endif
 SUBROUTINE CPG_DYN_AD( &
  ! --- INPUT IN TL ----------------------------------------------------
- & CDCONF, &
- & KST,KEND, &
- & LDLADNMI, &
- & PDT, &
- & PSLHDA,PSLHDD0, &
- & PGM,PRCORI,PRATATX,PRATATH, &
- & POROG,POROGL,POROGM, &
- & PRE0,PRDELP0, &
- & PHI0,PHIF0,PCP0,PR0, &
- & PEVEL0,PSDVBC0,PKENE0, &
- & PSGRTL,PSGRTM, &
- & PGFL,PTNDT,&
+ & CDCONF,KST,KEND,LDLADNMI,PDT, &
+ & PSLHDA,PSLHDD0,PGM,PRCORI,PRATATX,PRATATH,POROG,POROGL,POROGM, &
+ & PRE0,PRDELP0,PHI0,PHIF0,PCTY0,PKENE0,PSGRTL,PSGRTM,PATND, &
+ & PGFL,&
  ! --- INPUT/OUTPUT IN TL ---------------------------------------------
  & PGMV,PGMVS,&
  & PB1,PB2,PGMVT1,PGMVT1S,PGFLT1, &
  ! --- TRAJECTORY-INPUT -----------------------------------------------
- & PRE5,PRDELP5, &
- & PHI5,PHIF5, &
- & PCP5,PR5, &
- & PEVEL5,PSDVBC5, &
- & PSD_VF5,&
+ & PRE5,PRDELP5,PHI5,PHIF5,PCTY5,PSD_VF5,&
  ! --- TRAJECTORY-INOUT -----------------------------------------------
  & PGMV5,PGMV5S,PGFL5)
-
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
-USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_FULL 
-USE YOMDYN   , ONLY : NCURRENT_ITER  
-USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1
-USE YOPHLC   , ONLY : LSPHLC
-USE YOM_YGFL , ONLY : YGFL
-USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
-USE YOMPHY   , ONLY : LMPHYS
-USE YOEPHY   , ONLY : LEPHYS
-USE PTRSLB1  , ONLY : MSLB1SP9 ,MSLB1C0 
-USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 
 !**** *CPG_DYN_AD* - Adjoint grid point calculations: non lagged dynamics.
 
@@ -63,11 +36,11 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 !        KEND      : last element of work.
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
 !        PDT       : For a leap-frog scheme (three time level scheme):
-!                    'dt' at the first time-step, '2 dt' otherwise.
+!                   'dt' at the first time-step, '2 dt' otherwise.
 !                    For a 2TL SL scheme: timestep 'dt'.
 !        PSLHDA    : Scaling factor of the deformation in f(d) function
 !                    (including the model resolution correction)
-!        PSLHDD0   :  Treshold for deformation tensor enhancement
+!        PSLHDD0   : Treshold for deformation tensor enhancement
 !        PGM       : mapping factor.
 !        PRCORI    : Coriolis parameter "f = 2 Omega sin(theta)".
 !        PRATATX   : spherical geometry: zero
@@ -84,18 +57,12 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 !        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
 !        PHI0      : geopotential height "gz" at t at half levels.
 !        PHIF0     : geopotential height "gz" at t at full levels.
-!        PCP0      : "cp" at t.
-!        PR0       : air constant "R" at t.
-!        PEVEL0    : "etadot d prehyd / d eta" at t.
-!                    At half (resp. full) levels if LVERTFE=F (resp. T).
-!        PSDVBC0   : vertical integral of divergence computed in "gpcty",
-!                    including the "lrubc" and "delta m=1" contributions
-!                    of "etadot d prehyd / d eta".
+!        PCTY0     : contains vertical velocities, vertical integral of divergence at t.
 !        PKENE0    : kinetic energy at t.
 !        PSGRTL    : semi-reduced zonal component of the pressure force grad.
 !        PSGRTM    : semi-reduced merid. component of the pressure force grad.
+!        PATND     : adiabatic Lagrangian tendencies.
 !        PGFL      : unified_treatment grid-point fields at t.
-!        PTNDT     : [DT/Dt]_adiab
 
 !     INPUT/OUTPUT:
 !     -------------
@@ -112,8 +79,7 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 !     -------------------
 !       PRE5,PRDELP5,
 !       PHI5,PHIF5,
-!       PCP5,PR5,
-!       PEVEL5,PSDVBC5,
+!       PCTY5,
 !       PSD_VF5,
 !       They are computed in CPG5_GP, see in CPG5_GP for comments.
 
@@ -152,8 +118,27 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 !   F. Vana 13-Jan-2009: New dummies for KAPPA computation
 !   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 !   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 ! End Modifications
 !------------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NPROMA
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_FULL
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1
+USE YOPHLC   , ONLY : LSPHLC
+USE YOM_YGFL , ONLY : YGFL
+USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
+USE YOMPHY   , ONLY : LMPHYS
+USE YOEPHY   , ONLY : LEPHYS
+USE PTRSLB1  , ONLY : MSLB1SP9 ,MSLB1C0
+USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
+USE INTDYN_MOD,ONLY : YYTTND   ,YYTCTY5  ,YYTCTY0
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -175,15 +160,12 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PRE0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PRDELP0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PHI0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PHIF0(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PCP0(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PR0(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PEVEL0(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PSDVBC0(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PKENE0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PSGRTL(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PSGRTM(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PTNDT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMVS(NPROMA,NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PB1(NPROMA,NFLDSLB1)
@@ -195,10 +177,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)       :: PRE5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRDELP5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHI5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHIF5(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PCP5(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PR5(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PEVEL5(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PSDVBC5(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PCTY5(NPROMA,0:NFLEVG,YYTCTY5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PSD_VF5(NPROMA,YSD_VFD%NDIM5)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV5S(NPROMA,YT5%NDIMS)
@@ -224,7 +203,7 @@ IF (LHOOK) CALL DR_HOOK('CPG_DYN_AD',0,ZHOOK_HANDLE)
 !*       2.    Semi-lagrangian scheme 
 !              -----------------------
 
-!* Cases nsiter=0, predictor for lpc_old, predictor and corrector for lpc_full.
+!* Cases nsiter=0, predictor and corrector for lpc_full.
 
 IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
 
@@ -232,18 +211,14 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
 
   IF ((.NOT.LDLADNMI).AND.((.NOT.LMPHYS).OR.LEPHYS).AND.LSPHLC) THEN
     IF (LTWOTL) THEN
-      CALL VDIFLCZAD (KST,KEND,NPROMA,NFLEVG,&
-       & PDT,&
-       & PSD_VF5(1,YSD_VF%YLSM%MP5 ),&
-       & PHI5,&
+      CALL VDIFLCZAD (KST,KEND,NPROMA,NFLEVG,PDT,&
+       & PSD_VF5(1,YSD_VF%YLSM%MP5),PHI5,&
        & PHI0,PHIF0,&
        & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),&
        & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT))
     ELSE
-      CALL VDIFLCZAD (KST,KEND,NPROMA,NFLEVG,&
-       & PDT,&
-       & PSD_VF5(1,YSD_VF%YLSM%MP5 ),&
-       & PHI5,&
+      CALL VDIFLCZAD (KST,KEND,NPROMA,NFLEVG,PDT,&
+       & PSD_VF5(1,YSD_VF%YLSM%MP5),PHI5,&
        & PHI0,PHIF0,&
        & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT),&
        & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT))
@@ -261,15 +236,10 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
   ENDDO
 
   CALL LACDYNAD(CDCONF,KST,KEND,PDT,&
-   & PSLHDA,PSLHDD0,&
-   & PGFL,&
-   & PRE0,PRDELP0,PEVEL0,PSDVBC0,PSGRTL,PSGRTM,&
-   & PGFL5,&
-   & PRE5,PRDELP5,PEVEL5,PSDVBC5,&
-   & PGM,PRCORI,&
-   & POROG,POROGL,POROGM,PTNDT,&
+   & PSLHDA,PSLHDD0,PGM,PRCORI,POROG,POROGL,POROGM,&
+   & PGFL,PRE0,PRDELP0,PCTY0,PSGRTL,PSGRTM,PATND,&
    & PGMV(1,1,1),PGMVS(1,1),PB1(1,1),PB2(1,1),PGMVT1(1,1,1),PGMVT1S(1,1),&
-   & PGMV5(1,1,1),PGMV5S(1,1))  
+   & PGFL5,PRE5,PRDELP5,PCTY5,PGMV5(1,1,1),PGMV5S(1,1))  
 
 ENDIF
 
@@ -278,20 +248,15 @@ ENDIF
 !*       3.    Eulerian scheme.
 !              ----------------
 
-!* Cases nsiter=0, predictor for lpc_old, predictor and corrector for lpc_full.
+!* Cases nsiter=0, predictor and corrector for lpc_full.
 
-IF (&
- & .NOT.LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))&
- & ) THEN
+IF (.NOT.LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
 
 !*       3.2   Simple physics.
 
-! IF ((.NOT.LDLADNMI).AND.(.NOT.(LMPHYS.OR.LEPHYS)).AND.LSPHLC) THEN
   IF ((.NOT.LDLADNMI).AND.((.NOT.LMPHYS).OR.LEPHYS).AND.LSPHLC) THEN
-    CALL VDIFLCZAD (KST,KEND,NPROMA,NFLEVG,&
-     & PDT,&
-     & PSD_VF5(1,YSD_VF%YLSM%MP5 ),&
-     & PHI5,&
+    CALL VDIFLCZAD (KST,KEND,NPROMA,NFLEVG,PDT,&
+     & PSD_VF5(1,YSD_VF%YLSM%MP5),PHI5,&
      & PHI0,PHIF0,&
      & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT),&
      & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT))  
@@ -299,15 +264,12 @@ IF (&
 
 !*       3.1   Dynamics with Eulerian advection treatment
 
-  CALL CPEULDYNAD(CDCONF,&
-   & KST,KEND,PDT,&
-   & PGFL,&
-   & PRCORI,PGM,PRATATH,PRATATX,&
-   & PSDVBC0,PKENE0,PEVEL0,PSGRTL,PSGRTM,&
-   & PRE0,PRDELP0,PTNDT,&
+  CALL CPEULDYNAD(CDCONF,KST,KEND,PDT,&
+   & PRCORI,PGM,PRATATH,PRATATX,PGFL,PKENE0,PCTY0,PSGRTL,PSGRTM,&
+   & PRE0,PRDELP0,PATND,&
    & PGFLT1,PGMVT1(1,1,1),PGMVT1S(1,1),PGMV(1,1,1),PGMVS(1,1),&
    & PB2(1,1),&
-   & PGMV5(1,1,1),PGFL5,PSDVBC5,PEVEL5,PRE5,PRDELP5)
+   & PGMV5(1,1,1),PGFL5,PCTY5,PRE5,PRDELP5)
 
 ENDIF
 

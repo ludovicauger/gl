@@ -124,12 +124,6 @@ SUBROUTINE ACCVIMPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   ARGUMENTS IMPLICITES.
 ! ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-! COMMON/FCTTRM /
-
 ! -----------------------------------------------------------------------
 
 !     Externes.
@@ -144,18 +138,6 @@ SUBROUTINE ACCVIMPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Modifications.
 !     --------------
-!     98-02,  Entr. qte mvt horiz avec grad p vertical suivant le
-!             changement de L. Gerard en ACCVIMP - D. Banciu
-!     98-06,  Introduction du traitement par couches actives,
-!             Connex Active slabs computation, L. Gerard
-!     98-11,  New coefficient TDDGP, + introduction IOLD - L. Gerard
-!     99-01,  Revision of ICAS treatment for performance - D. Banciu, L. Gerard
-!     99-02, CAS revision for energy bugets - L. Gerard
-!     99-05, Cleaning for separating wind computation, modification
-!            of saturated adiabat (GCVADS), new argument for entrainment
-!            rate (PZENTR) , new switch for CAS (LCVCAS)- D.Banciu
-!     99-07, Introduce reproductibility in physics (NPHYREP). - J.M. Piriou.
-!     2000-08, Suppress SCO in the downdrafts. - J.M. Piriou.
 !     2001-11, INLAB correction in the case of clouds without RR 
 !            (ZNLAB) - E. Bazile.
 !     2002-04, Security ZEPS1 increased. - E. Bazile / J.M. Piriou.

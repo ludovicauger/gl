@@ -30,15 +30,14 @@ SUBROUTINE CSTA
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        M.Hamrud : 99-07-25 Remove LNOR
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad  : June 2006   Possibility to read purely gp ARPEGE files
-!        M.Drusch      17-Jan-2007 introduce nconf 302
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad  : June 2006   Possibility to read purely gp ARPEGE files
+!      M.Drusch      17-Jan-2007 introduce nconf 302
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

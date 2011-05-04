@@ -1,37 +1,7 @@
 SUBROUTINE SPCHOR(CDCONF,KSTA,KEND, &
  & PSPVOR,PSPDIV,PSPT,PSPSPD,PSPSVD,PSPSNHX,PSPGFL,PSPSP, &
- & PSPTNDHD_VOR,PSPTNDHD_DIV,PSPTNDHD_T,PSPTNDHD_GFL)
-
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-
-USE YOMCST   , ONLY : RA
-USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LSPBSBAL
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT     ,NUMP     , &
- &                    NS3D     ,NPROMA   ,NFLEVG
-USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
- &                    RDIPD    ,RDIVD    , &
- &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   , &
- &                    RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS
-USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W  ,LSLHD_SVD,LNHX
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMJG    , ONLY : LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
-USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,RLAPDI   , &
- &                    RLAPIN
-USE STOPH_MIX , ONLY : LSTOPH_SPBS, LSTOPH_SPBS_VORT, LSTOPH_CASBS, LVORTCON,  & 
- &                    GPSTREAM,  GPTOTDISS, GPTOTDISS_SMOOTH, RSMOOTH, &
- &                    SPSTREAM, SPSTREAM_FORC, NFRSTOPH_SPBS, NFRSTOPH_VC, &
- &                    GPVORTGRAD, &
- &                    LSTOPH_SPBS_T, SPTEMP, SPTEMP_FORC, GPTEMP, &
- &                    SPNORMBS, LSPBSNORM
-USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP     ,NBSETLEV
-USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
- &                    LNUDSH   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,XNUDLP   , &
- &                    XNUDSH   ,XNUDTE   ,XNUDVO   ,NSPNU1   ,NSPNU2
-USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,TNUDVO   , &
- &                    TNUDLP   ,XWNUDG
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
-USE YOMLDDH  , ONLY : LRDDHDYN
+ & PSPTNDHD_VOR,PSPTNDHD_DIV,PSPTNDHD_T,&
+ & PSPTNDHD_SPD,PSPTNDHD_SVD,PSPTNDHD_SNHX,PSPTNDHD_GFL)
 
 !     ------------------------------------------------------------------
 
@@ -44,23 +14,23 @@ USE YOMLDDH  , ONLY : LRDDHDYN
 !     ----------
 !        *CALL* *SPCHOR(..)
 
-!        Explicit arguments :  CDCONF  - configuration (see doc.)
+!        Explicit arguments :
 !        --------------------  
-!                              KSTA    - First column processed
-!                              KEND    - Last columns processed
-!                              PSPVOR - Vorticity columns
-!                              PSPDIV - Divergence columns
-!                              PSPT   - Temperature columns
-!                              PSPSPD - NH pressure departure var.
-!                              PSPSVD - NH vertical divergence var.
-!                              PSPSNHX - NH "X" part divergence var.
-!                              PSPGFL - GFL
-!                              PSPSP  - Surface Pressure
-!                              PSPTNDHD_VOR - Vorticity   HD tendencies
-!                              PSPTNDHD_DIV - Divergence  HD tendencies
-!                              PSPTNDHD_T   - Temperature HD tendencies
-!                              PSPTNDHD_GFL - GFL         HD tendencies
+!         INPUT:
+!          CDCONF       : configuration (see doc.)
+!          KSTA         : First column processed
+!          KEND         : Last columns processed
 
+!         INOUT:
+!          PSPVOR       : Vorticity columns
+!          PSPDIV       : Divergence columns
+!          PSPT         : Temperature columns
+!          PSPSPD       : NH pressure departure var.
+!          PSPSVD       : NH vertical divergence var.
+!          PSPSNHX      : NH "X" part divergence var.
+!          PSPGFL       : GFL
+!          PSPSP        : Surface Pressure
+!          PSPTNDHD_[X] : HD tendencies of variable [X] (for DDH)
 
 !     Method.
 !     -------
@@ -77,37 +47,17 @@ USE YOMLDDH  , ONLY : LRDDHDYN
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original   : 87-11-24 (before 1997 spchor.F was part of spc.F)
 
 ! Modifications
 ! -------------
-!   Original   : 87-11-24 (before 1997 spchor.F was part of spc.F)
-!   R. EL Khatib 93-05-10: Spectral "brake"
-!   D GIARD (Jan 1994): CDCONF='I'.
-!   K. Yessad (Jan 1994): semi-implicit computations
-!      with not reduced divergence + new formulation of variable
-!      mesh horizontal diffusion + multitasking on m instead of n.
-!   K. Yessad and R. El Khatib 94-02-18:
-!                    Harmonisation of enhanced diffusions (LFREIN).
-!   K. Yessad (April 1994): Unified horizontal diffusion scheme.
-!   M. Hamrud 94-06-20: upper air grid-point file
-!   M. Tolstykh 94-09-08: modified decentering in semi-Lag scheme
-!   L. Isaksen 95-06-06: Reordering of spectral arrays
-!   K. YESSAD (Nov 1995): removal of HDC horizontal diffusion scheme.
-!   M. Hortal 96-04-25: CDCONF='F' for filtering spectral fields
-!   L. Isaksen 96-05-05: NFLEV --> NFLEVG  for consistency only
-!   M. Deque 96-07-03 : Nudging
-!   M. Tolstykh 96-10-14: Fourier space horizontal diffusion
-!   L. Isaksen 96-12-12: Merged with message passing version.
-!                        Renamed and recoded. Based on J. Latour version
-!   R. EL Khatib 00-12-04 spectral enhanced diff. from the jet level to the top
-!   M. Szczech 00-04-18: Add horizontal diffusion for thermodynamic ozon
 !   M. Tolstykh 02-02-12: No diffusion on the work sphere if
 !                         Fourier diffusion is chosen
 !   K. YESSAD 03-04-16: bug correction in call MXTURHD.
 !   01-Oct-2003 M. Hamrud           CY28 Cleaning
-!      Dec-2003 K. Yessad           cleaning in horizontal diffusion
-!               F. Vana, K. Yessad  modify diffusion when LSLHD=T
+!   Dec-2003 K. Yessad           cleaning in horizontal diffusion
+!   F. Vana, K. Yessad  modify diffusion when LSLHD=T
 !   10-Jun-2004 J. Masek            NH cleaning (LFULLIMP)
 !   K. Yessad 04-11-15: update the enhanced diffusion
 !   F. Vana   05-02-11: split of global LSLHD key + cleaning
@@ -117,15 +67,49 @@ USE YOMLDDH  , ONLY : LRDDHDYN
 !   J. Berner 06-09-2006 : added streamfunction perturbations and
 !                          computation for dissipations rate for stochstic phys
 !   A. Alias  06-03-09: Nudging
-!        M. Deque : Nudging in correction mode
-!        M. Deque : Nudging with time-variable coefficients
-!        P. Marquet : XWNUDG in YOMSNU
-!        M. Deque : Nudging with vert-variable coefficients
+!   M. Deque : Nudging in correction mode
+!   M. Deque : Nudging with time-variable coefficients
+!   P. Marquet : XWNUDG in YOMSNU
+!   M. Deque : Nudging with vert-variable coefficients
 !   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   A. Alias 05-11-20  M. Deque : Nudging with wave-variable coefficients
 !   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !   F. Vana 13-Jan-2009: recognized case LSLHD_STATIC
 ! End Modifications
+!------------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE YOMCST   , ONLY : RA
+USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LSPBSBAL
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT     ,NUMP     , &
+ &                    NS3D     ,NPROMA   ,NFLEVG
+USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
+ &                    RDIPD    ,RDIVD    , &
+ &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   , &
+ &                    RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS
+USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W  ,LSLHD_SVD,LNHX
+USE YOMJG    , ONLY : LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
+USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,RLAPDI   , &
+ &                    RLAPIN
+USE STOPH_MIX , ONLY : LSTOPH_SPBS, LSTOPH_SPBS_VORT, LSTOPH_CASBS, LVORTCON,  & 
+ &                    GPSTREAM,  GPTOTDISS, GPTOTDISS_SMOOTH, RSMOOTH, &
+ &                    SPSTREAM, SPSTREAM_FORC, NFRSTOPH_SPBS, NFRSTOPH_VC, &
+ &                    GPVORTGRAD, &
+ &                    LSTOPH_SPBS_T, SPTEMP, SPTEMP_FORC, GPTEMP, &
+ &                    SPNORMBS, LSPBSNORM
+USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP     ,NBSETLEV
+USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
+ &                    LNUDSH   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,XNUDLP   , &
+ &                    XNUDSH   ,XNUDTE   ,XNUDVO   ,NSPNU1   ,NSPNU2
+USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,TNUDVO   , &
+ &                    TNUDLP   ,XWNUDG
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
+USE YOMLDDH  , ONLY : LRHDDDH
+USE YOMMDDH  , ONLY : MHDDDH_Q
+
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -144,9 +128,13 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_VOR(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_DIV(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_T(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_SPD(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_SVD(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_SNHX(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_GFL(:,:,:) 
 
 !     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPX(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL(KIND=JPRB) :: ZSPY(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL(KIND=JPRB) :: ZUSNUD2(KSTA:KEND),ZUSNUD1(KSTA:KEND)
@@ -173,6 +161,7 @@ REAL(KIND=JPRB) :: ZSPTPERT(NFLEVL,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSPSPPERT(KSTA:KEND) 
 
 !     ------------------------------------------------------------------
+
 INTERFACE
 #include "inv_trans.h"
 #include "dir_trans.h"
@@ -184,9 +173,7 @@ END INTERFACE
 #include "balomegatl.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SPCHOR',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
 !  ILEV0 is the ordinal of the first level for this processor
@@ -212,13 +199,23 @@ IF (NCONF == 1 &
 
     IF (CDCONF == 'A') THEN
 
-      ! I.0 Memory transfert for spectral HD tendencies
-      IF (LRDDHDYN) THEN
+      ! Memory transfert for spectral HD tendencies
+      IF (LRHDDDH) THEN
         PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)=-PSPVOR(1:NFLEVG,KSTA:KEND)
         PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)=-PSPDIV(1:NFLEVG,KSTA:KEND)
         PSPTNDHD_T(1:NFLEVG,KSTA:KEND)=-PSPT(1:NFLEVG,KSTA:KEND)
-        IF (YGFLC(JGFL)%LSP) PSPTNDHD_GFL(1:NFLEVG,KSTA:KEND,1)=&
-         & - PSPGFL(1:NFLEVG,KSTA:KEND,1)
+        IF (LNHDYN) THEN
+          PSPTNDHD_SPD(1:NFLEVG,KSTA:KEND)=-PSPSPD(1:NFLEVG,KSTA:KEND)
+          PSPTNDHD_SVD(1:NFLEVG,KSTA:KEND)=-PSPSVD(1:NFLEVG,KSTA:KEND)
+          IF (LNHX) PSPTNDHD_SNHX(1:NFLEVG,KSTA:KEND)=-PSPSNHX(1:NFLEVG,KSTA:KEND)
+        ENDIF
+        IF (YQ%LSP) THEN
+          DO JSP=KSTA,KEND
+            DO JLEV=1,NFLEVG
+              PSPTNDHD_GFL(JLEV,JSP,MHDDDH_Q)=-PSPGFL(JLEV,JSP,YQ%MPSP)
+            ENDDO
+          ENDDO
+        ENDIF
       ENDIF
 
       IF (LSTRHD) THEN
@@ -596,17 +593,33 @@ IF (NCONF == 1 &
         CALL GSTATS(1037,1)
 
       ENDIF
-      ! I.1 Memory transfert for spectral HD tendencies
-      IF (LRDDHDYN) THEN
+
+      ! Memory transfert for spectral HD tendencies
+      IF (LRHDDDH) THEN
         PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)=PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)&
          & + PSPVOR(1:NFLEVG,KSTA:KEND)
         PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)=PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)&
          & + PSPDIV(1:NFLEVG,KSTA:KEND)
         PSPTNDHD_T(1:NFLEVG,KSTA:KEND)=PSPTNDHD_T(1:NFLEVG,KSTA:KEND)&
          & + PSPT(1:NFLEVG,KSTA:KEND)
-        IF (YGFLC(JGFL)%LSP) PSPTNDHD_GFL(1:NFLEVG,KSTA:KEND,1)=&
-         & PSPTNDHD_GFL(1:NFLEVG,KSTA:KEND,1) + PSPGFL(1:NFLEVG,KSTA:KEND,1)
+        IF (LNHDYN) THEN
+          PSPTNDHD_SPD(1:NFLEVG,KSTA:KEND)=PSPTNDHD_SPD(1:NFLEVG,KSTA:KEND)&
+           & + PSPSPD(1:NFLEVG,KSTA:KEND)
+          PSPTNDHD_SVD(1:NFLEVG,KSTA:KEND)=PSPTNDHD_SVD(1:NFLEVG,KSTA:KEND)&
+           & + PSPSVD(1:NFLEVG,KSTA:KEND)
+          IF (LNHX) PSPTNDHD_SNHX(1:NFLEVG,KSTA:KEND)=PSPTNDHD_SNHX(1:NFLEVG,KSTA:KEND)&
+           & + PSPSNHX(1:NFLEVG,KSTA:KEND)
+        ENDIF
+        IF (YQ%LSP) THEN
+          DO JSP=KSTA,KEND
+            DO JLEV=1,NFLEVG
+              PSPTNDHD_GFL(JLEV,JSP,MHDDDH_Q)=PSPTNDHD_GFL(JLEV,JSP,1) &
+               & + PSPGFL(JLEV,JSP,YQ%MPSP)
+            ENDDO
+          ENDDO
+        ENDIF
       ENDIF
+
     ENDIF
 
 !     ------------------------------------------------------------------

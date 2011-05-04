@@ -15,10 +15,7 @@ SUBROUTINE HRADP(KIND,KDLEN,KLEN,KDFS,KSET,POROG5,POROGOB,&
 !**   INTERFACE
 !     ---------
 
-!        CALL HRADP(KIND,KDLEN,KLEN,KSET,POROG5,POROGOB,&
-!    &PNVANG,PZEANG,KCOEF,&
-!    &PPRESH5,PPRESF5,PTF5,PTSTAR5,PT05,PTQOPP5,&
-!    &PLS5,PPS5,PTS5,PT2M5,PQ2M5)
+!        CALL HRADP(...)
 
 !        Where KIND    = Mode of call, 1=SCREEN, 2=FWD, 3=TL, 4=AD
 !              KDLEN   = First dimension (Number of observations)
@@ -50,11 +47,12 @@ SUBROUTINE HRADP(KIND,KDLEN,KLEN,KDFS,KSET,POROG5,POROGOB,&
 !**   EXTERNALS
 !     ---------
 
+!**   AUTHOR
+!     -------
+!     E.Andersson 990104 : Original
+
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 990104 : Original
-!     P.Viterbo   990901 : Sea-ice fraction
-!     Xu Li       000523 : Add FOV information for VTPR
 !     N. Bormann  010622 : Altered call to HSATANG
 !     P.Viterbo   28.05.2004 surf library and modified surface units
 !     ------------------------------------------------------------------
@@ -73,7 +71,7 @@ USE YOMTVRAD , ONLY : O3CLRT   ,RADPRE   ,SATGRP_TABLE,TOVSCVX  ,&
  & SATOBGRP_TABLE, CO2BGE_S, CO2CLRT_S, CO2BGE_T, CO2CLRT_T
 USE YOMCST   , ONLY : RPI
 USE YOMANCS  , ONLY : RMDI
-USE YOMVAR   , ONLY : LTOVSCV  ,NUPTRA, LCO2, LCLDSINK , CTOPBGE , CAMTBGE
+USE YOMVAR   , ONLY : LTOVSCV  ,NUPTRA, LCO2, LCLDSINK , CTOPBGE , CAMTBGE, LTOY42
 USE YOMCOCTP , ONLY : NGTHRB   , NSATOB
 USE YOMOBSET , ONLY : MTYPOB
 USE YOMVRTL  , ONLY : LTLINT   ,LOBSTL
@@ -322,7 +320,7 @@ ENDDO
 !*          1.5   Replace temperature above model's top
 
 IF((LLRAD1C .OR. LLSATOB) .AND. KIND /= 1) THEN
-  IF (LECMWF) THEN 
+  IF (LECMWF .OR. LTOY42) THEN 
     DO JLEV = 1,INLAMTOP
       PTQOPP5(1:KLEN,JLEV,JP_T)=273.0_JPRB !dummy strat, if needed
     ENDDO

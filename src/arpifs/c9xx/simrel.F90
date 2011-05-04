@@ -11,7 +11,7 @@ SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 !**   INTERFACE.
 !     ----------
 
-!     *CALL* *SIMREL(KINDIC,KN,PX,PF,PG,KITER)*
+!     *CALL* *SIMREL(...)*
 
 !         *KINDIC* - Required by the minimization package
 !         *KN*     - Size of the argument (input)
@@ -37,40 +37,20 @@ SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 
 !     AUTHOR.
 !     -------
+!      Y. BOUTELOUP and M. DEQUE   1 FEB 91.
 
-!         Y. BOUTELOUP and M. DEQUE   1 FEB 91.
-!         Modified (93-08-26) by Y.Bouteloup : New cost function
-!                                              Controled by LNEWORO
-!         Modified by R. EL Khatib : 94-03-08 comdecks YOMCLA and PTRSPOR
-!         Modified by P. Le Moigne : 95-01-18 new cost function
-!                                             controled by LNEWORO2
-!         Modified by L.Isaksen    : 95-06-06 Reordering of spectral arrays
-!         Modified : 95-12-22 M.Hamrud    Change of XREV,XPDS layout
-!         Modified by P. Le Moigne : 95-11-27 No reordering of spectral arrays
-!                                    in LAM case.
-!         Modified by F. Bouttier  : 96-05-30 add KITER argument
-!         Modified by D. Giard     : 97-12-15 , call to EREESPESM
-!         Modified by P. Le Moigne : 98-01-26 , call to ESPERAD instead
-!                                    of EREESPESM
-!         Modified by D. Giard     : 98-01-30 , reordering of spectral arrays
-!         98-03-17: R. EL KHATIB : SPREORD
-!         Modified by P. Le Moigne : 98-09-29 , minimization parallelized.
-!         Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of one dummy argument in 'CALL SPEREESM'.
-!         Modified : 99-06-22 P.Marguinaud,Y.Moudden, modified envelope 
-!         Modified : 99-09-21 V. Ivanovici, modified envelope for ALADIN
-!         Modified : 99-11-17 D. Giard, new spectral transforms
-!         Modified : 00-09-15 D. Giard, message passing
-!         Modified : 01-03-08 S. Alexandru, management of the extension zone
-!         Modified : 01-11-23 D. Giard, clean call to ESPERAD
-!         C. Fischer:03-04-07 implement control_vector type
-!         Modified : 02-12-05 D. Giard, cleaner call to ESPERAD
-!         Modified : 02-12-16 D. Giard, LNEWORO3-> LNEWENV
-!         Modified : 03-01-13 D. Giard, spectral smoothing and cleaning
-!                             (from K. Stadlbacher)
-!         Modified : 05-03-25 F. Taillefer, back to an old minimization code
-!         Modified : 05-04-04 D. Giard, update, semi-envelope and old ARPEGE 
-!                             cost functions, adding a polynomial one
+!     MODIFICATIONS.
+!     --------------
+!      Modified : 01-03-08 S. Alexandru, management of the extension zone
+!      Modified : 01-11-23 D. Giard, clean call to ESPERAD
+!      C. Fischer:03-04-07 implement control_vector type
+!      Modified : 02-12-05 D. Giard, cleaner call to ESPERAD
+!      Modified : 02-12-16 D. Giard, LNEWORO3-> LNEWENV
+!      Modified : 03-01-13 D. Giard, spectral smoothing and cleaning
+!                          (from K. Stadlbacher)
+!      Modified : 05-03-25 F. Taillefer, back to an old minimization code
+!      Modified : 05-04-04 D. Giard, update, semi-envelope and old ARPEGE 
+!                          cost functions, adding a polynomial one
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

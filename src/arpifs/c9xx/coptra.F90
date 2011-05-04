@@ -8,7 +8,7 @@ SUBROUTINE COPTRA(CDCONF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *COPTRA(CDCONF)
+!        *CALL* *COPTRA(...)
 
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
@@ -29,21 +29,12 @@ SUBROUTINE COPTRA(CDCONF)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 88-03-02
 
 !     Modifications.
 !     --------------
-!        Original : 88-03-02
-!        Modified : 93-04-13 L. Labbe (computes trajectory orography)
-!        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
-!        Modified 96-02-02 by L.Isaksen : Message Passing option added
-!        Modified 97-10-28 by E.Andersson : Loops faster than F90-RESHAPE
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - LRPOLE removed from YOMCT0.
-!         - LLPOLE removed, all parts under LRPOLE and LLPOLE removed.
-!        Modified 99-07-25 by M.Hamrud  remove Matsuno
-!        Modified 00-08-04 by Y.Tremolet remove SPECTRAJ and cleanup
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

@@ -8,14 +8,14 @@ SUBROUTINE GPCTY_FORC( &
 
 !****GPCTY_FORC** -  Computes large scale vertical velocities for hybrid coordinate
 !                    from large scale forcing read in initial file and stored in PFORC
-!                    (the only coded case is for a forcing given in term of w=Dz/DT)
+!                    (a forcing given in term of w=Dz/Dt or omega=DP/dt)
 
 !     Purpose.
 !     --------
 !      Computes the vertical velocities
 !       "etadot (d prehyd / d eta)" on interlayers and
 !       "(omega / prehyd)" on layers
-!      from a given large scale w=Dz/DT prescribed as a forcing
+!      from a given large scale w=Dz/Dt or omega=Dp/Dt prescribed as a forcing
 
 !      These two terms are necessary to compute the large scale vertical advection
 !      in 1D model (SCUM)
@@ -23,15 +23,15 @@ SUBROUTINE GPCTY_FORC( &
 !      The computations of PVVEL and PEVEL in this routine 
 !      overwrite the computations of GPCTY (which give PEVEL=PVVEL=0 in 1D)
 
-!      1* The large scale vertical velocity w is computed from the values stored in PFORC
-!         If only one large scale vertical velocity field is present in PFORC (NLSW_NUM=1)
+!      * The large scale vertical velocity w/omega is computed from the values stored in PFORC
+!         If only one large scale vertical velocity field is present in PFORC (NLSW/OMEGA_NUM=1)
 !         this forcing is applied at each time step
-!         If a different forcing is prescibed every NLSW_TIME (in second), w at time t
+!         If a different forcing is prescibed every NLSW/OMEGA_FREQ (in second), w/OMEGA at time t
 !         is computed by a linear interpolation between the two prescibed forcings 
 !         surrounding time t
 
-!      2* PVVEL is computed at full level with the hydrostatic simplified formulation
-!         omega/p = - (g w) / (R T)
+!      * PVVEL is computed at full level with the hydrostatic simplified formulation
+!         omega/p = - (g w) / (R T) or directly as omega/p if LSOMEGA_FRC
 !         ZEVEL is computed at full levels as PVVEL* pressure at full levels (PRE0F)
 !         ZEVEL is interpolated by a simple averaging from full to half levels (==> PEVEL)
 
@@ -89,9 +89,10 @@ USE YOMCST   , ONLY : RG
 USE YOM_YGFL , ONLY : NGFL_FORC
 USE YOMRIP   , ONLY : RSTATI
 USE YOMCVER  , ONLY : LVERTFE
+USE YOMLUN   , ONLY : NULOUT
 
-USE YOMLSFORC , ONLY : NLSW_NUM, NLSW_DEB, NLSW_TIME
-
+USE YOMLSFORC , ONLY : LSW_FRC, NLSW_NUM, NLSW_DEB, NLSW_FREQ,  NLSW_TIME,&
+ & LSOMEGA_FRC, NLSOMEGA_NUM, NLSOMEGA_DEB, NLSOMEGA_FREQ, NLSOMEGA_TIME
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -107,11 +108,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PVVEL(NPROMA,NFLEVG)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JROF, JLEV     
+INTEGER(KIND=JPIM) :: JROF, JLEV, JT     
 INTEGER(KIND=JPIM) :: IINDECH, IINDA, IINDB                                     
 REAL(KIND=JPRB)    :: ZEVEL(NPROMA,NFLEVG)
 REAL(KIND=JPRB)    :: ZFW(NPROMA,NFLEVG)
-REAL(KIND=JPRB)    :: ZA, ZB
+REAL(KIND=JPRB)    :: ZA, ZB, ZINT
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
@@ -119,11 +120,15 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GPCTY_FORC',0,ZHOOK_HANDLE)
 
+! Case of a vertical velocity prescribed in m/s
+WRITE(NULOUT,*) 'LSW_FRC = ',LSW_FRC
+IF(LSW_FRC) THEN
 !     ------------------------------------------------------------------
 
-!*       1.    Computation of large scale w (m/s) for time t
+!*          Computation of large scale w (m/s) for time t
 !              ---------------------------------------------
 
+WRITE(NULOUT,*) 'LSW_FRC = ',LSW_FRC
 IF(NLSW_NUM == 1) THEN
 
   ! Case of constant forcing
@@ -135,25 +140,55 @@ IF(NLSW_NUM == 1) THEN
   ENDDO
 
 ELSEIF(NLSW_NUM > 1) THEN
-
-  ! Case of forcing varying in time : linear interpolation between two forcing times
-  IINDECH= INT(RSTATI / NLSW_TIME)
+   IF (NLSW_FREQ/=999) THEN
+  ! forcing are known with a constant time interval
+  ! from the beginning to the end of the simulation   
+  ! linear interpolation between two forcing times
+  IINDECH= INT(RSTATI / NLSW_FREQ)
   IINDA = NLSW_DEB + IINDECH
   IINDB = NLSW_DEB + IINDECH+1
   DO JROF=KST,KEND
     DO JLEV=1,NFLEVG
       ZA= ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
-       & / REAL(NLSW_TIME,JPRB)
+       & / REAL(NLSW_FREQ,JPRB)
       ZB= PFORC(JROF,JLEV,IINDA)
-      ZFW(JROF,JLEV) = ZA*(RSTATI-REAL(IINDECH,JPRB)*REAL(NLSW_TIME,JPRB))+ZB
+      ZFW(JROF,JLEV) = ZA*(RSTATI-REAL(IINDECH,JPRB)*REAL(NLSW_FREQ,JPRB))+ZB
     ENDDO
   ENDDO
 
-ENDIF
+    ELSEIF (NLSW_TIME(1)/=999) THEN
+    ! forcing are known at individual times
+    ! time interpolation of the two forcings surrounding time t
+      IINDA = 1
+      IINDB = 1
+    DO JT=2,NLSW_NUM
+!!! Compute tendency for RSTATI (current time) in between 
+!!! NLSW_TIME(JT-1) and NLSW_TIME(JT)
+      IF (  NLSW_TIME(JT)>=INT(RSTATI)) THEN
+      IINDA = NLSW_DEB + JT-2
+      IINDB = NLSW_DEB + JT-1
+      ZINT=REAL(NLSW_TIME(JT),JPRB)-REAL(NLSW_TIME(JT-1),JPRB)
+      DO JROF=KST,KEND
+        DO JLEV=1,NFLEVG
+          ZA = ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
+           &   / ZINT
+          ZB = PFORC(JROF,JLEV,IINDA)
+          ZFW(JROF,JLEV) = ZA*(RSTATI-REAL(NLSW_TIME(JT-1),JPRB))+ZB
+        ENDDO
+      ENDDO
+      EXIT
+      ENDIF
+    ENDDO
+!!!
+    ELSE
+        CALL ABOR1('Problem in the time definition of the forcing LSW')
+     ENDIF
+
+  ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       2.    Computation of large scale omega/p and m*eta_dot
+!*           Computation of large scale omega/p and m*eta_dot
 
 ! transformation of the w(m/s) given by the large scale forcing 
 ! into omega/p and m*eta_dot at full levels (simplified hydrostatic formulation)
@@ -190,6 +225,112 @@ ELSE
     ENDDO
   ENDDO
 ENDIF 
+
+ENDIF
+
+! Case of a vertical velocity prescribed in Pa/s
+IF(LSOMEGA_FRC) THEN
+!     ------------------------------------------------------------------
+
+!*          Computation of large scale w (m/s) for time t
+!              ---------------------------------------------
+
+IF(NLSOMEGA_NUM == 1) THEN
+
+  ! Case of constant forcing
+  IINDA = NLSOMEGA_DEB
+  DO JROF=KST,KEND
+    DO JLEV=1,NFLEVG
+      ZFW(JROF,JLEV) =  PFORC(JROF,JLEV,IINDA)
+    ENDDO
+  ENDDO
+
+ELSEIF(NLSOMEGA_NUM > 1) THEN
+
+   IF (NLSOMEGA_FREQ/=999) THEN
+  ! forcing are known with a constant time interval
+  ! from the beginning to the end of the simulation   
+  ! linear interpolation between two forcing times
+  IINDECH= INT(RSTATI / NLSOMEGA_FREQ)
+  IINDA = NLSOMEGA_DEB + IINDECH
+  IINDB = NLSOMEGA_DEB + IINDECH+1
+  DO JROF=KST,KEND
+    DO JLEV=1,NFLEVG
+      ZA= ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
+       & / REAL(NLSOMEGA_FREQ,JPRB)
+      ZB= PFORC(JROF,JLEV,IINDA)
+      ZFW(JROF,JLEV) = ZA*(RSTATI-REAL(IINDECH,JPRB)*REAL(NLSOMEGA_FREQ,JPRB))+ZB
+    ENDDO
+  ENDDO
+
+    ELSEIF (NLSOMEGA_TIME(1)/=999) THEN
+    ! forcing are known at individual times
+    ! time interpolation of the two forcings surrounding time t
+      IINDA = 1
+      IINDB = 1
+    DO JT=2,NLSOMEGA_NUM
+!!! Compute tendency for RSTATI (current time) in between 
+!!! NLSOMEGA_TIME(JT-1) and NLSOMEGA_TIME(JT)
+      IF (  NLSOMEGA_TIME(JT)>=INT(RSTATI)) THEN
+      IINDA = NLSOMEGA_DEB + JT-2
+      IINDB = NLSOMEGA_DEB + JT-1
+      ZINT=REAL(NLSOMEGA_TIME(JT),JPRB)-REAL(NLSOMEGA_TIME(JT-1),JPRB)
+      DO JROF=KST,KEND
+        DO JLEV=1,NFLEVG
+          ZA = ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
+           &   / ZINT
+          ZB = PFORC(JROF,JLEV,IINDA)
+          ZFW(JROF,JLEV) = ZA*(RSTATI-REAL(NLSOMEGA_TIME(JT-1),JPRB))+ZB
+        ENDDO
+      ENDDO
+      EXIT
+      ENDIF
+    ENDDO
+!!!
+    ELSE
+        CALL ABOR1('Problem in the time definition of the forcing LSOMEGA')
+    ENDIF 
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*           Computation of large scale omega/p and m*eta_dot
+
+! computation of omega/p and m*eta_dot=omega at full levels (simplified hydrostatic formulation)
+
+DO JROF=KST,KEND
+  DO JLEV=1,NFLEVG
+    PVVEL(JROF,JLEV) = ZFW(JROF,JLEV)/ PRE0F(JROF,JLEV)
+    ZEVEL(JROF,JLEV) = ZFW(JROF,JLEV)
+  ENDDO
+ENDDO
+
+! imposed values of m*eta_dot (PEVEL) at the surface and at the model top
+! (the surface condition may be questionned for deltam=1)
+! Assumes that LRUBC=F and NDPSFI=0.
+
+DO JROF=KST,KEND
+  PEVEL(JROF,NFLEVG) = 0._JPRB
+  PEVEL(JROF,0) = 0._JPRB
+ENDDO
+
+IF (LVERTFE) THEN
+  ! * PEVEL at full levels, simply copy ZEVEL into PEVEL.
+  PEVEL(KST:KEND,1:NFLEVG)=ZEVEL(KST:KEND,1:NFLEVG) 
+ELSE
+  ! * PEVEL at half levels, for the time being a simple average between
+  !   ZEVEL at full levels is done but this is probably not fully consistent
+  !   with some other vertical discretisation, a cleaner solution must be
+  !   studied in the future. 
+  DO JROF=KST,KEND
+    DO JLEV=2,NFLEVG
+      PEVEL(JROF,JLEV-1) = 0.5_JPRB*( ZEVEL(JROF,JLEV)+ZEVEL(JROF,JLEV-1) )
+    ENDDO
+  ENDDO
+ENDIF 
+
+ENDIF
 
 !     ------------------------------------------------------------------
 

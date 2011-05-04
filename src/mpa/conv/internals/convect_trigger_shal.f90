@@ -349,7 +349,7 @@ DO JKK = JKP, JKT
 !      GTRIG(:)  = ZTHVLCL(:) - ZTHVELCL(:) + ZWORK1(:) > 0. .AND.       &
 !                  ZWLCL(:) > 0. 
 !    END WHERE
-     ZWLCL(:) = XAW * MAX(0.,PW(:,1)) + XBW
+     ZWLCL(:) = XAW * MAX(0.,PW(:,IKB)) + XBW
 !
 !
 !*       6.3    Look for parcel that produces sufficient cloud depth.

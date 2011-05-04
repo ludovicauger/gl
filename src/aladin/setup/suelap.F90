@@ -29,23 +29,18 @@ SUBROUTINE SUELAP
 
 !     Author.
 !     -------
-!        Sylvie Malardel and Andras Horanyi *COMPAS/GMAP MICECO*
+!      Sylvie Malardel and Andras Horanyi *COMPAS/GMAP MICECO*
+!      Original : 92-02-24
 
 !     Modifications.
 !     --------------
-!        Original : 92-02-24
-!        Modified : 96-02-01 A. Horanyi reorganization of spectral arrays
-!        Modified : 97-11-13 A. Horanyi introduction of NVALUE and MVALUE
-!        Modified : 97-11-21 R. El Khatib remove NCPL2MG, NCPL4MG ;
-!                      set NCPLM, NCPL2M, NCPL4M, NPME as global adresses
-!        Modified : 98-12-11 C.Fischer compute NESPZERO
-!        R. El Khatib : 01-08-07 Pruning options
-!        R. El Khatib : 02-05-07 Cleaning i=on printouts
-!        C. Fischer   : 03-04-07 Modified layout for nespzero
-!        C. Fischer   : 03-09-29 Remove nvaindx (useless since Tremollet)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
-!        I. Santos, I. Martinez : Mar 2010 Elliptic truncation settings, NSE0L
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-05-07 Cleaning i=on printouts
+!      C. Fischer   : 03-04-07 Modified layout for nespzero
+!      C. Fischer   : 03-09-29 Remove nvaindx (useless since Tremollet)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
+!      I. Santos, I. Martinez : Mar 2010 Elliptic truncation settings, NSE0L
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

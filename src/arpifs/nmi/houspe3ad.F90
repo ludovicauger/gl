@@ -8,7 +8,7 @@ SUBROUTINE HOUSPE3AD(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *HOUSPE3AD(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)*
+!        *CALL* *HOUSPE3AD(...)*
 
 !        EXPLICIT ARGUMENTS :  PFI - HOUGH COMPONENTS         - OUTPUT
 !                              PVORO- VORTICITY            \
@@ -26,7 +26,7 @@ SUBROUTINE HOUSPE3AD(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)
 !               FIELDS ARE PUT INTO PVOR-PHGT.
 
 !     EXTERNALS.  REORDO3AD - REORDER AND NORMALIZE FIELDS
-!     ----------  MIO...  - IO ROUTINES
+!     ----------
 !                 MXMAOP  - MATRIX MULTIPLY ( SGEMMX )
 
 !     REFERENCE.
@@ -35,14 +35,12 @@ SUBROUTINE HOUSPE3AD(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)
 
 !     AUTHOR.
 !     -------
-!        JEAN-NOEL THEPAUT  *METEO FRANCE EERM/CRMD*
+!      JEAN-NOEL THEPAUT  *METEO FRANCE EERM/CRMD*
+!      ORIGINAL : 90-03-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 90-03-15
-!        MATS  HAMRUD    : 93-02-08 : MULTITASKING, IO-SCHEME
-!        LARS  ISAKSEN   : 95-01-10 : MULTITASKING MOVED TO HIGHER LEVEL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

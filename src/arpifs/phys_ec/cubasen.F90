@@ -11,12 +11,6 @@ SUBROUTINE CUBASEN &
 !          THIS ROUTINE CALCULATES CLOUD BASE FIELDS
 !          CLOUD BASE HEIGHT AND CLOUD TOP HEIGHT
 
-!          A. Pier Siebesma   KNMI ********      
-!          modified C Jakob (ECMWF) (01/2001) 
-!          modified P Bechtold (ECMWF) (08/2002) 
-!          (include cycling over levels to find unstable departure/base level+
-!           mixed layer properties +w Trigger)
-
 !          PURPOSE.
 !          --------
 !          TO PRODUCE CLOUD BASE AND CLOUD TOP VALUES FOR CU-PARAMETRIZATION
@@ -95,14 +89,19 @@ SUBROUTINE CUBASEN &
 !          ---------
 !          *CUADJTQ* FOR ADJUSTING T AND Q DUE TO CONDENSATION IN ASCENT
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!             02-11-02 : Use fixed last possible departure level and 
-!                        last updraft computation level for bit-reproducibility
-!                                            D.Salmond &  J. Hague
-!             03-07-03 : Tuning for p690     J. Hague
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      A. Pier Siebesma   KNMI ********      
+
+!     MODIFICATIONS.
+!     --------------
+!      modified C Jakob (ECMWF) (01/2001) 
+!      modified P Bechtold (ECMWF) (08/2002) 
+!      02-11-02 : Use fixed last possible departure level and 
+!                 last updraft computation level for bit-reproducibility
+!                 D.Salmond &  J. Hague
+!      03-07-03 : Tuning for p690     J. Hague
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -152,9 +151,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAPE(KLON)
 INTEGER(KIND=JPIM) ::  ICTOP(KLON),            ICBOT(KLON),&
  & IBOTSC(KLON),           ILAB(KLON,KLEV),&
  & IDPL(KLON)  
-
-!             LOCAL STORAGE
-!             ----- -------
 
 LOGICAL ::         LL_LDBASE(KLON),&
  & LLGO_ON(KLON),&

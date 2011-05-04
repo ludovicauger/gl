@@ -49,15 +49,12 @@ SUBROUTINE SUGMRE(KULOUT,PGMRA0,PGMRA1,PGMRA2,PD,PE,PF)
 
 !     Author.
 !     -------
-!        K. YESSAD: APRIL 1994.
+!      K. YESSAD: APRIL 1994.
 
 !     Modifications.
 !     --------------
-!        K. YESSAD (MARCH 1995):
-!              - Use array KSE0.
-!              - Set to 0 useless coefficients.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

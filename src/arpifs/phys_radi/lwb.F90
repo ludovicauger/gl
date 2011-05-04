@@ -53,15 +53,13 @@ SUBROUTINE LWB &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 89-07-14
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-07-14
-!        MODIFIED : 99-06-14  D.SALMOND  Optimisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Janiskova   12-Dec-2005 cleaning and removing divisions
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Janiskova   12-Dec-2005 cleaning and removing divisions
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -91,14 +89,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGASUR(KLON,NIPD,2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGBSUR(KLON,NIPD,2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGATOP(KLON,NIPD,2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGBTOP(KLON,NIPD,2) 
+
 !-----------------------------------------------------------------------
 
-!*       0.1   ARGUMENTS
-!              ---------
-
-!-------------------------------------------------------------------------
-
-!              ------------
 INTEGER(KIND=JPIM) :: INDB(KLON)   , INDS(KLON)
 REAL(KIND=JPRB) :: ZBLAY(KLON,KLEV), ZBLEV(KLON,KLEV+1)&
  & ,  ZTI(KLON)       , ZTI2(KLON)  

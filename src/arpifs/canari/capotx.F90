@@ -7,12 +7,8 @@ SUBROUTINE CAPOTX ( KTSK, KNBPT,&
 !****-------------------------------------------------------------------
 !****   CAPOTX : ROUTINE MENU DE L'ANALYSE
 !****   ------
-!****  Auteurs :     P.MOLL 05/92, VC 03/93,08/94
-!      Modif   :     LG  03/00 LAESNM not in the if for call caclsi
-!        R. El Khatib : 01-08-07 Pruning options
-!        Y. Bouteloup : add QL and QI  (PLT and PIT !) in the call to caclsi
-!        Y. Bouteloup : add PRT and PST
 !****-------------------------------------------------------------------
+
 !***  ARGUMENTS : IN      KTSK  : numero de la tache (1 si MP)
 !***  ---------   IN      KNBPT : nb de points a traiter
 !***              IN/OUT  PUT,PVT,PTT,PQT,PLT,PIT,PSPT : zoom champs du modele
@@ -28,6 +24,13 @@ SUBROUTINE CAPOTX ( KTSK, KNBPT,&
 !***  Sous-programmes aval : CACLSI-CACDGU-CANEVA
 !***  --------------------   CAPSAX-CAVTAX-CAHUAX-CAT2AS-CAHUAS-CAV1AS
 !***                         CASNAS-CASTAS-CACSTS
+
+!****  Auteurs :     P.MOLL 05/92, VC 03/93,08/94
+
+!      Modifications:
+!       R. El Khatib : 01-08-07 Pruning options
+!       Y. Bouteloup : add QL and QI  (PLT and PIT !) in the call to caclsi
+!       Y. Bouteloup : add PRT and PST
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

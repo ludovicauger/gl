@@ -1,13 +1,14 @@
 !option! -O extendreorder
 SUBROUTINE ELASCAW(&
  ! --- INPUT -------------------------------------------------
- & KPROMA,KPROMB,KST,KPROF,KSLEV,KFLEV,KGLN,KGLX,&
+ & KPROMA,KPROMB,KDIMK,KST,KPROF,KSLEV,KFLEV,KGLN,KGLX,&
  & KDLUN,KDLUX,KDGUN,KDGUX,&
  & KFLDN,KFLDX,KSTABUF,KWIS,KHOR,KHVI,&
- & LDSLHD,LDSLHDQUAD,&
+ & LDSLHD,LDSLHDQUAD,LD3DTURB,KSPLTHOI,&
  & PLON,PLAT,PLEV,&
  & PVETAF,PVETAH,KVAUT,&
- & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,PKAPPA,&
+ & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,&
+ & PKAPPA,PKAPPAM,PKAPPAH,&
  ! --- OUTPUT ------------------------------------------------
  & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,&
  & KL0,KLH0,KLEV,&
@@ -40,6 +41,7 @@ SUBROUTINE ELASCAW(&
 !        INPUT:
 !          KPROMA  - horizontal dimension for grid-point quantities.
 !          KPROMB  - horizontal dimension for interpolation point quantities.
+!          KDIMK   - last dimension for some non-linear weights.
 !          KST     - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
 !          KSLEV   - start vertical dimension (0 or 1).
@@ -66,6 +68,8 @@ SUBROUTINE ELASCAW(&
 !                    necessary/not necessary.
 !          LDSLHD  - key activating SLHD weights precomputation
 !          LDSLHDQUAD - key activating quadratic weights precomputation
+!          LD3DTURB - key activating 3D turbulence weights precomputation
+!          KSPLTHOI - controls additional weights precomputation
 !          PLON    - x-coordinate of the interpolation point
 !                    (in the fractional system <NDLUNG;NDLON>)
 !          PLAT    - y-coordinate of the interpolation point
@@ -83,14 +87,14 @@ SUBROUTINE ELASCAW(&
 !          PKAPPA  - kappa function ("coefficient of SLHD") based on the
 !                    rescaled horizontal deformation of the flow evaluated
 !                    at instant "t" for the final point F
+!          PKAPPAM - horizontal exchange coefficient for momentum in 3D turb. 
+!          PKAPPAH - horizontal exchange coefficient for heat in 3D turb.
+!                    (Both are valid at t+dt for the final point F.)
 
 !        OUTPUT:
-!          PDLAT     - distance for horizontal linear interpolations
-!                      in latitude
-!          PCLA      - weights for horizontal cubic interpolations
-!                      in latitude
-!          PCLASLD   - weights for horizontal cubic interpolations
-!                      in latitude, SLHD case
+!          PDLAT     - distance for horizontal linear interpolations in latitude
+!          PCLA      - weights for horizontal cubic interpolations in latitude
+!          PCLASLD   - weights for horizontal cubic interpolations in latitude, SLHD case
 !          PDLO      - distances for horizontal linear interpolations
 !                      in longitude (latitude rows 0, 1, 2, 3)
 !          PCLO      - weights for horizontal cubic interpolations in
@@ -131,14 +135,10 @@ SUBROUTINE ELASCAW(&
 !     -------
 !        M. JANOUSEK, after the subroutine LASCAW written by K. YESSAD
 !        METEO-FRANCE, CNRM/GMAP/EXT
+!        Original : MARCH 1994.
 
 !     Modifications.
 !     --------------
-!        Original : MARCH 1994.
-!        Modifications: 17.01. 1995: by Radmila: phasing with cy13
-!                                                optimization of calcul
-!                       22.11.96 M. EL ABED phasing with cy15t4
-!        Modified 10-11-00 by I. GOSPODINOV: phasing with cy23
 !        Modified 01-03-16 by M. Janousek: adaptation to on-demand s-L comm.
 !        Modified 02-03-21 by A. Bogatchev:pruning kwis=204,205, clean variables
 !                          kvautn, ilevm1, ilevp1, following LASCAW
@@ -165,6 +165,7 @@ SUBROUTINE ELASCAW(&
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        K. Yessad (Feb 2009): split loops, rewrite in a shorter way.
 !        R. El Khatib 07-08-2009 Optimisation directive for NEC
+!        F. Vana  23-Feb-2011: Horizontal turbulence + diff of phys. tend.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -173,7 +174,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC
 USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
-USE YOMDYNA  , ONLY : LSLHD_OLD
+USE YOMDYNA  , ONLY : LSLHD_OLD,LSLHD    ,LSLHDQUAD
 USE YOMMP    , ONLY : NSLEXT   ,NFRSTLOFF
 USE YOMMASK  , ONLY : MASK_SL2 ,LSLONDEM_ACTIVE    ,MASK_SL2A,LNEW_MASK_SL
 USE YOMCVER  , ONLY : RFAA     ,RFBB     ,RFCC     ,RFDD
@@ -185,7 +186,9 @@ USE YOMPLDSW , ONLY : LOPT_SCALAR
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMK
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -193,8 +196,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KGLX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHVI 
 LOGICAL           ,INTENT(IN)    :: LDSLHD
 LOGICAL           ,INTENT(IN)    :: LDSLHDQUAD
+LOGICAL           ,INTENT(IN)    :: LD3DTURB
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPLTHOI
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRLEVX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUN 
@@ -217,12 +221,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-KSLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLDW(3,3,0:KFLEV-KSLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMB,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPAM(KPROMB,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPAH(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLAT(KPROMB,KSLEV:KFLEV+KSLEV-1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLA(KPROMB,KSLEV:KFLEV+KSLEV-1,3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLASLD(KPROMB,KSLEV:KFLEV+KSLEV-1,3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLA(KPROMB,KSLEV:KFLEV+KSLEV-1,3,KDIMK) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLASLD(KPROMB,KSLEV:KFLEV+KSLEV-1,3,KDIMK) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO(KPROMB,KSLEV:KFLEV+KSLEV-1,0:3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLO(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOSLD(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLO(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2,KDIMK)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOSLD(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2,KDIMK)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(KPROMB,KSLEV:KFLEV+KSLEV-1,0:3) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(KPROMB,KSLEV:KFLEV+KSLEV-1,0:3) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(KPROMB,KSLEV:KFLEV+KSLEV-1) 
@@ -239,14 +245,18 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(KPROMB,KSLEV:KFLEV)
 INTEGER(KIND=JPIM) :: IADDR(KGLN:KGLX)
 
 INTEGER(KIND=JPIM) :: IDIF, IDLUN1, IDLUX1, IFLVM2, ILA, ILA1, ILA2, ILA3,&
- & ILAG, ILEV, ILEVV, ILO, JLAT, JLEV, JROF, IJ_, J_
+ & ILAG, ILEV, ILEVV, ILO, JLAT, JLEV, JROF, JJ, IJ_, J_
 
 REAL(KIND=JPRB) :: PD, ZD2, ZDEN1, ZDEN2, ZDVER, ZFAC, ZNUM
 
 REAL(KIND=JPRB) :: ZVETA(0:KFLEV+KSLEV)
 REAL(KIND=JPRB) :: ZKAPPA(KPROMB,0:KFLEV)
+REAL(KIND=JPRB) :: ZKHTURB(KPROMB,0:KFLEV,KDIMK)
 
-LOGICAL :: LLT_SLHD(3),LLSLHD,LLSLHDQUAD,LLSLHD_OLD
+LOGICAL :: LLT_SLHD(4),LLT_PHYS(4),LLSLHD,LLSLHDQUAD,LLSLHD_OLD,LL3DTURB
+
+REAL(KIND=JPRB) :: ZCLA(KPROMB,KSLEV:KFLEV+KSLEV-1,3) 
+REAL(KIND=JPRB) :: ZCLO(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2)
 
 ! Duplicata of some dummy or local arrays for optimisation on NEC platform.
 INTEGER(KIND=JPIM) :: IADDR_(KPDUP,KGLN:KGLX)
@@ -286,10 +296,9 @@ IF (LHOOK) CALL DR_HOOK('ELASCAW',0,ZHOOK_HANDLE)
 
 ! cases relevant for SLHD scheme (switches LSLHD, LSLHDQUAD are
 ! deactivated during computation of medium points in LAPINEA)
-LLSLHD=LDSLHD.AND. &
- & (KWIS==103.OR.KWIS==104.OR.KWIS==105.OR.KWIS==203)
-LLSLHDQUAD=LDSLHDQUAD.AND. &
- & (KWIS==103.OR.KWIS==104.OR.KWIS==105.OR.KWIS==203)
+LLSLHD=LDSLHD.AND.(KWIS==103.OR.KWIS==104.OR.KWIS==105.OR.KWIS==203)
+LLSLHDQUAD=LDSLHDQUAD.AND.(KWIS==103.OR.KWIS==104.OR.KWIS==105.OR.KWIS==203)
+LL3DTURB=LD3DTURB.AND.(KWIS==103.OR.KWIS==104.OR.KWIS==105)
 
 ! iterative schemes: SLHD is active only in the last iteration
 IF (NSITER > 0) THEN
@@ -303,6 +312,14 @@ LLSLHD_OLD=LLSLHD.AND.LSLHD_OLD
 LLT_SLHD(1)=LLSLHD
 LLT_SLHD(2)=LLSLHDQUAD
 LLT_SLHD(3)=LLSLHD_OLD
+LLT_SLHD(4)=.FALSE.
+
+! switches for interpolation of physics 
+! It holds the same value for every iteration step (in ICI scheme). 
+LLT_PHYS(1)=LSLHD
+LLT_PHYS(2)=LSLHDQUAD
+LLT_PHYS(3)=LSLHD_OLD
+LLT_PHYS(4)=.FALSE.
 
 DO JLAT=KGLN,KGLX
   IADDR(JLAT)=KSTABUF(JLAT)+KPROMA*(0-KFLDN)+KPROMA*(1-KSLEV)
@@ -359,6 +376,31 @@ IF (LLSLHD) THEN
     ! copy full level kappa
     ZKAPPA(KST:KPROF,1:KFLEV)=PKAPPA(KST:KPROF,1:KFLEV)
   ENDIF
+ENDIF
+IF (LL3DTURB) THEN
+  IF (KSLEV==0) THEN
+    ! determine half level kappa
+    ! (Note that in this case it is double conversion, as the original
+    !  Ks were computed on half levels in physics.)
+    ZKHTURB(KST:KPROF,0,2)=PKAPPAM(KST:KPROF,1)
+    ZKHTURB(KST:KPROF,KFLEV,2)=PKAPPAM(KST:KPROF,KFLEV)
+    ZKHTURB(KST:KPROF,0,3)=PKAPPAH(KST:KPROF,1)
+    ZKHTURB(KST:KPROF,KFLEV,3)=PKAPPAH(KST:KPROF,KFLEV)
+    DO JLEV=1,KFLEV-1
+      DO JROF=KST,KPROF
+        ZKHTURB(JROF,JLEV,2)=0.5_JPRB*(PKAPPAM(JROF,JLEV)+PKAPPAM(JROF,JLEV+1))
+        ZKHTURB(JROF,JLEV,3)=0.5_JPRB*(PKAPPAH(JROF,JLEV)+PKAPPAH(JROF,JLEV+1))
+      ENDDO
+    ENDDO
+  ELSEIF (KSLEV==1) THEN
+    ! copy full level kappa
+    ZKHTURB(KST:KPROF,1:KFLEV,2)=PKAPPAM(KST:KPROF,1:KFLEV)
+    ZKHTURB(KST:KPROF,1:KFLEV,3)=PKAPPAH(KST:KPROF,1:KFLEV)
+  ENDIF
+ENDIF
+IF (KSPLTHOI == 1) THEN
+  ! In this case the ZKHTURB is set to static mode with maximum diffusion.
+  ZKHTURB(KST:KPROF,KSLEV:KFLEV,KDIMK)=1._JPRB
 ENDIF
 
 IFLVM2=KFLEV-2
@@ -596,21 +638,57 @@ IF (KWIS == 103) THEN
 
   ENDDO
 
-  ! * Calculation of PCLA and PCLASLD:
-  CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,ZKAPPA,PCLA,PCLASLD)
+  ! Loop over all weights for 3Dturb (producing always two sets 
+  !                                   with and without SLHD)
+  DO JJ=1,KDIMK
+    IF ((KSPLTHOI == 1).AND.(JJ == KDIMK)) THEN
 
-  ! * Calculation of PCLO and PCLOSLD:
-  CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),ZKAPPA,&
-   & PCLO(:,:,:,1),PCLOSLD(:,:,:,1))
-  CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),ZKAPPA,&
-   & PCLO(:,:,:,2),PCLOSLD(:,:,:,2))
+      ! * Calculation of PCLA and PCLASLD:
+      CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+       & KPROMB,KST,KPROF,LLT_PHYS,PDLAT,       &
+       & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),       &
+       & ZCLA,PCLA(:,:,:,JJ))
+
+      ! * Calculation of PCLO and PCLOSLD:
+      CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+       & KPROMB,KST,KPROF,LLT_PHYS,PDLO(:,:,1), &
+       & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),       &
+       & ZCLO(:,:,:,1),PCLO(:,:,:,1:1,JJ))
+      CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+       & KPROMB,KST,KPROF,LLT_PHYS,PDLO(:,:,2), &
+       & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),       &
+       & ZCLO(:,:,:,2),PCLO(:,:,:,2:2,JJ))
+
+    ELSE
+
+      IF (JJ == 1) THEN
+        LLT_SLHD(4)=.FALSE.
+      ELSE
+        LLT_SLHD(4)=LL3DTURB
+      ENDIF
+
+      ! * Calculation of PCLA and PCLASLD:
+      CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+       & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,       &
+       & ZKAPPA,ZKHTURB(:,:,JJ),                &
+       & PCLA(:,:,:,JJ),PCLASLD(:,:,:,JJ))
+
+      ! * Calculation of PCLO and PCLOSLD:
+      CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+       & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1), &
+       & ZKAPPA,ZKHTURB(:,:,JJ),                &
+       & PCLO(:,:,:,1:1,JJ),PCLOSLD(:,:,:,1:1,JJ))
+      CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+       & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2), &
+       & ZKAPPA,ZKHTURB(:,:,JJ),                &
+       & PCLO(:,:,:,2:2,JJ),PCLOSLD(:,:,:,2:2,JJ))
+
+    ENDIF
+  ENDDO
 
   ! * Calculation of PVINTW and PVINTWSLD:
   CALL LASCAW_VINTW(KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KFLEV,KSLEV,KST,KPROF,LLT_SLHD,KLEV,&
+   & KPROMB,KFLEV,KSLEV,KST,KPROF,LLT_SLHD(1:3),KLEV,&
    & PLEV,PDVER,ZKAPPA,ZVETA,ZVCUICO_,ZVSLD_,ZVSLDW_,PVINTW,PVINTWSLD)
 
 ENDIF
@@ -704,21 +782,57 @@ IF (KWIS == 104) THEN
 
   ENDDO
 
-  ! * Calculation of PCLA and PCLASLD:
-  CALL LASCAW_CLO(KFLEV,1,KFLEV,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,ZKAPPA,PCLA,PCLASLD)
+  ! Loop over all weights for 3Dturb (producing always two sets 
+  !                                   with and without SLHD)
+  DO JJ=1,KDIMK
+    IF ((KSPLTHOI == 1).AND.(JJ == KDIMK)) THEN
 
-  ! * Calculation of PCLO and PCLOSLD:
-  CALL LASCAW_CLO(KFLEV,1,KFLEV,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),ZKAPPA,&
-   & PCLO(:,:,:,1),PCLOSLD(:,:,:,1))
-  CALL LASCAW_CLO(KFLEV,1,KFLEV,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),ZKAPPA,&
-   & PCLO(:,:,:,2),PCLOSLD(:,:,:,2))
+      ! * Calculation of PCLA and PCLASLD:
+      CALL LASCAW_CLO(KFLEV,1,KFLEV,            &
+       & KPROMB,KST,KPROF,LLT_PHYS,PDLAT,       &
+       & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),       &
+       & ZCLA,PCLA(:,:,:,JJ))
+
+      ! * Calculation of PCLO and PCLOSLD:
+      CALL LASCAW_CLO(KFLEV,1,KFLEV,            &
+       & KPROMB,KST,KPROF,LLT_PHYS,PDLO(:,:,1), &
+       & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),       &
+       & ZCLO(:,:,:,1),PCLO(:,:,:,1:1,JJ))
+      CALL LASCAW_CLO(KFLEV,1,KFLEV,            &
+       & KPROMB,KST,KPROF,LLT_PHYS,PDLO(:,:,2), &
+       & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),       &
+       & ZCLO(:,:,:,2),PCLO(:,:,:,2:2,JJ))
+
+    ELSE
+
+      IF (JJ == 1) THEN
+        LLT_SLHD(4)=.FALSE.
+      ELSE
+        LLT_SLHD(4)=LL3DTURB
+      ENDIF
+
+      ! * Calculation of PCLA and PCLASLD:
+      CALL LASCAW_CLO(KFLEV,1,KFLEV,            &
+       & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,       &
+       & ZKAPPA,ZKHTURB(:,:,JJ),                &
+       & PCLA(:,:,:,JJ),PCLASLD(:,:,:,JJ))
+
+      ! * Calculation of PCLO and PCLOSLD:
+      CALL LASCAW_CLO(KFLEV,1,KFLEV,            &
+       & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1), &
+       & ZKAPPA,ZKHTURB(:,:,JJ),                &
+       & PCLO(:,:,:,1:1,JJ),PCLOSLD(:,:,:,1:1,JJ))
+      CALL LASCAW_CLO(KFLEV,1,KFLEV,            &
+       & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2), &
+       & ZKAPPA,ZKHTURB(:,:,JJ),                &
+       & PCLO(:,:,:,2:2,JJ),PCLOSLD(:,:,:,2:2,JJ))
+
+    ENDIF
+  ENDDO
 
   ! * Calculation of PVINTW and PVINTWSLD:
   CALL LASCAW_VINTW(1,KFLEV,&
-   & KPROMB,KFLEV,KSLEV,KST,KPROF,LLT_SLHD,KLEV,&
+   & KPROMB,KFLEV,KSLEV,KST,KPROF,LLT_SLHD(1:3),KLEV,&
    & PLEV,PDVER,ZKAPPA,ZVETA,ZVCUICO_,ZVSLD_,ZVSLDW_,PVINTW,PVINTWSLD)
 
   ! * Calculation of PVDERW (this piece of code is coded for KSLEV=1 only):
@@ -828,21 +942,57 @@ IF (KWIS == 105) THEN
 
   ENDDO
 
-  ! * Calculation of PCLA and PCLASLD:
-  CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,ZKAPPA,PCLA,PCLASLD)
+  ! Loop over all weights for 3Dturb (producing always two sets 
+  !                                   with and without SLHD)
+  DO JJ=1,KDIMK
+    IF ((KSPLTHOI == 1).AND.(JJ == KDIMK)) THEN
 
-  ! * Calculation of PCLO and PCLOSLD:
-  CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),ZKAPPA,&
-   & PCLO(:,:,:,1),PCLOSLD(:,:,:,1))
-  CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),ZKAPPA,&
-   & PCLO(:,:,:,2),PCLOSLD(:,:,:,2))
+      ! * Calculation of PCLA and PCLASLD:
+      CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+       & KPROMB,KST,KPROF,LLT_PHYS,PDLAT,       &
+       & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),       &
+       & ZCLA,PCLA(:,:,:,JJ))
+
+      ! * Calculation of PCLO and PCLOSLD:
+      CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+       & KPROMB,KST,KPROF,LLT_PHYS,PDLO(:,:,1), &
+       & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),       &
+       & ZCLO(:,:,:,1),PCLO(:,:,:,1:1,JJ))
+      CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+       & KPROMB,KST,KPROF,LLT_PHYS,PDLO(:,:,2), &
+       & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),       &
+       & ZCLO(:,:,:,2),PCLO(:,:,:,2:2,JJ))
+
+    ELSE
+
+      IF (JJ == 1) THEN
+        LLT_SLHD(4)=.FALSE.
+      ELSE
+        LLT_SLHD(4)=LL3DTURB
+      ENDIF
+
+      ! * Calculation of PCLA and PCLASLD:
+      CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+       & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,       &
+       & ZKAPPA,ZKHTURB(:,:,JJ),                &
+       & PCLA(:,:,:,JJ),PCLASLD(:,:,:,JJ))
+
+      ! * Calculation of PCLO and PCLOSLD:
+      CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+       & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1), &
+       & ZKAPPA,ZKHTURB(:,:,JJ),                &
+       & PCLO(:,:,:,1:1,JJ),PCLOSLD(:,:,:,1:1,JJ))
+      CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+       & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2), &
+       & ZKAPPA,ZKHTURB(:,:,JJ),                &
+       & PCLO(:,:,:,2:2,JJ),PCLOSLD(:,:,:,2:2,JJ))
+
+    ENDIF
+  ENDDO
 
   ! * Calculation of PVINTW and PVINTWSLD:
   CALL LASCAW_VINTW(KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KFLEV,KSLEV,KST,KPROF,LLT_SLHD,KLEV,&
+   & KPROMB,KFLEV,KSLEV,KST,KPROF,LLT_SLHD(1:3),KLEV,&
    & PLEV,PDVER,ZKAPPA,ZVETA,ZVCUICO_,ZVSLD_,ZVSLDW_,PVINTW,PVINTWSLD)
 
   ! * Calculation of PVINTWS (weights for cubic spline interpolation)
@@ -974,15 +1124,19 @@ IF (KWIS == 203) THEN
 
   ! * Calculation of PCLA and PCLASLD:
   CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,ZKAPPA,PCLA,PCLASLD)
+   & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,       &
+   & ZKAPPA,ZKHTURB(:,:,1),                 &
+   & PCLA(:,:,:,1),PCLASLD(:,:,:,1))
 
   ! * Calculation of PCLO and PCLOSLD:
   CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),ZKAPPA,&
-   & PCLO(:,:,:,1),PCLOSLD(:,:,:,1))
+   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1), &
+   & ZKAPPA,ZKHTURB(:,:,1),                 &
+   & PCLO(:,:,:,1:1,1),PCLOSLD(:,:,:,1:1,1))
   CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),ZKAPPA,&
-   & PCLO(:,:,:,2),PCLOSLD(:,:,:,2))
+   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2), &
+   & ZKAPPA,ZKHTURB(:,:,1),                 &
+   & PCLO(:,:,:,2:2,1),PCLOSLD(:,:,:,2:2,1))
 
 ENDIF
 

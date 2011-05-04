@@ -7,7 +7,7 @@ SUBROUTINE SURES(KULOUT)
 !           Initialize restart control common
 !**   Interface.
 !     ----------
-!        *CALL* *SURES(KULOUT)
+!        *CALL* *SURES(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -30,18 +30,15 @@ SUBROUTINE SURES(KULOUT)
 
 !     Author.
 !     -------
-!        David Dent     *ECMWF*
+!      David Dent     *ECMWF*
+!      Original : 92-06-01
 
 !     Modifications.
 !     --------------
-!        Original : 92-06-01
-!        Modified by R. El Khatib : 93-04-09 : time stamp controlled by LSDHM
-!        Modified by R. El Khatib : 93-04-02 Set-up defaults controlled by LECMWF
-!        Modified by D.Dent       : 96-07-29 Initialise signal handler
-!        Modified by D.Dent       : 02-06-10 LFASTRES option
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified by R. El Khatib : 04-08-12 : print LFASTRES
-!        Modified by R. El Khatib : 04-10-12 : path for cp in movies restart
+!      Modified by D.Dent       : 02-06-10 LFASTRES option
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified by R. El Khatib : 04-08-12 : print LFASTRES
+!      Modified by R. El Khatib : 04-10-12 : path for cp in movies restart
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -11,7 +11,8 @@ SUBROUTINE UPDCALSEC(KH0,KD0,KM0,KY0,KINC,KINCS,KH1,KMN1,KS1,KD1,KM1,KY1,KLMO,KU
 !**   INTERFACE.
 !     ----------
 
-!     CALL UPDCALSEC(KH0,KD0,KM0,KY0,KINC,KINCS,KH1,KMN1,KS1,KD1,KM1,KY1,KLMO,KULOUT)
+!     CALL UPDCALSEC(...)
+
 !          KD0,KM0,KY0 : initial date
 !          KH0         : initial time in hours
 !          KINC        : number of days to increment
@@ -32,14 +33,10 @@ SUBROUTINE UPDCALSEC(KH0,KD0,KM0,KY0,KINC,KINCS,KH1,KMN1,KS1,KD1,KM1,KY1,KLMO,KU
 
 !         NONE
 
-!     AUTHORS. of UPDCAL
+!     AUTHORS.
 !     --------
-
-!         M. DEQUE  JAN 91 .
-!         Modified 96-07 M. DEQUE Backward increment. of date (Nudging)
-!         Modified 99-10 P. VITERBO Control of printing, 2100 compatible
-
-!     VERSION UPDCALSEC : S. Serrar
+!      S. Serrar
+! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

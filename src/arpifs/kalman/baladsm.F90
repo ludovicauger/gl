@@ -7,7 +7,7 @@ SUBROUTINE BALADSM(PNOR,KM,KSMAX,PVOR,PZ)
 !           vorticity to equivalent perturbation height conversion
 
 !**   Interface.
-!        *CALL* *BALADSM(PNOR,KM,KSMAX,PVOR,PZ)
+!        *CALL* *BALADSM(...)
 
 !     Explicit arguments :
 !     --------------------
@@ -48,14 +48,11 @@ SUBROUTINE BALADSM(PNOR,KM,KSMAX,PVOR,PZ)
 
 !     Author.
 !     -------
-!        Philippe Courtier *ECMWF* Adaptation from F.Bouttier BALAD
-!           in order to allow call from SPC2 and distributed memory
+!      Original : 96-03-07 Philippe Courtier
 
 !     Modifications.
 !     --------------
-!        Original : 96-03-07 Philippe Courtier
-!        Modified : 96-04-04 L. Isaksen  Initialise PZ to zero
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

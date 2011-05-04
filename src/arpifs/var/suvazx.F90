@@ -26,31 +26,19 @@ SUBROUTINE SUVAZX
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*  87-10-15
 
 !     Modifications.
 !     --------------
-!        Original   : 87-10-15
-!        L. Isaksen : 95-06-06 - Reordering of spectral arrays
-!        M. Hamrud  : 95-10-01 - Interface block for SUSPEC
-!        L. Isaksen : 96-02-02 - Message passing option added
-!        F. Rabier  : 96-09-25 - Read orography for L801TL
-!        R. El Khatib : 98-04-02 - Cleanup ALADIN
-!        E. Holm    : 97-11-28 - Ozone included
-!        M.Hamrud   : 98-03-01 - Attempt at making understandable
-!        E.Andersson: 98-07-06 - TOVS control variable
-!        M. Torki   : 99-04-16 - Option to use Multi-incremental
-!        A. Horanyi : 99-07-02 - Setting the mean wind to zero for ALADIN
-!        F. Bouttier: 00-05-15 - Rewrite, cloud fields and use model fields
-!        M. Fisher  : 01-02-07 - Combine GETMINC and GETMINI
-!        Y.Tremolet   02-08-06 - Use control_vectors.
-!        P.Smolikova: 02-09-30 - Interface to SUSPEC for d4 in NH
-!        M.Janiskova: 03-05    - call for sugridu when LENCLD2
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        Y.Tremolet    18-Mar-2004 Model error
-!        G. Radnoti    08-Dec-2006 Model error, 4d-state-vector==> YVAZX%MODERR=0
+!      M. Fisher  : 01-02-07 - Combine GETMINC and GETMINI
+!      Y.Tremolet   02-08-06 - Use control_vectors.
+!      P.Smolikova: 02-09-30 - Interface to SUSPEC for d4 in NH
+!      M.Janiskova: 03-05    - call for sugridu when LENCLD2
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      Y.Tremolet    18-Mar-2004 Model error
+!      G. Radnoti    08-Dec-2006 Model error, 4d-state-vector==> YVAZX%MODERR=0
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

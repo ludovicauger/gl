@@ -103,11 +103,6 @@ SUBROUTINE ACRANEB ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY1/
-! COMMON/YOMPHY3/
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -121,22 +116,16 @@ SUBROUTINE ACRANEB ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 
 !     Auteur.
 !     -------
-!        89-12, J.F. Geleyn.
+!      89-12, J.F. Geleyn.
 
 !     Modifications.
 !     --------------
-!        92-04, nuages "glace" pour proprietes physiques - L. Labbe.
-!        92-05, ajout diagnostics - C. Dreveton.
-!        94-01, nettoyage (albedo, emissivite, ozone) - M. Deque
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        99-04, Moon radiation - J.M. Piriou.
-!        99-07, Introduce reproductibility in physics (NPHYREP). - J.M. Piriou.
-!        2003-02  New EWS code from JFG and change definition of PQLI and PQICE: 
-!                 they become grid-size values from J.M. Piriou. (Introduced by Y.Bouteloup in pre-cy26)
-!        2003-12  New Prox code from JFG (Introduced by Y.Bouteloup in CY26T1 op5)
-!        06-Feb-2006 J. Masek       Introduction of cloud model.
-!        22-Oct-2008 T. Kral        New gaseous transmission functions.
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      2003-02  New EWS code from JFG and change definition of PQLI and PQICE: 
+!               they become grid-size values from J.M. Piriou. (Introduced by Y.Bouteloup in pre-cy26)
+!      2003-12  New Prox code from JFG (Introduced by Y.Bouteloup in CY26T1 op5)
+!      06-Feb-2006 J. Masek       Introduction of cloud model.
+!      22-Oct-2008 T. Kral        New gaseous transmission functions.
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 ! End Modifications
 !-----------------------------------------------------------------------
 

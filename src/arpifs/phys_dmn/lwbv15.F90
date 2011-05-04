@@ -1,7 +1,7 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE LWBV15 ( KIDIA,KFDIA,KLON,KLEV,&
- & KMODE,KFLUX,KRAD,KLIM,&
- & PDP,PDT0,PEMIS,PPMB,PTL,&
+ & KLIM,&
+ & PDP,PDT0,PEMIS,PTL,&
  & PTAVE,&
  & PCOLC,PFLUC,&
  & PABCU,PBINT,PBSUI,PCTS,PCNTRB,PFDN,PFUP)  
@@ -25,7 +25,6 @@ SUBROUTINE LWBV15 ( KIDIA,KFDIA,KLON,KLEV,&
 ! PDP    : (KLON,KLEV)       ; LAYER PRESSURE THICKNESS
 ! PDT0   : (KLON)             ; SURFACE TEMPERATURE DISCONTINUITY
 ! PEMIS  : (KLON)             ; SURFACE EMISSIVITY
-! PPMB   : (KLON,KLEV+1)     ; HALF LEVEL PRESSURE
 ! PTAVE  : (KLON,KLEV)       ; TEMPERATURE
 ! PTL    : (KLON,KLEV+1)     ; HALF LEVEL TEMPERATURE
 !     ==== OUTPUTS ===
@@ -62,6 +61,7 @@ SUBROUTINE LWBV15 ( KIDIA,KFDIA,KLON,KLEV,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2010): cleanings
 
 !-----------------------------------------------------------------------
 
@@ -71,20 +71,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLW15  , ONLY : NINT15   ,NUA15
 USE YOMRDU15 , ONLY : NUAER15  ,NTRAER15 ,RCDAY15
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KMODE ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KFLUX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KRAD ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLIM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT0(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
-REAL(KIND=JPRB)                  :: PPMB(KLON,KLEV+1) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLC(KLON,KLEV) 
@@ -96,14 +94,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCTS(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCNTRB(KLON,KLEV+1,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDN(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP(KLON,KLEV+1) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
 
-!              ------------
 REAL(KIND=JPRB) :: ZB(KLON,NINT15,KLEV+1)&
  & ,  ZBSUR(KLON,NINT15), ZBTOP(KLON,NINT15)&
  & ,  ZDBSL(KLON,NINT15,KLEV*2)&
@@ -116,16 +109,19 @@ INTEGER(KIND=JPIM) :: JK, JKL, JL
 REAL(KIND=JPRB) :: ZDFNET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "lwb15.intfb.h"
 #include "lwv15.intfb.h"
 
-!     ------------------------------------------------------------------
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LWBV15',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 !*         2.    COMPUTES PLANCK FUNCTIONS
 !                -------------------------
 
-IF (LHOOK) CALL DR_HOOK('LWBV15',0,ZHOOK_HANDLE)
-CALL LWB15 ( KIDIA,KFDIA,KLON,KLEV,KMODE,KFLUX,KRAD,&
+CALL LWB15 ( KIDIA,KFDIA,KLON,KLEV,&
  & PDT0,PTAVE,PTL,&
  & ZB,PBINT,PBSUI,ZBSUR,ZBTOP,ZDBSL,&
  & ZGA,ZGB,ZGASUR,ZGBSUR,ZGATOP,ZGBTOP     )  
@@ -135,10 +131,9 @@ CALL LWB15 ( KIDIA,KFDIA,KLON,KLEV,KMODE,KFLUX,KRAD,&
 !*         3.    PERFORMS THE VERTICAL INTEGRATION
 !                ---------------------------------
 
-CALL LWV15 ( KIDIA,KFDIA,KLON,KLEV,KMODE,KFLUX,KRAD,&
- & NUAER15,NTRAER15,&
- & KLIM,&
- & PABCU,ZB,PBINT,PBSUI,ZBSUR,ZBTOP,ZDBSL,PEMIS,PPMB,PTAVE,&
+CALL LWV15 ( KIDIA,KFDIA,KLON,KLEV,&
+ & NUAER15,NTRAER15,KLIM,&
+ & PABCU,PBINT,PBSUI,ZBSUR,ZBTOP,ZDBSL,PEMIS,&
  & ZGA,ZGB,ZGASUR,ZGBSUR,ZGATOP,ZGBTOP,&
  & PCNTRB,PCTS,PCOLC,PFLUC                     )  
 

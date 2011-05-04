@@ -16,13 +16,16 @@ SAVE
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDHD_VOR(:,:) ! for vorticity
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDHD_DIV(:,:) ! for divergence
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDHD_T(:,:)   ! for temperature
+REAL(KIND=JPRB),ALLOCATABLE:: SPTNDHD_SPD(:,:) ! for NH pressure departure
+REAL(KIND=JPRB),ALLOCATABLE:: SPTNDHD_SVD(:,:) ! for NH vertical divergence
+REAL(KIND=JPRB),ALLOCATABLE:: SPTNDHD_SNHX(:,:)! for NH "X" part of divergence
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDHD_GFL(:,:,:) ! for specific humidity
 
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDSI_VOR(:,:) ! for vorticity
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDSI_DIV(:,:) ! for divergence
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDSI_T(:,:)   ! for temperature
-
-! -
+REAL(KIND=JPRB),ALLOCATABLE:: SPTNDSI_SPD(:,:) ! for NH pressure departure
+REAL(KIND=JPRB),ALLOCATABLE:: SPTNDSI_SVD(:,:) ! for NH vertical divergence
 
 !     ------------------------------------------------------------------
 END MODULE YOMSPDDH

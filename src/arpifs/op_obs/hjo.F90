@@ -14,8 +14,8 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 
 !**   INTERFACE
 !     ---------
-!     *CALL* *HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
-!             &KVAR,PHOFX)
+!     *CALL* *HJO(...)
+
 !     WHERE KDOBS = First dimension
 !           KDBDY = Second dimension
 !           KSET  = Observation set number
@@ -34,11 +34,13 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 !     ------
 !**   EXTERNALS
 !     ---------
+
+!**   AUTHOR
+!     ------
+!     Erik Andersson  01/04/99 : Original
+
 !**   MODIFICATIONS
 !     -------------
-!     Erik Andersson  01/04/99 : Original
-!     C.Cardinali     05/05/99 : Relax varQC for targeted dropsondes
-!     Xu Li           23/05/00 : Set and associate VarQC gross error with VTPR
 !     S. Healy        27/10/04 : Introduce GPSRO to JO tables
 !     Niels Bormann   23/12/04 : LIMBGRP-based JO table entries for LIMB obs
 !     S.Saarinen      18/08/06 : More vectorization by use of MBODYJOBS
@@ -47,8 +49,8 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 !     C.Payan         27/04/07 : 0.25_jprb replaced by WSCAT5_FAC in NSCAT5 case
 !     K. Scipal       10/04/08 : assured that combination of Jo's under point 1.4 is only carried out if
 !                                scat information is wind and not soil moisture
-!        Y.Tremolet    22-Feb-2008 Obs space adjoint test
-!        Y.Tremolet    29-May-2008 Print Jo table by bins
+!     Y.Tremolet    22-Feb-2008 Obs space adjoint test
+!     Y.Tremolet    29-May-2008 Print Jo table by bins
 !     C.Payan         12/06/06 : bf for scat (LLFIN definition and Jo calculation)
 !     R. El Kathib    28/08/09 : Optimizations - Inlining of NFLGDSE (keyword = VARQC)
 !     A. Fouilloux   31/03/10: use new codetype for MERIS data 
@@ -610,7 +612,7 @@ IF(LLUPDVQC) THEN
         WRITE(NULERR,'(''     - min.limit  '',I4)') NDFLMN
         WRITE(NULERR,'(''     - max.limit  '',I4)') NDFLMX
         CALL ABOR1('HJO: DATUM FLAG OUT OF RANGE')
-      END IF
+      ENDIF
       CALL MVBITS(IFLAG,0,NCMAVFOC,ICMFLG,NCMAVFBP)
 !     update the datum flag word
       ROBODY(IBODY,MDBFLG)=ICMFLG

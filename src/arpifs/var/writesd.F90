@@ -11,7 +11,7 @@ subroutine writesd (cdfile,cdtype)
 !   Interface.
 !   ----------
 
-!      CALL WRITEVEC (CDFILE)
+!      CALL WRITEVEC (...)
 
 !             where CDFILE  =  name of file to be written to
 !                   CDTYPE  =  FDB type ('ef', 'eb', or 'ea')
@@ -25,21 +25,16 @@ subroutine writesd (cdfile,cdtype)
 
 !   Author.
 !   -------
-!      Mike Fisher *ECMWF*
+!    Mike Fisher *ECMWF*  95-11-23
 
 !   Modifications.
 !   --------------
-!      Original    95-11-23
-!      L. Isaksen  96-05-05  Adapted for Message Passing
-!      E. Holm     98-06-16  Ozone added
-!      E. Andersson98-08-18  Radiance and tcw Bg errors
-!      D.Dent      00-09-01  MPE to MPL conversion
-!      M.Hamrud    02-01-10  Use PREGRBENC instead of MODNSEC
-!      R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!	 H.Varella : 2010-04-20 Divergence included
+!    M.Hamrud    02-01-10  Use PREGRBENC instead of MODNSEC
+!    R. El Khatib : 01-08-07 Pruning options
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!    M.Hamrud      01-Dec-2005 Generalized IO scheme
+!    H.Varella : 2010-04-20 Divergence included
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

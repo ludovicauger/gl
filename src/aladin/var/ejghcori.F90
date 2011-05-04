@@ -37,22 +37,18 @@ SUBROUTINE EJGHCORI(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE)
 
 !     AUTHOR.
 !     -------
-
-!        S. ISSARA     *CNRM/GMAP/EXT*  (based on JGHCORI)
+!      S. ISSARA     *CNRM/GMAP/EXT*  (based on JGHCORI)
+!      ORIGINAL    97-05-20
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        ORIGINAL    97-05-20
-!        Modified    97-11-13  A. Horanyi:  Phasing with ARPEGE
-!        C. Fischer  99-11-04  Phase with CY21T2_r5 (remove lstabal)
-!        C. Fischer  01-03-16  fgscnm now a f90 structure
-!        C. Fischer  03-04-08  for cy26 - revert do-loops ... in a scalar way
-!        C. Soci     04-10-08  CY29 phasing - (LSYNCSTATS added)
-!        B. Chapnik  06-03-03  CY30R2 phasing
-!        R. El kathib 09-08-28 Optimizations.   
-!        O. Spaniel  10-09-28  CY37 phasing.   
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      C. Fischer  01-03-16  fgscnm now a f90 structure
+!      C. Fischer  03-04-08  for cy26 - revert do-loops ... in a scalar way
+!      C. Soci     04-10-08  CY29 phasing - (LSYNCSTATS added)
+!      B. Chapnik  06-03-03  CY30R2 phasing
+!      R. El kathib 09-08-28 Optimizations.   
+!      O. Spaniel  10-09-28  CY37 phasing.   
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

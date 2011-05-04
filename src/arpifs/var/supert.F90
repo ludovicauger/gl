@@ -8,12 +8,12 @@ SUBROUTINE SUPERT(YD_PERTURB,PVAL)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUPERT(PERTURB,PVAL)
+!        *CALL* *SUPERT(...)
 
 !        Explicit arguments :
 !        --------------------
-!        PERTURB : ARRAY WHICH CONTAIN THE PERTURBATION
-!        PVAL    : REAL VALUE
+!        YD_PERTURB : ARRAY WHICH CONTAIN THE PERTURBATION
+!        PVAL       : REAL VALUE
 
 !        Implicit arguments :
 !        --------------------
@@ -32,26 +32,16 @@ SUBROUTINE SUPERT(YD_PERTURB,PVAL)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*   87-10-15
 
 !     Modifications.
 !     --------------
-!        Original  87-10-15
-!     J.N.Thepaut  91-09-18 : Physically sound perturbations (501)
-!     P.Courtier   91-11-01 : Rewriting
-!     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
-!     E.Holm       98-05-19 : Make perturbations identical for each field
-!                             to avoid inconsistency when testing with
-!                             varying number of fields in the control variable
-!     C.Fischer    99-03-04 : Not without relationship to E Holm's comment,
-!                             provide scaled perturbations for the mean wind
-!                             in Aladin
-!     M.Fisher     02-09-30 : RANDOM_NUMBERS_MIX
-!     Y.Tremolet   02-11-12 : Use control_vectors.
-!     C.Soci       03-05-23 : Provisional switch off of setimzero for LAM
-!                             (zeros produce corrupted TL tests in e501)
-!     Y.Tremolet   03-08-04 : Avoid generating the same vector at each call.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher     02-09-30 : RANDOM_NUMBERS_MIX
+!      Y.Tremolet   02-11-12 : Use control_vectors.
+!      C.Soci       03-05-23 : Provisional switch off of setimzero for LAM
+!                              (zeros produce corrupted TL tests in e501)
+!      Y.Tremolet   03-08-04 : Avoid generating the same vector at each call.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

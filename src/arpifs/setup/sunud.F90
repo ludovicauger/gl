@@ -8,7 +8,7 @@ SUBROUTINE SUNUD(KULOUT)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *SUNUD(KULOUT)*
+!        *CALL* *SUNUD(...)*
 
 !     EXPLICIT ARGUMENTS :  KULOUT
 !     --------------------
@@ -27,28 +27,31 @@ SUBROUTINE SUNUD(KULOUT)
 
 !     AUTHOR.
 !     -------
-!        Michel Deque *CNRM*
+!      Michel Deque *CNRM*
+!      ORIGINAL : 96-07-01
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 96-07-01
-!        M. Deque 99-02-25 : Nudging in correction mode
-!        M. Deque 01-06-11 : nudging with time-variable coefficients
-!        P. Marquet 02-02-14 : LWNUDG in YOMNUD
-!        M. Deque 05-06-20 : grid point nudging                
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!        A.Alias       31-Oct-2006 Modified setup of LNUDST(=LNUDG, even if XNUDST=0.0)
-!        A.Alias       07-Mar-2007 nudging with wavenumber-variable coefficients(M.Deque)
-!        A.Alias       19-Oct-2007 mv setup of NTOTFNUDG to sudim1
-!        A.Alias       07-Aug-2008 NFRNUDG (frequency of nudging) : added properly
-!        F.Chauvin     08-Aug-2008 bugfix LNUDST=LNUDG even if XNUDST=0.
+!      M. Deque 01-06-11 : nudging with time-variable coefficients
+!      P. Marquet 02-02-14 : LWNUDG in YOMNUD
+!      M. Deque 05-06-20 : grid point nudging                
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      A.Alias       31-Oct-2006 Modified setup of LNUDST(=LNUDG, even if XNUDST=0.0)
+!      A.Alias       07-Mar-2007 nudging with wavenumber-variable coefficients(M.Deque)
+!      A.Alias       19-Oct-2007 mv setup of NTOTFNUDG to sudim1
+!      A.Alias       07-Aug-2008 NFRNUDG (frequency of nudging) : added properly
+!      F.Chauvin     08-Aug-2008 bugfix LNUDST=LNUDG even if XNUDST=0.
+!        A.Alias       Mar-2011    NFRNUDG setup to 999 instead of 0 and print format modified
+!                                  No nudging of surface fields when LMSE=.T.
+!                                  Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
+USE YOMARPHY , ONLY : LMSE
 USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG  ,NFRNUDG  ,LNUDG    ,LNUDDI   ,&
  & LNUDLP   ,LNUDRM   ,LNUDSD   ,LNUDSH   ,LNUDSM   ,&
  & LNUDST   ,LNUDSV   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,&
@@ -132,6 +135,12 @@ LNUDDI=(XNUDDI /= 0.0_JPRB)
 LNUDVO=(XNUDVO /= 0.0_JPRB)
 LNUDSV=(XNUDSV /= 0.0_JPRB)
 LNUDLP=(XNUDLP /= 0.0_JPRB)
+IF(LMSE) THEN
+  XNUDST=0.0_JPRB
+  XNUDSM=0.0_JPRB
+  XNUDRM=0.0_JPRB
+  XNUDSD=0.0_JPRB
+ENDIF
 LNUDST=(XNUDST /= 0.0_JPRB)
 LNUDSM=(XNUDSM /= 0.0_JPRB)
 LNUDRM=(XNUDRM /= 0.0_JPRB)
@@ -143,7 +152,7 @@ LNUDUG=(XNUDUG /= 0.0_JPRB)
 LNUDVG=(XNUDVG /= 0.0_JPRB)
 LNUDPG=(XNUDPG /= 0.0_JPRB)
 
-LNUDST=LNUDG
+IF(.NOT.LMSE) LNUDST=LNUDG
 
 LNUDG=(LNUDG.AND.(LNUDTE.OR.LNUDSH.OR.LNUDDI &
  & .OR.LNUDVO.OR.LNUDSV.OR.LNUDLP &

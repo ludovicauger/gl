@@ -3,25 +3,15 @@ SUBROUTINE GPGRP( &
  ! --- INPUT -----------------------------------------------------------------
  & LDVERCOR, &
  & KPROMA,KPROMVC,KPROMNH,KSTART,KPROF,KFLEV, &
- & PRT,PRTL,PRTM,PRDELP,PREL,PREM,PRTGR, &
- & PLNPR,PLNPRL,PLNPRM,PALPH,PALPHPLL,PALPHPLM, &
+ & PRT,PRTL,PRTM,PREL,PREM,PXYB,PXYBDER, &
  & PDELNHPRE,PLNNHPREFL,PLNNHPREFM, &
  & PRNHPPI,PQCHAL,PQCHAM, &
  & PHIHL,PHIHM,PHIFL,PHIFM, &
- & PVCTSF,PVCTSFL,PVCTSFM,PVCMUSF,PVCMUSFL,PVCMUSFM, &
+ & PVCTSF,PVCMUSF,PVCMUSFL,PVCMUSFM, &
  ! --- OUTPUT ----------------------------------------------------------------
  & PSGRTL,PSGRTM,PSGRTSL,PSGRTSM, &
  ! --- OPTIONAL --------------------------------------------------------------
  & LDRWSDLR,PRDLR)
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LNHDYN
-USE YOMCST   , ONLY : RD
-USE YOMGEM   , ONLY : VFE_RDETAH
-USE YOMCVER  , ONLY : LVERTFE
-USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR
 
 !**** *GPGRP* - Computation of the pressure gradient force term used in the
 !               RHS of the horizontal wind equation in both NH and
@@ -69,39 +59,27 @@ USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR
 !           KSTART      : start of work
 !           KPROF       : working length
 !           KFLEV       : number of levels
-!           PRT         : "R(air)*temperature" on layers
-!           PRTL        : zonal component of "rssavnabla (RT)" on layers
-!           PRTM        : meridian component of "rssavnabla (RT)" on layers
-!           PRDELP      : 1/[Delta prehyd] on layers
-!           PREL        : zonal component of "rssavnabla (prehyds)"
-!           PREM        : meridian component of "rssavnabla (prehyds)"
-!           PRTGR       : the ratio between "rssavnabla log(prehyd)"
-!                          and "rssavnabla log(prehyds)", on layers
-!           PLNPR       : "delta" on layers (is equal to
-!                          "log(prehyd[lbar]/prehyd[lbar-1])" if "ndlnpr=0")
-!           PLNPRL      : zonal component of "rssavnabla delta" on layers
-!           PLNPRM      : meridian component of "rssavnabla delta" on layers
-!           PALPH       : "alpha" on layers
-!           PALPHPLL    : zonal component of "rssavnabla (alpha + log prehyd)"
-!                          on layers
-!           PALPHPLM    : meridian component "rssavnabla (alpha + log prehyd)"
-!                          on layers
-!           PDELNHPRE   : [Delta pre] on layers
-!           PLNNHPREFL  : zonal component of "[rssavnabla pre]/pre" on layers
-!           PLNNHPREFM  : merid component of "[rssavnabla pre]/pre" on layers
+!           PRT         : "R(air)*temperature" at full levels
+!           PRTL        : zonal component of "grad (RT)" at full levels
+!           PRTM        : meridian component of "grad (RT)" at full levels
+!           PREL        : zonal component of "grad (prehyds)"
+!           PREM        : meridian component of "grad (prehyds)"
+!           PXYB        : contains pressure depth, "delta", "alpha".
+!           PXYBDER     : contains grad(delta), grad(alpha), grad(alpha + log prehyd)
+!           PDELNHPRE   : [Delta pre] at full levels
+!           PLNNHPREFL  : zonal component of "[grad pre]/pre" at full levels
+!           PLNNHPREFM  : merid component of "[grad pre]/pre" at full levels
 !           PRNHPPI     : (prehyd/pre) at full levels
 !           PQCHAL      : zonal comp of "grad (log(pre/prehyd))" at full levels
 !           PQCHAM      : merid comp of "grad (log(pre/prehyd))" at full levels
-!           PHIHL       : zonal component of "rssavnabla[gz]" on half levels
-!           PHIHM       : merid component of "rssavnabla[gz]" on half levels
-!           PHIFL       : zonal component of "rssavnabla[gz]" on full levels
-!           PHIFM       : merid component of "rssavnabla[gz]" on full levels
-!           PVCTSF      : reference temperature "Ts" on layers
-!           PVCTSFL     : zonal component of "rssavnabla Ts" on layers
-!           PVCTSFM     : meridian component of "rssavnabla Ts" on layers
-!           PVCMUSF     : "mu_s" on layers
-!           PVCMUSFL    : zonal component of "rssavnabla mu_s", on layers
-!           PVCMUSFM    : meridian component of "rssavnabla mu_s", on layers
+!           PHIHL       : zonal component of "grad[gz]" at half levels
+!           PHIHM       : merid component of "grad[gz]" at half levels
+!           PHIFL       : zonal component of "grad[gz]" at full levels
+!           PHIFM       : merid component of "grad[gz]" at full levels
+!           PVCTSF      : reference temperature "Ts" and its derivatives at full levels
+!           PVCMUSF     : "mu_s" at full levels
+!           PVCMUSFL    : zonal component of "grad mu_s", at full levels
+!           PVCMUSFM    : meridian component of "grad mu_s", at full levels
 
 !         * OUTPUT:
 !           PSGRTL      : zonal comp. of pressure (semi-reduced) gradient force
@@ -130,27 +108,30 @@ USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR
 
 !     Author.
 !     -------
-!        Florence Rabier
+!      Florence Rabier
+!      Original : 91-11-01
 
 !     Modifications.
 !     --------------
-!   Original : 91-11-01
-!   Modified : 94-10-11 by Radmila Bubnova: correction in the case
-!                            of the other approximation of d (ln p).
-!   Modified by K. YESSAD (AUGUST 2000):
-!         - correct false or ambiguous comments.
-!         - add comments.
-!         - relaxation of thin layer hypothesis.
-!         - new way of coding to isolate the quantities
-!           "rssavnabla alpha + log prehyd" and "rssavnabla delta" which
-!           are the only ones depending on "ndlnpr".
-!   00-12-18 C. Fischer : merge karim's ldvercor with ecmwf's lvertfe
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   K.Yessad         Dec-2004 Complete rewriting.
-!   J. Vovoda and K. Yessad (Oct 2007): VFE in NH model
+!   J. Vivoda and K. Yessad (Oct 2007): VFE in NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : LNHDYN
+USE YOMCST   , ONLY : RD
+USE YOMGEM   , ONLY : VFE_RDETAH
+USE YOMCVER  , ONLY : LVERTFE
+USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR 
+USE INTDYN_MOD,ONLY : YYTXYB   ,YYTXYBDER
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -165,16 +146,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTM(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTGR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRM(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHPLL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHPLM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYB(KPROMA,KFLEV,YYTXYB%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYBDER(KPROMA,KFLEV,YYTXYBDER%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELNHPRE(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNNHPREFL(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNNHPREFM(KPROMNH,KFLEV) 
@@ -185,9 +160,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIHL(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIHM(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIFL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIFM(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCTSF(KPROMVC,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCTSFL(KPROMVC,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCTSFM(KPROMVC,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCTSF(KPROMVC,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCMUSF(KPROMVC,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCMUSFL(KPROMVC,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCMUSFM(KPROMVC,KFLEV) 
@@ -206,7 +179,7 @@ REAL(KIND=JPRB) :: ZDPRESDPREHYD(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZLNPREFL(KPROMA,KFLEV),ZLNPREFM(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZRNHPPI(KPROMA,KFLEV)
 
-INTEGER(KIND=JPIM) :: JLEV, JROF
+INTEGER(KIND=JPIM) :: JLEV, JROF, IFI, IFIL, IFIM
 LOGICAL :: LLRWSDLR
 
 REAL(KIND=JPRB) :: ZVCRDMUSTSF, ZVCRDMUSTSFL, ZVCRDMUSTSFM
@@ -242,17 +215,21 @@ ENDIF
 
 ! * SOME PRE-CALCULATIONS:
 
+IFI=1  ! index for field itself
+IFIL=2 ! index for zonal derivative
+IFIM=3 ! index for meridian derivative
+
 IF (LNHDYN) THEN
 
   ! * Calculation of "d pre / d prehyd" at full levels (LRWSDLR=F)
   !   or "d pre / d presim" at full levels (LRWSDLR=T):
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
-      ZDPRESDPREHYD(JROF,JLEV)=PDELNHPRE(JROF,JLEV)*PRDELP(JROF,JLEV)
+      ZDPRESDPREHYD(JROF,JLEV)=PDELNHPRE(JROF,JLEV)*PXYB(JROF,JLEV,YYTXYB%M_RDELP)
     ENDDO
   ENDDO
 
-  ! * Calculation of "[rssavnabla pre]/pre" at full levels:
+  ! * Calculation of "[grad pre]/pre" at full levels:
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
       ZLNPREFL(JROF,JLEV)=PLNNHPREFL(JROF,JLEV)
@@ -264,12 +241,12 @@ IF (LNHDYN) THEN
 ELSE
   ! * In this case:
   !   "d pre / d prehyd" is equal to 1.
-  !   "[rssavnabla pre]/pre" is replaced by "rssavnabla (log(prehyd))".
+  !   "[grad pre]/pre" is replaced by "grad (log(prehyd))".
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
       ZDPRESDPREHYD(JROF,JLEV)=1.0_JPRB
-      ZLNPREFL(JROF,JLEV)=PRTGR(JROF,JLEV)*PREL(JROF)
-      ZLNPREFM(JROF,JLEV)=PRTGR(JROF,JLEV)*PREM(JROF)
+      ZLNPREFL(JROF,JLEV)=PXYB(JROF,JLEV,YYTXYB%M_RTGR)*PREL(JROF)
+      ZLNPREFM(JROF,JLEV)=PXYB(JROF,JLEV,YYTXYB%M_RTGR)*PREM(JROF)
       ZRNHPPI(JROF,JLEV)=1.0_JPRB
     ENDDO
   ENDDO
@@ -279,13 +256,13 @@ ENDIF
 
 IF (LVERTFE.AND.(.NOT.LLRWSDLR)) THEN
 
-  ! * The pressure gradient term is directly computed on layers in
+  ! * The pressure gradient term is directly computed at full levels in
   !   this case and no quantity at half layers is computed.
 
   ! * First transfer
-  !   " rssavnabla[gz] + RT [rssavnabla (log(prehyd))] " (hyd)
+  !   " grad[gz] + RT [grad (log(prehyd))] " (hyd)
   !   or
-  !   " (d pre/d prehyd) rssavnabla[gz] + RT [rssavnabla pre]/pre " (NH)
+  !   " (d pre/d prehyd) grad[gz] + RT [grad pre]/pre " (NH)
   !   in (PSGRTL,PSGRTM).
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
@@ -297,21 +274,21 @@ IF (LVERTFE.AND.(.NOT.LLRWSDLR)) THEN
   ENDDO
 
   IF (LDVERCOR.AND.(.NOT.LNHDYN)) THEN
-    ! * Compute the increment containing "mu" and "rssavnabla mu"
+    ! * Compute the increment containing "mu" and "grad mu"
     !   and add it to (PSGRTL,PSGRTM).
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
-        ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV)*PVCMUSF(JROF,JLEV)
+        ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV,IFI)*PVCMUSF(JROF,JLEV)
         ZVCRDMUSTSFL=RD*(&
-         & PVCTSF(JROF,JLEV)*PVCMUSFL(JROF,JLEV) &
-         & +PVCMUSF(JROF,JLEV)*PVCTSFL(JROF,JLEV))
+         & PVCTSF(JROF,JLEV,IFI)*PVCMUSFL(JROF,JLEV) &
+         & +PVCMUSF(JROF,JLEV)*PVCTSF(JROF,JLEV,IFIL))
         ZVCRDMUSTSFM=RD*(&
-         & PVCTSF(JROF,JLEV)*PVCMUSFM(JROF,JLEV) &
-         & +PVCMUSF(JROF,JLEV)*PVCTSFM(JROF,JLEV))
-        ZINL(JROF,JLEV)=(PLNPR(JROF,JLEV)*ZVCRDMUSTSFL &
-         & +PLNPRL(JROF,JLEV)*ZVCRDMUSTSF)*VFE_RDETAH(JLEV)
-        ZINM(JROF,JLEV)=(PLNPR(JROF,JLEV)*ZVCRDMUSTSFM &
-         & +PLNPRM(JROF,JLEV)*ZVCRDMUSTSF)*VFE_RDETAH(JLEV)
+         & PVCTSF(JROF,JLEV,IFI)*PVCMUSFM(JROF,JLEV) &
+         & +PVCMUSF(JROF,JLEV)*PVCTSF(JROF,JLEV,IFIM))
+        ZINL(JROF,JLEV)=(PXYB(JROF,JLEV,YYTXYB%M_LNPR)*ZVCRDMUSTSFL &
+         & +PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)*ZVCRDMUSTSF)*VFE_RDETAH(JLEV)
+        ZINM(JROF,JLEV)=(PXYB(JROF,JLEV,YYTXYB%M_LNPR)*ZVCRDMUSTSFM &
+         & +PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)*ZVCRDMUSTSF)*VFE_RDETAH(JLEV)
       ENDDO
     ENDDO
     CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZINL,ZGPHL,1)
@@ -323,14 +300,14 @@ IF (LVERTFE.AND.(.NOT.LLRWSDLR)) THEN
       ENDDO
     ENDDO
 
-    ! * Add "- mu Rd Ts [rssavnabla prehyd] / prehyd" to (PSGRTL,PSGRTM).
+    ! * Add "- mu Rd Ts [grad prehyd] / prehyd" to (PSGRTL,PSGRTM).
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
-        ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV)*PVCMUSF(JROF,JLEV)
+        ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV,IFI)*PVCMUSF(JROF,JLEV)
         PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV) &
-         & -ZVCRDMUSTSF*PRTGR(JROF,JLEV)*PREL(JROF)
+         & -ZVCRDMUSTSF*PXYB(JROF,JLEV,YYTXYB%M_RTGR)*PREL(JROF)
         PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV) &
-         & -ZVCRDMUSTSF*PRTGR(JROF,JLEV)*PREM(JROF)
+         & -ZVCRDMUSTSF*PXYB(JROF,JLEV,YYTXYB%M_RTGR)*PREM(JROF)
       ENDDO
     ENDDO
 
@@ -342,9 +319,9 @@ ELSEIF((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)) THEN
   !   calculations on half levels.
 
   ! * In the hydrostatic model, an accurate way to code this
-  !   is to exhibit the quantity "rssavnabla alpha + log prehyd"
+  !   is to exhibit the quantity "grad alpha + log prehyd"
   !   which is simpler to compute than the separate terms
-  !   "rssavnabla alpha" and "log prehyd"
+  !   "grad alpha" and "log prehyd"
   !   (some quantities cancel each other).
   !   One starts from half level "grad(Phi)" and write:
   !   [grad(Phi) + RT grad(log(prehyd))]_l
@@ -367,7 +344,7 @@ ELSEIF((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)) THEN
   !   This way of writing avoids the quasi cancellation of terms
   !   which have the same magnitude.
 
-  ! * First get "rssavnabla[gz]" on half levels.
+  ! * First get "grad[gz]" on half levels.
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
       PSGRTL(JROF,JLEV)=PHIHL(JROF,JLEV)
@@ -377,18 +354,18 @@ ELSEIF((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)) THEN
 
   ! * Calculation of [ grad(Phi) + (prehyd/pre) RT grad(log(prehyd)) ]
   !   at full levels (cf. what is done in GPGRGEO to compute "grad(Phi)"
-  !   at full levels, but replacing (palphl,palphm) by (palphpll,palphplm)):
+  !   at full levels, but replacing (alphl,alphm) by (alphpll,alphplm)):
 
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
       PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV)&
        & +ZRNHPPI(JROF,JLEV)*&
-       & (PALPH(JROF,JLEV)*PRTL(JROF,JLEV)&
-       & +PALPHPLL(JROF,JLEV)*PRT(JROF,JLEV))
+       & (PXYB(JROF,JLEV,YYTXYB%M_ALPH)*PRTL(JROF,JLEV)&
+       & +PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHPLL)*PRT(JROF,JLEV))
       PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV)&
        & +ZRNHPPI(JROF,JLEV)*&
-       & (PALPH(JROF,JLEV)*PRTM(JROF,JLEV)&
-       & +PALPHPLM(JROF,JLEV)*PRT(JROF,JLEV))
+       & (PXYB(JROF,JLEV,YYTXYB%M_ALPH)*PRTM(JROF,JLEV)&
+       & +PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHPLM)*PRT(JROF,JLEV))
     ENDDO
   ENDDO
 
@@ -397,10 +374,10 @@ ELSEIF((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)) THEN
       DO JROF=KSTART,KPROF
         PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV)&
          & -ZRNHPPI(JROF,JLEV)*&
-         & PALPH(JROF,JLEV)*PRT(JROF,JLEV)*PQCHAL(JROF,JLEV)
+         & PXYB(JROF,JLEV,YYTXYB%M_ALPH)*PRT(JROF,JLEV)*PQCHAL(JROF,JLEV)
         PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV)&
          & -ZRNHPPI(JROF,JLEV)*&
-         & PALPH(JROF,JLEV)*PRT(JROF,JLEV)*PQCHAM(JROF,JLEV)
+         & PXYB(JROF,JLEV,YYTXYB%M_ALPH)*PRT(JROF,JLEV)*PQCHAM(JROF,JLEV)
       ENDDO
     ENDDO
   ENDIF
@@ -415,12 +392,12 @@ ELSEIF((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)) THEN
         PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV)&
          & + (ZDPRESDPREHYD(JROF,JLEV)-1.0_JPRB)*PHIFL(JROF,JLEV) &
          & + PRT(JROF,JLEV)*PQCHAL(JROF,JLEV) &
-         & + PRT(JROF,JLEV)*(1.0_JPRB-ZRNHPPI(JROF,JLEV))*PRTGR(JROF,JLEV) &
+         & + PRT(JROF,JLEV)*(1.0_JPRB-ZRNHPPI(JROF,JLEV))*PXYB(JROF,JLEV,YYTXYB%M_RTGR) &
          & *PREL(JROF)
         PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV)&
          & + (ZDPRESDPREHYD(JROF,JLEV)-1.0_JPRB)*PHIFM(JROF,JLEV) &
          & + PRT(JROF,JLEV)*PQCHAM(JROF,JLEV) &
-         & + PRT(JROF,JLEV)*(1.0_JPRB-ZRNHPPI(JROF,JLEV))*PRTGR(JROF,JLEV) &
+         & + PRT(JROF,JLEV)*(1.0_JPRB-ZRNHPPI(JROF,JLEV))*PXYB(JROF,JLEV,YYTXYB%M_RTGR) &
          & *PREM(JROF)
       ENDDO
     ENDDO
@@ -429,9 +406,9 @@ ELSEIF((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)) THEN
 
   IF (LDVERCOR.AND.(.NOT.LNHDYN)) THEN
 
-    ! * Get the increments containing "mu" and "rssavnabla mu":
+    ! * Get the increments containing "mu" and "grad mu":
 
-    ! * Increment containing "mu" and "rssavnabla mu" in the
+    ! * Increment containing "mu" and "grad mu" in the
     !   term containing the total geopotential.
     DO JROF=KSTART,KPROF
       ZGPHL(JROF,KFLEV)=0.0_JPRB
@@ -439,17 +416,17 @@ ELSEIF((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)) THEN
     ENDDO
     DO JLEV=KFLEV,2,-1
       DO JROF=KSTART,KPROF
-        ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV)*PVCMUSF(JROF,JLEV)
+        ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV,IFI)*PVCMUSF(JROF,JLEV)
         ZVCRDMUSTSFL=RD*(&
-         & PVCTSF(JROF,JLEV)*PVCMUSFL(JROF,JLEV) &
-         & +PVCMUSF(JROF,JLEV)*PVCTSFL(JROF,JLEV))  
+         & PVCTSF(JROF,JLEV,IFI)*PVCMUSFL(JROF,JLEV) &
+         & +PVCMUSF(JROF,JLEV)*PVCTSF(JROF,JLEV,IFIL))  
         ZVCRDMUSTSFM=RD*(&
-         & PVCTSF(JROF,JLEV)*PVCMUSFM(JROF,JLEV) &
-         & +PVCMUSF(JROF,JLEV)*PVCTSFM(JROF,JLEV))  
+         & PVCTSF(JROF,JLEV,IFI)*PVCMUSFM(JROF,JLEV) &
+         & +PVCMUSF(JROF,JLEV)*PVCTSF(JROF,JLEV,IFIM))  
         ZGPHL(JROF,JLEV-1)=ZGPHL(JROF,JLEV)&
-         & +PLNPR(JROF,JLEV)*ZVCRDMUSTSFL+PLNPRL(JROF,JLEV)*ZVCRDMUSTSF
+         & +PXYB(JROF,JLEV,YYTXYB%M_LNPR)*ZVCRDMUSTSFL+PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)*ZVCRDMUSTSF
         ZGPHM(JROF,JLEV-1)=ZGPHM(JROF,JLEV)&
-         & +PLNPR(JROF,JLEV)*ZVCRDMUSTSFM+PLNPRM(JROF,JLEV)*ZVCRDMUSTSF
+         & +PXYB(JROF,JLEV,YYTXYB%M_LNPR)*ZVCRDMUSTSFM+PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)*ZVCRDMUSTSF
       ENDDO
     ENDDO
 
@@ -461,25 +438,25 @@ ELSEIF((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)) THEN
       ENDDO
     ENDDO
 
-    ! * Term "-mu Rd Ts [rssavnabla (log(prehyd))]" and residual
-    !   "mu" and "rssavnabla mu" incremental term:
-    !   "alpha" and "rssavnabla alpha + log prehyd" terms contributions.
+    ! * Term "-mu Rd Ts [grad (log(prehyd))]" and residual
+    !   "mu" and "grad mu" incremental term:
+    !   "alpha" and "grad alpha + log prehyd" terms contributions.
 
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
-        ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV)*PVCMUSF(JROF,JLEV)
+        ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV,IFI)*PVCMUSF(JROF,JLEV)
         ZVCRDMUSTSFL=RD*(&
-         & PVCTSF(JROF,JLEV)*PVCMUSFL(JROF,JLEV) &
-         & +PVCMUSF(JROF,JLEV)*PVCTSFL(JROF,JLEV))  
+         & PVCTSF(JROF,JLEV,IFI)*PVCMUSFL(JROF,JLEV) &
+         & +PVCMUSF(JROF,JLEV)*PVCTSF(JROF,JLEV,IFIL))  
         ZVCRDMUSTSFM=RD*(&
-         & PVCTSF(JROF,JLEV)*PVCMUSFM(JROF,JLEV) &
-         & +PVCMUSF(JROF,JLEV)*PVCTSFM(JROF,JLEV))  
+         & PVCTSF(JROF,JLEV,IFI)*PVCMUSFM(JROF,JLEV) &
+         & +PVCMUSF(JROF,JLEV)*PVCTSF(JROF,JLEV,IFIM))  
         PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV)&
-         & +PALPH(JROF,JLEV)*ZVCRDMUSTSFL&
-         & +PALPHPLL(JROF,JLEV)*ZVCRDMUSTSF  
+         & +PXYB(JROF,JLEV,YYTXYB%M_ALPH)*ZVCRDMUSTSFL&
+         & +PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHPLL)*ZVCRDMUSTSF  
         PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV)&
-         & +PALPH(JROF,JLEV)*ZVCRDMUSTSFM&
-         & +PALPHPLM(JROF,JLEV)*ZVCRDMUSTSF  
+         & +PXYB(JROF,JLEV,YYTXYB%M_ALPH)*ZVCRDMUSTSFM&
+         & +PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHPLM)*ZVCRDMUSTSF  
       ENDDO
     ENDDO
 

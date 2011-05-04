@@ -6,22 +6,18 @@ SUBROUTINE BLACKSAT(KSET,KLEN)
 
 !          PUECH Dominique   GMAP     15/OCT/1998
 
-!     ***CALL BLACKSAT(KSET)
+!     ***CALL BLACKSAT(...)
 !        KSET = numero du jeu d'observation
 !        appel dans decis.F
 
 !     appel externe :
 
 ! Modifications
-!     26/03/1999   preparation sat 205   D.Puech
-!     06/07/1999   modif nom blakctovs -> blacksat
-!                  traitement ers
-!     03/04/2000   -hirs6 sur glace + adaptation F.R.
 !     07/08/2001   traitement RAD1C E.Gerard
 !     26/06/2003   traitement HIRS et optimisation AMSUA D.Lacroix 
 !     09/10/2003   traitement AIRS T.Auligne
 !     08/09/2003   traitement AMSUB Z.Sahlaoui
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     26/06/2004   traitement scatterometres  C. Payan
 !     22/12/2004   traitement SSMI E.Gerard
 !     08/02/2005   routine SATAM only, SCATT dans blackcln C.Payan

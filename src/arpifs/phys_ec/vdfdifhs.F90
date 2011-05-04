@@ -13,23 +13,6 @@ SUBROUTINE VDFDIFHS (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
 !**   *VDFDIFHS* - DOES THE IMPLICIT CALCULATION FOR DIFFUSION OF S. L.
 !                   (Nonlinear version for trajectory in adjoint)
 
-!     J.F. MAHFOUF       E.C.M.W.F.    02/10/95
-
-! -------------------------------------
-
-!     MODIFIED BY
-
-!     P.VITERBO          E.C.M.W.F.    29/11/96 (INTRODUCTION OF VDFTSK)
-!     ACMB               E.C.M.W.F.    20-11-98 (TILE BOUNDARY COND.)
-!     P. LOPEZ           E.C.M.W.F.    25-02-05 (Nonlinear version for 
-!                                                trajectory in adjoint)
-
-!     adapted from
-
-!     DERIVED FROM VDIFF (CY34) BY
-!     A.C.M. BELJAARS       E.C.M.W.F.    10-11-89
-!     OBUKHOV-L UPDATE      ACMB          26/03/90.
-
 !     PURPOSE
 !     -------
 
@@ -106,6 +89,13 @@ SUBROUTINE VDFDIFHS (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
 !     *LU*-DECOMPOSITION AND BACK SUBSTITUTION IN ONE DOWNWARD SCAN
 !     AND ONE UPWARD SCAN.
 
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF       E.C.M.W.F.    02/10/95
+
+!     MODIFICATIONS.
+!     --------------
+!      P. LOPEZ           E.C.M.W.F.    25-02-05 (Nonlinear version for trajectory in adjoint)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -163,8 +153,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCPTSTIP1(KLON,KTILES)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQE(KLON,KLEV) 
 
-!*    LOCAL STORAGE
-!     ----- -------
 
 REAL(KIND=JPRB) :: ZTCOE(KLON), ZEBSH(KLON,KLEV)
 REAL(KIND=JPRB) :: ZTSRF(KLON,KTILES),ZRHOCHU(KLON,KTILES),&

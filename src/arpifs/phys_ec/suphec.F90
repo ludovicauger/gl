@@ -34,34 +34,29 @@ SUBROUTINE SUPHEC(KULOUT)
 !     REFERENCE.
 !     ----------
 
-!          SEE PHYSICAL ROUTINES FOR AN EXACT DEFINITION OF THE
-!     CONSTANTS.
+!          SEE PHYSICAL ROUTINES FOR AN EXACT DEFINITION OF THE CONSTANTS.
 
 !     AUTHOR.
 !     -------
-!          J.-J. MORCRETTE  E.C.M.W.F.    91/06/15  ADAPTATION TO I.F.S.
+!      J.-J. MORCRETTE  E.C.M.W.F.    91/06/15  ADAPTATION TO I.F.S.
 
 !     MODIFICATIONS
 !     -------------
-!          MAY 1997 : M. Deque  - Frozen FMR
-!          APRIL 1998: C. JAKOB - ADD METHANE OXIDATION
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P.Viterbo     24-May-2004 surf library
-!        P.Viterbo     03-Dec-2004 Include user-defined RTHRFRTI
-!        M.Ko"hler     03-Dec-2004 cp,moist=cp,dry
-!        P.Viterbo     10-Jun-2005 Externalise surf
-!        R. El Khatib & J-F Estrade  20-Jan-2005 Default PRSUN for FMR15
-!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
-!        P. Lopez      21-Aug-2006 Added call to SUCUMF2 
-!                                 (new linearized convec)
-!        JJMorcrette   20060525    MODIS albedo
-!        G. Balsamo    20070115    New Hydrology 
-!                                 (Van Genuchten + Orog. runoff)
-!        G. Balsamo    20080407    Lake model (FLAKE)
-!        P. Bechtold   04-Oct-2008 Added call to SUGWWMS
-!        G. Balsamo    20081013    Switch for snow liquid water
-!        S. Boussetta/G.Balsamo      May 2009   (Add switch for variable LAI: LELAIV)
-!        R. El Khatib  05-Aug-2009 protect call to su_aerw
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P.Viterbo     24-May-2004 surf library
+!      P.Viterbo     03-Dec-2004 Include user-defined RTHRFRTI
+!      M.Ko"hler     03-Dec-2004 cp,moist=cp,dry
+!      P.Viterbo     10-Jun-2005 Externalise surf
+!      R. El Khatib & J-F Estrade  20-Jan-2005 Default PRSUN for FMR15
+!      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!      P. Lopez      21-Aug-2006 Added call to SUCUMF2 (new linearized convec)
+!      JJMorcrette   20060525    MODIS albedo
+!      G. Balsamo    20070115    New Hydrology (Van Genuchten + Orog. runoff)
+!      G. Balsamo    20080407    Lake model (FLAKE)
+!      P. Bechtold   04-Oct-2008 Added call to SUGWWMS
+!      G. Balsamo    20081013    Switch for snow liquid water
+!      S. Boussetta/G.Balsamo      May 2009   (Add switch for variable LAI: LELAIV)
+!      R. El Khatib  05-Aug-2009 protect call to su_aerw
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

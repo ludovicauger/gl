@@ -606,7 +606,7 @@ IF (cdretr == 'OBSDIST_INDEX') then
 !*AF     MLNK_INDEX2HDR(1), SATHDR(i, NCOLS_SATHDR+1), 'tslot = ', &
 !*AF     ROBSU(index_seqnos(i,2), MDB_TSLOT_AT_INDEX),  'seqno = ',&
 !*AF     ROBSU(index_seqnos(i,2), MDBONM), SATHDR(i, MDBONM)
-     ROBSU(index_seqnos(i,2), MLNK_INDEX2HDR(1)) = SATHDR(i, NCOLS_SATHDR+1) ! set offset (changed due to redistribution)
+     ROBSU(INT(index_seqnos(i,2)), MLNK_INDEX2HDR(1)) = SATHDR(i, NCOLS_SATHDR+1) ! set offset (changed due to redistribution)
      
 !    ROBSU(JLOOP, MLNK_INDEX2HDR(2)) = <LEAVE UNCHANGED>
    end do 

@@ -36,31 +36,17 @@ SUBROUTINE CGR1
 
 !     Author.
 !     -------
-!        Laurent LABBE *CNRM/GMAP*
+!      Laurent LABBE *CNRM/GMAP*
+!      Original : 93-01-25 (from routine CVA1)
 
 !     Modifications.
 !     --------------
-!        Original : 93-01-25 (from routine CVA1)
-!        Modified : 93-12-10 by Florence RABIER (post-processing active in 801)
-!        Modified : 94-03-09 by Laurent Labbe (minimisation for 821)
-!        Modified : 94-09-12 by Florence RABIER (compute step size for 801)
-!        Modified : 94-09-20 by Mike Fisher (determine convergence using RCVGE)
-!        Modified : 96-01-16 by F. Bouttier (rm VATRA, update GRTEST)
-!        Modified : 96-09-25 by F. Rabier (compute trajectory full physics 
-!                                         if LTRAJ=F and L801TL=T)
-!        Modified : 97-07-18 by G. Hello (compute trajectory full physics
-!                                         for MF
-!        Modified : 98-01-06 by F. Rabier (Update for new suhess)
-!        Modified : 98-01-10 by M.Hamrud (Minimisation parallelized)
-!        Modified : 99-10-10 by JN Thepaut (to accomodate for new suhess)
-!        Modified : 00-10-10 by C. Temperton (to allow clouds etc. in    
-!                                  trajectory while not in semi-Lag. TL/AD)
-!        Modified : 02-08-08 by Y.Tremolet (use control_vectors)
-!        Modified : 03-09-30 by C. Fischer remove calls to suellt, suellt7
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
-!        F. Vana, R. Brozkova 13-Jan-2009 : switching off physics and GFL
-!                                           advection after NL M-F integration
+!      Modified : 02-08-08 by Y.Tremolet (use control_vectors)
+!      Modified : 03-09-30 by C. Fischer remove calls to suellt, suellt7
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!      F. Vana, R. Brozkova 13-Jan-2009 : switching off physics and GFL
+!                                         advection after NL M-F integration
 !     --------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -99,9 +85,8 @@ USE GFL_SUBS_MOD ,ONLY  : DEACT_CLOUD_GFL
 
 IMPLICIT NONE
 
-! * EXTERNALS:
 EXTERNAL CTONB,CTCAB
-! * LOCAL TYPE "control_vector":
+
 TYPE(control_vector) :: YLVAZX2,YLVAZG2,YL_ZD
 TYPE(control_vector) :: YL_ZYBAR(NMUPD),YL_ZSBAR(NMUPD)
 TYPE(control_vector) :: YL_ZDIAG

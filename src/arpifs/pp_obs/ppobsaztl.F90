@@ -8,9 +8,6 @@ SUBROUTINE PPOBSAZTL(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PZO,&
 
 !**** PPOBSAZTL - POST-PROCESSING
 
-!     D. VASILJEVIC          ECMWF           91-01-03
-!     (Tangent linear version: Mike Fisher *ECMWF*)
-
 !     PURPOSE
 !     -------
 
@@ -20,12 +17,8 @@ SUBROUTINE PPOBSAZTL(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PZO,&
 !**   INTERFACE
 !     ---------
 
-!        CALL PPOBSAZ(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PZO,
-!                     POROG,KSLCT,LDEXTLI,
-!                     PXZ5,PXZD5,PGEOPH5,PGEOPF5,
-!                     KDPP,PXPP, 
-!                     PXZ5,PXZD5,PGEOPH5,PGEOPF5,PRESH5,PRESF5, 
-!                     PTSTAR5)
+!        CALL PPOBSAZ(...)
+
 !     WHERE KDLEN   : FIRST DIMENSION (OBSERVATIONS)
 !           KLEN    : ACTUAL NUMBER OF OBSERVATIONS
 !           KDCOUNT : SECOND DIMENSION (Data)
@@ -58,12 +51,13 @@ SUBROUTINE PPOBSAZTL(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PZO,&
 !        PPZHLEV - FIND HEIGHT LEVEL UNDER SPECIFIED HEIGHTS
 !        PPPS    - Ps POST-PROCESSING
 
-!**   MODIFICATIONS
-!     -------------
-!     L. Isaksen  96-02-20 : NFLEV --> NFLEVG
-!     E.Andersson 97-11-14 : GOM-variables more flexible
-!     E.Andersson 98-06-11 : Pass dimension as argument
+!     AUTHOR.
+!     -------
+!      D. VASILJEVIC          ECMWF           91-01-03
+!      (Tangent linear version: Mike Fisher *ECMWF*)
 
+!     MODIFICATIONS.
+!     --------------
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

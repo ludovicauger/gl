@@ -1,0 +1,13 @@
+MODULE YOMIO_SERV_FFIELD_FIFO
+
+USE YOMIO_SERV_FFIELD, ONLY : &
+         & FIFO_PAYLOAD => IO_SERV_FFIELD
+
+#include "fifo_decl.h"
+
+CONTAINS
+
+#include "fifo_body.h"
+
+END MODULE YOMIO_SERV_FFIELD_FIFO
+

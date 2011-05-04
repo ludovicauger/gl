@@ -5,7 +5,7 @@ SUBROUTINE CPXFU(KST,KND,KSTC,KENDC,KSTGLO,LDRESET,KMEANSTEPS,KXGSTTS,&
  & PQICE  ,PQLI,&
  & PXUCLS, PXVCLS, PXTCLS, PXQCLS, PXRHCLS,PCLCH,  PCLCM,  PCLCL,  PCLCC,PFTHW,&
  & PFONTE, PFCHSP, PFLWSP, PFEVL,  PRUISP, PRUISS, PCCAPE, PCMOCON,PXCLPH,&
- & PXUGST ,PXVGST, PFEVV,  PFTR,   PRUISL )
+ & PXUGST ,PXVGST, PFEVV,  PFTR,   PRUISL, PDIAGH )
 
 !**** *CPXFU* - INTERFACE FOR INSTANTANEOUS FLUXES.
 
@@ -38,26 +38,21 @@ SUBROUTINE CPXFU(KST,KND,KSTC,KENDC,KSTGLO,LDRESET,KMEANSTEPS,KXGSTTS,&
 
 !     Author.
 !     -------
-!        O. CLARY
+!      O. CLARY
+!      Original : 06/92 D'APRES CUMCO
 
 !     Modifications.
 !     --------------
-!        Original : 06/92 D'APRES CUMCO
-!        Modified : 18/08/93 R. El khatib (PBL temperature extrema)
-!        Modified : 09/09/93 R. El khatib (Partial cloudiness)
-!        Modified : 07/10/94 EB and DG (surface fluxes)
-!        Modified : 13/03/97 JPh. Piedelievre (Distributed Memory)
-!      R. El Khatib : 00-03-22 indexes of convection and PBL calculations
-!        Modified : 00-03 by R. El Khatib - derived types
-!        Modified : 01-08-07 by R. El Khatib - Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        Y.Bouteloup   26-Mars-2004 introduction of MTS radiance
-!        F.Bouyssel    10-Nov-2005 introduction of PQLI,PQICE
-!        Y.Seity       15-Jan-2007 introduction of Graupel and Hail
-!        Y.Seity       30-Jan-2008 introduction of Theta'w' flux
-!        S. Riette    : 05-may-2009 extreme gusts and mean cls wind added
-!        S. Riette     24-Feb-2010 max gusts over NXGSTPERIOD seconds
+!      Modified : 01-08-07 by R. El Khatib - Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      Y.Bouteloup   26-Mars-2004 introduction of MTS radiance
+!      F.Bouyssel    10-Nov-2005 introduction of PQLI,PQICE
+!      Y.Seity       15-Jan-2007 introduction of Graupel and Hail
+!      Y.Seity       30-Jan-2008 introduction of Theta'w' flux
+!      S. Riette    : 05-may-2009 extreme gusts and mean cls wind added
+!      S. Riette     24-Feb-2010 max gusts over NXGSTPERIOD seconds
+!        Y. Seity     04-Jan-2011 Hail diagnostic for AROME
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,7 +69,7 @@ USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,MXDICQ   ,&
  & MXNBMOY  ,MXCAPE   ,MXMOCON  ,MXNBBAS  ,MXCLPH   ,&
  & MXUGST   ,MXVGST   ,MXUCLS   ,MXVCLS   ,MXTCLS   ,MXQCLS   ,&
  & MXRHCLS  ,MXTN     ,MXTX     ,MXHUN    ,MXHUX    ,MXTHW    ,&
- & MXQICE   ,MXQLI
+ & MXQICE   ,MXQLI    ,MXXDIAGH
 
 !     ------------------------------------------------------------------
 
@@ -123,6 +118,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLCL(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLCC(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFONTE(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFTHW(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIAGH(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCHSP(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLWSP(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFEVL(NPROMA) 
@@ -397,6 +393,11 @@ DO JF=1,NTYPXFU
       ZGFU(KST:KND,IFLD)=MAX(0.0_JPRB,MIN(1.0_JPRB,ZGFU(KST:KND,IFLD)))
     ELSEIF (IADD == MXTHW) THEN  
       ZGFU(KST:KND,IFLD)=PFTHW(KST:KND) 
+    ELSEIF (IADD == MXXDIAGH) THEN
+      IF (LDRESET .OR. KXGSTTS<=1) THEN
+        ZGFU(KST:KND,IFLD)=0.0_JPRB
+      ENDIF
+      ZGFU(KST:KND,IFLD)=MAX(ZGFU(KST:KND,IFLD),PDIAGH(KST:KND))
     ELSE
       CALL ABOR1('CPXFU : ERROR IN POINTERS') 
     ENDIF

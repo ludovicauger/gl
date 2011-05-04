@@ -13,7 +13,7 @@ SUBROUTINE NFLGDSE(KBODY,CDFLAG,KFLAG)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL NFLGDSE(KBODY,CDFLAG,KFLAG)
+!     ***CALL NFLGDSE(...)
 !     WHERE KBODY   = ROW NUMBER TO BODY WORD'S COLUMN MDBFLG
 !           CDFLAG  = NAME OF THE DESIRED FLAG
 !           KFLAG   = DESIRED VALUE OF THAT FLAG
@@ -30,7 +30,6 @@ SUBROUTINE NFLGDSE(KBODY,CDFLAG,KFLAG)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !        S. Saarinen 24 Feb 2005 : Changed the interface
 !     ------------------------------------------------------------------
 

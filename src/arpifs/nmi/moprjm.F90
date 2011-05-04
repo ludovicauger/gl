@@ -39,18 +39,12 @@ SUBROUTINE MOPRJM(PVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,PENERT,&
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND ERIK ANDERSSON         *ECMWF*
+!      MATS HAMRUD AND ERIK ANDERSSON         *ECMWF*
+!      ORIGINAL  : 94-05-17
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL  : 94-05-17
-!        L. Isaksen: 94-11-11 Macro tasking over wavenumbers and modes
-!        D. Giard and
-!        L. Isaksen: 95-01-20 Reproducible diagnostics and cleaning
-!        L. Isaksen: 95-06-06 Reordering of spectral arrays, and
-!                             change interface to PFP and PFQ
-!        F. Veerse : 97-11-18 Dimensions of ZVORI,ZDIVI,ZHGTI
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

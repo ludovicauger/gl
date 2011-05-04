@@ -30,17 +30,13 @@ SUBROUTINE ECVARU2IAD
 
 !     AUTHOR.
 !     -------
-
-!        S. ISSARA          *CNRM/GMAP/EXT*  (based on CVARU2IAD)
+!      S. ISSARA          *CNRM/GMAP/EXT*  (based on CVARU2IAD)
+!      Original: 97:05:15
 
 !     MODIFICATIONS.
 !     --------------
-!        Original: 97:05:15
-!        Modified: 97:11:13  A. Horanyi : phasing with ARPEGE
-!        Modified: 98:07:08  C. Soci    : phasing with cy19 of ARPEGE
-!        Modified: 98:12:10  C.Fischer - phasing with cy20 (mysetb -> mysetn)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Janousek: 2005-05-20 TRMTOS,TRSTOM call with all agrs optional
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Janousek: 2005-05-20 TRMTOS,TRSTOM call with all agrs optional
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

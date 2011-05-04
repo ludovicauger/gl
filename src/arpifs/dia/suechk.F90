@@ -20,20 +20,13 @@ SUBROUTINE SUECHK
 
 !     AUTHOR
 !     ------
-!        Gabor Radnoti GMAP/MICECO
+!      Gabor Radnoti GMAP/MICECO
+!      Original: 1992.12.24
 
 !     MODIFICATIONS
 !     -------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        Original: 1992.12.24
-!        Modified by R. EL Khatib : 93-04-02 Setup defaults controled by LECMWF
-!        Modified by D. Giard     : 94-09-15 YEMCTEND moved to YEMCHK
-!        Modified by D. Giard     : 95-02-20 tend. diagn. optional (LECHKTND)
-!                                            freq. of diagnostics (NFRQCHK)
-!        Modified by D. Giard     : 95-12-04 Ps instead of ln(PS) if LECHKPS 
-!        C.Fisher, L. Gaytandjieva : 01-04-02 provisional initialization of
-!                                             nchktend
+!      C.Fisher, L. Gaytandjieva : 01-04-02 provisional initialization of nchktend
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

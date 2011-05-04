@@ -44,19 +44,19 @@ SUBROUTINE TJQUAA (PAB,PZTOR,K,POI,PCF,PVAR,PEPS)
 
 !     AUTHOR.
 !     -------
-!        F. Autones and V. Martin *METEO-FRANCE*
+!      F. Autones and V. Martin *METEO-FRANCE*
+!      ORIGINAL : 89-03-01
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-03-01
-!        Modified : 93-01-01 J.-Marie Carriere
-!        Modified : 94-11-01 X. RAGOT, R. El Khatib (adaptation to ARPEGE/IFS)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -68,12 +68,17 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCF(3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVAR 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
 
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: J
 
 REAL(KIND=JPRB) :: ZA, ZB, ZC, ZDELTA, ZQ1, ZQ11, ZQ12, ZQ2, ZQ22, ZQ23, ZQ3, ZQ33
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TJQUAA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 ZQ1=0.0_JPRB
 ZQ2=0.0_JPRB
 ZQ3=0.0_JPRB
@@ -124,9 +129,6 @@ DO J=1,K
 
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TJQUAA',1,ZHOOK_HANDLE)
-
 END SUBROUTINE TJQUAA
-
-!***********************************************************************
-

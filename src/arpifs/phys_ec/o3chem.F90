@@ -74,29 +74,22 @@ SUBROUTINE O3CHEM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,PGEMU,PMU0,&
 
 !     Author
 !    --------
-!         96-12-05, A. Untch (based on ACOZONE by A. Lasserre-Bigorry)
+!      96-12-05, A. Untch (based on ACOZONE by A. Lasserre-Bigorry)
 
 !     Modifications :
 !    ----------------
-!         99-10-21, E. Holm : Added heterogeneous chemistry parameterization
-!                             and use photochemistry in sunlight only
-!         2000-05-08, A. Dethof: Fix bug in heterogeneous chemistry 
-!                                parameterization
-!         2000-10-06, E. Holm: New heterogeneous chemistry formulation
-!                              with coefficients and Cl-concentration
-!                              from Pascal Simon, MF
-!         2002-01-17, A. Dethof: Introduce check for negative ozone:
+!      2002-01-17, A. Dethof: Introduce check for negative ozone:
 !                             ZANEX(JLON,JLEV)=MAX(1.E-9_JPRB,ZANEX(JLON,JLEV)).
 !                             Use chemistry all the time, apart from
 !                             heterogeneous chemistry which is still only
 !                             used in sunlight.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!         2006-09-08, A. Untch: Changed solar elevation angle from 90deg to 87deg
-!                               in heterogeneous chemistry (recommended by D. Cariolle)
-!                               Scaling of het. chem. term by p/p0 (recommended 
-!                               by D. Cariolle)
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   A. Untch (Oct 2008): Mods for chemistry version 2.9
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2006-09-08, A. Untch: Changed solar elevation angle from 90deg to 87deg
+!                             in heterogeneous chemistry (recommended by D. Cariolle)
+!                             Scaling of het. chem. term by p/p0 (recommended 
+!                             by D. Cariolle)
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      A. Untch (Oct 2008): Mods for chemistry version 2.9
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -24,18 +24,15 @@ SUBROUTINE SWAP73
 
 !     AUTHOR.
 !     -------
-!        W. HECKLEY *ECMWF*  (based on SWAP53)
+!      W. HECKLEY *ECMWF*  (based on SWAP53)
+!      ORIGINAL : 91-11-22
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 91-11-22
-!        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
-!        Modified : 96-05-05 L. Isaksen - Adapted for Message Passing
-!        Modified : 97-05-26 L. Dragulanescu - 3DVAR ALADIN
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib : 04-04-30 Aladin only
-!        B. Chapnik : 22-mar-06 phase w/ 30R2   
-!        M. Jidane  : 05-04-2006 - CY31 Phasing
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 04-04-30 Aladin only
+!      B. Chapnik : 22-mar-06 phase w/ 30R2   
+!      M. Jidane  : 05-04-2006 - CY31 Phasing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,8 +51,8 @@ REAL(KIND=JPRB) :: ZZ(NSPEC2)
 INTEGER(KIND=JPIM) :: J, JLEV, JVAR
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SWAP73',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*    1.    COPY SP7Ax INTO SPAx.
 !           ---------------------

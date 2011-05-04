@@ -35,20 +35,16 @@ SUBROUTINE SUGRIDUA(KFILE)
 
 !     Author.
 !     -------
-!        Eric Bazile *Meteo-France*
+!      Eric Bazile *Meteo-France*
+!      Original : 95-01-12
 
 !     Modifications.
 !     --------------
-!        Original : 95-01-12
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!        R. El Khatib 98-12-15 Fully rewritten
-!        P.Smolikova 02-09-30 : Interface to INI2SCAN2M for d4 in NH
-!        R. El Khatib 03-08-06 gfl.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y. Seity 04-11-16 Initialisation of TKE for AROME
-!        Y. Bouteloup 06-April-2006 : No read of GFL in coupling file when NCOUPLING/=1
+!      P.Smolikova 02-09-30 : Interface to INI2SCAN2M for d4 in NH
+!      R. El Khatib 03-08-06 gfl.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y. Seity 04-11-16 Initialisation of TKE for AROME
+!      Y. Bouteloup 06-April-2006 : No read of GFL in coupling file when NCOUPLING/=1
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

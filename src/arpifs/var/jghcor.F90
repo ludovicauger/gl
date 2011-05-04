@@ -36,20 +36,12 @@ SUBROUTINE JGHCOR(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KVALUE)
 
 !     AUTHOR.
 !     -------
-
-!        W. HECKLEY    *ECMWF*
+!      W. HECKLEY    *ECMWF*
+!      ORIGINAL 93-03-04.
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        ORIGINAL 93-03-04.
-!        94-03-03 E Andersson  Multitasking of spectral JG comp.
-!        94-10-10 F Bouttier   Multitasking on M, split JGHCORI
-!        95-06-06 L Isaksen    Reordering of spectral arrays
-!        95-12-15 Mats Hamrud  Remove NFGM .ne. 1, cleaning
-!        96-05-05 L Isaksen    Adapted for Message Passing
-!        97-08-20 E Holm       Included ozone
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,7 +59,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP2D(:,:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVALUE(:) 
-! === END OF INTERFACE BLOCK ===
 
 INTEGER(KIND=JPIM) :: ILV, IN, JLV, JNM, JFIELD, IPTJB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

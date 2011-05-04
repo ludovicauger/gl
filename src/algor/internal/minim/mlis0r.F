@@ -259,6 +259,7 @@ c
       go to 100
   999 continue
       return
+      IF (LHOOK) CALL DR_HOOK('MLIS0R',1,ZHOOK_HANDLE)
       end
 c
 c-----------------------------------------------------------------------

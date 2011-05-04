@@ -1,14 +1,5 @@
 SUBROUTINE STEPOTL(CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YEMDIM   , ONLY : LECOBI
-USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM    ,LRUBC
-USE YOMCT3   , ONLY : NSTEP
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-
 !**** *STEPOTL*  - Controls tangent linear integration at lowest level
 
 !     Purpose.
@@ -21,7 +12,7 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 
 !        Explicit arguments :
 !        --------------------
-!     CHARACTER*9 CDCONF
+!     CHARACTER*9 CDCONF                (in)
 !   1 : configuration of IOPACK      write the trajectory
 !   2 : configuration of TRANSINVH  inverse Legendre transform
 !   2 : configuration of ETRANSINVH inverse North/South Fourier tr. (LAM)
@@ -34,9 +25,7 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 !   7 : configuration of ETRANSDIRH direct East/West Fourier tr. (LAM)
 !   8 : configuration of TRANSDIRH  direct Legendre transform
 !   8 : configuration of ETRANSDIRH direct North/South Fourier tr. (LAM)
-!   9 : configuration of SPC        spectral space computations
-!   9 : configuration of ESPCH      spectral space computations (LAM)
-!   9 : configuration of ESPAY/ESPAWR spectral space computations (LAM/NHS)
+!   9 : configuration of (E)SPC..   spectral space computations
 
 !        Implicit arguments :
 !        --------------------
@@ -46,9 +35,8 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 !     -------
 !        See documentation
 
-!     Externals.
+!     Externals.    see includes below.
 !     ----------
-!        Called by CNT4TL and NNMI2TL,NNMI3TL.
 
 !     Reference.
 !     ----------
@@ -56,17 +44,11 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!       Mats Hamrud and Philippe Courtier  *ECMWF*
+!       Original    : 87-10-15
 
 ! Modifications
 ! -------------
-!   Original    : 87-10-15
-!   J N Thepaut : allow for obs in TL configuration.
-!   M.Hamrud    : 95-10-30 New form for CDCONF
-!   F. Bouttier : 95-12-28 Clean calls to OBSV using config string
-!   M.Hamrud    : 97-02-24 Use OBSVTL instead of OBSV
-!   D.Dent      : 97-10-02 Replace SECOND by USER_CLOCK 
-!   M.Hamrud    : 00-10-25 implementation of transform package
 !   C. Fischer  : 01-03-14 merge Aladin with Arp/IFS version
 !   G. Radnoti  : 01-03-15 Aladin spectral transform package
 !   J.Vivoda    : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
@@ -74,8 +56,21 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
 !   01-Jul-2008 :B. Chapnik LL_CPL consistent between stepotl and ad
 !   F. Vana     : 13-Jan-2009 Remove useless LSPC_FROM_DI key
-!  EndModifications
+!   K. Yessad (Sep 2010): organigramme simplification.
+!   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+! End Modifications
 !------------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM    ,LRUBC
+USE YOMCT3   , ONLY : NSTEP
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE ELBC0A_MOD,ONLY : NECRIPL  ,NECOTL
+USE ELBC0B_MOD,ONLY : LECOBI
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -83,9 +78,11 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 
 !     ------------------------------------------------------------------
 
+INTEGER(KIND=JPIM) :: ISPEC2, ISPEC2V
 INTEGER(KIND=JPIM) :: IJUM
 
-LOGICAL :: LLCPL
+LOGICAL :: LLESPCL
+LOGICAL :: LLCPL, LL2D
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -96,14 +93,16 @@ INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
 #include "ecoupl1.intfb.h"
-#include "espch.intfb.h"
+#include "espcm.intfb.h"
 #include "etransdirh.intfb.h"
 #include "etransinvh.intfb.h"
 #include "iopack.intfb.h"
 #include "opdis.intfb.h"
 #include "scan2htl.intfb.h"
-#include "spch.intfb.h"
+#include "spcm.intfb.h"
+#include "spc2m.intfb.h"
 #include "transdirh.intfb.h"
 #include "transinvh.intfb.h"
 
@@ -127,8 +126,7 @@ RTIMEF=RTIMEF+ZWT
 ZJUM=10._JPRB**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1),JPRB)))+1)
 IJUM=NINT(MAX(ZJUM/100._JPRB,1.0_JPRB))
 IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
-  WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL '',A9)')&
-   & NSTEP,CDCONF
+  WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL '',A9)') NSTEP,CDCONF
 ENDIF
 call gstats(1889,1)
 
@@ -136,17 +134,22 @@ IF (LOPDIS) THEN
   CALL OPDIS(CDCONF,'STEPOTL ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
 ENDIF
 
+LL2D= NCONF/100 == 2 .OR. NCONF/10 == 42 .OR. NCONF/10 == 52
+
 !        0.1   Define configurations for coupling LBC in LAM
 
-LLCPL = (LELAM.AND.LECOBI.AND.NECRIPL == 1.AND.&
- & .NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) &
- &.AND.&
- & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
- & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0')&
- & .AND.&
- & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.&
- & NCONF/100 == 7.OR.NCONF == 801.OR. NECOTL < 0)
-
+IF (LELAM) THEN
+  LLCPL = (LECOBI.AND.NECRIPL == 1.AND.&
+   & .NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) &
+   &.AND.&
+   & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
+   & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0')&
+   & .AND.&
+   & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.&
+   & NCONF/100 == 7.OR.NCONF == 801.OR. NECOTL < 0)
+ELSE
+  LLCPL=.FALSE.
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -154,9 +157,7 @@ LLCPL = (LELAM.AND.LECOBI.AND.NECRIPL == 1.AND.&
 !              ----------------------------------------------------
 
 IF(CDCONF(1:1) /= '0')THEN
-
   CALL IOPACK(CDCONF(1:1))
-
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -210,10 +211,22 @@ ENDIF
 
 IF(CDCONF(9:9) /= '0')THEN
 
-  IF(.NOT.LELAM) THEN
-    CALL SPCH(CDCONF(9:9))
+  IF (LELAM) THEN
+    IF (LL2D) THEN
+      CALL ABOR1('STEPOTL : ESPC2M DOES NOT EXIST')
+    ELSE
+      ! no spectral nudging in TL code for the time being
+      LLESPCL=.FALSE.
+      ISPEC2=0
+      ISPEC2V=0
+      CALL ESPCM(CDCONF(9:9),LLESPCL,ISPEC2,ISPEC2V)
+    ENDIF
   ELSE
-    CALL ESPCH(CDCONF(9:9))
+    IF (LL2D) THEN
+      CALL SPC2M(CDCONF(9:9))
+    ELSE
+      CALL SPCM(CDCONF(9:9))
+    ENDIF
   ENDIF
 
 ENDIF

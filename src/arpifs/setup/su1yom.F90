@@ -36,31 +36,19 @@ SUBROUTINE SU1YOM
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        MODIFIED BY D. VASILJEVIC : 90-11-13
-!        Modified by L.Labbe : 93-04-15 - Initializations for NCONF=8xx
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified by A. Horanyi: 95-07-20 for ALADIN
-!        M. Hamrud  :  95-10-01 - Interface block for SUSPEC
-!        F. Rabier  :  96-10-01 - No overwriting of SPA3 by INIT files (L801TL)
-!        Modified by R. EL Khatib : 97-08-21 N1ISP, N1MASS, N1XFU and N1RES 
-!                                   + prints 
-!        Modified by R. EL Khatib : 98-04-02 Cleanup arguments to SUSPEC
-!        E. Holm    :  97-12-01 - Call to SUSPEC changed (incl. ozone)
-!        M.Hamrud   :  98-03-08 - Remove call to SUCNTVVA
-!        Y.Tremolet :  00-08-09 - Remove NTRAJE, use module TRAJECTORY
-!        P.Smolikova 02-09-30 -  Interface to SUSPEC for d4 in NH
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        K.Yessad  : June 2006   Possibility to read purely gp ARPEGE files
-!        R. El Khatib  26-Nov-2008  Cleaning
-!        A. Alias : 07-Aug-2009 N1SFXHIS added
-!        K. Yessad (Jan 2010): remove useless variables.
+!      P.Smolikova 02-09-30 -  Interface to SUSPEC for d4 in NH
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      01-Dec-2005 Generalized IO scheme
+!      K.Yessad  : June 2006   Possibility to read purely gp ARPEGE files
+!      R. El Khatib  26-Nov-2008  Cleaning
+!      A. Alias : 07-Aug-2009 N1SFXHIS added
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

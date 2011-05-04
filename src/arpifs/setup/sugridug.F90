@@ -36,31 +36,20 @@ SUBROUTINE SUGRIDUG(KFILE)
 
 !     Author.
 !     -------
-!        Mats Hamrud *ECMWF*
+!      Mats Hamrud *ECMWF*
+!      Original : 94-06-30
 
 !     Modifications.
 !     --------------
-!        Original : 94-06-30
-!        Modified : 95-01-25 M.Hamrud (use PBGRIB instead of BUFFER IN)
-!        Modified : 96-04    A.Untch  (grid-point prognostic ozone)
-!        E. Andersson 960425 : Read AN and FG grid-point q
-!        E. Andersson 960726 : Bug reading ANIUA and FGIUA, LMESSP=t
-!        M.Hamrud  : 98-08-10 Internal int. from low to high resolution
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!        E.Holm    : 98-11-06 Ozone included in internal interpolation
-!        R. El Khatib : 99-12-28 remove poles rows
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!        M.Hortal/M.Hamrud : 03-01-01 GFL
-!        M.Janiskova : 04-01-21 initialization of GPCLOUD for new cloud scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        Y.Tremolet    18-Jan-2005 Introduce conserving interpolation option
-!        Y.Tremolet    18-Feb-2005 Split pre_grid_biconserv
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        E.Holm        13-Nov-2008 Add high resolution background=12, used
-!                                  by rdfpinc for adding increments
+!      M.Hortal/M.Hamrud : 03-01-01 GFL
+!      M.Janiskova : 04-01-21 initialization of GPCLOUD for new cloud scheme
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      Y.Tremolet    18-Jan-2005 Introduce conserving interpolation option
+!      Y.Tremolet    18-Feb-2005 Split pre_grid_biconserv
+!      M.Hamrud      01-Dec-2005 Generalized IO scheme
+!      E.Holm        13-Nov-2008 Add high resolution background=12, used
+!                                by rdfpinc for adding increments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -78,7 +67,6 @@ USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)       :: KFILE 
 
 INTEGER(KIND=JPIM) :: IGRIB3D(YGFL%NUMFLDS)

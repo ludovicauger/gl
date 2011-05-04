@@ -7,6 +7,7 @@ INTERFACE
       SUBROUTINE ICE_ADJUST (KRR, KMI, HFMFILE, HLUOUT, HRAD,                  &
                 HTURBDIM, OCLOSE_OUT, OSUBG_COND, OSIGMAS, CMF_UPDRAFT,        &
                              LHGT_CLDVAR, PTSTEP,                              &
+                             PSIGQSAT,                                         &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
                              PCF_MF,PRC_MF,                                    &
                              PRVT, PRCT, PRVS, PRCS, PTHS, PSRCS, PCLDFR ,     &
@@ -32,6 +33,7 @@ LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s:
 LOGICAL,                  INTENT(IN)   :: LHGT_CLDVAR ! Switch for height dependent cloud variance
 REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step
                                                     ! (single if cold start)
+REAL,                     INTENT(IN)   :: PSIGQSAT  ! coeff applied to qsat variance contribution
 !
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRHODJ  ! Dry density * Jacobian
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PEXNREF ! Reference Exner function

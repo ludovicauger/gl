@@ -60,19 +60,15 @@ SUBROUTINE RADHEATN &
 
 !     AUTHOR.
 !     -------
-!     J.-F. GELEYN     E.C.M.W.F.    82/06/03.
+!      J.-F. GELEYN     E.C.M.W.F.    82/06/03.
 
 !     MODIFICATIONS.
 !     --------------
-!     J.-J. MORCRETTE  E.C.M.W.F.    90/01/17.      ADAPTATION TO I.F.S.
-!     J.-J. MORCRETTE  E.C.M.W.F. 95/04/18.   output downward surf. flux
-!     JJMorcrette 990128 sunshine duration
-!     JJMorcrette      ECMWF      990714      clear-sky heating rates
-!     JJMorcrette      ECMWF      02-09-01    UV & PAR
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     JJMorcrette      20060721   PP clear-sky PAR and TOA incident solar radiation
-!     JJMorcrette      20090408   bug-fix to solar zenith angle
-!     JJMorcrette      20091201   Total and clear-sky direct SW radiation flux at surface 
+!      JJMorcrette      ECMWF      02-09-01    UV & PAR
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JJMorcrette      20060721   PP clear-sky PAR and TOA incident solar radiation
+!      JJMorcrette      20090408   bug-fix to solar zenith angle
+!      JJMorcrette      20091201   Total and clear-sky direct SW radiation flux at surface 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -126,13 +122,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFDIRI(KLON), PCDIRI(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR (KLON), PCDIR (KLON) 
 
 !-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
-
-!-----------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) ::&
  & ZDTDT(KLON)&

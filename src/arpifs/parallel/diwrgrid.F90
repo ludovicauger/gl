@@ -25,18 +25,12 @@ SUBROUTINE DIWRGRID(KIOPROC,KNUM,KIND,KDIM,PREAL,LD_GATHERV)
 
 !     Author.
 !     -------
-!        MPP Group *METEO-FRANCE*
+!      MPP Group *METEO-FRANCE*
+!      Modified : 97-12-08 R. El Khatib NPRINTLEV
 
 !     Modifications.
 !     --------------
-!        Modified : 97-12-08 R. El Khatib NPRINTLEV
-!        Modified : 98-03-13 VALPARAISO team
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - PREAL does not contain polar values any longer, and non polar
-!            values are stored from its element 1 in all cases.
-!          - removal of dummy argument LDWRMO.
-!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -47,7 +41,7 @@ USE YOMMP    , ONLY : MYPROC   ,NSTA     ,NONL     ,&
  & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NPRCIDS ,NGPSET2PE, &
  & M_BARRINC_DIWRGRID
 USE YOMTAG   , ONLY : MTAGDISTGP
-USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX, NGPTOTL
+USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTL
 USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS ,NPRINTLEV
 USE MPL_MODULE, ONLY: MPL_GATHERV, MPL_BARRIER, MPL_SEND, MPL_RECV
 USE OML_MOD  , ONLY : OML_IN_PARALLEL
@@ -64,7 +58,6 @@ LOGICAL, INTENT(IN), OPTIONAL    :: LD_GATHERV
 !     ------------------------------------------------------------------
 
 LOGICAL                          :: LL_GATHERV
-!REAL(KIND=JPRB) :: ZFLD(NGPTOTMX)
 REAL(KIND=JPRB),ALLOCATABLE    :: ZFLD(:)
 REAL(KIND=JPRB),ALLOCATABLE    :: ZREAL(:)
 INTEGER(KIND=JPIM),ALLOCATABLE :: IRECVCOUNTS(:)
@@ -106,7 +99,7 @@ IF (KIND == 0) THEN
       ENDIF
    ENDIF
 
-ELSE IF (KIND == 1) THEN
+ELSEIF (KIND == 1) THEN
 
 !     KIOPROC receives gridpoint field
 

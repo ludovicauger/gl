@@ -6,8 +6,6 @@ SUBROUTINE PPOBSA(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PRESO,POROG,&
 
 !**** PPOBSA - POST-PROCESSING
 
-!     D. VASILJEVIC          ECMWF           91-01-03
-
 !     PURPOSE
 !     -------
 
@@ -16,11 +14,8 @@ SUBROUTINE PPOBSA(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PRESO,POROG,&
 !**   INTERFACE
 !     ---------
 
-!        CALL PPOBSA(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PRESO,POROG,
-!    I               PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,
-!    I               PCLWF5,PCIWF5,PCCF5,
-!    I               PTSTAR5,PT05,PLNPR5,PALPH5,
-!    O               KDPP,PXPP,YDGEMSPROF5,PNO25)
+!        CALL PPOBSA(...)
+
 !     WHERE KDLEN   : FIRST DIMENSION (Observations)
 !           KLEN    : ACTUAL NUMBER OF OBSERVATIONS
 !           KDCOUNT : SECOND DIMENSION (Data)
@@ -69,23 +64,18 @@ SUBROUTINE PPOBSA(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PRESO,POROG,&
 !        PPGEOP  - Z         "
 !        GPRCP   - COMPUTE R, CP AND KAPPA
 
-!**   MODIFICATIONS
-!     -------------
-!     910103 D.VASILJEVIC ORIGINAL
-!     E.Andersson 92-06-22 : Introduce PWC
-!     VC          96-01    : Cleaning
-!     E.Andersson 96-02-07 : Remove 'V'-option
-!     E.Andersson 97-11-14 : GOM-variables more flexible
-!     E.Holm      98-05-08 : Introduce integrated ozone option (TO3)
-!     E.Andersson 98-06-11 : Pass dimension as argument
-!     F.Chevallier00-03    : Install cloud switch 'TVC'
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!     J.M. Piriou 04-02    : Install cloud switch 'TQL'
-!     N.Bormann   04-12-23 : New CDPAR-flavour 'RTL' for limb radiances
-!     M.Hamrud  15-Jan-2006  Revised GPRCP
-!     D.Tan       06-03-13 : Introduce HLoS (horizontal line-of-sight wind component)
+!     AUTHOR.
+!     -------
+!      D. VASILJEVIC          ECMWF           91-01-03
 
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      J.M. Piriou 04-02    : Install cloud switch 'TQL'
+!      N.Bormann   04-12-23 : New CDPAR-flavour 'RTL' for limb radiances
+!      M.Hamrud  15-Jan-2006  Revised GPRCP
+!      D.Tan       06-03-13 : Introduce HLoS (horizontal line-of-sight wind component)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

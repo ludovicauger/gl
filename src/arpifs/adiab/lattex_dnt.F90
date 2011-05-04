@@ -1,5 +1,6 @@
 SUBROUTINE LATTEX_DNT(KST,KPROF,LDSETTLS,KXLAG,PESGP,PESGM,PXT0,PXT9,PMOY1X,&
- & PXSI,PXNLT9,PXT1,PXL0,PXL9,PXLF9,PCXNLT9,LDPC_NESC)  
+ & PXSI,PXNLT9,PXT1,PXL0,PXL9,PXLF9,PCXNLT9,&
+ & PSIDDHXT1,PSIDDHXT9,PSIDDHXL0,LDPC_NESC)
 
 !------------------------------------------------------------------------------
 ! LATTEX_DNT - Semi-Lagrangian scheme.
@@ -18,30 +19,33 @@ SUBROUTINE LATTEX_DNT(KST,KPROF,LDSETTLS,KXLAG,PESGP,PESGM,PXT0,PXT9,PMOY1X,&
 ! --------------------
 
 ! * INPUT:
-!          KST     - first element of work.
-!          KPROF   - depth of work.
-!          LDSETTLS- .T./.F.: Stable/Conventional extrapolations for SL2TL.
-!          KXLAG   - type of SL discretisation 
-!          PESGP   - (1 + uncentering factor).
-!          PESGM   - (1 - uncentering factor).
-!          PXT0    - prognostic variable time t (predictor or SI),
+!        KST       - first element of work.
+!        KPROF     - depth of work.
+!        LDSETTLS  - .T./.F.: Stable/Conventional extrapolations for SL2TL.
+!        KXLAG     - type of SL discretisation 
+!        PESGP     - (1 + uncentering factor).
+!        PESGM     - (1 - uncentering factor).
+!        PXT0      - prognostic variable time t (predictor or SI),
 !                    preliminary t+dt (corrector)
-!          PXT9    - prognostic variable time t (corrector),
+!        PXT9      - prognostic variable time t (corrector),
 !                    not used for predictor or SI
-!          PMOY1X  - full nonlinear model at time t [(Delta t/2) "cursive" A]
+!        PMOY1X    - full nonlinear model at time t [(Delta t/2) "cursive" A]
 
 ! * INPUT/OUTPUT:
-!          PXSI    - semi-implicit linear model at time t
+!        PXSI      - semi-implicit linear model at time t
 !                    [- (Delta t/2) "cursive" B]
-!          PXNLT9  - buffer used during predictor resp. SI time step
-!          PXT1    - t+dt term and other final point terms 
-!          PXL0    - second SL quantity to be interpolated (linearly) at O
-!                    if KXLAG=3
-!          PXL9    - SL quantity to be interpolated at O 
+!        PXNLT9    - buffer used during predictor resp. SI time step
+!        PXT1      - t+dt term and other final point terms 
+!        PXL0      - second SL quantity to be interpolated (linearly) at O if KXLAG>3
+!        PXL9      - SL quantity to be interpolated at O 
 !                    (if NSPLTHOI=1 with diffusive interpolation)
-!          PXLF9   - SL quantity to be interpolated at O with high order
+!        PXLF9     - SL quantity to be interpolated at O with high order
 !                    interpolation (only meaningfull with NSPLTHOI /= 0)
-!          PCXNLT9 - buffer used during corrector
+!        PCXNLT9   - buffer used during corrector
+!        PSIDDHX.. - buffers for DDH (linear terms).
+
+! * OPTIONAL INPUT:
+!        LDPC_NESC - cf. LPC_NESC in YOMDYNA.
 
 ! Externals
 ! ---------
@@ -69,6 +73,7 @@ SUBROUTINE LATTEX_DNT(KST,KPROF,LDSETTLS,KXLAG,PESGP,PESGM,PXT0,PXT9,PMOY1X,&
 !   K. Yessad (Aug 2008): simplify XIDT treatment with PC + cleanings
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   F. Vana  15-Oct-2009: option NSPLTHOI
+!   F. Vana  22-Feb-2011: option K[X]LAG=4
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -79,27 +84,31 @@ USE YOMCT0   , ONLY : LPC_NESC ,LPC_FULL ,LPC_CHEAP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
 USE YOMDYN   , ONLY : XIDT     ,NCURRENT_ITER ,NSPLTHOI
+USE YOMLDDH  , ONLY : LRDDHDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-LOGICAL           ,INTENT(IN)    :: LDSETTLS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KXLAG 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXT9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMOY1X(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSI(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXNLT9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL0(NPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL9(NPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXLF9(NPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCXNLT9(NPROMA,NFLEVG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
+LOGICAL           ,INTENT(IN)    :: LDSETTLS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KXLAG
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXT0(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXT9(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMOY1X(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSI(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXNLT9(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXT1(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL0(NPROMA,NFLSA:NFLEN)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL9(NPROMA,NFLSA:NFLEN)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXLF9(NPROMA,NFLSA:NFLEN)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCXNLT9(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIDDHXT1(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIDDHXT9(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIDDHXL0(NPROMA,NFLSA:NFLEN)
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDPC_NESC
 
 !     ------------------------------------------------------------------
@@ -167,7 +176,7 @@ IF( .NOT.LLCT )THEN
     DO JROF=KST,KPROF
       ZXNLT0(JROF)=PMOY1X(JROF,JLEV)+ZXIDT0*PXSI(JROF,JLEV)
     ENDDO
-  
+
     ! Fill PXL9,PXLF9,PXL0,PXT1.
     IF ((KXLAG == 2).AND.(NSPLTHOI /= 0)) THEN
       IF (NSTEP <= 0 .OR. (LPC_FULL.AND.LLPC_NESC)) THEN
@@ -216,7 +225,7 @@ IF( .NOT.LLCT )THEN
            & +PESGP*(1.5_JPRB*ZXNLT0(JROF)-0.5_JPRB*PXNLT9(JROF,JLEV))
         ENDDO
       ENDIF
-    ELSEIF (KXLAG == 3) THEN
+    ELSEIF (KXLAG >= 3) THEN
       IF (NSTEP <= 0 .OR. (LPC_FULL.AND.LLPC_NESC)) THEN
         DO JROF=KST,KPROF
           PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV)
@@ -247,7 +256,7 @@ IF( .NOT.LLCT )THEN
       ! save nonlinear model at time t
       PCXNLT9(KST:KPROF,JLEV)=PMOY1X(KST:KPROF,JLEV)
     ENDIF
-  
+
     IF( .NOT.(LPC_FULL.AND.LLPC_NESC) )THEN
       ! save of nonlinear residual at time t
       ! to be used as nonlinear residual at time t-dt next time step
@@ -290,7 +299,7 @@ ELSE
       DO JROF=KST,KPROF
         PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT1(JROF)
       ENDDO
-    ELSEIF (KXLAG == 3) THEN
+    ELSEIF (KXLAG >= 3) THEN
       IF (.NOT. LPC_CHEAP) THEN
         DO JROF=KST,KPROF
           PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PCXNLT9(JROF,JLEV)
@@ -323,6 +332,44 @@ DO JLEV=1,NFLEVG
     ENDDO
   ENDIF
 ENDDO
+
+!########################################################
+! 2.4  DDH computations for SI correction 
+!########################################################
+
+IF (LRDDHDYN) THEN
+  IF ( .NOT.LLCT ) THEN
+    IF (KXLAG >= 3) THEN
+      IF (NSTEP <= 0 .OR. (LPC_FULL.AND.LLPC_NESC)) THEN
+        PSIDDHXT1(KST:KPROF,1:NFLEVG)=PSIDDHXT1(KST:KPROF,1:NFLEVG) &
+         & +PESGP*ZXIDT0*PXSI(KST:KPROF,1:NFLEVG)
+      ELSEIF (LDSETTLS) THEN
+        PSIDDHXL0(KST:KPROF,1:NFLEVG)=PSIDDHXL0(KST:KPROF,1:NFLEVG) &
+         & +(ZXIDT0*PXSI(KST:KPROF,1:NFLEVG)-PSIDDHXT9(KST:KPROF,1:NFLEVG))
+        PSIDDHXT1(KST:KPROF,1:NFLEVG)=PSIDDHXT1(KST:KPROF,1:NFLEVG) &
+         &+PESGP*ZXIDT0*PXSI(KST:KPROF,1:NFLEVG)
+      ELSE
+        ! * remaining case: ldsettls=false, lpc_nesc=false.
+        PSIDDHXL0(KST:KPROF,1:NFLEVG)=PSIDDHXL0(KST:KPROF,1:NFLEVG) &
+         & +0.5_JPRB*PESGM*(ZXIDT0*PXSI(KST:KPROF,1:NFLEVG) &
+         & -PSIDDHXT9(KST:KPROF,1:NFLEVG))
+        PSIDDHXT1(KST:KPROF,1:NFLEVG)=PSIDDHXT1(KST:KPROF,1:NFLEVG) &
+         & +PESGP*(1.5_JPRB*ZXIDT0*PXSI(KST:KPROF,1:NFLEVG) &
+         & -0.5_JPRB*PSIDDHXT9(KST:KPROF,1:NFLEVG))
+      ENDIF
+    ENDIF
+    IF ( .NOT.(LPC_FULL.AND.LLPC_NESC) ) THEN
+      ! save of semi-implicit linear term  at time t
+      ! to be used at time t-dt next time step
+      PSIDDHXT9(KST:KPROF,1:NFLEVG)=ZXIDT9*PXSI(KST:KPROF,1:NFLEVG)
+    ENDIF
+  ELSE
+    IF (KXLAG >= 3) THEN
+      PSIDDHXT1(KST:KPROF,1:NFLEVG)=PSIDDHXT1(KST:KPROF,1:NFLEVG) &
+       & +PESGP*ZXIDT9*PXSI(KST:KPROF,1:NFLEVG)
+    ENDIF
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 

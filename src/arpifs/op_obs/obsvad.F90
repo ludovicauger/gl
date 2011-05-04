@@ -8,19 +8,15 @@ SUBROUTINE OBSVAD
 !**
 !**   INTERFACE.
 !**   ---------
-!**   *CALL* * OBSV(CDOBJOB)*
-!**         CDOBJOB = switch to select direct/TL/AD obs computations
-!**         THE COMMON YOMOBA IS AN IMPLICIT INPUT OF OBSV BECAUSE
-!**         OF THE DIFFERENT POINTERS NEEDED TO FETCH THE OBS NUMBERS.
+!**   *CALL* *OBSVAD*
 
 !     AUTHOR: Mats Hamrud (From OBSV adjoint option) 
 !     DATE  : 97-02-21
 
 !     MODIFICATIONS
 !     -------------
-!     Erik Andersson - 990615 : Remove JO from adjoint
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     R. El Kathib     28-Aug-2009 Optimizations.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Kathib     28-Aug-2009 Optimizations.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

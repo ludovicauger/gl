@@ -78,9 +78,9 @@ SUBROUTINE CASSVA (KTASK,  KANTY,  KH,     LDFLAI, LDFLAJ,&
 !                   GUESS POUR LES PREDICTANTS (UTILE DANS LE CAS DES
 !                   EPAISSEURS DES VENTS ET DE LA TEMPERATURE).
 
-!  MODIFICATIONS:   VC 03/92, PM 01/93, VC 10/93, Ph.C 04/96
-!  -------------    FT 11/00  CMAFOC --> ODB
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!  MODIFICATIONS:
+!  -------------
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

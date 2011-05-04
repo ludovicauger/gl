@@ -27,7 +27,8 @@ SAVE
 ! RSLD1,RSLD2,RSLD3: auxiliary quantity for SLHD interpolation weights
 !               (obsolescent, to be progressively replaced by RSLD)
 ! RSLD        : auxiliary quantity for SLHD interpolation weights: RSLD(.,j)=RSLD[j](.)
-! RSLDW       : weights for SLHD Laplacian smoother in latitude
+! RSLDW       : weights for SLHD  Laplacian smoother in latitude
+! R3DTW       : weights for 3D turb. Laplacian smoother in latitude
 
 REAL(KIND=JPRB),ALLOCATABLE:: RW(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RMU(:)
@@ -48,5 +49,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: RSLD2(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RSLD3(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RSLD(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RSLDW(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: R3DTW(:,:,:)
 
 END MODULE YOMLEG

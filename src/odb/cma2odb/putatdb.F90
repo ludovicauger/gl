@@ -5,7 +5,7 @@ USE oml_mod
 use odb_module
 USE yomdb
 USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NSTRO3, NSATEM, &
- & NSCATT, NSATOB, NRADAR, NLIMB
+ & NSCATT, NSATOB, NRADAR, NLIMB, NDWLPCD
 USE context, only : mctx_debug_proc
 USE yomct0b, only : LECMWF
 
@@ -104,6 +104,8 @@ if (len(cdretr) >= 4) then
       ENDIF
     else if (iobt == NLIMB) then
       cltable = '@limb'
+    else if (icdt == NDWLPCD) then
+      cltable = '@aeolus_hdr'
     endif
   endif
 endif
@@ -340,15 +342,15 @@ case ('@ENKF')
 case ('@SAT')
 cltable = '@sat'
 if (llput) then
-  CALL rlinks('radiance' , MLNK_SAT2RADIANCE  , SATHDR, .TRUE.)
-  CALL rlinks('atovs'    , MLNK_SAT2ATOVS     , SATHDR, .TRUE.)
-  CALL rlinks('reo3'     , MLNK_SAT2REO3      , SATHDR, .TRUE.)
-  CALL rlinks('satob'    , MLNK_SAT2SATOB     , SATHDR, .TRUE.)
-  CALL rlinks('limb'     , MLNK_SAT2LIMB      , SATHDR, .TRUE.)
-  CALL rlinks('scatt'    , MLNK_SAT2SCATT     , SATHDR, .TRUE.)
-  CALL rlinks('ssmi'     , MLNK_SAT2SSMI      , SATHDR, .TRUE.)
-  CALL rlinks('radar'    , MLNK_SAT2RADAR     , SATHDR, .TRUE.)
-
+  CALL rlinks('radiance'   , MLNK_SAT2RADIANCE  , SATHDR, .TRUE.)
+  CALL rlinks('atovs'      , MLNK_SAT2ATOVS     , SATHDR, .TRUE.)
+  CALL rlinks('reo3'       , MLNK_SAT2REO3      , SATHDR, .TRUE.)
+  CALL rlinks('satob'      , MLNK_SAT2SATOB     , SATHDR, .TRUE.)
+  CALL rlinks('limb'       , MLNK_SAT2LIMB      , SATHDR, .TRUE.)
+  CALL rlinks('scatt'      , MLNK_SAT2SCATT     , SATHDR, .TRUE.)
+  CALL rlinks('ssmi'       , MLNK_SAT2SSMI      , SATHDR, .TRUE.)
+  CALL rlinks('radar'      , MLNK_SAT2RADAR     , SATHDR, .TRUE.)
+  CALL rlinks('aeolus_hdr' , MLNK_SAT2AEOLUS_HDR, SATHDR, .TRUE.)
   iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
 endif
 if (associated(SATHDR)) then
@@ -474,6 +476,11 @@ if (llput) then
       CALL rlinks('radar_body', MLNK_RADAR2RADAR_BODY, SATHDR, .TRUE.)
     else if (cltable == '@reo3') then
       CALL rlinks('reo3_body', MLNK_REO32REO3_BODY, SATHDR, .TRUE.)
+    else if (cltable == '@aeolus_hdr') then
+      CALL rlinks('aeolus_hdr_cal', MLNK_AEOLUS_HDR2AEOLUS_HDR_CAL, SATHDR, .TRUE.)
+      CALL rlinks('aeolus_1b', MLNK_AEOLUS_HDR2AEOLUS_1B, SATHDR, .TRUE.)
+      CALL rlinks('aeolus_auxmet', MLNK_AEOLUS_HDR2AEOLUS_AUXMET, SATHDR, .TRUE.)
+      CALL rlinks('aeolus_2b', MLNK_AEOLUS_HDR2AEOLUS_2B, SATHDR, .TRUE.)
     endif
   endif
   iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)

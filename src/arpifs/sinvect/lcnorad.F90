@@ -31,15 +31,14 @@ SUBROUTINE LCNORAD
 
 !     Author.
 !     -------
-!        Roberto Buizza                     *ECMWF*
+!      Roberto Buizza                     *ECMWF*
+!      Original : 93-02-01
 
 !     Modifications.
 !     --------------
-!        Original : 93-02-01
-!        M.Hamrud : 95-10-30 Changed CLCONF def.
-!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

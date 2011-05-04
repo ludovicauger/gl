@@ -13,7 +13,7 @@ SUBROUTINE NGEREVE(KCMREV1,KEVENT,KLIST)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL NGEREVE(KCMREV1,KEVENT,KLIST)
+!     ***CALL NGEREVE(...)
 !     WHERE KCMREV1 = REPORT EVENT 1
 !           KEVENT  = NUMBER OF REPORT EVENTS FOUND
 !           KLIST   = BINARY LIST OF REPORT EVENTS
@@ -28,7 +28,6 @@ SUBROUTINE NGEREVE(KCMREV1,KEVENT,KLIST)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : Renew the subroutine call
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

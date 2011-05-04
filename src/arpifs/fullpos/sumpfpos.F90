@@ -45,18 +45,14 @@ SUBROUTINE SUMPFPOS(LDFPBUF,PLA,PLO,PGM,PNORX,PNORY)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      Original : 98-10-05 from sufpg
 
 !     MODIFICATIONS.
 !     --------------
-!        Original : 98-10-05 from sufpg
-!        R. El Khatib 99-02-05 Get rid of LMESSP ; KNUMD
-!        D.Dent       00-01-10 test on NPRTRV /= 1
-!        R. El Khatib 00-10-20 map factor distributed unconditionnaly for vertical calculations
-!        R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad: 27-Feb-2007 Move old code in SUMPFPOS_DEP,
-!         adapt to DM-arrival geometry.
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad: 27-Feb-2007 Move old code in SUMPFPOS_DEP, adapt to DM-arrival geometry.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

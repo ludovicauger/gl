@@ -8,7 +8,7 @@ SUBROUTINE SUMODE3I(KVIMOD)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *SUMODE3I(KVIMOD)*
+!        *CALL* *SUMODE3I(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -36,13 +36,12 @@ SUBROUTINE SUMODE3I(KVIMOD)
 
 !     AUTHOR.
 !     -------
-!        LARS ISAKSEN *ECMWF*
+!      LARS ISAKSEN *ECMWF*
+!      ORIGINAL : 97-05-05 (Split off from of old SUMODE3)
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 97-05-05 (Split off from of old SUMODE3)
-!        Modifications : 97-12-01 P.Moll Correct buffer length (IREC > 2)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

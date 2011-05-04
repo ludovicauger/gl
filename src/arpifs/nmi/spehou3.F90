@@ -9,7 +9,7 @@ SUBROUTINE SPEHOU3(PVORI,PDIVI,PHGTI,PFO,KVMO,KM)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *SPEHOU3(PVORI,PDIVI,PHGTI,PFO,KVMO,KM)
+!        *CALL* *SPEHOU3(...)
 
 !        EXPLICIT ARGUMENTS :  PVORI- VORTICITY            \
 !        --------------------  PDIVI- DIVERGENCE           \ - INPUT
@@ -27,7 +27,6 @@ SUBROUTINE SPEHOU3(PVORI,PDIVI,PHGTI,PFO,KVMO,KM)
 
 !     EXTERNALS.  REORDO3 - REORDER AND NORMALIZE FIELDS (TRUNCATION NXMAX)
 !     ----------  MXMAOP  - MATRIX MULTIPLY ( using SGEMMX )
-!                 MIO..   - IO ROUTINES
 
 !     REFERENCE.
 !     ----------
@@ -35,16 +34,12 @@ SUBROUTINE SPEHOU3(PVORI,PDIVI,PHGTI,PFO,KVMO,KM)
 
 !     AUTHOR.
 !     -------
-!        BILL HECKLEY                       *ECMWF*
+!      BILL HECKLEY                       *ECMWF*
+!      ORIGINAL : 88-12-07
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-12-07
-!        CLIVE TEMPERTON : 90-01-14 : SPEHOU => SPEHOU3
-!        PASCAL MARQUET  : 91-02-15 : T"NCMAX" to T"NXMAX" (MIXED SCHEME)
-!        MATS  HAMRUD    : 93-02-08 : MULTITASKING, IO-SCHEME
-!        LARS  ISAKSEN   : 94-11-11 : MULTITASKING MOVED TO HIGHER LEVEL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

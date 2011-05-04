@@ -14,14 +14,7 @@ SUBROUTINE CUININ2TL &
  & PUU,      PVU,      PUD,      PVD,&
  & PLU  )  
 
-!          J.F. MAHFOUF      E.C.M.W.F.     06/12/96
-!          P. LOPEZ          E.C.M.W.F.     12/2003
-
 !          VERSION FOR SIMPLIFIED CONVECTION SCHEME
-
-!          Adapted from 
-
-!          M.TIEDTKE         E.C.M.W.F.     12/89
 
 !          PURPOSE
 !          -------
@@ -111,11 +104,14 @@ SUBROUTINE CUININ2TL &
 !          ---------
 !          *CUADJTQTL* TO SPECIFY QS AT HALF LEVELS
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF      E.C.M.W.F.     06/12/96
 
+!     MODIFICATIONS.
+!     --------------
+!      P. LOPEZ          E.C.M.W.F.     12/2003
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

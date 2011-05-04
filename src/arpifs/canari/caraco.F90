@@ -3,11 +3,8 @@ SUBROUTINE CARACO
 !   CARACO : mise a jour donnees sur observations
 !   ------
 !   auteur : Ph. Caille   04/90
-!   modifs : Ph. Caille   05/93  passage du FOC au CMAFOC
-!            Ph. Caille   03/96  passage du CMAFOC au CMAFOC
-!            FT           07/98  reperage ancien/nouvel ordre
-!            R. Ajjaji    06/98  changement de la dimension NMXWAG 
-!            F. Taillefer 08/00  passage CMAFOC --> ODB
+
+!   modifications:
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -80,10 +80,6 @@ SUBROUTINE ACDRAG ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -94,21 +90,15 @@ SUBROUTINE ACDRAG ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Auteur.
 !     -------
-!        89-12, J.F. Geleyn.
+!      89-12, J.F. Geleyn.
 
 !     Modifications.
 !     --------------
-!        91-11, introduction des effets anisotropes - J.F. Geleyn.
-!        92-04, divers effets stabilisateurs - J.F. Geleyn.
-!        Modified by J.F. Geleyn C. Bossuet : 95-12-20 (GWDBC)
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        Modified by M. Deque   : 97-10-21 (introduce GWD lift).
-!        99-07, Introduce reproductibility in physics (NPHYREP). - J.M. Piriou.
-!        04-03, New options LGLT, LNEWD, GWDPROF, GWDVALI - J.F.Geleyn F.Bouyssel
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        2006-03-03 R.Brozkova - improved form drag along the slopes when LNEWD=.TRUE.
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!        O.Riviere 0ct 09 - Save ZRAPP for simpl phys under LGWDSPNL
+!      04-03, New options LGLT, LNEWD, GWDPROF, GWDVALI - J.F.Geleyn F.Bouyssel
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2006-03-03 R.Brozkova - improved form drag along the slopes when LNEWD=.TRUE.
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      O.Riviere 0ct 09 - Save ZRAPP for simpl phys under LGWDSPNL
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

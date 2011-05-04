@@ -35,31 +35,15 @@ SUBROUTINE SUSHFCE(KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
 
 !     AUTHOR.
 !     -------
-
-!        W. HECKLEY    *ECMWF*
+!      W. HECKLEY    *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-
-!        W. HECKLEY    *ECMWF*  91:09:25 CHANGED TO RUN BELOW STEPO
-!        Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
-!                            Use of MIOLIB for IO on forecast error files
-!        W. HECKLEY 04:02:92 - Change of record order on MIO file
-!        Bill Heckley 30:03:92 - IO scheme
-!        Per Unden 95-10-05 - Vary humidity errors depending on RH and T
-!        Per Unden 95-11-28 - Vary humidity errors with p and L/S mask
-!        Per Unden 96-02-29 - Set stratospheric value very low
-!        M.Hamrud  96-03-12 - Preparation for message passing
-!        L.Isaksen 96-07-07 - Fix for message passing
-!        M.Fisher  96-12-13 - Removed SUSHFCE from JGNR.
-!        A.Simmons 96-11-04 - Remove setting of low stratospheric errors
-!        Per Unden 97-03-04 - Use Tetens formula wirh new constants
-!        A.Simmons 99-10-25 - Set low errors above lapse-rate tropopause
-!        R. El Khatib : 01-08-07 Pruning options
-!        E. Holm   03-04-14 - New humidity analysis, removal of humidity
-!                             error manipulations if LJB_NONLINEAR_CVHUM
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      E. Holm   03-04-14 - New humidity analysis, removal of humidity
+!                           error manipulations if LJB_NONLINEAR_CVHUM
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +53,6 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD    ,RD       ,RG    ,RKAPPA  
-
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE  ,RTICECU    ,&
@@ -113,19 +96,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSHFCE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+  
+!*    0.1   SET-UP
+!           ------
+
 IST   = 1
 IEND  = KNUMB
 ISTC  = 1
 IENDC = KNUMB
 
 IBLK = (KSTGLO-1)/NPROMA+1
-
-!     ------------------------------------------------------------------
-
-!*    0.1   SET-UP
-!           ------
-
 
 !*    0.3   READ BACKGROUND ERRORS
 !           ----------------------

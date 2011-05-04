@@ -37,17 +37,16 @@ SUBROUTINE ESRLXT1AD(KGALEF,PALFA,PGT3GMV,PGT3GMVS,PGT3GFL,PGT1GMV, &
 
 !     Author.
 !     ------
-!        C. Fischer CNRM/GMAP
+!      C. Fischer CNRM/GMAP
+!      Original : 1998-11-19 after esrlxt1 from cycle AL09
 
 !     Modifications.
 !     -------------
-!        Original : 1998-11-19
-!                   after esrlxt1 from cycle AL09
-!        C. Fischer 00-07-06 change cdonf4/='N' into /='S' (pred/corr)
-!        G. Radnoti 03-10-07 adaptation to GMV/GFL
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Aug 2009): cleaning
-!        K. Yessad   May 2010: Reorganise code to allow future externalisation.
+!      G. Radnoti 03-10-07 adaptation to GMV/GFL
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Aug 2009): cleaning
+!      K. Yessad   May 2010: Reorganise code to allow future externalisation.
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !---------------------------------------------------------------------- 
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
@@ -55,11 +54,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVG
-USE YEMBICU  , ONLY : NFALFA
-USE YEMGT3B  , ONLY : NEDLST
-USE YEMDYN   , ONLY : NDIMCPL
-USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
+USE YOMDYNA  , ONLY : LNHX
 USE YOMGMV   , ONLY : YT0
+USE ELBC0B_MOD,ONLY : NFALFA   ,NDIMCPL  ,NEDLST
 
 !---------------------------------------------------------------------- 
 
@@ -96,9 +93,7 @@ IALFP=MIN(NFALFA(4),KGALEF)
 IF (LNHDYN) THEN
   IALPD=MIN(NFALFA(5),KGALEF)
   IALVD=MIN(NFALFA(6),KGALEF)
-  IF(NVDVAR == 4 .AND. .NOT.LGWADV) THEN
-    IALNHX=MIN(NFALFA(7),KGALEF)
-  ENDIF
+  IF(LNHX) IALNHX=MIN(NFALFA(7),KGALEF)
 ENDIF 
 
 !-------------------------------------------------------------------- 
@@ -122,7 +117,7 @@ DO JLEV=1,NFLEVG
     ! Vertical divergence
     PGT3GMV(1:NEDLST,JLEV,YT0%MSVD)=PALFA(1:NEDLST,IALVD)*PGT1GMV(1:NEDLST,JLEV,YT0%MSVD)
     PGT1GMV(1:NEDLST,JLEV,YT0%MSVD)=(1.0_JPRB-PALFA(1:NEDLST,IALVD))*PGT1GMV(1:NEDLST,JLEV,YT0%MSVD)
-    IF(NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+    IF(LNHX) THEN
       PGT3GMV(1:NEDLST,JLEV,YT0%MNHX)=PALFA(1:NEDLST,IALNHX)*PGT1GMV(1:NEDLST,JLEV,YT0%MNHX)
       PGT1GMV(1:NEDLST,JLEV,YT0%MNHX)=(1.0_JPRB-PALFA(1:NEDLST,IALNHX))*PGT1GMV(1:NEDLST,JLEV,YT0%MNHX)
     ENDIF

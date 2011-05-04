@@ -7,24 +7,6 @@ SUBROUTINE CPG_END( &
  ! - INPUT/OUTPUT .
  & PGFL,PGPAR,PGMV,PGMVS)
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOEPHY   , ONLY : LAGPHY
-USE YOMCT0   , ONLY : NSTOP    ,LTWOTL   ,LPC_FULL ,LTENC
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH
-USE YOMDYN   , ONLY : NCURRENT_ITER
-USE YOMGEM   , ONLY : RSTRET
-USE YOMGPPB  , ONLY : GPARBUF
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMIOP   , ONLY : NG2DS5
-USE YOMSIMPHL, ONLY : LTRAJPS
-USE YOM_YGFL , ONLY : YGFL
-USE YOMGMV   , ONLY : YT0,YT9,NDIMGMV,NDIMGMVS
-USE YOMPARAR  , ONLY : NGPAR
-USE YOMARPHY , ONLY : LMSE
-USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER ,&
- & SP_RR, YSP_RR, SP_SG, YSP_SG
-
 !**** *CPG_END* - Grid point calculations: end of non lagged part.
 
 !     Purpose.
@@ -110,7 +92,29 @@ USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER ,&
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (Nov 2009): prune lpc_old.
+!   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 ! End Modifications
+!------------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOEPHY   , ONLY : LAGPHY
+USE YOMCT0   , ONLY : NSTOP    ,LTWOTL   ,LPC_FULL
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMGEM   , ONLY : RSTRET
+USE YOMGPPB  , ONLY : GPARBUF
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMIOP   , ONLY : NG2DS5
+USE YOMSIMPHL, ONLY : LTRAJPS
+USE YOM_YGFL , ONLY : YGFL
+USE YOMGMV   , ONLY : YT0,YT9,NDIMGMV,NDIMGMVS
+USE YOMPARAR  , ONLY : NGPAR
+USE YOMARPHY , ONLY : LMSE
+USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER ,&
+ & SP_RR, YSP_RR, SP_SG, YSP_SG
+USE ELBC0A_MOD,ONLY : LTENC
+
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE

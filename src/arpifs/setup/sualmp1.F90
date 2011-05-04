@@ -27,15 +27,12 @@ SUBROUTINE SUALMP1
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original : 95-10-01
 
 !     Modifications.
 !     --------------
-!        Original : 95-10-01
-!        Modified : 96-06-03 L.D. : ->AL06
-!        =99-05-04: Deborah Salmond and Bob Carruthers
-!                  ALLOCATES fixed to enable NPRTRV .gt. NPRTRW
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,14 +57,18 @@ USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 USE YOMGEM   , ONLY : NGPTOTL
 USE YOMLUN   , ONLY : NULOUT
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: ISMAX, IU, JSMAX
-
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALMP1',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 ALLOCATE(NUMPP(NPRTRW))

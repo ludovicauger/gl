@@ -13,22 +13,16 @@ SUBROUTINE SUJBWAVGEN
 
 !     Modifications:
 !     -------------
-!       M.Hamrud  : 2000-02-02  Removal of MYSENDA etc.
-!       M.Fisher  : 2000-08-22  Removal of call to SUJBCOSU. (It spoils
-!                               the vertical matrices for large scales.)
-!       D.Dent    : 2000-09-01  Convert from MPE to MPL
-!       M.Fisher  : 2000-10-26  Distributed the matrices over PEs
-!       M.Fisher  : 2001-12-03  Omega-equation balance operator
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!       E.Holm    : 2004-05-24  Add ozone change of variable 
-!       K.Yessad  : Nov 2006  Check that the matrix entering EIGENMD is positive
-!        definite.
-!       E.Holm    : 2007-12-14  Add to FQSIGMA interface (T^b, rh^b) and
-!                               change from rh to (q/q_s)_unbal. Simplify
-!                               retaining in-memory version only.
-!	H.Varella : 2010-04-20  Lines 516 and 549 commented to avoid the
-!				problem of unassociated SPJB%SP1D field
+!      M.Fisher  : 2001-12-03  Omega-equation balance operator
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      E.Holm    : 2004-05-24  Add ozone change of variable 
+!      K.Yessad  : Nov 2006  Check that the matrix entering EIGENMD is positive definite.
+!      E.Holm    : 2007-12-14  Add to FQSIGMA interface (T^b, rh^b) and
+!                              change from rh to (q/q_s)_unbal. Simplify
+!                              retaining in-memory version only.
+!      H.Varella : 2010-04-20  Lines 516 and 549 commented to avoid the
+!                  problem of unassociated SPJB%SP1D field
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

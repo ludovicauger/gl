@@ -8,15 +8,15 @@ SUBROUTINE FPGPNORM(PREAL,KFLDS,KDIMG,KMASK,PAVE,PMIN,PMAX,KSTART,KLEN)
 
 !**   Interface.
 !     ----------
-!        *CALL* *FPGPNORM(PREAL,KFLDS,KDIMG,KMASK,PAVE,PMIN,PMAX,KSTART,KLEN)*
+!        *CALL* *FPGPNORM(...)*
 
 !        Explicit arguments :
 !        --------------------
 
-!            PREAL   : global fields to pack
+!            PREAL   : global fields to pack (dimension (KDIMG,KFLDS))
 !            KFLDS   : number of fields to pack
 !            KDIMG   : Size of fields in PREAL
-!            KMASK   : binary mask ; =0 to skip the field (no computation) ; else =1
+!            KMASK   : binary mask ; =0 to skip the field (no computation) ; else =1 
 !            PAVE    : mean value of fields
 !            PMIN    : min. value of fields
 !            PMAX    : max. value of fields
@@ -39,16 +39,13 @@ SUBROUTINE FPGPNORM(PREAL,KFLDS,KDIMG,KMASK,PAVE,PMIN,PMAX,KSTART,KLEN)
 
 !     Author.
 !     -------
-!         RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 95-10-05
 
 !     Modifications.
 !     --------------
-!        ORIGINAL : 95-10-05
-!        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
-!        Modified 98-08-10 by K. YESSAD: removal of LFPOLE option.
-!         - removal of LFPOLE in YOMFPG and code under LFPOLE.
-!        R. El Khatib : 98-12-18 Rewrite
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Marguinaud 01-Jan-2011 Use implicit shape arguments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,19 +53,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-!     EXTERNAL REAL FUNCTIONS
-
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMG 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PREAL(KDIMG,KFLDS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREAL(:,:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMASK(KFLDS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAVE(KFLDS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMIN(KFLDS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMAX(KFLDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-!!REAL(KIND=JPRB) :: ZFIELD(KLEN)
-#define ZFIELD PREAL(KSTART:KSTART+KLEN-1,JFLD)
+REAL(KIND=JPRB) :: ZFIELD(KLEN)
 
 INTEGER(KIND=JPIM) :: JFLD
 
@@ -88,11 +82,11 @@ DO JFLD=1,KFLDS
 
 !*        1. Extract a global field from global array
 
-!!    ZFIELD(1:KLEN)=PREAL(KSTART:KSTART+KLEN-1,JFLD)
+    ZFIELD(1:KLEN)=PREAL(KSTART:KSTART+KLEN-1,JFLD)
 
 !*        2. Compute norms
 
-    PAVE(JFLD)=SUM(ZFIELD)*Z1SLEN
+    PAVE(JFLD)=SUM(ZFIELD(1:KLEN))*Z1SLEN
     PMIN(JFLD)=MINVAL(ZFIELD)
     PMAX(JFLD)=MAXVAL(ZFIELD)
 

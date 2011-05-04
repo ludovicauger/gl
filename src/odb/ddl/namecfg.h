@@ -8,6 +8,7 @@ date@hdr date 'Observation date' yyyymmdd
 time@hdr time 'Observation time' hhmmss
 
 $t2m  t2m  '2m temperature' K
+$ts   ts   'surface temperature' K
 $u10m u10m 'u-component of 10m wind' 'm/s'
 $v10m v10m 'v-component of 10m wind' 'm/s'
 #endif

@@ -10,7 +10,7 @@ SUBROUTINE WRHFP(CDCONF)
 
 !**   INTERFACE.
 !     ----------
-!       *CALL* *WRHFP(CDCONF)*
+!       *CALL* *WRHFP(...)*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -38,28 +38,23 @@ SUBROUTINE WRHFP(CDCONF)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 98-07-07
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 98-07-07
-!        Modified : 98-12-31 R. El Khatib Substantial rewrite from 
-!                   wrhfpsm/dm & wrsfpsm/dm
-!    R. El Khatib : change arg. to PREPACKA and GATHFLNM +Fix.
-!    R. El Khatib : 00-03-03 Fixes on IO handling for bogussing
-!    D.Dent       : 00-09-01 convert from MPE to MPL
-!    R. El Khatib : 00-11-02 Proper merge with extgpf
-!    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event ; 
-!                   N3DINI for tests
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!    R. El Khatib : 05-02-22 Change interface to SUPPDATE
-!    R. El Khatib : 05-03-03 Prints out limited with epsilon(1.)
-!    R. El Khatib : 12-Jan-2009 Bugfix on top of the prints above
-!    G. Kerdraon: 10-09-02 IDTIME: read date from model if L_READ_MODEL_DATE=.TRUE.
+!      R. El Khatib : 01-03-16 IDATEF(10)=time of previous event; N3DINI for tests
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      R. El Khatib : 05-02-22 Change interface to SUPPDATE
+!      R. El Khatib : 05-03-03 Prints out limited with epsilon(1.)
+!      R. El Khatib : 12-Jan-2009 Bugfix on top of the prints above
+!      G. Kerdraon: 10-09-02 IDTIME: read date from model if L_READ_MODEL_DATE=.TRUE.
+!    P. Marguinaud: 27-May-2010 One output file per NSTROUT proc (NDISTIO==1)
+!    P. Marguinaud: 27-May-2010 One output file per NSTROUT proc (NDISTIO(1)==1)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,7 +70,7 @@ USE YOMDFPB  , ONLY : NLENHFPB ,HFPBUF   ,NSTAHFPB
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMFPOP  , ONLY : CFPCA
-USE YOMMP    , ONLY : MYPROC ,NSTROUT
+USE YOMMP    , ONLY : MYPROC ,NSTROUT ,NDISTIO
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMXFU   , ONLY : NRAZTS   ,JPFUXT   ,NFRRAZ   ,N1RAZ    ,LXFU
 USE YOMFPD, ONLY : LWRITECOMPACT
@@ -145,7 +140,7 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 
 !     IOUTPROC: processor number writing out to files
 
-INTEGER(KIND=JPIM) :: IPTR(NFPDOM), IPTR0(NFPDOM),IREC(NFPDOM)
+INTEGER(KIND=JPIM) :: IPTR(NFPDOM), IPTR0(NFPDOM),IREC(NFPDOM), IPTRN(NFPDOM)
 INTEGER(KIND=JPIM) :: ISIZEG(NFPDOM), ISIZPK(NFPDOM)
 
 INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
@@ -157,10 +152,13 @@ INTEGER(KIND=JPIM) :: IULFP(NFPDOM), IDATEF(11)
 REAL(KIND=JPRB),     ALLOCATABLE :: ZREAL(:,:), ZREAD(:,:)
 REAL(KIND=JPRB)     ,ALLOCATABLE :: ZAVEL(:,:), ZMINL(:,:), ZMAXL(:,:)
 REAL(KIND=JPRB)     ,ALLOCATABLE :: ZAVED(:,:), ZMIND(:,:), ZMAXD(:,:)
-INTEGER(KIND=JPIM)  ,ALLOCATABLE :: IMASKL(:,:), IMASKD(:,:)
+REAL(KIND=JPRB)     ,ALLOCATABLE :: ZAVEN(:,:), ZMINN(:,:), ZMAXN(:,:)
+REAL(KIND=JPRB)     ,ALLOCATABLE :: ZGPNORM(:,:)
+INTEGER(KIND=JPIM)  ,ALLOCATABLE :: IMASKL(:,:), IMASKD(:,:), IMASKN(:,:)
 INTEGER(KIND=JPIM),  ALLOCATABLE :: INOMAL(:,:), ILOGAL(:,:)
 INTEGER(KIND=JPIM),  ALLOCATABLE :: INOMAD(:,:), ILOGAD(:,:)
-CHARACTER(LEN=16),ALLOCATABLE :: CLNMAL(:,:), CLNMAD(:,:)
+INTEGER(KIND=JPIM),  ALLOCATABLE :: INOMAN(:,:), ILOGAN(:,:)
+CHARACTER(LEN=16),ALLOCATABLE :: CLNMAL(:,:), CLNMAD(:,:), CLNMAN(:,:)
 CHARACTER(LEN=8),ALLOCATABLE :: CLP(:)
 CHARACTER(LEN=12),ALLOCATABLE :: CLSUFF(:)
 INTEGER(KIND=JPIM),  ALLOCATABLE :: ILEV(:), INBIT(:), IFLDPT(:)
@@ -172,9 +170,10 @@ INTEGER(KIND=JPIM) :: IBFA, ICHUNKS, IEFA, IFIELDST, IFLDSCH, INBARP,&
 
 LOGICAL :: LLFIRST, LLLAST, LLOPEN, LLCLOSE, LLBOGUS, LLEXIST
 LOGICAL :: LLCOSP, LLDYN, LLIMST, LLFICP, LLCOM
+LOGICAL :: LLNORM_HEADER_DONE
 REAL(KIND=JPRB) :: ZEPS
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZCHMID(4)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "exarp.intfb.h"
 #include "exbip.intfb.h"
@@ -199,6 +198,9 @@ REAL(KIND=JPRB) :: ZCHMID(4)
 !     Preparations for reading in and writing out :
 
 IF (LHOOK) CALL DR_HOOK('WRHFP',0,ZHOOK_HANDLE)
+
+LLNORM_HEADER_DONE = .FALSE.
+
 LLBOGUS=NFPINCR /= 0.AND.NFPCT0 /= 0
 LLCOSP=.FALSE.
 CALL INI1WRFP(CDCONF,LLCOSP,IFIELDST,IPTR0,IREC,LLDYN,ISIZEG,ISIZPK)
@@ -221,7 +223,7 @@ ICHUNKS=(IFIELDST-1)/IFLDSCH+1
 
 IOUTPROC=1
 
-IF (MYPROC == IOUTPROC) THEN
+IF ((MYPROC == IOUTPROC) .OR. (NDISTIO(1) == 1)) THEN
   INIMES = 0
   LLIMST=.TRUE.
   CALL INI3WRFP(CLFPFN,CLFPCA,IULFP,INBARP,NFPCT0)
@@ -255,7 +257,7 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
   IBFA=(JCH-1)*IFLDSCH+1
   IEFA=MIN(JCH*IFLDSCH,IFIELDST)
   INFG=IEFA-IBFA+1
-  CALL SUMPIOH(INFG,NPROC,NSTROUT,INFD,IFLDOFF)
+  CALL SUMPIOH(NPROC,NSTROUT,INFG,INFD,IFLDOFF)
   INFL=INFD(MYPROC)
 
 !*       2.2 EXTRACT CORE AND POSSIBLY E-ZONE, DISTRIBUTE TO "I/O" PROCS
@@ -330,18 +332,113 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
 !*        2.3.5 Send packed data, names & norms in a single message
 
-    IF (MYPROC /= IOUTPROC) THEN
-      ITAG=MYPROC+(JCH-1)*NPROC
-      CALL GATHFLNM(0,ITAG,INFL,NFPDOM,CLNMAL,INOMAL,ZREAL,&
-       &ILOGAL,IMASKL,IZVAL,ZAVEL,ZMINL,ZMAXL,.TRUE.,IPTR)
-      DEALLOCATE(IMASKL)
-      DEALLOCATE(ZAVEL)
-      DEALLOCATE(ZMINL)
-      DEALLOCATE(ZMAXL)
-      DEALLOCATE(ILOGAL)
-      DEALLOCATE(CLNMAL)
-      DEALLOCATE(INOMAL)
-    ENDIF
+
+    DISTIO: IF (NDISTIO(1)==1) THEN
+      IOUTPROC_DISTIO: IF (NPROC > 1 .AND. MYPROC /= IOUTPROC) THEN
+
+! Send norms
+
+! A field is the triplet (ave,min,max); length = 3
+! NFPDOM domains, INFL fields
+
+        ALLOCATE(ZGPNORM(3*NFPDOM,INFL))
+        ALLOCATE(ILOGAN(INFL,NFPDOM))
+
+        DO JD = 1, NFPDOM
+          IPTRN(JD) = 1 + (JD-1) * 3
+          ZGPNORM(1+(JD-1)*3,1:INFL) = ZAVEL(1:INFL,JD)
+          ZGPNORM(2+(JD-1)*3,1:INFL) = ZMINL(1:INFL,JD)
+          ZGPNORM(3+(JD-1)*3,1:INFL) = ZMAXL(1:INFL,JD)
+        ENDDO
+
+        ILOGAN = 3
+        
+        ITAG=MYPROC+(JCH-1)*NPROC
+        CALL GATHFLNM(0,ITAG,INFL,NFPDOM,CLNMAL,INOMAL,ZGPNORM,&
+         &ILOGAN,IMASKL,3*NFPDOM,ZAVEL,ZMINL,ZMAXL,.FALSE.,IPTRN)
+
+        DEALLOCATE(ZGPNORM)
+        DEALLOCATE(ILOGAN)
+
+      ELSEIF (MYPROC == IOUTPROC) THEN IOUTPROC_DISTIO
+
+! Receive norms
+
+
+        DO JROC = 1, NPROC
+
+          IF (INFD(JROC) == 0) CYCLE
+
+          IF (NPROC > 1 .AND. JROC /= IOUTPROC) THEN
+
+            ALLOCATE(ZAVEN(INFD(JROC),NFPDOM))
+            ALLOCATE(ZMINN(INFD(JROC),NFPDOM))
+            ALLOCATE(ZMAXN(INFD(JROC),NFPDOM))
+            ALLOCATE(ILOGAN(INFD(JROC),NFPDOM))
+            ALLOCATE(IMASKN(INFD(JROC),NFPDOM))
+            ALLOCATE(CLNMAN(INFD(JROC),NFPDOM))
+            ALLOCATE(INOMAN(INFD(JROC),NFPDOM))
+            ALLOCATE(ZGPNORM(3*NFPDOM,INFD(JROC)))
+
+            ITAG=JROC+(JCH-1)*NPROC
+
+            DO JD = 1, NFPDOM
+              IPTRN(JD) = 1 + (JD-1) * 3
+            ENDDO
+
+            CALL GATHFLNM(1,ITAG,INFD(JROC),NFPDOM,CLNMAN,INOMAN,&
+             &ZGPNORM,ILOGAN,IMASKN,3*NFPDOM,ZAVEN,ZMINN,ZMAXN,.FALSE.,IPTRN)
+
+            CALL PRINT_NORM_HEADER
+
+            DO JFLD=1,INFD(JROC)
+              DO JD=1,NFPDOM
+                IF (IMASKN(JFLD,JD) == 1) THEN
+                  CLPRINT=CLNMAN(JFLD,JD)(1:INOMAN(JFLD,JD))//' '
+                  WRITE(NULOUT,FMT='(1X, A16,''/'',A7,'' : '',&
+                   & 3(E21.15,1X))') CLPRINT,CFPDOM(JD),&
+                   & ZGPNORM(1+(JD-1)*3,JFLD), &
+                   & ZGPNORM(2+(JD-1)*3,JFLD), &
+                   & ZGPNORM(3+(JD-1)*3,JFLD)
+                ENDIF
+              ENDDO
+            ENDDO
+
+            DEALLOCATE(ZAVEN)
+            DEALLOCATE(ZMINN)
+            DEALLOCATE(ZMAXN)
+            DEALLOCATE(ILOGAN)
+            DEALLOCATE(IMASKN)
+            DEALLOCATE(CLNMAN)
+            DEALLOCATE(INOMAN)
+            DEALLOCATE(ZGPNORM)
+
+          ENDIF
+
+        ENDDO
+
+      ENDIF IOUTPROC_DISTIO
+
+    ELSE DISTIO
+
+      IF (MYPROC /= IOUTPROC) THEN
+
+        ITAG=MYPROC+(JCH-1)*NPROC
+        CALL GATHFLNM(0,ITAG,INFL,NFPDOM,CLNMAL,INOMAL,ZREAL,&
+         &ILOGAL,IMASKL,IZVAL,ZAVEL,ZMINL,ZMAXL,.TRUE.,IPTR)
+
+        DEALLOCATE(ILOGAL)
+        DEALLOCATE(CLNMAL)
+        DEALLOCATE(INOMAL)
+        DEALLOCATE(ZAVEL)
+        DEALLOCATE(ZMINL)
+        DEALLOCATE(ZMAXL)
+
+      ENDIF
+
+    ENDIF DISTIO
+
+
 
 !*        2.3.6 Release useless arrays
 
@@ -354,7 +451,7 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
 !*       2.4 OUTPUT PROCESSOR COLLECTS DATA AND WRITE OUT TO FILES
 
-  IF (MYPROC == IOUTPROC) THEN
+  IF ((MYPROC == IOUTPROC).OR.((NDISTIO(1)==1).AND.(INFL>0))) THEN
 
     IF (LLBOGUS) THEN
       LLOPEN=.TRUE.
@@ -390,11 +487,8 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
       ENDDO
     ENDIF
 
-    IF (LLFIRST) THEN
-!     Print title the first time : 
-      WRITE(NULOUT,FMT='(''FULL-POS GPNORMS'')')
-      WRITE(NULOUT,FMT='(29X,3(6X,A7,9X))')'AVERAGE','MINIMUM','MAXIMUM'
-    ENDIF
+
+    CALL PRINT_NORM_HEADER
 
 !*        2.4.3 Write out data and norms
 
@@ -411,9 +505,12 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
                  & CLNMAL(JFLD,JD)(1:INOMAL(JFLD,JD)),&
                  & ZREAL(IP,JFLD),ILOGAL(JFLD,JD))  
                 CLPRINT=CLNMAL(JFLD,JD)(1:INOMAL(JFLD,JD))//' '
-                WRITE(NULOUT,FMT='(1X, A16,''/'',A7,'' : '',&
-                 & 3(E21.15,1X))') CLPRINT,CFPDOM(JD),&
-                 & ZAVEL(JFLD,JD),ZMINL(JFLD,JD),ZMAXL(JFLD,JD)  
+                IF (MYPROC == IOUTPROC) THEN
+                  WRITE(NULOUT,FMT='(1X, A16,''/'',A7,'' : '',&
+                   & 3(E21.15,1X))') CLPRINT,CFPDOM(JD),&
+                   & ZAVEL(JFLD,JD),ZMINL(JFLD,JD),ZMAXL(JFLD,JD)  
+
+                ENDIF
               ENDIF
             ENDDO
           ENDDO
@@ -424,7 +521,7 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
           DEALLOCATE(CLNMAL)
           DEALLOCATE(ILOGAL)
           DEALLOCATE(INOMAL)
-        ELSE
+        ELSEIF (NDISTIO(1) == 0) THEN
 !               collect data from the I/O processor :
           ALLOCATE(ZREAD(IZVAL,INFD(JROC)))
           ALLOCATE(ZAVED(INFD(JROC),NFPDOM))
@@ -459,6 +556,10 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
           DEALLOCATE(ILOGAD)
           DEALLOCATE(IMASKD)
           DEALLOCATE(INOMAD)
+
+        ELSEIF (NDISTIO(1) == 1) THEN
+
+
         ENDIF
 
       ENDIF
@@ -497,4 +598,20 @@ ENDDO CHUNKS_LOOP
 DEALLOCATE(IFLDPT)
 
 IF (LHOOK) CALL DR_HOOK('WRHFP',1,ZHOOK_HANDLE)
+
+CONTAINS
+
+
+  SUBROUTINE PRINT_NORM_HEADER
+    IF ((.NOT.LLNORM_HEADER_DONE).AND.(MYPROC == IOUTPROC)) THEN
+!     Print title the first time : 
+      WRITE(NULOUT,FMT='(''FULL-POS GPNORMS'')')
+      WRITE(NULOUT,FMT='(29X,3(6X,A7,9X))')'AVERAGE','MINIMUM','MAXIMUM'
+      LLNORM_HEADER_DONE = .TRUE.
+    ENDIF
+  END SUBROUTINE PRINT_NORM_HEADER
+
+
 END SUBROUTINE WRHFP
+
+

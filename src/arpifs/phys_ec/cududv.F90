@@ -8,9 +8,6 @@ SUBROUTINE CUDUDV &
 !**** *CUDUDV* - UPDATES U AND V TENDENCIES,
 !                DOES GLOBAL DIAGNOSTIC OF DISSIPATION
 
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-!          P.BECHTOLD        E.C.M.W.F.    11/02/05 IMPLICIT SOLVER
-
 !**   INTERFACE.
 !     ----------
 
@@ -67,10 +64,14 @@ SUBROUTINE CUDUDV &
 !            ---------
 !            CUBIDIAG
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
+
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P.BECHTOLD        E.C.M.W.F.    11/02/05 IMPLICIT SOLVER
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -109,7 +110,6 @@ REAL(KIND=JPRB) :: ZUEN(KLON,KLEV),     ZVEN(KLON,KLEV),&
 INTEGER(KIND=JPIM) :: IK, IKB, JK, JL
 
 REAL(KIND=JPRB) :: ZZP, ZIMP, ZTSPHY
-!       ALLOCATABLE ARAYS
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZDUDT, ZDVDT, ZDP
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZB,  ZR1,  ZR2
 LOGICAL,DIMENSION(:,:),   ALLOCATABLE :: LLCUMBAS

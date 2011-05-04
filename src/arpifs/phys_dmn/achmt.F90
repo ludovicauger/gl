@@ -169,13 +169,6 @@ SUBROUTINE ACHMT ( KIDIA,KFDIA,KLON,KLEV,KVCLIV,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY1/
-! COMMON/YOMPHY2/
-! COMMON/FCTTRM /
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -188,38 +181,16 @@ SUBROUTINE ACHMT ( KIDIA,KFDIA,KLON,KLEV,KVCLIV,&
 
 !     Auteur.
 !     -------
-!        89-12, J.F. Geleyn.
+!      89-12, J.F. Geleyn.
 
 !     Modifications.
 !     --------------
-!        92-03, fusion ACCLS/ACNTCLS/ACHMT - R. El Khatib.
-!               *** ATTENTION ***  a cette occasion les deux anciennes
-!               autres routines ont ete supprimees.
-!        92-04, diagnostic de l'humidite relative - J.M. Piriou.
-!        92-04, chang. d'unite de l'output vers le g.w.d. - J.F. Geleyn.
-!        92-02, soil/veg param. - H. Giordani, W. Maurel, P. Le Moigne.
-!        92-05, reintroduction de l'appel a ACNTCLS - J.F. Geleyn.
-!        94-11, Z0 thermique - P. Lacarrere.
-!        95-01, Nouvelle parametrisation de la neige - H. Douville.
-!        95-03, Limitation du nombre de Richardson - M. Deque.
-!        95-04, int. de l'anti-fibrillation Girard-Delage - J.F. Geleyn.
-!        97-05, liberation de Z0H sur mer/banquise - M. Deque.
-!        96-05, modification des fractions de neige pour Z0 - M. Deque.
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        97-08, PGZ0H becomes local ZGZ0H - J.M. Piriou.
-!        97-09/97-11, correction Z0H sur mer/banquise - DG + EB + MD
-!        98-08, Sortie PCLS - V. Lorant
-!        98-03, Nouvelle anti-fibrillation (XMULAF<0) P. Benard + A. Marki
-!        99-02, Introduction du gel de surface (LFGELS). E. Bazile.
-!        99-06, Richardson number variable in the vertical - J.M. Piriou.
-!        00-08, Turbulent gusts - R. El Khatib & JF Geleyn
-!      2000-08, New use of the Richardson critical number (USURID) - J.M. Piriou.
 !      2001-08, New definition and use of the thermal mixing length - J.M. Piriou / J.F Geleyn.
 !      2001-08, Consistency between USURID and antifibrillation - J.M. Piriou / J.F Geleyn.
 !      2002-06, Gustiness term in case of precipitations - F. Bouyssel.
-!        R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 01-08-07 Pruning options
 !      2003-12, Minimum value for wind shear in turbulent computations - J.M. Piriou.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2003-04, M. Bellus: change of calling arguments, removing LSOLV,
 !               added initialization of "METEO" heights, some cleaning
 !      2003-10, M. Tudor: cleaning, reintroduce LSOLV and initialization of "METEO" heights

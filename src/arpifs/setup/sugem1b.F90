@@ -34,39 +34,16 @@ SUBROUTINE SUGEM1B
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original : 95-10-01
 
 !     Modifications.
 !     --------------
-!        Original : 95-10-01
-!        Modified : 95-11-24 Patrick Le Moigne (default value for TEQREF)
-!        Modified : 97-11-14 M. Janiskova (initialization of NMENTC) 
-!        Modified : 98-07-22 P. Le Moigne (use NDSUR1 for extra longitudes)
-!        Modified 98-08-10 by K. YESSAD: 
-!          - removal of LRPOLE option.
-!            * removal of LRPOLE in YOMCT0.
-!            * removal of code under LRPOLE.
-!          - cleanings and optimisations:
-!            * use RMU, RSQM2, RC2P1 and RC2M1 to compute RATATH (so part 4
-!              is done before computation of RATATH), removal of useless
-!              call to SUGAW.
-!            * for SM, simplification of the computation of the extrapolar
-!              values of RATATH and RATATX, since these values do not depend
-!              on computational sphere longitude.
-!            * use only NDGLG or NDGLL, but not NDGL.
-!            * use only NDGSAG or NDGSAL, but not NDGSA.
-!            * use only NDGENG or NDGENL, but not NDGEN.
-!        Modified: 98-08-11 L. Gerard (replacement TEQREF and TEQA by
-!                                      REFLKUO, TEQK, REFLCAPE, TEQC)
-!        Modified: 99-01-04 J.M. Piriou (initialize TEQK and TEQC from NDLON).
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        Modified 02-10-23 by K. YESSAD: make possible the use of
-!         NTCMAX=NDLON/2.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified: 05-03-01 F. Bouyssel (REFLRHC, TEQH).
-!        K. Yessad (Aug 2009): prune conf 912; externalise conf 911.
+!      Modified 02-10-23 by K. YESSAD: make possible the use of NTCMAX=NDLON/2.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified: 05-03-01 F. Bouyssel (REFLRHC, TEQH).
+!      K. Yessad (Aug 2009): prune conf 912; externalise conf 911.
 !     ------------------------------------------------------------------
-
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -78,7 +55,6 @@ USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,&
  & R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
  & RCOR2    ,REFLCAPE ,REFLKUO  ,REFLRHC  ,TEQC     ,TEQK     ,TEQH
 USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU   
-
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MY_REGION_EW   ,MYSETW   ,NPTRLS   ,NSTA     ,&
  & NONL     ,MYLATS   ,NPTRFLOFF  

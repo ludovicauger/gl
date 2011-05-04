@@ -18,26 +18,14 @@ SUBROUTINE POST_OBSHOR(LDMVO5)
 !     ---------
 !        MPOBSEQ - MESSAGE PASSING OF GOM ARRAYS
 
+!**   AUTHOR
+!     -------
+!     90-05-19 Original by D. Vasiljevic
+
 !     Modifications.
 !     -------------
-!     90-05-19 Original by D. Vasiljevic
-!     92-12-01 JN.Thepaut  : change of name conventions.
-!     92-11-03 F.Bouttier  : Process just one obs for the E.K.F.
-!     94-01-05 P.Moll      : Add the precipitations
-!     95-09-20 H.Jarvinen  : New CMA- file format
-!     95-12-07 F.Bouttier  : Add LDMVO5 option
-!     96-12-01 M.Hamrud    : Message passing including 4D-var
-!     97-02-20 B.Urban     : Add surface climatology for Canari
-!     97-05-23 F.Taillefer : Add geog. North direction interpolation
-!     97-10-10 F.Taillefer : Add model errors (for CANARI only)
-!     97-11-17 E.Andersson : Introduce CIW and O3
-!     98-03-05 D.Paradis   : Add CANARI with LMESSP=.T. case
-!     98-07-10 F.Taillefer : Adapt previous change to cycle 19
-!     98-06-20 D.Paradis   : Add CANARI/Aladin with LMESSP=.T. case
-!     99-09-01 P.Viterbo   : Surface tiles
-!     00-06-29 M.Zitouni   : Land/sea mask for CANARI
-!     02-06-19 S.Saarinen  : CALL GETDB to get ABNOB, MAPOMM & OBSTYPE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      02-06-19 S.Saarinen  : CALL GETDB to get ABNOB, MAPOMM & OBSTYPE
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

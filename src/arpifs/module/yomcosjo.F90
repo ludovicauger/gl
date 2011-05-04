@@ -24,6 +24,7 @@ SAVE
 !            Quikscat)
 !            K. Scipal 08/05/05 added scat soil moisture
 !        Y.Tremolet    29-May-2008 Print Jo table by bins
+!            C.Payan   Feb-2011 37t1 SIGMAO_COEF defined now by obstype
 
 !*
 
@@ -184,7 +185,7 @@ INTEGER(KIND=JPIM) :: NHLSFGOPT
 REAL(KIND=JPRB) :: ZHLSFGOPT 
 
 !* Modification of sigmaos by a global factor
-REAL(KIND=JPRB)            :: SIGMAO_COEF               ! normalization coefficient of sigmaos
+REAL(KIND=JPRB)            :: SIGMAO_COEF(JPNOTP)    ! normalization coefficient of sigmaos
 
 !     obs error correlation (general)
 !     LOBSCOR                                         L  MAIN SWITCH TO ACCOUNT FOR OBS ERROR CORRELATIONS

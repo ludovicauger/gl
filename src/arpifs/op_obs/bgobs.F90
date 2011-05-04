@@ -27,7 +27,6 @@ SUBROUTINE BGOBS(CDCONF,KLEN,KCH,KNRCH,&
 
 !     MODIFICATIONS
 !     -------------
-!     P.Viterbo   99/09/01 - Surface tiles
 !        R. El Khatib : 01-08-07 Pruning options
 !        G Kelly  23/11/03 for rttov 8   
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning

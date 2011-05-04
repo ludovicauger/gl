@@ -44,19 +44,19 @@ SUBROUTINE SUFRAME(CDMCA,PMUCEN,PLOCEN,PSTRET,KSTTYP,KSMAX,KDGL,KDLON,KLOEN,&
 
 !     Author.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      Original : 94-04-29 from SUOPH
 
 !     Modifications.
 !     --------------
-!        Original : 94-04-29 from SUOPH
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of dummy argument LDPOLE and of code under LDPOLE.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 05-03-01 Ryad El Khatib : Cleanups
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified : 05-03-01 Ryad El Khatib : Cleanups
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -77,6 +77,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVP00
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVALH(0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV)
 
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSINLA((KDGL+1)/2)
 INTEGER(KIND=JPIM) :: INLOPA((KDGL+1)/2),INOZPA((KDGL+1)/2)
 REAL(KIND=JPRB) :: ZVALH(2),ZVBH(2)
@@ -89,10 +91,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-
-!*       1.   DEFINE THE FRAME
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFRAME',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 CALL FALIMU(IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON)
 IF (IMAXLEV < KFLEV) THEN

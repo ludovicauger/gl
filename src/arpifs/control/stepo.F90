@@ -12,7 +12,7 @@ SUBROUTINE STEPO(CDCONF)
 
 !        Explicit arguments :
 !        --------------------
-!     CHARACTER*9 CDCONF
+!     CHARACTER*9 CDCONF           (in)
 !   1 : configuration of IOPACK     IO handling
 !   2 : configuration of TRANSINVH  inverse Legendre transform
 !   2 : configuration of ETRANSINVH inverse North/South Fourier tr. (LAM)
@@ -25,10 +25,7 @@ SUBROUTINE STEPO(CDCONF)
 !   7 : configuration of ETRANSDIRH direct East/West Fourier tr. (LAM)
 !   8 : configuration of TRANSDIRH  direct Legendre transform
 !   8 : configuration of ETRANSDIRH direct North/South Fourier tr. (LAM)
-!   9 : configuration of SPC        spectral space computations
-!   9 : configuration of ESPCH      spectral space computations (LAM)
-!   9 : configuration of SPAY/SPAWR spectral space computations (NHS)
-!   9 : configuration of ESPAY/ESPAWR spectral space computations (LAM/NHS)
+!   9 : configuration of (E)SPC..   spectral space computations
 
 !        Implicit arguments :
 !        --------------------
@@ -38,31 +35,8 @@ SUBROUTINE STEPO(CDCONF)
 !     -------
 !        See documentation
 
-!     Externals.    IOPACK    - IO handling
-!     ----------    TRANSINVH - inverse spectral transform
-!                   ETRANSINVH - inverse spectral transform (LAM)
-!                   OBSM      - comparison to observations
-!                   TRANSDIRH - direct spectral transform
-!                   ETRANSDIRH - direct spectral transform (LAM)
-!                   SPCH      - spectral space computations.
-!                   ESPCH      - spectral space computations. (LAM)
-!                   ESPAY/ESPAWR - spectral space computations. (LAM/NHS)
-!                   SCAN2H    - interface grid-point computations
-!                   SUALSPA   - allocate spectral array
-!                   WRSPEC    - write out spectral arrays
-!                   USER_CLOCK-timing
-
-!        Called by CNT4 and:
-!                   CACUMTND.
-!                   CADAVR,CAHUCX,CAN1,CAPSCX,CAVTCX.
-!                   CMACAD.
-!                   CNT4AD,CNT4TL.
-!                   COSJC,COSJG,COVOPOB.
-!                   CVAR2,CVAR2AD,CVAR2IN,CVAR2INAD,CVARBL,CVARBLAD.
-!                   DFI3.
-!                   NMDIAG,NMIJC,NNMI2AD,NNMI2TL,NNMI3,NNMI3AD,NNMI3TL.
-!                   OBSIO3D.
-!                   SCALJGG,SIM4D,SUECGES,SUMDFCE.
+!     Externals.    see includes below.
+!     ----------
 
 !     Reference.
 !     ----------
@@ -70,38 +44,11 @@ SUBROUTINE STEPO(CDCONF)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 ! Modifications
 ! -------------
-!   Original : 87-10-15
-!   BILL HECKLEY : 90-11-20 GRID POINT PROCESSING OF JG
-!   Implantation sorties diagnostics DDH, A.Joly, 1/91
-!   Mats Hamrud  : 91-04-01 IO scheme introduced
-!   R. El Khatib : 92-09-16 calls to REMARK2 during integration moved
-!                       to CNT4
-!   J.N. Thepaut : 92-11-26 new buffer for observations.
-!   D. Giard     : 94-01-24 no zonal diagnostics if nnmi iteration
-!   M.Hamrud     : 93-11-18 Only one Fourier file
-!   R. El Khatib : 94-04-06 Full-POS implementation
-!   L. Isaksen   : 95-06-06 Reordering of spectral arrays
-!   R. El Khatib : 95-08-28 Off-line reprod. for pp. on gridpoint upper air
-!   MPP Group    : 95-10-01 Adapted for Message Passing
-!   R. El Khatib : 95-11-21 Off-line reprod. for pp. on gridpoint upper air
-!   M.Hamrud     : 95-10-30 New form for CDCONF
-!   F. Bouttier  : 95-12-28 Clean calls to OBSV using config string
-!   M. Fisher    : 96-05-10 use OBSV config 'AD' if L131TL=.T.
-!   D. Giard     : 96-05-29 CDCONF(4)='X'
-!   K. YESSAD    : 97-03    parallelisation of FULL-POS.
-!   D. Dent      : 97-10    USER_CLOCK
-!   R. El Khatib : 97-11-27 Full-POS cleanups.
-!   R. El Khatib : 98-01-29 subroutine PRESPFPOS ; cleanup fpos in-line
-!   R. El Khatib : 99-01-27 unconditional allocation of GDFPBUF
-!   A. Horanyi   : 99-06-23 correcting conditions for calling OBSV in SM
-!   M.Hamrud     : 00-10-25 implementation of transform package
-!   R. El Khatib : 00-04-10 GDFPBUF allocated here only if SM
-!   R. El Khatib : 00-07-31 reorganize fullpos conf. (5:5)
-!   R. El Khatib : 00-12-22 cleaning conf. (9:9)
 !   R. El Khatib : 01-04-10 More cleaning conf. (9:9)
 !   C. Fischer   : 01-03-14 merge Aladin with Arp/IFS version
 !   G. Radnoti   : 01-03-15 Aladin spectral transform package
@@ -121,6 +68,9 @@ SUBROUTINE STEPO(CDCONF)
 !                      (replaced by CDCONF(1:1)='S'in iopack)
 !   13-Jan-2009 F. Vana   remove useless LSPC_FROM_DI key
 !   K. Yessad (Nov 2009): prune lpc_old.
+!   K. Yessad (Sep 2010): organigramme simplification.
+!   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!   R. El Khatib 27-02-2011 Prepare for automatic alloc of arrays needed for spectral nudging
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -135,8 +85,6 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
  & LFPOS    ,LOPDIS  ,LCANARI  ,LOBS     ,LRPLANE  ,&
  & LOBSC1   ,LOBSREF  ,LELAM    ,LRUBC
-USE YEMDIM   , ONLY : LECOBI
-USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP  
 USE YOMECTAB , ONLY : NTSLOTNO
@@ -156,10 +104,16 @@ USE YOMSPSDT , ONLY : LSPSDT, YSPSDT_AR1, YGPSDT, LWRITE_ARP,&
      & LWRPATTRUN_SDT, COPATTRUN_SDT, COPATSP_SDT, COPATGP_SDT, &
      & NSEED_SDT, LRESETSEED_SDT, LUSESETRAN_SDT
 USE YOMVAREPS, ONLY : LVAREPS,NST_TRUNC_INI
+USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
+USE YOMDIM   , ONLY : NSPEC2
 USE SPECTRAL_ARP_MOD ,    ONLY : EVOLVE_ARP, SUM_ARPS, SET_SEED_ARP
 USE SPECTRAL_FIELDS_MOD , ONLY : SPECTRAL_NORM
 USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD, &
      & CLIP_GRID, ASSIGNMENT(=)
+USE ELBC0A_MOD,ONLY : NECRIPL  ,NECOTL   ,LESPCPL  ,NEFRSPCPL
+USE ELBC0B_MOD,ONLY : LECOBI
+
+!      -----------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -167,18 +121,20 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 
 !      -----------------------------------------------------------
 
+INTEGER(KIND=JPIM) :: ISPEC2, ISPEC2V
 INTEGER(KIND=JPIM) :: IJUM
 INTEGER(KIND=JPIM) :: ISEED, ISEEDX
 
-LOGICAL :: LLFGAT, LLHFP, LLVPP, LLCPL, LLCALL_POSDDH
+LOGICAL :: LLESPCL
+LOGICAL :: LLFGAT, LLHFP, LLVPP, LLCPL, LLCALL_POSDDH, LL2D
 LOGICAL,SAVE :: LLRESP=.FALSE.
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB), DIMENSION(YGPSDT%NG2D) :: ZMIN2D, ZMAX2D
 
-CHARACTER(LEN=1) :: CLCONF
+CHARACTER(LEN=1) :: CLCONF,CLCONF9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-CHARACTER(LEN=1)   :: CLCONF9
+
 !      -----------------------------------------------------------
 
 INTERFACE
@@ -187,7 +143,7 @@ END INTERFACE
 
 #include "abor1.intfb.h"
 #include "ecoupl1.intfb.h"
-#include "espch.intfb.h"
+#include "espcm.intfb.h"
 #include "espfp.intfb.h"
 #include "etransdirh.intfb.h"
 #include "etransinvh.intfb.h"
@@ -202,7 +158,8 @@ END INTERFACE
 #include "scan2h.intfb.h"
 #include "setran.intfb.h"
 #include "spec2grid.intfb.h"
-#include "spch.intfb.h"
+#include "spcm.intfb.h"
+#include "spc2m.intfb.h"
 #include "sufpsc2b.intfb.h"
 #include "transdirh.intfb.h"
 #include "transinvh.intfb.h"
@@ -245,17 +202,23 @@ LLVPP=(CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
 LLHFP=(CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I')
 LLFGAT=(NCONF == 1.OR.NCONF == 302).AND.(NSTOP <= 1).AND.(NTSLOTNO > 1).AND.LOBSC1
 
+LL2D= NCONF/100 == 2 .OR. NCONF/10 == 42 .OR. NCONF/10 == 52
+
 !        0.1   Define configurations for coupling LBC in LAM
 
-LLCPL = (LELAM.AND.LECOBI.AND.NECRIPL == 1.AND.&
- & .NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) .AND.&
- & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
- & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
- & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 302.OR.&
- & NCONF/100 == 7.OR.NCONF == 801.OR.&
- & ((NCONF/100==1).AND.(NSTOP>0)).OR.&
- & (NECOTL < 0.AND.(NCONF == 401.OR.&
- & NCONF == 501.OR.NCONF == 601)))  
+IF (LELAM) THEN
+  LLCPL = (LECOBI.AND.NECRIPL == 1.AND.&
+   & .NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) .AND.&
+   & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
+   & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
+   & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 302.OR.&
+   & NCONF/100 == 7.OR.NCONF == 801.OR.&
+   & ((NCONF/100==1).AND.(NSTOP>0)).OR.&
+   & (NECOTL < 0.AND.(NCONF == 401.OR.&
+   & NCONF == 501.OR.NCONF == 601)))  
+ELSE
+  LLCPL=.FALSE.
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -440,9 +403,25 @@ IF (CDCONF(9:9) /= '0') THEN
 
   !*    standard spectral computations
   IF (LELAM) THEN
-    CALL ESPCH(CDCONF(9:9))
+    IF (LL2D) THEN
+      CALL ABOR1('STEPO : ESPC2M DOES NOT EXIST')
+    ELSE
+      LLESPCL=LESPCPL.AND.MOD(NSTEP,NEFRSPCPL)==0
+      IF (LLESPCL) THEN
+        ISPEC2=NSPEC2
+        ISPEC2V=MAX(NSPEC2V,NSPEC2VF)
+      ELSE
+        ISPEC2=0
+        ISPEC2V=0
+      ENDIF
+      CALL ESPCM(CDCONF(9:9),LLESPCL,ISPEC2,ISPEC2V)
+    ENDIF
   ELSE
-    CALL SPCH(CDCONF(9:9))
+    IF (LL2D) THEN
+      CALL SPC2M(CDCONF(9:9))
+    ELSE
+      CALL SPCM(CDCONF(9:9))
+    ENDIF
   ENDIF
 
   CLCONF9=CDCONF(9:9)

@@ -28,15 +28,13 @@ SUBROUTINE WRSPEC
 
 !     Author.
 !     -------
-!        M.Hamrud *ECMWF*
+!      M.Hamrud *ECMWF*
+!      Original : 93-11-18
 
 !     Modifications.
 !     --------------
-!        Original : 93-11-18
-!        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
-!        Modified : 98-30-30 R. El Khatib save aladin mean wind
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

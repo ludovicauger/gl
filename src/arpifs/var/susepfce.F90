@@ -20,10 +20,8 @@ SUBROUTINE SUSEPFCE (KNUMB,KSTGLO,PGM,PFGMWNE)
 
 !     Modifications:
 !     --------------
-!       E. Holm   : 97-11-28 Included ozone
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -34,7 +32,6 @@ USE YOMJG    , ONLY : L3DBGERR ,FCEMN3D  ,FCEMN2D, FCEIMN   ,NOFCEF   ,&
                     & REDNMC_Q
 USE YOMFCEB  , ONLY : FCEBUF
 USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBQ
-
 
 IMPLICIT NONE
 

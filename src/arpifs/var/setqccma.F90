@@ -4,8 +4,6 @@ SUBROUTINE SETQCCMA(KDIM1,KDIM2,KDIM3,&
 
 !**** SETQCCMA - SET QC-RELATED WORDS IN CMA
 
-!     ERIK ANDERSSON         ECMWF           95-12-12
-
 !     PURPOSE
 !     -------
 
@@ -14,9 +12,7 @@ SUBROUTINE SETQCCMA(KDIM1,KDIM2,KDIM3,&
 !**   INTERFACE
 !     ---------
 
-!        CALL SETQCCMA(KDIM1,KDIM2,KDIM3
-!                     ,KOBS,KCOUNT,KBODY
-!                     ,POM1DEPQC,PQCW)
+!        CALL SETQCCMA(...)
 
 !        WHERE KDIM1  : FIRST DIMENSION
 !              KDIM2  : SECOND DIMENSION
@@ -34,15 +30,13 @@ SUBROUTINE SETQCCMA(KDIM1,KDIM2,KDIM3,&
 !*    EXTERNALS
 !     ---------
 
-!        CHDSTA - CHANGE DATUM STATUS
-!        CHDEVE - CHANGE (ADD) DATUM EVENT
+!     AUTHOR.
+!     -------
+!      ERIK ANDERSSON         ECMWF           95-12-12
 
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson : 96/06/03 - Set new datum event: VARQC done
-!     E.Andersson : 96/11/21 - Pass dimensions as arguments
-!     E.Andersson : 96/12/04 - VarQC for 4D-Var
-!     R. El Kathib: 09/08/28 - Optimizations. Inlining of NFLGDSE (keyword = VARQC)
+!      R. El Kathib: 09/08/28 - Optimizations. Inlining of NFLGDSE (keyword = VARQC)
 !-----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,7 +51,6 @@ USE YOMCOSJO , ONLY : LVARQCG  ,LQVARQC
 USE YOMDB
 USE YOMCMBDY , ONLY : NCMAVFOC, NCMAVFBP
 USE YOMSCREE , ONLY : NDFLMX , NDFLMN
-
 
 !-----------------------------------------------------------------
 
@@ -82,8 +75,6 @@ LOGICAL :: LLUPDVQC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------
-
-
 
 #include "fcobs.h"
 

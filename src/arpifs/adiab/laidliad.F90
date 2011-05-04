@@ -72,16 +72,11 @@ SUBROUTINE LAIDLIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 98/10/15.
 
 !     Modifications.
 !     --------------
-!      Original : 98/10/15.
-!      Modified 99-11-16 by C. Temperton: correct vectorization!      
-!      Modified 00-02-04 by C. Temperton: KINC array transposed.
-!      Modified 00-02-09 by C. Temperton: KSEP introduced.     
-!      Modified 00-02-17 by C. Temperton: more optimization....
-!      Modified 00-07-11 by G. Mozdzynski: bit reproducibility support
 !      Modified 01-02-27 by C. Temperton: LVECADIN option.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Sep 2008): update comments + cleanings.

@@ -49,21 +49,16 @@ SUBROUTINE SW1S &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 89-07-14
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-07-14
-!        94-11-15   J.-J. MORCRETTE    DIRECT/DIFFUSE ALBEDO
-!        96-01-15   J.-J. MORCRETTE    SW in nsw SPECTRAL INTERVALS 
-!        990128     JJMorcrette        sunshine duration
-!        99-05-25   JJMorcrette        Revised aerosols
-!        00-12-18   JJMorcrette        6 spectral intervals
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Seity  04-11-19 : add two arguments for AROME externalized surface
-!        Y.Seity  05-10-10 : add 3 optional arg. for dust SW properties
-!        Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
-!        M.Janiskova 08-03-18 modifications for optimized TL/AD code
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Seity  04-11-19 : add two arguments for AROME externalized surface
+!      Y.Seity  05-10-10 : add 3 optional arg. for dust SW properties
+!      Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
+!      M.Janiskova 08-03-18 modifications for optimized TL/AD code
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,14 +101,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCU(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU1(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIRF(KLON,KLEV) 
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 INTEGER(KIND=JPIM) :: IIND(6)
 

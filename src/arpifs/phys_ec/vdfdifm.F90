@@ -6,14 +6,6 @@ SUBROUTINE VDFDIFM(KIDIA,KFDIA,KLON,KLEV,KTOP,&
 
 !**   *VDFDIFM* - DOES THE IMLPLICIT CALCULATION FOR MOMENTUM DIFFUSION
 
-!     DERIVED FROM VDIFF (CY34) BY
-!     A.C.M. BELJAARS       E.C.M.W.F.    10-11-89
-!     MODIFIED A BELJAARS   E.C.M.W.F.    17-11-02 Turb. Orogr. Drag  
-!     MODIFIED A BELJAARS   E.C.M.W.F.    30-09-05 Include Subgr. Oro. in solver  
-!     modified A.Beljaars 12/11/02   Ocean current b.c.
-!     modified P.de Rosnay/G.Balsamo      07-03-09 Offline Jacobians EKF 
-!     modified P.de Rosnay/G.Balsamo      October 09 Offline Jacobians EKF 
-
 !     PURPOSE
 !     -------
 
@@ -59,13 +51,26 @@ SUBROUTINE VDFDIFM(KIDIA,KFDIA,KLON,KLEV,KTOP,&
 !     *LU*-DECOMPOSITION AND BACK SUBSTITUTION IN ONE DOWNWARD SCAN
 !     AND ONE UPWARD SCAN.
 
+!     AUTHOR.
+!     -------
+!      A.C.M. BELJAARS       E.C.M.W.F.    10-11-89
+
+!     MODIFICATIONS.
+!     --------------
+!      MODIFIED A BELJAARS   E.C.M.W.F.    17-11-02 Turb. Orogr. Drag  
+!      modified A.Beljaars 12/11/02   Ocean current b.c.
+!      MODIFIED A BELJAARS   E.C.M.W.F.    30-09-05 Include Subgr. Oro. in solver  
+!      modified P.de Rosnay/G.Balsamo      07-03-09 Offline Jacobians EKF 
+!      modified P.de Rosnay/G.Balsamo      October 09 Offline Jacobians EKF 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEVDF   , ONLY : RVDIFTS
-USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF, LUSE_JATM
+!! USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF, LUSE_JATM
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -89,8 +94,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUDIF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDIF(KLON,KLEV) 
-!*    LOCAL STORAGE
-!     ----- -------
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) ::  ZTCOE(KLON), ZEBSM(KLON,KLEV)
 
@@ -99,7 +104,10 @@ INTEGER(KIND=JPIM) :: ILEVM1, ITOPP1, JK, JL
 REAL(KIND=JPRB) :: ZDISC, ZDISCI, ZFAC, ZQDP, ZTPFAC2 ,ZHUCURR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('VDFDIFM',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 ZTPFAC2=1.0_JPRB/RVDIFTS
 ILEVM1=KLEV-1
 ITOPP1=KTOP+1
@@ -166,5 +174,6 @@ DO JK=ILEVM1,KTOP,-1
 ENDDO
 !ENDIF !Offline Jacobians
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('VDFDIFM',1,ZHOOK_HANDLE)
 END SUBROUTINE VDFDIFM

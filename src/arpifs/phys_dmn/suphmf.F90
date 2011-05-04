@@ -11,7 +11,7 @@ SUBROUTINE SUPHMF(KULOUT)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUPHMF(KULOUT)
+!        *CALL* *SUPHMF(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -39,19 +39,17 @@ SUBROUTINE SUPHMF(KULOUT)
 
 !     Author.
 !     -------
-!        J.-F. Geleyn.
+!      J.-F. Geleyn.
+!      Original : 91-06-15
 
 !     Modifications.
 !     --------------
-!        Original : 91-06-15
-!        Modified 91-06-10 by A. Lasserre-Bigorry (call to SUTOPH)
-!        Modified 99-03-01 by D. Giard (call to VAL923 for 923 and 927)
-!        Modified 01-04-02 R. El Khatib setup for CAPE diagnostic
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 04-11-16 Y. Seity : call suphmnh for AROME physics
-!        R. Zaaboul 28-Feb-2006: call suparar, suphmpa and suphmse (ex suphmnh)
-!        Y. Seity 06-07-10: nfpsurfex and lfpart2 in call suphmse (prepsurfex)  
-!        E . Bazile 06-09-01 : call to suphmpa if LCVPPKF for ARPEGE/ALADIN.
+!      Modified 01-04-02 R. El Khatib setup for CAPE diagnostic
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 04-11-16 Y. Seity : call suphmnh for AROME physics
+!      R. Zaaboul 28-Feb-2006: call suparar, suphmpa and suphmse (ex suphmnh)
+!      Y. Seity 06-07-10: nfpsurfex and lfpart2 in call suphmse (prepsurfex)  
+!      E . Bazile 06-09-01 : call to suphmpa if LCVPPKF for ARPEGE/ALADIN.
 !     ------------------------------------------------------------------
 
 !*       1.    Call routines for specific physics' commons setup.
@@ -62,7 +60,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : LSOLV, LCVPPKF
 USE YOMARPHY , ONLY : LMPA, LMSE
-USE YOMCT0   , ONLY : LSFORC, LFPART2
+USE YOMCT0   , ONLY : LFPART2
 USE YOMFPC   , ONLY : NFPSURFEX
 
 IMPLICIT NONE

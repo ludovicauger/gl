@@ -25,7 +25,6 @@ SUBROUTINE CNMITL
 
 !     Externals.
 !     ----------
-!        *CMACTL*     -  NORMAL-MODE INITIALIZATION
 
 !     Reference.
 !     ----------
@@ -33,52 +32,85 @@ SUBROUTINE CNMITL
 
 !     Author.
 !     -------
-!        F. Rabier    *Meteo France*
+!      F. Rabier    *Meteo France*
+!      Original : 91-08-30
 
 !     Modifications.
 !     --------------
-!        Original : 91-08-30
-!        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      K.Yessad   : Sep 2010 : in-line CMACTL.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NCONF
 USE YOMINI   , ONLY : LINITER
+USE YOMNMIA  , ONLY : LNMI     ,LNLNMI
+USE YOMLUN   , ONLY : NULOUT
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "cmactl.intfb.h"
-!      -----------------------------------------------------------
+!     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
+#include "nnmi2tl.intfb.h"
+#include "nnmi3tl.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CNMITL',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    SET SWITCHES FOR INITIALIZATION.
 !              --------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CNMITL',0,ZHOOK_HANDLE)
 LINITER = .TRUE.
 
-!      -----------------------------------------------------------
+!     ------------------------------------------------------------------
 
-!*       2.    NORMAL-MODE INITIALIZATION.
-!              ---------------------------
+!*       2.    LINEAR NORMAL MODE INITIALIZATION.
+!              ----------------------------------
 
-!     Project the contents of the SP3 arrays onto normal-modes,
-!     initialize and project initialized fields back into spectral space.
+IF (LNMI) THEN
+  IF (NCONF == 201.OR.NCONF == 421.OR.NCONF == 521) THEN  
+    ! option 1 of NNMI2 : linear initialisation (MOPRJ with KMO=1)
+    CALL NNMI2TL(1)
+  ELSE
+    WRITE (NULOUT,*) 'LNMI == .TRUE. IS INCOMPATIBLE WITH NCONF'
+    CALL ABOR1('CNMITL 2: ABOR1 CALLED')
+  ENDIF
+ENDIF
 
-CALL CMACTL
+!     ------------------------------------------------------------------
 
-!      -----------------------------------------------------------
+!*       3.    NON-LINEAR NORMAL MODE INITIALIZATION.
+!              --------------------------------------
 
-!*       3.    RESET MODEL SWITCHES TO ORIGINAL SETTINGS.
+IF (LNLNMI) THEN
+  IF (NCONF == 201.OR.NCONF == 421.OR.NCONF == 521) THEN
+    ! option 2 of NNMI2 : NITNMI iterations of 2D NMI sheme
+    CALL NNMI2TL(2)
+  ELSEIF (NCONF == 1.OR.NCONF == 131.OR.NCONF == 302 &
+    & .OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801) THEN
+    CALL NNMI3TL
+  ELSE
+    WRITE (NULOUT,*) 'LNLNMI == .TRUE. INCOMPATIBLE WITH NCONF'
+    CALL ABOR1('CNMITL 3: ABOR1 CALLED')
+  ENDIF
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       4.    RESET MODEL SWITCHES TO ORIGINAL SETTINGS.
 !              ------------------------------------------
 
 LINITER = .FALSE.
-!      -----------------------------------------------------------
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CNMITL',1,ZHOOK_HANDLE)
 END SUBROUTINE CNMITL
-

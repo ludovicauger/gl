@@ -1,6 +1,6 @@
 SUBROUTINE LASCAW_CLA(KFLEV,KLEV1,KLEV2,&
- & KPROM,KGLN,KGLX,KST,KPROF,LDT_SLHD,&
- & KILA,PWH,PDLAT,PKAPPA,PSLD1_,PSLD2_,PSLD3_,PSLDW_,&
+ & KPROM,KGLN,KGLX,KST,KPROF,LDT,&
+ & KILA,PWH,PDLAT,PKAPPA,PKHTURB,PSLD1_,PSLD2_,PSLD3_,PSLDW_,P3DTW_,&
  & PCLA,PCLASLD)
 
 !     ------------------------------------------------------------------
@@ -29,15 +29,17 @@ SUBROUTINE LASCAW_CLA(KFLEV,KLEV1,KLEV2,&
 !          KGLX     - upper dimension for latitude.
 !          KST      - first element of arrays where computations are performed.
 !          KPROF    - depth of work.
-!          LDT_SLHD - keys for SLHD.
+!          LDT      - keys for SLHD and horizontal turbulence.
 !          KILA     - cf. ILA in LASCAW.
 !          PWH      - cf. ZZWH in LASCAW.
 !          PDLAT    - distance for horizontal linear interpolations in latitude
 !          PKAPPA   - kappa function ("coefficient of SLHD").
+!          PKHTURB  - horizontal exchange coefficients for 3D turbulence
 !          PSLD1_   - auxiliary quantity for SLHD interpolation in latitude
 !          PSLD2_   - auxiliary quantity for SLHD interpolation in latitude
 !          PSLD3_   - auxiliary quantity for SLHD interpolation in latitude
 !          PSLDW_   - weights for SLHD Laplacian smoother in latitude
+!          P3DTW_   - weights for 3D turbulence Laplacian smoother in latitude
 
 !        OUTPUT:
 !          PCLA    - weights for horizontal cubic interpolations in latitude.
@@ -66,6 +68,7 @@ SUBROUTINE LASCAW_CLA(KFLEV,KLEV1,KLEV2,&
 
 !     Modifications.
 !     --------------
+!      F. Vana  22-Feb-2011: horizontal turbulence and phys tendencies diff
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,15 +88,17 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KGLN
 INTEGER(KIND=JPIM), INTENT(IN)  :: KGLX
 INTEGER(KIND=JPIM), INTENT(IN)  :: KST
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPROF
-LOGICAL           , INTENT(IN)  :: LDT_SLHD(3)
+LOGICAL           , INTENT(IN)  :: LDT(4)
 INTEGER(KIND=JPIM), INTENT(IN)  :: KILA(KPROM,KLEV1:KLEV2)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PWH(KPROM,3,KLEV1:KLEV2)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PDLAT(KPROM,KLEV1:KLEV2)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PKAPPA(KPROM,0:KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PKHTURB(KPROM,0:KFLEV)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PSLD1_(KPDUP,KGLN:KGLX)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PSLD2_(KPDUP,KGLN:KGLX)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PSLD3_(KPDUP,KGLN:KGLX)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PSLDW_(KPDUP,3,3,KGLN:KGLX)
+REAL(KIND=JPRB)   , INTENT(IN)  :: P3DTW_(KPDUP,3,3,KGLN:KGLX)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PCLA(KPROM,KLEV1:KLEV2,3)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PCLASLD(KPROM,KLEV1:KLEV2,3)
 
@@ -102,6 +107,7 @@ REAL(KIND=JPRB)   , INTENT(OUT) :: PCLASLD(KPROM,KLEV1:KLEV2,3)
 INTEGER(KIND=JPIM) :: JROF,IJ_,ILA,JLEV
 REAL(KIND=JPRB) :: ZWA1,ZWA2,ZWA3,ZWD1,ZWD2,ZWD3,ZWH1,ZWH2,ZWH3
 REAL(KIND=JPRB) :: ZWDS1,ZWDS2,ZWDS3,ZWL1,ZWL2,ZWL3
+REAL(KIND=JPRB) :: ZREPSH
 LOGICAL :: LLSLHD,LLSLHDQUAD,LLSLHD_OLD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -109,9 +115,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LASCAW_CLA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-LLSLHD=LDT_SLHD(1)
-LLSLHDQUAD=LDT_SLHD(2)
-LLSLHD_OLD=LDT_SLHD(3)
+LLSLHD=LDT(1)
+LLSLHDQUAD=LDT(2)
+LLSLHD_OLD=LDT(3)
 
 ! * Calculation of PCLA and PCLASLD:
 DO JLEV=KLEV1,KLEV2
@@ -176,6 +182,49 @@ DO JROF=KST,KPROF
 ENDDO
 ENDDO
 
+! In case of 3D turbulence apply in addition the horizontal Laplacian to
+!  both PCLO and PCLOSLD:
+IF (LDT(4)) THEN
+  ZREPSH=2.0_JPRB
+
+  DO JLEV=KLEV1,KLEV2
+  !CDIR NODEP
+  DO JROF=KST,KPROF
+    IJ_ = MOD(JROF+1-KST,KPDUP)+1
+    ILA=KILA(JROF,JLEV)
+    ZWDS1=P3DTW_(IJ_,1,1,ILA+1)*PCLA(JROF,JLEV,1) &
+     &   +P3DTW_(IJ_,1,2,ILA+1)*PCLA(JROF,JLEV,2) &
+     &   +P3DTW_(IJ_,1,3,ILA+1)*PCLA(JROF,JLEV,3)
+    ZWDS2=P3DTW_(IJ_,2,1,ILA+1)*PCLA(JROF,JLEV,1) &
+     &   +P3DTW_(IJ_,2,2,ILA+1)*PCLA(JROF,JLEV,2) &
+     &   +P3DTW_(IJ_,2,3,ILA+1)*PCLA(JROF,JLEV,3)
+    ZWDS3=P3DTW_(IJ_,3,1,ILA+1)*PCLA(JROF,JLEV,1) &
+     &   +P3DTW_(IJ_,3,2,ILA+1)*PCLA(JROF,JLEV,2) &
+     &   +P3DTW_(IJ_,3,3,ILA+1)*PCLA(JROF,JLEV,3)
+    PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1) &
+     &  +PKHTURB(JROF,JLEV)*ZREPSH*(ZWDS1-PCLA(JROF,JLEV,1))
+    PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2) &
+     &  +PKHTURB(JROF,JLEV)*ZREPSH*(ZWDS2-PCLA(JROF,JLEV,2))
+    PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3) &
+     &  +PKHTURB(JROF,JLEV)*ZREPSH*(ZWDS3-PCLA(JROF,JLEV,3))
+    ZWDS1=P3DTW_(IJ_,1,1,ILA+1)*PCLASLD(JROF,JLEV,1) &
+     &   +P3DTW_(IJ_,1,2,ILA+1)*PCLASLD(JROF,JLEV,2) &
+     &   +P3DTW_(IJ_,1,3,ILA+1)*PCLASLD(JROF,JLEV,3)
+    ZWDS2=P3DTW_(IJ_,2,1,ILA+1)*PCLASLD(JROF,JLEV,1) &
+     &   +P3DTW_(IJ_,2,2,ILA+1)*PCLASLD(JROF,JLEV,2) &
+     &   +P3DTW_(IJ_,2,3,ILA+1)*PCLASLD(JROF,JLEV,3)
+    ZWDS3=P3DTW_(IJ_,3,1,ILA+1)*PCLASLD(JROF,JLEV,1) &
+     &   +P3DTW_(IJ_,3,2,ILA+1)*PCLASLD(JROF,JLEV,2) &
+     &   +P3DTW_(IJ_,3,3,ILA+1)*PCLASLD(JROF,JLEV,3)
+    PCLASLD(JROF,JLEV,1)=PCLASLD(JROF,JLEV,1)+PKHTURB(JROF,JLEV)*ZREPSH &
+     &   *(ZWDS1-PCLASLD(JROF,JLEV,1))
+    PCLASLD(JROF,JLEV,2)=PCLASLD(JROF,JLEV,2)+PKHTURB(JROF,JLEV)*ZREPSH &
+     &   *(ZWDS2-PCLASLD(JROF,JLEV,2))
+    PCLASLD(JROF,JLEV,3)=PCLASLD(JROF,JLEV,3)+PKHTURB(JROF,JLEV)*ZREPSH &
+     &   *(ZWDS3-PCLASLD(JROF,JLEV,3))
+  ENDDO
+  ENDDO
+ENDIF
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LASCAW_CLA',1,ZHOOK_HANDLE)
 END SUBROUTINE LASCAW_CLA

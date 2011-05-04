@@ -47,19 +47,11 @@ SUBROUTINE GPTF2(&
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 92-02-01
 
 ! Modifications.
 ! --------------
-!   Original : 92-02-01
-!   Modified 94-06-20 by M.Hamrud : upper air grid-point file
-!   Modified 93-11-10 by R. EL Khatib (Non hydrostatic variables)
-!   Modified 95-03-01 by M.Hamrud (F90 re-write)
-!   Modified 96-03-07 by C. Temperton (no time-filter if LTWOTL)
-!   Modified 96-02-20 by L.Isaksen (Adapted for Message Passing)
-!   Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
-!   Modified 98-01-07 by E.Holm (Included spectral ozone switch)
-!   Modified 99-08-16 by C. Temperton (removed redundant RKROMA)
 !   Modified 02-09-30 by P. Smolikova (variable d4 in NH)
 !   Modified 13-11-02 K. YESSAD : cleanings + improve vectorization.
 !   Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv

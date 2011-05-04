@@ -8,7 +8,7 @@ SUBROUTINE SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
+!        *CALL* *SPNORMBM(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -38,16 +38,12 @@ SUBROUTINE SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !     Author.
 !     -------
-!        Philippe Courtier  *ECMWF*
+!      Philippe Courtier  *ECMWF*
+!      Original : 92-12-20
 
 !     Modifications.
 !     --------------
-!        Original : 92-12-20
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!      R. El Khatib 99-02-09 LDNWAVE ; overdimension NSPECG for PMET ; case LELAM
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      R. El Khatib 99-02-09 :Reduce overhead of call by moving loops insidei
-!                             inner the inner routines
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

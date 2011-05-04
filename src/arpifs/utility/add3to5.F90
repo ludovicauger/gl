@@ -24,18 +24,15 @@ SUBROUTINE ADD3TO5
 
 !     AUTHOR.
 !     -------
-!        J.N. Thepaut based on ADD5TO3  *ECMWF*
+!      J.N. Thepaut based on ADD5TO3  *ECMWF*
+!      ORIGINAL : 94-07-29
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-07-29
-!        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
-!        Modified 95-12-12 by M.Hamrud  : Array syntax for vect. 
-!        Modified 97-12-01 by E.Holm    : Ozone included
-!        Modified 97-05-23 by L. Dragulanescu: Mean wind for ALADIN
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        O.Riviere     23-Nov-2010 Sum on SPGFL done only if pointer allocated
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!     ------------------------------------------------------------------
+!        O.Riviere     23-Nov-10 Sum on SPGFL done only if pointer allocated
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFD2D
@@ -58,10 +55,9 @@ IF (LHOOK) CALL DR_HOOK('ADD3TO5',0,ZHOOK_HANDLE)
 SP5VOR(:,:) = SPVOR(:,:) + SP5VOR(:,:)
 SP5DIV(:,:) = SPDIV(:,:) + SP5DIV(:,:)
 SP5T(:,:)   = SPT(:,:)   + SP5T(:,:)
-IF (YGFL%NUMSPFLDS >0) THEN
-SP5GFL(:,:,:)   = SPGFL(:,:,:)   + SP5GFL(:,:,:)
+IF (YGFL%NUMSPFLDS>0) THEN
+  SP5GFL(:,:,:)   = SPGFL(:,:,:)   + SP5GFL(:,:,:)
 ENDIF
-
 IF(NPSP == 1) THEN
   SP5A2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP5A2(:,1:NFD2D)
 ENDIF

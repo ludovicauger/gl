@@ -4,10 +4,11 @@ SUBROUTINE CANCER
 !   ------
 !-----------------------------------------------------------------------
 !  auteur        :  P. Moll 06/91
-!  modifications :  VC 07/93, Ph.C 11/93, VC 04/94, Ph.C 03/96, FT 09/00
-!                   MS 03/01  adds LVERAL
-!                   FT 03/02  debug rejet 2e composante vent
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
+!  modifications :
+!   MS 03/01  adds LVERAL
+!   FT 03/02  debug rejet 2e composante vent
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

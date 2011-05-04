@@ -69,6 +69,8 @@ SAVE
 
 !     NULTRAJHR: unit number for high resolution trajectory (option LTRAJHR)
 !     NULTRAJBG: unit number for background (option LBACKGR)
+!     NUIO_SERV_LOG: unit number of IO server log
+!     NUIO_SERV_WRT: unit numbers of IO server output
 
 !!INTEGER(KIND=JPIM) :: NULOUT
 INTEGER(KIND=JPIM) :: NULNAM
@@ -133,5 +135,7 @@ INTEGER(KIND=JPIM) :: NSCASPE
 INTEGER(KIND=JPIM) :: NEGASH
 INTEGER(KIND=JPIM) :: NULTRAJHR
 INTEGER(KIND=JPIM) :: NULTRAJBG
+INTEGER(KIND=JPIM) :: NUIO_SERV_LOG
+INTEGER(KIND=JPIM) :: NUIO_SERV_WRT(10)
 !     ------------------------------------------------------------------
 END MODULE YOMLUN

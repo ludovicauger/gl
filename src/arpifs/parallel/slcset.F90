@@ -138,26 +138,19 @@ SUBROUTINE SLCSET(CDSL,KSLWIDE,KSLRPTSUR,KSLSPTSUR,KASET,KBSET,&
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original : 95-10-01
 
 !     Modifications.
 !     --------------
-!        Original : 95-10-01
-!        K. YESSAD (JAN 1998): merge of old routines SLCSET of Lars ISAKSEN 
-!         and SUFPCSET.
-!        K. YESSAD (MAY 1998): additional cleaning.
-!        K. YESSAD (JUNE 1998): adaptation to ALADIN;
-!         merge of SLCSET and ESLCSET.
-!        G. Mozdzynski (July 2000): bit reproducibility support
-!        G. Mozdzynski (Dec 2001): support radiation grid
-!        A. Bogatchev (April 2002): fixed bug for IALFGLO in LELAM case
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        F. Vana  (August 2007): optimized size of SL buffer for NEC SX
-!        Y. Seity (May 2009): bf for B-level parrallelisation for LAMs (ZDIST)
-!        R. El Khatib 02-Jul-2009 Bugfix for Aladin
-!        K. Yessad (Jun 2009): unified version of SLRSET.
+!      G. Mozdzynski (Dec 2001): support radiation grid
+!      A. Bogatchev (April 2002): fixed bug for IALFGLO in LELAM case
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      F. Vana  (August 2007): optimized size of SL buffer for NEC SX
+!      Y. Seity (May 2009): bf for B-level parrallelisation for LAMs (ZDIST)
+!      R. El Khatib 02-Jul-2009 Bugfix for Aladin
+!      K. Yessad (Jun 2009): unified version of SLRSET.
 !     ------------------------------------------------------------------
-
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

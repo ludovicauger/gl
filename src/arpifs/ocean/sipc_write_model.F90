@@ -8,7 +8,7 @@ SUBROUTINE SIPC_WRITE_MODEL(KINDEX,KDIM,KINFOS,POUT_FIELD)
 
 !**   Interface:
 !     ---------
-!       *CALL*  *SIPC_Write_Model (kindex, kdim, cdjobnam, kinfos, pout_field)
+!       *CALL*  *SIPC_Write_Model(...)
 
 !     Input:
 !     -----
@@ -30,16 +30,13 @@ SUBROUTINE SIPC_WRITE_MODEL(KINDEX,KDIM,KINFOS,POUT_FIELD)
 !     ---------
 !     SVIPC_write
 
-!     History:
+!     Author:
 !     -------
-!       Version   Programmer     Date      Description
-!       -------   ----------     ----      -----------  
-!       2.2       S. Valcke      97/08/25  created
-!                 S. Valcke      98/06/09  adapted in F90 for arpege
+!      S. Valcke      97/08/25
 
-! %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-!* ---------------------------- MODULE inclusion --------------------------
+!     Modifications:
+!     --------------
+! --------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -49,7 +46,7 @@ USE PAR_SIPC  , ONLY : jpbyteint, jpbyterea, jpbytecha
 USE YOM_INPC  , ONLY : mpoolwrit
 USE YOMLUN    , ONLY : NULOUT
 
-!* ---------------------------- Argument declarations -------------------
+! --------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -57,7 +54,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KINDEX 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KINFOS(3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT_FIELD(KDIM)
-!* ---------------------------- Local declarations ---------------------
+
+! --------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: isizeout, imrc
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

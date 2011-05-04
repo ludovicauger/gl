@@ -30,36 +30,24 @@ SUBROUTINE SUESCAL
 
 !     Author.
 !     -------
-!        Andras Horanyi CNRM/GMAP/EXT (based on SUSCAL)
+!      Andras Horanyi CNRM/GMAP/EXT (based on SUSCAL)
+!      Original : 95-07-20
 
 !     Modifications.
 !     --------------
-!        Original : 95-07-20
-!        Modified : 96-02-01 A. Horanyi, reordering of spectral arrays
-!        Modified : 97-05-05 S. Issara,  3DVAR ALADIN
-!        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
-!        Modified : 98-05-11 C. Fischer weighting factor ZMFACT
-!        Modified : 98-06-15 C. Soci, phasing with CY19 of Arpege/Ifs
-!     E.Andersson 98-07-06 : TOVS control variable
-!        Modified : 98-09-01 C. Fischer write SCALP in FA format (601)
-!        Modified : 99-05-31 C. Fischer non-hydrostatic norms
-!        Modified : 99-08-02 C. Fischer Jc-DFI scalar product setup
-!        Modified : 99-10-12 C. Fischer correct call to ewrtsv+new norm "3"
-!        Modified : 00-05-18 C. Fischer add q-term in total energy for e601
-!     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        Modified : 02-03-13 C. Fischer merge ecain* into cain*
-!        Modified : 03-04-07 C. Fischer adapt to control_vector + q-norm for 801
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A.Bogatchev   08-Oct-2004 rm call to SCALMERR
-!        M.Janousek    30-May-2005 Introduction of YOMSPJB
-!        K.Yessad : Oct 2006: remove scories of old (d0,P0) NH code.
-!        S.Ivatek-S. 10-Apr-2007 bf NFLEVG --> NFLEVL
-!        V.Guidard     21-Sep-2007 Add VarBC
-!        S.Martinez    03-Jun-2008 Remove all references to ESTIM_PARAM
-!                                  and ESTPARAM
-!        A.Deckmyn     01-Oct-2008 Wavelet Jb for ALADIN
-!        K.Yessad (Feb 2010): bug correction
-!        S.Martinez    27-Sep-2010 inline content of removed routine SPA2CV
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      Modified : 02-03-13 C. Fischer merge ecain* into cain*
+!      Modified : 03-04-07 C. Fischer adapt to control_vector + q-norm for 801
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Bogatchev   08-Oct-2004 rm call to SCALMERR
+!      M.Janousek    30-May-2005 Introduction of YOMSPJB
+!      K.Yessad : Oct 2006: remove scories of old (d0,P0) NH code.
+!      S.Ivatek-S. 10-Apr-2007 bf NFLEVG --> NFLEVL
+!      V.Guidard     21-Sep-2007 Add VarBC
+!      S.Martinez    03-Jun-2008 Remove all references to ESTIM_PARAM and ESTPARAM
+!      A.Deckmyn     01-Oct-2008 Wavelet Jb for ALADIN
+!      K.Yessad (Feb 2010): bug correction
+!      S.Martinez    27-Sep-2010 inline content of removed routine SPA2CV
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

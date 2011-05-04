@@ -33,32 +33,25 @@ SUBROUTINE GETMINI2 (YDVAZX, CDFILE, kvec_start, kvec_end)
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut *ECMWF*
+!      Jean-Noel Thepaut *ECMWF*
+!      Original : 93-03-04
 
 !     Modifications.
 !     --------------
-!        Original : 93-03-04
-!        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
-!        Modified 96-10-11 by F.Rabier  : do not use MIO if not on Cray
-!        Modified 96-10-15 by F.Rabier  : move read tbmin to suhess
-!        Modified 98-01-10 by M.Hamrud  : Minimisation parallelized
-!        Modified 00-08-09 by Y.Tremolet: Cleaning
-!        Modified 01-02-07 by M.Fisher  : Combine GETMINC and GETMINI
-!        Modified 01-02-12 by M.Fisher  : Arguments YDVAZX, CDFILE and KDIM
-!        Modified 02-08-06 by Y.Tremolet: Use control_vectors, KDIM from file.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Fisher 17-Mar-2004 Wavelet Jb
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        D.Salmond     18-Apr-2007 Use multiple processors for I/O
-!        T.Wilhelmsson 28-Aug-2009 Multiprocessor I/O moved here
+!      Modified 01-02-07 by M.Fisher  : Combine GETMINC and GETMINI
+!      Modified 01-02-12 by M.Fisher  : Arguments YDVAZX, CDFILE and KDIM
+!      Modified 02-08-06 by Y.Tremolet: Use control_vectors, KDIM from file.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher 17-Mar-2004 Wavelet Jb
+!      M.Hamrud      01-Dec-2005 Generalized IO scheme
+!      D.Salmond     18-Apr-2007 Use multiple processors for I/O
+!      T.Wilhelmsson 28-Aug-2009 Multiprocessor I/O moved here
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0 , ONLY: NCONF    ,NSTART   ,NPROC
-USE YOMNMIA, ONLY: NITNMI   ,LNMIRQ
-USE YOMVAR , ONLY: NUPTRA   ,LTRREF
+USE YOMCT0 , ONLY: NPROC
 USE YOMLUN , ONLY: NULOUT
 USE YOMMP  , ONLY: MYPROC
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
@@ -79,8 +72,6 @@ INTEGER(KIND=JPIM),INTENT(IN)      :: kvec_end
 
 TYPE(control_vector) :: YL_ZVAZXD(kvec_start:kvec_end)
 
-CHARACTER :: CLTIME*8
-CHARACTER :: CLUPTRA*2
 CHARACTER :: CLFN*128
 CHARACTER :: CLFS*128
 CHARACTER :: CLFE*128

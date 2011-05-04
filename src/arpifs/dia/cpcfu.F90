@@ -38,27 +38,15 @@ SUBROUTINE CPCFU(KST,KND,KSTC,KENDC,KSTGLO,LDFSTEP,&
 
 !     Author.
 !     -------
-!        O. CLARY
+!      O. CLARY
+!      Original : 06/92 D'APRES CUMCO
 
 !     Modifications.
 !     --------------
-!        Original : 06/92 D'APRES CUMCO
-!        MODIFIED BY C. DREVETON 17/06/92
-!        MODIFIED BY C. DREVETON 29/03/93 (Liquid and solid humidity)
-!        MODIFIED BY E. BAZILE   24/03/94 (Flux de condensation)
-!        MODIFIED BY E. BAZILE   11/02/94 (Surface Fluxes)
-!        MODIFIED BY R. EL KHATIB 18/08/93 (Partial cloudiness)
-!        MODIFIED BY R. EL KHATIB 07/03/94 (LREACFU)
-!        MODIFIED BY M. DEQUE 27/06/96 (New test for clear sky)
-!        MODIFIED BY JPh.PIEDELIEVRE 07/03/97 (Distributed Memory)
-!        MODIFIED BY E. BAZILE 12/02/99 (Flux de gel)
-!        MODIFIED BY J.M. PIRIOU 19/04/99 (Moon radiation)
-!      R. El Khatib : 00-03-22 Indexes of convection
-!        Modified : 00-03 by R. El Khatib - derived types + filtered duration of total precip.
-!        Modified : 01-08-07 R. El Khatib - pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        Y.Seity       15-Jan-2007 add graupel and hail 
+!      Modified : 01-08-07 R. El Khatib - pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      Y.Seity       15-Jan-2007 add graupel and hail 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

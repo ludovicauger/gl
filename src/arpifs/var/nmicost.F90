@@ -34,18 +34,12 @@ SUBROUTINE NMICOST(PVORDI,PDIVDI,PTDI,PSPDI)
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut  *ECMWF*
+!      Jean-Noel Thepaut  *ECMWF*  91-02-15
 
 !     Modifications.
 !     --------------
-!        Original : 91-02-15
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        Modified : 96-02-20 L.Isaksen   Adapted for Message Passing
-!        Modified : 96-07-25 E.Andersson Fujitsu vectorisation
-!        Modified : 99-09-28 G.Mozdzynski Correct surface field(s) contribution
-!                                         to cost function when NPRTRV > 1
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

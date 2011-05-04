@@ -1,7 +1,6 @@
 SUBROUTINE LARCINB5(&
  ! --- INPUT ---------------------------------------------------
- & KST,KPROF,KL0,PDLO,PCLO,PCLOSLD,&
- & PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,PB15,&
+ & KST,KPROF,KL0,PLSCAW5,PRSCAW5,PB15,&
  ! --- OUTPUT --------------------------------------------------
  & PUF,PVF,PUFZ,PVFZ)
 
@@ -24,17 +23,8 @@ SUBROUTINE LARCINB5(&
 !          KPROF   - depth of work.
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
-!          PDLO    - distances for horizontal linear interpolations
-!                    in longitude (latitude rows 0, 1, 2, 3)
-!          PCLO    - weights for horizontal cubic interpolations in longitude
-!                    (latitude rows 1, 2)
-!          PCLOSLD - idem for SLHD case
-!          PDLAT   - distance for horizontal linear interpolations in latitude
-!          PCLA    - weights for horizontal cubic interpolations in latitude
-!          PCLASLD - idem for SLHD case
-!          PDVER   - distance for vertical linear interpolation
-!          PVINTW  - weights for cubic vertical interpolation
-!          PVINTWSLD - idem for SLHD case
+!          PLSCAW5 - linear weights (distances) for interpolations.
+!          PRSCAW5 - non-linear weights for interpolations.
 !          PB15    - "SLBUF1" buffer for interpolations (trajectory).
 
 !        OUTPUT:
@@ -53,24 +43,22 @@ SUBROUTINE LARCINB5(&
 !     Externals.
 !     ----------
 
-!        Called by LAPINEAD.
-
 !     Reference.
 !     ----------
 
 !     Author.
 !     -------
-!        D. SALMOND, from LARCINB.
+!      D. SALMOND, from LARCINB.
+!      Original : DEC 2003.
 
 !     Modifications.
 !     --------------
-!        Original : DEC 2003.
-!        Modifications:
 !     11-Jan-2005 C. Temperton  Streamlining.
 !     30-Jun-2008 J. Masek      New dataflow for modified LAITRI.
 !     14-Aug-2008 F. Vana       Weights driven interpolation
 !     K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     K. Yessad Nov 2008: interpolation routines: merge QM with not-QM version.
+!     K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,6 +69,7 @@ USE YOMDYNA   ,ONLY : LSLHD_W
 USE YOMMP    , ONLY : NASLB1
 USE YOMSC2   , ONLY : NFLDSLB15
 USE PTRSLB15 , ONLY : MSLB1U95 ,MSLB1V95 ,MSLB1U05 ,MSLB1V05
+USE INTDYN_MOD,ONLY : YYTRSCAW, YYTLSCAW
 
 !     ------------------------------------------------------------------
 
@@ -89,15 +78,8 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(NPROMA,NFLEVG,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(NPROMA,NFLEVG,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(NPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(NPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(NPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(NPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(NPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSCAW5(NPROMA,NFLEVG,YYTLSCAW%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSCAW5(NPROMA,NFLEVG,YYTRSCAW%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(NASLB1,NFLDSLB15)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF(NPROMA,NFLEVG) 
@@ -132,17 +114,25 @@ IF (LHOOK) CALL DR_HOOK('LARCINB5',0,ZHOOK_HANDLE)
 
 IF (LSLHD_W) THEN
   CALL LAITRI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,0, &
-   & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PRSCAW5(1,1,YYTRSCAW%M_WCLASLD(1)), &
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLO),PRSCAW5(1,1,YYTRSCAW%M_WCLOSLD(1)),&
+   & KL0,PRSCAW5(1,1,YYTRSCAW%M_WVINTWSLD), &
    & PB15(1,MSLB1U95),PUF)
   CALL LAITRI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,0, &
-   & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PRSCAW5(1,1,YYTRSCAW%M_WCLASLD(1)), &
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLO),PRSCAW5(1,1,YYTRSCAW%M_WCLOSLD(1)),&
+   & KL0,PRSCAW5(1,1,YYTRSCAW%M_WVINTWSLD), &
    & PB15(1,MSLB1V95),PVF)
 ELSE
   CALL LAITRI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,0, &
-   & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PRSCAW5(1,1,YYTRSCAW%M_WCLA(1)), &
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLO),PRSCAW5(1,1,YYTRSCAW%M_WCLO(1)),&
+   & KL0,PRSCAW5(1,1,YYTRSCAW%M_WVINTW), &
    & PB15(1,MSLB1U95),PUF)
   CALL LAITRI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,0, &
-   & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PRSCAW5(1,1,YYTRSCAW%M_WCLA(1)), &
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLO),PRSCAW5(1,1,YYTRSCAW%M_WCLO(1)),&
+   & KL0,PRSCAW5(1,1,YYTRSCAW%M_WVINTW), &
    & PB15(1,MSLB1V95),PVF)
 ENDIF
 ! * Save PUF,PVF in case of refined treatment of
@@ -150,10 +140,10 @@ ENDIF
 PUFZ(KST:KPROF,1:NFLEVG)=PUF(KST:KPROF,1:NFLEVG)
 PVFZ(KST:KPROF,1:NFLEVG)=PVF(KST:KPROF,1:NFLEVG)
 CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
- & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+ & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PLSCAW5(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW5(1,1,YYTLSCAW%M_WDVER),&
  & PB15(1,MSLB1U05),ZUF)  
 CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
- & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+ & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PLSCAW5(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW5(1,1,YYTLSCAW%M_WDVER),&
  & PB15(1,MSLB1V05),ZVF)  
 DO JLEV=1,NFLEVG
   DO JROF=KST,KPROF

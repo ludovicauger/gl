@@ -77,11 +77,9 @@ SUBROUTINE CASPIA( KANTY  , LDVERT , LDFLAJ , PDELTA , PDELPI ,&
 !            est  atteint,  impression  d'un message  et fin  de la
 !            selection
 
-!  Modifications : Ph. Caille 09/92
-!  -------------   Ph. Caille 04/96  passage du CMAFOC au CMAFOC
-!                  LG         03/00  SN analyses added 
-!                  FT         11/00  CMAFOC --> ODB
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!  Modifications:
+!  -------------
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

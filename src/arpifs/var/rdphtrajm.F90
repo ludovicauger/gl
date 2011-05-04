@@ -1,5 +1,5 @@
 SUBROUTINE RDPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
- & PUT95,PVT95,PTT95,PQT95,PSP95)  
+ & PUT95,PVT95,PTT95,PQT95,PQLT95,PQIT95,PSP95)  
 
 !**** *RDPHTRAJM* - Read out the trajectory at t-dt from work file
 
@@ -33,18 +33,13 @@ SUBROUTINE RDPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 
 !     Author.
 !     -------
-!        Jean-Francois Mahfouf  *ECMWF*
+!      Jean-Francois Mahfouf  *ECMWF*   95-10-18
 
 !     Modifications.
 !     --------------
-!        Original : 95-10-18
-!        Modified :
-!           95-12-05, read out the trajectory at t-dt for simplified
-!                     physics of Meteo-France (M. Janiskova)
-!           97-05-05, adapted for message passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      O.Riviere      Feb 11 Add storage for QL/QI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,12 +47,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMTPHY  , ONLY : NLENGT95B,TRAJPHYS
 USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
-
+USE YOMSIMPHL, ONLY : LPROCLDTL
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -67,13 +61,22 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUT95(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVT95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTT95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQIT95(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP95(NPROMA) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, ILENB, IPCKUNIT, ISTAGPB, IWORDS, JF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "emptb.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RDPHTRAJM',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    READ OUT GRIDPOINT ARRAY.
@@ -81,7 +84,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.1       CALCULATE LENGTHS
 
-IF (LHOOK) CALL DR_HOOK('RDPHTRAJM',0,ZHOOK_HANDLE)
 IWORDS = KEND-KSTA+1
 
 !*       1.2       WRITE OUT BUFFER
@@ -114,7 +116,13 @@ DO JF=1,NFLEVG
   CALL EMPTB(IWORDS,PTT95(KSTA,JF),TRAJPHYS(:,KSTEP),&
    & ILENB,ISTAGPB,NPCKFT95,NEXPBT95)  
   CALL EMPTB(IWORDS,PQT95(KSTA,JF),TRAJPHYS(:,KSTEP),&
-   & ILENB,ISTAGPB,NPCKFT95,NEXPBT95)  
+   & ILENB,ISTAGPB,NPCKFT95,NEXPBT95)
+  IF(LPROCLDTL) THEN
+    CALL EMPTB(IWORDS,PQLT95(KSTA,JF),TRAJPHYS(:,KSTEP),&
+     & ILENB,ISTAGPB,NPCKFT95,NEXPBT95)  
+    CALL EMPTB(IWORDS,PQIT95(KSTA,JF),TRAJPHYS(:,KSTEP),&
+     & ILENB,ISTAGPB,NPCKFT95,NEXPBT95)
+  ENDIF
 ENDDO
 
 !        1.4      SURFACE 2D FIELDS

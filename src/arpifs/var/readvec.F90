@@ -38,18 +38,13 @@ SUBROUTINE READVEC (cdfile,pritz,pbltop,LDJB)
 
 !   Author.
 !   -------
-!      Mike Fisher *ECMWF*
+!    Mike Fisher *ECMWF*  21/11/95
 
 !   Modifications.
 !   --------------
-!      Original 21/11/95
-!      29/01/97 -- message passing
-!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
-!        Modified : 00-10-26 by M.Fisher : added optional argument PBLTOP
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        M.Hamrud      01-May-2006 Generalized IO scheme
-
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!    M.Hamrud      01-May-2006 Generalized IO scheme
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

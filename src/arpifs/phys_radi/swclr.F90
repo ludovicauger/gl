@@ -42,23 +42,17 @@ SUBROUTINE SWCLR &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 94-11-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-11-15
-!        Modified : 96-03-19 JJM-PhD (loop 107 in absence of aerosols)
-!        JJMorcrette 990128 : sunshine duration
-!        JJMorcrette 990128 : sunshine duration
-!        99-05-25   JJMorcrette    Revised aerosols
-!        JJMorcrette 001218 : 6 spectral intervals
-!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A.Grini (Meteo-France: 2005-11-10) 
-!        Y.Seity 05-10-10 : add add 3 optional arg. for dust SW properties
-!        Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
-!        M.Janiskova 08-03-18 : modifications for optimized TL/AD code 
-!                               + cleaning
+!      03-10-10 Deborah Salmond and Marta Janiskova Optimisation
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Grini (Meteo-France: 2005-11-10) 
+!      Y.Seity 05-10-10 : add add 3 optional arg. for dust SW properties
+!      Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
+!      M.Janiskova 08-03-18 : modifications for optimized TL/AD code + cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -100,14 +94,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAUAZ(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRA1(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRA2(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRCLR(KLON) 
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZC0I(KLON,KLEV+1)&
  & ,  ZCLEAR(KLON) &
@@ -126,7 +114,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !++MODIFCODE
 REAL(KIND=JPRB) ::ZFACOA_NEW(KLON,KLEV)
 !--MODIFCODE
-
 
 !     ------------------------------------------------------------------
 

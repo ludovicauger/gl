@@ -35,13 +35,12 @@ SUBROUTINE BALVERTI(PSPZZP,YDSPEC)
 
 !        This routine solves step 2. Step 1 is solved in BALSTAT.
 
-!     Author. Francois Bouttier *ECMWF*
+!     Author.
 !     -------
+!        F. Bouttier   96-12-13 write original
 
 !     Modifications.
 !     --------------
-!        F. Bouttier   96-12-13 write original
-!        E. Holm       97-10-01 include ozone balance
 !        M.Hamrud      03-08-01 GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning

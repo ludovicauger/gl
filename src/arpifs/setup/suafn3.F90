@@ -31,30 +31,21 @@ SUBROUTINE SUAFN3
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 98-04-08 from SUAFN
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 98-04-08 from SUAFN
-!        D. Giard : 99-03-15 superficial frozen water
-!        1999-04-19, J.M. Piriou: Moon radiation.
-!        1999-10-12, K.YESSAD: additional cleaning:
-!          - print all variables used at METEO-FRANCE (add missing prints)
-!          - print variables in the same order as they are computed in
-!            suafn1.f90 and suafn2.f90.
-!      R. El Khatib : 00-03-22 Support for new phys. fields
-!          D. Giard : 00-10-25 Albedos for bare ground and vegetation
-!      R. El Khatib : 00-08-18 derived type for dynamic fields
 !      R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
 !      R. El Khatib : 01-08-07 Pruning options
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!           F. Vana : 02-07-03 Virtual potential temperature
+!      F. Vana      : 02-07-03 Virtual potential temperature
 !      R. El Khatib : 02-09-04 Iso -10 Celsius
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
-!          M.Hamrud : 03-10-01 CY28 Cleaning
+!      M.Hamrud : 03-10-01 CY28 Cleaning
 !      F. Taillefer : 04-05-26 Add ozone and aerosols fields
 !      Y. Bouteloup : 04-03-26 Introduction of MTS radiance
-!        A. Tompkins : 11-02-04 TCLW, TCLW
+!      A. Tompkins  : 11-02-04 TCLW, TCLW
 !      R. Engelen   : 05-03-15 Greenhouse gases (ECMWF)
 !      A. Untch     : 05-03-15 Aerosols (ECMWF)
 !      J. Flemming  : 05-04-11 Aerosols replaced with GRG-GEMS (ECMWF)
@@ -66,14 +57,14 @@ SUBROUTINE SUAFN3
 !      A. Alias     : 05-12-21 Add sulfate and volcano aerosols fields
 !      M. Bellus    : 28-Sep-2006 Add prognostic convection fields (ALARO-0)
 !      JJMorcrette  : 10-05-2006 MODIS albedo
-!        S. Serrar    : 05-06-23 CO2 surface fluxes added
-!        S. Serrar    : 05-09-26 Add CO2 and SF6 total column
-!        R. Engelen   : 02-Jun-06  CO2  replaced by generic GHG
+!      S. Serrar    : 05-06-23 CO2 surface fluxes added
+!      S. Serrar    : 05-09-26 Add CO2 and SF6 total column
+!      R. Engelen   : 02-Jun-06  CO2  replaced by generic GHG
 !      JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !      JJMorcrette 20060807 PP of vertically integerated mass divergence VIMD
 !      JJMorcrette 20060925 DU, BC, OM, SO2, VOL, SOA climatol.surf.fields 
 !      G. Balsamo  20070115 Soil type
-!        Y. Seity    : 07-03-06 Add Graupel and Hail
+!      Y. Seity    : 07-03-06 Add Graupel and Hail
 !      P. Lopez      : 26-06-2009 Added 100m wind components
 !      P. Lopez      : 22-10-2008 Added ducting diagnostic fields
 !      Y. Bouteloup  : 01-05-2009 Add Total (radiative) cloud water and ice
@@ -703,6 +694,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Increment to mini rel. moisture...','GFP_INCHN',GFP_INCHN)
   CALL PRINT_GFP('Increment to maxi rel. moisture...','GFP_INCHX',GFP_INCHX)
   CALL PRINT_GFP('Thetaprimwprim surface flux.......','GFP_XTHW',GFP_XTHW)
+  CALL PRINT_GFP('Hail Diagnostic (AROME)...........','GFP_XXDIAGH',GFP_XTHW)
   CALL PRINT_GFP('Min. Refractivity Gradient in TPL.','GFP_DNDZN',GFP_DNDZN)
   CALL PRINT_GFP('Mean Refractivity Gradient in TPL.','GFP_DNDZA',GFP_DNDZA)
   CALL PRINT_GFP('Duct Base Height..................','GFP_DCTB ',GFP_DCTB )

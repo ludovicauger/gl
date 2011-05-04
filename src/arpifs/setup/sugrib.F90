@@ -29,22 +29,15 @@ SUBROUTINE SUGRIB
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 88-03-01
 
 !     Modifications.
 !     --------------
-!        Original : 88-03-01
-!        Modified : 93-04-15 L.Labbe - NCONF=821 : 2D model
-!        Modified : 93-12-02 M.Hamrud - ECMWF extended GRIB
-!        Modified : 94-04-26 M.Hamrud - NSTEPLPP
-!        Modified : 95-06-04 R.Buizza - define sectors for SVs (NCONF=601)
-!        Modified : 98-01-14 F.Rabier - mods to write fc in first 4V traj
-!        Modified : 00-01-13 T.Stockdale - optional explicit stream
-!        Modified : 00-02-16 T.Stockdale - ECMWF local use 15
-!        Modified : 01-05-31 D.Richardson - ECMWF local use 18
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified : 09-03-2005 R. Buizza - Change GRIB header for VAREPS
-!        K. Yessad (Jan 2010): remove useless variables.
+!      Modified : 01-05-31 D.Richardson - ECMWF local use 18
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified : 09-03-2005 R. Buizza - Change GRIB header for VAREPS
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

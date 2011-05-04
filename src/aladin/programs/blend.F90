@@ -52,13 +52,14 @@ PROGRAM BLEND
 !                              modularized blending part, date manipulations
 !                              without functions from fcttim.h, added
 !                              possibility to copy fields
+!   01-Mars-2011 O.Riviere  -  initialization of Pi inside yomcst_ifsaux for echien
 ! End Modifications
 !-----------------------------------------------------------------------------
 
 USE PARKIND1   , ONLY : JPIM     ,JPRB
 USE YOMHOOK    , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST     , ONLY : RPI      ,RA
-
+USE YOMCST_IFSAUX, ONLY: XRPI    , XRA
 !-----------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -156,6 +157,8 @@ CALL FAVORI(INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
 ! setup and initialize these variables.
 RPI=2.0_JPRB*ASIN(1.0_JPRB)
 RA =6371229._JPRB
+XRPI=RPI ! for echien
+XRA=RA ! for echien 
 !!RCORIOI=1._JPRB ! This program is not yet supposed to run on an exoplanet ;-)
 !!RPLRADI=1._JPRB ! This program is not yet supposed to run on an exoplanet ;-)
 

@@ -34,13 +34,11 @@ SUBROUTINE SUAERH
 
 !     AUTHOR
 !     ------
-!     J.-F. GELEYN      E.C.M.W.F.     29/09/82.
+!      J.-F. GELEYN      E.C.M.W.F.     29/09/82.
 
 !     MODIFICATIONS
 !     -------------
-!     J.-J. MORCRETTE   E.C.M.W.F.     91/07/14   ADAPTATION TO I.F.S.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

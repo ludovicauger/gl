@@ -15,10 +15,7 @@ SUBROUTINE NOX2NO2(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PRESO,&
 !**   INTERFACE
 !     ---------
 
-!        CALL NOX2NO2(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PRESO,
-!    I               PRESH5,PRESF5,PXP5,PXPD5,
-!    I               PSOE,PAL,PCOD5,PTAUC5,PCCINT5,YDGEMSPROF5,
-!    I               PNO25)
+!        CALL NOX2NO2(...)
 !     WHERE KDLEN   : FIRST DIMENSION (Observations)
 !           KLEN    : ACTUAL NUMBER OF OBSERVATIONS
 !           KDCOUNT : SECOND DIMENSION (Data)
@@ -51,24 +48,19 @@ SUBROUTINE NOX2NO2(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PRESO,&
 
 !        PPFLEV  - FIND PRESSURE LEVEL UNDER SPECIFIED PRESSURES
 
+!**   AUTHOR
+!     -------
+!     910103 D.VASILJEVIC ORIGINAL
+
 !**   MODIFICATIONS
 !     -------------
-!     910103 D.VASILJEVIC ORIGINAL
-!     E.Andersson 92-06-22 : Introduce PWC
-!     VC          96-01    : Cleaning
-!     E.Andersson 96-02-07 : Remove 'V'-option
-!     E.Andersson 97-11-14 : GOM-variables more flexible
-!     E.Holm      98-05-08 : Introduce integrated ozone option (TO3)
-!     E.Andersson 98-06-11 : Pass dimension as argument
-!     F.Chevallier00-03    : Install cloud switch 'TVC'
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     J.M. Piriou 04-02    : Install cloud switch 'TQL'
 !     N.Bormann   04-12-23 : New CDPAR-flavour 'RTL' for limb radiances
 !     A.Dethof  04-Jan-2007  Add NOx operator for GRG
 !     D.Tan       06-03-13 : Introduce HLoS (horizontal line-of-sight wind component)
 !     A.Dethof  24-Jan-2008  new routine nox2no2 based on ppobsa
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -221,8 +221,8 @@
      
        profiles_d (i_proma) % p (1:kflevg) = phys_p_d (i_proma, 1:kflevg) / 100.0_JPRB
        profiles_d (i_proma) % t (1:kflevg) = p1d_x_d  (i_proma, 1:kflevg)  
-       profiles_d (i_proma) % q (1:kflevg) = p1d_x_d  (i_proma, kflevg+1:2*kflevg) * q_mixratio_to_ppmv 
-     
+       profiles_d (i_proma) % q (1:kflevg) = p1d_x_d  (i_proma, kflevg+1:2*kflevg) &
+       & * q_mixratio_to_ppmv
        profiles_d (i_proma) % s2m % p = p_sfc_d / 100.0_JPRB
        profiles_d (i_proma) % s2m % q = q_2m_d * q_mixratio_to_ppmv
        profiles_d (i_proma) % s2m % o = 0.0_JPRB
@@ -257,8 +257,8 @@
 
        profiles_tl (i_proma) % p (:) = 0.0_JPRB ! ignore pressure level sensitivity 
        profiles_tl (i_proma) % t (1:kflevg) = p1d_x_tl  (i_proma, 1:kflevg)  
-       profiles_tl (i_proma) % q (1:kflevg) = p1d_x_tl  (i_proma, kflevg+1:2*kflevg) * q_mixratio_to_ppmv 
-
+       profiles_tl (i_proma) % q (1:kflevg) = p1d_x_tl  (i_proma, kflevg+1:2*kflevg) &
+       & * q_mixratio_to_ppmv
        profiles_tl (i_proma) % s2m % p = p_sfc_tl / 100.0_JPRB
        profiles_tl (i_proma) % s2m % q = q_2m_tl * q_mixratio_to_ppmv
        profiles_tl (i_proma) % s2m % o = 0.0_JPRB
@@ -293,16 +293,16 @@
 
        cld_profiles_d (i_proma) % ph   (1:kflevg+1) = phys_ph_d   (i_proma,1:kflevg+1) / 100.0_JPRB
        cld_profiles_d (i_proma) % rain (1:kflevg)   = p1d_x_xt_d  (i_proma,2*kflevg+1:3*kflevg)
-       cld_profiles_d (i_proma) % sp   (1:kflevg)   = p1d_x_xt_d  (i_proma,3*kflevg+1:4*kflevg)                                           
+       cld_profiles_d (i_proma) % sp   (1:kflevg)   = p1d_x_xt_d  (i_proma,3*kflevg+1:4*kflevg)
        cld_profiles_d (i_proma) % clw  (1:kflevg)   = p1d_x_xt_d  (i_proma,4*kflevg+1:5*kflevg)
-       cld_profiles_d (i_proma) % ciw  (1:kflevg)   = p1d_x_xt_d  (i_proma,5*kflevg+1:6*kflevg)                                         
+       cld_profiles_d (i_proma) % ciw  (1:kflevg)   = p1d_x_xt_d  (i_proma,5*kflevg+1:6*kflevg)
        cld_profiles_d (i_proma) % cc   (1:kflevg)   = p1d_x_xt_d  (i_proma,6*kflevg+1:7*kflevg)
-    
+
        cld_profiles_tl (i_proma) % ph   (1:kflevg+1) = 0.0_JPRB ! Ignore pressure level sensitivity
        cld_profiles_tl (i_proma) % rain (1:kflevg)   = p1d_x_xt_tl  (i_proma,2*kflevg+1:3*kflevg)
-       cld_profiles_tl (i_proma) % sp   (1:kflevg)   = p1d_x_xt_tl  (i_proma,3*kflevg+1:4*kflevg)                                           
+       cld_profiles_tl (i_proma) % sp   (1:kflevg)   = p1d_x_xt_tl  (i_proma,3*kflevg+1:4*kflevg)
        cld_profiles_tl (i_proma) % clw  (1:kflevg)   = p1d_x_xt_tl  (i_proma,4*kflevg+1:5*kflevg)
-       cld_profiles_tl (i_proma) % ciw  (1:kflevg)   = p1d_x_xt_tl  (i_proma,5*kflevg+1:6*kflevg)                                         
+       cld_profiles_tl (i_proma) % ciw  (1:kflevg)   = p1d_x_xt_tl  (i_proma,5*kflevg+1:6*kflevg)
        cld_profiles_tl (i_proma) % cc   (1:kflevg)   = p1d_x_xt_tl  (i_proma,6*kflevg+1:7*kflevg)
     
     end do    

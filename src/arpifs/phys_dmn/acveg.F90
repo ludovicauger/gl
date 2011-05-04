@@ -98,10 +98,6 @@ SUBROUTINE ACVEG ( KIDIA,KFDIA,KLON,KLEV,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMPHY1 /
-! COMMON/YOMCST /
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -112,14 +108,12 @@ SUBROUTINE ACVEG ( KIDIA,KFDIA,KLON,KLEV,&
 
 !     Auteur.
 !     -------
-!        91-12, J. Noilhan.
+!      91-12, J. Noilhan.
 
 !     Modifications.
 !     --------------
-!        97-06, E. Bazile & D. Giard : Nettoyage 
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

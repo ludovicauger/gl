@@ -29,26 +29,19 @@ subroutine sumpini(kulnam)
 
 !     author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      original : 95-10-01
 
 ! Modifications
 ! -------------
-!   original : 95-10-01
-!   Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!     - removal of LRPOLE in YOMCT0.
-!   Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU, LRADVTORO.
-!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!   Modified 00-04-17 by J. Vivoda: LMSEEP in 1 proc without calls to MPE
-!   Modified 00-05-26 by E. Sevault: introduction of LMPOFF
-!   Modified 00-09-01 by D.Dent    : MPE to MPL conversion
 !   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !   Modified 02-09-06 by C. Moussy    :LTENC    ,LALLTC   ,RTENC 
 !   Modified 02-05-21 by Y.Tremolet: Added MPI groups
 !   Modified 03-01-23 by R. El Khatib : Fix for LMPOFF
 !   Modified 03-01-03 by J.Hague: Added MASS VF Option (N_VMASS)
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!      Dec-2003 K. Yessad  remove NOPGMR
+!   M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!   Dec-2003 K. Yessad  remove NOPGMR
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
 !   15-Mar-2005 R. El Khatib setup N_VMASS moved to SUJFH
 !   Modified 04-11-25 by Y. Seity Add LAROME
@@ -58,10 +51,12 @@ subroutine sumpini(kulnam)
 !   R. El Khatin  11-May-2007 LIMP_NOOLAP=.T. as default
 !   R. El Khatib 27-Apr-2007   LIMP_NOOLAP=.F. if no message passing
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   A. Alias (Aug 2009): Change NSHISTS to NSFXHISTS and add NFRSFXHIS
-!                        LCALLSFX added
+!   A. Alias (Aug 2009): Change NSHISTS to NSFXHISTS and add NFRSFXHIS, LCALLSFX added
 !   S. Saarinen, CSC (Oct 2009) : Added llinfo
 !   K. Yessad (Jan 2010): remove useless variables.
+!   K. Yessad (Sep 2010): organigramme simplification.
+!   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!   A. Alias (Feb 2011): LSFXLSM added
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -86,29 +81,29 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
  &                    LELAM    ,LRPLANE  ,LFBDAP   ,LMPOFF   ,LBACKG   , &
  &                    LSCREEN  ,LREFOUT  ,LRUBC    ,LRFRIC   ,LMPDIAG  , &
- &                    L_SCREEN_CALL, L_SPLIT_SCREEN, &
- &                    LALLOPR  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
+ &                    L_SCREEN_CALL, L_SPLIT_SCREEN,LINFLAT  ,LINFLP9  , &
+ &                    LINFLF1  ,LALLOPR  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
  &                    LWRTCFOU ,LRFOUTCNORM        ,LRGPTCNORM         , &
- &                    LVERCOR  ,LPC_OLD  ,LPC_NESC ,LPC_FULL ,LPC_CHEAP, &
- &                    LPC_NESCT,LTENC    ,LALLTC   ,RTENC    ,NINTERPTRAJ, &
- &                    NINTERPINCR,  LSCREEN_OPENMP, &
- &                    LAROME   ,NFRCORM, LSFORC, LSCMEC, LCOUPLO4, LSPBSBAL, &
+ &                    LVERCOR  ,LPC_NESC ,LPC_FULL ,LPC_CHEAP, &
+ &                    LPC_NESCT,NINTERPTRAJ,NINTERPINCR, LSCREEN_OPENMP, &
+ &                    LAROME   ,NFRCORM, LSFORC, LSFORCS, LSCMEC, LCOUPLO4, LSPBSBAL, &
  &                    NSFXHISTS,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR, &
- &                    LARPEGEF_RDGP_TRAJBG,LCALLSFX
+ &                    LARPEGEF_RDGP_TRAJBG,LCALLSFX,LSFXLSM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
-USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LEQ_REGIONS
+USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LEQ_REGIONS, &
+ & NUMLL    ,NPSURF   ,MYSETA   ,MYSETB   ,MYSETV   ,MYSETW   ,MYSETM   ,MYSETN
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 USE YOMOP    , ONLY : CFPATH      !cvj otherwise ca chie dans namct0
 USE YOMPLDSW , ONLY : LOPT_SCALAR  ,LOPT_RS6K
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
-USE MPL_MODULE, ONLY : MPL_BUFFER_METHOD ,MPL_INIT          ,&
+USE MPL_MODULE, ONLY : MPL_BUFFER_METHOD ,MPL_INIT ,MPL_MYRANK ,&
  &  MPL_GROUPS_CREATE ,JP_BLOCKING_STANDARD
-USE DISTRIBUTED_VECTORS_MIX
+USE DISTRIBUTED_VECTORS_MIX, ONLY : SETUP_DISTVEC
 USE OML_MOD, ONLY : OML_MAX_THREADS
 
 !     ------------------------------------------------------------------
@@ -119,7 +114,7 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KULNAM
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IDV_CHUNK_SIZE, isqr, ja, ib, iprtrv
+INTEGER(KIND=JPIM) :: IDV_CHUNK_SIZE, isqr, ja, ib, iprtrv, jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -140,9 +135,8 @@ logical :: llinfo
 #include "abor1.intfb.h"
 #include "gstats_label_ifs.intfb.h"
 #include "posnam.intfb.h"
-#include "su0dminit.intfb.h"
-#include "sualmp0.intfb.h"
 #include "sutag.intfb.h"
+#include "pe2set.intfb.h"
 
 #include "nampar0.h"
 #include "namct0.h"
@@ -325,11 +319,29 @@ ENDIF
 
 !    Allocate arrays used in initial phase of distributed memory control
 
-call sualmp0
+ALLOCATE(NUMLL(NPRTRV+1))
+ALLOCATE(NPSURF(NPRTRV))
+ALLOCATE(NPRCIDS(NPROC))
 
 !    Sets up distributed memory environment if required
 
-call su0dminit
+! Define processor topology and environment (formerly in SU0DMINIT):
+! compute NPRCIDS, and MYSETA, MYSETB, MYSETW, MYSETV, MYSETM, MYSETN.
+if ( .not.lmpoff ) then
+  myproc=mpl_myrank()
+  if (myproc > nproc) then
+    call abor1(' SUMPINI: inconsistency between MYPROC and NPROC')
+  endif
+else
+  myproc=1
+endif
+do jj=1,nproc
+  nprcids(jj)=jj
+enddo
+call pe2set(myproc,myseta,mysetb,mysetw,mysetv)
+mysetm=mysetw
+mysetn=mysetv
+
 if (.not.lmpoff) then
   llinfo=.FALSE.
   if (myproc == 1) llinfo = .TRUE.

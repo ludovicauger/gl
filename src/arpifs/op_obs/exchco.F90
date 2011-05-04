@@ -14,13 +14,8 @@ SUBROUTINE EXCHCO(&
 
 !**   INTERFACE
 !     ---------
-!       *CALL* *EXCHCO(
-!    C                 KPROMA,KIDIA,KFDIA,NFLEVG,
-!    I                 ZQF5(1,NFLEVG),ZTF5(1,NFLEVG),
-!    I                 ZAPHI5(1,NFLEVG),ZTS5,
-!    I                 ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZAZO5,
-!    I                 ZWET5,ZQS5(1,NFLEVG),
-!    O                 ZRI,ZBN,ZBM,ZBH)
+!       *CALL* *EXCHCO(...)
+
 !        EXPLICIT ARGUMENTS
 !        ------------------
 
@@ -59,11 +54,10 @@ SUBROUTINE EXCHCO(&
 !     AUTHOR.
 !     -------
 !        CARLA CARDINALI *ECMWF*
-
 !        ORIGINAL   : 92-05-22
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-!        MODIFICATION : P. MOLL 18 juillet 1996  ACHMT transplantation      
-!                       1999-06, J.M. Piriou: Richardson critical number variable in the vertical.
+
+!     MODIFICATIONS
+!     -------------
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

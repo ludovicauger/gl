@@ -150,18 +150,14 @@ SUBROUTINE GPPVO(KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 88-02-04
 
 !     MODIFICATIONS.
 !     --------------
-!   ORIGINAL : 88-02-04
-!   Modified by K. YESSAD (METEO-FRANCE CNRM/GMAP) 03/03/92.
-!   Modification by K. YESSAD (AUGUST 2000):
-!    - relaxation of thin layer hypothesis.
-!    - correction of some false or ambiguous comments, add comments.
-!   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   K. Yessad (Dec 2008): remove useless dummy arguments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      K. Yessad (Dec 2008): remove useless dummy arguments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

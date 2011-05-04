@@ -16,6 +16,12 @@ USE yomcma, only : NRESUPD
 USE YOMCT0B, ONLY : LECMWF
 USE OML_MOD , ONLY : OML_MAX_THREADS
 
+!   March 2011 (Unlucky phasers of cy37) LLtranslator conditions
+!   around line 1000 put into comment. May also work without so
+!   if problems encountered go back to commented IF conditions
+!   l1006,1027 and 1042.
+
+
 implicit none
 INTERFACE
 #include "append_num.h"
@@ -997,7 +1003,8 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
   enddo
 endif
 
-if (LLtranslator .and. (LLECMA)) then
+!if (LLtranslator .and. (LLECMA)) then
+if (LLECMA) then
   CALL next_context('INIT_TABLES', version=1, nviews=2)
   do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'links_sat'
@@ -1017,7 +1024,8 @@ if (LLtranslator .and. (LLECMA)) then
   enddo
 endif
 
-if (LLtranslator .and. (LLECMA)) then
+!if (LLtranslator .and. (LLECMA)) then
+if (LLECMA) then
   CALL next_context('INIT_AUXILIARY', version=1, nviews=1)
   do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'links_auxiliary'
@@ -1031,7 +1039,8 @@ if (LLtranslator .and. (LLECMA)) then
   enddo
 endif
 
-if (LLtranslator .and. (LLECMA)) then
+!if (LLtranslator .and. (LLECMA)) then
+if (LLECMA) then
   CALL next_context('INIT_MODSURF', version=1, nviews=1)
   do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'links_modsurf'
@@ -1108,7 +1117,7 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
   enddo
   CALL next_context('POOLRAD',version=0)
   do it=1,inumt_actual
-    ctx(idctx,it)%view(1)%name = 'numpool_radar'
+    ctx(idctx,it)%view(1)%name = 'data_radar_station'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
 endif
@@ -1223,7 +1232,7 @@ if ((LLCCMA .or. LLECMA)) then
 !*AF not sure what to do for poolrad...
   CALL next_context('POOLRAD',version=0)
   do it=1,inumt_actual
-    ctx(idctx,it)%view(1)%name = 'numpool_radar'
+    ctx(idctx,it)%view(1)%name = 'data_radar_station'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
  enddo
 endif

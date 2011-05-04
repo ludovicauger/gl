@@ -68,6 +68,7 @@ SUBROUTINE ESPCSI(&
 !        F. Vana and NEC: (September 2008) - optimization 
 !        K. Yessad (Aug 2009): remove LSITRIC option.
 !        I. Santos, I. Martinez (Mar 2010): Variable map factor for RTM.
+!        R. El Khatib and F. Voitus (Mar 2011): optimisations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,7 +86,7 @@ USE YEMDYN   , ONLY : LESIDG  ,ESCGMAP
 USE YOMLAP   , ONLY : NVALUE  ,NSE0L 
 USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM   ,NPME     ,MVALUE
 USE YOMGEM   , ONLY : RSTRET
-USE YOMLDDH   , ONLY : LRDDHDYN, LOPTSIDH
+USE YOMLDDH  , ONLY : LRSIDDH
 
 !     ------------------------------------------------------------------
 
@@ -122,7 +123,7 @@ REAL(KIND=JPRB) :: ZPD(0:NSMAX), ZPE(0:NSMAX), ZPF(0:NSMAX)
 
 INTEGER(KIND=JPIM) :: II, IN, IM, ISP, IOFF, IS0, IS02, ISE, ISPCOL, JLEV, JN, JSP
 
-LOGICAL :: LL3D,LLDOSI,LLDDHSI,LLOPTDDH
+LOGICAL :: LL3D,LLDOSI
 
 REAL(KIND=JPRB) :: ZBDT, ZBDT2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -151,8 +152,6 @@ LL3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 401 &
  & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)
 LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR.&
  & CDCONF == 'S' .OR. CDCONF == 'T')
-LLDDHSI=LL3D.AND.LRDDHDYN
-LLOPTDDH=LLDDHSI.AND.LOPTSIDH
 
 ! LESIDG: like LSIDG but for ALADIN in the case where:
 !  - large domain where the variations of the mapping factor M are large.
@@ -166,9 +165,9 @@ IF (LIMPF) CALL ABOR1(' ESPCSI: LIMPF=T not yet available in ALADIN')
 !*       1.    MEMORY TRANSFER.
 !              ----------------
 
-IF (LLOPTDDH) THEN
-  IF (LIMPF) PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND)=&
-    & - PSPVORG(1:NFLEVG,KSTA:KEND)
+IF (LL3D .AND. LRSIDDH) THEN
+  ! DDH memory transfer
+  IF (LIMPF) PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND)=-PSPVORG(1:NFLEVG,KSTA:KEND)
   PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)=-PSPDIVG(1:NFLEVG,KSTA:KEND)
   PSPTNDSI_TG  (1:NFLEVG,KSTA:KEND)=-PSPTG  (1:NFLEVG,KSTA:KEND)
   !the case of surface pressure has not been treated yet
@@ -224,7 +223,6 @@ IF (LLDOSI) THEN
     !  km such as "n always >0": zsdiv=rlepinm*zzspdivg-zbdt*zsdiv
     !  km such as "n can be 0": zsdiv=zzspdivg-zbdt*rlepdim*zsdiv
     IF (KM > 0) THEN
-!$OMP PARALLEL DO PRIVATE(JSP,JLEV,IN,IM,ISP)
       DO JSP=KSTA,KEND
         DO JLEV=1,NFLEVG
           IN=NVALUE(JSP+IOFF)
@@ -234,9 +232,7 @@ IF (LLDOSI) THEN
            & -ZBDT*ZSDIV(JLEV,JSP)
         ENDDO
       ENDDO 
-!$OMP END PARALLEL DO
     ELSE
-!$OMP PARALLEL DO PRIVATE(JSP,JLEV,IN,IM,ISP)
       DO JSP=KSTA,KEND
         DO JLEV=1,NFLEVG
           IN=NVALUE(JSP+IOFF)
@@ -246,13 +242,11 @@ IF (LLDOSI) THEN
            & -ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
         ENDDO
       ENDDO
-!$OMP END PARALLEL DO
     ENDIF
 
   ELSE
 
 !cdir noloopchg
-!$OMP PARALLEL DO PRIVATE(JLEV,JSP,IN,IM,ISP)
     DO JSP=KSTA,KEND
       DO JLEV=1,NFLEVG
         IN=NVALUE(JSP+IOFF)
@@ -261,7 +255,6 @@ IF (LLDOSI) THEN
         ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
       ENDDO
     ENDDO
-!$OMP END PARALLEL DO
 
   ENDIF
 
@@ -327,7 +320,6 @@ IF (LLDOSI) THEN
       !                 --> (SIMI*DIVprim(t+dt)).
 
 !cdir noloopchg
-!$OMP PARALLEL DO PRIVATE(JLEV,JSP,IN,IM,ISP)
       DO JSP=KSTA,KEND
 !cdir nodep
         DO JLEV=1,NFLEVG
@@ -338,7 +330,6 @@ IF (LLDOSI) THEN
            & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
         ENDDO
       ENDDO
-!$OMP END PARALLEL DO
     ENDIF
   ENDIF
 
@@ -381,17 +372,15 @@ IF (LLDOSI) THEN
     !       ZZSPDIVG=(DIVprim(t+dt)) --> ZHELP=(GMBAR**2 * DIVprim(t+dt)) .
     !       where GMBAR=max(M)
 
-  IF (.NOT.LDONEM) CALL GSTATS(1656,0)
+    IF (.NOT.LDONEM) CALL GSTATS(1656,0)
 !cdir noloopchg
-!$OMP PARALLEL DO PRIVATE(JLEV,JSP)
     DO JSP=KSTA,KEND
 !cdir nodep
       DO JLEV=1,NFLEVG
         ZHELP(JLEV,JSP)=PSPDIVG(JLEV,JSP)*RSTRET*RSTRET
       ENDDO
     ENDDO
-!$OMP END PARALLEL DO
-  IF (.NOT.LDONEM) CALL GSTATS(1656,1)
+    IF (.NOT.LDONEM) CALL GSTATS(1656,1)
 
   ENDIF
 
@@ -411,7 +400,6 @@ IF (LLDOSI) THEN
     
 !cdir noloopchg
   IF (.NOT.LDONEM) CALL GSTATS(1656,0)
-!$OMP PARALLEL DO PRIVATE(JLEV,JSP)
   DO JSP=KSTA,KEND
 !cdir nodep
     DO JLEV=1,NFLEVG
@@ -419,7 +407,6 @@ IF (LLDOSI) THEN
     ENDDO
     PSPSPG(JSP)=PSPSPG(JSP)-ZBDT*ZSP(JSP)
   ENDDO
-!$OMP END PARALLEL DO
   IF (.NOT.LDONEM) CALL GSTATS(1656,1)
 !cdir nodep
 
@@ -434,11 +421,10 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       3.    MEMORY TRANSFER FOR DDH SI.
-!              ----------------
-  
+!*       3.    COMPUTATION OF SI TERM AT t+dt FOR DDH.
+!              ---------------------------------------
 
-IF (LLDDHSI) THEN
+IF (LL3D .AND. LRSIDDH) THEN
   IF (LIMPF) PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND)=&
    & PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND) + PSPVORG(1:NFLEVG,KSTA:KEND)
   PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)=PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)&

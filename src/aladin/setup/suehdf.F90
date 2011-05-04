@@ -32,33 +32,24 @@ SUBROUTINE SUEHDF
 
 !     Author.
 !     -------
-!        I. Ihasz CNRM/GMAP MICECO
+!      I. Ihasz CNRM/GMAP MICECO
+!      Original     : 92-11-13
 
 !     Modifications.
 !     --------------
-!        Original     : 92-11-13
-!        P. Le Moigne : 94-05-03 Change definition of constants
-!                       HDIR(...), now times.
-!        R. Bubnova   : 95-02-04 Consistency with ARPEGE (in vertical),
-!                                NH variables and cleaning.
-!        A. Horanyi   : 96-02-01 A. Horanyi, reordering of spectral arrays
-!        Modified : 98-11-21 R. El Khatib
-!         - set BACK NCPLM, NPME as global adresses
-!        L. Gerard & D. Banciu: 98-11-30:
-!            RPRESCR additional critical level for enhanced diffusion
-!        M. Szczech 01-03-15 thermodynamical ozone
-!        R. El Khatib : 01-08-07 Pruning options
-!        F. Vana      : 03-08-25 new vertical profile of diffusion
-!        G. Radnoti    : 03-09-23 GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
-!        K. Yessad: (jul 2004) bound the increase of hor diffusion
-!         in the upper stratosphere; ZPKDV renamed into Z_PDILEV for
-!         consistency with suhdf.F90.
-!        F. Vana      : 29-Oct-2004 cleaning + new setup of HD
-!        F. Vana      : 08-Feb-2005 splitting of the global LSLHD key.
-!        F. Vana      : 13-Jan-2009 removing argument + LSLHD_STATIC
-!        F. Vana + NEC: 28-Apr-2009 OpenMP
+!      M. Szczech 01-03-15 thermodynamical ozone
+!      R. El Khatib : 01-08-07 Pruning options
+!      F. Vana      : 03-08-25 new vertical profile of diffusion
+!      G. Radnoti    : 03-09-23 GFL introduction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
+!      K. Yessad: (jul 2004) bound the increase of hor diffusion
+!       in the upper stratosphere; ZPKDV renamed into Z_PDILEV for
+!       consistency with suhdf.F90.
+!      F. Vana      : 29-Oct-2004 cleaning + new setup of HD
+!      F. Vana      : 08-Feb-2005 splitting of the global LSLHD key.
+!      F. Vana      : 13-Jan-2009 removing argument + LSLHD_STATIC
+!      F. Vana + NEC: 28-Apr-2009 OpenMP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

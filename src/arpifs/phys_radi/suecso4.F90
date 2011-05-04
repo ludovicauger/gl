@@ -43,14 +43,12 @@ SUBROUTINE SUECSO4 ( KINDAT, KMINUT )
 
 !     AUTHOR.
 !     -------
-!     J.-J. MORCRETTE  E.C.M.W.F.    98/12/21
+!      J.-J. MORCRETTE  E.C.M.W.F.    98/12/21
 
 !     MODIFICATIONS.
 !     --------------
-!     990115: JJMorcrette, Volcanic aerosols
-!     990525: JJMorcrette, Monthly Climatology of Tropospheric Aerosols
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,13 +59,8 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KINDAT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMINUT 
+
 !     -----------------------------------------------------------------
-
-!*       0.1   ARGUMENTS.
-!              ----------
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
 
 REAL(KIND=JPRB),SAVE :: ZYTIME(12), ZMDAY(12) 
 

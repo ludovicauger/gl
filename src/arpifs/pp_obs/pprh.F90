@@ -11,9 +11,7 @@ SUBROUTINE PPRH(LDWMORH,KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PPRH(LDWMORH,KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV
-!    1               ,KLEVB,PRPRES,LDBELO,LDBLOW
-!    2               ,PRXP,PRXPD,PQF,PTF,PRHPP)
+!        *CALL* *PPRH(...)*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -59,13 +57,12 @@ SUBROUTINE PPRH(LDWMORH,KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 89-01-26
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-01-26
-!     E. Andersson  99-08-17  and Pedro: WMO consider water phase only.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -93,9 +90,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXPD(KPROMA,0:KFLEV,NPPM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQF(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRHPP(KPROMA,KLEVP) 
+
 REAL(KIND=JPRB) :: ZES(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZRHF(KPROMA,0:KFLEV)
-
 INTEGER(KIND=JPIM) :: ISLCT, JL, JLEVP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

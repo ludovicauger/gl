@@ -30,26 +30,17 @@ SUBROUTINE SUECUV
 
 !     Author.
 !     -------
-!        ALADIN/MICECO
+!      ALADIN/MICECO
+!      Original : 92-07-03
 
 !     Modifications.
 !     --------------
-!        Original : 92-07-03
-!        Modified : 95-06-01  F90
-!        Modified : 96-01-25  P. Le Moigne (useless initialization of
-!                             RIPI* terms)
-!        Modified : 97-06-20  P. Le Moigne cleaning + lmessp
-!        Modified : 97-07-10  P. Le Moigne compute gaussian weights
-!        Modified : 98-02-26  D. Giard (E923)
-!        Modified : 98-07-22 P. Le Moigne (use NDSUR1 for extra longitudes)
-!        Modified : 99-11-28 G. Radnoti (cleaning), no need of DM-global treatment 
-!        Modified : 00-02-02 D. Giard (cleaning for e923)
-!                   01-03-11 G. Radnoti new transpack, remove lmessp
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!    A. Bogatchev : 03-04-14 Initializing IVSETSC and introducing it in calling
+!      01-03-11 G. Radnoti new transpack, remove lmessp
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      A. Bogatchev : 03-04-14 Initializing IVSETSC and introducing it in calling
 !                            sequence of  EDIR_TRANS, EINV_TRANS after G.R.
-!        O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

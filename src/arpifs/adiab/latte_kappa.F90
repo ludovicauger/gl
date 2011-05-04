@@ -1,5 +1,5 @@
 SUBROUTINE LATTE_KAPPA(KST,KPROF,PDTS2,PSLHDA,PSLHDD0,PGMV,PGMVS, &
- & PLHU0,PLHV0,PRES0,PRDELP,PB2)
+ & PUVH0,PRES0,PRDELP,PB2)
 
 !**** *LATTE_KAPPA* input for SLHD diffusion.
 !                   Computation of the kappa function ("coefficient
@@ -31,8 +31,7 @@ SUBROUTINE LATTE_KAPPA(KST,KPROF,PDTS2,PSLHDA,PSLHDD0,PGMV,PGMVS, &
 !          PSLHDD0 - Treshold for deformation tensor enhancement
 !          PGMV    - GMV variables at t-dt and t.
 !          PGMVS   - GMVS variables at t-dt and t.
-!          PLHU0   - zonal wind time t at half levels.
-!          PLHV0   - meridian wind time t at half levels.
+!          PUVH0 - horizontal wind at time t at half levels.
 !          PRES0   - prehyds at t.
 !          PRDELP  - 1/(pressure depth of layers) at t.
 
@@ -67,6 +66,7 @@ SUBROUTINE LATTE_KAPPA(KST,KPROF,PDTS2,PSLHDA,PSLHDD0,PGMV,PGMVS, &
 !        F. Vana  06-06-08 : SLHDA,SLHDD0 changed to arays P...
 !        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !         + put calculation of Kappa in GP_KAPPA.
+!        K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -76,6 +76,7 @@ USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0
 USE YOMSC2   , ONLY : NFLDSLB2
 USE PTRSLB2  , ONLY : MSLB2KAPPA
+USE INTDYN_MOD, ONLY : YYTHW0
 
 !     ------------------------------------------------------------------
 
@@ -88,8 +89,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(NPROMA,NDIMGMVS)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLHU0(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLHV0(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUVH0(NPROMA,0:NFLEVG,YYTHW0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
@@ -115,8 +115,8 @@ IF (LHOOK) CALL DR_HOOK('LATTE_KAPPA',0,ZHOOK_HANDLE)
 
 CALL GP_KAPPA(NPROMA,KST,KPROF,NFLEVG,PDTS2,&
  & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
- & PLHU0,PLHV0,PRES0,PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),PRDELP,&
- & PSLHDA,PSLHDD0,ZKAPPA)
+ & PUVH0(1,0,YYTHW0%M_UH),PUVH0(1,0,YYTHW0%M_VH),PRES0,PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
+ & PRDELP,PSLHDA,PSLHDD0,ZKAPPA)
 
 !*       2.   Fill PB2 with Kappa
 

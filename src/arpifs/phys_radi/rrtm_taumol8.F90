@@ -5,12 +5,15 @@ SUBROUTINE RRTM_TAUMOL8 (KIDIA,KFDIA,KLEV,P_TAU,P_WX,&
 
 !     BAND 8:  1080-1180 cm-1 (low (i.e.>~300mb) - H2O; high - O3)
 
-! Modifications
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      JJMorcrette, ECMWF
 
-!     D Salmond   2000-05-15 speed-up
-!     JJMorcrette 2000-05-17 speed-up
-!        NEC           25-Oct-2007 Optimisations
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      NEC           25-Oct-2007 Optimisations
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -19,10 +22,6 @@ USE PARRRTM  , ONLY : JPBAND ,JPGPT  ,JPXSEC ,NG8   ,NGS7
 USE YOERRTWN , ONLY : NSPA   ,NSPB
 USE YOERRTA8 , ONLY : ABSA   ,ABSB   ,FRACREFA, FRACREFB,SELFREF,ABSCO2A , ABSCO2B ,&
  & ABSN2OA , ABSN2OB,CFC12  ,CFC22ADJ, H2OREF  ,N2OREF  , O3REF  
-
-!  Input
-!#include "yoeratm.h"
-
 USE YOMDIM , ONLY : NFLEVG
 
 IMPLICIT NONE
@@ -49,16 +48,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SELFFAC(KIDIA:KFDIA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SELFFRAC(KIDIA:KFDIA,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_INDSELF(KIDIA:KFDIA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRAC(KIDIA:KFDIA,JPGPT,NFLEVG) 
-!  Output
-!- from AER
-!- from INTFAC      
-!- from INTIND
-!- from PROFDATA             
-!- from SELF             
-!- from SP             
+
+! ---------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IND0(NFLEVG),IND1(NFLEVG),INDS(NFLEVG)
 
-!      REAL TAUAER(NFLEVG)
 REAL(KIND=JPRB) :: Z_N2OMULT(NFLEVG)
 
 INTEGER(KIND=JPIM) :: JG, JLAY
@@ -66,8 +60,6 @@ INTEGER(KIND=JPIM) :: JLON
 
 REAL(KIND=JPRB) :: Z_COLREF1, Z_COLREF2, Z_CURRN2O, Z_FP, Z_RATIO, Z_WCOMB1, Z_WCOMB2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!      EQUIVALENCE (TAUAERL(1,8),TAUAER)
 
 !     Compute the optical depth by interpolating in ln(pressure) and 
 !     temperature.  

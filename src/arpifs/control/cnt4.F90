@@ -1,78 +1,5 @@
 SUBROUTINE CNT4
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
-USE YEMDIM   , ONLY : LECOBI
-USE YOMDIM   , ONLY : LNOEXTZ
-USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NULERR
-USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
- & NFRPOS   ,NFRISP   ,NFRHIS   ,NFRSFXHIS  ,NFRGDI   ,NFRSDI   ,&
- & NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
- & NPROC    ,NPRINTLEV,NFRMASSCON,LFDBOP   ,&
- & LSMSSIG  ,LTWOTL   ,LFPOS    ,LIFSMIN  ,&
- & LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,&
- & LPC_FULL ,&
- & LWRTCFOU ,LSLAG    ,LOBS    ,NFRCORM, LIFSTRAJ, LCOUPLO4_ENV, LCALLSFX
-USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-USE YOMCT3   , ONLY : NSTEP
-USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
- & NFRGRA   ,NSIM4DL  ,LTWANA  ,LAVARC   ,LMODERR  , NUPTRA, MUPTRA , LJCDFI
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
- & NCURRENT_ITER,LRHDI_LASTITERPC
-USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
-USE YOMCFU   , ONLY : NFRCFU   ,LCUMFU   ,LREACFU
-USE YOMXFU   , ONLY : NFRXFU   ,LXFU     ,LRESET   ,LREAXFU  ,NFRRAZ   ,&
- & NMEANSTEPS, MEANPERIOD, LXMWINDCLS, NXGSTPERIOD, NXGSTTS  ,LXXGST
-USE YOMRES   , ONLY : NFRRES
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOMCHK   , ONLY : LECHKEVO ,NFRQCHK
-USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
-USE YOMINI   , ONLY : NEINI    ,LSCRINI
-USE YOMFPC   , ONLY : NFPINCR
-USE YOMFPCT0 , ONLY : NFPCT0   ,FPINCR
-USE YOMMCC   , ONLY : LMCC03   ,LMCC04   ,LMCC05   ,NFRCPL, NOACOMM
-USE YOMMP    , ONLY : MYPROC   ,NOUTTYPE
-USE YOMIO    , ONLY : LPPTSF
-USE YOMOP    , ONLY : LINC
-USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
-USE STOPH_MIX, ONLY : LSTOPH   ,LSTOPH_SPBS, LSTOPH_CASBS
-USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-USE YOMOMPDIST , ONLY : GPP
-USE YOMTLEVOL, ONLY : LTLEVOL
-USE YOMSEP   , ONLY : LFINDVSEP,NVSEPC   ,NVSEPL   
-USE YEMCT0   , ONLY : NFRLSG
-USE YOMXFUB  , ONLY : XFUBUF
-USE YOMGFUB  , ONLY : GFUBUF
-USE MPL_MODULE, ONLY: MPL_BARRIER
-USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS
-USE YOMSP    , ONLY : SPA3, SPD2D, SPSP, SPA1, SPA2
-USE YOMSP_PTRS  , ONLY : MSPTR_SP
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, LTRAJHR,LTRAJHR_ALTI, &
- & LREADGPTRAJ, LTRAJSAVE, &
- & GET_TRAJ_SPEC, READ_TRAJECTORY
-USE YOMSIG   , ONLY : RESTART
-USE YOMMODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
-                    & SPMODERR, GPMODERR, NPERIOD_4DVAR
-USE SPECTRAL_FIELDS_MOD
-USE YOMHCP   , ONLY : NHECP
-USE YOMJQ    , ONLY : LSTATMERR
-USE YOMDFI   , ONLY : NSTDFI, NOFFSETDFI
-USE YOMJCDFI , ONLY : NSUBDFI
-USE YOMVAREPS, ONLY : LVAREPS, L_INC_HDIF, NST_HDIF_INI
-USE IOSTREAM_MIX  , ONLY : FLUSH_IOSTREAM, Y_IOSTREAM_FDB
-USE YOMCHET  , ONLY : GCHETN
-USE YOMMCUF  , ONLY : LMCUF
-USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC 
-USE YOMPPC   , ONLY : LMOVPH
-USE YOMGLOBS , ONLY : LPREMPOBS
-USE YEMJK    , ONLY : LEJK
-USE YOMMASS  , ONLY : LMASDRY, LMASCOR, GMASSINC
-USE YOMGRB   , ONLY : NGRBQ
-USE GMV_SUBS_MOD
-
 !**** *CNT4*  - Controls integration job at level 4
 
 !     Purpose.
@@ -105,59 +32,11 @@ USE GMV_SUBS_MOD
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 ! Modifications
 ! -------------
-!   Original : 87-10-15
-!   =15-01-91= DDH diagnostics output control , Alain Joly
-!   =04-08-91= Rationalisation of calls to STEPO Philippe Courtier
-!   =25-05-92= Coupled fields output control , Christine Dreveton
-!   =15-09-92= Calls to Remark2, Ryad El Khatib
-!   =92-11-27  Comparison to observations , J.N. thepaut
-!   08/03/1993 Additional horizontal diffusion on not stretched sphere
-!              (K. YESSAD).
-!   =24-12-92= Gridpoint evolution diagnostics, Gabor Radnoti
-!   Modified by K. YESSAD    : OCTOBER 1993. Semi-implicit scheme with
-!                              not reduced divergence.
-!   =27-10-93= Addition of SMS messages (D. Dent)
-!   =27-10-93= Only one Fourier file (M. Hamrud)
-!   =10-03-94= Full-POS implementation (R. El Khatib)
-!   =27-10-94= cleaning (jn. T.)
-!   K. YESSAD (APRIL 1994): Unified horizontal diffusion scheme.
-!   Modified by C. Temperton 95-02-06: two-time-level scheme
-!   =20-02-95= Frequency of gridpoint diagnostics, PLM and DG
-!   =12-04-95= Moving gridpoint diagnostics, DG
-!   Modified by T. Stockdale 95-08-25: send ifs fluxes to ocean
-!   Modified by M. HAMRUD 95-02-06: New form of CLCONF
-!   K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
-!   96-03-08 JJ Morcrette Reorganization call intermittent radiation
-!   96-04-26 T Stockdale: Moved call to WRCOE for OASIS2
-!   96-05-16 M. Hortal: Filtering of post-proc. geopot. in linear grid
-!   Modified by C. Temperton 96-05-16: new semi-implicit solver
-!   D. GIARD  (MAY 1996): initial instantaneous fluxes
-!   M. TOLSTYKH  (OCT 1996): Fourier space horizontal diffusion
-!   M. DEQUE     (MAY 1997): Frozen FMR
-!   96-12-09 M.Janiskova: Transmission coefficients for simpl.rad.sch.
-!   B. HANSEN    (APR 1997): Restart behaviour and wam coupling.
-!   C. Temperton 97-02-24: modified first timestep when XIDT>0
-!   R. El Khatib : 98-04-22 call to SUALSPA moved inside RDSPEC
-!   R Buizza and L Isaksen 97-11-20:  Stochastic diabatic forcing
-!   R. El Khatib : 98-07-02 Write model time and program clock on stderr
-!   T. Bergot    98-08   : conf 601 and HISTS
-!   C. Temperton 99-08-16: removed redundant RKROMA
-!   M. Zitouni : 99-02-15 ECHKEVOSM/ECHKEVODM
-!   Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!   R. El Khatib : 99-03-09 Simplify fullpos control
-!   C. Soci:00-04-05 add array for large scale gradient timesteps managing
-!   C. Temperton 00-02-10: NVSEP (used in adjoint of semi-Lagrangian)
-!   C. Temperton 00-06-15: NVSEP -> NVSEPC,NVSEPL.
-!   D. Giard : 00-07-11 screening during digital filter finalisation
-!   R. El Khatib : 00-07-27
-!    - fullpos aux. gp fields computed once for all in gridfpos
-!   D. Giard : 00-08-24 unification of chkevo
-!   Y. Tremolet  00-08-09: use module TRAJECTORY
-!   D.Dent       00-09-01 : MPE to MPL conversion
 !   C. Temperton 01-01-23: bugfix for NCONF=601,801 and LSLAG=.T.
 !   D.Salmond (15-10-01) FULLIMP mods
 !   R. El Khatib  01-07-11 : use LNF to fix restart
@@ -170,7 +49,6 @@ USE GMV_SUBS_MOD
 !   R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !   R. El Khatib : 03-04-17 Fullpos improvments
 !   01-Oct-2003 M. Hamrud           CY28 Cleaning
-!               F. Vana, K. YESSAD  diffusion for SLHD + cleanings.
 !   09-Jun-2004 J. Masek            NH cleaning (LPC_NOTR, LFULLIMP)
 !   30-Jun-2004 K. Yessad  Simplification of PC scheme.
 !   01-Sep-2004 P. Termonia call to SPMCUF
@@ -187,7 +65,7 @@ USE GMV_SUBS_MOD
 !    - adapt option LTRAJHR to METEO-FRANCE configurations.
 !   A. Alias     : Jul-2005 GMGEC/EAC modifs.
 !                Modification in coupling calls (NFRCPL instead of NFRCO)
-!                M. Deque 05-07   Introduction of CORMASS2
+!   M. Deque 05-07   Introduction of CORMASS2
 !   J.Berner     07-09-2006 new stochastic physics update 
 !   M. Drusch     17-Jan-2007 introduce nconf = 302
 !   A. Alias     : Mar-2007 Mass Correction in ALADIN : CORMASS3B (M.Deque)
@@ -203,8 +81,84 @@ USE GMV_SUBS_MOD
 !   K. Yessad (Aug 2009): remove LSITRIC option
 !   K. Yessad (Dec 2009): CLCONF(4:4)='A' for corrector step too.
 !   S. Riette     24-fev-2010 computation of gusts over NXGSTPERIOD seconds
+!   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 ! End Modifications
-!----------------------------------------------------------------
+!      ----------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NULERR
+USE YOMDIM   , ONLY : LNOEXTZ
+USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
+ & NFRPOS   ,NFRISP   ,NFRHIS   ,NFRSFXHIS  ,NFRGDI   ,NFRSDI   ,&
+ & NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
+ & NPROC    ,NPRINTLEV,NFRMASSCON,LFDBOP   ,&
+ & LSMSSIG  ,LTWOTL   ,LFPOS    ,LIFSMIN  ,&
+ & LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,&
+ & LPC_FULL ,&
+ & LWRTCFOU ,LSLAG    ,LOBS    ,NFRCORM, LIFSTRAJ, LCOUPLO4_ENV, LCALLSFX
+USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
+USE YOMCT3   , ONLY : NSTEP
+USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
+ & NFRGRA   ,NSIM4DL  ,LTWANA  ,LAVARC   ,LMODERR  , NUPTRA, MUPTRA , LJCDFI
+USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
+ & NCURRENT_ITER,LRHDI_LASTITERPC
+USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
+USE YOMCFU   , ONLY : NFRCFU   ,LCUMFU   ,LREACFU
+USE YOMXFU   , ONLY : NFRXFU   ,LXFU     ,LRESET   ,LREAXFU  ,NFRRAZ   ,&
+ & NMEANSTEPS, MEANPERIOD, LXMWINDCLS, NXGSTPERIOD, NXGSTTS  ,LXXGST   ,&
+ & LXXDIAGH
+USE YOMRES   , ONLY : NFRRES
+USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
+USE YOMCHK   , ONLY : LECHKEVO ,NFRQCHK
+USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
+USE YOMINI   , ONLY : NEINI    ,LSCRINI
+USE YOMFPC   , ONLY : NFPINCR
+USE YOMFPCT0 , ONLY : NFPCT0   ,FPINCR
+USE YOMMCC   , ONLY : LMCC03   ,LMCC04   ,LMCC05   ,NFRCPL, NOACOMM
+USE YOMMP    , ONLY : MYPROC   ,NOUTTYPE
+USE YOMIO    , ONLY : LPPTSF
+USE YOMOP    , ONLY : LINC
+USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
+USE STOPH_MIX, ONLY : LSTOPH   ,LSTOPH_SPBS, LSTOPH_CASBS
+USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
+USE YOMOMPDIST , ONLY : GPP
+USE YOMTLEVOL, ONLY : LTLEVOL
+USE YOMSEP   , ONLY : LFINDVSEP,NVSEPC   ,NVSEPL   
+USE YOMXFUB  , ONLY : XFUBUF
+USE YOMGFUB  , ONLY : GFUBUF
+USE MPL_MODULE, ONLY: MPL_BARRIER
+USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS
+USE YOMSP    , ONLY : SPA3, SPD2D, SPSP, SPA1
+USE TRAJECTORY_MOD, ONLY: LTRAJGP, LTRAJHR,LTRAJHR_ALTI, &
+ & LREADGPTRAJ, LTRAJSAVE, &
+ & GET_TRAJ_SPEC, READ_TRAJECTORY
+USE YOMSIG   , ONLY : RESTART
+USE YOMMODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
+                    & SPMODERR, GPMODERR, NPERIOD_4DVAR
+USE SPECTRAL_FIELDS_MOD
+USE YOMHCP   , ONLY : NHECP
+USE YOMJQ    , ONLY : LSTATMERR
+USE YOMDFI   , ONLY : NSTDFI, NOFFSETDFI
+USE YOMJCDFI , ONLY : NSUBDFI
+USE YOMVAREPS, ONLY : LVAREPS, L_INC_HDIF, NST_HDIF_INI
+USE IOSTREAM_MIX  , ONLY : FLUSH_IOSTREAM, Y_IOSTREAM_FDB
+USE YOMCHET  , ONLY : GCHETN
+USE YOMMCUF  , ONLY : LMCUF
+USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC 
+USE YOMPPC   , ONLY : LMOVPH
+USE YOMGLOBS , ONLY : LPREMPOBS
+USE YEMJK    , ONLY : LEJK
+USE YOMMASS  , ONLY : LMASDRY, LMASCOR, GMASSINC
+USE YOMGRB   , ONLY : NGRBQ
+USE GMV_SUBS_MOD
+USE ELBC0A_MOD,ONLY : NFRLSG
+USE ELBC0B_MOD,ONLY : LECOBI
+
+!      ----------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -397,10 +351,11 @@ IF (LXFU.AND.(NCONF == 1.OR.NCONF == 302).AND.NSTOP > 0 .AND. LNF) THEN
   XFUBUF%GPBUF(:)=0.0_JPRB ! at least to fill the extension zone
                            ! (specific to aladin)
   XFUBUF%LFILLED=.TRUE.
+  LCALLSFX=.FALSE.   !  Diagnostic step ==> no call to surfex
   CALL STEPO(CLCONF)
   CALL RDSPEC(LFPOS)
 ! Make sure Physics will be called at least once for NSTEP=0 (SURFEX)
-  LCALLSFX=.TRUE.
+  LCALLSFX=.TRUE.  ! Retrun to normal step configuration
 ENDIF
 IF (LCUMFU.AND.(NCONF == 1.OR.NCONF == 302).AND.NSTOP > 0 .AND. LNF) THEN
   GFUBUF%GPBUF(:)=0.0_JPRB
@@ -667,13 +622,15 @@ DO JSTEP=NSTAR2,ISTOP
 
 !*       3.7   Control of time events for lateral boundary fields
 
-  IF(LELAM.AND.LECOBI.AND.(NSTOP /= 0.OR.NEINI /= 0)) THEN
-    IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
+  IF (LELAM) THEN
+    IF(LECOBI.AND.(NSTOP /= 0.OR.NEINI /= 0)) THEN
+      IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
        & NCONF == 302.OR.&
        & NCONF == 501.OR.NCONF == 401.OR.&
        & ((NCONF/100 == 1).AND.(NSTOP>0)).OR.&
        & NCONF == 601) THEN  
-      CALL ELSRW(.FALSE.)
+        CALL ELSRW(.FALSE.)
+      ENDIF
     ENDIF
   ENDIF
 
@@ -723,7 +680,7 @@ DO JSTEP=NSTAR2,ISTOP
     ENDIF
   ENDIF
   !IF WE WANT TO COMPUTE MAX GUST OVER A DEFINED PERIOD (NXGSTPERIOD)
-  IF(LXXGST .AND. NXGSTPERIOD>0) THEN
+  IF((LXXGST.OR.LXXDIAGH) .AND. NXGSTPERIOD>0) THEN
     !IF WE SAVE HISTORY FILE THIS TIME STEP, WE REINIT MAX CALCULATION
     IF(LLMLPP) THEN
       NXGSTTS=0

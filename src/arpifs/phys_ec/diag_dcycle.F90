@@ -82,6 +82,7 @@ IF (LHOOK) CALL DR_HOOK('DIAG_DCYCLE',0,ZHOOK_HANDLE)
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIAG_DCYCLE',0,ZHOOK_HANDLE)
+!----------------------------------------------------------------------
 
 ZRG=1.0_JPRB/RG
 ZHSTEP=KSTEP*PTSTEP/3600.
@@ -128,6 +129,6 @@ DO JL=KIDIA,KFDIA
   PEXTRA(JL,JK3,3)=PQCFL(JL)
 ENDDO
 !-----------------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('DIAG_DCYCLE',1,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
 END SUBROUTINE DIAG_DCYCLE

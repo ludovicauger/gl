@@ -32,16 +32,12 @@ SUBROUTINE CPGRIDF(YD_PBIN,YD_PBOUT)
 
 !     Author.
 !     -------
-!        R. El Khatib *METEO-FRANCE*
+!      R. El Khatib *METEO-FRANCE*
+!      Original   : 95-07-20
 
 !     Modifications.
 !     --------------
-!        Original   : 95-07-20
-!        L. Isaksen : 96-05-05  Adapted for Message Passing
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!          - removal of code under LRPOLE.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

@@ -65,17 +65,16 @@ USE MODULE_RADTC_MIX, ONLY : YM_RADTC
 
 !     Author.
 !     -------
-!        K. YESSAD (CNRM/GMAP).
+!      K. YESSAD (CNRM/GMAP).
+!      Original : FEB 1999
 
 !     Modifications.
 !     --------------
-!        Original : FEB 1999
-!        Modified by G> Radnoti 99/11/07  ALADIN geometry
-!        27 Aug 2002 by K. YESSAD: bug correction.
-!        23 Oct 2002 by K. YESSAD: bound coefficients between 0 and 1
-!         (resp. -1 and 0) for positive (resp. negative) coefficients.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad (Feb 2010): use YM_RADTC, PFORADTC and PRADTC.
+!      27 Aug 2002 by K. YESSAD: bug correction.
+!      23 Oct 2002 by K. YESSAD: bound coefficients between 0 and 1
+!       (resp. -1 and 0) for positive (resp. negative) coefficients.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad (Feb 2010): use YM_RADTC, PFORADTC and PRADTC.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

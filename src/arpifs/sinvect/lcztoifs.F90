@@ -33,17 +33,14 @@ SUBROUTINE LCZTOIFS(KTYPE,YD_PVIN,YD_PVOUT)
 
 !     Author.
 !     -------
-!        Roberto Buizza :                   *ECMWF*
+!      Roberto Buizza :                   *ECMWF*
+!      Original  : 93-11-12
 
 !     Modifications.
 !     --------------
-!        Original  : 93-11-12
-!        L.Isaksen : 95-06-06 Reordering of spectral arrays
-!        J.Barkmeijer/L.Isaksen : 96-01-28 Bug fix and rewrite
-!        M.Fisher  : 99-04-15 TOVS control variable
-!        Y.Tremolet: 02-08-13 Use control_vectors.
-!        M.Leutbecher: 03-04-23 Bug fix
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Tremolet: 02-08-13 Use control_vectors.
+!      M.Leutbecher: 03-04-23 Bug fix
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

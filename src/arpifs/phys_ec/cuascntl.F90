@@ -24,12 +24,6 @@ SUBROUTINE CUASCNTL &
 !          FOR CUMULUS PARAMETERIZATION
 !          (Tangent linear)
 
-!          J.F. MAHFOUF      E.C.M.W.F.     05/12/96
-
-!          Adapted from
-
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-
 !          PURPOSE.
 !          --------
 !          TO PRODUCE CLOUD ASCENTS FOR CU-PARAMETRIZATION
@@ -155,14 +149,14 @@ SUBROUTINE CUASCNTL &
 !          ---------
 !          (TIEDTKE,1989)
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!           2000-04-11 : modified flux limiter 
-!                        as in nonlinear routine  - M. Janiskova
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        J.Hague       08-Dec-2005 Tuning: LLFLAG indexing
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF      E.C.M.W.F.     05/12/96
 
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      J.Hague       08-Dec-2005 Tuning: LLFLAG indexing
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

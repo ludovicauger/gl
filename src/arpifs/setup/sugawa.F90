@@ -10,7 +10,7 @@ SUBROUTINE SUGAWA(KN,PFN,PL,PDL,PW)
 !           Initialize arrays PL,PDL and PW (quadrature abscissas and weights)
 !**   Interface.
 !     ----------
-!        *CALL* *SUGAWA(KN,PFN,PL,PDL,PW) *
+!        *CALL* *SUGAWA(...) *
 
 !        Explicit arguments :
 !        --------------------
@@ -47,18 +47,14 @@ SUBROUTINE SUGAWA(KN,PFN,PL,PDL,PW)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original          : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original          : 87-10-15
-!        Michel Rochas     : 90-08-30
-!        Philippe Courtier : 92-12-19 Multitasking
-!        Ryad El Khatib    : 94-04-20 Remove unused comdecks pardim and yomdim
-!        Mats Hamrud       : 94-08-12 Printing level
-!        K. Yessad (Sep 2008): cleaning, improve comments.
-!        K. YESSAD (NOV 2008): make consistent arp/SUGAWA and tfl/SUGAW.
-!        Nils Wedi + Mats Hamrud, 2009-02-05 revised following Swarztrauber, 2002
+!      K. Yessad (Sep 2008): cleaning, improve comments.
+!      K. YESSAD (NOV 2008): make consistent arp/SUGAWA and tfl/SUGAW.
+!      Nils Wedi + Mats Hamrud, 2009-02-05 revised following Swarztrauber, 2002
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

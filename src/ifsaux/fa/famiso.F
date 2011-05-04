@@ -1,58 +1,11 @@
-      SUBROUTINE FAMISO ( LDEBUG )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-#include "facom0.h"
-C****
-C        Ce sous-programme permet d'activer ou de desactiver le mode
-C     "Mise au point du logiciel". ( par defaut, inactif )
-C        A noter que le mode "mise au point" du logiciel LFI n'est pas
-C     modifie.
-C**
-C        Argument : LDEBUG (Entree) ==> Vrai si on doit activer ce mode.
-C
-#include "precision.h"
-C
-#include "facomp.h"
-#include "facom1.h"
-C
-      INTEGER IREP, INUMER, INIMES
-C
-      LOGICAL LLPREA, LDEBUG
-      SAVE LLPREA
-C
-      DATA LLPREA /.TRUE./
-C
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
-      IF (LHOOK) CALL DR_HOOK('FAMISO',0,ZHOOK_HANDLE)
-      IF (LLPREA) THEN
-        CALL FARINE (2)
-        LLPREA=.FALSE.
-      ENDIF
-C
-      LFAMOP=LDEBUG
-C
-C  Prise en compte du niveau de messagerie dans GRIBEX
-C
-      IF (LFAMOP) THEN
-        CALL GRSDBG(1)
-      ELSE
-        CALL GRSDBG(0)
-      ENDIF
-C
-C        MESSAGERIE EVENTUELLE .
-C
-      IF (NIMSGA.NE.2)  THEN 
-        IF (LHOOK) CALL DR_HOOK('FAMISO',1,ZHOOK_HANDLE)
-        RETURN
-      ENDIF
-      INUMER=JPNIIL
-      INIMES=2
-      IREP=0
-      CLNSPR='FAMISO'
-      WRITE (UNIT=CLMESS,FMT='(''LDEBUG= '',L1)') LDEBUG
-      CALL FAIPAR (INUMER,INIMES,IREP,.FALSE.,CLMESS,CLNSPR,CLACTI,
-     S             .FALSE.)
-C
+C Jan-2011 P. Marguinaud Interface to thread-safe FA
+      SUBROUTINE FAMISO(LDEBUG )
+      USE FA_MOD, ONLY : FA_COM_DEFAULT,
+     S                   FA_COM_DEFAULT_INIT,
+     S                   NEW_FA_DEFAULT
+      IMPLICIT NONE
+      LOGICAL LDEBUG
+      IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
+      CALL FAMISO_MT (FA_COM_DEFAULT, LDEBUG )
+      END SUBROUTINE
 
-      IF (LHOOK) CALL DR_HOOK('FAMISO',1,ZHOOK_HANDLE)
-      END

@@ -8,7 +8,7 @@ SUBROUTINE WRMLPPG(CDCONF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *WRMLPPG(CDCONF)
+!        *CALL* *WRMLPPG(...)
 
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
@@ -29,35 +29,14 @@ SUBROUTINE WRMLPPG(CDCONF)
 
 !     Author.
 !     -------
-!        Mats Hamrud *ECMWF*
+!      Mats Hamrud *ECMWF*
+!      Original : 93-10-20 (From WRMLPP, exclude ARPEGE files)
 
 !     Modifications.
 !     --------------
-!       Original : 93-10-20 (From WRMLPP, exclude ARPEGE files)
-!       Modified : 94-04-26 M.Hamrud (introduction of MODNSEC)
-!       Modified : 94-06-13 C.Temperton (spectral RT option)
-!       Modified : 94-06-20 M.Hamrud ( upper air grid-point file)
-!       Modified : 95-02-08 M.Fisher (write random background vectors
-!                                     and eigenvectors of the Hessian)
-!       Modified : 95-06-06 L.Isaksen (Reordering of spectral arrays)
-!       Modified : 95-10-20 M.Hamrud (Interface block for EXTGPF)
-!       Modified : 95-10-20 M.Hamrud (Merge with DM version)
-!       Modified : 96-03    A. Untch (grid-point prognostic ozone (EC))
-!       Modified : 96-10-09 F. Rabier (add timestep in PP of increments)
-!       Modified : 97-01-31 M. Fisher write vectors for the SKF
-!       Modified : 97-10-14 G. Mozdzynski support mpi-io
-!       Modified : 98-06-03 E. Holm (spectral prognostic ozone (EC))
-!       Modified : 99-05-06 D.Dent  (constrain cloud field range)
-!    R. El Khatib : 99-12-28 remove poles rows
-!       Modified : 00-02-16 T. Stockdale (seasonal stream)
-!       Modified : 99-03-26 P. Viterbo (surface tiling)
-!       Modified : 00-09-01 D.Dent: convert from MPE to MPL
-!       Modified : 00-12-21 G.Mozdzynski: perform grib encoding in
-!                                         parallel for NOUTTYPE=1
-!    R. El Khatib : 00-11-03 Optional communications in extgpf
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!       P. Viterbo  : 24-05-2004   Change surface units
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      P. Viterbo  : 24-05-2004   Change surface units
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -102,7 +81,6 @@ IMPLICIT NONE
 #include "wroutgpgb.intfb.h"
 #include "wroutspgb.intfb.h"
 
-!     EXTERNAL INTEGER FUNCTIONS
 CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 

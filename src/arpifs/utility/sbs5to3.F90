@@ -24,14 +24,13 @@ SUBROUTINE SBS5TO3
 
 !     AUTHOR.
 !     -------
-!        F. Rabier  *ECMWF*
+!      F. Rabier  *ECMWF*
+!      ORIGINAL : 96-10-10
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 96-10-10
-!        E. Holm  : 97-12-01 Ozone included
-!        C. Fischer:00-06-20 add mean wind for LAM
-!        P. Brousseau : 07-05-09 spectral Jb fields but model state in grid point space
+!      P. Brousseau : 07-05-09 spectral Jb fields but model state in grid point space
+!     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM ,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -56,14 +55,12 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SBS5TO3',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*    1.    SUB SP5Ax to SPAx.
 !           ------------------
-
-IF (LHOOK) CALL DR_HOOK('SBS5TO3',0,ZHOOK_HANDLE)
-
 
 SPVOR(:,:) = SPVOR(:,:) - SP5VOR(:,:)
 SPDIV(:,:) = SPDIV(:,:) - SP5DIV(:,:)

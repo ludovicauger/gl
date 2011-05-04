@@ -76,12 +76,6 @@ SUBROUTINE ACDRAGL (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   IMPLICIT ARGUMENTS.
 !     ---------------------
 
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY/
-! COMMON/YOMPHY2/
-! COMMON/FCTTRM/
-
 !-----------------------------------------------------------------------
 
 !     Externals.
@@ -92,18 +86,12 @@ SUBROUTINE ACDRAGL (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Author.
 !     -------
-!       89-12, J.F. Geleyn
+!      89-12, J.F. Geleyn
 
 !     Modifications.
 !     --------------
-!        95-06, keeping only linear part of computation and including
-!              of computation PNBVNO, PGWDCS  - M. Janiskova
-!        96-05, GWDBC,GWDCD according to ACDRAG modification
-!        97-08, introduce CDLOCK - J.M. Piriou.
-!        99-10, suppression of USURIC - F. Bouyssel.
-!        99-12, form drag set to zero (if LSMOOTHB=.T.) :  - F. Bouyssel.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

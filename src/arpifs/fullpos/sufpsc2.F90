@@ -38,19 +38,11 @@ SUBROUTINE SUFPSC2
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      G. Radnoti   : 95-01-23   full pos of aladin
 
 !     MODIFICATIONS.
 !     --------------
-!      G. Radnoti   : 95-01-23   full pos of aladin
-!      R. El Khatib : 95-11-08   initialisation of NFPROMA
-!      Modified by K. YESSAD (MARCH 1997): 
-!          - parallelisation of FULL-POS.
-!      Modified by N. WEDI (SUMMER 1997): corrections of bugs in the DM code.
-!      Modified by V. SARAVANE (OCT 1997): some optimisations.
-!      Modified : ??-??-?? J.Latour ?? tidied up by M.Hamrud
-!      R. El Khatib : 98-07-29 Unification SM/DM ; communicate row length
-!      R. El Khatib : 98-10-06 LFPOSBUF ; SUFPSORT ; reunification of scanning
 !      R. El Khatib : 03-01-29 Remove SM aspects/cleanings
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud     : 01-Oct-2003 CY28 Cleaning

@@ -31,16 +31,10 @@ SUBROUTINE CALICE
 
 !* MODIFICATIONS :
 !* -------------
-!*     95-10-12 F. TAILLEFER : le fichier des statistiques assimilees est
-!*                             desormais en coordonnees spectrales (et non plus
-!*                             en points de grille).
-!*     95-12-25 Y. Bouteloup : Recuperation d'ecarts types utiles en previsibilite
-!*     97-12-15 D. Giard     : call to EREESPE
-!*     98-02-13 R. El Khatib : DIWRSPE -> DIWRSPE+SPREORD
 !*     01-03-20 S. Ivatek-Sahdan : call DIWRSPE -> call DIWRSPE0
 !*     01-08-07 R. El Khatib : Pruning options
 !*     04-08-04 F. Taillefer : on repasse en fichier points de grille
-!        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !****--------------------------------------------------------------------------
 
 

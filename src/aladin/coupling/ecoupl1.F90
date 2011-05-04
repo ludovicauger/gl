@@ -28,21 +28,21 @@ SUBROUTINE ECOUPL1
 !      F. Vana     08-09-08: merge NEC optimisations
 !      K. Yessad   May 2009: big cleaning.
 !      K. Yessad   May 2010: Reorganise code to allow future externalisation.
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 ! ----------------------------------------------------------------------------
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
-USE YEMCT0   , ONLY : NECOTL
 USE YOMCT0   , ONLY : NCONF
-USE YOMDIM   , ONLY : NFLEVG   ,NGPBLKS  ,NPROMA   ,NDLUXG   ,NDGUXG   ,&
- & NUNDEFLD
-USE YEMDIM   , ONLY : NGALEF   ,NBZONL   ,NBZONG 
-USE YEMDYN   , ONLY : NDIMCPL
-USE YEMGT3B  , ONLY : NEDLST   ,GMGT3    ,EALFAGT3 ,NLATGPP  ,NLONGPP 
+USE YOMDIM   , ONLY : NFLEVG   ,NGPBLKS  ,NPROMA   ,NDLUXG   ,NDGUXG   ,NUNDEFLD
+USE YEMDIM   , ONLY : NBZONL   ,NBZONG 
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC 
 USE YOMGFL   , ONLY : GFL      ,GFLT1 
 USE YOMGMV   , ONLY : GMVT1    ,GMVT1S   ,YT1      ,YT0 
+USE ELBC0A_MOD,ONLY : NECOTL
+USE ELBC0B_MOD,ONLY : NDIMCPL  ,NEDLST   ,GMGT3    ,EALFAGT3 ,NLATGPP  , &
+ & NLONGPP  ,NGALEF
  
 ! ----------------------------------------------------------------------------
 

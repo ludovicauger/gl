@@ -32,19 +32,15 @@ SUBROUTINE SUEOROG(PSPOR)
 
 !     Author.
 !     -------
-!        V. Ducrocq   *CNRM/GMAP* METEO-FRANCE
+!      V. Ducrocq   *CNRM/GMAP* METEO-FRANCE
+!      Original : 92-07-16
 
 !     Modifications.
 !     --------------
-!        Original : 92-07-16
-!        R. Bubnova : 95-02-06 Second Orography Derivatives
-!        C. Fischer : 98-01-07 Change size of ZGPOR(M) if LMESSP
-!      R. El Khatib : 98-04-28 Reorganisation
 !      G. Radnoti   : 01-03-11 transpack + remove LMESSP
 !      A. Bogatchev : 03-04-14 Initializing IVSETSC and introducing it in 
-!                              icalling sequence of  EINV_TRANS, EDIR_TRANS 
-!                              after G.R.  
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!                     calling sequence of  EINV_TRANS, EDIR_TRANS after G.R.  
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

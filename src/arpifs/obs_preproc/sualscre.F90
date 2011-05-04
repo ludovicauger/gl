@@ -15,11 +15,7 @@ SUBROUTINE SUALSCRE
 
 !     Modifications
 !     -------------
-!     M.Hamrud 98-06-04 Suppress prints
-!     E.Holm 2000-10-09 Use maximum variable number NVNUMAX for
-!                       dimensioning NDOBVA, NDEPEX, and NDEPNE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

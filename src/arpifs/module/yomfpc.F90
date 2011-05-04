@@ -133,8 +133,6 @@ SAVE
 !              cap in the computation of variables on constant PV surfaces
 !     LFPISOPV : .T. => new diagnostic for computing an iso-PV level
 !     NITERPV : Nb of vertical iter (1, 2 or 3) used in iso-PV level computing
-!               1 => formulation of (delta P) used in non hydrostatic model,
-!                    i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1))
 !     LFPMOIS: Month allowed for climatology usage :
 !               .F. => month of the model (forecast)
 !               .T. => month of the file
@@ -165,6 +163,13 @@ SAVE
 !     FPRHMIN,FPRHMAX: min and max allowed values for relative humidity in pp.
 !     LCRITSNOWTEMP: Use a critical surface temperature (0 C) to remove existing snow in input field
 !
+!     LFPML_STD  : multi-linear interpolations if T for interpolations using weights WSTD...
+!     LFPML_LAN  : multi-linear interpolations if T for interpolations using weights WLAN...
+!     LFPML_SEA  : multi-linear interpolations if T for interpolations using weights WSEA...
+!     RFPCR_STD  : coefficients for the ratio of mesh-sizes used if LFPML_STD=T
+!     RFPCR_LAN  : coefficients for the ratio of mesh-sizes used if LFPML_LAN=T
+!     RFPCR_SEA  : coefficients for the ratio of mesh-sizes used if LFPML_SEA=T
+
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
 CHARACTER (LEN = 8) ::  CFPIDEN
@@ -266,6 +271,12 @@ LOGICAL :: LFPISOPV
 LOGICAL :: LFPCAPEX
 LOGICAL :: LFPTTOP
 LOGICAL :: LCRITSNOWTEMP
+LOGICAL :: LFPML_STD
+LOGICAL :: LFPML_LAN
+LOGICAL :: LFPML_SEA
+REAL(KIND=JPRB) :: RFPCR_STD(2)
+REAL(KIND=JPRB) :: RFPCR_LAN(2)
+REAL(KIND=JPRB) :: RFPCR_SEA(2)
 INTEGER(KIND=JPIM) :: NFPLAKE
 INTEGER(KIND=JPIM) :: NFPXLEV
 INTEGER(KIND=JPIM) :: NFPDPHY

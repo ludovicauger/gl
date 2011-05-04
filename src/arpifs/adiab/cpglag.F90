@@ -64,65 +64,11 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 92-02-01
 
 ! Modifications
 ! -------------
-!   Original : 92-02-01
-!   D. Giard : 92-05-22  adaptation of NNMI to semi-lag. scheme
-!   D.Dent   : 92-06-25  Remove event logic
-!   D. Giard : 92-10-30  CDCONF='M' for total tendencies (NNMI)
-!   D. Giard : 92-11-26  accumulation of diab. tend. for lagged physics
-!   D. Giard : 92-12-23  correction of CDCONF='M' (time-step)
-!   K. Yessad: 18/12/1992. Non interpolating vertical semi-lag scheme.
-!   M. Hamrud: 93-02-15 "post-physics" moved to POSTPHY
-!   D. Giard : 93-04-08  time-step for dynamical tendencies
-!   D. Giard : 93-05-17  LLADNMI
-!   D. Giard : 93-05-24  ACUMTND2 --> CPACTND2
-!   M. Deque : 93-05-27 subgrid surface temperature and fluxes
-!   M. Hamrud/P. Viterbo :93-10-05 New ECMFW surface scheme
-!   Modified 93-12-14 by K. YESSAD: interpolations at medium point for
-!                                   semi-lagrangian temperature equation.
-!   Modified 93-12-21 by C. Temperton: interpolations at medium point for
-!                                   semi-lagrangian moisture equation.
-!   M.Hamrud : 94-01-31 Memory savings (pass some local arrays to
-!                       LAPINE for use as work space)
-!   Modified 94-03-23 by M. Hortal: interpolations at medium point for
-!                                   semi-lagrangian momentum equations.
-!   M. Deque : 94-09-05 Aerosols and thermal roughness
-!   C. Temperton: 94-05-12 : Spectral RT option
-!   Modified 94-06-20 by M.Hamrud : upper air grid-point file
-!   Modified 93-11-10 by R. EL Khatib (Non hydrostatic variables)
-!   Modified 94-10-17 by M. Tolstykh: CUD-5 interpolation
-!   Modified 95-01-18 by M.Hamrud (cleaning and splitting)
-!   Modified 95-02-06 by C. Temperton: two-time-level scheme
-!   Modified 95-06-06 by D. Giard : time-step for semi-lag. tendencies
-!   Modified 95-10-18 by J.F. Mahfouf : storage of the trajectory t-dt
-!   Modified 95-08-25 by T. Stockdale: accumulation of fluxes for coupling
-!   Modified OCT 1995 by K. YESSAD:
-!     - Update dummy arguments of LAPINE for accurate 2TL SL scheme.
-!   Modified 96-02-20 by MPP Group  : Adapted for Message Passing
-!   Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
-!   Modified 96-06-01 by M. Janousek and R. Bubnova: SL non-hydrostatic
-!   Modified 96-05-29 by D. Giard : CDCONF='X' for initial fluxes
-!   Modified 97-05-29 by M. Deque : Frozen FMR                   
-!   Modified 97-06-13 by J. Bidlot : add wave specific fields
-!   Modified 98-01-08 by E. Holm : Included ozone in Eulerian model
-!   Modified 98-05-27 by E. Holm : Reorder ozone in calls to LAPINE and CALLPAR
-!   Modified 98-07-31 by K. YESSAD: cleaning
-!   Modified 98-09-01 by N. Wedi: split physics in semi-lagrangian mode
-!   Modified 98-10-21 by Z. Bencetic Klaic: control on NTOZ1D
-!     - removal of options requiring an anterior point in the 2TLSL
-!   Modified 98-12-04 by K. YESSAD: option 'lradvtoro'.
-!   Modified 99-03-26 by J. Teixeira: Surface tiling
-!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!   Modified 99-09-21 by D.SALMOND : 'On demand' Semi-Lagrangian Comms
-!   Modified 00-02-11 by C. Temperton: added KVSEP
-!   Modified 00-03-06 by A.Beljaars:
-!     - PP of TTRC,TSRC,STRC,SSRC,ES,SMLT,10FG,LSFP
-!   Modified 00-05-15 by C.Jakob: New surface DDH
-!   Modified 00-06-15 by C. Temperton: NVSEP -> NVSEPC,NVSEPL.
-!   Modified 00-10-03 by C.Fischer: interface of PB2 in NHS iter step
 !   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !   Modified 01-08-07 by R. El Khatib - Pruning options
 !   03-2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)

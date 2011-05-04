@@ -17,12 +17,7 @@ SUBROUTINE HRADPTL(KDLEN,KLEN,KSET,POROG5,POROGOB,&
 !**   INTERFACE
 !     ---------
 
-!        CALL HRADPTL(KDLEN,KLEN,KSET,POROG5,POROGOB,&
-!    &PNVANG,PZEANG,KCOEF,&
-!    &PPRESH ,PPRESF ,PTF ,PTSTAR ,PT0 ,PTQOPP ,&
-!    &PS ,PTS ,PT2M ,PQ2M ,&
-!    &PPRESH5,PPRESF5,PTF5,PTSTAR5,PT05,PTQOPP5,&
-!    &PPS5,PTS5,PT2M5,PQ2M5)
+!        CALL HRADPTL(...)
 
 !        Where KDLEN   = First dimension (Number of observations)
 !              KLEN    = Actual number of observations
@@ -51,10 +46,12 @@ SUBROUTINE HRADPTL(KDLEN,KLEN,KSET,POROG5,POROGOB,&
 !**   EXTERNALS
 !     ---------
 
+!**   AUTHOR
+!     -------
+!     E.Andersson 990104 : Original
+
 !**   MODIFICATIONS
 !     -------------
-!     E.Andersson 990104 : Original
-!     Xu Li       000523 : Add FOV defination for VTPR
 !     N. Bormann  010622 : Altered call to HSATANG
 !     ------------------------------------------------------------------
 
@@ -69,7 +66,7 @@ USE YOMTVRAD , ONLY : O3CLRT   ,RADPRE   ,SATGRP_TABLE,TOVSCVX  ,&
  & TOVSCVX5  
 USE YOMCST   , ONLY : RPI
 USE YOMANCS  , ONLY : RMDI
-USE YOMVAR   , ONLY : LTOVSCV, LCO2, NUPTRA, LCLDSINK
+USE YOMVAR   , ONLY : LTOVSCV, LCO2, NUPTRA, LCLDSINK, LTOY42
 USE YOMCOCTP , ONLY : NGTHRB , NSATEM   
 USE YOMOBSET , ONLY : MTYPOB
 USE YOMDB
@@ -229,7 +226,7 @@ ENDDO
 
 IF(KSET > 0) THEN
   IF(LLRAD1C) THEN
-    IF (LECMWF) THEN
+    IF (LECMWF .OR. LTOY42) THEN
       DO JLEV = 1,INLAMTOP
         PTQOPP5(1:KLEN,JLEV,JP_T)=273.0_JPRB !dummy strat, if needed
         PTQOPP (1:KLEN,JLEV,JP_T)=0.0_JPRB

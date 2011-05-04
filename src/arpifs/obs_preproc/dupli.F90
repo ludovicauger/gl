@@ -51,8 +51,6 @@ SUBROUTINE DUPLI(KLEN)
 
 !**   MODIFICATIONS
 !     -------------
-!     Sami Saarinen 980224 - Calls to the new (multi-)keysort added
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

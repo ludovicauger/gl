@@ -53,50 +53,18 @@ USE YOMFPG   , ONLY : FPNLGINC
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Modified : 91-07-05 P.Courtier : NDGLU
-!        Modified : 92-03-18 P.Courtier : read nloen from namrgri
-!        Modified : 92-05-07 J.J. Morcrette: ECMWF physics
-!        Modified : 92-07-02 R. Bubnova: RATATH, RATATX
-!        Modified : 93-04-02 R. EL Khatib Setup defaults controled by LECMWF
-!        Modified : 93-03-19 D. Giard : tests on LTRANS, NCMAX, NTMAX
-!        Modified : 93-03-30 R. El Khatib : new computation of NMEN
-!        Modified : 93-04-30 D. Giard : computation of R4JP,RC2P1,RC2M1,
-!                                       RCOR0,RCOR1,RCOR2
-!        Modified by R. El Khatib  :93-05-06 Set-up through command line
-!        Modified : 94-02-03 R. El Khatib : Leg. polynomials for I/O 's as
-!                                           argument
-!        Modified 93-11-15 J.M. Piriou Setup convective truncation threshold
-!        Modified by J.M. Piriou:94-01-18 Set-up truncation threshold
-!                         for inhibating convection.
-!        Modified by R. El Khatib  :94-04-29 NMEN computed in a specific
-!                                            subroutine SUNMEN
-!        Modified by M. Tolstykh: 94-08-31 Set-up for CUD interpolation
-!        Modified by K. YESSAD (MARCH 1995): Extra-latitudes computations
-!                 according to value of NDGSUR and LRPOLE only.
-!        Modified by MPP Group ECMWF 95-10-01 Distributed Memory version
-!        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 without arguments)
-!        Modified : 96-02-16 Ryad El Khatib (RNLGINC)
-!        Modified 97-04-17 by J.M. Piriou: TEQREF default value.
-!        Modified 97-09-09 by K. YESSAD: cleaning for cy18. Correction of
-!                 bugs and false comments.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0 and in 'CALL SUNMEN'.
-!          - removal of code under LRPOLE.
-!        Modified 98-11-27 by L. Gerard: TEQREF replaced by REFLKUO
-!          and REFLCAPE.
-!        Modified : 00-03-13 Ryad El Khatib Setup for RNLGINC modified for MF
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib 05-02-25 Bugfix after the dimension of NUMEN
-!        F. Bouyssel 05-03-01 REFLRHC
-!        K. Yessad (Sept 2008): Gaussian lat and weights => dummy arg
-!        K. Yessad (Sept 2008): Prune conf 951.
-!        K.Yessad (Nov 2008): rename arp/SUGAW into arp/SUGAWA.
-!        K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 05-02-25 Bugfix after the dimension of NUMEN
+!      F. Bouyssel 05-03-01 REFLRHC
+!      K. Yessad (Sept 2008): Gaussian lat and weights => dummy arg
+!      K. Yessad (Sept 2008): Prune conf 951.
+!      K.Yessad (Nov 2008): rename arp/SUGAW into arp/SUGAWA.
+!      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

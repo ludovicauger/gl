@@ -13,11 +13,7 @@ SUBROUTINE PPRH2MAD(&
 
 !**   INTERFACE
 !     ---------
-!       *CALL* *PRH2MAD(
-!     C               KPROMA,KIDIA,KFDIA,NFLEVG,
-!     I               ZPRESF5(1,NFLEVG),ZQF5(1,NFLEVG),ZTF5(1,NFLEVG),
-!     O               ZPRESF(1,NFLEVG),ZQF(1,NFLEVG),ZTF(1,NFLEVG),
-!     I               PRH2)
+!       *CALL* *PRH2MAD(...)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
@@ -53,13 +49,12 @@ SUBROUTINE PPRH2MAD(&
 
 !     AUTHOR.
 !     -------
-!        CARLA CARDINALI *ECMWF*
+!      CARLA CARDINALI *ECMWF*
+!      ORIGINAL   : 92-05-22
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL   : 92-05-22
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,9 +76,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRH25(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PES5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRH2(KPROMA) 
+
 REAL(KIND=JPRB) :: ZES(KPROMA)
 INTEGER(KIND=JPIM) :: JL
-
 REAL(KIND=JPRB) :: ZEPHUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

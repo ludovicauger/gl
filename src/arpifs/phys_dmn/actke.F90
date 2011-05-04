@@ -4,7 +4,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
             & PCD, PCH, PGZ0, PTS, PQS, &
             & PQICE, PQLI, PECT, PPRODTH, PNLAB, PNLABCVP ,&
             & PKTROV, PKUROV, PXTROV, PXUROV, PNBVNO,&
-            & PNEBS, PQCS, PNEBS0, PQCS0, PCOEFN , PFECT )
+            & PNEBS, PQCS, PNEBS0, PQCS0, PCOEFN , PFECT , PECT1 )
 
 !**** *ACTKE * - SCHEMA DE TURBULENCE TKE
 
@@ -31,6 +31,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 !      2008-04-28 E. Bazile : Introduction of PPROTH and removal PRS, PSTAB
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      2009-11-10 E. Bazile : Input of PDELP for ACEVOLET.
+!      2010-12-01 E. Bazile : Output for AROCLDIA of TKE(t+dt)
 !-----------------------------------------------------------------------
 
 
@@ -167,6 +168,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCS(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNEBS0(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCS0(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOEFN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PECT1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFECT(KLON,0:KLEV) 
 
 !-----------------------------------------------------------------------
@@ -341,7 +343,8 @@ ELSE
       ENDDO
    ENDDO 
 ENDIF
-
+PECT1(:,:)=ECTMIN
+PECT1(:,:)=ZECT1FL(:,:)
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKE',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTKE

@@ -30,14 +30,12 @@ SUBROUTINE SUPRECOV(KPRT,LDSIG,PSIG,LDINTP,PVI,PRESS,KNBP,KLV100)
 !     Externals: see below.
 !     ----------
 
-!     Author : Francois Bouttier *ECMWF*
+!     Author : Francois Bouttier *ECMWF*  96-03-19
 !     -------- using plenty of Erik Andersson's code from SUNSFCE
 
 !     Modifications :
 !     ---------------
-!     96-03-19 F.Bouttier : write original
-!     96-05-05 L.Isaksen  : Adapted for Message Passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,7 +47,6 @@ USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
 
 IMPLICIT NONE
 
-!        Arguments
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
 LOGICAL           ,INTENT(IN)    :: LDSIG 
@@ -58,6 +55,7 @@ LOGICAL           ,INTENT(IN)    :: LDINTP
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVI(NFLEVG+1,KNBP) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESS(KNBP) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLV100 
+
 !       Specific data for (T,Ps)->(P) conversion
 REAL(KIND=JPRB) :: ZSP1(NFLEVG),ZSP2(NFLEVG),ZSPS1(1)
 

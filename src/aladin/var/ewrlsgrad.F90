@@ -53,20 +53,19 @@ SUBROUTINE EWRLSGRAD
 
 !     Author.
 !     -------
-!       Claude Fischer    * CNRM/GMAP *
+!      Claude Fischer    * CNRM/GMAP *
+!      Original : 99-03-15
 
 !     Modifications.
 !     --------------
-!        Original : 99-03-15
-!        Claude Fischer 99-08-02  modified esc2r (according ryad)
-!        C. Soci        00-04-05  time managing of writing lsg file
-!        C. Fischer     01-03-15  new MPL message passing
-!        P. Smolikova   02-09-30  interface to SC2CGAP for d4 in NH
-!        A. Bogatchev   03-10-06  remove LSPQ,LSPL,LSPI, introducing GFL structure instead
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R.ZAABOUL     08-Dec-2003 Introduction of ZGT3GMV, ZGT3GMVS and ZGT3GFL
-!        C. Fischer    04-02-25 Remove ng3d3 and ng2d3 but the routine remains
-!                               gmv and gfl uncompliant (sorry ...)
+!      C. Fischer     01-03-15  new MPL message passing
+!      P. Smolikova   02-09-30  interface to SC2CGAP for d4 in NH
+!      A. Bogatchev   03-10-06  remove LSPQ,LSPL,LSPI, introducing GFL structure instead
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R.ZAABOUL     08-Dec-2003 Introduction of ZGT3GMV, ZGT3GMVS and ZGT3GFL
+!      C. Fischer    04-02-25 Remove ng3d3 and ng2d3 but the routine remains
+!                             gmv and gfl uncompliant (sorry ...)
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,13 +80,13 @@ USE YOMCT3   ,ONLY : NSTEP
 USE YOMDYN   ,ONLY : TSTEP
 USE YOMOP    ,ONLY : CNMCA    ,LINC
 USE YOMRIP   ,ONLY : NINDAT   ,NSSSSS
-USE YEMCT0   ,ONLY : LQCPL    ,NECRIPL
 USE YOMMP    ,ONLY : LSPLIT   ,MYPROC   ,NFRSTLAT
 USE YOMTAG   ,ONLY : MTAGDISTGP
 USE MPL_MODULE
-USE YOM_YGFL,ONLY : NGFL_EXT ,YQ, YL, YI
-USE YEMDYN   , ONLY : NDIMCPL
-USE YOMGMV   , ONLY :  YT0
+USE YOM_YGFL ,ONLY : NGFL_EXT ,YQ, YL, YI
+USE YOMGMV   , ONLY : YT0
+USE ELBC0A_MOD,ONLY : LQCPL    ,NECRIPL
+USE ELBC0B_MOD,ONLY : NDIMCPL
 
 !     ------------------------------------------------------------------
 

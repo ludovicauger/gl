@@ -92,27 +92,17 @@ SUBROUTINE UPDVPOS(CDCONF,&
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!    R. El Khatib : 97-06-02  3 NH fields
-!        R. El Khatib 98-08-14 Simplify scan controls
-!    R. El Khatib : 98-12-11 Clean up pp of liquid water
-!    D.Dent       : 99-05-06 support for log surface pressure
-!    R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps)
-!    R. El Khatib : 99-11-16 internal control of Ps vs Ln(Ps) through
-!                   LECMWF (should be controlled by NLOSP later)
-!    R. El Khatib : 00-07-31 CONF(L,Y) renamed in (Z,E)
-!    R. El Khatib : 00-08-18 derived type
-!    D. Dent      : 00-04-12 Support for computation of Montgomery geopotential
-!    R. El Khatib : 01-03-09 configuration for bi-dimensional fields revisited
-!    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-03-09 configuration for bi-dimensional fields revisited
+!      R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

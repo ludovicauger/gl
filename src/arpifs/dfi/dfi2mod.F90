@@ -10,6 +10,8 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMSP    , ONLY : SPA3     ,SPD2D    ,SPOR
 USE YOMPHY   , ONLY : LMPHYS   ,LREASUR
 USE YOEPHY   , ONLY : LEPHYS
+USE YOM_YGFL  , ONLY : YQ
+
 
 !**** *DFI2MOD*  - Controls integration for digital filter initialization
 
@@ -19,7 +21,7 @@ USE YOEPHY   , ONLY : LEPHYS
 
 !**   Interface.
 !     ----------
-!        *CALL* *DFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA)*
+!        *CALL* *DFI2MOD(...)*
 
 !        Explicit arguments :
 !        --------------------
@@ -53,21 +55,14 @@ USE YOEPHY   , ONLY : LEPHYS
 
 !     Author.
 !     -------
-!       Gabor Radnoti GMAP/MICECO
+!      Gabor Radnoti GMAP/MICECO
+!      Original : 92-12-24
 
 !     Modifications.
 !     --------------
-!        Original : 92-12-24
-!        D. Giard : 93-07-28 EINIBACK, EDIACORR, EINIFIE replaced by
-!                            COPSP and DIFSP ; PSTEP as argument ;
-!                            horizontal diffusion handled with CDCONF(9)
-!        D. Giard : 95-02-23 adiabatic timestep
-!        L.Isaksen: 95-06-06 reordering of spectral arrays
-!        D. Giard : 97-02-10 call to CORSP
-!        D. Giard : 98-01-29 LDIFH as argument
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        R. El Khatib  26-Nov-2008  Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      R. El Khatib  26-Nov-2008  Cleaning
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -103,10 +98,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "reast.intfb.h"
 #include "zeroacu.intfb.h"
 #include "sugridf.intfb.h" 
+#include "abor1.intfb.h"
+
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DFI2MOD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
+
+IF (YQ%LGP) THEN
+CALL ABOR1('YQ%LGP not possible with this dfi option')
+ENDIF
+
 
 !*       0.    Initialize local variables and arrays
 !              -------------------------------------

@@ -12,7 +12,7 @@ SUBROUTINE UPDOBS(KSLOT)
 !**   INTERFACE
 !     ---------
 
-!        CALL UPDOBS(KSLOT)
+!        CALL UPDOBS(...)
 !     WHERE KSLOT = SLOT NUMBER
 
 !        UPDOBS IS CALLED FROM SUBROUTINE STEPO
@@ -25,10 +25,6 @@ SUBROUTINE UPDOBS(KSLOT)
 
 !**   MODIFICATIONS
 !     -------------
-
-!        Heikki Jarvinen 95-09-20 : New CMA- file format
-!        MATS HAMRUD     95-09-20 : New CMA- file format
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

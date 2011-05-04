@@ -58,18 +58,12 @@ SUBROUTINE LCNORGGTL (KSTART,KPROF,PGELAM,PGELAT,PGM,&
 
 !     AUTHOR.
 !     -------
-!        Roberto Buizza                     *ECMWF*
+!      Roberto Buizza                     *ECMWF*
+!      ORIGINAL : 93-02-03
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 93-02-03
-!        P.Courtier 93-06-18 angles in radian
-!        R. Buizza: 93-10-25
-!        F. Bouttier: 94-02-08 add variable selection in DEFMASK
-!        M.Hamrud   : 94-10-31 Cleaning
-!        L.Isaksen  : 96-02-02 Call to DEFMASK avoided, DM option added
-!        G.Hello    : 97-08-05 dependance to map factor linear cost function
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

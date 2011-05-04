@@ -37,31 +37,24 @@ SUBROUTINE SPECFITA
 
 !     Author.
 !     -------
-!        K. YESSAD *METEO-FRANCE* after routines
-!         SPECFITASM (prev. named SPECFITA) of RYAD EL KHATIB *METEO-FRANCE*
-!         SUSPECADM and WRMLPPA of MPP VALPARAISO team (*METEO-FRANCE*)
+!      K. YESSAD *METEO-FRANCE* after routines
+!       SPECFITASM (prev. named SPECFITA) of RYAD EL KHATIB *METEO-FRANCE*
+!       SUSPECADM and WRMLPPA of MPP VALPARAISO team (*METEO-FRANCE*)
+!      ORIGINAL : 97-06-12
 
 !     Modifications.
 !     --------------
-!        ORIGINAL : 97-06-12
-!        Modified by K. YESSAD (OCT 1997): residual bugs corrections in DM code.
-!        R. El Khatib : 97-12-24 : fully rewritten for efficiency of DM
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of .FALSE. in 'CALL SPEREE'.
-!        R. El Khatib : 98-08-31 : adiabatic pp.
-!        H. HADDOUCH : 99-11-26 : Ozone pp.
-!        R. El Khatib : 00-08-18 derived types
-!        R. El Khatib : 01-08-07 Pruning options
-!        R. El Khatib : 02-02-19 Substantial re-write to escape a MP barrier
-!        R. El Khatib : 03-08-06 gfl
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        R. El Ouaraini & R. El Khatib : 05-07-28 Add CUF fields.
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!        P. Marquet    22 fev 2008 : set ZMAXPHI=4000._JPRB*RG (previous value 3000._JPRB*RG)
-!        R. El Khatib  26-Nov-2008  Cleaning
-!        K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-02-19 Substantial re-write to escape a MP barrier
+!      R. El Khatib : 03-08-06 gfl
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      R. El Ouaraini & R. El Khatib : 05-07-28 Add CUF fields.
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      P. Marquet    22 fev 2008 : set ZMAXPHI=4000._JPRB*RG (previous value 3000._JPRB*RG)
+!      R. El Khatib  26-Nov-2008  Cleaning
+!      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

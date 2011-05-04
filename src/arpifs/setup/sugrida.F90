@@ -14,11 +14,13 @@ USE SURFACE_FIELDS_MIX, ONLY : &
  & SD_VF, YSD_VFD, YSD_VF, SD_VP, YSD_VPD, YSD_VP, &
  & SP_CI, YSP_CID, YSP_CI, SD_VV, YSD_VVD, YSD_VV, &
  & SD_VA, YSD_VAD, YSD_VA, SD_VC, YSD_VCD, YSD_VC, &
- & SP_CL, YSP_CLD, YSP_CL
+ & SP_CL, YSP_CLD, YSP_CL, SD_SFL, YSD_SFLD, YSD_SFL,&
+ & SD_SFO, YSD_SFOD, YSD_SFO
 USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ2D   ,NTOZ3D
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NGPTOT   ,NGPTOTG
-USE YOMCT0   , ONLY : NCONF    ,LELAM    
+USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LINFLAT  ,LSFXLSM
 USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
+USE YOMFPC   , ONLY : NFPSURFEX
 USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD  
 USE YOMMCC   , ONLY : LMCC01
 USE YOMMP    , ONLY : MYPROC   ,MY_REGION_NS   ,NSTRIN   ,NFRSTLAT ,NLSTLAT, &
@@ -26,6 +28,8 @@ USE YOMMP    , ONLY : MYPROC   ,MY_REGION_NS   ,NSTRIN   ,NFRSTLAT ,NLSTLAT, &
 USE YOMOZO   , ONLY : TOZ2DL   ,TOZ3DBL
 USE YOMPHY   , ONLY : LOZONE
 USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
+USE YOMGPPB,     ONLY : GPARBUF
+USE YOMPARAR,    ONLY : MLSM, NGPAR
 
 !**** *SUGRIDA*  - Initialize the gridpoint fields from *FA*
 
@@ -57,31 +61,24 @@ USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 
 !     Author.
 !     -------
-!        MPP Group *METEO-FRANCE*
+!      MPP Group *METEO-FRANCE*
+!      Original : 96-04-30 (From SUGRIDA)
 
 !     Modifications.
 !     --------------
-!        Original : 96-04-30 (From SUGRIDA)
-!                   97-11-15 D. Giard : cleaning
-!        Modified : 97-12-02 R. El Khatib (RDGPFA)
-!        R. EL Khatib : 98-04-15 Move print out of NFLDPTP to SUPHYDS
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of LRPOLE in YOMCT0 and in 'CALL CHIEN'.
-!         - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!        D. Giard     : 98-09-07 KFILE=8 for ALADIN
-!        D. Giard     : 00-07-11 KFILE=8 as temporary file in finalisation
-!        Y. Bouteloup : 02-03-29 xxO3ABC => Climatological ozone profiles
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P. Marquet   : 02-07-17 add VCLIA for aerosol files
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!        A. Alias     : 05-10-10 GMGEC/EAC Modifs
-!        P. Marquet   : add *VCLIS for ozone forcing files 
-!        M. Deque     : allows NVCLIS=1 with LOZONE=.F.
-!        K. Yessad    : read surface trajectory files (LTRAJHR_SURF=T).
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!        R. El Khatib : 26-Feb-2008 Bugfix
-!        R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOP, USE OPENFA
-!        R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
+!      Y. Bouteloup : 02-03-29 xxO3ABC => Climatological ozone profiles
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Marquet   : 02-07-17 add VCLIA for aerosol files
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      A. Alias     : 05-10-10 GMGEC/EAC Modifs
+!      P. Marquet   : add *VCLIS for ozone forcing files 
+!      M. Deque     : allows NVCLIS=1 with LOZONE=.F.
+!      K. Yessad    : read surface trajectory files (LTRAJHR_SURF=T).
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      R. El Khatib : 26-Feb-2008 Bugfix
+!      R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOP, USE OPENFA
+!      R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
+!        A. Voldoire  : Dec 2010 in LSFXLSM case, read ITM from GPARBUF
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -94,6 +91,7 @@ REAL(KIND=JPRB) :: ZFIELD(NGPTOT,NVCLIS)
 REAL(KIND=JPRB) :: ZFIELD1(NGPTOT)
 REAL(KIND=JPRB) :: ZFIELDBUF(NGPTOTG)
 REAL(KIND=JPRB),ALLOCATABLE :: ZREALG(:)
+REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR
 INTEGER(KIND=JPIM) :: IFLD(MAXFIELD)
 INTEGER(KIND=JPIM) :: IDATEF(11)
 CHARACTER(LEN = 16) :: CLIDEN
@@ -119,6 +117,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "openfa.intfb.h"
 #include "rdgpfa.intfb.h"
+#include "sc2rdg.intfb.h" 
 #include "suarpio.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -133,7 +132,7 @@ IF (LHOOK) CALL DR_HOOK('SUGRIDA',0,ZHOOK_HANDLE)
 IGP=(YSP_SBD%NLEVS*YSP_SBD%NUMFLDS)+YSP_SGD%NUMFLDS+YSP_RRD%NUMFLDS+ &
  &  (YSP_EPD%NUMFLDS*YSP_EPD%NLEVS)+YSP_X2D%NUMFLDS+YSP_CID%NUMFLDS+ &
  &  YSD_VFD%NUMFLDS+YSD_VPD%NUMFLDS+YSD_VVD%NUMFLDS+YSD_VAD%NUMFLDS+ &
- &  YSD_VCD%NUMFLDS+YSD_WSD%NUMFLDS
+ &  YSD_VCD%NUMFLDS+YSD_WSD%NUMFLDS+YSD_SFLD%NUMFLDS+YSD_SFOD%NUMFLDS
 
 ! If IGP=0, nothing is done in SUGRIDA.
 IF (IGP > 0) THEN
@@ -175,7 +174,11 @@ IF (MYPROC <= NSTRIN) THEN
       IF (IDATEF(7) == 0) THEN
         WRITE(UNIT=NULOUT,FMT='(A45)')&
          & ' LE GUESS EST UNE ANALYSE NON INITIALISEE    '  
-        NECHGU=0
+        IF (.NOT.LINFLAT) THEN
+          NECHGU=0
+        ELSE
+          NECHGU=6
+        ENDIF
       ELSE
         NECHGU=IDATEF(7)
       ENDIF
@@ -449,29 +452,43 @@ ENDDO
 
 DO JV=1,YSD_VFD%NUMFLDS
   INDEX=IINDEX
-  IF (YSD_VF%YVF(JV)%CNAME /= '                '.AND..NOT.LMCC01) THEN
-    INUM=INUM+1
-    IF (INUM <= MAXFIELD) THEN
-      IF (NAGDIO(1,INUM) == MYPROC) THEN
-        CALL RDGPFA(IUNTIN,YSD_VF%YVF(JV)%CNAME,IDEB,IFIN,INDEX,&
-         & ZFIELDBUF,JV,0,0,'ARPEGE',&
-         & 'VARSF',.TRUE.)  
-        CALL DISGRID_SEND(1,ZFIELDBUF,INUM,ZFIELD1)
-      ELSE
-        CALL DISGRID_RECV(NAGDIO(1,INUM),1,ZFIELD1,INUM)
-      ENDIF
-      DO JSTGLO=1,NGPTOT,NPROMA
-        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
-        IBL=(JSTGLO-1)/NPROMA+1
-        DO JL=1,IEND
-          SD_VF(JL,JV,IBL) = ZFIELD1(JSTGLO-1+JL)
+  IF (.NOT.((YSD_VF%YVF(JV)%CNAME == 'SURFIND.TERREMER').AND.LSFXLSM))  THEN
+    IF (YSD_VF%YVF(JV)%CNAME /= '                '.AND..NOT.LMCC01) THEN
+      INUM=INUM+1
+      IF (INUM <= MAXFIELD) THEN
+        IF (NAGDIO(1,INUM) == MYPROC) THEN
+          CALL RDGPFA(IUNTIN,YSD_VF%YVF(JV)%CNAME,IDEB,IFIN,INDEX,&
+           & ZFIELDBUF,JV,0,0,'ARPEGE',&
+           & 'VARSF',.TRUE.)  
+          CALL DISGRID_SEND(1,ZFIELDBUF,INUM,ZFIELD1)
+        ELSE
+          CALL DISGRID_RECV(NAGDIO(1,INUM),1,ZFIELD1,INUM)
+        ENDIF
+        DO JSTGLO=1,NGPTOT,NPROMA
+          IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+          IBL=(JSTGLO-1)/NPROMA+1
+          DO JL=1,IEND
+            SD_VF(JL,JV,IBL) = ZFIELD1(JSTGLO-1+JL)
+          ENDDO
         ENDDO
-      ENDDO
-    ELSE
-      WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
-      CALL ABOR1('SUGRIDA : ABOR1 CALLED')
+      ELSE
+        WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+        CALL ABOR1('SUGRIDA : ABOR1 CALLED')
+      ENDIF
     ENDIF
-  ENDIF
+  ELSE
+    ALLOCATE(ZGPAR(NPROMA,NGPAR))
+  !IF LSFXLSM=.true. (then LMS=.T.), land-sea mask is read from SURFEX in suphmse and stored in GPARBUF
+    DO JSTGLO=1,NGPTOT,NPROMA
+      IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+      IBL=(JSTGLO-1)/NPROMA+1
+      CALL SC2RDG (GPARBUF,JSTGLO, 1 ,IEND, ZGPAR)
+      DO JL=1,IEND
+        SD_VF(JL,JV,IBL) = ZGPAR(JL,MLSM)
+      ENDDO
+    ENDDO
+    DEALLOCATE(ZGPAR)
+  ENDIF 
 ENDDO
 
 !*       4.2   VCLIP
@@ -646,6 +663,63 @@ DO JV=1,YSD_WWD%NUMFLDS
   ENDIF
 ENDDO
 
+!*       4.7   SFORC
+
+DO JV=1,YSD_SFOD%NUMFLDS
+  INDEX=IINDEX
+  IF (YSD_SFO%YSFO(JV)%CNAME /= '                ') THEN
+    INUM=INUM+1
+    IF (INUM <= MAXFIELD) THEN
+      IF (NAGDIO(1,INUM) == MYPROC) THEN
+        CALL RDGPFA(IUNTIN,YSD_SFO%YSFO(JV)%CNAME,IDEB,IFIN,INDEX,&
+         & ZFIELDBUF,JV,0,0,'ARPEGE',&
+         & 'SFORC',LLABORT)  
+        CALL DISGRID_SEND(1,ZFIELDBUF,INUM,ZFIELD1)
+      ELSE
+        CALL DISGRID_RECV(NAGDIO(1,INUM),1,ZFIELD1,INUM)
+      ENDIF
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          SD_SFO(JL,JV,IBL) = ZFIELD1(JSTGLO-1+JL)
+        ENDDO
+      ENDDO
+    ELSE
+      WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+      CALL ABOR1('SUGRIDA : ABOR1 CALLED')
+    ENDIF
+  ENDIF
+ENDDO
+
+!*       4.7   SFLUX
+
+DO JV=1,YSD_SFLD%NUMFLDS
+  INDEX=IINDEX
+  IF (YSD_SFL%YSFL(JV)%CNAME /= '                ') THEN
+    INUM=INUM+1
+    IF (INUM <= MAXFIELD) THEN
+      IF (NAGDIO(1,INUM) == MYPROC) THEN
+        CALL RDGPFA(IUNTIN,YSD_SFL%YSFL(JV)%CNAME,IDEB,IFIN,INDEX,&
+         & ZFIELDBUF,JV,0,0,'ARPEGE',&
+         & 'SFORC',LLABORT)  
+        CALL DISGRID_SEND(1,ZFIELDBUF,INUM,ZFIELD1)
+      ELSE
+        CALL DISGRID_RECV(NAGDIO(1,INUM),1,ZFIELD1,INUM)
+      ENDIF
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          SD_SFL(JL,JV,IBL) = ZFIELD1(JSTGLO-1+JL)
+        ENDDO
+      ENDDO
+    ELSE
+      WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+      CALL ABOR1('SUGRIDA : ABOR1 CALLED')
+    ENDIF
+  ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 !*       5.    VCLIS : OZONE COEFFICIENTS  

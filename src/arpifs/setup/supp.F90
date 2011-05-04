@@ -8,7 +8,7 @@ SUBROUTINE SUPP(CDPATH)
 !           working common YOMPPW.
 !**   Interface.
 !     ----------
-!        *CALL* *SUPP(CDPATH)
+!        *CALL* *SUPP(...)
 
 !        Explicit arguments :   CDPATH - CHARACTER VARIABLE
 !        --------------------   CONTAINING PATH NAME OF NAMELIST FILE
@@ -31,37 +31,25 @@ SUBROUTINE SUPP(CDPATH)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 89-01-19
 
 !     Modifications.
 !     --------------
-!        Original : 89-01-19
-!        Introduction of modern dyn. met. post-pro, C. Perriard, A. Joly, 92
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified by D.Dent       : 93-10-27 PP directory listing and
-!                                   alternative namelist file
-!        Modified by C.Temperton    94-05-18 Spectral RT option
-!        Modified by M.Hamrud     : 94-11-01 Remove "modern" p.p.
-!                                   add p.p. of extra 3-D fields,cleaning
-!        Modified by A. Untch     : 96-03 grid-point prognostic ozone
-!        Modified by J. Teixeira  : 99-03-26 Surface tiling
-!        Modified by D.Dent       : 00-09-01 MPE to MPL conversion
-!        Modified by G.Mozdzynski : 00-12-21 perform grib encoding in
-!                                   parallel for NOUTTYPE=1
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A.Tompkins    11-02-04    Add TCLW, TCIW
-!        A.Dethof      15-Dec-05   Add Total column GRG fields
-!        S. Serrar    : 05-09-26 total colum CO2 and SF6 for postprocessing
-!        R.Engelen      02-Jun-06   GHG generic fields for TC
-!        N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!        P. Lopez : 26-Jun-2009 Added 100m wind components
-!        P. Lopez : 22-Oct-2008 Added ducting diagnostic fields
-!        R. El Khatib   12-Jan-2009 Bugfix on reading the namelist
-!        JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
-!        H. Hersbach   04-Dec-2009 10-m neutral wind and friction velocity
-!        K. Yessad (Jan 2010): remove useless variables.
-!        R.Forbes      01-Mar-2010 Add TCRW, TCSW diagnostics
-!        JJMorcrette 20100212 PP of CBASE, 0DEGL and VISIH
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Tompkins    11-02-04    Add TCLW, TCIW
+!      A.Dethof      15-Dec-05   Add Total column GRG fields
+!      S. Serrar    : 05-09-26 total colum CO2 and SF6 for postprocessing
+!      R.Engelen      02-Jun-06   GHG generic fields for TC
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      P. Lopez : 26-Jun-2009 Added 100m wind components
+!      P. Lopez : 22-Oct-2008 Added ducting diagnostic fields
+!      R. El Khatib   12-Jan-2009 Bugfix on reading the namelist
+!      JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
+!      H. Hersbach   04-Dec-2009 10-m neutral wind and friction velocity
+!      K. Yessad (Jan 2010): remove useless variables.
+!      R.Forbes      01-Mar-2010 Add TCRW, TCSW diagnostics
+!      JJMorcrette 20100212 PP of CBASE, 0DEGL and VISIH
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

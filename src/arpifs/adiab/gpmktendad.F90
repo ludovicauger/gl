@@ -38,12 +38,10 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 !     Author.
 !     -------
-!        J.F. Mahfouf  *ECMWF*
+!      J.F. Mahfouf  *ECMWF*
 
 !     Modifications.
 !     --------------
-!      Original : 96-01-08 (From GPMKTEND)
-!      Modified 98-01-09 by E. Holm : Introduced ozone
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------

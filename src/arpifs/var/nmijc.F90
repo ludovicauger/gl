@@ -21,10 +21,8 @@ SUBROUTINE NMIJC
 !               WE GO BACK INTO SPECTRAL SPACE AND STORE THE
 !               PROJECTED FIELDS.
 
-!     EXTERNALS.    STEPO     - COMPUTE THE TENDENCIES
-!     ----------    MO3DPRJ   - PROJECTION ON MODES
-!                   STEPOAD   - COMPUTE THE TENDENCIES (adjoint)
-!                   MO3DPRJAD - PROJECTION ON MODES (adjoint)
+!     EXTERNALS.
+!     ----------
 
 !     REFERENCE.
 !     ----------
@@ -32,21 +30,11 @@ SUBROUTINE NMIJC
 
 !     AUTHOR.
 !     -------
-!        JEAN-NOEL THEPAUT  *ECMWF*
-!        - LARGELY INSPIRED FROM NNMI3 WRITTEN BY
-!        CLIVE TEMPERTON *ECMWF* AND MODIFIED WITH PASSION AND NONETHELESS
-!        CLEVERNESS BY FLORENCE RABIER (EERM/CRMD).
+!      JEAN-NOEL THEPAUT  *ECMWF*   91-02-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 91-02-15
-!        Jean-Noel Thepaut : 91-09-05 (updating to match the new formulation
-!                                      of NMI)
-!        Lars Isaksen :      95-06-06  (Reordering of spectral arrays)
-!        Mats Hamrud  :      95-10-30  (removed CLCONF)
-!        Fabrice Veerse :    95-10-13  (NFLEV/NFLSUR bug correction)
-!        Lars Isaksen :      96-02-20  (Adapted for Message Passing)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

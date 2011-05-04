@@ -51,40 +51,24 @@ SUBROUTINE FPCORPHY(KBLOC,KST,KEND,KFPROMA,KFIELDS,PROW,KAUX,PAUX,KCLI,PCLI,&
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 98-09-07 from FPINTPHY
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 98-09-07 from FPINTPHY
-!        Modified : 99-03-15 by D. Giard (Wdf,Hu,gZ0,Wsf,ACSOLW)
-!        R. El Khatib : hierarchic corrections to preserve from strange
-!                       data from climatology row
-!        1999-04-19, J.M. Piriou: Moon radiation.
-!      R. El Khatib 99-11-23 Fix after extrapolation of index of vegetation
-!      R. El Khatib 00-01-28 Fix : fields from aux. row are already corrected
-!                            because FPSURF calls FPCORPHY 
-!      J. Boutahar: 2000-03-01 new treatment of the Lakes in Fullpos
-!      R. El Khatib: 2000-03-28 Remove some hard-coded names
-!      Vanda Costa  2000-10-23 add the corrections for inteception content and
-!                              resistance to evapotranspiration
-!        Modified : 00-10-25 by D. Giard (Als,Alv)
-!      R. El Khatib: 00-08-04 Fix : clim snow depth to be corrected
-!                             with clim surf. temperature
-!      R. El Khatib : 00-07-24 Fix on Tx/Tn
-!      R. El Khatib : 00-08-09 Search in aux row first.
 !      R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
 !      R. El Khatib : 01-06-14 LFPLAKE => NFPLAKE
 !      R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!    R. El Khatib : 03-04-23 Options ICOR reorganized
-!    R. El Khatib : 03-05-26 Fix for overshoot on soil wetness prop. (e923)
-!    R. El Khatib : 03-08-04 Fix : .NOT.LFPOSHOR => IANO=0 (see HPOS)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      R. El Khatib : 03-04-23 Options ICOR reorganized
+!      R. El Khatib : 03-05-26 Fix for overshoot on soil wetness prop. (e923)
+!      R. El Khatib : 03-08-04 Fix : .NOT.LFPOSHOR => IANO=0 (see HPOS)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      P, Viterbo :  24-05-2004   Change surface units
-!    R. El Khatib :  17-May-2005 SST for Meteo-France
-!    Y. Seity :  06-March-2007 add Graupel and Hail precipitations 
-!    K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!    R. El Khatib :  04-Feb-2010 Bugfix : do not call surf_inc if susurf has not
+!      R. El Khatib :  17-May-2005 SST for Meteo-France
+!      Y. Seity :  06-March-2007 add Graupel and Hail precipitations 
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      R. El Khatib :  04-Feb-2010 Bugfix : do not call surf_inc if susurf has not
 !                    been called in the setup
 !    T. Aspelien : 11-04-11 Using option 7 if LCRITSNOWTEMP=.false.
 !     ------------------------------------------------------------------

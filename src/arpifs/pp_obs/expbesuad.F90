@@ -14,11 +14,7 @@ SUBROUTINE EXPBESUAD(KPROMA,KSTART,KPROF,KLEVP,KLOLEV,&
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *EXPBESUAD(KPROMA,KSTART,KPROF,KLEVP,KLOLEV,
-!                         PZO,LDBELS,LDBLES,POROG,
-!                         PRESH,PT,
-!                         PPPP,
-!                         PRESH5,PT5)
+!        *CALL* *EXPBESUAD(...)*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -58,13 +54,11 @@ SUBROUTINE EXPBESUAD(KPROMA,KSTART,KPROF,KLEVP,KLOLEV,&
 
 !     AUTHOR.
 !     -------
-!        D. VASILJEVIC     *ECMWF*
+!      D. VASILJEVIC     *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

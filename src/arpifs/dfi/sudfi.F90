@@ -21,42 +21,25 @@ SUBROUTINE SUDFI
 !     AUTHOR
 !     ------
 !     Gabor Radnoti GMAP/MICECO
+!     Original: 1992.12.24
 
 !     MODIFICATIONS
 !     -------------
-!     Original: 1992.12.24
-!     R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!     D. Giard     : 93-07-28 SUFW called by SUDFI now; option NEDFI=0
-!     D. Giard     : 93-08-24 options NEDFI=7 and 8 ; recursive filters
-!     D. Giard     : 93-10-26 higher order recursive filters
-!     D. Giard     : 94-01-03 date in case of forward filtering
-!     D. Giard     : 94-10-18 adiabatic time-step
-!                             effective delay for recursive filters
-!     V. Ivanovici : 95-01-19 options for incremental init. moved to SUINI
-!     D. Giard                backward-forward recursive filtering
-!     D. Giard     : 96-01-18 Dolph-Chebyshev filters
-!                             filter type defined by NTPDFI
-!                             initialization of boundary fields suppressed
-!     D. Giard     : 98-01-29 key LADIFH
-!     D. Giard     : 98-08-27 Set-up through command line
-!     D. Giard     : 99-07-20 Set-up through command line for 4d-var
-!     D. Giard     : 99-10-22 Dolph window (from P. Gauthier)
-!     D. Giard     : 00-07-11 NSTOP reset to 0 in DFI2 for finalisation
-!     Y. Tremolet  : 00-03-20 Removed test on NEINI (pb if LJCDFI)
 !     C. Moussy(jma) : 02-09-06 Abort with LTENC
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     B. Chapnik   : 02-May-2007 in case NCONF==131, LJCDFI==true added,
 !                    otherwise possible pb in trajectory computation for FGAT.
 !     K. Yessad    : 21 Feb 2007 Make variables appear in the printings.
-!        Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
+!     Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
 !     P. Termonia  " 15 Dec 2008 modifs for SSDFI
 !     K. Yessad (Aug 2009): remove filters other than DOLFIL
+!     K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NSTOP    ,NCONF    ,LELAM, LTENC
+USE YOMCT0   , ONLY : NSTOP    ,NCONF    ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR
 USE YOMDFI   , ONLY : NTPDFI   ,NEDFI    ,NSTDFI   ,NSTDFIA  ,TAUS     ,&
@@ -65,6 +48,7 @@ USE YOMJCDFI , ONLY : LDIVONLY, NSUBDFI
 USE YOMARG   , ONLY : NARGS    ,UTSTEP
 USE YOMVAR   , ONLY : LJCDFI
 USE YOMMODEL_ERROR, ONLY: N_COUPLED_WINDOWS
+USE ELBC0A_MOD,ONLY : LTENC
 
 !     ------------------------------------------------------------------
 

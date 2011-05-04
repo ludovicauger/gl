@@ -30,17 +30,13 @@ SUBROUTINE CVARU2AD
 
 !     AUTHOR.
 !     -------
-
-!        W. HECKLEY    *ECMWF*
+!      W. HECKLEY    *ECMWF*
+!      ORIGINAL 07:06:93
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL 07:06:93
-!      L Isaksen  06:06:95  - Reordering of spectral arrays
-!      L Isaksen  05:05:96  - Adapted for Message Passing
-!      E Holm     20:08:97  - Call to trmtos/trstom includes ozone
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

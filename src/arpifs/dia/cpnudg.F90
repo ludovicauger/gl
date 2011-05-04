@@ -55,7 +55,6 @@ SUBROUTINE CPNUDG ( KPROMA, KSTART, KPROF, KFNUDG, KLEV, KBLK,&
 
 !     AVEC LES MODIFS DE
 !     ------------------
-!       1999-02-25: Michel Deque: nudging with correction
 !       2001-04-25: Michel Deque: nudging with time-variable coefficients
 !       2002-02-14: Pascal Marquet: XWNUDG in YOMSNU
 !       2005-06-20: Michel Deque: grid point nudging                

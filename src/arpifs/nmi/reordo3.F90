@@ -12,7 +12,7 @@ SUBROUTINE REORDO3(PF,PVOR,PDIV,PHGT,KVMO,KM,KDIR)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *REORDO3(PF,PVOR,PDIV,PHGT,KVMO,KM,KDIR)*
+!        *CALL* *REORDO3(...)*
 
 !        EXPLICIT ARGUMENTS :  PF - FIELD SET UP FOR NMI
 !        --------------------  PVOR - VORTICITY
@@ -41,18 +41,12 @@ SUBROUTINE REORDO3(PF,PVOR,PDIV,PHGT,KVMO,KM,KDIR)
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 88-05-25
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-05-25
-!        CLIVE TEMPERTON : 90-01-14 : REORDO => REORDO3
-!        PASCAL MARQUET  : 91-02-15 : TRUNCATION "NXMAX"
-!        D. Giard        : 91-12-16 : condition for NMI on the
-!                                     transformed sphere (NSTTYP=1)
-!        D. Giard        : 93-04-30 : LTRANS checked in SUGEM1 now
-!        L. Isaksen      : 94-08-17 : Macro tasked over wave number
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -16,7 +16,7 @@ SUBROUTINE SPEIMP(PVOR,PDIV,PHGT,PVORM,PDIVM,PHGTM,KVMO,KM,KDIR)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *SPEIMP(PVOR,PDIV,PHGT,PVORM,PDIVM,PHGTM,KVMO,KM,KDIR)
+!        *CALL* *SPEIMP(...)
 
 !        EXPLICIT ARGUMENTS :  PVOR  - VORTICITY     /
 !        --------------------  PDIV  - DIVERGENCE    / SPECTRAL ORG.
@@ -46,13 +46,12 @@ SUBROUTINE SPEIMP(PVOR,PDIV,PHGT,PVORM,PDIVM,PHGTM,KVMO,KM,KDIR)
 
 !     AUTHOR.
 !     -------
-!        PASCAL MARQUET                     *METEO FRANCE*
+!      PASCAL MARQUET                     *METEO FRANCE*
+!      ORIGINAL : 90-12-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 90-12-15
-!        L. Isaksen 94-11-11 Macro tasking over wavenumbers and modes
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

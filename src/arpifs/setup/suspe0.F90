@@ -31,19 +31,13 @@ SUBROUTINE SUSPE0
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-12-14
 
 !     Modifications.
 !     --------------
-!        Original : 87-12-14
-!        Modified : 93-04-15 L.Labbe - Init spectral orography if LOROCTV
-!        Modified : 95-06-06 L.Isaksen - Reordering of spectral arrays
-!        Modified : 96-02-20 L.Isaksen - Message Passing option added
-!        Modified : 97-01-17 M.Janiskova - Iniatlize transmission coef.
-!                                          for simplified radiation scheme
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

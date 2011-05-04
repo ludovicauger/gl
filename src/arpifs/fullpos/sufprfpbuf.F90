@@ -34,31 +34,18 @@ SUBROUTINE SUFPRFPBUF
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified by K. YESSAD and Ryad EL KHATIB (MARCH 1997): 
-!          - optimisations.
-!          - parallelisation of FULL-POS.
-!          - RFPCORR is replaced by RFPMXZ. 
-!        K.YESSAD : (AUGUST 1997):
-!          - cleaning for cy18: corrections of false comments.
-!        Modified by V. SARAVANE and Ryad EL KHATIB (OCT 1997):
-!          - make tests on ZDIFMAX DM-local and not DM-global, removal of
-!            useless communications between processors.
-!        R. El Khatib : 98-03-18 Interpolated orography not pre-computed
-!        R. El Khatib : 98-03-18 No pre-interpolations
-!        G. Radnoti   : 98-09-26 Reading ezone
-!        R. El Khatib : 98-10-07 Simplified scanning ; no interpolated fields
-!        R. El Khatib : 01-08-07 Pruning options
-!        R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!        R. El Khatib : 03-01-29 Remove SM aspects.
-!        R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        K. Yessad    : 31-01-2007 Cleanings + use DISGRIDFP.
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-01-29 Remove SM aspects.
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      K. Yessad    : 31-01-2007 Cleanings + use DISGRIDFP.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

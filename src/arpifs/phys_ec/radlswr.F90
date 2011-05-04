@@ -83,33 +83,28 @@ SUBROUTINE RADLSWR &
 
 !     AUTHORS.
 !     --------
-!        J.-J. MORCRETTE         *ECMWF*
+!      J.-J. MORCRETTE         *ECMWF*
+!      ORIGINAL : 88-02-04
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-02-04
-!        J.-J. MORCRETTE 94-11-15 DIRECT/DIFFUSE SURFACE ALBEDO
-!        08/96: J.-J. Morcrette/Ph. Dandin: tests of eff. radius param.
-!        9909 : JJMorcrette effect.radius + inhomogeneity factors
-!        JJMorcrette 990128 : sunshine duration
-!        JJMorcrette : 990831 RRTM-140gp
-!        JJMorcrette : 010112 Sun-Rikus ice particle Diameter
-!        JJMorcrette : 010301 cleaning liq/ice cloud optical properties
-!        JJMorcrette : 011005 CCN --> Re liquid water clouds
-!        JJMorcrette : 011108 Safety checks
-!        JJMorcrette : 011108 Safety checks
-!        DJSalmond   : 020211 Check before R-To-R
-!        JJMorcrette : 030430 Interface to SRTM-224gp
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        JJMorcrette 20060721 PP of clear-sky and TOA incident solar radiation
-!        JJMorcrette : 060110 McICA approach to RRTM and SRTM-112g
-!        JJMorcrette : 20071015 3D fields for CO2, CH4, N2O and NO2
-!        JJMorcrette 20070321 Prognostic aerosols in radiation
-!        R.Forbes    20071015 Add RDECORR_CF,RDECORR_CW
-!        JJMorcrette 20080422 Prognostic aerosols in radiation
-!        JJMorcrette 20090804 Change in the partition IW/LW and ice cloud De
-!        JJMorcrette 20090805 Decorrelation=f(latitude) 
-!        JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
+!      JJMorcrette : 010112 Sun-Rikus ice particle Diameter
+!      JJMorcrette : 010301 cleaning liq/ice cloud optical properties
+!      JJMorcrette : 011005 CCN --> Re liquid water clouds
+!      JJMorcrette : 011108 Safety checks
+!      JJMorcrette : 011108 Safety checks
+!      DJSalmond   : 020211 Check before R-To-R
+!      JJMorcrette : 030430 Interface to SRTM-224gp
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JJMorcrette 20060721 PP of clear-sky and TOA incident solar radiation
+!      JJMorcrette : 060110 McICA approach to RRTM and SRTM-112g
+!      JJMorcrette : 20071015 3D fields for CO2, CH4, N2O and NO2
+!      JJMorcrette 20070321 Prognostic aerosols in radiation
+!      R.Forbes    20071015 Add RDECORR_CF,RDECORR_CW
+!      JJMorcrette 20080422 Prognostic aerosols in radiation
+!      JJMorcrette 20090804 Change in the partition IW/LW and ice cloud De
+!      JJMorcrette 20090805 Decorrelation=f(latitude) 
+!      JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -148,8 +143,6 @@ USE YOM_YGFL , ONLY : NACTAERO
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
-
-!-- McICA --------------------------------
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
@@ -200,18 +193,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARCF(KLON), PTINCF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR(KLON) , PCDIR(KLON) 
-!     -----------------------------------------------------------------
 
-!*       0.1   ARGUMENTS.
-!              ----------
-!     ==== COMPUTED IN RADLSW ===
 !     -----------------------------------------------------------------
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
-!     -----------------------------------------------------------------
-
-!-- ARRAYS FOR LOCAL VARIABLES -----------------------------------------
 
 REAL(KIND=JPRB) :: &
  & ZTAUCLD(KLON,KLEV,16), ZTCLEAR(KLON)  

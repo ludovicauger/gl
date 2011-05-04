@@ -98,11 +98,13 @@ SUBROUTINE COND &
 !          SEE LARGE SCALE PHASE CHANGES' PART OF THE MODEL'S
 !     DOCUMENTATION FOR DETAILS ABOUT THE MATHEMATICS OF THIS ROUTINE.
 
+!     AUTHOR.
+!     -------
+
 !     MODIFICATIONS
 !     -------------
-!        92-09-17 : Update to Cy44      J.-J. MORCRETTE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Ko"hler     03-Dec-2004 cpmoist using RVTMP2
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Ko"hler     03-Dec-2004 cpmoist using RVTMP2
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

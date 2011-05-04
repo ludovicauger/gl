@@ -52,7 +52,7 @@ USE YOMMDDH  , ONLY : NDHCS    ,NDHCV    ,NDHCVSU  ,NDHCSSU  ,&
  & NDHVIIS  ,NDHFIIS  ,NDHVWLS  ,NDHFWLS  ,NDHFFS,&
  & NDHFSD   ,NDHFSP   ,NFSVAR_AERO ,NFSFLX_AERO  
 USE YOMTDDH  , ONLY : PDDHFSVI
-USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   ,LHDADD   ,LHDPAS
+USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   ,LHDPAS
 USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES
 USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
 USE YOM_YGFL, ONLY : NGHG, YGHG, NTRAC, YTRAC, YAERO, NGRG, YGRG,LGRGSFC, NACTAERO
@@ -103,14 +103,14 @@ REAL(KIND=JPRB) :: ZA10, ZA11, ZA1AD, ZA1C0, ZA1CS, ZA1D0, ZA1DH,&
  & ZBA1, ZBA2, ZBA3, ZBCOV, ZBCT, ZBEN, ZBKK, &
  & ZBMAR, ZBQL, ZBQN, ZBQV, ZCOVCT, ZCT0, ZCT1, &
  & ZCTCCL, ZCTCCL0, ZCTCCLS, ZCTCCN, ZCTCCN0, &
- & ZCTCCNS, ZCTCFON, ZCTCOP, ZCTCOV, ZCTCSL, &
+ & ZCTCCNS, ZCTCOP, ZCTCOV, ZCTCSL, &
  & ZCTCSL0, ZCTCSLS, ZCTCSN, ZCTCSN0, ZCTCSNS, &
  & ZCTDH, ZCTDISS, ZCTFD, ZCTFD0, ZCTFDS, ZCTFT, &
  & ZCTFT0, ZCTFTC, ZCTFTC0, ZCTFTCS, ZCTFTS, &
- & ZCTPCL, ZCTPCL0, ZCTPCLE, ZCTPCLF, ZCTPCLS, &
- & ZCTPCN, ZCTPCN0, ZCTPCNE, ZCTPCNF, ZCTPCNS, &
- & ZCTPSL, ZCTPSL0, ZCTPSLE, ZCTPSLF, ZCTPSLS, &
- & ZCTPSN, ZCTPSN0, ZCTPSNE, ZCTPSNF, ZCTPSNS, &
+ & ZCTPCL, ZCTPCL0, ZCTPCLS, &
+ & ZCTPCN, ZCTPCN0, ZCTPCNS, &
+ & ZCTPSL, ZCTPSL0, ZCTPSLS, &
+ & ZCTPSN, ZCTPSN0, ZCTPSNS, &
  & ZCTRAS, ZCTRAS0, ZCTRASS, ZCTRAT, ZCTRAT0, &
  & ZCTRATS, ZCTSFON, ZEN0, ZEN1, ZENCT, ZEND0, &
  & ZENDH, ZENDIC, ZENDID, ZENDISS, ZENDIT, ZENDS, &
@@ -127,13 +127,13 @@ REAL(KIND=JPRB) :: ZA10, ZA11, ZA1AD, ZA1C0, ZA1CS, ZA1D0, ZA1DH,&
  & ZQLFNG, ZQLFT, ZQLFTC, ZQN0, ZQN1, ZQNDH, &
  & ZQNFD, ZQNFNG, ZQNFT, ZQNFTC, ZQNORM, ZQTCCL, &
  & ZQTCCN, ZQTCSL, ZQTCSN, ZQTPCL, ZQTPCL0, &
- & ZQTPCLE, ZQTPCLF, ZQTPCLS, ZQTPCN, ZQTPCN0, &
- & ZQTPCNE, ZQTPCNF, ZQTPCNS, ZQTPSL, ZQTPSL0, &
- & ZQTPSLE, ZQTPSLF, ZQTPSLS, ZQTPSN, ZQTPSN0, &
- & ZQTPSNE, ZQTPSNF, ZQTPSNS, ZQV0, ZQV1, ZQVCFON, &
+ & ZQTPCLS, ZQTPCN, ZQTPCN0, &
+ & ZQTPCNS, ZQTPSL, ZQTPSL0, &
+ & ZQTPSLS, ZQTPSN, ZQTPSN0, &
+ & ZQTPSNS, ZQV0,   ZQV1,    &
  & ZQVDH, ZQVFD, ZQVFD0, ZQVFDS, ZQVFNG, ZQVFNG0, &
  & ZQVFNGS, ZQVFT, ZQVFT0, ZQVFTC, ZQVFTC0, &
- & ZQVFTCS, ZQVFTS, ZQVSFON, &
+ & ZQVFTCS, ZQVFTS,      &
  & ZSSS, ZUSSSS, ZLFRAC, &
  & ZIFRAC, ZSCALEL, ZSCALEI , ZNTS 
 REAL(KIND=JPRB) :: ZPHY1, ZPHY2, ZPHY3, ZPHY4, ZPHY5, ZPHY6, ZPHYT, ZTAUT 
@@ -474,65 +474,6 @@ IF ( LHDHKS ) THEN
 !     BILAN DE LA CONVERSION INTERNE
   ZCOVCT=-ZCTCOV -ZCTCOP +ZEPDH +ZEPFD
   ZBCOV=ZKKCOV - ZCOVCT
-
-!    ---------------------------------------
-!*    BILANS ADDITIONNELS DE PRECIPITATIONS
-!    ---------------------------------------
-
-  IF(LHDADD) THEN
-    IDHCV=NDHVV + NDHFVD + NDHAVP
-!     STRATIFORME  LIQUIDE  FORMATION
-    ZQTPSLF=ZDHIV(IDHCV+4 )
-    ZCTPSLF=ZDHIV(IDHCV+5 )
-!     STRATIFORME  LIQUIDE  EVAPORATION
-    ZQTPSLE=ZDHIV(IDHCV+6 )
-    ZCTPSLE=ZDHIV(IDHCV+7 )
-!     STRATIFORME  SOLIDE   FORMATION
-    ZQTPSNF=ZDHIV(IDHCV+8 )
-    ZCTPSNF=ZDHIV(IDHCV+9 )
-!     STRATIFORME  SOLIDE   EVAPORATION
-    ZQTPSNE=ZDHIV(IDHCV+10)
-    ZCTPSNE=ZDHIV(IDHCV+11)
-!     STRATIFORME  FONTE
-    ZQVSFON=ZDHIV(IDHCV+12)
-    ZCTSFON=ZDHIV(IDHCV+13)
-!     CONVECTIF    LIQUIDE  FORMATION
-    ZQTPCLF=ZDHIV(IDHCV+14)
-    ZCTPCLF=ZDHIV(IDHCV+15)
-!     CONVECTIF    LIQUIDE  EVAPORATION
-    ZQTPCLE=ZDHIV(IDHCV+16)
-    ZCTPCLE=ZDHIV(IDHCV+17)
-!     CONVECTIF    SOLIDE   FORMATION
-    ZQTPCNF=ZDHIV(IDHCV+18)
-    ZCTPCNF=ZDHIV(IDHCV+19)
-!     CONVECTIF    SOLIDE   EVAPORATION
-    ZQTPCNE=ZDHIV(IDHCV+20)
-    ZCTPCNE=ZDHIV(IDHCV+21)
-!     CONVECTIF    FONTE
-    ZQVCFON=ZDHIV(IDHCV+22)
-    ZCTCFON=ZDHIV(IDHCV+23)
-  ELSE
-    ZQTPSLF=0.0_JPRB
-    ZCTPSLF=0.0_JPRB
-    ZQTPSLE=0.0_JPRB
-    ZCTPSLE=0.0_JPRB
-    ZQTPSNF=0.0_JPRB
-    ZCTPSNF=0.0_JPRB
-    ZQTPSNE=0.0_JPRB
-    ZCTPSNE=0.0_JPRB
-    ZQVSFON=0.0_JPRB
-    ZCTSFON=0.0_JPRB
-    ZQTPCLF=0.0_JPRB
-    ZCTPCLF=0.0_JPRB
-    ZQTPCLE=0.0_JPRB
-    ZCTPCLE=0.0_JPRB
-    ZQTPCNF=0.0_JPRB
-    ZCTPCNF=0.0_JPRB
-    ZQTPCNE=0.0_JPRB
-    ZCTPCNE=0.0_JPRB
-    ZQVCFON=0.0_JPRB
-    ZCTCFON=0.0_JPRB
-  ENDIF
 
 !     AVERTISSEMENT SUR ABSENCE DE GRADIENT DE VENT
 
@@ -1082,30 +1023,6 @@ IF ( LHDHKS ) THEN
    & ,ZCTPCN*ZUSSSS &
    & ,ZQTPCN*ZQNORM*ZUSSSS &
    & ,ZDHSSS(1,3)*ZQNORM*ZUSSSS  
-  IF(LHDADD) THEN
-    WRITE (NULOUT,5060)&
-     & '     I  of which        '  
-    WRITE (NULOUT,5043)&
-     & '     I  Formation rain  '&
-     & ,ZCTPCLF*ZUSSSS &
-     & ,ZQTPCLF*ZQNORM*ZUSSSS  
-    WRITE (NULOUT,5043)&
-     & '     I  Evaporation rain'&
-     & ,ZCTPCLE*ZUSSSS &
-     & ,ZQTPCLE*ZQNORM*ZUSSSS  
-    WRITE (NULOUT,5043)&
-     & '     I  Formation snow  '&
-     & ,ZCTPCNF*ZUSSSS &
-     & ,ZQTPCNF*ZQNORM*ZUSSSS  
-    WRITE (NULOUT,5043)&
-     & '     I  Sublimation snow'&
-     & ,ZCTPCNE*ZUSSSS &
-     & ,ZQTPCNE*ZQNORM*ZUSSSS  
-    WRITE (NULOUT,5043)&
-     & '     I  Melting         '&
-     & ,ZCTCFON*ZUSSSS &
-     & ,ZQVCFON*ZQNORM*ZUSSSS  
-  ENDIF
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5053)&
    & ' STR.I Rain             '&
@@ -1117,30 +1034,6 @@ IF ( LHDHKS ) THEN
    & ,ZCTPSN*ZUSSSS &
    & ,ZQTPSN*ZQNORM*ZUSSSS &
    & ,ZDHSSS(1,2)*ZQNORM*ZUSSSS  
-  IF(LHDADD) THEN
-    WRITE (NULOUT,5060)&
-     & '     I  of which        '  
-    WRITE (NULOUT,5043)&
-     & '     I  Formation rain  '&
-     & ,ZCTPSLF*ZUSSSS &
-     & ,ZQTPSLF*ZQNORM*ZUSSSS  
-    WRITE (NULOUT,5043)&
-     & '     I  Evaporation rain'&
-     & ,ZCTPSLE*ZUSSSS &
-     & ,ZQTPSLE*ZQNORM*ZUSSSS  
-    WRITE (NULOUT,5043)&
-     & '     I  Formation snow  '&
-     & ,ZCTPSNF*ZUSSSS &
-     & ,ZQTPSNF*ZQNORM*ZUSSSS  
-    WRITE (NULOUT,5043)&
-     & '     I  Sublimation snow'&
-     & ,ZCTPSNE*ZUSSSS &
-     & ,ZQTPSNE*ZQNORM*ZUSSSS  
-    WRITE (NULOUT,5043)&
-     & '     I  Melting         '&
-     & ,ZCTSFON*ZUSSSS &
-     & ,ZQVSFON*ZQNORM*ZUSSSS  
-  ENDIF
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5040)&
    & ' Orographic drag        '&
@@ -1434,56 +1327,6 @@ IF ( LHDHKS ) THEN
    & ,'I              '&
    & ,'I              '&
    & ,' I'  
-  IF(LHDADD) THEN
-    WRITE(NULOUT,'(20A)')&
-     & 'I     I  of which       '&
-     & ,'II','              '&
-     & ,'I','              '&
-     & ,'I','              '&
-     & ,'I','              '&
-     & ,'I','              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I Formation rain  '&
-     & ,'II  ',ZCTPCLF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPCLF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I Evaporation rain'&
-     & ,'II  ',ZCTPCLE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPCLE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I Formation Snow  '&
-     & ,'II  ',ZCTPCNF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPCNF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I Sublimation snow'&
-     & ,'II  ',ZCTPCNE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPCNE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I Melting         '&
-     & ,'II  ',ZCTCFON*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQVCFON*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-  ENDIF
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,(2A,F11.5,A),2A,2(2A,F11.5,A),2A,A)')&
    & 'I     I Cond. Water     '&
@@ -1533,56 +1376,6 @@ IF ( LHDHKS ) THEN
    & ,'I              '&
    & ,'I              '&
    & ,' I'  
-  IF(LHDADD) THEN
-    WRITE(NULOUT,'(20A)')&
-     & 'I     I  of which       '&
-     & ,'II','              '&
-     & ,'I','              '&
-     & ,'I','              '&
-     & ,'I','              '&
-     & ,'I','              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I Formation Rain  '&
-     & ,'II  ',ZCTPSLF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPSLF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I Evaporation Rain'&
-     & ,'II  ',ZCTPSLE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPSLE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I Formation Snow  '&
-     & ,'II  ',ZCTPSNF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPSNF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I Sublimation snow'&
-     & ,'II  ',ZCTPSNE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPSNE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I Melting         '&
-     & ,'II  ',ZCTSFON*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQVSFON*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-  ENDIF
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,2(A,F11.5,A),4A)')&
    & 'I PREC- Pot. and kin. E.'&

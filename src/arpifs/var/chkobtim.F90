@@ -32,15 +32,13 @@ SUBROUTINE CHKOBTIM(LDSLOT,KACTIM)
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut *ECMWF*
+!      Jean-Noel Thepaut *ECMWF*
+!      Original : 92-07-20
 
 !     Modifications.
 !     --------------
-!        Original : 92-07-20
-!        Modified : 98-01-21 F.Veerse Remove RSTATI which is exclusively
-!                                     dedicated to the radiation scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G. Desroziers 04-06-18 LDSLOT actually INTENT(INOUT)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G. Desroziers 04-06-18 LDSLOT actually INTENT(INOUT)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

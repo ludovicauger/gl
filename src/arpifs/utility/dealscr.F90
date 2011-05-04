@@ -12,17 +12,14 @@ SUBROUTINE DEALSCR(LDLAST)
 
 !     Author.
 !     -------
-!        H. JARVINEN *ECMWF*
+!      H. JARVINEN *ECMWF*
+!      Original : 96-05-15
 
 !     Modifications.
 !     --------------
-!        Original : 96-05-15
-!     Modified JUN 1997 by K. YESSAD: add missing deallocations.
-!     H. Jarvinen 971021 : LDLAST to indicate last timeslot in 4d-screening
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-
-!------------------------------------------------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!-------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -37,14 +34,15 @@ IMPLICIT NONE
 LOGICAL           ,INTENT(IN)    :: LDLAST 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!------------------------------------------------------
+!-------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DEALSCR',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------
 
 !*        1.    DEALLOCATE
 !               ----------
 
 !*           1.1    DECLARED IN YOMLEVSE
 
-IF (LHOOK) CALL DR_HOOK('DEALSCR',0,ZHOOK_HANDLE)
 IF(LDLAST) THEN
   IF(ALLOCATED (NVCOUN) )  DEALLOCATE (NVCOUN)
   IF(ALLOCATED (NVPOIN) )  DEALLOCATE (NVPOIN)

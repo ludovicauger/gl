@@ -2,28 +2,6 @@ SUBROUTINE RADDRV(KGPTOT ,KFLDS ,KBLOCKS,&
  & PGMV,PGMVS,&
  & PGELAM ,PGEMU ,PGESLO ,PGECLO ,PGPIN,PGFL)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-!USE YOMCT0   , ONLY : NSTART
-!USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NDGENL   ,NFLEVG   ,NPROMA
-USE YOMGEM   , ONLY : NGPTOT
-!USE YOEAERD  , ONLY : RCAEROS
-USE YOERDI   , ONLY : RCARDI
-USE YOERAD   , ONLY : NMODE    ,NRPROMA  ,NTSW     ,LEPO3RA
-USE YOMPHY   , ONLY : LRAYFM
-USE YOMRADF  , ONLY : EMTD     ,TRSW     ,EMTC     ,TRSC     ,&
- & SRSWD    ,SRSWDCS  ,SRSWPAR  ,SRSWUVB, SRSWPARC, SRSWTINC ,&
- & SRFDIR   ,SRCDIR   
-USE SURFACE_FIELDS_MIX , ONLY : SP_SB,SP_SG,SP_RR,&
- & SD_VF,SD_VN,SD_VD, &
- & YSP_RR, YSD_VF, YSD_VN
-USE YOM_YGFL , ONLY : YGFL     ,YQ ,YL ,YI ,YR, YS ,YO3 ,YAERO   ,&
- & NACTAERO, NAERO
-USE YOMGMV   , ONLY : YPH9     ,NDIMGMV  ,NDIMGMVS
-USE YOMGC    , ONLY : OROG
-
 !**** *RADDRV* - Radiation driver routine
 
 !     Purpose.
@@ -60,30 +38,44 @@ USE YOMGC    , ONLY : OROG
 
 !     Author.
 !     -------
-!        George Mozdzynski  *ECMWF*
+!      George Mozdzynski  *ECMWF*
+!      Original : 94-12-5
 
 !     Modifications.
 !     --------------
-!      Original : 94-12-5
-!      95-08,   Ph. Dandin  : Ozone and aerosols for FMR (Meteo-France) 
-!      96-06-07 JJ Morcrette: Surf. LW and SW radiative properties
-!      96-08,   Ph. Dandin  : I*DIA added for RADDIAG
-!      990128   JJMorcrette : sunshine duration
-!      99-01-28 JJMorcrette : sunshine duration
-!      99-05-25 JJMorcrette : Revised aerosols
-!      99-09  JJMorcrette: clear-sky radiation fluxes
 !      01-06-29 JJMorcrette : reordering aerosols
 !      01-10-10 JJMorcrette : CCNs
 !      01-11    GMozdzynski : support new radiation grid
 !      02-09-20 JJMorcrette : P/P UV, PAR
 !      03-08-01 M.Hamrud    : GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      JJMorcrette 20060721 PP of clear-sky OAR and TOA incident solar radiation
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      JJMorcrette 20081230 : Prognostic aerosols in rad and clouds
 !      JJMorcrette 20091201 : Total and clear-sky downward direct SW flux at surface
 !      GMozdzynski 20100226 : Remove old radiation interpolation interface (RADINT)
+!      K. Yessad (Jan 2011): remove useless overdimension.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGENL   ,NFLEVG   ,NPROMA
+USE YOMGEM   , ONLY : NGPTOT
+USE YOERDI   , ONLY : RCARDI
+USE YOERAD   , ONLY : NMODE    ,NRPROMA  ,NTSW     ,LEPO3RA
+USE YOMPHY   , ONLY : LRAYFM
+USE YOMRADF  , ONLY : EMTD     ,TRSW     ,EMTC     ,TRSC     ,&
+ & SRSWD    ,SRSWDCS  ,SRSWPAR  ,SRSWUVB, SRSWPARC, SRSWTINC ,&
+ & SRFDIR   ,SRCDIR   
+USE SURFACE_FIELDS_MIX , ONLY : SP_SB,SP_SG,SP_RR,&
+ & SD_VF,SD_VN,SD_VD, YSP_RR, YSD_VF, YSD_VN
+USE YOM_YGFL , ONLY : YGFL     ,YQ ,YL ,YI ,YR, YS ,YO3 ,YAERO   ,&
+ & NACTAERO, NAERO
+USE YOMGMV   , ONLY : YPH9     ,NDIMGMV  ,NDIMGMVS
+USE YOMGC    , ONLY : OROG
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -104,7 +96,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM,KBLOCKS)
 
 ! ZPRE9  : (NPROMA,0:NFLEVG)     ; HALF LEVEL PRESSURE
 ! ZPRE9F : (NPROMA,  NFLEVG)     ; FULL LEVEL PRESSURE
-! ZDELP9 : (NPROMA,0:NFLEVG+1)   ; PRESSURE DIFFERENCE ACROSS LAYERS
+! ZDELP9 : (NPROMA,  NFLEVG)     ; PRESSURE DIFFERENCE ACROSS LAYERS
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZPRE9  (:,:),ZPRE9F (:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZDELP9 (:,:)
@@ -275,7 +267,7 @@ IF (LHOOK) CALL DR_HOOK('RADDRV',0,ZHOOK_HANDLE)
 
 ALLOCATE(ZPRE9T (KGPTOT,0:NFLEVG))
 ALLOCATE(ZPRE9FT(KGPTOT,NFLEVG))
-ALLOCATE(ZDELP9T(KGPTOT,0:NFLEVG+1))
+ALLOCATE(ZDELP9T(KGPTOT,NFLEVG))
 ALLOCATE(ZNEBT(KGPTOT,NFLEVG))
 ALLOCATE(ZQLIT(KGPTOT,NFLEVG))
 ALLOCATE(ZQSATT(KGPTOT,NFLEVG))
@@ -348,7 +340,7 @@ CALL GSTATS(1202,0)
 
 IF(.NOT.ALLOCATED(ZPRE9 )) ALLOCATE(ZPRE9(NPROMA,0:NFLEVG))
 IF(.NOT.ALLOCATED(ZPRE9F)) ALLOCATE(ZPRE9F(NPROMA,NFLEVG))
-IF(.NOT.ALLOCATED(ZDELP9)) ALLOCATE(ZDELP9(NPROMA,0:NFLEVG+1))
+IF(.NOT.ALLOCATED(ZDELP9)) ALLOCATE(ZDELP9(NPROMA,NFLEVG))
 
 !$OMP DO SCHEDULE(DYNAMIC,1)
 DO JSTGLO=1,NGPTOT,NPROMA
@@ -433,7 +425,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
       ENDDO
     ENDDO 
   ENDIF
-  DO JK=0,NFLEVG+1
+  DO JK=1,NFLEVG
     DO JL=IST,IEND
       ZDELP9T (JSTGLO+JL-1,JK)=ZDELP9(JL,JK)
     ENDDO
@@ -467,7 +459,7 @@ CALL RADINTG &
  & ZALBDT  ,ZALBPT  ,ZCCNLT  ,ZCCNOT  ,ZPRE9T  ,ZPRE9FT ,RCARDI ,ZNEBT,&
  & ZQO3    ,ZAER    ,ZAEROT  ,&
  & PGECLO  ,PGESLO,&
- & ZDELP9T(1,1)     ,ZEMIRT  ,ZEMIWT,&
+ & ZDELP9T ,ZEMIRT  ,ZEMIWT,&
  & PGELAM  ,PGEMU   ,ZMU0MT  ,Z2Q9T,&
  & ZQSATT  ,ZQICET  ,ZQSNOWT ,ZQLIT   ,ZQRAIT  ,ZRAITT,&
  & ZVFLSMT ,Z2T9T   ,Z2O39T  ,ZTRENU9T,&

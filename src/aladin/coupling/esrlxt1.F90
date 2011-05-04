@@ -37,24 +37,21 @@ SUBROUTINE ESRLXT1(KGALEF,PALFA,PGT3GMV,PGT3GMVS,PGT3GFL,PGT1GMV, &
 
 !     Author. 
 !     ------ 
-!        G. Radnoti CNRM/GMAP 
-!          /Entirely following the structure in ESRLX by A.J./ 
+!      G. Radnoti CNRM/GMAP 
+!        /Entirely following the structure in ESRLX by A.J./ 
+!      Original : 14/01/1994 
 
 !     Modifications. 
 !     ------------- 
-!        Original : 14/01/1994 
-!        09/02/95 : R. Bubnova: new variables 
-!        Modified : 95-06-03  F90-LD 
-!        Modified : 96-06-12  L.D. ->AL06 
-!        C. Fischer 00-07-06  change cdonf4/='N' into /='S' (pred/corr) 
-!        Modified : 01-03-15 M. Szczech  thermodynamical ozone 
-!        13-10-2002, J. Masek: PC bugfix. 
-!        A. Bogatchev : 03-05-01 B-level - add npsp in tests 
-!        C. Moussy    : New GMV, GMVS, GFL structure
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y. Seity     : 26-Sept-2006 OMP from NEC
-!        K. Yessad (Aug 2009): cleaning
-!        K. Yessad   May 2010: Reorganise code to allow future externalisation.
+!      Modified : 01-03-15 M. Szczech  thermodynamical ozone 
+!      13-10-2002, J. Masek: PC bugfix. 
+!      A. Bogatchev : 03-05-01 B-level - add npsp in tests 
+!      C. Moussy    : New GMV, GMVS, GFL structure
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y. Seity     : 26-Sept-2006 OMP from NEC
+!      K. Yessad (Aug 2009): cleaning
+!      K. Yessad   May 2010: Reorganise code to allow future externalisation.
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !---------------------------------------------------------------------- 
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
@@ -62,11 +59,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVG 
-USE YEMBICU  , ONLY : NFALFA 
-USE YEMGT3B  , ONLY : NEDLST 
-USE YEMDYN   , ONLY : NDIMCPL
-USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
+USE YOMDYNA  , ONLY : LNHX
 USE YOMGMV   , ONLY : YT0
+USE ELBC0B_MOD,ONLY : NFALFA   ,NDIMCPL  ,NEDLST
 
 !---------------------------------------------------------------------- 
  
@@ -103,9 +98,7 @@ IALFP=MIN(NFALFA(4),KGALEF)
 IF (LNHDYN) THEN
   IALPD=MIN(NFALFA(5),KGALEF)
   IALVD=MIN(NFALFA(6),KGALEF)
-  IF(NVDVAR == 4 .AND. .NOT.LGWADV) THEN
-    IALNHX=MIN(NFALFA(7),KGALEF)
-  ENDIF
+  IF(LNHX) IALNHX=MIN(NFALFA(7),KGALEF)
 ENDIF
 
 !-------------------------------------------------------------------- 
@@ -142,7 +135,7 @@ DO JLEV=1,NFLEVG
      & (1.0_JPRB-PALFA(1:NEDLST,IALVD))*PGT1GMV(1:NEDLST,JLEV,YT0%MSVD)+ &
      & PALFA(1:NEDLST,IALVD)*PGT3GMV(1:NEDLST,JLEV,YT0%MSVD)
           
-    IF(NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+    IF(LNHX) THEN
       PGT1GMV(1:NEDLST,JLEV,YT0%MNHX)=&
        & (1.0_JPRB-PALFA(1:NEDLST,IALNHX))*PGT1GMV(1:NEDLST,JLEV,YT0%MNHX)+ &
        & PALFA(1:NEDLST,IALNHX)*PGT3GMV(1:NEDLST,JLEV,YT0%MNHX)

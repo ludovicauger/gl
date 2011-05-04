@@ -6,7 +6,7 @@ USE odb_module
 USE odbgetput, only : ODB_get
 USE yomdb
 USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NSTRO3, NSATEM,&
-  & NSCATT, NSATOB, NRADAR, NLIMB
+  & NSCATT, NSATOB, NRADAR, NLIMB, NDWLPCD
 USE YOMCOCTP, only : NSTOVS, NSTMCD
 USE odbmp, only : ODBMP_myproc
 USE odbshared, only : ODB_lda
@@ -93,6 +93,8 @@ if (len(cdretr) >= 4) then
       endif
     else if (iobt == NLIMB) then
       cltable = '@limb'
+    else if (icdt == NDWLPCD) then
+      cltable = '@aeolus_hdr'
     endif
   endif
 endif

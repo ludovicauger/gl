@@ -9,7 +9,7 @@ SUBROUTINE GATHERBDY(PRBDY,PRBDYG)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERBDY(PRBDY,PRBDYG)
+!        *CALL* *GATHERBDY(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -33,13 +33,12 @@ SUBROUTINE GATHERBDY(PRBDY,PRBDYG)
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original  : 96-05-05
 
 !     Modifications.
 !     --------------
-!        Original  : 96-05-05
-!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,7 +56,7 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRBDY(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRBDYG(:) 
-! === END OF INTERFACE BLOCK ===
+
 REAL(KIND=JPRB) :: ZPRBDY(NGPTOTG)
 
 INTEGER(KIND=JPIM) :: IAPROC, IBPROC, IFPT, IGL1,&

@@ -56,6 +56,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZDUM(1,1)
 REAL(KIND=JPRB) :: zane(NPROMA,NOANEF)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP3MEAN(:,:,:),ZSP2MEAN(:,:)
 
 type(control_vector) :: YL_ZCHI_DV
 
@@ -93,6 +94,9 @@ IF (LHOOK) CALL DR_HOOK('BGEVECS',0,ZHOOK_HANDLE)
 ALLOCATE (ZSP3MEM(NFLEVL,NSPEC2,NS3D,N_BGMEMBERS))
 ALLOCATE (ZSP2MEM(NSPEC2,NS2D,N_BGMEMBERS))
 
+ALLOCATE (ZSP3MEAN(NFLEVL,NSPEC2,NS3D))
+ALLOCATE (ZSP2MEAN(NSPEC2,NS2D))
+
 do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -125,6 +129,8 @@ CALL SETRAN (96753,KOUTSEED=ISEED)
 
 !--- loop over ensemble vectors
 DO jdate=1,N_BGDATES
+  ZSP3MEAN(:,:,:) = 0.0_JPRB
+  ZSP2MEAN(:,:)   = 0.0_JPRB
   DO jmember=1,N_BGMEMBERS
 
 !--- read a background
@@ -145,32 +151,39 @@ DO jdate=1,N_BGDATES
     YL_ZCHI_DV%data = YL_ZCHI_DV%data * YRSCALPSQRT%data
     CALL GSTATS(1958,1)
 
-!--- save current background state
+!--- save current background state and update the ensemble mean calculation
 
     ZSP3MEM(:,:,:,jmember)     = SPA3(:,:,:)
     ZSP2MEM(:,1:NFD2D,jmember) = SPA2(:,1:NFD2D)
 
-!--- calculate difference from previous state and accumulate variances
+    ZSP3MEAN(:,:,:)     = ZSP3MEAN(:,:,:)     + ZSP3MEM(:,:,:,jmember)/N_BGMEMBERS
+    ZSP2MEAN(:,1:NFD2D) = ZSP2MEAN(:,1:NFD2D) + ZSP2MEM(:,1:NFD2D,jmember)/N_BGMEMBERS
 
-    if (jmember>1) then
-      SPA3(:,:,:) = ZSP3MEM(:,:,:,jmember) - ZSP3MEM(:,:,:,jmember-1)
-      SPA2(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,jmember) - ZSP2MEM(:,1:NFD2D,jmember-1)
-      write (nulout,*) 'in bgvecs, after difference: SPA norms are:'
-      NSPPR=1
-      CALL SPNORM(0)
-      NBGVECS = NBGVECS + 1
+  ENDDO
+
+!--- calculate difference from mean state and accumulate variances
+
+  DO jmember=1,N_BGMEMBERS
+    SPA3(:,:,:)     = ZSP3MEM(:,:,:,jmember)     - ZSP3MEAN(:,:,:)
+    SPA2(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,jmember) - ZSP2MEAN(:,1:NFD2D)
+    write (nulout,*) 'in bgvecs, after difference: SPA norms are:'
+    NSPPR=1
+    CALL SPNORM(0)
+    NBGVECS = NBGVECS + 1
 
 !--- transform to grid space and accumulate variances
 
 !--- radiance computation needs trajectory, so use TL routines.
 
-      CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
-      ISEED=ISEED+1
-      call STEPOTL('0AA00A000')
-    endif
+    CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
+    ISEED=ISEED+1
+    call STEPOTL('0AA00A000')
+  ENDDO
 
-  enddo
-enddo
+ENDDO
+
+DEALLOCATE (ZSP3MEAN)
+DEALLOCATE (ZSP2MEAN)
 
 call deallocate_ctlvec(YL_ZCHI_DV)
 L131TL=LL131TL
@@ -179,7 +192,7 @@ NSSBGV_COUNT=0
 
 !--- Divide sum of squares by the number of vectors
 
-zrnbg = 1.0_JPRB/real(NBGVECS,JPRB)
+zrnbg = 1.0_JPRB/real(NBGVECS-1,JPRB)
 call scaleae (zrnbg)
 
 !-----------------------------------------------------------------------

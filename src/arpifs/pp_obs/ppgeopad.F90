@@ -82,17 +82,14 @@ SUBROUTINE PPGEOPAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD  *ECMWF*
+!      MATS HAMRUD  *ECMWF*
+!      ORIGINAL : 90-12-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 90-12-15
-!        Erik Andersson  920409: PP geop. on full levels, in ln(p).
-!                                Integrate and interpolate dep. fr. ICAO
-!          "  , J-F. Geleyn      Mod. T*, T0 and alpha below surface.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        K.Yessad (may 2009): merge PPGEOPAD_OLD and PPGEOPAD
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      K.Yessad (may 2009): merge PPGEOPAD_OLD and PPGEOPAD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

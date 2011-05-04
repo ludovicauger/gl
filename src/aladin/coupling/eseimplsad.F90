@@ -34,15 +34,14 @@ SUBROUTINE ESEIMPLSAD(PGM,PGT3GMV,PGT3GMVS)
 !     Author.
 !     -------
 !     C. Fischer
+!      Original: 98-11-19 after eseimpls from cycle AL09
 
 !     Modifications.
 !     --------------
-!        Original: 98-11-19
-!                  after eseimpls from cycle AL09
-!        99-11-18 C. Fischer: add non-hydrostatic case
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Aug 2009): cleaning
-!        K. Yessad (May 2010): gather some non externalisable code.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Aug 2009): cleaning
+!      K. Yessad (May 2010): gather some non externalisable code.
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,11 +51,11 @@ USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LPC_FULL ,LSLAG    ,LTWOTL
 USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
 USE YOMDYN   , ONLY : BETADT   ,SITRA    ,VESL     ,XIDT     ,TDT      ,NCURRENT_ITER
 USE YOMDIM   , ONLY : NFLEVG
-USE YEMGT3B  , ONLY : NEDLST
 USE YOMGMV   , ONLY : YT0
 USE YOMCST   , ONLY : RG       ,RD
 USE YEMDYN   , ONLY : LESIDG
 USE YOMGEM   , ONLY : RSTRET
+USE ELBC0B_MOD,ONLY : NEDLST
 
 !---------------------------------------------------------------------- 
 

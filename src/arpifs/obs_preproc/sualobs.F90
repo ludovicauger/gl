@@ -15,31 +15,8 @@ SUBROUTINE SUALOBS
 
 !     Modifications.
 !     -------------
-!             JEAN PAILLEUX  90-05-10
-!             D. VASILEVIC   90-11-12
-!             PATRICK MOLL   28/01/91
-!             JEAN PAILLEUX  91-07-26: add pointers for Ts,Ws and
-!                                      snow at the observation point
-!             JEAN PAILLEUX  91-09-08: add arrays for scatterometer
-!    P.Courtier and M.Hamrud 91-09-26: cleaning (again!)
-!             ERIK ANDERSSON 92-03-04: add lowest level u & v for TOVS
-!             Ph. Caille     27-01-92: add arrays for excluded data in
-!                                      the french O.I.
-!             ERIK ANDERSSON 92-07-15: SATEM DZ and PWC.
-!             Ph. Caille     02-04-93: CMAFOC developments
-!             J.N Thepaut    29-06-93: #?!@@&%*?!? (and I am polite)
-!             Mike Fisher    04-01-95: Allocate GOMMV5, etc.
-!             D. Giard       06-06-95: yomdimv moved to pardimo, yomdimo
-!             B. Urban       20-02-97: allocation of ECCLI*
-!                                      for surface climatology
-!             F. Taillefer   02-06-97: allocation of DL and DM
-!             Erik Andersson 97-11-14: GOM-variables more flexible
-!             Erik Andersson 98-08-18: Moved TOVS allocations to SURAD
-!             F. Taillefer   97-10-09: allocation of model errors at the obs.
-!                                      point (moved from SUALGES)
-!             Pedro Viterbo  99-09-01: Surface tiles arrays
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      15-Feb-2005 New-style GOM arrays
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      15-Feb-2005 New-style GOM arrays
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

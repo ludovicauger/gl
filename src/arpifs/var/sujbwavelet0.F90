@@ -13,13 +13,10 @@ SUBROUTINE SUJBWAVELET0
 
 !     Modifications:
 !     -------------
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!        M.Fisher   : 00-10-26  Distributed the matrices over PEs
 !      R. El Khatib : 01-08-07  Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Fisher      06-Aug-2007 use IOSTREAM_MIX
-!	 H.Varella : 2010-04-20 Fix the cutoffs list with respect 
-!				to ECMWF or MF
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher      06-Aug-2007 use IOSTREAM_MIX
+!      H.Varella : 2010-04-20 Fix the cutoffs list with respect to ECMWF or MF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -37,6 +34,7 @@ USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
                    & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, &
                    & CLOSE_IOREQUEST
 USE MPL_MODULE, ONLY : MPL_BROADCAST
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), PARAMETER :: JPNSCALES=19

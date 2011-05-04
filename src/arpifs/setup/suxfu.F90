@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMLUN   , ONLY : NULNAM
-USE YOMDIM   , ONLY : NFLEVG, NPROMM
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMPHY   , ONLY : LMPHYS, LNEIGE   ,LSOLV
 USE YOMXFU    , ONLY : JPFUXT   ,NXFUTS   ,NFRXFU   ,TYPE_XFU ,NTYPXFU  ,&
  & NFDXFU   ,LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,LXTRT    ,NRAZTS   ,&
@@ -13,7 +13,7 @@ USE YOMXFU    , ONLY : JPFUXT   ,NXFUTS   ,NFRXFU   ,TYPE_XFU ,NTYPXFU  ,&
  & LTXTRD   ,LTXTRC   ,LTXTRT   ,LXICV    ,LTXR     ,LTXNEB   ,N1RAZ    ,&
  & LXCLS    ,LXCLP    ,LXTGST   ,LXXGST   ,LXTTCLS  ,LXHHCLS  ,LXQCLS   ,&
  & LTXQICE  ,LTXQLI   ,LXMWINDCLS, &
- & LXTHW, &
+ & LXTHW    ,LXXDIAGH ,   &
  & NMEANSTEPS,MEANPERIOD,RMWINDCALC,NXGSTPERIOD,NXGSTTS
 USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,MXDICQ   ,&
  & MXDICS   ,MXTRTU   ,MXTRTV   ,MXDITQ   ,MXDITS   ,MXPLCL   ,&
@@ -24,7 +24,7 @@ USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,MXDICQ   ,&
  & MXNBMOY  ,MXCAPE   ,MXMOCON  ,MXNBBAS  ,MXCLPH   ,&
  & MXUGST   ,MXVGST   ,MXUCLS   ,MXVCLS   ,MXTCLS   ,MXQCLS   ,&
  & MXRHCLS  ,MXTN     ,MXTX     ,MXHUN    ,MXHUX    ,MXTHW    ,&
- & MXQICE   ,MXQLI 
+ & MXQICE   ,MXQLI    ,MXXDIAGH 
 USE YOMCT0   , ONLY : LFPOS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMSTA   , ONLY : STPRE
@@ -32,7 +32,7 @@ USE YOMAFN   , ONLY : GFP_X10U ,GFP_X10V ,GFP_X2RH ,GFP_X2SH ,GFP_X2T  , &
  & GFP_XCAPE,GFP_XCCC ,GFP_XCLPH,GFP_XCP  ,GFP_XCSF ,GFP_XN2HU, &
  & GFP_XCVQ ,GFP_XCVS ,GFP_XCVU ,GFP_XCVV ,GFP_XGDU ,GFP_XGDV , &
  & GFP_XHCC ,GFP_XLCC ,GFP_XLSP ,GFP_XLSS ,GFP_XLSG ,GFP_XCSG , &
- & GFP_XLSH ,GFP_XCSH ,GFP_XMCC ,GFP_XX2HU,GFP_XTHW , &
+ & GFP_XLSH ,GFP_XCSH ,GFP_XMCC ,GFP_XX2HU,GFP_XTHW ,GFP_XXDIAGH, &
  & GFP_XMOCO,GFP_XN2T ,GFP_XSSR ,GFP_XSTR ,GFP_XTCC ,GFP_XTUQ , &
  & GFP_XTUS ,GFP_XTUU ,GFP_XTUV ,GFP_XUGST,GFP_XVGST,GFP_XX2T 
 
@@ -44,7 +44,7 @@ USE YOMAFN   , ONLY : GFP_X10U ,GFP_X10V ,GFP_X2RH ,GFP_X2SH ,GFP_X2T  , &
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *SUXFU(KULOUT)*
+!        *CALL* *SUXFU(...)*
 
 !     EXPLICIT ARGUMENTS :  KULOUT
 !     --------------------
@@ -65,42 +65,31 @@ USE YOMAFN   , ONLY : GFP_X10U ,GFP_X10V ,GFP_X2RH ,GFP_X2SH ,GFP_X2T  , &
 
 !     AUTHOR.
 !     -------
-!        O.CLARY 06/92
+!      O.CLARY 06/92
+!      ORIGINAL : 06/92
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 06/92
-!        R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        R. EL Khatib : 93-08-19 PBL temperature extrema
-!        R. El Khatib : 93-09-09 Partial cloudiness
-!        R. El Khatib : 94-03-03 (LREAXFU)
-!        R. El Khatib : 94-06-16 (Modify default values for Full-POS
-!        EB and DG    : 94-10-07 (surface fluxes)
-!        R. El Khatib : 00-03-23 Indexes of convection & Top of PBL calculation
-!        R. El Khatib : 00-03 - derived types + indefined pointer set to 0 
-!                               + remove redundant fields 
-!        R. El Khatib : 01-04-23 LXQCLS,HUn,HUx
-!        R. El Khatib : 01-08-07 pruning options
-!        R. El Khatib : 03-04-17 Fullpos improvments
-!        M.Hamrud     : 01-Oct-2003 CY28 Cleaning
-!        Y.Bouteloup  : 26-Mars-2004 introduction of MTS radiance
-!        F.Bouyssel   : 04-09-15 LXFU forced to false if .NOT.LMPHYS
-!        R. El Khatib : 05-02-21 specific frequency array to reset extreme
-!                                T2m and HU2m
-!        F.Bouyssel   : 05-11-10 Introduction of  QICE and QLI
-!        Y.Seity      : 07-01-15  add Graupel and Hail in XFU
-!        S. Riette    : 09-05-05 extreme gusts and mean wind added
-!        S. Riette    : 24-02-2010 extreme gusts over NXGSTPERIOD seconds
+!      R. El Khatib : 01-04-23 LXQCLS,HUn,HUx
+!      R. El Khatib : 01-08-07 pruning options
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud     : 01-Oct-2003 CY28 Cleaning
+!      Y.Bouteloup  : 26-Mars-2004 introduction of MTS radiance
+!      F.Bouyssel   : 04-09-15 LXFU forced to false if .NOT.LMPHYS
+!      R. El Khatib : 05-02-21 specific frequency array to reset extreme T2m and HU2m
+!      F.Bouyssel   : 05-11-10 Introduction of  QICE and QLI
+!      Y.Seity      : 07-01-15  add Graupel and Hail in XFU
+!      S. Riette    : 09-05-05 extreme gusts and mean wind added
+!      S. Riette    : 24-02-2010 extreme gusts over NXGSTPERIOD seconds
+!        Y.Seity      : 04-01-11  add Hail diagnostic in XFU
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-!     PARAMETERS
+
 INTEGER(KIND=JPIM), PARAMETER :: JPKIND=6
-
 INTEGER(KIND=JPIM) :: IP, J, IPAR, IK, INF550, INF850, JF, JL, IADD
-
 INTEGER(KIND=JPIM) :: INLEV(NFLEVG+1,JPKIND), ILEV(JPKIND)
 
 CHARACTER(LEN=4) :: CLPRE(NFLEVG+1,JPKIND), CLEVS(1)
@@ -152,6 +141,7 @@ LXCLP  = .FALSE.
 LXTGST = .FALSE.
 LXXGST = .FALSE.
 LXTHW  = .FALSE.
+LXXDIAGH= .FALSE.
 DO J=0,JPFUXT
   NXFUTS(J)=0
   NRAZTS(J)=0
@@ -584,6 +574,13 @@ IF (LXTHW) THEN
   CALL NEXTYPE1(GFP_XTHW%CLNAME(1:3),GFP_XTHW%CLNAME(4:),0,MXTHW)
 ENDIF
 
+!        3.2.17 Hail diagnostic
+
+MXXDIAGH=0
+IF (LXXDIAGH) THEN
+  CALL NEXTYPE1(GFP_XXDIAGH%CLNAME(1:3),GFP_XXDIAGH%CLNAME(4:),0,MXXDIAGH)
+ENDIF
+
 !        3.4 Count fields
 
 NTYPXFU=IP
@@ -611,11 +608,11 @@ IF (LXFU) THEN
    & ,'' LXCLS  = '',L2,'' LXCLP  = '',L2 &
    & ,'' LXTGST = '',L2,'' LXTTCLS= '',L2,'' LXHHCLS= '',L2 &
    & ,'' LXQCLS = '',L2,'' LXTHW  = '',L2,'' LXXGST = '',L2 &
-   & ,'' LXMWINDCLS = '',L2 &
+   & ,'' LXMWINDCLS = '',L2 ,'' LXXDIAGH = '',L2&
    & )')&
    & LXTRD,LXTRC,LXTRT,LXPLC,LXPLCG,LXPLCH,LXPLS,LXPLSG,LXPLSH,LXR,LXSOIL,&
    & LXNEBTT,LXNEBPA,LXICV,LXCLS,LXCLP,LXTGST,LXTTCLS,LXHHCLS,LXQCLS,&
-   & LXTHW,LXXGST,LXMWINDCLS
+   & LXTHW,LXXGST,LXMWINDCLS,LXXDIAGH
   WRITE(UNIT=KULOUT,FMT='('' LTXTRD  = '',L2,'' LTXTRC  = '',L2 &
    & ,'' LTXTRT  = '',L2,'' LTXR    = '',L2,'' LTXNEB  = '',L2 &
    & ,'' LTXQICE = '',L2,'' LTXQLI  = '',L2)')&
@@ -632,7 +629,7 @@ IF (LXFU) THEN
    & ,'' MXUGST ='',I3,'' MXVGST ='',I3,'' MXUCLS ='',I3 &
    & ,'' MXVCLS ='',I3,'' MXTCLS ='',I3,'' MXQCLS ='',I3,'' MXRHCLS='',I3 &
    & ,'' MXTN   ='',I3,'' MXTX   ='',I3,'' MXHUN  ='',I3,'' MXHUX  ='',I3 &
-   & ,'' MXQICE ='',I3,'' MXQLI  ='',I3,'' MXTHW  ='',I3 &
+   & ,'' MXQICE ='',I3,'' MXQLI  ='',I3,'' MXTHW  ='',I3,'' MXXDIAGH='',I3 &
    & ,'' MEANPERIOD ='',I8,'' NXGSTPERIOD ='',I8 &
    & )') &
    & MXTRDU,MXTRDV,MXTRCU,MXTRCV,MXDICQ,MXDICS,MXTRTU,MXTRTV,MXDITQ,MXDITS,&
@@ -640,7 +637,7 @@ IF (LXFU) THEN
    & MXFONTE,MXFCHSP,MXFEVV,MXFLWSP,MXFTR,MXRUISL,MXRUISP,MXRUISS,MXNBCON,&
    & MXNBHAU,MXNBMOY,MXNBBAS,MXCAPE,MXMOCON,MXCLPH,MXUGST,MXVGST,&
    & MXUCLS,MXVCLS,MXTCLS,MXQCLS,MXRHCLS,MXTN,MXTX,MXHUN,MXHUX  ,&
-   & MXQICE,MXQLI,MXTHW,MEANPERIOD,NXGSTPERIOD
+   & MXQICE,MXQLI,MXTHW,MXXDIAGH,MEANPERIOD,NXGSTPERIOD
   WRITE(UNIT=KULOUT,&
    & FMT='('' THE FOLLOWING INSTANTANEOUS FLUXES WILL BE HANDLED : '')')  
   DO JF=1,NTYPXFU

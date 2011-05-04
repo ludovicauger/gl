@@ -31,24 +31,13 @@ SUBROUTINE COSJL
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15 under the name COSTRA
 
 !     Modifications.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!                  Original : 87-10-15 under the name COSTRA
-!       Modified F.Bouttier : 95-04-12 turn quadratic into linear cost
-!       Modified L.Isaksen  : 95-06-06 Reordering of spectral arrays
-!       Modified M.Hamrud   : 95-12-22 Change of ZGDU etc. layout
-!       Modified M.Hamrud   : 95-10-30 Changed CLCONF def.
-!       Modified L.Isaksen  : 96-04-04 Adapted for Message Passing
-!       Modified G.Hello    : 97-07-22 Set-up. mask definition
-!       Modified E.Holm     : 97-12-01 Ozone included
-!       Modified G.Hello    : 98-      Surface of masq and cleaning
-!       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREE'.
-!        R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

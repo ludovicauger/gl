@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE SW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE SW15 ( KIDIA,KFDIA,KLON,KLEV,&
  & KAER,&
  & PSCT , PCARDI, PPSOL , PALBD, PALBP , PWV, PQS,&
  & PRMU0, PCG   , PCLDSW, PDP  , POMEGA, POZ, PPMB,&
@@ -56,6 +56,7 @@ SUBROUTINE SW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias       19-09-2005 Sulfate aerosols (Hu Rong Ming)
+!        K.Yessad (Dec 2010): cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,13 +64,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMRDU15 , ONLY : RCDAY15
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAER 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCARDI 
@@ -102,14 +104,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDNNC(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDNVC(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUPNC(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUPVC(KLON) 
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZAKI(KLON,2)&
  & ,  ZCLD(KLON,KLEV) , ZCLEAR(KLON) &
@@ -126,18 +122,21 @@ INTEGER(KIND=JPIM) :: INU, JK, JKL, JL
 REAL(KIND=JPRB) :: ZDFNET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "sw1s15.intfb.h"
 #include "sw2s15.intfb.h"
 #include "swu15.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SW15',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*         1.     ABSORBER AMOUNTS AND OTHER USEFUL QUANTITIES
 !                 --------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SW15',0,ZHOOK_HANDLE)
-CALL SWU15 ( KIDIA,KFDIA ,KLON ,KLEV,KAER,&
- & PSCT ,PCARDI,PCLDSW,POZ  ,PPMB ,PPSOL,&
+CALL SWU15 ( KIDIA,KFDIA ,KLON ,KLEV,&
+ & PSCT ,PCARDI,PCLDSW,PPMB ,PPSOL,&
  & PRMU0,PTAVE ,PWV,&
  & ZAKI ,ZCLD  ,ZCLEAR,ZDSIG,ZFACT,ZRMU,ZSEC,ZUD )  
 
@@ -149,7 +148,7 @@ CALL SWU15 ( KIDIA,KFDIA ,KLON ,KLEV,KAER,&
 INU = 1
 
 CALL SW1S15 ( KIDIA , KFDIA, KLON, KLEV, KAER  , INU,&
- & PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR, PCLDSW,&
+ & PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR, &
  & ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD,&
  & ZFD  , ZFU   , ZFDC , ZFUC                         )  
 
@@ -161,7 +160,7 @@ CALL SW1S15 ( KIDIA , KFDIA, KLON, KLEV, KAER  , INU,&
 INU = 2
 
 CALL SW2S15 ( KIDIA, KFDIA, KLON, KLEV, KAER, INU,&
- & PAER  ,ZAKI , PALBD, PALBP, PCG  , ZCLD, ZCLEAR, PCLDSW,&
+ & PAER  ,ZAKI , PALBD, PALBP, PCG  , ZCLD, ZCLEAR, &
  & ZDSIG ,POMEGA,POZ  , ZRMU , ZSEC , PTAU, ZUD,&
  & PWV   ,PQS,&
  & ZFDOWN,ZFUP  ,ZFDOWNC,ZFUPC                            )  

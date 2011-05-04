@@ -54,23 +54,17 @@ SUBROUTINE SWDE &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL: 88-12-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL: 88-12-15
-!                   96-05-30 Michel Deque (security in EXP())
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified: 03-10-10 Deborah Salmond and Marta Janiskova Optimisation
-!        Modified: 03-12-13 John Hague - MASS Vector Fns
-!        Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
-!        M.Janiskova 08-03-26  modifications for optimized TL/AD code
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified: 03-10-10 Deborah Salmond and Marta Janiskova Optimisation
+!      Modified: 03-12-13 John Hague - MASS Vector Fns
+!      Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
+!      M.Janiskova 08-03-26  modifications for optimized TL/AD code
 !     ------------------------------------------------------------------
-
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -94,6 +88,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE1(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE2(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR1(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR2(KLON) 
+
 REAL(KIND=JPRB) :: ZTMP   (4,KFDIA-KIDIA+1)
 REAL(KIND=JPRB) :: ZTMP2  (KFDIA-KIDIA+1)
 REAL(KIND=JPRB) :: ZTMP3  (KFDIA-KIDIA+1)

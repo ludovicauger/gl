@@ -428,7 +428,7 @@ DO JK=KKB,KKE-KKL,KKL
   IF(OMIXUV) THEN
     WHERE(GTEST) 
       PU_UP(:,JK+KKL) = (PU_UP (:,JK)*(1-0.5*ZMIX2(:)) + PUM(:,JK)*ZMIX2(:)+ &
-                        0.5*XPRES_UV*(PZZ(:,JK+1)-PZZ(:,JK))*&
+                        0.5*XPRES_UV*(PZZ(:,JK+KKL)-PZZ(:,JK))*&
                         ((PUM(:,JK+KKL)-PUM(:,JK))/PDZZ(:,JK+KKL)+&
                          (PUM(:,JK)-PUM(:,JK-KKL))/PDZZ(:,JK))        )   &
                         /(1+0.5*ZMIX2(:))

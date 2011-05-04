@@ -30,30 +30,17 @@ SUBROUTINE SUELCZ
 
 !     Authors.
 !     -------
-!        Roberto Buizza  *ECMWF*
+!      Roberto Buizza  *ECMWF*
+!      Original : 92-02-26
 
 !     Modifications.
 !     --------------
-!        Original : 92-02-26
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!                    R Buizza : 94-11-02 To avoid memory overwriting
-!                    F Bouttier 96-02-06 Manage LBACKG
-!                    R Buizza : 96-01-30 More norm choices (NLANNORM)
-!                    R Buizza : 96-02-15 Add possibility to have different
-!                                        norms at t0 and t1 by use of CN0
-!                    R Buizza : 96-03-05 Add weight for q-term if total
-!                                        energy norm is used
-!                    J Barkmeijer: 97-2-14 Add switch LJACDAV to run the
-!                                          Jacobi-Davidson scheme
-!                    C Fischer: 98-04-22 Implement for Aladin
-!                    C Fischer: 99-11-04 Phase with CY21T2_r5 (remove liolan)
-!             Jan Barkmeijer : 00-11-06  LFORCE for computing forcing SVs
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!    C. Fischer   : 03-04-07 lrain and adapt to control_vector type
-!             M. Leutbecher : 2003-06 LRENORMALIZE switch added
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        C.Soci     08-Oct-2004 CY29 phasing
-!                    M. Jidane     03-06-2008 CY34 phasing
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      C. Fischer   : 03-04-07 lrain and adapt to control_vector type
+!      M. Leutbecher : 2003-06 LRENORMALIZE switch added
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      C.Soci     08-Oct-2004 CY29 phasing
+!      M. Jidane     03-06-2008 CY34 phasing
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

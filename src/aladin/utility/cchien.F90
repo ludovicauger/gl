@@ -32,9 +32,6 @@ SUBROUTINE CCHIEN(CDNOMA,KFILE,KINF)
 
 ! Modifications :
 ! -------------
-!       J. Boutahar : 95-12-15 Introduction a NEDOM variable
-!       D. Giard    : 97-03-13 Reduced checking for orography
-!       J. Vivoda   : 99-06-04 Switch off subtr. packaing for 2D plane model
 !       M. Janousek : 01-04-11 Port of new domain definition parameters
 !       M.Hamrud      01-Oct-2003 CY28 Cleaning
 !       JD. GRIL    : 05-05-12 add Mercator Rotated/Tilted case

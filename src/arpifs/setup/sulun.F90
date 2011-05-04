@@ -30,53 +30,20 @@ SUBROUTINE SULUN(KULOUT)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        MODIFIED : D. VASILJEVIC & B. HECKLEY UNIT NUMBERS FOR FORECAST
-!                                              ERRORS AND OBS. (CMA)
-!                                              ARRAYS
-!                   PASCAL MARQUET : 90-11-15  UNIT NUMBERS "NPINMI" FOR
-!                                              HELP ARRAYS OF IMPLICIT NMI
-!                   PASCAL MARQUET : 90-04-01  UNIT NUMBERS NFREQ2 and NLTYPE
-!        F.RABIER AND J.N THEPAUT  : 91-01-15  UNIT NUMBERS FOR 4-D DIAG.
-!        modified by Michel Deque 91-02-28  Update of climatic fields
-!                   P. GAUTHIER    : 91-04-22  UNIT NUMBERS NULUSR1,...,
-!                                              NULUSR5, AVAILABLE FOR ANY
-!                                              USER DEFINED TASK
-!        D. VASILJEVIC 91-05-23: RESORT OF OBS. (CMA) UNIT NUMBERS
-!                   Bill Heckley   : 91-06-26  UNIT NUMBER "NFCEVC" FOR
-!                                              COMPRESSED ERROR CLIMATOLOGY
-!        modified by Philippe Courtier 91-07-04 Legendre Polynomials
-!                   Pascal Marquet : 91-10-15  UNIT NUMBER "NTIDE"
-!                   C. Blondin & P. Caille     unit numbers for french OI
-!                   31.05.91                   outputs and obs. files
-!                   P. Benichou     : 91-10-01  unit numbers for french OI
-!                   F. Taillefer    : 91-10-01  unit number for SST field
-!                   C. Dreveton     : 92-05-25  unit number for coupled fields(5
-!                   R. El Khatib    : 92-06-12  unit number for history witness
-!                                               file
-!                   V. Ducrocq      : 92-07-01  unit numbers for coupling
-!                                     ALADIN files.
-!                   D. Giard        : 93-08-2 4 unit number for bias (dig  filt)
-!                   D. Dent         : 93-10-27 unit number for PP dirlist
-!                                              and for display files
-!                   R. El Khatib    : 94-02-15 reorder unit numbers
-!                   R. El Khatib    : 94-03-02 Full-POS unit numbers
-!                   F. Taillefer    : 95-08-18 unit numbers for CANARI stat.
-!                                              + suppress SST file and qalogo
-!                   M. Janiskova    : 96-11-13 unit number for transmiss.
-!                                              coef. for simpl.rad.scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!                   N. Bormann      : 04-12-23 Unit number for RTLIMB coeffs.
-!                   V. Guidard    01-Apr-2004 unit number for Jk input
-!                   K. Yessad     13-Sep-2005 add NULTRAJHR.
-!                   K. Yessad     01-Mar-2006 add NULTRAJBG.
-!                   C. Larsson    08-May-2006 Added unit for xmlstats
-!                   M. Ko"hler    06-Jun-2006 Single Column Model option (LSCMEC)
-!                   K. Yessad (Aug 2009): prune conf 912.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      N. Bormann      : 04-12-23 Unit number for RTLIMB coeffs.
+!      V. Guidard    01-Apr-2004 unit number for Jk input
+!      K. Yessad     13-Sep-2005 add NULTRAJHR.
+!      K. Yessad     01-Mar-2006 add NULTRAJBG.
+!      C. Larsson    08-May-2006 Added unit for xmlstats
+!      M. Ko"hler    06-Jun-2006 Single Column Model option (LSCMEC)
+!      K. Yessad (Aug 2009): prune conf 912.
+!      P. Marguinaud 01-Jan-2011 IO server LUN reservation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -108,6 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "sumpout.intfb.h"
+#include "sulunio_serv.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -203,6 +171,8 @@ NUO3CH1    = 16
 NUO3CH2    = 17
 
 NULTRAJBG  = NFGISH
+
+CALL SULUNIO_SERV
 
 !     ------------------------------------------------------------------
 

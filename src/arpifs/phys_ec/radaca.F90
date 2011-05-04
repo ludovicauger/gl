@@ -42,21 +42,15 @@ SUBROUTINE RADACA ( KIDIA , KFDIA , KLON , KLEV,&
 
 !     AUTHOR.
 !     -------
-
-!     J.-F. MAHFOUF    E.C.M.W.F.    97/07/04
-
-!     Aadapted from
-
-!     J.-J. MORCRETTE  E.C.M.W.F.    91/03/15
+!      J.-F. MAHFOUF    E.C.M.W.F.    97/07/04
+!      Adapted from J.-J. MORCRETTE  E.C.M.W.F.    91/03/15
 
 !     MODIFICATIONS.
 !     --------------
-!     J.-J. MORCRETTE  E.C.M.W.F.    93/03/15   OPERATIONAL CLIMATOLOGY
-!     JJMorcrette  99-05-25     Revised aerosols (over 6 types)
-!     JJMorcrette  03-05-01     Tegen et al's aerosols
-!     J.HAGUE      01/07/03     Modified for bit reproducibility
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     JJMorcrette 20080206 revised use of GISS history of volcanic aerosols
+!      JJMorcrette  03-05-01     Tegen et al's aerosols
+!      J.HAGUE      01/07/03     Modified for bit reproducibility
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JJMorcrette 20080206 revised use of GISS history of volcanic aerosols
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,17 +82,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLON(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAER(KLON,6,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POZON(KLON,KLEV) 
-!     -----------------------------------------------------------------
-
-!*       0.1   ARGUMENTS.
-!              ----------
 
 !     -----------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS.
-!              -------------
-
-!--
 INTEGER(KIND=JPIM) :: IINLA1(KLON), IINLA2(KLON)
 INTEGER(KIND=JPIM) :: IINLO1(KLON), IINLO2(KLON)
 

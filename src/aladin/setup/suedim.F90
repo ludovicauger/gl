@@ -31,40 +31,28 @@ SUBROUTINE SUEDIM(KSEFRE,KSPECG)
 
 !     Author.
 !     -------
-!        Sylvie Malardel and Andras Horanyi *COMPAS/GMAP MICECO*
+!      Sylvie Malardel and Andras Horanyi *COMPAS/GMAP MICECO*
+!      Original : 92-02-24
 
 !     Modifications.
 !     --------------
-!        Original : 92-02-24
-!        V.Ducrocq (92-07-06) for coupling variables.
-!        A.Joly (29-9-92) nouveau couplage
-!        R.Bubnova (04-02-95) NH variables and cleaning
-!        Modified : 95-05-30  F90
-!        J.Boutahar:95-12-14 FOR FULLPOS OF ALADIN
-!        R. EL Khatib : 96-05-13 NDGLSUR for "under-linear" grid
-!        R. EL Khatib : 98-02-04 remove NFGPNH already in SUDIM
-!        Ryad El Khatib  00-12-20: Remove erroneous prints after reading command line
-!        R. El Khatib : 01-12-06 Cleaning sm variables
-!        C.Moussy    : 03-10-06 Cleaning NG?D? variables after introduction gfl structure
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib : 04-08-05 Call ELLIPS and save limits in YEMDIM
-!        R. Brozkova  : 05-07-19 Coupling of "X" part of divergence (NH)
-!        K. Yessad (Jan 2010): remove useless variables.
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      C.Moussy    : 03-10-06 Cleaning NG?D? variables after introduction gfl structure
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 04-08-05 Call ELLIPS and save limits in YEMDIM
+!      R. Brozkova  : 05-07-19 Coupling of "X" part of divergence (NH)
+!      K. Yessad (Jan 2010): remove useless variables.
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUXG    ,NDLUXG    ,&
- & NFTHER   ,LUVDER   ,NMSMAX   ,NSMAX    ,LVOR     ,LADER  
-USE YEMDIM   , ONLY : NISMAX   ,NISNAX   ,NSECPLG  ,&
- & NBZONG  ,NBZONL   ,NGALFU   ,NGALEF   ,NEDOM    ,LECOBI
-USE YOMCT0   , ONLY : LNHDYN   ,LFPART2  ,LALLOPR
-USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
- & NBICPD   ,NBICVD   ,NBICNHX ,NECRIPL  
+USE YEMDIM   , ONLY : NISMAX   ,NISNAX   ,NSECPLG  ,NBZONG   ,NBZONL   ,NEDOM
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NMSMAX   ,NSMAX
+USE YOMCT0   , ONLY : LFPART2  ,LALLOPR
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMARG   , ONLY : NULIM    ,NARGS
-USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
 
 !     ------------------------------------------------------------------
 
@@ -79,7 +67,6 @@ CHARACTER(LEN=35) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
 #include "nemdim.h"
@@ -104,12 +91,6 @@ ELSE
   NBZONL=8
   NEDOM  = 1
 ENDIF
-NGALEF = 0
-
-! * calculation of NGALFU (for variables U,ln(prehyds),
-!   thermodynamic variables, and "q").
-!   Last +1 is for GFL variables that are all coupled as Q variable.
-NGALFU = 2 + NFTHER + 1
 
 !*       1.2 READ NAMELIST.
 
@@ -157,37 +138,6 @@ ENDDO
 KSPECG  = KSEFRE/2
 NSECPLG = KSEFRE/4
 
-IF((NBZONL /= 0).OR.(NBZONG /= 0).OR.(NDLUXG /= NDLON).OR.&
-   & (NDGUXG /= NDGLG)) THEN  
-  LECOBI=.TRUE.
-ELSE
-  LECOBI=.FALSE.
-ENDIF
-
-!     dimensioning related to coupling
-!     number of different coupling function alpha
-
-IF ( LECOBI ) THEN
-
-  IF ( NBICOU == 1.OR. NBICOT == 1.OR. NBICOQ == 1 &
-     & .OR. NBICOP == 1.OR. NBICPD == 1.OR. NBICVD == 1 ) THEN  
-    NGALEF = 1
-  ENDIF
-  IF ( NBICOU == 2 ) NGALEF = NGALEF + 1
-  IF ( NBICOT == 2 ) NGALEF = NGALEF + 1
-  IF ( NBICOQ == 2 ) NGALEF = NGALEF + 1
-  IF ( NBICOP == 2 ) NGALEF = NGALEF + 1
-
-  IF (LNHDYN) THEN
-    IF ( NBICPD == 2 ) NGALEF = NGALEF + 1
-    IF ( NBICVD == 2 ) NGALEF = NGALEF + 1
-    IF(NVDVAR == 4  .AND. .NOT.LGWADV) THEN
-      IF ( NBICNHX == 2 ) NGALEF = NGALEF + 1
-    ENDIF
-  ENDIF
-
-ENDIF
-
 !     ------------------------------------------------------------------
 
 !*       3. Check for aliasing
@@ -196,8 +146,7 @@ ENDIF
 IAL1=3*NSMAX+1-NDGLG
 IAL2=3*NMSMAX+1-NDLON
 IF(IAL1 > 0.OR.IAL2 > 0) THEN
-  WRITE(UNIT=NULOUT,FMT='('' ******** ALIASING IN THE ''&
-   & ,'' ALADIN ********** '')')  
+  WRITE(UNIT=NULOUT,FMT='('' ******** ALIASING IN THE ALADIN ********** '')')  
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -210,17 +159,6 @@ WRITE(NULOUT,*) ' == SUEDIM == '
 WRITE(NULOUT,'('' DIMENSIONING OF ALADIN'')')
 WRITE(NULOUT,'('' NMSMAX ='',I6,'' NSECPLG='',I6)') NMSMAX,NSECPLG  
 WRITE(NULOUT,'('' NBZONG ='',I6,'' NBZONL ='',I6)') NBZONG,NBZONL
-WRITE(UNIT=NULOUT,FMT=' (''LECOBI = '',L2)') LECOBI
-WRITE(NULOUT,*) ' '
-WRITE(NULOUT,*) ' NGALFU = ',NGALFU,' NGALEF = ',NGALEF
-IF (NECRIPL /= 0.AND.( NBICOU /= NBICOT.OR.NBICOU /= NBICOP ) ) THEN
-  WRITE(NULOUT,*) 'T1 COUPL. DOESNT LET COUPL. FUNCTIONS DIFFER'
-  CALL ABOR1 ('SUEDIM: ABOR1 CALLED')
-ENDIF
-WRITE(NULOUT,*) ' Control Vorticity divergence wind derivativesjjj '
-WRITE(NULOUT,*) ' NFTHER = ',NFTHER
-WRITE(NULOUT,*) ' LVOR = ',LVOR,' LADER = ',LADER, ' LUVDER = ',LUVDER
-WRITE(NULOUT,*) ' '
 
 !     ------------------------------------------------------------------
 

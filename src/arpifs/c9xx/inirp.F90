@@ -21,17 +21,13 @@ SUBROUTINE INIRP
 
 !     MODIFICATIONS.
 !     --------------
-!     D. Giard  99-07-21 impact of grid type
-!     D. Giard  99-11-17 new spectral transforms
-!     D. Giard  00-09-15 message passing
-!     D. Giard  00-12-05 new definition of grid type
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     D. Giard  02-12-09 no (confusing) dependency on grid type
-!     D. Giard  02-12-16 LNEWORO3 -> LNEWENV
-!     D. Giard  03-01-13 spectral smoothing (XPDL)
-!     D. Giard  04-01-07 ARPEGE-ALADIN consistency
-!     D. Giard  04-01-08 merge with EINIRP
-!     D. Giard  05-04-04 semi-envelope removed
+!      D. Giard  02-12-09 no (confusing) dependency on grid type
+!      D. Giard  02-12-16 LNEWORO3 -> LNEWENV
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      D. Giard  03-01-13 spectral smoothing (XPDL)
+!      D. Giard  04-01-07 ARPEGE-ALADIN consistency
+!      D. Giard  04-01-08 merge with EINIRP
+!      D. Giard  05-04-04 semi-envelope removed
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

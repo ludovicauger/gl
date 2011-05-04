@@ -31,14 +31,12 @@ SUBROUTINE SUGRIDU(KFILE)
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 94-06-30
 
 !     Modifications.
 !     --------------
-!        Original : 94-06-30
-!        Modified 95-03-07 by E. Bazile : CALL SUGRIDUA (liquid water)
-!        Modified 98-12-15 by R. El Khatib : Arguments to SUGRIDUA
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,8 +55,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sugridug2.intfb.h"
 
 !      -----------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUGRIDU',0,ZHOOK_HANDLE)
+!      -----------------------------------------------------------
+
 CALL GSTATS(24,0)
 
 !*       1.    INITIALIZE UPPER AIR GRIDPOINT FIELD.

@@ -32,17 +32,16 @@ SUBROUTINE DEALCTV
 
 !     Author.
 !     -------
-!        R. El Khatib *METEO-FRANCE*
+!      R. El Khatib *METEO-FRANCE*
+!      Original   95-09-28
 
 !     Modifications.
 !     --------------
-!        Original   95-09-28
-!     E.Andersson   96-08-01 : Precalculated SQRT(SCALP)
-!     R. El Khatib  01-08-07 Pruning options
-!     Y.Tremolet    02-08-06  Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!     M. Jidane     09-04-2006 : CY31 Cleaning
+!      R. El Khatib  01-08-07 Pruning options
+!      Y.Tremolet    02-08-06  Use control_vectors.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M. Jidane     09-04-2006 : CY31 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB, JPIM
@@ -61,12 +60,14 @@ USE CONTROL_VECTORS
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!------------------------------------------------------
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DEALCTV',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*        1.    DEALLOCATE
 !               ----------
 
-IF (LHOOK) CALL DR_HOOK('DEALCTV',0,ZHOOK_HANDLE)
 CALL DEALLOCATE_CTLVEC(YVAZX)
 CALL DEALLOCATE_CTLVEC(YVAZG)
 CALL DEALLOCATE_CTLVEC(YVAZ0)

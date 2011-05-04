@@ -17,7 +17,7 @@ SUBROUTINE FLGDCO(KOBS,KBODY,KRDBMX,KFLAGS)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL FLGDCO(KOBS,KBODY,KRDBMX,KFLAGS)
+!     ***CALL FLGDCO(...)
 !     WHERE KOBS   = POINTER TO THE REPORT
 !           KBODY  = POINTER TO THE VARIABLE
 !           KRDBMX = MAXIMUM REPORT DATA BASE FLAG
@@ -30,13 +30,10 @@ SUBROUTINE FLGDCO(KOBS,KBODY,KRDBMX,KFLAGS)
 
 !*    EXTERNALS
 !     ---------
-
 !        FLGDMX  - GET THE MAXIMUM DATUM FLAG
-
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !        R. E. Kathib 28 Aug 2009 : Optimization (Inlining of NFLGDSE: keyword=first and depar)
 !     ------------------------------------------------------------------
 
@@ -145,7 +142,7 @@ DAT_LOOP: DO JBODY = KBODY+1,MLNKH2B(KOBS+1)-1
         WRITE(NULERR,'(''     - min.limit  '',I4)') NDFLMN
         WRITE(NULERR,'(''     - max.limit  '',I4)') NDFLMX
         CALL ABOR1('FLGDCO: DATUM FLAG OUT OF RANGE')
-      END IF
+      ENDIF
       CALL MVBITS(KFLAGS(2),0,NCMAGFOC,ICMFLG,NCMAGFBP)
 !     Update the datum flag word 
       ROBODY(JBODY,MDBFLG)=ICMFLG
@@ -166,7 +163,7 @@ DAT_LOOP: DO JBODY = KBODY+1,MLNKH2B(KOBS+1)-1
         WRITE(NULERR,'(''     - min.limit  '',I4)') NDFLMN
         WRITE(NULERR,'(''     - max.limit  '',I4)') NDFLMX
         CALL ABOR1('FLGDCO: DATUM FLAG OUT OF RANGE')
-      END IF
+      ENDIF
       CALL MVBITS(KFLAGS(3),0,NCMADFOC,ICMFLG,NCMADFBP)
 !     Update the datum flag word
       ROBODY(JBODY,MDBFLG)=ICMFLG

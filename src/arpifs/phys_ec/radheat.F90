@@ -5,9 +5,11 @@ SUBROUTINE RADHEAT &
  & PEMIS  , PEMTED , PMU0,&
  & PQM1,&
  & PTE    , PTRSOL , PTRSOD , PTSM1M , PTSPHY,&
+ & PTRSODIR, PTRSODIF, PALBD , PALBP,&
  & PFRSO  , PFRTH  , PFRSOD , PFRTHD,&
  & PCEMTR , PCTRSO , PFRSOC , PFRTHC,&
- & PSUDU  , PSDUR  , PDSRP &
+ & PSUDU  , PSDUR  , PDSRP, &
+ & PSFSWDIR , PSFSWDIF     &
  & )  
 
 !**** *RADHEAT* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
@@ -62,26 +64,25 @@ SUBROUTINE RADHEAT &
 
 !     AUTHOR.
 !     -------
-!     J.-F. GELEYN     E.C.M.W.F.    82/06/03.
+!      J.-F. GELEYN     E.C.M.W.F.    82/06/03.
 
 !     MODIFICATIONS.
 !     --------------
-!     J.-J. MORCRETTE  E.C.M.W.F.    90/01/17.      ADAPTATION TO I.F.S.
-!     J.-J. MORCRETTE  E.C.M.W.F. 95/04/18.    output surf.downward flux
-!     Ph. DANDIN Meteo-France        95/04          FMR WITH MF PHYSICS.
-!     JJMorcrette 990128 sunshine duration
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     JJMorcrette 20090408 bug-fix to solar zenith angle
-!     M. Janiskova     03-Mar-2009 Code re-arrangement for adjoint comp.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JJMorcrette 20090408 bug-fix to solar zenith angle
+!      M. Janiskova     03-Mar-2009 Code re-arrangement for adjoint comp.
+!     A. Alias    Dec 2010 Call to RADHEAT modified to compute PSFSWDIF/PSFSWDIR outputs
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY3  , ONLY : RII0
+USE YOMARPHY  ,ONLY : LMSE
 USE YOMCST   , ONLY : RG       ,RSIGMA   ,RCPD
 USE YOETHF   , ONLY : RVTMP2
 USE YOERDI   , ONLY : RRAE     ,RSUNDUR
+USE YOERAD   , ONLY : NSW 
 
 IMPLICIT NONE
 
@@ -99,6 +100,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOL(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOD(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSODIR(KLON,NSW)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSODIF(KLON,NSW)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,NSW)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,NSW)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSO(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON) 
@@ -110,22 +115,18 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHC(KLON,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSUDU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDUR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSRP(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSFSWDIR(KLON,NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSFSWDIF(KLON,NSW)
+
 
 !-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
-
-!-----------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) ::&
  & ZDTDT(KLON)   , ZDTDIV(KLON) &
  & ,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)&
  & ,  ZI0(KLON)  , ZTH4(KLON)  
 
-INTEGER(KIND=JPIM) :: ILONS, JK, JL
+INTEGER(KIND=JPIM) :: ILONS, JK, JL, JSW
 
 REAL(KIND=JPRB) :: ZBUD, ZCONS1, ZCONS3, ZRII0, ZTMST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -147,6 +148,9 @@ ZRII0=RII0
 
 !*         1.     SECURITIES.
 !                 -----------
+DO JL=KIDIA,KFDIA
+   PFRSOD  (JL)=0.0_JPRB
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -235,6 +239,22 @@ DO JL=KIDIA,KFDIA
   ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
   PFRTHD(JL)=(PEMTED(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
 ENDDO
+IF(LMSE)THEN
+  DO JSW=1,NSW
+    DO JL=KIDIA,KFDIA
+      ! Direct net
+      ZFSO(JL)=MAX(ZI0(JL)*PTRSODIR(JL,JSW),1.E-15_JPRB)
+      ! Direct Down
+      PSFSWDIR(JL,JSW)=ZFSO(JL)/(1.0_JPRB-PALBP(JL,JSW))
+      ! Diffu net
+      ZFSO(JL)=MAX(ZI0(JL)*PTRSODIF(JL,JSW),1.E-15_JPRB)
+      ! Diffu Down
+      PSFSWDIF(JL,JSW)=ZFSO(JL)/(1.0_JPRB-PALBD(JL,JSW))
+      !Total downward diag
+      PFRSOD(JL)=PFRSOD(JL)+(PSFSWDIR(JL,JSW)+PSFSWDIF(JL,JSW))
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 

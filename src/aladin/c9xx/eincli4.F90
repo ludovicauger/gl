@@ -65,25 +65,11 @@ SUBROUTINE EINCLI4
 
 !     AUTHORS
 !     -------
-
 !     L. Gerard 3/06/1997 from INCLI4 and EINCLIC
 
 !     MODIFICATIONS
 !     -------------
-!     D. Giard & G. Radnoti 04/09/97 : case of no missing data over the domain
-!     D. Giard 97-10-16 roughness length from vegetation and urbanisation
-!     D. Giard 97-11-07 call to EGEO923
-!     D. Giard 97-12-12 call to ECHK923
-!     E. Bazile 98-03-04 : Use the final land-sea mask in EINTER10
-!     P. Le Moigne 98-04-02 : Modify intersection between mask and domain.
-!     P. Le Moigne 98-05-14 : new way of reading binary data.
-!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
-!                     the new EBICLI subroutine for biperiodicisation & writing
-!     D. Giard 99-07-02 case of hardly any land
-!     D. Giard 00-09-26 albedo of vegetation saved in clim file
-!                       adjusting urbanisation to vegetation in part 2
 !     R. El Khatib : 01-12-06 Cleaning sm variables
-!     D. Giard 00-12-13 reduced memory cost; better consistency between masks
 !     D. Giard 01-11-23 add lake type
 !     D. Giard 01-11-30 corrections for defaults
 !     M.Hamrud 03-10-01 CY28 Cleaning

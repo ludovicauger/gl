@@ -160,18 +160,15 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 98/06/15
 
 !     Modifications.
 !     --------------
-!        Original : 98/06/15
-!        Modified 98-12-15 by C.Temperton: Cleaning, following LAINOR2.
-!        Modified 99-06-16 by C.Temperton: include L2TLFF option.
-!        Modified 99-07-14 by C.Temperton: corrected mistake!
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Sep 2008): update comments + cleanings.
-!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Sep 2008): update comments + cleanings.
+!      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

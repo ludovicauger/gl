@@ -145,13 +145,6 @@ SUBROUTINE ACDIFSPTL (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   IMPLICIT ARGUMENTS
 !     -------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY1/
-! COMMON/YOMPHY2/
-! COMMON/FCTTRM/
-
 !-----------------------------------------------------------------------
 
 !     Externals.
@@ -162,14 +155,12 @@ SUBROUTINE ACDIFSPTL (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Authors.
 !     --------
-!          95-11, M.Janiskova
+!      95-11, M.Janiskova
 
 !     Modifications.
 !     --------------
-!        97-08, introduce CDLOCK - J.M. Piriou.
-!        97-11, double precision changed to single one
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

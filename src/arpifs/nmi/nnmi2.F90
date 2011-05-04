@@ -7,7 +7,7 @@ SUBROUTINE NNMI2(KTYPE)
 
 !**   Interface.
 !     ----------
-!        *CALL* *NNMI2(KTYPE)
+!        *CALL* *NNMI2(...)
 
 !        Explicit arguments :  KTYPE=1 : a 2D linear NMI is required
 !        --------------------           (one step with only MOPRJ(..,KMO=1,..))
@@ -43,26 +43,14 @@ SUBROUTINE NNMI2(KTYPE)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original   : 88-05-25
 
 !     Modifications.
 !     --------------
-!        Original   : 88-05-25
-!        P. MARQUET : 91-07-07 : SCMPRJ --> MOPRJ, and the new option KTYPE.
-!        D. GIARD   : 92-09-03 : calls to REMARK2
-!        D. GIARD   : 93-04-05 : NNMI with stretching (see NNMI3, MO3DPRJ)
-!        D. GIARD   : 93-04-08 : ISPORTS=NSTTYP-1
-!        D. GIARD   : 94-03-01 : semi-lag. with LEULNMI
-!        D. GIARD   : 94-11-24 : previous opening of matrixes or not
-!        M.Hamrud/L.Isaksen : 94-12-19 : new interface to MOPRJ
-!        L.Isaksen  : 95-06-06 : Reordering of spectral arrays
-!        D. Giard   : 95-09-06 : corrections
-!        M.Hamrud   : 95-10-30 : Changed CLCONF def.
-!        D.Dent     : 97-10-03 : Changed SECOND to USER_CLOCK
-!        L.Isaksen  : 98-01-19 : Bugfix
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib : 01-08-07 Pruning options
-!        K. Yessad (Aug 2009): prune TRAGEO.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      K. Yessad (Aug 2009): prune TRAGEO.
 !***************************************************************************
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,15 +60,12 @@ USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NCMAX    ,NCPEC    ,&
  & NCPEC2   ,NTMAX    ,NTPEC2   ,NUMCP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
 USE YOMLAP   , ONLY : NASM0    ,NSTREL
-
-
 USE YOMDYN   , ONLY : TSTEP    ,TDT
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMOD    ,NVMODPP  ,LRPIMP   ,&
  & LTRANS   ,LSPNDG   ,LRGENE  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NSTTYP
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,LTWOTL  
-
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMUL   , ONLY : N

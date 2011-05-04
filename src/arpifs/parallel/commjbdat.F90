@@ -22,15 +22,12 @@ SUBROUTINE COMMJBDAT(CDJBTYPE,KLEV,KSMAX,PPDAT,&
 
 !     Author.
 !     -------
-!        M. Hamrud  *ECMWF*
+!      M. Hamrud  *ECMWF*
+!      Original : 96-07-26 
 
 !     Modifications.
 !     --------------
-!       Original : 96-07-26 
-!       F.Bouttier 96-11-12 : cater for STABAL96 Jb configuration
-!       E.Holm     97-09-25 : included ozone
-!       D.Dent     00-09-01 : MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      E. Sevault 18-May-2009 : SX9 compiler workaround : optimisations
 !            "outerunroll" and "outerstrip" manually switched off to avoid
 !            erroneous numerical variations.

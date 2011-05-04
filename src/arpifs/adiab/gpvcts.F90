@@ -1,21 +1,14 @@
-SUBROUTINE GPVCTS(KPROMA,KD,KF,KFLEV,&
- & PRTGR,PREHYDF,PREHYDSL,PREHYDSM,&
- & PVCTSF,PVCTSFL,PVCTSFM)
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RD       ,RCPD
-USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
+SUBROUTINE GPVCTS(KPROMA,KD,KF,KFLEV,PRTGR,PREHYDF,PREHYDSL,PREHYDSM,PVCTSF)
 
 !**** *GPVCTS* - Computes the reference profile of temperature Ts
 !                 used in the definition of the pseudo-radius
 !                 and its "semi-reduced" horizontal gradient on model layers.
+!                 (White and Bromley formulation od deep-layer equations)
 
 !**   Purpose.
 !     --------
 
-!      When no thin layer hypothesis is applied, the model needs
+!      For WB deep-layer equations, the model needs
 !      a pseudo-radius "rs" which is not equal to the mean radius "a"
 !      except for a reference pressure "prehydref". 
 !      "rs" depends on the hydrostatic pressure "prehyd" and its expression is
@@ -67,9 +60,7 @@ USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
 !           PREHYDSM  - meridian component of "rssavnabla prehyds".
 
 !        OUTPUT :
-!           PVCTSF    - reference temperature Ts on layers.
-!           PVCTSFL   - zonal component of "rssavnabla Ts" on layers.
-!           PVCTSFM   - meridian component of "rssavnabla Ts" on layers.
+!           PVCTSF    - reference temperature Ts and its derivatives at full levels.
 
 !        Implicit arguments :
 !        --------------------
@@ -93,6 +84,15 @@ USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
 !     --------------
 !        Original: AUGUST 2000.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Jan 2011): gather output quantities in PVCTSF
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RD       ,RCPD
+USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -105,13 +105,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTGR(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREHYDF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREHYDSL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREHYDSM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCTSF(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCTSFL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCTSFM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCTSF(KPROMA,KFLEV,3) 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JLEV
+INTEGER(KIND=JPIM) :: JROF,JLEV,IFI,IFIL,IFIM
 
 REAL(KIND=JPRB) :: ZVCPOW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -124,23 +122,20 @@ IF (LHOOK) CALL DR_HOOK('GPVCTS',0,ZHOOK_HANDLE)
 
 ZVCPOW=VCAK*RD/RCPD
 
-! ------------------------------------------------------------------
-
-! * Computation of "Ts" on layers:
-
-DO JLEV=1,KFLEV
-  PVCTSF(KD:KF,JLEV)= VCTR * ( PREHYDF(KD:KF,JLEV)/VCPR )**ZVCPOW
-ENDDO
+IFI=1  ! index for field itself
+IFIL=2 ! index for zonal derivative
+IFIM=3 ! index for meridian derivative
 
 ! ------------------------------------------------------------------
 
-! * Computation of "rssavnabla Ts" on layers:
+! * Computation of "Ts" and "rssavnabla Ts" at full levels:
 
 DO JLEV=1,KFLEV
-  PVCTSFL(KD:KF,JLEV)= &
-   & ZVCPOW * PVCTSF(KD:KF,JLEV) * PRTGR(KD:KF,JLEV) * PREHYDSL(KD:KF)  
-  PVCTSFM(KD:KF,JLEV)= &
-   & ZVCPOW * PVCTSF(KD:KF,JLEV) * PRTGR(KD:KF,JLEV) * PREHYDSM(KD:KF)  
+  DO JROF=KD,KF
+    PVCTSF(JROF,JLEV,IFI )=VCTR*(PREHYDF(JROF,JLEV)/VCPR)**ZVCPOW
+    PVCTSF(JROF,JLEV,IFIL)=ZVCPOW*PVCTSF(JROF,JLEV,IFI)*PRTGR(JROF,JLEV)*PREHYDSL(JROF)  
+    PVCTSF(JROF,JLEV,IFIM)=ZVCPOW*PVCTSF(JROF,JLEV,IFI)*PRTGR(JROF,JLEV)*PREHYDSM(JROF)  
+  ENDDO
 ENDDO
 
 ! ------------------------------------------------------------------

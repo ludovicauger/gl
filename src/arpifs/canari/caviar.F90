@@ -8,13 +8,8 @@ SUBROUTINE CAVIAR
 
 !  Modifications :
 !  ------------- 
-!      P. Moll     01/93
-!      V. Casse    10/93
-!      Ph.Caille   04/96
-!      F.Taillefer 06/00 : cas DM code
-!      F.Taillefer 12/00 : CMAFOC --> ODB
-!      O.Spaniel   04/03 : cleaning-a same named entity from modules
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   O.Spaniel   04/03 : cleaning-a same named entity from modules
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

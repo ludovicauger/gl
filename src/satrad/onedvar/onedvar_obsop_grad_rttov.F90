@@ -202,7 +202,8 @@
     
        profiles_d (i_proma) % p (1:kflevg) = phys_p_d (i_proma, 1:kflevg) / 100.0_JPRB       
        profiles_d (i_proma) % t (1:kflevg) = p1d_x_d  (i_proma, 1:kflevg)  
-       profiles_d (i_proma) % q (1:kflevg) = p1d_x_d  (i_proma, kflevg+1:2*kflevg) * q_mixratio_to_ppmv 
+       profiles_d (i_proma) % q (1:kflevg) = p1d_x_d  (i_proma, kflevg+1:2*kflevg) & 
+       & * q_mixratio_to_ppmv 
  
        profiles_d (i_proma) % s2m % p = p_sfc / 100.0_JPRB
        profiles_d (i_proma) % s2m % q = q_2m * q_mixratio_to_ppmv
@@ -238,9 +239,9 @@
 
        cld_profiles_d (i_proma) % ph   (1:kflevg+1) = phys_ph_d  (i_proma,1:kflevg+1) / 100.0_JPRB
        cld_profiles_d (i_proma) % rain (1:kflevg)   = p1d_x_xt_d (i_proma,2*kflevg+1:3*kflevg)
-       cld_profiles_d (i_proma) % sp   (1:kflevg)   = p1d_x_xt_d (i_proma,3*kflevg+1:4*kflevg)                                           
+       cld_profiles_d (i_proma) % sp   (1:kflevg)   = p1d_x_xt_d (i_proma,3*kflevg+1:4*kflevg)
        cld_profiles_d (i_proma) % clw  (1:kflevg)   = p1d_x_xt_d (i_proma,4*kflevg+1:5*kflevg)
-       cld_profiles_d (i_proma) % ciw  (1:kflevg)   = p1d_x_xt_d (i_proma,5*kflevg+1:6*kflevg)                                         
+       cld_profiles_d (i_proma) % ciw  (1:kflevg)   = p1d_x_xt_d (i_proma,5*kflevg+1:6*kflevg)
        cld_profiles_d (i_proma) % cc   (1:kflevg)   = p1d_x_xt_d (i_proma,6*kflevg+1:7*kflevg)
 
     enddo
@@ -359,17 +360,24 @@
            write (nulerr,*) 'ONEDVAR_OBSOP_GR: rttov_scatt_ad error for profile', kproma
        endif
 
-       p1d_x    (i_proma,         1:  kflevg) = p1d_x    (i_proma,         1:  kflevg) + profiles (i_proma) % t (1:kflevg)    
-       p1d_x    (i_proma,  kflevg+1:2*kflevg) = p1d_x    (i_proma,  kflevg+1:2*kflevg) + profiles (i_proma) % q (1:kflevg) &
-                                                 & * q_mixratio_to_ppmv  
-       p1d_x    (i_proma,         2*kflevg+1) = p1d_x    (i_proma,         2*kflevg+1) + profiles (i_proma) % s2m % u
-       p1d_x    (i_proma,         2*kflevg+2) = p1d_x    (i_proma,         2*kflevg+2) + profiles (i_proma) % s2m % v
-       
-       p1d_x_xt (i_proma,2*kflevg+1:3*kflevg) = p1d_x_xt (i_proma,2*kflevg+1:3*kflevg) + cld_profiles (i_proma) % rain (1:kflevg)
-       p1d_x_xt (i_proma,3*kflevg+1:4*kflevg) = p1d_x_xt (i_proma,3*kflevg+1:4*kflevg) + cld_profiles (i_proma) % sp   (1:kflevg)
-       p1d_x_xt (i_proma,4*kflevg+1:5*kflevg) = p1d_x_xt (i_proma,4*kflevg+1:5*kflevg) + cld_profiles (i_proma) % clw  (1:kflevg)
-       p1d_x_xt (i_proma,5*kflevg+1:6*kflevg) = p1d_x_xt (i_proma,5*kflevg+1:6*kflevg) + cld_profiles (i_proma) % ciw  (1:kflevg)
-       p1d_x_xt (i_proma,6*kflevg+1:7*kflevg) = p1d_x_xt (i_proma,6*kflevg+1:7*kflevg) + cld_profiles (i_proma) % cc   (1:kflevg)
+       p1d_x    (i_proma,         1:  kflevg) = p1d_x    (i_proma,         1:  kflevg)  &
+       & + profiles (i_proma) % t (1:kflevg)    
+       p1d_x    (i_proma,  kflevg+1:2*kflevg) = p1d_x    (i_proma,  kflevg+1:2*kflevg)  &
+       & + profiles (i_proma) % q (1:kflevg) * q_mixratio_to_ppmv  
+       p1d_x    (i_proma,         2*kflevg+1) = p1d_x    (i_proma,         2*kflevg+1)  &
+       & + profiles (i_proma) % s2m % u
+       p1d_x    (i_proma,         2*kflevg+2) = p1d_x    (i_proma,         2*kflevg+2)  &
+       & + profiles (i_proma) % s2m % v
+       p1d_x_xt (i_proma,2*kflevg+1:3*kflevg) = p1d_x_xt (i_proma,2*kflevg+1:3*kflevg)  &
+       & + cld_profiles (i_proma) % rain (1:kflevg)
+       p1d_x_xt (i_proma,3*kflevg+1:4*kflevg) = p1d_x_xt (i_proma,3*kflevg+1:4*kflevg)  &
+       & + cld_profiles (i_proma) % sp   (1:kflevg)
+       p1d_x_xt (i_proma,4*kflevg+1:5*kflevg) = p1d_x_xt (i_proma,4*kflevg+1:5*kflevg)  &
+       & + cld_profiles (i_proma) % clw  (1:kflevg)
+       p1d_x_xt (i_proma,5*kflevg+1:6*kflevg) = p1d_x_xt (i_proma,5*kflevg+1:6*kflevg)  &
+       & + cld_profiles (i_proma) % ciw  (1:kflevg)
+       p1d_x_xt (i_proma,6*kflevg+1:7*kflevg) = p1d_x_xt (i_proma,6*kflevg+1:7*kflevg)  &
+       & + cld_profiles (i_proma) % cc   (1:kflevg)
           
        cld_profiles (i_proma) % rain (:) = 0.0_JPRB
        cld_profiles (i_proma) % sp   (:) = 0.0_JPRB

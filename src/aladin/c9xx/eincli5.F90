@@ -82,24 +82,10 @@ SUBROUTINE EINCLI5
 
 !     AUTHORS
 !     -------
-
 !     L. Gerard 3/06/1997 from INCLI5 and EINCLIC
 
 !     MODIFICATIONS
 !     -------------
-!     D. Giard 97-10-16 roughness length of vegetation as output
-!              97-12-08 maximum soil depth
-!              97-12-12 call to ECHK923
-!     P. Le Moigne 98-04-24 : calling sequence to FAIENC.
-!     P. Le Moigne 98-05-14 : new way of reading binary data.
-!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
-!                     the new EBICLI subroutine for biperiodicisation & writing
-!     D. Giard 99-12-15 control of smoothing using NPINT
-!     D. Giard 99-12-21 more surface types allowed
-!     D. Giard 00-09-15 message passing
-!     D. Giard 00-09-26 albedo of vegetation saved in clim file
-!                       adjusting urbanisation to vegetation in part 2
-!     D. Giard 00-10-20 new name for bare-ground albedo (both names kept)
 !     R. El Khatib : 01-12-06 Cleaning sm variables
 !     M.Hamrud 03-10-01 CY28 Cleaning
 !     D. Giard 04-09-15 cleaning

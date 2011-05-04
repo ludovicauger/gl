@@ -1,6 +1,6 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE SWU15 ( KIDIA , KFDIA, KLON, KLEV, KAER,&
- & PSCT , PCARDI, PCLDSW, POZ  , PPMB , PPSOL, PRMU0,&
+SUBROUTINE SWU15 ( KIDIA , KFDIA, KLON, KLEV, &
+ & PSCT , PCARDI, PCLDSW, PPMB , PPSOL, PRMU0,&
  & PTAVE, PWV,&
  & PAKI , PCLD  , PCLEAR, PDSIG, PFACT, PRMU , PSEC,&
  & PUD  )  
@@ -48,6 +48,7 @@ SUBROUTINE SWU15 ( KIDIA , KFDIA, KLON, KLEV, KAER,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2010): cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,17 +59,17 @@ USE YOMRDU15 , ONLY : REPSCQ15 ,REPSEC15
 USE YOMSW15  , ONLY : RPDH115  ,RPDU115  ,RPNH15   ,RPNU15   ,&
  & RTDH2O15 ,RTDUMG15 ,RTH2O15  ,RTUMG15  
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KAER ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCARDI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDSW(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: POZ(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPSOL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRMU0(KLON) 
@@ -82,14 +83,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFACT(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRMU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSEC(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUD(KLON,5,KLEV+1) 
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 INTEGER(KIND=JPIM) :: IIND(2)
 REAL(KIND=JPRB) :: ZC1J(KLON,KLEV+1),ZCLEAR(KLON),ZCLOUD(KLON)&
@@ -102,14 +97,17 @@ INTEGER(KIND=JPIM) :: JA, JK, JKL, JKLP1, JKP1, JL
 REAL(KIND=JPRB) :: ZDSCO2, ZDSH2O, ZFPPW, ZRTH, ZRTU, ZWH2O
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "swtt115.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SWU15',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*         1.     COMPUTES AMOUNTS OF ABSORBERS
 !                 -----------------------------
 
-IF (LHOOK) CALL DR_HOOK('SWU15',0,ZHOOK_HANDLE)
 IIND(1)=1
 IIND(2)=2
 

@@ -13,7 +13,7 @@ SUBROUTINE SURGRI(KULNAM,KULOUT,KDGL,KDGSA,KDGEN,KLOEN)
 !**   Interface.
 !     ----------
 
-!     *CALL* SURGRI(KULNAM,KULOUT,KDGL,KLOEN)
+!     *CALL* SURGRI(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -42,17 +42,12 @@ SUBROUTINE SURGRI(KULNAM,KULOUT,KDGL,KDGSA,KDGEN,KLOEN)
 
 !     Author.
 !     -------
-!        Philippe Courtier  *ECMWF*
+!      Philippe Courtier  *ECMWF*
+!      Original : 92-03-18
 
 !     Modifications.
 !     --------------
-!        Original : 92-03-18
-!        Modified : 93-04-28 by R. El Khatib (common block for NAMRGRI)
-!        Modified by R. El Khatib  :93-05-06 Set-up through command line
-!        Modified : 93-06-2  by P. Courtier imposes symmetric grid
-!        Modified : 93-02-07 by R. El Khatib (computation of the reduced grid)
-!        Modified : 00-10-25 by M.hamrud (remove dead code)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,14 +59,13 @@ USE YOMRGRI  , ONLY : NRGRI
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULNAM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGL 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLOEN(KDGSA:KDGEN) 
-! * OUTPUT:
+
 INTEGER(KIND=JPIM) :: ILOTOT, J, JGL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

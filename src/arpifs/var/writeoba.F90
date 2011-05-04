@@ -2,8 +2,6 @@ SUBROUTINE WRITEOBA
 
 !**** SUBROUTINE WRITEOBA - WRITE-OUT OF OBS. 
 
-!        D. VASILJEVIC   ECMWF     20/01/1992
-
 !     PURPOSE
 !     -------
 
@@ -22,22 +20,21 @@ SUBROUTINE WRITEOBA
 !     EXTERNALS
 !     ---------
 
+!     AUTHOR.
+!     -------
+!      D. VASILJEVIC   ECMWF     20/01/1992
+
 !**   MODIFICATIONS
 !     -------------
-
-!        M. HAMRUD       16/09/95 : NEW CMA FORMAT
-!        H. JARVINEN     20/09/95 : NEW CMA-FILE FORMAT
-!        S. Saarinen     14/11/97 : Support for the new CMA I/O-library
-!        S. Saarinen      4/11/98 : Explicit CMA flp validity check added
-!        D.Dent          00-09-01 : MPE to MPL conversion
-!        S. Saarinen     02/02/2001 : CCMA can now be created if LSCREEN
-
+!      D.Dent          00-09-01 : MPE to MPL conversion
+!      S. Saarinen     02/02/2001 : CCMA can now be created if LSCREEN
+!      R. El Khatib    21/01/11 : LLFULL arg to shuffle
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMLUN   , ONLY : NULOUT
 USE YOMCMDDR
 USE YOMCT0   , ONLY : NPROC    ,LSCREEN
 USE YOMCT0B  , ONLY : LECMWF
@@ -56,7 +53,7 @@ CHARACTER(LEN=64) ::  CLNAME
 character(len=20) ::  CL_dbname
 logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
-LOGICAL   :: LLSAVE, LLSWAPOUT
+LOGICAL   :: LLSAVE, LLSWAPOUT, LLFULL
 INTEGER(KIND=JPIM) :: inproca, inprocb, iWTMETHOD, inpes_ccma
 logical :: LLWTINDEP, LLWTREMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -89,6 +86,7 @@ endif
 
 !--ODB
 LLSAVE = .TRUE.
+LLFULL=.FALSE.
 
 !== fce-calc : do NOT update into the file <-- this is obsolete...
 ! if (LAVCGL .and. .NOT. (LANOBS)) LLSAVE = .FALSE.
@@ -130,6 +128,9 @@ if (LSCREEN) then
     CALL ec_getenv('ODB_CCMA_OBS_RANDOMIZE', clenv)
     LLWTREMAP = (clenv == '1')
 
+    CALL ec_getenv('TO_ODB_FULL', clenv)
+    LLFULL = (clenv == '1') ! Expected to be currently .FALSE.
+
     CALL ec_getenv('NPES_CCMA', clenv)
     inpes_ccma = 0
     if (clenv /= ' ') read(clenv,1000) inpes_ccma
@@ -162,7 +163,7 @@ if (LSCREEN) then
     LLWTINDEP = (mod(iwtmethod,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
 
     CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'CCMA', &
-     & LLSAVE, LLSWAPOUT, &
+     & LLSAVE, LLSWAPOUT, LLFULL, &
      & NANDAT, NANTIM, imxupd, &
      & ileft_margin, iright_margin, &
      & itslots, &

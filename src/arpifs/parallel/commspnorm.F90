@@ -49,15 +49,13 @@ SUBROUTINE COMMSPNORM(LDPRTAL,LDOROG,KSMAX,&
 
 !     Author.
 !     -------
-!        L. Isaksen  *ECMWF*
+!      L. Isaksen  *ECMWF*
+!      Original: 97-02-02 
 
 !     Modifications.
 !     --------------
-!        Original: 97-02-02 
-!        R. El Khatib 99-02-08 LDNWAVE, KSMAX, KIOMASTER
-!        D.Dent       00-09-01 MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad: Apr 2005 Bug corrections.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad: Apr 2005 Bug corrections.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

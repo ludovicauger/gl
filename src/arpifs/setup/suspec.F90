@@ -35,11 +35,8 @@ SUBROUTINE SUSPEC(PSPA3,PSPA2,PSPA1,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LDSPOR)
 !     -------
 !        See documentation
 
-!     Externals.  SUSPECB - initialize 2D model
-!     ----------  SUSPECA/SUGRIDSPA - initialize from ARPEGE file
-!                 SUSPECG/SUSPECG1 - initilaize from GRIB file
-!                 SUOROG  - initialize gridpoint orography
-!                 SUSPECTCFOU- initialize Fou.transmis.coef.for simpl.rad.scheme
+!     Externals.
+!     ----------
 
 !     Reference.
 !     ----------
@@ -48,49 +45,18 @@ SUBROUTINE SUSPEC(PSPA3,PSPA2,PSPA1,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LDSPOR)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-12-14
 
 !     Modifications.
 !     --------------
-!        Original : 87-12-14
-!        Modification : 90-08  (Yves Bouteloup *EERM/CRMD*)
-!                       use of *FA* file
-!      Modified 91-02-28 by Michel Deque (Relaxation of deep soil values)
-!        Christain Blondin : 90-12-25 : PHYSICS field initialization
-!        Bill Heckley      : 90-09-06 : option to read from any of the
-!                                       spectral files, depending on the
-!                                       argument KFILE
-!        Modified 91-09-25 by A.Lasserre-Bigorry and M. Deque (scalar variables)
-!        modified by M. Deque 91-10-01 (polar values for VCLIP;
-!                            default values for VCLIN, VARSF(6) and VARSF(7)
-!        Modified 91-11-25 by M.Hamrud (split into SUSPEC and SUGRIDF)
-!        Modified 92-02-12 by R. El Khatib (Check file *FA* with namelist)
-!        Modified 92-09-15 by F. Taillefer (Start with climatologic file).
-!        Modified 93-04-13 by L. Labbe (Initialize grid-point orography for
-!                                       2D models)
-!        Modified 93-05-15 by M. Hamrud (Initialize from GRIB file)
-!        Modified 93-08-24 by D. Giard (KFILE=3)
-!        Modified 93-08-24 by R. El Khatib (KFILE=5)
-!        Modified 95-06-06 by L. Isaksen (Reordering of spectral arrays)
-!        Modified 95-10-01 by M.Hamrud (F90 style passing of args.)
-!        Modified 95-12-12 by M.Hamrud (Initialize NFLEVL+1 -NFLSUR)
-!        Modified 96-03-01 by P.Courtier (Bugfix i s.w.)
-!        Modified 97-09-18 by G.Mozdzynski Support artificial data (N3DINI=1)
-!        Modified 96-11-25 by M.Janiskova (Initialize transmission coef.
-!                                          for simplified radiation scheme
-!        Modified 98-02-11 by R. El Khatib (Move SUEOROG inside SUOROG)
-!        Modified 98-04-01 by R. El Khatib (remove LELAM)
-!        Modified 97-11-28 by E. Holm (Ozone included)
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        Modified 99-04-16 by R. El Khatib suspecasm+dm => suspeca + suspecabld
-!        Modified 00-04-18 by M. SZCZECH: spectral thermodynamic ozon
-!        Modified 01-04-20 by R. El Khatib : LARPEGEF + N3DINI for tests
-!        Modified 02-09-30 by P.Smolikova : d4 in NH (interface to SUSPECA)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
-!        E.Holm        13-Nov-2008 (KFILE=12)
+!      Modified 01-04-20 by R. El Khatib : LARPEGEF + N3DINI for tests
+!      Modified 02-09-30 by P.Smolikova : d4 in NH (interface to SUSPECA)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      01-Dec-2005 Generalized IO scheme
+!      K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
+!      E.Holm        13-Nov-2008 (KFILE=12)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

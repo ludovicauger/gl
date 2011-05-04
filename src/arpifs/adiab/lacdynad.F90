@@ -1,13 +1,8 @@
 SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
- & PSLHDA,PSLHDD0,&
- & PGFL,&
- & PRE0,PRDELP0,PEVEL0,PSDVBC0,PSGRTL,PSGRTM,&
- & PGFL5,&
- & PRE5,PRDELP5,PEVEL5,PSDVBC5,&
- & PGM,PRCORI,&
- & POROG,POROGL,POROGM,PTNDT,&
+ & PSLHDA,PSLHDD0,PGM,PRCORI,POROG,POROGL,POROGM,&
+ & PGFL,PRE0,PRDELP0,PCTY0,PSGRTL,PSGRTM,PATND,&
  & PGMV,PGMVS,PB1,PB2,PGMVT1,PGMVT1S, &
- & PGMV5,PGMV5S)  
+ & PGFL5,PRE5,PRDELP5,PCTY5,PGMV5,PGMV5S)  
 
 !**** *LACDYNAD* Semi-Lagrangian scheme.  (adjoint version)
 !                Computation of the t and t-dt useful quantities
@@ -45,24 +40,20 @@ SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
 !          PSLHDA  - Scaling factor of the deformation in f(d) function
 !                    (including the model resolution correction)
 !          PSLHDD0 - Treshold for deformation tensor enhancement
-
-!        INPUT in TL:   ('5' for corresponding trajectory variables)
-!          PGFL    - GFL variables at full levels.
-!          PRE0    - hydrostatic pressure "prehyd" at half levels at t.
-!          PRDELP0 - 1/(pressure depth of layers) at t.
-!          PEVEL0  - "(etadot d prehyd/d eta)" at half levels at t.
-!          PSDVBC0 - vertical integral of divergence computed in "gpcty",
-!                    including the "lrubc" and "delta m=1" contributions
-!                    of "etadot d prehyd / d eta".
-!          PSGRTL  - zonal component of the pressure force term
-!                    (grad(phi)+RT grad(p)).
-!          PSGRTM  - meridian component of the pressure force term.
 !          PGM     - mapping factor.
 !          PRCORI  - Coriolis parameter "f = 2 Omega sin(theta)".
 !          POROG   - surface orography.
 !          POROGL  - zonal component of the orography gradient.
 !          POROGM  - meridian component of the orography gradient.
-!          PTNDT   - [DT/Dt]_adiab
+
+!        INPUT in TL:   ('5' for corresponding trajectory variables)
+!          PGFL    - GFL variables at full levels.
+!          PRE0    - hydrostatic pressure "prehyd" at half levels at t.
+!          PRDELP0 - 1/(pressure depth of layers) at t.
+!          PCTY0   - contains vertical velocities, vertical integral of divergence at t.
+!          PSGRTL  - zonal component of the pressure force term (grad(phi)+RT grad(p)).
+!          PSGRTM  - meridian component of the pressure force term.
+!          PATND   - adiabatic Lagrangian tendencies.
 
 !        INPUT-OUTPUT in TL:   ('5' for corresponding trajectory variables)
 !          PGMV    - GMV variables at t-dt and t.
@@ -71,7 +62,7 @@ SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
 !          PB2     - "SLBUF2" buffer.
 !          PGMVT1  - GMV variables at t+dt.
 !          PGMVT1S - GMVS variables at t+dt.
-!          PGMV5,PGMV5S: trajectory for PGMV,PGMVS.
+!          PGFL5 to PGMV5S: trajectory for PGFL to PGMV5S.
 
 !        Implicit arguments :
 !        --------------------
@@ -90,13 +81,11 @@ SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 99/10/13.
 
 !     Modifications.
 !     --------------
-!   Original : 99/10/13.
-!   Modified 00-11-06 by C. Temperton: bugfix for ozone advection.
-!   Modified 2000-12  by A. Untch: call to LASSIEAD changed
 !   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !   R. El Khatib : 01-08-07 Pruning options
 !   Modified 02-01-22 by C. Temperton: case LSPRT=TRUE.
@@ -107,6 +96,7 @@ SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   F. Vana  13-Jan-2009: computation of KAPPA for SLHD
 !   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !  ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -117,6 +107,7 @@ USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT5      ,YT1
 USE YOM_YGFL , ONLY : YGFL
+USE INTDYN_MOD,ONLY : YYTTND   ,YYTCTY5  ,YYTCTY0
 
 !  ------------------------------------------------------------------
 
@@ -128,30 +119,28 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDELP0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVEL0(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDVBC0(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTM(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC5(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNDT(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCTY5(NPROMA,0:NFLEVG,YYTCTY5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV5S(NPROMA,YT5%NDIMS)
 
@@ -213,9 +202,9 @@ ENDIF
 !              ------------------------------------------------------
 
 CALL LATTESAD(KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
- & POROGL,POROGM,ZSDIV0,PSDVBC0,PRE0,PGMVS,&
+ & POROGL,POROGM,ZSDIV0,PCTY0(1,0,YYTCTY0%M_PSDVBC),PRE0,PGMVS,&
  & PGMV,PGMVT1S,PB1,PB2,&
- & PSDVBC5,PRE5,PGMV5,PGMV5S)
+ & PCTY5(1,0,YYTCTY5%M_PSDVBC),PRE5,PGMV5,PGMV5S)
 
 !     ------------------------------------------------------------------
 
@@ -224,9 +213,9 @@ CALL LATTESAD(KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
 
 CALL LATTEXAD(KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP,ZESGM,&
  & PRCORI,POROG,POROGL,POROGM,&
- & ZGAGT0L,ZGAGT0M,ZTOD0,PSGRTL,PSGRTM,PRDELP0,PEVEL0,&
- & PGFL,PTNDT,PGMV,PGMVT1,PB1,PB2,&
- & PRDELP5,PEVEL5)
+ & ZGAGT0L,ZGAGT0M,ZTOD0,PSGRTL,PSGRTM,PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),&
+ & PGFL,PATND,PGMV,PGMVT1,PB1,PB2,&
+ & PRDELP5,PCTY5(1,0,YYTCTY5%M_EVEL))
 
 !     ------------------------------------------------------------------
 
@@ -234,7 +223,7 @@ CALL LATTEXAD(KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP,ZESGM,&
 !              ---------------------------------------------------------------
 
 CALL LAVENTAD(KST,KPROF,LL2TLFF1,PSGRTL,PSGRTM,ZDTS2,PRCORI,&
- & PRDELP0,PEVEL0,PGMV,PB1,PB2,PRDELP5,PEVEL5)
+ & PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),PGMV,PB1,PB2,PRDELP5,PCTY5(1,0,YYTCTY5%M_EVEL))
 
 !     ------------------------------------------------------------------
 

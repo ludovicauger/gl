@@ -6,8 +6,6 @@ SUBROUTINE PPOBSAS(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,PZ0SC,&
 
 !**** PPOBSAS - POST-PROCESSING SURFACE VARIABLES
 
-!     CARLA CARDINALI        ECMWF           92-18-03
-
 !     PURPOSE
 !     -------
 
@@ -16,11 +14,7 @@ SUBROUTINE PPOBSAS(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,PZ0SC,&
 !**   INTERFACE
 !     ---------
 
-!     CALL PPOBSAS(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,PZ0SC,
-!    I             PRESF5,PUF5,PVF5,PTF5,PQF5,
-!    I             PCPTGZ5,PCPTS5,PAPHI5,PES5,PU05,PV05,
-!    I             PRI5,PBN5,PBM5,PBH5,
-!    O             KDPP,PXPP)
+!     CALL PPOBSAS(...)
 
 !     WHERE KDLEN   : FIRST DIMENSION (OBSERVATIONS)
 !           KLEN    : ACTUAL NUMBER OF OBSERVATIONS
@@ -58,15 +52,13 @@ SUBROUTINE PPOBSAS(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,PZ0SC,&
 !          PPUV10M : COMPUTE THE POST-PROCESSED 10M U/V-WIND COMPONENTS
 !          PPT2M   : COMPUTE THE POST-PROCESSED 2M TEMPERATURE
 
-!**   MODIFICATIONS
-!     -------------
-!     E.Andersson 960201 : Incorporating Scat in SURFACEO
-!     E.Andersson 961015 : Add KCOUNT, useful in screening .OR. Scat
-!     E.Andersson 971117 : GOM-variables more flexible
-!     E.Andersson 980611 : Pass dimension as argument
-!     E.Gerard    990505 : If NSATEM U10 doesn't require LGSMU & LGSMV .T.
-!     H.Hersbach  080416 : Introduce neutral-wind operator for Scat
+!     AUTHOR.
+!     -------
+!      CARLA CARDINALI        ECMWF           92-18-03
 
+!     MODIFICATIONS.
+!     --------------
+!      H.Hersbach  080416 : Introduce neutral-wind operator for Scat
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

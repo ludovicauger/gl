@@ -1,9 +1,13 @@
-SUBROUTINE DIGFIL(KSTEP,KDIGLST,KSUB,PSPA3,PSPD2D,PSPA1,LDIAB)
+SUBROUTINE DIGFIL(KSTEP,KDIGLST,KSUB,PSPA3,PSPD2D,PSPA1,LDIAB,PGFLGP)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
+USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D, &
+& NFLEVG   ,NPROMA
+USE YOMGEM   , ONLY : NGPTOT
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC, YQ
+USE YOMGFL   , ONLY : GFL
 USE YOMCT0   , ONLY : LELAM
 USE YOMDFI   , ONLY : NSTDFI   ,HWOPF    ,HWOPFA   ,HWF0     ,HWFA0
 USE YOMVAR   , ONLY : LJCDFI
@@ -40,21 +44,15 @@ USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 
 !     AUTHOR
 !     ------
-!       Gabor Radnoti GMAP/MICECO
+!      Gabor Radnoti GMAP/MICECO
+!      Original: 1992.12.24
 
 !     MODIFICATIONS
 !     -------------
-!         Original: 1992.12.24
-!         D. Giard: 93-07-28 PHSUM suppressed
-!         D. Giard: 93-08-27 recursive filter
-!         D. Giard: 93-10-15 simplification of recursive filter
-!         D. Giard: 95-02-23 adiabatic timestep & corresponding weights
-!         L. Isaksen : 95-06-06 reordering of spectral arrays
-!         D. Giard: 96-01-18 no more filtering of boundary fields
-!         M.Hamrud      01-Oct-2003 CY28 Cleaning
-!         P. Termonia 15-12-08 modifs for SSDFI
-!         Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
-!         K. Yessad (Aug 2009): remove filters other than DOLFIL
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Termonia 15-12-08 modifs for SSDFI
+!      Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
+!      K. Yessad (Aug 2009): remove filters other than DOLFIL
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -66,10 +64,13 @@ REAL(KIND=JPRB)   ,INTENT(IN) :: PSPA3(NFLSUR,NSPEC2,NS3D)
 REAL(KIND=JPRB)   ,INTENT(IN) :: PSPD2D(NSPEC2,NFD2D) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PSPA1(NFLEVL,2)
 LOGICAL           ,INTENT(IN) :: LDIAB 
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT)   :: PGFLGP(NGPTOT,NFLEVG)
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: J, JF, JK
+
+INTEGER(KIND=JPIM) :: JGFL, IGFL, JLEV, IOFF, JKGLO, IBL, IST, IEND, JROF
 
 REAL(KIND=JPRB) :: ZH(NSPEC2), ZHAV, ZUVAVG(NFLEVL,2)
 
@@ -139,6 +140,19 @@ DO JF=1,NS3D
   ENDDO
 !$OMP END PARALLEL DO
 ENDDO
+
+IF ( YQ%LGP ) THEN
+   DO JKGLO=1,NGPTOT,NPROMA
+      IBL=(JKGLO-1)/NPROMA+1
+      IST=1
+      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      DO JLEV=1,NFLEVG
+         DO JROF=IST,IEND
+            PGFLGP(JROF+JKGLO-1,JLEV)=PGFLGP(JROF+JKGLO-1,JLEV)+ZHAV*GFL(JROF,JLEV,YQ%MP,IBL)
+         ENDDO
+      ENDDO
+   ENDDO
+END IF
 
 ! ky: valid at least for non-scale dependent DFI (constant ZH; ZHAV=ZH).
 !     I don't know what to put there for scale dependent DFI.

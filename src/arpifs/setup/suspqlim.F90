@@ -11,17 +11,15 @@ SUBROUTINE SUSPQLIM(PFTDAT,PFQDAT,PSPGP,PDQREF,&
 !     Externals.  SPEREE - spectral to grid-point transform
 !     ----------
 
+!     Author.
+!     -------
+!      J.N. Thepaut : 96-07-03  original
+
 !     Modifications.
 !     --------------
-!        J.N. Thepaut : 96-07-03  original
-!        F. Taillefer : 98-03-28  message passing implementation
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!          - removal of argument LLPOLE in 'CALL SPEREE'.
-!        R. El Khatib : 01-08-07 Pruning options
-!        K.YESSAD     : 2003-05-16 Allow LSPLIT=T.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      K.YESSAD     : 2003-05-16 Allow LSPLIT=T.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

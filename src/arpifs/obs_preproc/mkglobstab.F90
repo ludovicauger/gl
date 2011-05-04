@@ -20,20 +20,14 @@ SUBROUTINE MKGLOBSTAB
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original   : 96-04-01
 
 !     Modifications.
 !     --------------
-!        Original   : 96-04-01
-!     M.Hamrud    : 96-10-01  Modifications for 4-D var
-!     E.Andersson : 98-08-18  TOVS control variable
-!     W.Sadiki/C.Soci : 99-06 Ecremage pour 3d-Var/Aladin
-!     F.Taillefer : 00-10-20  Observation LSM introduction for CANARI
-!     E. Holm     : 00-09-19  Retrieved ozone layers added
-!     D.Dent      : 00-09-01  convert from MPE to MPL
 !     V.Guidard/C.Fischer: 02-09-13 correct rlatobs/rlonobs for LAM/4D
 !     S.Saarinen  : 02-06-21 : TOVSCV addr. index taken from ODB's MDB_MAPOMM_AT_INDEX
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     S.Saarinen  : 11-Mar-2004 MLNKH2SAT changed to MLNKH2B
 !     M.Hamrud    : 15-Mar-2005 New GOM structures/ almost complete rewrite
 !     S. Healy    : 11-May-2005 Changes for 2D operators

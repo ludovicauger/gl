@@ -31,19 +31,15 @@ SUBROUTINE FREEMEM
 
 !     Author.
 !     -------
-!        R. El Khatib *METEO-FRANCE*
+!      R. El Khatib *METEO-FRANCE*
+!      Original : 95-09-28
 
 !     Modifications.
 !     --------------
-!        Original : 95-09-28
-!        Modified : 96-01-09 R. El Khatib (deallocate arrays used in Aladin)
-!        Modified : 97-06-17 K. YESSAD (add missing deallocations).
-!        Modified : 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        Modified : 00-10-25 M Hamrud (transform package)
-!                   01-04-18 G Radnoti (ald transform package)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        R. El Khatib 30-Apr-2010 Deallocation of Surfex elementary surfaces
+!      01-04-18 G Radnoti (ald transform package)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      R. El Khatib 30-Apr-2010 Deallocation of Surfex elementary surfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -74,11 +70,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "deallmse.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FREEMEM',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    RELEASE ARRAYS ALLOCATED IN SUALLO
 !              -----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('FREEMEM',0,ZHOOK_HANDLE)
 CALL DEALLO
 
 !*       2.    RELEASE FULLPOS-RELATED ARRAYS 

@@ -12,7 +12,7 @@ SUBROUTINE JGHCOSAD(LDTOUQ,KDIM,KM,KSPSTA,KSPEND,YDSPJB)
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *JGHCOSAD(LDTOUQ,KM)*
+!        *CALL* *JGHCOSAD(...)*
 
 !        INPUT:
 !                LDTOUQ : .TRUE. The Q field may be modified
@@ -38,22 +38,15 @@ SUBROUTINE JGHCOSAD(LDTOUQ,KDIM,KM,KSPSTA,KSPEND,YDSPJB)
 
 !     AUTHOR.
 !     -------
-
-!        F. Bouttier   *CNRM/GMAP*
+!      F. Bouttier   *CNRM/GMAP*
+!      ORIGINAL 95-02-13.
 
 !     MODIFICATIONS.
 !     --------------
-
-!        ORIGINAL 95-02-13.
-!        L.Isaksen     95-06-06   Reordering of spectral arrays
-!        Mats Hamrud   95-12-15   Remove NFGM .ne. 1, cleaning
-!        F.Veerse      95-10-12   NFLEV/NFLSUR correction
-!        L.Isaksen     96-05-05   Adapted for Message passing
-!        E. Holm       97-08-20   Included ozone
-!        M.Hamrud      03-08-01   GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        K. Yessad (Aug 2009): prune TRAGEO and SPDICO.
+!      M.Hamrud      03-08-01   GFL introduction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      K. Yessad (Aug 2009): prune TRAGEO and SPDICO.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

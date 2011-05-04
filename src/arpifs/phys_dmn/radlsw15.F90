@@ -1,9 +1,9 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE RADLSW15( KIDIA, KFDIA,KLON, KTDIA,KLEV,&
- & KMODE, KFLUX , KRAD , KAER,&
+SUBROUTINE RADLSW15( KIDIA, KFDIA,KLON, KLEV,&
+ & KMODE, KAER,&
  & PRII0,&
  & PAER , PALBD , PALBP, PAPH , PAP,&
- & PCCO2, PCLFR , PDP  , PEMIS, PLSM, PMU0, POZON,&
+ & PCCO2, PCLFR , PDP  , PEMIS, PMU0, POZON,&
  & PQ   , PQIWP , PQLWP, PQS,&
  & PTH  , PT    , PTS,&
  & PFCT , PFLT  , PFCS , PFLS , PFRSOD           )  
@@ -29,7 +29,6 @@ SUBROUTINE RADLSW15( KIDIA, KFDIA,KLON, KTDIA,KLEV,&
 ! PCLFR  : (KLON,KLEV)       ; CLOUD FRACTIONAL COVER
 ! PDP    : (KLON,KLEV)       ; LAYER PRESSURE THICKNESS
 ! PEMIS  : (KLON)            ; SURFACE EMISSIVITY
-! PLSM   : (KLON)            ; LAND-SEA MASK
 ! PMU0   : (KLON)            ; SOLAR ANGLE
 ! POZON  : (KLON,KLEV)       ; CONCENTRATION IN OZONE (PA/PA)
 ! PQ     : (KLON,KLEV)       ; SPECIFIC HUMIDITY PA/PA
@@ -70,12 +69,13 @@ SUBROUTINE RADLSW15( KIDIA, KFDIA,KLON, KTDIA,KLEV,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias       19-Dec-2005 adding Sulfate aerosols(Hu Rong Ming)
 !        P. Marquet    feb-2006    REFFWIA15 introduced
+!        K.Yessad (Dec 2010): cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RG       ,R        ,RD
+USE YOMCST   , ONLY : RG       ,RD
 USE YOMLW15  , ONLY : NTRA15   ,NUA15
 USE YOMRDU15 , ONLY : NUAER15  ,NTRAER15 ,REELOG15 ,REPSC15  ,DIFF15
 USE YOMRDI15 , ONLY : REPCLC15
@@ -83,16 +83,15 @@ USE YOMCLOP15, ONLY : RYFWCA15 ,RYFWCB15 ,RYFWCC15 ,RYFWCD15 ,&
  & RYFWCE15 ,RYFWCF15 ,REBCUA15 ,REBCUB15 ,REBCUC15 ,&
  & REBCUD15 ,REBCUE15 ,REBCUF15 ,REFFIA15 ,REFFIB15 ,REFFWIA15 
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLUX
-INTEGER(KIND=JPIM),INTENT(IN)    :: KRAD
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAER
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRII0
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,6)
@@ -104,7 +103,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLFR(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
-REAL(KIND=JPRB)                  :: PLSM(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POZON(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV)
@@ -119,25 +117,13 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLT(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCS(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLS(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON) 
+
 !-----------------------------------------------------------------------
-
-!     -----------------------------------------------------------------
-
-!*       0.1   ARGUMENTS.
-!              ----------
-!     ==== COMPUTED IN RADLSW ===
-!     -----------------------------------------------------------------
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
-!     -----------------------------------------------------------------
-
-!-- ARRAYS FOR LOCAL VARIABLES -----------------------------------------
 
 REAL(KIND=JPRB) :: ZALBD(KLON,2), ZALBP(KLON,2) &
  & , ZCG(KLON,2,KLEV)   , ZCLDLD(KLON,KLEV), ZCLDLU(KLON,KLEV)&
  & , ZCLDSW(KLON,KLEV)  &
- & , ZDT0(KLON)         , ZEMIS(KLON)      , ZFLUX (KLON,2,KLEV+1)                 , ZFLUC(KLON,2,KLEV+1)&
+ & , ZDT0(KLON)         , ZEMIS(KLON)      , ZFLUX (KLON,2,KLEV+1), ZFLUC(KLON,2,KLEV+1)&
  & , ZFIWP(KLON)        , ZFLWP(KLON)&
  & , ZMU0(KLON)         , ZOMEGA(KLON,2,KLEV+1)&
  & , ZOZ(KLON,KLEV)&
@@ -163,22 +149,25 @@ INTEGER(KIND=JPIM) :: IKL, JK, JKL, JKLP1, JL
 LOGICAL :: LLINTRP
 
 REAL(KIND=JPRB) :: ZASYMX1, ZASYMX2, ZG1I, ZG1L, ZG2I, ZG2L,&
- & ZICEWP, ZIWC, ZIWGKG, ZLIQWP, ZLWC, ZLWGKG, &
+ & ZICEWP, ZIWC, ZIWGKG, ZLIQWP, ZLWGKG, &
  & ZMSAID, ZMSAIU, ZMSALD, ZMSALU, ZMULTI, ZMULTL, &
  & ZO1I, ZO1L, ZO2I, ZO2L, ZOMGMX1, ZOMGMX2, &
  & ZPMBM, ZRMUZ, ZTAUMX1, ZTAUMX2, ZTO1I, ZTO1L, &
  & ZTO2I, ZTO2L, ZALPHAER, ZCOEFRFH, ZTAUTAER 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "lw15.intfb.h"
 #include "sw15.intfb.h"
 
-!     -----------------------------------------------------------------
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RADLSW15',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 !*         1.     SET-UP INPUT QUANTITIES FOR RADIATION
 !                 -------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('RADLSW15',0,ZHOOK_HANDLE)
 DO JL = KIDIA,KFDIA
   ZFCUP(JL,KLEV+1) = 0.0_JPRB
   ZFCDWN(JL,KLEV+1) = REELOG15
@@ -309,7 +298,6 @@ DO JK = 1 , KLEV
     ENDIF
     ZFLWP(JL)= ZLWGKG*PDP(JL,IKL)/RG
     ZFIWP(JL)= ZIWGKG*PDP(JL,IKL)/RG
-!   ZLWC=ZLWGKG*100._JPRB*ZPMBM/(RD*ZTAVE(JL,JK))
     ZIWC=ZIWGKG*100._JPRB*ZPMBM/(RD*ZTAVE(JL,JK))
 
 ! --- EFFECTIVE RADIUS FOR WATER AND ICE PARTICLES
@@ -333,49 +321,6 @@ DO JK = 1 , KLEV
       ZRAVRG(JL,IKL)=3.0_JPRB*ZFLWP(JL)/ZDZHT(JL,IKL)/ZCDNC(JL,IKL)
       ZRADLP(JL)=5.0_JPRB+1.1_JPRB*ZRAVRG(JL,IKL)**(1.0_JPRB/3.0_JPRB)*1.0E4_JPRB
     ENDIF
-! ===========================================================
-
-! Modifications Martin et al.
-!      IF (PLSM(JL).LT.0.5) THEN
-!         ZASEA=150.
-!         ZD=0.33
-!         ZNTOT=-1.15E-03*ZASEA*ZASEA+0.963*ZASEA+5.30
-!      ELSE
-!         ZALND=900.
-!         ZD=0.43
-!         ZNTOT=-2.10E-04*ZALND*ZALND+0.568*ZALND-27.9
-!      ENDIF
-!      ZNUM=3.*ZLWC*(1.+3.*ZD*ZD)**2
-!      ZDEN=4*RPI*ZNTOT*(1.+ZD*ZD)**3
-!      ZRADLP(JL)=(ZNUM/ZDEN)**0.333
-
-! ===========================================================
-! ___________________________________________________________
-
-! Modifications de la parametrisation des rayons effectifs :
-! Dandin Ph., C. Pontikis, and E. Hicks, 1996: Sensitivity of a
-! GCM to changes in the droplet effective radius parameterization.
-! Subm. to Geoph. Res. Letters.
-! d'apres :
-! Pontikis C., 1995: Contribution to the droplet effective radius
-! parameterization of warm convective clouds: Clear air entrainment
-! effects. Geoph. Res. Letters, 22, 795-798.
-!c il peut etre utile dans surdi.F de faire :
-!                           s/REPCLC15=1.E-12/REPCLC15=1.E-3/
-!     IF(PLSM(JL).LT.0.5) THEN
-! On est sur Mer
-!        ZERCST = 15.23
-!     ELSE
-! On est sur Terre
-!        ZERCST = 8.93
-!     ENDIF
-
-!     IF(ZLWGKG.NE.0.) THEN
-!        ZRADLP(JL) = ZERCST * (ZLWGKG ** (1./3.))
-!     ELSE
-!        ZRADLP(JL) = 0.
-!     ENDIF
-! ___________________________________________________________
 
     ZRADIP(JL)=REFFIA15 + REFFIB15 * ZIWC
 
@@ -461,12 +406,6 @@ DO JL = KIDIA,KFDIA
   ZVIEW(JL) = DIFF15
 ENDDO
 
-!     IF (IGEO.GT.1) THEN
-!        CALL RADGEO ( KIDIA,KFDIA,KLON
-!    S               , ZLAT, ZLON
-!    S               , ZVIEW                     )
-!     ENDIF
-
 !     ------------------------------------------------------------------
 
 !*         3.     CALL LONGWAVE RADIATION CODE
@@ -475,9 +414,8 @@ ENDDO
 !*         3.1    FULL LONGWAVE RADIATION COMPUTATIONS
 !                 ------------------------------------
 
-CALL LW15 ( KIDIA, KFDIA , KLON , KTDIA, KLEV,&
- & KAER , KMODE, KFLUX , KRAD,&
- & PCCO2, ZCLDLD,ZCLDLU, PDP   , ZDT0 , ZEMIS ,ZPMB,ZPSOL,POZON,&
+CALL LW15 ( KIDIA, KFDIA , KLON , KLEV,&
+ & PCCO2, ZCLDLD,ZCLDLU, PDP   , ZDT0 , ZEMIS ,ZPMB,POZON,&
  & ZTL  , PAER , ZTAVE , ZVIEW , PQ,&
  & ZCOOLR,ZCOOLC,ZFLUX , ZFLUC )  
 
@@ -493,7 +431,7 @@ ENDDO
 
 IF (ZRMUZ > 0.0_JPRB) THEN
 
-  CALL SW15 ( KIDIA,KFDIA, KLON , KTDIA , KLEV, KAER,&
+  CALL SW15 ( KIDIA,KFDIA, KLON , KLEV, KAER,&
    & PRII0 , PCCO2 , ZPSOL , ZALBD , ZALBP , PQ   , PQS,&
    & ZMU0  , ZCG   , ZCLDSW, PDP   , ZOMEGA, ZOZ  , ZPMB,&
    & ZTAU  , ZTAVE , PAER,&

@@ -26,6 +26,7 @@ SUBROUTINE PERTOBS_UNCORR (KDLEN,KDBDY,KSET,KTSLOT,YDSTREAM)
 
 !**   MODIFICATIONS
 !     -------------
+!       Mar 2011 - L. Berre : add LELAM case (only white perturbations for the moment)
 
 !     ------------------------------------------------------------------
 
@@ -36,6 +37,7 @@ USE YOMOBSET , ONLY : MLNSET, MTYPOB
 USE YOMCOCTP , ONLY : NSATOB, NSCATT, NSCAT2, NSCAT5, NSCAT6
 USE YOMSCC   , ONLY : NAENSEMBLE, NAEMEMBER
 USE YOMANCS  , ONLY : RMDI
+USE YOMCT0   , ONLY : LELAM
 USE YOMDB
 USE RANDOM_NUMBERS_MIX
 
@@ -67,9 +69,9 @@ IF (LHOOK) CALL DR_HOOK('PERTOBS_UNCORR',0,ZHOOK_HANDLE)
 IOBSTYPE = MOD(MTYPOB(KSET),100)
 ILEN=MLNSET(KSET)
 
-! SATOBs are treated in PERTOBS
+! SATOBs are treated in PERTOBS IF .NOT.LELAM
   
-IF (ILEN>0 .AND. IOBSTYPE /= NSATOB) THEN
+IF (ILEN>0 .AND. (IOBSTYPE /= NSATOB .OR. LELAM)) THEN
 
 !    Get obs from ODB
 

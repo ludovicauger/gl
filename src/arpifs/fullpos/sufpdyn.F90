@@ -94,22 +94,17 @@ SUBROUTINE SUFPDYN(KTFPP,KTFPH,KTFPTH,KTFPPV,KTFPS,KTFPI,K2FPB,&
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        K. YESSAD (97-09-03): cleaning for cy18. Removal of variables
-!          M1NAM3 and M1NAM2 (which disappear), replace them by TFP_DYNDS%IGRIB
-!          and TFP_DYNDS%IGRIB. Consequence of the removal of the instructions
-!          'EQUIVALENCE' in YOMAFN.
-!        D.Dent    (99-05-06): allow different field code lists
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
-!        S.Martinez  : 11-Aug-2010 do not produce anything if block NAMFP* is empty
-!                                  in "select" namelist
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
+!      S.Martinez  : 11-Aug-2010 do not produce anything if block NAMFP* is empty
+!                                in "select" namelist
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -129,7 +124,6 @@ USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPP
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPH
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPTH

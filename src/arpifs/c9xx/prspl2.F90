@@ -10,7 +10,7 @@ SUBROUTINE PRSPL2(KN,PA,PB,PS)
 !**   INTERFACE.
 !     ----------
 
-!     *CALL* *PRSPL2(KN,PA,PB,PS)*
+!     *CALL* *PRSPL2(...)*
 
 !         *KN*     - Size of the vectors (input)
 !         *PA*     - Vector 1 (input)
@@ -29,14 +29,11 @@ SUBROUTINE PRSPL2(KN,PA,PB,PS)
 
 !     AUTHOR.
 !     -------
-
-!         Y. BOUTELOUP and M. DEQUE   1 FEB 91.
+!      Y. BOUTELOUP and M. DEQUE   1 FEB 91.
 
 !     MODIFICATIONS.
 !     --------------
-!         P. Le Moigne : 98-01-22  scalar product in LAM case.
-!         P. Le Moigne : 98-09-29  minimization parallelized.
-!         F. Taillefer : 05-03-25  back to old formulation (CY15)
+!      F. Taillefer : 05-03-25  back to old formulation (CY15)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

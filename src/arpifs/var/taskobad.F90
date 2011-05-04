@@ -13,17 +13,13 @@ SUBROUTINE TASKOBAD
 !**         The common YOMOBSET is an implicit input of TASKOB
 
 !     EXTERNALS. 
-!     ----------  SURFACAD - JO FOR SURFACE OBS - ADJOINT
-!                 UPPERAAD - JO FOR UPPER AIR OBS - ADJOINT
-!                 SATEMAD  - JO FOR SATEM - ADJOINT
-!                 TOVCLRAD - JO FOR TOVS RADIANCES - ADJOINT
+!     ----------
 
 !     Author: Mats Hamrud 
 !     Date  : 97-02-21   (from TASKOB adjoint option)
 
 !     MODIFICATIONS
 !     -------------
-!     E. Gerard     :  99-05-05 If NSSMI call tovclrad instead if satemad
 !     M.Hamrud      :  01-Oct-2003 CY28 Cleaning
 !     Paul Burton   :  10-Sep-2004 Reproducible sat. bias parameters  
 !     Sean Healy    :  14-Mar-2005 Changes for 2d operators
@@ -33,14 +29,12 @@ SUBROUTINE TASKOBAD
 !     E. Sevault    :  18-May-2009 SX9 compiler workaround : optimisations
 !            "outerunroll" and "outerstrip" manually switched off to prevent
 !            unexpected numerical variations. Note that this workaround may
-!            be irrelevent when the source code of this subroutine is deeply 
-!            re-written.
+!            be irrelevent when the source code of this subroutine is deeply re-written.
 !    G. Mozdzynski  :  03-Jun-2009 VarBC reproducibility rework
 !    T. Wilhelmsson :  26-Feb-2010 More VarBC reproducibility rework
+!-----------------------------------------------------------------------
 
-!****-------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB,    JPIB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMO   ,ONLY : L_TASKOBAD_USE_SORTED_TIMES,NOBTOT
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,NSETOT
@@ -54,6 +48,9 @@ USE YOMTVRAD , ONLY : SATGRP_TABLE  , CHSENSOR, MXSENSOR, &
 USE ECSORT_MIX   , ONLY : KEYSORT
 USE YOMMP    , ONLY : MYPROC
 USE YOMLUN   , ONLY : NULOUT
+
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,JBGRP,IHORIZ
@@ -66,9 +63,13 @@ REAL(KIND=JPRB) :: TIMEF, ZT
 REAL(KIND=JPRB), ALLOCATABLE, SAVE :: ZTIMER(:,:) ! Note : never released, but a small array
 CHARACTER(LEN=40) :: CLOBSGRP
 
+!-----------------------------------------------------------------------
+
 #include "hopad.intfb.h"
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TASKOBAD',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 !        0.        Initialize job configuration
 !                  ----------------------------

@@ -11,7 +11,7 @@ SUBROUTINE SUPHY1(KULOUT)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUPHY1(KULOUT)
+!        *CALL* *SUPHY1(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -34,31 +34,16 @@ SUBROUTINE SUPHY1(KULOUT)
 
 !     Author.
 !     -------
-!        J.-F. Geleyn .
+!      J.-F. Geleyn .
+!      Original : 90-9-1
 
 !     Modifications.
 !     --------------
-!        Original : 90-9-1
-!        Modified 91-02-28 by Michel Deque (Relaxation of deep soil values)
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified by M. Deque     : 94-10-19 4-layer soil temperature
-!        Modified by D. Giard     : 94-10-07 Constants for ACSOL
-!                                            Control keys : LIMC, LIMW
-!        Modified by H. Douville : 95-01-13 Snow parameterization
-!        Modified by D. Giard     : 95-03-09 Loop for SODELX modified
-!                                   95-09-08 Constants for LSNV
-!        Modified by P. Mercier   : 97-03-24 Ozone difusion + deposition
-!        Modified by E. Bazile    : 97-05-05 C1 option vapour phase
-!        Modified by J.M. Piriou : 97-02-26 soil inertia.
-!        Modified by M. Deque     : 97-04-10 Sea-ice parameters
-!        Modified by J.M. Piriou : 97-04-17 soil inertia default values.
-!        Modified by D. Giard    : 97-11-13 defaults for veget. features
-!        Modified by E. Bazile   : 97-12-08 Soil freezing.
-!        Modified by E. Bazile   : 00-12-12 Default value for soil freezing.
-!        Modified by E. Bazile   : 02-10-29 Defaults for the snow scheme LVGSN.
-!        Modified by E. Bazile   : 04-02-24 Introduce NCHSP.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jan 2010): remove useless variables.
+!      Modified by E. Bazile   : 02-10-29 Defaults for the snow scheme LVGSN.
+!      Modified by E. Bazile   : 04-02-24 Introduce NCHSP.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jan 2010): remove useless variables.
+!        A. Alias (Oct 2010): Introduction of LALBMERCLIM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,7 +74,7 @@ USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RCTVEG   ,&
  & WPMX     ,WSMX     ,XCRINR   ,XCRINV   ,LIMC     ,&
  & LIMW     ,LC1VAP   ,NTVGLA   ,NTVMER   ,GCGELS   ,&
  & GVEGMXS  ,GLAIMXS  ,GNEIMXS  ,ALB1     ,ALB2     ,&
- & RLAIMX   ,RLAI     ,NCHSP  
+ & RLAIMX   ,RLAI     ,NCHSP    ,LALBMERCLIM
 USE YOMVDOZ  , ONLY : VDHJS    ,VDHJH    ,VDHNS    ,VDHNH    ,&
  & VDPJS    ,VDPJH    ,VDPNS    ,VDPNH    ,VDEJS    ,&
  & VDEJH    ,VDENS    ,VDENH    ,VDAJS    ,VDAJH    ,&
@@ -290,6 +275,8 @@ ALB1=0.87_JPRB
 ALB2=0.84_JPRB
 RLAIMX=7._JPRB
 RLAI=3._JPRB
+! To compute ALBMER for CLIMAT when LRRTM=.T.
+LALBMERCLIM=.FALSE.
 
 !        1.2 Modify default values according to LECMWF
 
@@ -334,9 +321,9 @@ WRITE(UNIT=KULOUT,FMT='(&
  & '' NTVMER ='',I3,'' NTVGLA ='',I3 &
  & ,'' RD2MER ='',E10.4,'' ALBMER='',E10.4,'' EMMMER ='',E10.4,/&
  & ,'' RD2GLA ='',E10.4,'' ALBGLA='',E10.4,'' EMMGLA ='',E10.4,/&
- & ,'' RZ0MER ='',E10.4,'' RZ0GLA ='',E10.4)')&
+ & ,'' RZ0MER ='',E10.4,'' RZ0GLA ='',E10.4,'' LALBMERCLIM ='',L2)')&
  & NCHSP,NTVMER,NTVGLA,RD2MER,ALBMER,EMMMER &
- & ,RD2GLA,ALBGLA,EMMGLA,RZ0MER,RZ0GLA
+ & ,RD2GLA,ALBGLA,EMMGLA,RZ0MER,RZ0GLA,LALBMERCLIM
 WRITE(UNIT=KULOUT,FMT='(&
  & '' RTINER ='',E10.4,'' HSOL ='',E10.4,'' HSOLIT0 ='',E10.4 &
  & ,'' HSOLIWR ='',E10.4,'' WPMX ='',E10.4 &

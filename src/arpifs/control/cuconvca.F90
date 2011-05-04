@@ -1,0 +1,422 @@
+SUBROUTINE CUCONVCA(KSTEP)
+
+!**** *CUCONVCA*  - Control Cellular Automaton for convective forcing
+
+!     Purpose.
+!     --------
+!           Cellular automaton for convection control routine
+
+!**   Interface.
+!     ----------
+!        *CALL* *CUCONVCA*
+
+!        Explicit arguments :
+!        --------------------
+!        None
+
+!        Implicit arguments :
+!        --------------------
+!        Module YOE_CUCONVCA
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+!        None
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        P. Bechtold Feb. 2009 copied on J Berner previous routines surand* 
+
+!     Modifications.
+!     --------------
+!        M. Steinheimer Mar-Aug 2009   changed to probabilistic CA,
+!           added optional wind dependency, bilinear interpolation, ... 
+!        L. Bengtsson-Sedlar Mar-Dec 2010 Added deterministic rules according to GOL
+!                                         Adapted to LAM version...
+!        F. Vana  Jan-2011 : optimization - reordered arrays, exchanged loops,
+!                            NPROMA slicing, more OpenMP... 
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
+USE RANDOM_NUMBERS_MIX, ONLY : UNIFORM_DISTRIBUTION
+USE YOE_CUCONVCA , ONLY :  NLIVES,NIJH,&
+ & RCUCONVCA, RNLCONVCA, RWASALIVE,&
+ & NCELLCU, NFERTCU, RWGHTCU,yd_random_stream_CA,&
+ & LCA_ADVECT, CA_WIND, LCA_TEST, NFRCASEED, LCA_GLOBAL, RCA_SEEDPROB, &
+ & INITIALIZE_CELLS, write_field, CA_PROB, &
+ & UPDCELAUT_RGG, NTESTPROC, NTESTGP, &
+ & NDXUNREAL, NDYUNREAL, NSPINUP, LCA_RANTROP, LCA_EXTRACT
+USE YOMGMV   , ONLY : YPH9 , GMV
+USE YOECUMF  , ONLY : NJKT4, NJKT5
+USE STOPH_MIX , ONLY : RSTOPHCA, LSTOPH_CASBS
+!stuff for SL-halo
+USE YOMMP , ONLY : MYPROC, NASLB1, NSLPROCS  ,&
+ & NSLRPT, NSLSPT, NSLSENDPOS,&
+ & NSLRECVPOS, NSENDPTR  ,NRECVPTR  ,NSLCOMM, &
+ & NSLCORE, NGLOBALINDEX
+! USE YOMLUN , ONLY : NULOUT
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)   :: KSTEP ! model time step
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM)              :: IT, ISPINUP
+INTEGER(KIND=JPIM)              :: JROF, JK
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: ILIVES(:),IINI(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IDX(:), IDY(:)
+
+REAL(KIND=JPRB), ALLOCATABLE    :: ZU(:,:), ZV(:,:)
+REAL(KIND=JPRB), ALLOCATABLE    :: ZELAMG(:,:), ZELATG(:,:)
+REAL(KIND=JPRB), ALLOCATABLE    :: ZELAM(:,:), ZELAT(:,:)
+REAL(KIND=JPRB), ALLOCATABLE    :: ZRAND1DLS(:),ZRAND1DSS(:)
+REAL(KIND=JPRB), ALLOCATABLE    :: ZRAND1DLSG(:),ZRAND1DSSG(:)
+
+REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+
+INTEGER(KIND=JPIM)              :: imainproc
+CHARACTER(LEN=25)               :: clfname, clfname3, clfname4
+
+INTEGER(KIND=JPIM)              :: JSS, JLS, JLSG
+INTEGER(KIND=JPIM)              :: JI, ICEND, IBL, IOFF, IGP
+INTEGER(KIND=JPIM)              :: INIJH2
+
+!stuff for SL-halo
+LOGICAL                         :: LLINC
+INTEGER(KIND=JPIM)              :: IDUMARR(2)
+INTEGER(KIND=JPIM)              :: IFIXSFLD(2)
+INTEGER(KIND=JPIM)              :: IFLDSLB1
+REAL(KIND=JPRB), ALLOCATABLE    :: ZPB1(:,:)
+REAL(KIND=JPRB), ALLOCATABLE    :: ZFERT(:,:),ZCELL(:,:)
+REAL(KIND=JPRB), ALLOCATABLE    :: ZCUCONVCAG(:,:),ZCUCONVCA(:,:)
+
+!     ------------------------------------------------------------------
+
+#include "gathergpf.intfb.h"
+#include "slcomm.intfb.h"
+
+!     ------------------------------------------------------------------
+  IF (LHOOK) CALL DR_HOOK('CUCONVCA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+!  WRITE(NULOUT,'("xxxx in CUCONVCA at step ",I4)') kstep
+!  CALL FLUSH(NULOUT)
+!     ------------------------------------------------------
+!*       1.0  Setup constants and allocate arrays
+!     ------------------------------------------------------
+
+INIJH2=NIJH*NIJH
+
+ALLOCATE(ILIVES(NGPTOT),IINI(NGPTOT))
+
+ALLOCATE(IDX(NGPTOT),IDY(NGPTOT))
+
+ALLOCATE(ZRAND1DSS(INIJH2*NGPTOT),ZRAND1DLS(NGPTOT))
+ALLOCATE(ZRAND1DSSG(INIJH2*NGPTOTG),ZRAND1DLSG(NGPTOTG))
+
+ILIVES=0
+IINI=0
+
+!stuff for SL halo
+LLINC=.FALSE.
+IFIXSFLD(:)=0
+IFLDSLB1=2*INIJH2
+ALLOCATE(ZPB1(NASLB1,IFLDSLB1))
+ALLOCATE(ZFERT(NASLB1,INIJH2))
+ALLOCATE(ZCELL(NASLB1,INIJH2))
+
+!     ------------------------------------------------------
+!*       2.0  prepare data
+!     ------------------------------------------------------
+
+!*       2.1  get U and V from GMV array to local array
+!     ------------------------------------------------------
+
+ALLOCATE(ZU(NGPTOT,1), ZV(NGPTOT,1))
+
+IF( CA_WIND == "REAL" ) THEN
+  ! calculate mean wind of 850hPa (model level NJKT4) and 500hPa (ml=NJKT5)
+  ! and reshape wind arrays from GMV(NPROMA,NFLEVG,NDIMGMV,NGPBLKS) to
+  ! ZU(NGPTOT,1)
+
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JK,ICEND,IBL,IOFF,JI,IGP)
+  DO JK=1,NGPTOT,NPROMA
+    ICEND=MIN(NPROMA,NGPTOT-JK+1)
+    IBL=(JK-1)/NPROMA+1
+    IOFF=JK
+    DO JI=1,ICEND
+      IGP=IOFF+JI-1
+      ZU(IGP,1)=  0.5*(GMV(JI,NJKT4,YPH9%MU,IBL) + GMV(JI,NJKT5,YPH9%MU,IBL) )
+      ZV(IGP,1)=  0.5*(GMV(JI,NJKT4,YPH9%MV,IBL) + GMV(JI,NJKT5,YPH9%MV,IBL) )
+
+      IDX(IGP)=NINT(SIGN(1._JPRB,ZU(IGP,1)))
+      IDY(IGP)=NINT(SIGN(1._JPRB,ZV(IGP,1)))
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+
+ELSE
+
+  !option of idealized wind for testing
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JK,JROF)
+  DO JK=1,NGPTOT,NPROMA
+    DO JROF=JK,JK+MIN(NPROMA,NGPTOT-JK+1)-1
+      IDX(JROF)= NDXUNREAL
+      IDY(JROF)= NDYUNREAL
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+ENDIF
+
+!     ------------------------------------------------------
+!*       3.0  Evolve the CA
+!     ------------------------------------------------------
+
+IF (LCA_GLOBAL) THEN
+  IF (KSTEP==1) THEN
+    ISPINUP=NSPINUP
+  ELSE
+    ISPINUP=1
+  ENDIF
+ELSE
+  ISPINUP=1           !spin-up currently not used for convective CA
+  IF (LCA_RANTROP .AND. KSTEP==1) ISPINUP=NSPINUP
+ENDIF
+
+DO IT=1,ISPINUP
+  IF (LCA_GLOBAL) THEN
+    IF(MOD(KSTEP,NFRCASEED) == 0 .AND. KSTEP > 0 .OR. KSTEP == 1) THEN
+      CALL UNIFORM_DISTRIBUTION (ZRAND1DLSG,YD_RANDOM_STREAM_CA)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JK,JROF)
+      DO JK=1,NGPTOT,NPROMA
+        DO JROF=JK,JK+MIN(NPROMA,NGPTOT-JK+1)-1
+          IF (ZRAND1DLSG(NGLOBALINDEX(JROF)) >= RCA_SEEDPROB ) THEN
+            IINI(JROF)= 1
+          ELSE
+            IINI(JROF)=0
+          ENDIF
+        ENDDO
+      ENDDO
+!$OMP END PARALLEL DO
+    ENDIF
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JK,JROF)
+    DO JK=1,NGPTOT,NPROMA
+      DO JROF=JK,JK+MIN(NPROMA,NGPTOT-JK+1)-1
+        ILIVES(JROF)=NLIVES
+      ENDDO
+    ENDDO
+!$OMP END PARALLEL DO  
+  ELSE
+    IF (LCA_TEST) THEN
+      !these 3 lines can be used to initialize only a single
+      !gaussian gridpoint for testing
+      RCUCONVCA(:)=0
+      IF (MYPROC == NTESTPROC ) RCUCONVCA(NTESTGP)=1
+      RNLCONVCA(:)=NLIVES
+    ENDIF
+    IF (LCA_RANTROP) THEN
+      CALL UNIFORM_DISTRIBUTION (ZRAND1DLSG,YD_RANDOM_STREAM_CA)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JK,JROF)
+      DO JK=1,NGPTOT,NPROMA
+        DO JROF=JK,JK+MIN(NPROMA,NGPTOT-JK+1)-1
+          ILIVES(JROF)= INT(RNLCONVCA(JROF))
+          IF (ZRAND1DLSG(NGLOBALINDEX(JROF)) >= RCA_SEEDPROB .AND. &
+           &  RCUCONVCA(JROF)==1._JPRB) THEN
+            IINI(JROF)=1
+          ELSE
+            IINI(JROF)=0
+          ENDIF
+        ENDDO
+      ENDDO
+!$OMP END PARALLEL DO
+    ELSE
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JK,JROF)
+      DO JK=1,NGPTOT,NPROMA
+        DO JROF=JK,JK+MIN(NPROMA,NGPTOT-JK+1)-1
+          ILIVES(JROF)= INT(RNLCONVCA(JROF))
+          IINI(JROF)= INT(RCUCONVCA(JROF))
+        ENDDO
+      ENDDO
+!$OMP END PARALLEL DO
+    ENDIF
+  ENDIF
+
+!     ------------------------------------------------------
+!*       3.1  Initialise the cellular automaton from convection
+!     ------------------------------------------------------
+
+  IF (CA_PROB=='GOL')THEN
+    NFERTCU=NCELLCU
+  ENDIF
+
+  IF (LCA_GLOBAL) THEN
+    IF(KSTEP==0) CALL INITIALIZE_CELLS(IINI,ILIVES,NCELLCU,NFERTCU)
+  ELSE
+    !Initialize CA at first step (at step 0 physics field not yet filled)
+    IF(KSTEP==1) THEN
+      CALL INITIALIZE_CELLS(IINI,ILIVES,NCELLCU,NFERTCU)
+    ENDIF
+  ENDIF
+  !Initialize CA at each NFRCASEED'th step
+  IF(MOD(KSTEP,NFRCASEED) == 0 .AND. KSTEP > 0) THEN
+    CALL INITIALIZE_CELLS(IINI,ILIVES,NCELLCU,NFERTCU)
+  ENDIF
+
+!  WRITE(NULOUT,'("xxxx CA initialized")')
+!  CALL FLUSH(NULOUT)
+
+
+!*       3.2  get halo for CA
+!     ------------------------------------------------------
+
+  ZPB1=0
+  ZFERT=0
+  ZCELL=0
+
+!fill buffer
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JK,JLS,JSS)
+  DO JK=1,NGPTOT,NPROMA
+    DO JSS=1,INIJH2
+      DO JLS=JK,JK+MIN(NPROMA,NGPTOT-JK+1)-1
+        ZPB1(NSLCORE(JLS),JSS)=NCELLCU(JLS,JSS)
+        ZPB1(NSLCORE(JLS),JSS+INIJH2)=NFERTCU(JLS,JSS)
+      ENDDO
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+
+!  WRITE(NULOUT,'("xxxx SL buffer set up")')
+!  CALL FLUSH(NULOUT)
+
+!get halo
+  CALL SLCOMM(NASLB1,NSLPROCS,NSLRPT,&
+       & NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
+       & IDUMARR,&
+       & IFLDSLB1,LLINC,0,ZPB1)
+
+!  WRITE(NULOUT,'("xxxx SL-Halo retrieved")')
+!  CALL FLUSH(NULOUT)
+
+!extract from buffer
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JK,JLS,JSS)
+  DO JK=1,NASLB1,NPROMA
+    DO JSS=1,INIJH2
+      DO JLS=JK,JK+MIN(NPROMA,NASLB1-JK+1)-1
+        ZCELL(JLS,JSS)=ZPB1(JLS,JSS)
+        ZFERT(JLS,JSS)=ZPB1(JLS,JSS+INIJH2)
+      ENDDO
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+
+!  WRITE(NULOUT,'("xxxx buffer extracted")')
+!  CALL FLUSH(NULOUT)
+
+!     ------------------------------------------------------
+!*       3.3  Update cellular automaton 
+!             and transform fields back to reduced Gaussian grid
+!     ------------------------------------------------------
+
+  ! create random numbers
+  IF (CA_PROB=='GOL')THEN
+    ZRAND1DSSG(:)=1._JPRB
+  ELSE
+    CALL UNIFORM_DISTRIBUTION (ZRAND1DSSG,YD_RANDOM_STREAM_CA)
+  ENDIF
+
+  !extract local random numbers from global field
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JK,JLS,JSS,JLSG)
+  DO JK=1,NGPTOT,NPROMA
+    DO JSS=1,INIJH2
+      DO JLS=JK,JK+MIN(NPROMA,NGPTOT-JK+1)-1
+        JLSG=NGLOBALINDEX(JLS)
+        ZRAND1DSS((JLS-1)*INIJH2+JSS)=ZRAND1DSSG((JLSG-1)*INIJH2+JSS)
+      ENDDO
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+
+  CALL UPDCELAUT_RGG(ILIVES,IDX,IDY,NFERTCU,NCELLCU,ZFERT,ZCELL, &
+   & RWGHTCU,ZRAND1DSS,LCA_ADVECT)
+
+ENDDO  !end spin-up loop
+
+!  WRITE(NULOUT,'("xxxx CA updated")')
+!  CALL FLUSH(NULOUT)
+
+!set WASALIVE field to one at gridpoints where CA was active
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JK,JROF)
+DO JK=1,NGPTOT,NPROMA
+  DO JROF=JK,JK+MIN(NPROMA,NGPTOT-JK+1)-1
+    RCUCONVCA(JROF)=RWGHTCU(JROF)
+    IF (LSTOPH_CASBS) RSTOPHCA(JROF)=RWGHTCU(JROF)
+    IF (RCUCONVCA(JROF) > 0) RWASALIVE(JROF)=1
+    RNLCONVCA(JROF)=RWASALIVE(JROF)
+  ENDDO
+ENDDO
+!$OMP END PARALLEL DO
+
+IF (LCA_EXTRACT) THEN
+  ALLOCATE(ZCUCONVCA(NGPTOT,1),ZCUCONVCAG(NGPTOTG,1))
+  ALLOCATE(ZELAMG(NGPTOTG,1),ZELATG(NGPTOTG,1))
+  ALLOCATE(ZELAM(NGPTOT,1),ZELAT(NGPTOT,1))
+
+  imainproc=1
+
+  ZCUCONVCA(:,1)=RCUCONVCA
+
+!get whole fields on 1 processor
+
+  CALL GATHERGPF(ZCUCONVCA(:,1),ZCUCONVCAG,1,imainproc)
+  CALL GATHERGPF(ZELAM(:,1),ZELAMG,1,imainproc)
+  CALL GATHERGPF(ZELAT(:,1),ZELATG,1,imainproc)
+
+!binary output of wind for debugging
+  IF (imainproc == MYPROC) THEN
+    write(clfname,'(A,I4.4,A)') 'CA',KSTEP,'.dat'
+    call write_field(clfname, REAL(ZCUCONVCAG(:,1),JPRB), NGPTOTG, 1)
+    IF (KSTEP == 0) THEN
+      write(clfname3,'(A,I4.4,A)') 'LO',KSTEP,'.dat'
+      write(clfname4,'(A,I4.4,A)') 'LA',KSTEP,'.dat'
+      call write_field(clfname3, REAL(ZELAMG(:,1),JPRB), NGPTOTG, 1)
+      call write_field(clfname4, REAL(ZELATG(:,1),JPRB), NGPTOTG, 1)
+    ENDIF
+  ENDIF
+
+  DEALLOCATE(ZELAMG,ZELATG,ZELAM,ZELAT)
+  DEALLOCATE(ZCUCONVCA,ZCUCONVCAG)
+
+ENDIF
+
+!     ------------------------------------------------------
+!*       4.0 Cleanup
+!     ------------------------------------------------------
+
+DEALLOCATE(ILIVES)
+DEALLOCATE(IINI)
+
+DEALLOCATE(ZU, ZV)
+DEALLOCATE(IDX, IDY)
+DEALLOCATE(ZRAND1DSS,ZRAND1DLS)
+DEALLOCATE(ZRAND1DSSG,ZRAND1DLSG)
+
+DEALLOCATE(ZPB1)
+DEALLOCATE(ZFERT)
+DEALLOCATE(ZCELL)
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CUCONVCA',1,ZHOOK_HANDLE)
+END SUBROUTINE CUCONVCA

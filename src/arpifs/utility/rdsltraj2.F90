@@ -27,8 +27,8 @@ SUBROUTINE RDSLTRAJ2 (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 !     Method.
 !     -------
 
-!     Externals. EMPTB    - interface to packing routines
-!     ---------- MIOREAD  - write routine from MIO package
+!     Externals.
+!     ----------
 
 !     Reference.
 !     ----------
@@ -36,16 +36,13 @@ SUBROUTINE RDSLTRAJ2 (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 
 !     Author.
 !     -------
-!        Clive Temperton  *ECMWF* (after RDPHTRAJ)
+!      Clive Temperton  *ECMWF* (after RDPHTRAJ)
+!      Original : 99-01-21
 
 !     Modifications.
 !     --------------
-!        Original : 99-01-21
-!        Modified by C. Temperton 99-06-17 (SL buffers for L2TLFF)
-!        Modified by C. Temperton 99-08-20 (RDSLTRAJ -> RDSLTRAJ2)
-!        Modified by C. Temperton 00-07-10 Allow NPCKSLTRAJ=2
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,7 +54,6 @@ USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL   ,NTRSLTYPE, NPCKSLTRAJ
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -80,7 +76,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSI5(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVSI5(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUT15(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVT15(NPROMA) 
-! * OUTPUT:
+
 INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, ILENB, IPCKUNIT, ISTAGPB, IWORDS
 INTEGER(KIND=JPIM) :: I_NEXPBTSL ! ??? not DOCTOR, should be in YOMIOP or renamed ???
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -89,9 +85,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "emptb.intfb.h"
 
 !     ------------------------------------------------------------------
-
-!     Dirty!! - should be in YOMIOP?
 IF (LHOOK) CALL DR_HOOK('RDSLTRAJ2',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+!     Dirty!! - should be in YOMIOP?
 I_NEXPBTSL=6
 
 !*       1.    READ IN GRIDPOINT ARRAY.

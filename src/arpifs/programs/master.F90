@@ -6,9 +6,12 @@ USE OML_MOD, ONLY : OML_INIT, OML_INIT_LOCK, OML_MAX_THREADS
 USE STACK_MIX
 USE YOMERRTRAP
 USE YOMABRT
+USE YOMIO_SERV, ONLY : IO_SERV_C001
 USE SAMIO_MOD
 
 IMPLICIT NONE
+
+! P. Marguinaud : 01-Jan-2001 : Support for IO server
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: I
@@ -17,6 +20,12 @@ LOGICAL :: LLHOOK_SAVE
 #include "cnt0.intfb.h"
 #include "couplo4_inimpi.intfb.h"
 #include "couplo4_endmpi.intfb.h"
+#include "io_serv_open.intfb.h"
+#include "io_serv_close.intfb.h"
+#include "io_serv_recv_run.intfb.h"
+
+! IO_SERV has to be initialized before any DR_HOOK call.
+CALL IO_SERV_OPEN (IO_SERV_C001)
 
 LLHOOK_SAVE = LHOOK
 LHOOK = .FALSE.
@@ -42,18 +51,27 @@ CALL SAMIO_INIT(LLHOOK_SAVE)
 
 LHOOK = LLHOOK_SAVE
 
-IF (LHOOK) CALL DR_HOOK('MASTER',0,ZHOOK_HANDLE)
-CALL INIT_STACK(1)
+IF (IO_SERV_C001%LIO_SERV) THEN
 
-CALL OML_INIT_LOCK(MAB_LOCK(1))
+  CALL IO_SERV_RECV_RUN (IO_SERV_C001)
+
+ELSE
+
+  IF (LHOOK) CALL DR_HOOK('MASTER',0,ZHOOK_HANDLE)
+  CALL INIT_STACK(1)
+  
+  CALL OML_INIT_LOCK(MAB_LOCK(1))
+  
+  CALL CNT0
+  
+  IF (LHOOK) CALL DR_HOOK('MASTER',1,ZHOOK_HANDLE)
+
+ENDIF
 
 #ifdef PAPI
 CALL CSC_PERFMON_BEGIN()
 #endif
 
-CALL CNT0
-
-IF (LHOOK) CALL DR_HOOK('MASTER',1,ZHOOK_HANDLE)
 
 ! OASIS3 or OASIS4 interface must be finalised after last DR_HOOK call.
 
@@ -62,5 +80,7 @@ CALL ENDOASIS3
 #endif
 
 CALL COUPLO4_ENDMPI
+
+CALL IO_SERV_CLOSE (IO_SERV_C001)
 
 END PROGRAM MASTER

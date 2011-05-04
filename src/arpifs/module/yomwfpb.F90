@@ -33,6 +33,10 @@ MODULE YOMWFPB
 ! WLAN12 : weights for quadratic interpolations, with land-sea mask
 ! WSEA12 : weights for quadratic interpolations, with sea mask
 
+! WSTDML : additional weights for multi-linear interpolations, without mask
+! WLANML : additional weights for multi-linear interpolations, with land-sea mask
+! WSEAML : additional weights for multi-linear interpolations, with sea mask
+
 ! --- DM distribution for arrival geometry.
 ! MWIC   : indicator for isolated lake or island created
 !         =0 : at least ine surrounding point of the same nature
@@ -64,6 +68,10 @@ REAL(KIND=JPRB), ALLOCATABLE :: WSEA04(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: WSTD12(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: WLAN12(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: WSEA12(:,:)
+
+REAL(KIND=JPRB), ALLOCATABLE :: WSTDML(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: WLANML(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: WSEAML(:,:)
 
 !------------------------------------------------------------------------------
 

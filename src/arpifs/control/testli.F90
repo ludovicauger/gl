@@ -36,32 +36,21 @@ SUBROUTINE TESTLI
 
 !     AUTHOR.
 !     -------
-!        Patrick Moll  *DMN*
+!      Patrick Moll  *DMN*
+!      ORIGINAL : 89-04-01
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-04-01
-!        J.N Thepaut:91-09-18 . physically sound perturbations (to takeover
-!        the mistakes dawned by Patrick's intrinsic alcoholism.
-!        A. Horanyi: 95-07-30 for ALADIN
-!        L. Isaksen : 95-06-06 Reordering of spectral arrays
-!        L. Isaksen : 96-02-20 Change VATRA to ZVATRA
-!        M.Hamrud   : 98-01-10 Minimisation parallelized
-!        M.Janiskova: 99-03-02 additional call for CNT3 when simplified
-!                              radiation of Meteo-France
-!        E.Holm     : 98-04-26 Ozone included
-!        C.Temperton: 99-06-18 Code change to avoid compiler problem on SGI
-!        C.Fischer  : 00-01-11 Add nonhydrostatic option and correct DM
-!        Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
-!        Y.Tremolet : 02-08-08 Use control_vectors.
-!        C. Soci/C. Fischer:03-05-21 Reorder fields for prints + lam mean wind
-!        C. Fischer : 03-09-30 remove call to suellt
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
-!        M.Janiskova:  12-Mar-2006 Initialize switch for grid-point cloud diag.
-!                                  and update for radiation and cloud schemes
-!        R. El Khatib  26-Nov-2008  Cleaning
+!      Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
+!      Y.Tremolet : 02-08-08 Use control_vectors.
+!      C. Soci/C. Fischer:03-05-21 Reorder fields for prints + lam mean wind
+!      C. Fischer : 03-09-30 remove call to suellt
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
+!      M.Janiskova:  12-Mar-2006 Initialize switch for grid-point cloud diag.
+!                                and update for radiation and cloud schemes
+!      R. El Khatib  26-Nov-2008  Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -92,7 +81,6 @@ USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL,REACT_CLOUD_GFL
 
 IMPLICIT NONE
 
-! * LOCAL TYPE "control_vector" VARIABLES:
 TYPE(control_vector) :: YL_ZVATRA(8)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZVATRA_ND(:,:)

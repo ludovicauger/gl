@@ -284,6 +284,7 @@ C  -------------------------------
 
       IF (LHOOK) CALL DR_HOOK('GETOPT',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('GETOPT',1,ZHOOK_HANDLE)
       END
 
       INTEGER FUNCTION getoarg(y_argbuf)

@@ -13,7 +13,7 @@ SUBROUTINE DECIS(KTSLOT)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL* *DECIS(KTSLOT)
+!     ***CALL* *DECIS(...)
 !     WHERE KTSLOT = TIME SLOT
 
 !        DECIS IS CALLED BY SUBROUTINE SCREEN
@@ -40,16 +40,11 @@ SUBROUTINE DECIS(KTSLOT)
 
 !**   MODIFICATIONS
 !     -------------
-!    08/07/1999 : D. Puech : pas d'appel scaqc pour LMFSCREEN
-!                            balcktovs -> blacksat
-!    08/09/1999 : P. Moll  : appel conditionnel de blackcln (cleaning
-!                            a haute resolution) 
 !    26/06/2004 : C. Payan : appel de SCAQC pour QSCAT pour LMFSCREEN
 !    06/11/2007 : S. Saarinen : V"ahensin Dr.Hook-kutsuja muutamalla
 !    27/04/2007 : C. Payan : LMFSCREEN dependance for SCAT removed
 !    14/01/2009 : C. Payan : old thinning pruning (>=CY35T2)
 !    07/10/2009 : E. Sevault : optional global barrier (not efficient in vector case)
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +56,7 @@ USE YOMOBS
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOCTP , ONLY : NSCATT   ,NAIREP
 USE OML_MOD, ONLY : OML_MY_THREAD
-USE YOMCT0B  , ONLY : LECMWF
+! USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
 

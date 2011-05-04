@@ -20,12 +20,6 @@ SUBROUTINE SUINFCE
 
 !     Externals.
 !     ----------   
-!                  INQGRIB -Determine forecast error grid parameters
-!                  READGRIB-Read the forecast errors
-!                  SUHICEE -interpolate the errors in the horizontal
-!                  SUVIFCE -interpolate the errors to model levels
-!                  SUMDFCE -Calculate horizontal pattern of bg error
-!                  SUPRFFCE-Calculate global mean profile of bg error
 
 !     Reference.
 !     ----------
@@ -33,25 +27,18 @@ SUBROUTINE SUINFCE
 
 !     Author.
 !     -------
-!        Mike Fisher ECMWF
+!      Mike Fisher ECMWF  96-04-17
 
 !     Modifications.
 !     --------------
-!        Original   : 96-04-17
-!        L.Isaksen  : 96-05-05  Adapted for Message Passing
-!        Mike Fisher: 96-08-01  Introduced LRDQERR and L3DBGERR
-!        E. Holm    : 97-11-28  Included ozone
-!        E.Andersson: 99-08-18  Use yomgrb grib codes
-!        Mike Fisher: 00-10-26  Removed PFIELD argument.
-!        Mike Fisher: 00-10-26  Allocation of FCEBUF removed to SUALGES.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud   : 03-08-01  GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        B. Strajnar: 06-05-2008 Add Aladin transforms (bi-Fourier), introduce LDLATLONG
-!        L. Berre      06-Mar-2008 Use LSBLATLONG from YOMJG
-!        S.Martinez    25-Nov-2009 Fix norms violations
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud   : 03-08-01  GFL introduction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      01-Dec-2005 Generalized IO scheme
+!      B. Strajnar: 06-05-2008 Add Aladin transforms (bi-Fourier), introduce LDLATLONG
+!      L. Berre      06-Mar-2008 Use LSBLATLONG from YOMJG
+!      S.Martinez    25-Nov-2009 Fix norms violations
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -78,6 +65,8 @@ USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, IO_INQUIRE, &
  & CLOSE_IOREQUEST
 USE TRAJECTORY_MOD, ONLY: GET_TRAJ_GRID, LTRAJHR, LTRAJHR_ALTI
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -137,6 +126,8 @@ REAL(KIND=JPRB) :: ZAERO(NPROMA,NFLEVG)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "inv_trans.h"
 #include "einv_trans.h"
@@ -157,8 +148,8 @@ END INTERFACE
 #include "suvifce.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUINFCE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 IPTJBVO  = HUGE(IPTJBVO)
 IPTJBD   = HUGE(IPTJBD)

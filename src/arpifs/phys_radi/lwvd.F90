@@ -48,14 +48,13 @@ SUBROUTINE LWVD &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 89-07-14
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-07-14
-!        JJ Morcrette 97-04-18 Revised continuum + Surf. Emissiv.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M. Janiskova  16-Jan-2006 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M. Janiskova  16-Jan-2006 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -84,13 +83,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTTA(KLON,KTRAER*KLEV,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTTB(KLON,KTRAER*KLEV,KLEV+1)
 
 !-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
-
-!-----------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZTT(KLON,NTRA)
 REAL(KIND=JPRB) :: ZTTP(KLON,NTRA,KLEV+1)

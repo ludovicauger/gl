@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE  ARO_RAIN_ICE(KLON,KLEV,  KRR, KTCOUNT, KSPLITR, KSPLITG,  &
+      SUBROUTINE  ARO_RAIN_ICE(KLON,KLEV,  KRR, KTCOUNT, KSPLITR,        &
                                   OSUBG_COND, CSUBG_AUCV,OSEDIC, CSEDIM, &
                                   PTSTEP, PZZ, PRHODJ, PRHODREF, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
@@ -100,8 +100,6 @@ INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables
 INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
 INTEGER,                  INTENT(IN)   :: KSPLITR  ! Number of small time step 
                                        ! integrations for  rain sedimendation
-INTEGER,                  INTENT(IN)   :: KSPLITG  ! Number of small time step 
-                                       ! integrations for  graupel processes
 LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
 CHARACTER (LEN=4),        INTENT(IN)   :: CSUBG_AUCV 
                                         ! type of subgrid autoconvertion scheme
@@ -325,7 +323,7 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
 !
 IF (KRR==7) THEN
     CALL RAIN_ICE( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV=CSUBG_AUCV,&
-                 &  OWARM=OWARM, KSPLITR=KSPLITR, KSPLITG=KSPLITG,&
+                 &  OWARM=OWARM, KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
                  &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
@@ -343,7 +341,7 @@ IF (KRR==7) THEN
                  &  PRHS=PRS(:,:,:,7), PINPRH=PINPRH    )
 ELSE
       CALL RAIN_ICE ( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV=CSUBG_AUCV, &
-                 &  OWARM=OWARM, KSPLITR=KSPLITR, KSPLITG=KSPLITG,&
+                 &  OWARM=OWARM, KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
                  &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&

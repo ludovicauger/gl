@@ -13,11 +13,7 @@ SUBROUTINE LAITRITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *LAITRITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX
-!                      ,PDLAT,PCLA,PDLO,PCLO,PDLAT5,PCLA5,PDLO5,PCLO5,KL0
-!                      ,PVINTW,PVINTW5
-!                      ,PXSL,PXSL5,PXF,PXF5)
+!        *CALL* *LAITRITL(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -82,16 +78,15 @@ SUBROUTINE LAITRITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 99/07/07
 
 !     Modifications.
 !     --------------
-!        Original : 99/07/07
-!        Modified 00-03-01 by C. Temperton: precompute functions (PFUN5).
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        E.Holm   07/06/27  Field advected without wind increments (LDADV55)
-!        F. Vana  2008-May-06: - weights driven interpolation 
-!                              - vectorization support
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      E.Holm   07/06/27  Field advected without wind increments (LDADV55)
+!      F. Vana  2008-May-06: - weights driven interpolation 
+!                            - vectorization support
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

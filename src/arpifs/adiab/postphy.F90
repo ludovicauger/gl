@@ -49,27 +49,6 @@ SUBROUTINE POSTPHY(KPROMA ,KST    ,KEND   ,LDFSTEP,LDMLPP, LDRS6,&
  & PFONTE ,PRUISP ,PDHTLS ,PDHTSS ,PDHTTS ,PDHTIS ,PDHSSS ,PDHIIS,&
  & PDHWLS ,PDHFSS)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RG, RMD, RMCO2, RMCH4, RMN2O , RMSF6
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMDLR
-USE YOEPHY   , ONLY : LEPHYS
-USE YOMINI   , ONLY : LINITER
-USE YOMLDDH  , ONLY : LSDDH    ,LHDHKS   ,LHDMCI   ,LHDENT
-USE YOMMDDH  , ONLY : NDHCSSU  ,NDHCVSUL ,NDDHI ,&
- & HDSF     ,NDHVTLS  ,NDHFTLS  ,NDHVTSS  ,NDHFTSS ,&
- & NDHVTTS  ,NDHFTTS  ,NDHVTIS  ,NDHFTIS  ,NDHVSSS ,&
- & NDHFSSS  ,NDHVIIS  ,NDHFIIS  ,NDHVWLS  ,NDHFWLS ,&
- & NDHVFS   ,NDHFFS   ,NFSVAR_AERO,NFSFLX_AERO
-USE YOMPPC   , ONLY : LRSACC
-USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES
-USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
-USE YOM_YGFL , ONLY : YGFL, YQ, YO3, YL, YI, YR, YS, &
- & YGHG, NGHG, YGRG, NGRG, LCO2SFC, &
- & YTRAC, NTRAC, LSF6SFC, LCH4SFC, YCH4S,YAERO,NACTAERO, LGRGSFC, LFIRE
-USE YOMGRB, ONLY : NGRBGHG 
-
 !**** *POSTPHY - Post physics computations
 
 !     Purpose.
@@ -103,27 +82,15 @@ USE YOMGRB, ONLY : NGRBGHG
 
 !     Author.
 !     -------
-!        Mats Hamrud  *ECMWF*
+!      Mats Hamrud  *ECMWF*
+!      Original : 93-02-15
 
 !     Modifications.
 !     --------------
-!      Original : 93-02-15
-!      D. Giard : 93-05-24 ACUMTNDx --> CPACTNDx
-!      Modification : 93-06-01 M.Hamrud (Runoff fields)
-!      Modification : 93-10-05 M.Hamrud (New surface scheme)
-!      Modification : 94-05-20 C.Temperton (Change call to CPACTND0
-!                                     to include spectral RT option)
-!      Modification : 96-03 A. Untch (grid-point prognostic ozone (EC))
-!      Modification : 97-06 D. Dent  (reset accumulated fluxes)
-!      Modification : 98-01-09 E.Holm (Order of ozone in calls changed)
-!      D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
-!      Modification : 99-03-26 J. Teixeira (surface tiling)
-!      Modified 00-03-06 by A.Beljaars: PP of TTRC,TSRC,STRC,SSRC,ES,SMLT,10FG,LSPF
-!      Modification : 00-05-15 C. Jakob: New surface DDH
 !      D.Salmond (15-10-01) FULLIMP mods
 !      R. El Khatib : 01-08-07 Pruning options
 !      JJMorcrette  : 03-05-07 UVB, PAR, CAPE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      A.Tompkins   : 04-02-11 Adding TCLW,TCIW
 !      P. Viterbo   : 2004-05-24  Change surface units
 !      S. Serrar    : 2005-Sep-26 Add total column for CO2 and SF6,
@@ -137,11 +104,35 @@ USE YOMGRB, ONLY : NGRBGHG
 !      S. Serrar     : 07-Sep-06 tracers for diagnostics
 !      S. Serrar     : 17-Jul-07 methane included in DDH
 !      JJMorcrette  : 20061002 DDH for aerosol physics
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      Y. Takaya    : 01-Feb-2009 ocean mixed layer model fields
 !      JJMorcrette    20100212 PP of CBASE, 0DEGL, VISIH
 !      JJMorcrette  : 20091201 Total and clear-sky direct SW radiation flux at surface 
 !      R.Forbes     : 01-Mar-10 Adding TCRW,TCSW
+!      K. Yessad (Jan 2011): remove useless overdimension.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RG, RMD, RMCO2, RMCH4, RMN2O , RMSF6
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMDLR
+USE YOEPHY   , ONLY : LEPHYS
+USE YOMINI   , ONLY : LINITER
+USE YOMLDDH  , ONLY : LSDDH    ,LHDHKS   ,LHDMCI   ,LHDENT 
+USE YOMMDDH  , ONLY : NDHCSSU  ,NDHCVSUL ,NDDHI ,&
+ & HDSF     ,NDHVTLS  ,NDHFTLS  ,NDHVTSS  ,NDHFTSS ,&
+ & NDHVTTS  ,NDHFTTS  ,NDHVTIS  ,NDHFTIS  ,NDHVSSS ,&
+ & NDHFSSS  ,NDHVIIS  ,NDHFIIS  ,NDHVWLS  ,NDHFWLS ,&
+ & NDHVFS   ,NDHFFS   ,NFSVAR_AERO,NFSFLX_AERO
+USE YOMPPC   , ONLY : LRSACC
+USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES
+USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD 
+USE YOM_YGFL , ONLY : YGFL, YQ, YO3, YL, YI, YR, YS, &
+ & YGHG, NGHG, YGRG, NGRG, LCO2SFC, &
+ & YTRAC, NTRAC, LSF6SFC, LCH4SFC, YCH4S,YAERO,NACTAERO, LGRGSFC, LFIRE 
+USE YOMGRB, ONLY : NGRBGHG 
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -166,7 +157,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(KPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERODDF(KPROMA,NACTAERO,7)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENQ(KPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP9(KPROMA,0:NFLEVG+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFTQ(KPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFCQ(KPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFTS(KPROMA,0:NFLEVG) 
@@ -246,7 +237,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRENU0(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCLL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCLN(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRENU0(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSLNU0(KPROMA,KLEVS) 
+REAL(KIND=JPRB)                  :: PTSLNU0(KPROMA,KLEVS) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLINU0(KPROMA,KLEVS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTCLS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCLS(KPROMA) 
@@ -330,7 +321,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVDCSF(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVDLSSF(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDTCO3(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDTCAERO(KPROMA,NACTAERO)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDAEROF(KPROMA,NACTAERO,7)
+REAL(KIND=JPRB)                  :: PVDAEROF(KPROMA,NACTAERO,7) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDTCGHG(KPROMA,NGHG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDTCTRAC(KPROMA,NTRAC)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDTCGRG(KPROMA,NGRG)
@@ -493,7 +484,7 @@ IF(LEPHYS) THEN
     ENDDO
   ENDDO
 
-  CALL CPEDIA(KPROMA,KST,KEND,KSTGLO,LDFSTEP,LDMLPP,LDRS6,LRSACC,&
+  CALL CPEDIA(KPROMA,KST,KEND,LDFSTEP,LDMLPP,LDRS6,LRSACC,&
    & PFPLCL ,PFPLCN ,PFPLSL ,PFPLSN,&
    & PFRSO  ,PFRSOD ,PFRTH  ,PFRTHD ,PUVDF  ,PPARF  ,&
    & PCAPE  ,PPARCF ,PTINCF ,PFDIR  ,PCDIR  ,PCBASE ,P0DEGL, PVISIH,&

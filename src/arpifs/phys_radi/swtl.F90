@@ -56,23 +56,21 @@ SUBROUTINE SWTL &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 96-09-26
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 96-09-26
-!        Modified : 2000-02-24 - M.Janiskova (adopted for revised
-!                                             aerosols as in sw)
-!                   2002-05-07 - M.Janiskova (adopted for 6 spectral 
-!                                             intervals)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!                   2008-03-18 - M.Janiskova: commented diagnostic computation
+!      2002-05-07 - M.Janiskova (adopted for 6 spectral intervals)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2008-03-18 - M.Janiskova: commented diagnostic computation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOERAD   , ONLY : NSW
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -123,21 +121,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP(KLON,KLEV+1)
 !REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUP(KLON,KLEV+1)
 
 !     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
-
-!- Inputs Trajectory
-
-!- Outputs Trajectory
-
-!- Inputs Perturbations
-
-!- Outputs Perturbations
-
-!     ------------------------------------------------------------------
-
-!              ------------
 
 !- Trajectory
 

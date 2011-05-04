@@ -27,24 +27,11 @@ SUBROUTINE SUINI
 
 !     AUTHOR
 !     ------
-!     Gabor Radnoti GMAP/MICECO
+!      Gabor Radnoti GMAP/MICECO
+!      Original: 1992.12.24
 
 !     MODIFICATIONS
 !     -------------
-!      Original: 1992.12.24
-!      R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!      R. El Khatib : 93-05-06 Set-up through command line
-!      F.Rabier     : 94-01-13 ECMWF var. defaults, incremental 3d/4d var.
-!      and J-N Thepaut          ( moved from SUNMI by D. Giard )
-!      D. Giard     : 94-11-02 control of NEINICL / NEINI
-!      V. Ivanovici : 95-01-19 switches for incremental initialization :
-!      and D. Giard            LBIAS , LINCR
-!      D. Giard     : 96-01-18 initialization for boundary fields suppressed
-!      D. Giard     : 97-06-27 call to SUENMI suppressed
-!      D. Giard     : 98-09-16 change set-up through command line (no nmi)
-!      D. Giard     : 99-07-19 LINITER moved from YOMNMIA to YOMINI
-!      D. Giard     : 00-07-11 NSTOP reset to 0 in DFI2 for bias
-!                              screening during digital filter finalisation
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      P.Termonia   : 08-12-22 move the call to SUDFI to SU0YOMB (for SSDFI)
 !     -------------------------------------------------------------------------
@@ -52,7 +39,7 @@ SUBROUTINE SUINI
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LOBSC1   ,LELAM
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LOBSC1
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR    ,LINITER  ,LSCRINI

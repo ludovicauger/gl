@@ -39,26 +39,18 @@ SUBROUTINE TESADJ
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Modified by D. Vasiljevic : 90-11-23
-!        Modified by P. Courtier   : 91-11-03
-!        Modified by R Buizza      ; 93-10-25
-!        Modified by A. Horanyi    : 95-08-07 for ALADIN
-!        Modified by L. Isaksen    : 96-02-20 Change VATRA to ZVATRA
-!        Modified by M.Hamrud      : 98-01-10 Minimisation parallelized
-!        Modified by M.Janiskova   : 99-03-02 additional call for CNT3 to
-!                                    compute rad.coef. for MF simpl.physics
-!        Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
-!        Modified by Y.Tremolet    : 02-08-08 use control_vectors
-!        Modified by M.Janiskova   : 03-07-01 using 2 spectral intervals for sw
-!        Modified by C. Fischer    : 03-09-30 remove call to suellt
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
-!        M.Janiskova:  12-Mar-2009 Initialize switch for grid-point cloud diag.
+!      Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
+!      Modified by Y.Tremolet    : 02-08-08 use control_vectors
+!      Modified by M.Janiskova   : 03-07-01 using 2 spectral intervals for sw
+!      Modified by C. Fischer    : 03-09-30 remove call to suellt
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
+!      M.Janiskova:  12-Mar-2009 Initialize switch for grid-point cloud diag.
 !     ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,12 +80,10 @@ USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS
 
 IMPLICIT NONE
 
-! * LOCAL TYPE "control_vector" VARIABLES:
 TYPE(control_vector) :: YL_ZVATRA
 
 REAL(KIND=JPRB) :: ZPS01, ZPS02, ZZ
 
-! * PARAMETER INTEGER SCALARS:
 INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(ZZ)
 
 INTEGER(KIND=JPIM) :: ISTOP, idum

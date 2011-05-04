@@ -32,20 +32,18 @@ SUBROUTINE SURAND1
 
 !     Author.
 !     -------
-!        R Buizza and L Isaksen - ECMWF - 
+!      R Buizza and L Isaksen - ECMWF - 
+!      Original : 98-01-01
 
 !     Modifications.
 !     --------------
-!        Original : 98-01-01
-!        M. Fisher: 99-04-16 Use SETRAN to set the random number seeds
-!        J. Barkmeijer:00-11-06 Use LFORCENL to use perturbed tendencies
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        J.Berner 06-08-11 added stoch phys options for cellular automaton 
-!                          backscatter and  spectral AR backscatter 
-!        G. Shutts 09-03-4 spectral backscatter update
-!        M. Steinheimer 09-03-05 added option RVP
-!        M. Steinheimer 09-10-27 spectral backscatter update (changes to RVP,
-!                          added option LSTOPH_SPBS_FAST)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      J.Berner 06-08-11 added stoch phys options for cellular automaton 
+!                        backscatter and  spectral AR backscatter 
+!      G. Shutts 09-03-4 spectral backscatter update
+!      M. Steinheimer 09-03-05 added option RVP
+!      M. Steinheimer 09-10-27 spectral backscatter update (changes to RVP,
+!                        added option LSTOPH_SPBS_FAST)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB

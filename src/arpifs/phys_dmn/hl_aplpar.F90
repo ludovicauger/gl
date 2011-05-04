@@ -30,7 +30,7 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
  & PALV   , PALBF  , PALBSF , PEMISF , PGETRL ,&
  & PLSM   , PVEG0  ,&
  & PGZ0F  , PGZ0RLF, PVRLAN ,&
- & PVRLDI , PVO3ABC, PMU0   , PGELAM , &
+ & PVRLDI , PVO3ABC, PMU0   ,PMU0N   , PGELAM , &
  & PGEMU  , &
  ! - OUTPUT .
  & PDIFCQ , PDIFCQI, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQI, PDIFTQL,&
@@ -279,6 +279,8 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
 ! PHV        : RESISTANCE TO EVAPOTRANSPIRATION.
 ! PMU0       : COSINUS LOCAL INSTANTANE DE L'ANGLE ZENITHAL SOLAIRE.
 ! PMU0       : LOCAL COSINE OF INSTANTANEOUS SOLAR ZENITH ANGLE.
+! PMU0N      : COSINUS LOCAL AU PAS DE TEMPS SUIVANT DE L'ANGLE ZENITHAL SOLAIRE.
+! PMU0N      : NEXT TIME STEP COSINUS LOCAL INSTANTANE DE L'ANGLE ZENITHAL SOLAIRE.
 ! PFPLCH     : CHAMP "HISTORIQUE" POUR LES PRECIPITATIONS CONVECTIVES.
 ! PFPLCH     : HISTORICAL FIELD FOR CONVECTIVE PRECIPITATIONS.
 ! PFPLSH     : CHAMP "HISTORIQUE" POUR LES PRECIPITATIONS STRATIFORMES.
@@ -493,24 +495,8 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
 
 !-----------------------------------------------------------------------
 
-! -   ARGUMENTS IMPLICITES.
 ! -   IMPLICIT ARGUMENTS.
 !     ---------------------
-
-! COMMON/YOMLUN /: UNITE NULOUT.
-! COMMON/YOMCST /: CONSTANTES UNIVERSELLES.
-! COMDECK/FCTTRM/: FONCTIONS THERMODYNAMIQUES METEO-FRANCE.
-! COMMON/YOMPHY /: INDICATEURS LOGIQUES.
-! COMMON/YOMPHY0, YOMPHY1, YOMPHY2, YOMPHY3/:
-!       CONSTANTES PHYSIQUES (UTILES A L'INTERIEUR MEME DE LA PHYSIQUE)
-!       ( PROVISOIREMENT, COORDONNEE VERTICALE SS DIM /YOMGEM/).
-! COMMON/YOMPHY0, YOMPHY1, YOMPHY2, YOMPHY3/:
-!       PHYSICAL CONSTANTS   (USED WITHIN METEO-FRANCE PHYSICS)
-!       ( TEMPORARILY DIMENSIONLESS VERTICAL COORDINATE /YOMGEM/).
-! COMMON/YOECON /: UNIVERSAL CONSTANTS.(OLD MODEL VALUES).
-! COMDECK/FCTTRE/: THERMODYNAMICAL FUNCTIONS. ECMWF.
-! COMMON/YOEPHY /: LOGICAL SWITCHES.
-! COMMON/YOERAD,YOEVDF,YOECUMF,YOEGWD,ETC.../: PHYSICAL CONSTANTS ECMWF.
 
 !-----------------------------------------------------------------------
 
@@ -534,69 +520,6 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
 
 !     Modifications.
 !     --------------
-!     91-05-21 by A.Lasserre-Bigorry (scalar variables)
-!     91-06-10 by A.Lasserre-Bigorry (middle atmosphere model)
-!     91-09-25 by A.Lasserre-Bigorry and M. Deque (ozone chemistry)
-!     91-10: J.F. Geleyn *CNRM*.
-!     91-10: ADAPTED FROM THE METEO-FRANCE VERSION
-!            TO THE ECMWF PHYSICS PACKAGE BY J.-J. MORCRETTE.
-!     91-11-15, Michel Deque : standardization of *ADRME* and *AOZONE*.
-!     92-03-31, Ryad El Khatib : subroutine *AMHMT*.
-!     92-04-01, Jean-Marcel Piriou: diagnostic de l'humidite relative.
-!     92-01-28, C. Castejon and E. Gerard (cloudiness statistic scheme).
-!     91-02-01, H. Giordani, P. Le Moigne, W. Maurel.
-!            ( Soil-Vegetation Parametrization )
-!     92-05-01, Jean-Jacques Morcrette, ECMWF Physics LEZERO=.F. config.
-!     92-05-25 C.Dreveton : ajout diagnostics flux de rayonnement
-!     93-03-01, Jean-Jacques Morcrette, ECMWF Physics cloud/rad. I/O
-!     94-03-01  M. Deque Shallow-convection clouds
-!        Modified 93-11-17 by Ph. Dandin : FMR scheme with MF physics
-!     94-01-18, Jean-Marcel Piriou: modification de la CVGQ
-!               en fonction de la resolution locale du modele.
-!     94-07-14, E.Bazile :
-!               Reecriture pour enlever la physique du CEP et pour
-!               introduire l'eau liquide et les flux de condensation.
-!     94-09, Ph. Dandin - Passage de l'ozone.
-!     94-09-05  M. Deque: Aerosols and thermal roughness
-!     94-10-17  M. Deque: 4 layer soil temperature
-!     94-11     Ph. Dandin - Passage des aerosols.
-!     95-01-13, H. Douville : parametrisation de la neige.
-!     95-03-07, E.Bazile : Nettoyage de tableaux residuels du CEP
-!     95-04-26  M. Deque: fluxes over sea-ice (from coupler)
-!     95-04, Ph. Dandin - Albedos diffus/direct.
-!     95-12, Ph. Dandin - Modifications ozone/aerosols/FMR
-!     97-02, J.M. Piriou:
-!            - Schema de nebulosite ACNEBN.
-!            - Abandon de VETAH et VETAF pour VAH, VBH, VP00.
-!            - Soil inertia.
-!     96-11, M. Janiskova - call for computation of the coef. for simpl.
-!                           radiation scheme
-!     96-06, M. Deque - Modification du test pour diagnostics ciel clair
-!     96-09, M. Deque - Flux "descendants" en surface pour FMR
-!     96-10, J-L. Ricard - Initialisation de ZXTROV et ZXUROV
-!     97-02, P. Marquet - Abandon des VETAH et VETAF -> f(VAH,VBH,VP00)
-!     97-03, P. Mercier - Diffusion turbulente + deposition de l'ozone
-!     97-05, M. Deque   - Gel de FMR
-!     97-08, J.M. Piriou - Replace AMx routines by ACx ones, introduce CDLOCK.
-!     97-09, J.M. Piriou
-!       - Move ZXTROV and ZXUROV initialization to a 0:KLEV loop.
-!     97-10, M. Deque  - soulevement GWD
-!     97-11, E. Bazile - Soil freezing (LFGEL)
-!     98-01, M. Deque  - nettoyage ACRADIN
-!     98-02, M. Deque  - new convective clouds (LNEBCO+LNEBR)
-!     99-02, M. Janiskova - including PDHSF(mean weights for ACRADCOEF)
-!     99-01, E. Bazile - Surface soil freezing (PFGELS)
-!     98-08, V. Lorant - new mixing length     (LNEBCO+LNEBR)
-!     98-12, L. Gerard / E. Bazile / J.M. Piriou
-!       -call Stratiform Precipitation before the Convective
-!       -move LCAPE key test outside loop
-!       -introduce GCOMOD exponent in PCVGQ modulation
-!     99-04, J.M. Piriou: Moon radiation.
-!     99-02-17, K. YESSAD - options LRETCFOU, LWRTCFOU.
-!     2000-03-31, E. Bazile - Output CAPE value from convection (ACCVIMP)
-!     2000-06-13, R. El Khatib PBL height, gusts
-!     2000-07-20, R. El Khatib PBL height in meters.
-!     2000-08-21, R. El Khatib Turbulent gusts out of ACHMT
 !     2001-02-02, E. Bazile Modified input of ACDROV (PFEVI).
 !     2001-08-01, R. El Khatib LGWD => call ACCOEFK to compute B.-V. frequency
 !     2001-08-07  R. El Khatib : Pruning options
@@ -676,7 +599,7 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
 !                             the HL_APLPAR)
 !     2007-06-27 A. Alias   : Use NGFL_EXT instead of IGFL_EXT
 !     2007-10-26 L.Bengtsson :Cleaning of arguments not used in HL_APLPAR.
-!    4-Mar-2008 Y. Seity : Cleaning IR and WV similated sat radiances 
+!     4-Mar-2008 Y. Seity : Cleaning IR and WV similated sat radiances 
 !                            (replaced by Fullpos Calculations)
 !     2007-10-11 A. Alias   : New Call to ACHMT/ACPBLH (P. Marquet/JF. Gueremy)
 !     2007-04-06, J.F. Gueremy : Flux MEMO sur mer (ACFLUSO/LFLUSO) +
@@ -688,7 +611,10 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
 !     2009-Nov O.Riviere Add dummy argument for acdrag (not used in this rout.)
 !     2010-01-21 S. Riette: PU, PV and ZDEPTH_HEIGHT in 3D for ARO_GROUND_DIAG
 !     2010-May F. Bouyssel : Use of PINDX, PINDY
-
+!     2010-Aug P.Marguinaud Cleaning
+!     2010-01-21 S. Riette: PU, PV and ZDEPTH_HEIGHT in 3D for ARO_GROUND_DIAG
+!     2010-12 S. Riette: aro_ground_diag interface modified
+!     2010-12    B. Decharme  : modify the radiative coupling with surfex (SW per band in ACRADIN and RADHEAT)
 !     End Modifications
 
 !-----------------------------------------------------------------------
@@ -725,6 +651,7 @@ USE YOMCST   , ONLY : RG       ,RSIGMA   ,RV       ,&
  &          RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
  &          RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  &          RGAMD    ,RCPD     ,RATM     ,RKAPPA
+USE YOMDIM   , ONLY : NDGUNG, NDGUXG, NDLUNG, NDLUXG
 USE YOMMCC   , ONLY : LMCC03
 USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  &           AERCS5  ,HUCOE    ,HUTIL    ,HUTIL1   ,HUTIL2   ,&
@@ -739,7 +666,7 @@ USE YOMTOPH  , ONLY : RMESOU   ,RMESOT   ,NTQSAT  ,NTDIFU   ,&
  &          NTCOEF   ,NTDRAG   ,NTOZON   ,NTDRME  ,RMESOQ
 USE YOMSTA   , ONLY : STTEM    ,STPRE    ,STPREH
 USE YHLOPTION, ONLY : LHL, HLOPTION
-USE YOMARPHY  ,ONLY : LMSE     ,LMPA     ,CCOUPLING
+USE YOMARPHY  ,ONLY : LMSE     ,LMPA     ,CCOUPLING, LSURFEX_KFROM
 USE YOMPARAR   ,ONLY : NGPAR    ,MRAIN    ,MSNOW    ,MGZ0     ,&
  &         MGZ0H     ,MVEMIS   ,MVQS     ,MVTS     ,&
  &         MALBDIR   ,MALBSCA  ,XSW_BANDS,NSWB_MNH  
@@ -843,6 +770,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLAN(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLDI(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVO3ABC(KLON,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0N(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIFCQ(KLON,0:KLEV) 
@@ -1070,7 +998,7 @@ REAL(KIND=JPRB) :: ZDPHIV(KLON),ZDPHIT(KLON)
 
 REAL(KIND=JPRB) :: ZMAN(0:KLEV), ZMAK(0:KLEV)
 REAL(KIND=JPRB) :: ZMCC,ZMDD,ZMEE,ZMFF,ZMGG,ZMHH
-REAL(KIND=JPRB) :: ZTWSNOW(KLON)
+REAL(KIND=JPRB) :: ZSSO_STDEV(KLON), ZTWSNOW(KLON)
 
 ! ZPUCLN/ZPVCLN : COMPOSANTES X/Y VENT NEUTRE
 REAL(KIND=JPRB) :: ZPUCLN(KLON), ZPVCLN(KLON) 
@@ -1155,7 +1083,6 @@ REAL(KIND=JPRB) :: ZCEROV(KLON)
 
 ! Implicit coupling coefficients
 INTEGER(KIND=JPIM) :: IRR
-LOGICAL :: LLD_NBLOCKTOT
 REAL(KIND=JPRB) :: ZCFAQ(KLON,KLEV),&
  & ZCFATH(KLON,KLEV),ZCFAU(KLON,KLEV),ZCFBQ(KLON,KLEV),&
  & ZCFBTH(KLON,KLEV),ZCFBU(KLON,KLEV),ZCFBV(KLON,KLEV)
@@ -1165,6 +1092,9 @@ REAL(KIND=JPRB) :: ZSRAIN(KLON), ZSSNOW(KLON), ZSGROUPEL(KLON)
 REAL(KIND=JPRB) :: ZSFCO2(KLON),ZRHODREFM(KLON)
 REAL(KIND=JPRB) :: ZDEPTH_HEIGHT(KLON,KLEV), ZZS(KLON)
 REAL(KIND=JPRB) :: ZTSN(KLON)
+REAL(KIND=JPRB)   :: ZBUDTH (KLON)
+REAL(KIND=JPRB)   :: ZBUDSO (KLON)
+REAL(KIND=JPRB)   :: ZFCLL  (KLON)
 REAL(KIND=JPRB)::ZDUM(KLON,0:KLEV)
 REAL(KIND=JPRB), DIMENSION (:,:), ALLOCATABLE  :: ZSVM
 REAL(KIND=JPRB), DIMENSION (:,:), ALLOCATABLE  :: ZSFSV
@@ -1878,12 +1808,11 @@ IF(LMPHYS) THEN
       ENDDO
  
       IRR=2
-      LLD_NBLOCKTOT=.FALSE.
 
-!$OMP CRITICAL
-      CALL ARO_GROUND_PARAM( KBL, KGPCOMP, LLD_NBLOCKTOT, &
+      CALL ARO_GROUND_PARAM( KBL, KGPCOMP,  &
        & KFDIA-KIDIA+1, KIDIA, KFDIA, &
-       & IRR, NSWB_MNH, NGFL_EXT, LMPA, CCOUPLING, &
+       & IRR, NSWB_MNH, NGFL_EXT,NDGUNG, NDGUXG, NDLUNG, NDLUXG,LSURFEX_KFROM,&
+       & LMPA, CCOUPLING, &
        & NINDAT, REAL(NSSSSS,JPRB), RSOVR, RCODEC, RSIDEC, &
        & PINDX(KIDIA:KFDIA), PINDY(KIDIA:KFDIA), &
        & PU(KIDIA:KFDIA,KLEV:KLEV),PV(KIDIA:KFDIA,KLEV:KLEV), &
@@ -1893,7 +1822,8 @@ IF(LMPHYS) THEN
        & ZRHODREFM(KIDIA:KFDIA), &
        & PAPRSF(KIDIA:KFDIA,KLEV:KLEV),PAPRS(KIDIA:KFDIA,KLEV:KLEV), &
        & TSPHY,ZDEPTH_HEIGHT(KIDIA:KFDIA,KLEV),ZZS(KIDIA:KFDIA),&
-       & PMU0(KIDIA:KFDIA),PGELAM(KIDIA:KFDIA),PGEMU(KIDIA:KFDIA),XSW_BANDS,&
+       & PMU0(KIDIA:KFDIA),PMU0N(KIDIA:KFDIA),PGELAM(KIDIA:KFDIA),&
+       & PGEMU(KIDIA:KFDIA),XSW_BANDS,&
        & ZSRAIN(KIDIA:KFDIA),ZSSNOW(KIDIA:KFDIA), &
        & ZSGROUPEL(KIDIA:KFDIA), &
        & PFRTHDS(KIDIA:KFDIA),ZSFSWDIF(KIDIA:KFDIA,1:NSWB_MNH), &
@@ -1909,11 +1839,13 @@ IF(LMPHYS) THEN
        & ZALBP(KIDIA:KFDIA,1:NSWB_MNH),ZALBD(KIDIA:KFDIA,1:NSWB_MNH), &
        & PEMIS(KIDIA:KFDIA),ZTSN(KIDIA:KFDIA))
 
-      CALL ARO_GROUND_DIAG( KBL, KGPCOMP, LLD_NBLOCKTOT, &
+      CALL ARO_GROUND_DIAG( KBL, KGPCOMP,  &
        & KFDIA-KIDIA+1, KIDIA, KFDIA, KLEV, -1, &
+       & NDGUNG, NDGUXG, NDLUNG, NDLUXG, LSURFEX_KFROM,&
        & ZZS(KIDIA:KFDIA), ZFEV(KIDIA:KFDIA),&
        & PU(KIDIA:KFDIA,1:KLEV), PV(KIDIA:KFDIA,1:KLEV), &
        & ZDEPTH_HEIGHT(KIDIA:KFDIA,1:KLEV), &
+       & PFRTH(KIDIA:KFDIA,KLEV,1),PFRSO(KIDIA:KFDIA,KLEV,1),& 
        & PINDX(KIDIA:KFDIA), PINDY(KIDIA:KFDIA), &
        & PQS(KIDIA:KFDIA), PGZ0(KIDIA:KFDIA), &
        & PGZ0H(KIDIA:KFDIA), PTCLS (KIDIA:KFDIA), &
@@ -1921,9 +1853,10 @@ IF(LMPHYS) THEN
        & PUCLS(KIDIA:KFDIA), PVCLS(KIDIA:KFDIA), &
        & PFCLL(KIDIA:KFDIA,1), PFCLN(KIDIA:KFDIA,1),&
        & PFEVL(KIDIA:KFDIA,1), PFEVN(KIDIA:KFDIA,1),&
-       & ZTWSNOW(KIDIA:KFDIA))
-!$OMP END CRITICAL
- 
+       & ZSSO_STDEV(KIDIA:KFDIA), ZTWSNOW(KIDIA:KFDIA),& 
+       & ZBUDTH(KIDIA:KFDIA), ZBUDSO(KIDIA:KFDIA),  &
+       & ZFCLL(KIDIA:KFDIA))
+
       DO JLON=KIDIA,KFDIA
         PGPAR(JLON,MGZ0)   = PGZ0 (JLON)
         PGPAR(JLON,MGZ0H)  = PGZ0H(JLON)
@@ -1938,6 +1871,15 @@ IF(LMPHYS) THEN
           PGPAR(JLON,MALBDIR-1+JSG) = ZALBP(JLON,JSG)
         ENDDO
       ENDDO
+
+      DO JSG  = 1, KSGST+1
+        DO JLEV = 0, KLEV
+          DO JLON = KIDIA, KFDIA
+            PFRTH(JLON,JLEV,JSG)=PFRTH(JLON,JLEV,JSG)+ZBUDTH(JLON)
+          ENDDO
+        ENDDO
+      ENDDO
+
 
     ELSE
 

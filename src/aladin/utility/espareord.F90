@@ -38,19 +38,18 @@ SUBROUTINE ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original : 95-06-10
 
 !     Modifications.
 !     --------------
-!        Original : 95-06-10
-!        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
-!        R. El Khatib : 01-03-15 : remove shared memory code
-!        K. YESSAD: 2003-02-20 : optimisations.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
-!        R. El Ouaraini : 03-Oct-06 :use IDIM0GG instead of NDIM0G
-!        R. El Khatib : 09-08-28 : optimisations
-!        R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
+!      R. El Khatib : 01-03-15 : remove shared memory code
+!      K. YESSAD: 2003-02-20 : optimisations.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
+!      R. El Ouaraini : 03-Oct-06 :use IDIM0GG instead of NDIM0G
+!      R. El Khatib : 09-08-28 : optimisations
+!      R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
 !       -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

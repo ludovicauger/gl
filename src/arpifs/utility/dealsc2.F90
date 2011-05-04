@@ -95,21 +95,20 @@ USE YOMSEKF  , ONLY : FKF_TENT_1, FKF_TENT_2, FKF_TENT_3, FKF_TENT_4, &
 
 !     Author.
 !     -------
-!        R. El Khatib *METEO-FRANCE*
+!      R. El Khatib *METEO-FRANCE*
+!      Original : 95-09-28
 
 !     Modifications.
 !     --------------
-!        Original : 95-09-28
-!        Modified JUN 1997 by K. YESSAD: add missing deallocations.
-!                  2002-10-30 M. Janiskova: deallocations for linearized
-!                                           radiation and cloud schemes
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        M.Drusch      23-May-2005 dealocation for SEKF tendencies
-!        M.Janiskova   10-Apr-2008 deallocation for linearized LW fields
-!        P. de Rosnay  08-Mar-2009 dealocation for SEKF oofline Jacbians variables
-!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
-!        M.Janiskova   21-Sep-2009 dealocation for linearised non-orog.gwd
+!      2002-10-30 M. Janiskova: deallocations for linearized
+!                               radiation and cloud schemes
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Drusch      23-May-2005 dealocation for SEKF tendencies
+!      M.Janiskova   10-Apr-2008 deallocation for linearized LW fields
+!      P. de Rosnay  08-Mar-2009 dealocation for SEKF oofline Jacbians variables
+!      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!      M.Janiskova   21-Sep-2009 dealocation for linearised non-orog.gwd
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

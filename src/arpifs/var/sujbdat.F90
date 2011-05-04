@@ -31,26 +31,17 @@ SUBROUTINE SUJBDAT(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVU,PCOVD,PCOVQ,&
 !     Externals: see below.
 !     ----------
 
-!     Author : Francois Bouttier *ECMWF*
+!     Author : Francois Bouttier *ECMWF*  96-02-07
 !     -------- using plenty of Erik Andersson's code from SUNSFCE
 
 !     Modifications :
 !     ---------------
-!     96-02-07 F.Bouttier : write original
-!     96-02-29 P.Unden/F.Bouttier : Uncorrelated q matrix above 100 hPa
-!     96-05-05 L.Isaksen : Adapted for Message Passing
-!     96-10-15 J.Derber : statistical balance configuration
-!     96-11-11 F.Bouttier : GSA files for statistical balance
-!     97-09-10 J.Barkmeijer : Total energy Jb and option to 
-!                              interpolate between STABAL96 and TE Jb
-!     97-11-17 F.Bouttier/A.Untch/L.Isaksen : support changing nflev
-!     98-03-15 E. Holm : Ozone in call only.
-!     98-03-26 E. Holm : Included ozone.
-!     01-04-02 E.Holm  : Move call to SUJBCOSU here from SUJBCOR
-!                        (SUJBCOSU now does 3D compact support).
-!     01-08-07 R. El Khatib : Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      01-04-02 E.Holm  : Move call to SUJBCOSU here from SUJBCOR
+!                         (SUJBCOSU now does 3D compact support).
+!      01-08-07 R. El Khatib : Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
@@ -80,7 +71,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVU(KLEV,KLEV,0:KNUMB-1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVO3(KLEV,KLEV,0:KNUMB-1) 
-!        Arguments
+
 !        Input covariance arrays
 REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVTPS(:,:,:),ZFCOVD(:,:,:),&
   & ZFCOVQ(:,:,:)  ,ZFCOVP(:,:,:),ZFCOVO3(:,:,:)  

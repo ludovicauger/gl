@@ -11,7 +11,7 @@ SUBROUTINE SUPHY0(KULOUT)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUPHY0(KULOUT)
+!        *CALL* *SUPHY0(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -35,39 +35,10 @@ SUBROUTINE SUPHY0(KULOUT)
 !     Author.
 !     -------
 !        J.-F. Geleyn .
+!        Original : 90-9-1
 
 !     Modifications.
 !     --------------
-!        Original : 90-9-1
-!        Ajout de GWDAMP (J.-F. Geleyn) : 91-2-2
-!        Modified by Michel Deque 91-04-01 (param. for convect. clouds)
-!        Ajout de HOBST, NPCLO1/2, XNBMAX et REVGSL, remplacement de
-!           GWDCOE par GWDSE (J.-F. Geleyn, M. Deque, L. Labbe) : 92-4-8
-!        Ajout de VZ0CM (E. Bazile) : 92-3-27
-!        Modified by C. Castejon and E. Gerard 92-02-28 (stat. clouds)
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified by M. Deque : 95-03-20 (USURIC and USUPRC)
-!        Modified by J.F. Geleyn C. Bossuet : 95-12-20 (GWDBC)
-!        Modified by Luc Gerard: 97-02-26 (entrainement de la qte de mvt horizontale).
-!        Modified by J.M. Piriou: 97-02-28 (schema de nebulosite ACNEBN).
-!        Modified by J.M. Piriou: 97-04-17 (valeurs par defaut).
-!        Modified by J.L. Ricard : seuil (SCO) sur les precip. conv.
-!                                  modif de la turbulence residuelle
-!        Modified by J.M. Piriou: 97-08-21 (introduce Xu-Randall cloudiness).
-!        Modified by M. Deque   : 97-10-21 (introduce GWD lift).
-!        Modified by M. Deque   : 98-02-21 (new mixing length profile).
-!        Modified by V. Lorant  : 98-08-05 (new mixing length profile).
-!        Modified by J.M. Piriou: 98-02-11 (introduce downdrafts tuning parameters).
-!        Modified by J.M. Piriou: 98-03-10 (introduce GRCVPP)
-!        Modified by L. Gerard  : 98-11-30 (TUDGP, TDDGP, GCOMOD)
-!        Modified by R. EL Khatib :98-12-14 Remove LRDSPIL
-!        Modified by J.M. Piriou: 99-01-04 (introduce GCVADS, GCVBETA)
-!        Modified by J.M. Piriou: 99-06-18 (introduce GCVPSI, GCVALFA, USURICL AND USURICE.
-!                                 Change default value for GDDEVA).
-!        Modified by J.M. Piriou: 2000-08-23 (new use of the Richardson critical number (USURID)).
-!        Modified by J.M. Piriou: 2000-08-23 (cloud core buoyancy as a fraction of an undilute plume (GCVNU)).
-!        Modified by J.M. Piriou: 2000-10-06 (exponent USURIDE).
-!        Modified by E. Bazile  : 2000-12-12 CYCORA's default value.
 !        Modified by J.M. Piriou: 2001-04-05 (introduce GCVMLT).
 !        Modified by Y. Bouteloup:2002-06-14 (introduce RCVEVAP).
 !        Modified by F. Bouyssel: 2002-06-25 (introduce UTILGUST, RRGAMMA, RRSCALE).
@@ -116,6 +87,9 @@ SUBROUTINE SUPHY0(KULOUT)
 !        K. Yessad (Jan 2010): remove useless variables.
 !        F. Bouyssel : 2010-04 New sedimentation coefficients
 !        F. Bouyssel : 2010-05 Parameters for saturation deficit
+!        I. Bastak Duran + F. Vana : 22-Feb-2011  TOUCANS defaults
+!        F. Bouyssel : 2011-01 Intro. GCVOMGE, GCVOMGQ
+!        F. Bouyssel : 2011-03 Intro. GCVOMGS, GCVOMGP
 ! ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -126,7 +100,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LSMOOTHD ,LSMOOTHA
 USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS   ,LCVRA    ,LMPHYS   ,LCONDWT  ,&
  & LPROCLD  ,LNEBCO   ,LNEBR    ,LECT     ,LNEBGR   ,LCVRAV3 ,L3MT ,&
- & LENTCH   ,LPTKE
+ & LENTCH   ,LCOEFKTKE, LCOEFK_CCH02A
 USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & AERCS5   ,ALMAV    ,BEDIFV   ,ECMNP    ,EDB      ,EDC      ,&
  & EDD      ,EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
@@ -171,16 +145,17 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & RSMDNEBX ,RSMDTX   ,NSMTPA   ,NSMTPB   ,&
  & SCLESPR  ,SCLESPS  ,HUCRED   ,FSPRAIN  ,EFFCOLL  ,& 
  & FEVAPC   ,GCVHMIN  ,RLMLH1   ,&
- & TKEMULT  ,C_EPSILON,C3TKEFREE,ETKE_RIFC,ETKE_R   ,ETKE_Q   ,&
- & ETKE_3LAM0,RPRTH    ,RKFBTAU  ,RKFBNBX  ,RFLCHCE ,WMXOV ,&
- & ECTMAX   ,GCVQSD1  ,GCVQSD2
+ & TKEMULT  ,C_EPSILON,C3TKEFREE,ETKE_RIFC,ETKE_R   ,ETKE_LAM1,ETKE_LAM2  ,&
+ & ETKE_LAM3,ETKE_LAM4,ETKE_CG0, ETKE_CG1,ETKE_CTHETA,ENT_LAMBDA,ETKE_RIFC_MAF,&
+ & RPRTH    ,RKFBTAU  ,RKFBNBX  ,RFLCHCE ,WMXOV ,&
+ & ECTMAX   ,GCVOMGE  ,GCVOMGQ  ,GCVOMGP  ,GCVOMGS
 
 ! ------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-REAL(KIND=JPRB) :: ZNUPTKE4,ZLAMBDA,ZF,ZSF,ZC3_FREE_A
+REAL(KIND=JPRB) :: ZNUPTKE4,ZLAMBDA,ZSF,ZLAMF_X,ZSM0,ZGAMMA_1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------------
@@ -433,8 +408,10 @@ ALMAVE=10._JPRB
 ALMAVX=1000._JPRB
 RICRET=0.195_JPRB
 GCVHMIN=0.0_JPRB
-GCVQSD1=30000.0_JPRB
-GCVQSD2=0.0_JPRB
+GCVOMGE=0.0_JPRB
+GCVOMGQ=0.0_JPRB
+GCVOMGS=0.5_JPRB
+GCVOMGP=2000._JPRB
 
 !     ---------------------------
 !     For KFB CVPP d'AROME
@@ -460,14 +437,22 @@ AGRERICR=50._JPRB
 NUPTKE=0.52_JPRB
 ! tuning par for TKE-related mixing length
 TKEMULT=10.27_JPRB
-!eTKE scheme
-C_EPSILON =1.0_JPRB
-ETKE_RIFC =0.424_JPRB
-ETKE_R    =1.0_JPRB
-
-C3TKEFREE =1.474_JPRB
-ETKE_Q    =1.0_JPRB
-ETKE_3LAM0=2.0_JPRB
+! TOUCANS scheme
+C_EPSILON =0.871_JPRB
+ETKE_CTHETA =1.0_JPRB
+ETKE_RIFC_MAF =0.5_JPRB
+ETKE_RIFC =0.186_JPRB
+ETKE_R    =0.367_JPRB
+ETKE_LAM1   =0.107_JPRB
+ETKE_LAM2   =0.00032_JPRB
+ETKE_LAM3    =0.0864_JPRB
+ETKE_LAM4    =0.1_JPRB
+ETKE_CG0    =1.0_JPRB
+ETKE_CG1    =1.0_JPRB
+ENT_LAMBDA    =5.87_JPRB
+!  RV, RESTT and RCPD to be used from from YOMCST
+!ENT_LAMBDA=(3545._JPRB+RV*LOG(100000._JPRB/RESTT))/RCPD
+C3TKEFREE =1.184_JPRB
 
 !     - - - - - - -
 !     For ACCVIMPGY :
@@ -513,21 +498,35 @@ IF(.NOT.(LNEBCO.AND.(LNEBR.OR.LNEBGR.OR.LECT)) .AND.LCVRAV3) THEN
   TENTRVL = 0.0_JPRB
 ENDIF
 
-! Computation of constants for pTKE/eTKE scheme (Alaro physics)
-IF (LPTKE) THEN
+! Computation of constants for TOUCANS scheme (Alaro physics)
+IF (LCOEFKTKE) THEN
   ZNUPTKE4=NUPTKE**4
-  ZLAMBDA=ZNUPTKE4/ETKE_R*15.0_JPRB/4.0_JPRB 
-  ZF=(4125.0_JPRB+6950.0_JPRB*ZLAMBDA-4125.0_JPRB*ETKE_R- & 
-   & sqrt(30.0_JPRB*ZLAMBDA*(10.0_JPRB*ZLAMBDA-11.0_JPRB*ETKE_R+11.0_JPRB))&
-   & *400.0_JPRB)/(968.0_JPRB*ZLAMBDA) 
-  ZSF=SQRT(ZF) 
-  ZC3_FREE_A=-1.0_JPRB*ZLAMBDA*(ZLAMBDA*(88.0_JPRB*ZF+320.0_JPRB*ZSF &
-   & -50.0_JPRB)-375.0_JPRB) 
+  ZSM0=ZNUPTKE4/2
+  ZLAMF_X=sqrt(375.0_JPRB*C3TKEFREE**2*(C3TKEFREE**2+2*C3TKEFREE+1)*ZSM0**2 &
+  &            -20.0_JPRB*(C3TKEFREE**2+C3TKEFREE-1)*ZSM0+1.0_JPRB)
+  ZLAMBDA=sqrt(5.0_JPRB)*3.0_JPRB/4.0_JPRB*ZLAMF_X-30.0_JPRB*C3TKEFREE*(C3TKEFREE+1)*ZSM0+0.25_JPRB
+  ZSF=(10.0_JPRB-75.0_JPRB*C3TKEFREE*(C3TKEFREE+1)*ZSM0)/(8.0_JPRB*ZLAMBDA)
 
-  C3TKEFREE=SQRT(ZC3_FREE_A-1200.0_JPRB*ZLAMBDA*ZSF+1500.0_JPRB)& 
-    &/(2*SQRT(ZC3_FREE_A))-0.5_JPRB 
-  ETKE_Q=1.0_JPRB-4.0_JPRB/5.0_JPRB*ZLAMBDA*ZSF
-  ETKE_3LAM0=C3TKEFREE*(ETKE_Q/ETKE_RIFC-1.0_JPRB)
+  ETKE_LAM1=4.0_JPRB/15.0_JPRB*ZLAMBDA
+  ETKE_LAM3=(14.0_JPRB*ZLAMBDA*ZSF+5.0_JPRB*ZLAMBDA)/75.0_JPRB
+  ETKE_LAM2=(5.0_JPRB*ZLAMBDA-6.0_JPRB*ZLAMBDA*ZSF)/25.0_JPRB
+  
+  IF(.not.LCOEFK_CCH02A) THEN
+    ETKE_R=1.0_JPRB-2.0_JPRB*ZLAMBDA*(44.0_JPRB*ZSF**2+160.0_JPRB*ZSF-25.0_JPRB)/375.0_JPRB
+    ETKE_LAM4=0.0_JPRB
+    ZGAMMA_1=(-15.0_JPRB*C3TKEFREE**2*(C3TKEFREE+1.0_JPRB)*ZSM0/(6.0_JPRB*ETKE_RIFC)+&
+    &           C3TKEFREE/3.0_JPRB+1.0_JPRB)
+  ELSE
+    ETKE_R=-4.0_JPRB*C3TKEFREE/75.0_JPRB*&
+    &(88.0_JPRB*ZLAMBDA*ZSF**2+320.0_JPRB*ZLAMBDA*ZSF-50.0_JPRB*ZLAMBDA-375.0_JPRB)/&
+    &(8.0_JPRB*ZLAMBDA*C3TKEFREE*ZSF+10.0_JPRB*ZLAMBDA*C3TKEFREE+20.0_JPRB*C3TKEFREE+15.0_JPRB)
+    ETKE_LAM4=ZLAMBDA/4.0_JPRB
+    ZGAMMA_1=1.0_JPRB+C3TKEFREE/3.0_JPRB*(1.0_JPRB+ZLAMBDA*(1.0_JPRB/4.0_JPRB+&
+    & C3TKEFREE*(-1.0_JPRB-ZLAMBDA*(0.5_JPRB+2.0_JPRB/5.0_JPRB*ZSF))))&
+    & -2.5_JPRB*C3TKEFREE**3*ZSM0/ETKE_RIFC
+  ENDIF
+    ETKE_CTHETA=C3TKEFREE*C_EPSILON/(3.0_JPRB*(1.0_JPRB-ZGAMMA_1))
+
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -563,7 +562,8 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E11.4,'' AERCS3 = '',E11.4 &
  & ,'' TENTR = '',E11.4,'' TENTRX = '',E11.4,'' TENTRD = '',E11.4 &
  & ,'' TUDGP = '',E11.4,'' TDDGP = '',E11.4 &
  & ,'' GRCVPP = '',E11.4,'' GCVHMIN= '',E11.4,/&
- & ,'' GCVQSD1 = '',E11.4,'' GCVQSD2= '',E11.4,/&
+ & ,'' GCVOMGE = '',E11.4,'' GCVOMGQ= '',E11.4 &
+ & ,'' GCVOMGS = '',E11.4,'' GCVOMGP= '',E11.4,/&
  & ,'' RKFBTAU = '',E11.4,'' RKFBNBX = '',E11.4 &
  & )')&
  & AERCS1,AERCS3,AERCS5,ALMAV,ECMNP,EDB,EDC,EDD,EDK,ETACUT,EVAP,FONT,&
@@ -574,7 +574,7 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E11.4,'' AERCS3 = '',E11.4 &
  & TURB,TVF,TYM,QSMIN,QSSC,RPHI0,RPHIR,BEDIFV,SCO,USDMLT,&
  & GDDEVA,GDDSDE,GWDCCO,&
  & TENTR,TENTRX,TENTRD,TUDGP,TDDGP,GRCVPP,GCVHMIN,&
- & GCVQSD1,GCVQSD2,RKFBTAU,RKFBNBX
+ & GCVOMGE,GCVOMGQ,GCVOMGS,GCVOMGP,RKFBTAU,RKFBNBX
 
 WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E11.4,'' USURIC = '',E11.4 &
  & ,'' QSNEBC = '',E11.4,'' QSNEBS = '',E11.4 &
@@ -682,13 +682,23 @@ WRITE(UNIT=KULOUT,FMT='( '' ALFX    = '',E11.4  &
 !     - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 WRITE(UNIT=KULOUT,FMT='('' RLMLH1  = '',E10.4)') RLMLH1
 
-WRITE(UNIT=KULOUT,FMT='(''  Alaro (p/e)TKE scheme '')')
+WRITE(UNIT=KULOUT,FMT='(''  Alaro TOUCANS/pTKE scheme '')')
 WRITE(UNIT=KULOUT,FMT='( '' NUPTKE = '',E11.4  &
  & ,'' TKEMULT = '',E11.4,'' C_EPSILON = '',E11.4,'' ETKE_RIFC = '',E11.4 & 
- & ,'' ETKE_Q = '',E11.4,'' ETKE_3LAM0 = '',E11.4,'' C3TKEFREE = '',E11.4,&
- &'' ETKE_R = '',E11.4 )') &
- & NUPTKE, TKEMULT, C_EPSILON, ETKE_RIFC, ETKE_Q, ETKE_3LAM0, C3TKEFREE, &
- & ETKE_R
+ & ,'' ETKE_LAM2 = '',E11.4,'' ETKE_LAM3 = '',E11.4,'' C3TKEFREE = '',E11.4,&
+ &'' ETKE_R = '',E11.4,'' ETKE_LAM4 = '',E11.4 ,'' ETKE_LAM1 = '',E11.4,&
+ &'' ETKE_CTHETA = '',E11.4,'' ETKE_CG0 = '',E11.4,'' ETKE_CG1 = '',E11.4,&
+ & '' ENT_LAMBDA = '',E11.4, '' ETKE_RIFC_MAF = '',E11.4)') &
+ & NUPTKE, TKEMULT, C_EPSILON, ETKE_RIFC, ETKE_LAM2, ETKE_LAM3, C3TKEFREE, &
+ & ETKE_R,ETKE_LAM4,ETKE_LAM1,ETKE_CTHETA,ETKE_CG0,ETKE_CG1,ENT_LAMBDA,&
+ & ETKE_RIFC_MAF
+WRITE(UNIT=KULOUT,FMT='(''  Intermediate TOUCANS/pTKE constants '')')
+WRITE(UNIT=KULOUT,FMT='( ''LAMBDA  = '',E11.4,  &
+ &'' F = '',E11.4,'' C4 = '',E11.4,'' gamma_1 = '',E11.4,'' Q = '',E11.4,'' SM0 = '',E11.4,&
+ & '' C_K = '',E11.4, '' C_H = '',E11.4, '' A/kappa = '',E11.4)') &
+ & ZLAMBDA,ZSF**2,3.0_JPRB*(1.0_JPRB-ZGAMMA_1),ZGAMMA_1,&
+ & 1.0_JPRB-3.0_JPRB*ETKE_LAM3+ETKE_LAM2,&
+ & ZSM0,ZNUPTKE4/C_EPSILON,ZNUPTKE4/C_EPSILON*C3TKEFREE,NUPTKE**3*C_EPSILON
 
 WRITE(KULOUT,'(/'' PIL MICROPHYSICS : '')')
 WRITE(UNIT=KULOUT,FMT='('' RDPHIC = '',F8.2   &

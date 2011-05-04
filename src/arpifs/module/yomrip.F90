@@ -40,6 +40,18 @@ SAVE
 !     RCOVSR : COSINE OF TRUE SOLAR TIME
 !     RSIVSR :   SINE OF TRUE SOLAR TIME
 
+!     NEW VARIABLES FOR LMSE
+!     RCODECN : COSINE OF THE DECLINATION FOR NEXT TIME STEP
+!     RSIDECN :   SINE OF THE DECLINATION FOR NEXT TIME STEP
+
+!     RCOVSRN : COSINE OF TRUE SOLAR TIME FOR NEXT TIME STEP
+!     RSIVSRN :   SINE OF TRUE SOLAR TIME FOR NEXT TIME STEP
+
+!     RCODECF : COSINE OF THE DECLINATION at the end of radiation step
+!     RSIDECF :   SINE OF THE DECLINATION at the end of radiation step
+!     RCOVSRF : COSINE OF TRUE SOLAR TIME at the end of radiation step
+!     RSIVSRF :   SINE OF TRUE SOLAR TIME at the end of radiation step
+
 !     ------------------------------------------------------------------
 
 !*    Moon related variables (updated in UPDTIM)
@@ -85,6 +97,14 @@ REAL(KIND=JPRB) :: RCODEC
 REAL(KIND=JPRB) :: RSIDEC
 REAL(KIND=JPRB) :: RCOVSR
 REAL(KIND=JPRB) :: RSIVSR
+REAL(KIND=JPRB) :: RCODECN
+REAL(KIND=JPRB) :: RSIDECN
+REAL(KIND=JPRB) :: RCOVSRN
+REAL(KIND=JPRB) :: RSIVSRN
+REAL(KIND=JPRB) :: RCODECF
+REAL(KIND=JPRB) :: RSIDECF
+REAL(KIND=JPRB) :: RCOVSRF
+REAL(KIND=JPRB) :: RSIVSRF
 REAL(KIND=JPRB) :: RDTSA
 REAL(KIND=JPRB) :: RDTSA2
 REAL(KIND=JPRB) :: RDTS62
@@ -98,4 +118,7 @@ REAL(KIND=JPRB) :: RSIDECLU
 REAL(KIND=JPRB) :: RCOVSRLU
 REAL(KIND=JPRB) :: RSIVSRLU
 !     ------------------------------------------------------------------
+! LASTRF    : Keep insolation as for years around 2000, used to prevent any drift
+!             due to the formulation of RET which is not correct unless over the period 1980-2020
+LOGICAL         :: LASTRF
 END MODULE YOMRIP

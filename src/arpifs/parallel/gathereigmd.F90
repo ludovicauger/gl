@@ -35,17 +35,13 @@ SUBROUTINE GATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original  : 98-01-01
 
 !     Modifications.
 !     --------------
-!        Original  : 98-01-01
-!        E. Holm   : 98-03-15 Ozone included (in call only).
-!        E. Holm   : 98-03-25 Ozone included in program.
-!        M.Hamrud  : 00-02-02  Removal of MYSENDV etc.
-!        D.Dent    : 00-09-01  MPE to MPL conversion
-!        M.Hamrud  : 01-Oct-2003 CY28 Cleaning
-!        E.Sevault : 01-Sep-2006 Special O3 case pack/unpack
+!      M.Hamrud  : 01-Oct-2003 CY28 Cleaning
+!      E.Sevault : 01-Sep-2006 Special O3 case pack/unpack
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,7 +69,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEDVNU(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEGVNO3(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEDVNO3(:,:,:) 
 LOGICAL           ,INTENT(IN)    :: LDOZJB 
-! === END OF INTERFACE BLOCK ===
+
 REAL(KIND=JPRB),ALLOCATABLE :: ZSENDBUF(:), ZRECVBUF(:)
 
 INTEGER(KIND=JPIM) :: IA, IB, ICOMSIZE, IDIMD, IDIMO3, IDIMQ,&
@@ -85,7 +81,6 @@ INTEGER(KIND=JPIM) :: IA, IB, ICOMSIZE, IDIMD, IDIMO3, IDIMQ,&
  & J2, JMLOC, JROCA,IRECVSETA,ISENDSETA, IOFF, JFIELD, IPTJB, &
  & JFIELD_VO, JFIELD_D, JFIELD_TU, JFIELD_Q, JFIELD_O3
 
-!    INTEGER FUNCTIONS
 INTEGER(KIND=JPIM) :: MYSENDSET,MYRECVSET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

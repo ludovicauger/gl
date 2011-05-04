@@ -57,17 +57,12 @@ SUBROUTINE EXCHCOTL(&
 
 !     AUTHOR.
 !     -------
-!        CARLA CARDINALI *ECMWF*
+!      CARLA CARDINALI *ECMWF*
+!      ORIGINAL : 92-05-22
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 92-05-22
-!        MODIFICATION : P. MOLL   18 juillet  1996 ACHMT transplantation
-!        MODIFICATION : F. VEERSE 11 novembre 1997 Bug correction
-!                       1999-06, J.M. Piriou: Richardson critical number variable in the vertical.
-!                     2000-03-01, M. Janiskova: REPSEC changed to ZEPSEC since 
-!                                               REPSEC should not be redefined
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

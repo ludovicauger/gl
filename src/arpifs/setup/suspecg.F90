@@ -43,28 +43,16 @@ SUBROUTINE SUSPECG(PSPA3,PSPA2,CDPATH,KFILE,LDINOR,LDSPOR)
 
 !     Author.
 !     -------
-!        Mats Hamrud *ECMWF*
+!      Mats Hamrud *ECMWF*
+!      Original : 93-05-15 (From SUSPEC and CPREP1)
 
 !     Modifications.
 !     --------------
-!        Original : 93-05-15 (From SUSPEC and CPREP1)
-!        R. El Khatib : 95-01-31 new option KFILE=5
-!        Modified : 95-01-25 M.Hamrud (use PBGRIB instead of BUFFER IN)
-!        Modified : 95-06-06 L.Isaksen (Reordering of spectral arrays)
-!        Modified 95-10-01 by M.Hamrud (F90 style passing of args.)
-!        Modified : 95-12-22 M.Hamrud    Change of ZREEL layout
-!        J.N Thepaut : 96-01-31 new option KFILE=6,7
-!        M. Fisher : 97-05-01 Set PSPSV to zero
-!        Modified 97-11-28 by E.Holm (Ozone included)
-!        M. Hamrud : 98-05-20 Distribute GRIB decoding
-!        M.Hamrud  : 98-08-10 Internal int. from low to high resolution
-!        E.Holm    : 98-11-06 Ozone included in internal interpolation
-!        D.Dent    : 00-09-01  MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        J.Haseler     27-Feb-2007 LTRAJIO controls writes to trajectory
-!        E.Holm        13-Nov-2008 Add high resolution background=12, used
-!                                  by rdfpinc for adding increments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2005 Generalized IO scheme
+!      J.Haseler     27-Feb-2007 LTRAJIO controls writes to trajectory
+!      E.Holm        13-Nov-2008 Add high resolution background=12, used
+!                                by rdfpinc for adding increments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

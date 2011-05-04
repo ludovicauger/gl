@@ -29,155 +29,11 @@ SUBROUTINE SUDIM1
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        D. VASILJEVIC  : 90-06-19 DIMENSIONS FOR OBS. RELATED ARRAYS
-!        Christian Blondin : 90-09-19 Dimensioning for O.I job.
-!        D. VASILJEVIC  : 90-11-20 REORGANISTION REGARDING OBS./GUESS
-!      Modified 91-02-28 by Michel Deque (Relaxation of deep soil values
-!      Modified 91-03-15 by Michel Deque (Ozone parameterization)
-!      Modified 91-04-01 by Michel Deque (pseudo-historical cloudiness)
-!      Modified 91-05-21 by A.Lasserre-Bigorry (scalar variables)
-!      Modified 91-07-02 by Philippe Courtier (u-v formulation)
-!      Modified 91-07-02 by Philippe Courtier (cleaning)
-!      Modified 91-07-02 by Philippe Courtier (Legendre transforms)
-!      Modified 91-07-07 by Pascal Marquet (check NMI values)
-!      Modified 91-10-01 by M. Deque (anisotropic orography variance)
-!      Modified 91-05-11 YOMNMI --> (YOMNMIA and YOMNMIB)
-!      Modified 91-11-06 by P. Courtier and M.Hamrud security JPARITY
-!      Modified 91-11-20 by P. Moll (Trajectory array positioning)
-!      Modified 92-02-16 by M. Deque (2d  and 3d fields for ozone,
-!                                             2d fields for vegetation)
-!      Modified 92-01-19 by D. Giard (NMI tests)
-!      Modified 92-04-28 by Bill Heckley (Initialization of First-guess)
-!      Modified 30/5/92 by A. Joly (Introduction of dyn.met. pp)
-!      Modified 92-07-15 by D. Giard (NG3DTN suppressed)
-!      Modified 93-04-13 by L. Labbe (Dim. for inverse Legendre transfor
-!      Modified 93-03-19 by D. Giard : NTMAX,NTEFRE added
-!       (NTMAX=truncation for tendencies on the transformed sphere)
-!                                    : direct Legendre transf. modified
-!      Modified 93-??-?? by L. Labbe : Dim. for GT0    (add orography)
-!                                      Dim. for GT0BUF (add orography)
-!                                      Dim. for YOMGC5 (trajectory orogra
-!      Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by
-!      Modified by R. El Khatib : 93-05-06 Set-up through command line
-!      Modified by M. Hamrud    : 93-07-05 Make use of above for ECMWF
-!      Modified by C. Temperton : 93-11-01 Specification of NXMAX
-!      Modified by R. Buizza    : 93-12-01 Set up to run conf 601
-!      Modified by C. Temperton : 94-01-13 Fix for T21 diabatic NMI
-!      Modified by D. Giard     : 94-02-08 corrections, set-up of NXTIDE
-!      Modified by R. EL Khatib : 94-03-03 Full-POS implementation
-!      Modified by M. Deque     : 94-09-05 Aerosols
-!      K. YESSAD (APRIL 1994)   : Unified horizontal diffusion scheme.
-!      Modified by C. Temperton : 94-05-18 Spectral RT option
-!      Modified by M. Hamrud    : 94-04-09 Upper air gridpoint fields
-!      Modified by R. EL Khatib : 94-03-03 More Full-POS implementation
-!      Modified by C. Temperton : 94-05-18 Spectral RT option
-!      Modified by M. Hamrud    : 94-04-09 Upper air gridpoint fields
-!      Modified by J. N Thepaut : 94-07-14 number of surf fields for TL
-!                                 incremental.
-!      Modified by R. EL Khatib : 94-11-10 Non-hydrostatic dynamics
-!      Modified by M. Tolstykh  : 94-08-31 CUD interpolation in
-!                                 semi-Lag scheme
-!      Modified by Ph. Dandin   : 94-11-17 FMR scheme with MF physics
-!      Modified by C. Temperton : 95-02-06 Two-time-level scheme
-!      Modified by G. Radnoti   : 95-01-23 NDGSUR for ALADIN full-pos
-!                                 as well
-!      Modified by M. Deque     : 95-04-26 ice coupler
-!      Modified by K. Yessad    : 95-05-05 Add new variable NOSIHEG.
-!      Modified by L. Isaksen   : 95-06-06 Reordering of spectral arrays
-!      Modified by D. Giard     : 95-08-30 NXEFRE, NTEFRE suppressed
-!      Modified by J. N Thepaut : 95-01-10 disabling of obs dimensioning
-!                                 during Full-Pos.
-!      Modified by C. Temperton : 95-10-13 Bugfix for two-time-level scheme.
-!      Modified by K. YESSAD (AUGUST 1995):
-!        - change value of NG3D9 for 2TL SL scheme.
-!        - rewritting according to F90 norms.
-!      Modified by R. EL Khatib : 95-11-16 Fullpos LFPART2 without command line
-!      Modified by M. Deque     : 95-11-27 2nd call to APLPAR (NPROMB)
-!      Modified by N. Wedi      : 95-12-10 FULL_POS in LECMWF mode
-!      Modified L. Isaksen      : 96-02-20 Remove NFLSURL,NFLSURG
-!                                          Introduce NFLEVLMX
-!      Modified by A. Untch     : 96-03 grid-point prognostic ozone (EC)
-!      Modified by C. Temperton : 96-10-23 Check semi-Lag is being used
-!                                          on linear grid
-!      Modified by F. Rabier    : 96-10 dimensioning for conf 801
-!      Modified by K. YESSAD    : 96-04-03 NDGSUR=5 instead of 6 for CUD5.
-!      Modified by R. EL Khatib : 96-05-13 NDLSUR/NDSUR1 for under-linear grid
-!      Modified by T. Lagarde   : 96-06-01 2nd call to APLPAR (NPROMC)
-!      Modified by M. Deque     : 96-07-01 Nudging (NVCLIU)
-!      Modified by R. EL Khatib : 96-07-30 NFGPNH : number of gridpoint NH
-!        fields moved from aladin to Arpege/Ifs
-!      Modified by J.M. Piriou  : 97-02-28 initialization of NVCLIN in case of
-!                                 LNEBN
-!      Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
-!      Modified MAY 1997 by M. DEQUE : frozen FMR
-!      Modified by M. Janiskova : 95-12-12 set physics dimensioning for
-!                                 simpl.phys.par.
-!      Modified SEPT 1996 by K. YESSAD:
-!          - Spectral transforms for transmission coefficients.
-!      Modified by G. Hello : 97-08 dimensioning for conf 801 MF.
-!      Modified by J. Bidlot    : 97-06-12 implement wave fields
-!      Modified by E.Andersson  : 97-11-17 Flexible GOM arrays.
-!      Modified by E.Holm       : 98-01-08 Include spectral ozone switch
-!                                          for data assimilation
-!      Modified by C. Temperton : 98-01-19 2TL SL scheme for SWE.
-!      Modified by C. Temperton : 98-03-04 Fix for TL/AD of SWE.
-!      Modified by C. Madeira, A. Dziedzic : 97-07-23 ISBA Fields in FULL-POS
-!      Modified by E. Bazile    : 97-11-18 Soil freezing (LFGEL)
-!      Modified by M. Janiskova : 97-11-14 dimensioning NVCLIN for conf.131 MF
-!      Modified by J.M. Piriou  : 97-12-22
-!       - dimensioning NVCLIN after NAMDIM read.
-!      Modified by J.M. Piriou  : 97-12-23
-!       - dimensioning NVCLIN independent from LNOINI.
-!      Modified by M. Deque     : 98-02-20 NVCLIN when LNEBR AND LNEBCO
-!      Modified by M. Janiskova : 98-11-18 dimensioning for MF conf.131,401,501
-!                               : 99-02-21 specified variables for rad.coef.
-!      Modified by V. Lorant    : 98-08-05 NVCLIN whith mixing length
-!                                 NVCLIS variables stored as 1d fields (NTOZ1D)
-!      Modified by T. Bergot    : 98-08 dimensioning for conf 601 MF.
-!      Modified by K. YESSAD    : 98-08-07 rewrite the computation of NG3D9 and
-!        NG2D9 in a more readable way for 3D and 2D models, make this part of
-!        code consistent with the number of t-dt variables read/written in
-!        SC2RDT9/SC2WRT9 (and probably correct some bugs).
-!      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!        - removal of LRPOLE in YOMCT0.
-!        - removal of code under LRPOLE.
-!      Modified by R. El Khatib : 98-08-31 Adiabatic pp.
-!      Modified by Z. Bencetic Klaic: 98-10-20
-!       - switch for ozone coefficients (LOZSP);
-!      Modified by R. El Khatib : 98-11-03
-!       - IPROM2 in namelist replaces NPROMA if fullpos LFPART2
-!      Modified by J. Teixeira  : 99-03-26 Surface tiling
-!      Modified by C. Temperton : 99-08-31 Fix for TL/AD of SL (3D model)
-!      Modified by E. Bazile    : 99-01-04 Surface soil freezing (NVRS=4)
-!      Modified by M. Charron   : 99-02-01 non-hydrostatic NPROMT
-!      Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!      Modified by K. YESSAD : 98-12-04 New option 'lradvtoro'.
-!      Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!      Modified 99-06-04 by K. YESSAD: correct default for (NSMIN,NSMAX,NDGL)
-!        in configurations 911 and 912. 
-!        - if command line, correct bugs (false and fancy previous code).
-!        - if not command line, allow options letting SUDIM to compute
-!          some adequate default values for NSMAX, NDGL.
-!      Modified by C. Fischer   : 99-06-30 nvarmax for cost-functions
-!      Modified 00-05-15 by C. Jakob: new EC surface dimensions
-!      Modified NOV 1999 by K. YESSAD:
-!       - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
-!         'nrlatx', 'nindlat' and 'rdllat' become useless.
-!      R. El Khatib : 00-01-28
-!       - Fix to enable in-line fullpos + any initialisation witout integration
-!      Modified by K. YESSAD : 00-08-21 relaxation of thin layer hypothesis.
-!      R. El Khatib : 00-0-31 NAFPOS initialization moved from SUAFPDS.
-!      Modified by D. Giard     : 00-09-12 cleaning old 923
-!      Modified by D. Giard     : 00-09-25 bugfix for 923-DM (NFAUX)
-!      Modified by D. Giard     : 00-10-25 Snow & Vegetation (NVCLIV=10,LVGSN)
-!      Modified by E. Holm      : 00-11-28
-!       - Heterogeneous chemistry coefficient added (NVCLIS=8)
-!      Modified by E. Bazile    : 00-12-12 NVRS=4 by default.
 !      Modified 01-07-10 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
 !      R. El Khatib : 01-08-07 Pruning options
 !      Modified by M. Hamrud    : 01-03-25 Split in two
@@ -202,34 +58,33 @@ SUBROUTINE SUDIM1
 !       - MF part of NVCLIN removed, NVCLIH modified
 !      Modified 03-11-01 by J. Bidlot: NVWV decreased from 8 to 5
 !                                      (Charnock, U10, V10, air density, Zi/L)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified by M. Tudor     : 03-10-17 
 !       - moved 3D variables from NVCLIH to GFL
 !      Modified by P. Marquet   : 02-07-17 add VCLIA for aerosol files
 !      Modified by Y. Seity     : 04-11-18 add AROME GFL 
 !      Modified by C. Temperton : 04-01-30 Fix for shallow water equations
-!        M.Hortal      01-Dec-2003 NVEXTRDYN: Extra-fields coming from dynamics
+!      M.Hortal      01-Dec-2003 NVEXTRDYN: Extra-fields coming from dynamics
 !      Modified by A. Tompkins: 11-02-04 Added 2 to NVDIAG for new TCLW,TCIW
-!        G. Radnoti    12-Aug-2004 LUVDER=T in nconf=131 when LJC
-!        Y.Tremolet    27-Jul-2004 Model error setup
-!        R. Engelen    17-Mar-2005 Greenhouse gases in GFL
-!        D.Tan         14-Mar-2005 Aeolus setup (under PILOT)
-!        A. Untch      March 2005: Aerosols in GFL 
-!         20-Feb-2005 J. Vivoda     3TL Eul PC scheme, GWADV scheme for PC_FULL
+!      G. Radnoti    12-Aug-2004 LUVDER=T in nconf=131 when LJC
+!      Y.Tremolet    27-Jul-2004 Model error setup
+!      R. Engelen    17-Mar-2005 Greenhouse gases in GFL
+!      D.Tan         14-Mar-2005 Aeolus setup (under PILOT)
+!      A. Untch      March 2005: Aerosols in GFL 
+!      20-Feb-2005 J. Vivoda     3TL Eul PC scheme, GWADV scheme for PC_FULL
 !      Modified by G. Hello : 05-04-25 lground option (ee927 for arome + surfex)
-!        May-2005    C. Payan   : default (and if LECMWF) NUSE_ECCI values
-!                                  modification by namdim
+!      May-2005    C. Payan   : default (and if LECMWF) NUSE_ECCI values
+!                               modification by namdim
 !      Modified by A. Alias : 31-08-05 GMGEC/EAC modif. (M. Deque grid point nudging)
-!        Oct-2005    Y. Bouteloup : Introduce YCVGQ  
-!                                  (Moisture convergence for French physics)
-!        S. Serrar    : 05-06-23 CO2 surface fluxes added (NVSF)
-!        JJMorcrette   10-05-2006  MODIS albedo
-!        @%4@"$!!! ???????? add +5 to NVDIAG 
-!        JJMorcrette 20060510 MODIS albedo
-!        JJMorcrette 20060726 Add 2 to NVDIAG for clear-sky PAR and TOA inc.solar radiation
-!        JJMorcrette   10-05-2006  MODIS albedo
-!        S. Serrar     07-09-2006  tracers used for diagnostics only (GEMS)
-!        M.Hamrud      01-Jul-2006 Revised surface fields
+!      Oct-2005    Y. Bouteloup : Introduce YCVGQ  
+!                                 (Moisture convergence for French physics)
+!      S. Serrar    : 05-06-23 CO2 surface fluxes added (NVSF)
+!      JJMorcrette   10-05-2006  MODIS albedo
+!      JJMorcrette 20060510 MODIS albedo
+!      JJMorcrette 20060726 Add 2 to NVDIAG for clear-sky PAR and TOA inc.solar radiation
+!      JJMorcrette   10-05-2006  MODIS albedo
+!      S. Serrar     07-09-2006  tracers used for diagnostics only (GEMS)
+!      M.Hamrud      01-Jul-2006 Revised surface fields
 !      Modified by A. Alias : 10-03-06 correct value of NVCLIU if LNUDPG
 !      Modified by A. Alias : 20-03-06 default for YSDSAT and YCVV
 !      Modified by K. Yessad (Oct 2006): do some cleanings and a lot of
@@ -248,13 +103,14 @@ SUBROUTINE SUDIM1
 !      G.Balsamo     20081016    add lake and ocean dimensions
 !      JJMorcrette   20090217    PP of aerosol and UV processor output fields
 !      Y.Tremolet    27-Jan-2009 Model error for stratosphere
-!   30-Jun-2008 J. Masek   New SLHD interpolators.
+!      30-Jun-2008 J. Masek   New SLHD interpolators.
 !      Modified by K Yessad : 15-Sep-08 Prune conf 951.
 !      A. Fouilloux  09/09/2009: remove call to sudimo
 !      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !      15-Oct-2009 Y. Bouteloup : add radiative cloud water and ice (YIRAD and YLRAD)
 !      Modified by A. Alias : 15-Oct-09 new keys in MCC : LCURR , LGELATO
 !      K. Yessad (Jan 2010): remove useless variables.
+!      F. Vana    22-Feb-2011 LUVDER = .true. when 3D turbulence
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -270,7 +126,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NFAUX    ,NFC2D    ,&
 USE YOMPLDSW , ONLY : LOPT_SCALAR
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMSLPHY , ONLY : LSLPHY   ,NVTEND
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LSLAG    ,LFPART2  ,LNHDYN   ,&
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LFPART2  ,LNHDYN   ,&
  & LELAM    ,LVERCOR  ,LPC_FULL  ,&
  & LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJBG,LARPEGEF_RDGP_TRAJHR
 USE YOMCT0B  , ONLY : LECMWF
@@ -299,7 +155,7 @@ USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, NDIM_MODERR, NSERR, LFGMODERR, &
  & NPERIOD_4DVAR, L_WARM_START_MODERR, &
  & ALPHAQ_T,ALPHAQ_D,ALPHAQ_V,ALPHAQ_Q,ALPHAQ_O
 USE YOMJQ    , ONLY : LQEQB, LJQBAL, LJQVCOR, LJQHCOR, LJQZERO, NLEVERR0, NLEVERR1
-USE YOMDYNA  , ONLY : LSLHD, LSLDIA, LSLHD_STATIC
+USE YOMDYNA  , ONLY : LSLHD, LSLDIA, LSLHD_STATIC, L3DTURB
 USE YOM_YGFL , ONLY : YQ_NL    ,YI_NL    ,YL_NL    ,YS_NL    ,YR_NL    , &
  & YG_NL    ,YH_NL   ,YTKE_NL  ,YA_NL    ,YO3_NL   ,YEXT_NL  ,YCPF_NL  , &
  & YSPF_NL  , YSRC_NL,YCVGQ_NL ,YAERO_NL ,YGHG_NL  ,YGRG_NL  ,YTRAC_NL , &
@@ -809,7 +665,7 @@ IF(ANY(SPREAD(NCONF,1,9) == (/1,131,302,401,501,601,701,801,901/))) THEN
   ENDIF
   IF(LSLAG) THEN
     IF (LVERCOR.OR.LNHDYN.OR.LNMIRQ.OR.(LSLHD.AND..NOT.LSLHD_STATIC) &
-      & .OR.(NCONF == 131.AND.LJC)) THEN
+      & .OR.(NCONF == 131.AND.LJC).OR.L3DTURB) THEN
       LUVDER=.TRUE.
     ELSE
       LUVDER=.FALSE.
@@ -823,15 +679,12 @@ IF(ANY(SPREAD(NCONF,1,9) == (/1,131,302,401,501,601,701,801,901/))) THEN
   ELSE
     LADER=.TRUE.
   ENDIF
-  IF ((NCONF == 131.AND.NSTOP == 0).AND..NOT.LLNMI) THEN
-  ELSEIF ((NCONF == 131.AND.NSTOP == 0).AND.LLNMI) THEN
-  ELSEIF (NCONF == 701) THEN
+  IF (NCONF == 701) THEN
     IF (LSOLV) THEN
       NVXP2=7
     ELSE
       NVXP2=4
     ENDIF
-  ELSE
   ENDIF
 ELSEIF(ANY(SPREAD(NCONF,1,6) == (/201,202,421,422,521,522/))) THEN  
   NCSI=0

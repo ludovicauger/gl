@@ -8,7 +8,7 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUINIF(KFILE)*
+!        *CALL* *SUINIF(...)*
 
 !        Explicit arguments :
 !        --------------------
@@ -32,11 +32,8 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !     -------
 !        See documentation
 
-!     Externals.     SUSPEC  - initialize spectral fields
-!     ----------     SUGRIDF - initialize gridpoint fields
-!                    SUGRCFU - initialize cum. fluxes from input file
-!                    SUGRXFU - initialize inst. fluxes from input file
-!                    SUGRIDO - initialize ocean mixed layer gridpoint fields
+!     Externals.
+!     ----------
 
 !     Reference.
 !     ----------
@@ -46,22 +43,10 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !     Author.
 !     -------
 !        Mats Hamrud   *ECMWF*
+!        Original : 91-11-14
 
 !     Modifications.
 !     --------------
-!        Original : 91-11-14
-!        Modified : 94-03-03 R. El Khatib (initialize fluxes from input file)
-!        Modified : 94-05-16 C. Temperton (spectral RT option)
-!        Modified : 94-06-30 M. Hamrud (upper air grid-point work file)
-!        M. Hamrud  :  95-10-01 - Interface block for SUSPEC
-!        Modified : 94-06-30 R. El Khatib (initial fluxes read from separate files)
-!        E. Andersson 960425 : Provision for AN and FG gridpoint q
-!        K. YESSAD: 97-06-13 : Call of SPECFITA if DM.
-!        E. Holm  : 97-11-28 : Ozone included
-!        L. Dragulanescu: 97-05 ALADIN 801
-!        R. El Khatib : 98-04-02 Cleanup ALADIN 801
-!        P. Neytchev : 98-06-28 Removing argument from the call of ESPECRT
-!        R. El Khatib : 00-12-01 Fix for the adiabatic model
 !        M. Szczech : 01-03-20 Adding argument for the call of ESPECRT
 !        P.Smolikova 02-09-30 : Interface to SUSPEC for d4 in NH
 !        R. El Khatib : 02-02-19 SPECFITA rewritten
@@ -76,7 +61,7 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !        N.Wedi/K.Yessad (Jan 2008): different dev for NH model and PC scheme
 !        E.Holm        13-Nov-2008 Add high resolution background=12, used
 !                                  by rdfpinc for adding increments
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!        N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        R. El Khatib : 09-99-2008 : fix use of LNHDYN+LSPRT
 !        R. El Khatib  26-Nov-2008  Cleaning
 !        Y.Takaya      29-Jan-2009 Ocean mixed layer fields

@@ -9,7 +9,7 @@ SUBROUTINE GPRHAD(LDWMORH,KPROMA,KSTART,KPROF,KFLEV,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *GPRHAD(...
+!        *CALL* *GPRHAD(...)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -48,13 +48,12 @@ SUBROUTINE GPRHAD(LDWMORH,KPROMA,KSTART,KPROF,KFLEV,&
 
 !     AUTHOR.
 !     -------
-!        MATS HAMRUD *ECMWF*
+!      MATS HAMRUD *ECMWF*
+!      ORIGINAL : 91-01-10
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 91-01-10
-!     Per Unden : 1997-04-29  Use Tetens formula with new coefficients
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

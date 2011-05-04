@@ -14,7 +14,7 @@ SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG)
 
 !**   Interface.
 !     ----------
-!        *CALL* *BRPTOB(PPSP,PSPT,PSPTALLG)
+!        *CALL* *BRPTOB(...)
 
 !        Explicit arguments : PPSP - distributed surface pressure
 !        -------------------- PSPT - distributed temperature
@@ -36,15 +36,12 @@ SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG)
 
 !     Author.
 !     -------
-!        MPP Group *METEO FRANCE*
+!      MPP Group *METEO FRANCE*
+!      Original   : 96-10-10 
 
 !     Modifications.
 !     --------------
-!        Original   : 96-10-10 
-!        L. Isaksen : 96-12-12  Temperature field added
-!        M.Hamrud   : 00-02-02  Removal of MYSENDV etc.
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -62,14 +59,13 @@ IMPLICIT NONE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPSP(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPTALLG(:,:) 
-! === END OF INTERFACE BLOCK ===
+
 REAL(KIND=JPRB),    ALLOCATABLE :: ZCOMBUF(:,:)
 
 INTEGER(KIND=JPIM) :: IA, IB, IBSET, IBUFLEN, IFRSTLEV, ILASTLEV,&
  & ILEVELS, ILRECV, IRECV, IRECVID, &
  & ISEND, IW, JROCB,ISENDSET,IRECVSET ,ISENDREQ(NPRTRV) 
 
-!    INTEGER FUNCTIONS
 INTEGER(KIND=JPIM) :: MYSENDSET,MYRECVSET
 INTEGER(KIND=JPIM) :: JSP,JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

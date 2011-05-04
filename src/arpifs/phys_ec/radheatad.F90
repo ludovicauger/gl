@@ -104,21 +104,14 @@ SUBROUTINE RADHEATAD &
 
 !     AUTHOR.
 !     -------
-!     J.-F. MAHFOUF    E.C.M.W.F.    96/11/19
-
-!     Adapted from
-
-!     J.-F. GELEYN     E.C.M.W.F.    82/06/03.
+!      J.-F. MAHFOUF    E.C.M.W.F.    96/11/19
+!      Adapted from J.-F. GELEYN     E.C.M.W.F.    82/06/03.
 
 !     MODIFICATIONS.
 !     --------------
-!     J.-J. MORCRETTE  E.C.M.W.F.    90/01/17.      ADAPTATION TO I.F.S.
-!     J.-J. MORCRETTE  E.C.M.W.F. 95/04/18.    output surf.downward flux
-!     Ph. DANDIN Meteo-France        95/04          FMR WITH MF PHYSICS.
-!     M. Janiskova                99/05/13     including SW part of rad.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     JJMorcrette      20090408   bug-fix to solar zenith angle
-!     M. Janiskova     03-Mar-2009 changed regularization in upper levels
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JJMorcrette      20090408   bug-fix to solar zenith angle
+!      M. Janiskova     03-Mar-2009 changed regularization in upper levels
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -171,13 +164,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFRTHD(KLON)
 
 !-----------------------------------------------------------------------
 
-!*       0.1   ARGUMENTS
-!              ---------
-
-!-----------------------------------------------------------------------
-
-!              ------------
-
 REAL(KIND=JPRB) :: ZDTDT(KLON), ZDTDIV(KLON)&
  & ,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)&
  & ,  ZI0(KLON)  ,  ZTH(KLON,KLEV+1)&
@@ -189,9 +175,6 @@ REAL(KIND=JPRB) :: ZDTDT5(KLON) , ZDTDIV5(KLON,KLEV) &
  & ,  ZTH45(KLON)
 REAL(KIND=JPRB) :: ZFLBR5(KLON) , ZFLTR5(KLON)
 REAL(KIND=JPRB) :: ZCOND5(KLON,KLEV)
-
-!*            EXTRA STORAGE FOR TRAJECTORY
-!             ----------------------------
 
 REAL(KIND=JPRB) :: ZFLB55(KLON,KLEV) , ZFLT55(KLON,KLEV)
 REAL(KIND=JPRB) :: ZFLBR55(KLON,KLEV), ZFLTR55(KLON,KLEV)

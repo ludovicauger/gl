@@ -33,28 +33,14 @@ SUBROUTINE INCLIB
 
 !     AUTHORS.
 !     --------
-
-!         M. DEQUE  JAN 91 .
+!      M. DEQUE  JAN 91 .
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        modified by M. Deque 91-06-01 (mixing ratio in mass instead of volume)
-!        Modified by R. EL Khatib : 94-03-08 comdeck YOMCLB
-!        modified by M. Deque 95-10-30 (new input fields)
-!        modified by M. Deque 96-05-02 (new input fields)
-!        modified by M. Deque 98-02-09 (close fields)
-!        modified by D. Giard 98-09-17 (option for spectral fields)
-!        Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
-!         - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' 
-!           (assumed to be F).
-!         - Call to POLADD and write poles on FA files is still made.
-!        modified by D. Giard 98-12-08 (YOMCLI instead of PARAMETER)
-!        modified by D. Giard 00-09-12 storing as spectral fields suppressed
-!        modified by D. Giard 00-09-15 message passing
-!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

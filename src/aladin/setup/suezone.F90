@@ -30,17 +30,16 @@ SUBROUTINE SUEZONE
 
 !     Author.
 !     -------
-!        MPP Group *METEO-FRANCE*
+!      MPP Group *METEO-FRANCE*
+!      Original : 95-12-01
 
 !     Modifications.
 !     --------------
-!        Original : 95-12-01
-!        Modified : 98-12-08 C.Fischer Phasing with CY20
-!        C. Fischer:01-03-14 ngptota -> ngptot_cap and remove lmessp
-!     R. El Khatib : Ergonomic test on NGPTOT_CAP versus NPROMA
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A.Bogatchev   08-Oct-2004 CY29 Cleaning
-!       R. El Khatib   03-Oct-2008 Remove penalizing abort on NGPTOT_CAP/NPROMA
+!      C. Fischer:01-03-14 ngptota -> ngptot_cap and remove lmessp
+!      R. El Khatib : Ergonomic test on NGPTOT_CAP versus NPROMA
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Bogatchev   08-Oct-2004 CY29 Cleaning
+!      R. El Khatib   03-Oct-2008 Remove penalizing abort on NGPTOT_CAP/NPROMA
 !        M. Hortal  14-Oct-2009 Remove extension zone from GP computations
 !     ------------------------------------------------------------------
 

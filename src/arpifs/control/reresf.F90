@@ -36,42 +36,27 @@ SUBROUTINE RERESF
 
 !     Author.
 !     -------
-!        David Dent *ECMWF*
+!      David Dent *ECMWF*
+!      Original : 92-04-06
 
 !     Modifications.
 !     --------------
-!        Original : 92-04-06
-!        Modified : 92-06-04 V. Ducrocq and R. El Khatib (restart with physics)
-!        Modified : 92-11-19 R. El Khatib (restart on cumulated fluxes)
-!        Modified : 93-04-13 L. Labbe (new interface for SUOROG)
-!        Modified : 93-09-06 R. El Khatib (restart on instantaneous fluxes)
-!        Modified : 93-07-05 M.Hamrud (DDH restart)
-!        Modified : 94-05-10 M.Hamrud (Add NSTEPLPP to NAMRCF)
-!        Modified : 94-10-27 M.Hamrud (Restart for upper-air t grid-point)
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        Modified : 97-04-18 B.Hansen    Reset begin date for WAM.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
-!        Modified 00-09-01 by D.Dent : MPE to MPL conversion
-!        Modified : 01-06-13 R. El Khatib (ISP restart)
-!        R. El Khatib : 01-08-07 Pruning options
-!        Modified : 02-06-10 by D.Dent - Additional file for GP fields
-!                            LFASTRES option and improved DDH handling
-!        Modified : 08-2002 C. Smith : use "w" as prognostic variable in the
-!         semi-lag advection of vertical divergence in the NH model.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-
-!        Modified : 02-07-17 by P. Marquet : add VCLIA for aerosol files
-!        Modified : 04-08-12 R. El Khatib Bugfixes + COPY
-!        JJMorcrette 20060721 PP clear-sky PAR and TOA incident solar radiation
-!        M.Hamrud      01-Jul-2006  Revised surface fields
-!        JJMorcrette 20070321 Prognostic aerosols in rad and clouds
-!        M.Hamrud      13-Oct-2008 Use IOSTREAM, one file per task, 
-!                                  only FASTRES supported
-!        JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
-!        M. Steinheimer Oct-2009  improved for stochastic physics options LSTOPH
-!                                 and LSTOPH_SPBS
+!      Modified : 01-06-13 R. El Khatib (ISP restart)
+!      R. El Khatib : 01-08-07 Pruning options
+!      Modified : 02-06-10 by D.Dent - Additional file for GP fields
+!                          LFASTRES option and improved DDH handling
+!      Modified : 08-2002 C. Smith : use "w" as prognostic variable in the
+!       semi-lag advection of vertical divergence in the NH model.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      Modified : 02-07-17 by P. Marquet : add VCLIA for aerosol files
+!      Modified : 04-08-12 R. El Khatib Bugfixes + COPY
+!      JJMorcrette 20060721 PP clear-sky PAR and TOA incident solar radiation
+!      M.Hamrud      01-Jul-2006  Revised surface fields
+!      JJMorcrette 20070321 Prognostic aerosols in rad and clouds
+!      M.Hamrud      13-Oct-2008 Use IOSTREAM, one file per task, only FASTRES supported
+!      JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
+!      M. Steinheimer Oct-2009  improved for stochastic physics options LSTOPH and LSTOPH_SPBS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -150,7 +135,6 @@ INTEGER(KIND=JPIM) :: I, IEND, IPROCA, IPROCB, &
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 
-! * PARAMETER INTEGER SCALARS:
 INTEGER(KIND=JPIM),PARAMETER :: JPSCOD=500000
 
 LOGICAL :: LLEXIST, LLFSTEP,LLOPENED, LLDAT

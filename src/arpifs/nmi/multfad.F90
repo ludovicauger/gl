@@ -10,7 +10,7 @@ SUBROUTINE MULTFAD(PVEC,PFP,PFQ,PROD,KM)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *MULTFAD(PVEC,PFP,PFQ,PROD,KM)
+!        *CALL* *MULTFAD(...)
 
 !        EXPLICIT ARGUMENTS :  PVEC  - ARRAY (IMPLICIT NMI)   / OUTPUT
 !        --------------------  PFP   - SUBDIAGONAL   OF "F"   / INPUT
@@ -31,13 +31,12 @@ SUBROUTINE MULTFAD(PVEC,PFP,PFQ,PROD,KM)
 
 !     AUTHOR.
 !     -------
-!        PASCAL MARQUET                     *METEO FRANCE*
+!      PASCAL MARQUET                     *METEO FRANCE*
+!      ORIGINAL : 90-12-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 90-12-15
-!        LARS ISAKSEN : 95-06-06 Reordering of spectral arrays
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

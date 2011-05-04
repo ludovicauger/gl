@@ -16,8 +16,7 @@ SUBROUTINE ETIBIHIE(KDLON,KDGL,KNUBI,KDLUX,KDGUX,&
 !     in the y ( or latitude ) direction.   If it is not the case,
 !     KDGUX must be equal to KDGL.
 
-!*     *CALL*   *ETIBIHIE(KDLON,KDGL,KNUBI,KDLUX,KDGUX,
-!             KSTART,KDLSM,PGPBI,LDBIX,LDBIY,KDADD)
+!*     *CALL* *ETIBIHIE*(...)
 
 !      externals :
 !      ----------
@@ -50,22 +49,19 @@ SUBROUTINE ETIBIHIE(KDLON,KDGL,KNUBI,KDLUX,KDGUX,&
 !      author :
 !      ------
 !          V. Ducrocq
+
 !      modification :
 !      ------------
-!          V. Ivanovici 30/06/1992
-!          R. Bubnova   30/09/1992: Introduction of other method (spline-
-!                                   isotropic), change of dimensioning,
-!                                   some cleaning.
-!          R. Bubnova   17/01/1995: Dropping non vivable options, cleaning.
-!          Checked  95-06-04 :  F90-LD
-!          R. Bubnova   20/06/1997: Dropping the 'shift' option.
 !          A. Stanesic  28/03/2008: KDADD - test of externalized biper.
+! -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE ESPLINE_MOD
 USE ESMOOTHE_MOD
+
+! -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -81,16 +77,18 @@ REAL(KIND=JPRB),INTENT(INOUT)               :: PGPBI(KSTART:KDLSM+KDADD,KNUBI,1:
 LOGICAL,INTENT(IN)                          :: LDBIX 
 LOGICAL,INTENT(IN)                          :: LDBIY 
 
-!      arrays :
-!     --------
+! -------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZALFA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! -------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ETIBIHIE',0,ZHOOK_HANDLE)
+! -------------------------------------------------------------------------
 
 !*         1. DOUBLY-PERIODICISE :
 !             ------------------
 
-IF (LHOOK) CALL DR_HOOK('ETIBIHIE',0,ZHOOK_HANDLE)
 ZALFA = 0.0_JPRB
 
 CALL ESPLINE(1,KDLON,1,KDGL,KDLUX,KDGUX,KSTART,&
@@ -98,5 +96,6 @@ CALL ESPLINE(1,KDLON,1,KDGL,KDLUX,KDGUX,KSTART,&
 CALL ESMOOTHE(1,KDLON,1,KDGL,KDLUX,KDGUX,KSTART,&
  & KDLSM+KDADD,1,KDGL+KDADD,KNUBI,PGPBI,LDBIX,LDBIY)  
 
+! -------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETIBIHIE',1,ZHOOK_HANDLE)
 END SUBROUTINE ETIBIHIE

@@ -8,7 +8,7 @@ SUBROUTINE SCAAS(KDUM,YD_PX,YD_PY,PSC)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SCAAS(PX,PY,PSC)
+!        *CALL* *SCAAS(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -34,14 +34,14 @@ SUBROUTINE SCAAS(KDUM,YD_PX,YD_PY,PSC)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        97-11-20 Mike Fisher : Distribute the work
-!        02-08-09 Y Tremolet  : Moved out of module
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      02-08-09 Y Tremolet  : Moved out of module
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+! --------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

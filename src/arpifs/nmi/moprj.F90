@@ -17,9 +17,7 @@ SUBROUTINE MOPRJ(PVORI,PDIVI,PHGTI,PVORO,PDIVO,PHGTO,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *MOPRJ(PVORI,PDIVI,PHGTI,PVORO,PDIVO,PHGTO,
-!    1                 PCL,PBL,PUPL,PDIAGL,PLOWL,PFQ,PFP,
-!    2                 KMO,KVMO,KM,KSPACE)*
+!        *CALL* *MOPRJ(...)
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
@@ -77,37 +75,11 @@ SUBROUTINE MOPRJ(PVORI,PDIVI,PHGTI,PVORO,PDIVO,PHGTO,&
 !        CLIVE TEMPERTON *ECMWF*
 !        -- BASED ON THE ROUTINE SCMPRJ WRITTEN BY
 !        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!        ORIGINAL     : 88-05-25   (SCMPRJ)
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL     : 88-05-25   (SCMPRJ)
-!        BILL HECKLEY : 88-12-07   SEPARATE CODE FOR HOUGH TO SPECTRAL
-!                                  AND SPECTRAL TO HOUGH TRANSFORMS.
-!        C. TEMPERTON : 90-01-09   SCMPRJ => MOPRJ
-!        P. MARQUET   : 90-12-15   INTRODUCTION OF IMPLICIT NMI (T"NSMAX")
-!        P. MARQUET   : 91-02-15   MIXED "EXPLICIT/IMPLICIT" (NXMAX and NCMAX)
-!                     I          : 1. Transformation back to spectral space
-!                     I 91-01-22 :    optional for filter scheme (LIFILT and
-!        Bill HECKLEY I          :    KSPACE=2)
-!           and       I    to    : 2. During NMI (KMO=3), add filtered diabatic
-!        P.   MARQUET I          :    tendencies to adiabatic terms (LNMIDB).
-!                     I 91-04-01 : 3. Option to exclude tidal signal from the
-!                     I          :    initialisation scheme (KMO=2 and LEXTIDE).
-!                     I          : 4. New arrays LTYPxx and new dim. of FREQ2
-!        P. MARQUET   : 91-10-15   The treatment of tidal components is checked
-!                                  The array TIDE is updated for the present run
-!                                  (sections 1.2.1 and 1.2.2)
-!        D. GIARD     : 92-10-30   EMERAUDE diabatic scheme
-!        C. TEMPERTON : 93-11-01 : Changes to shape and contents of tidal file
-!                                  (for ECMWF tidal treatment)
-!        D. GIARD     : 94-02-08   restoring ARPEGE tidal file ; NOPTDIA
-!        L. ISAKSEN   : 94-11-11   Move MACROTASKING TO A HIGHER LEVEL
-!        D. GIARD and
-!        L. ISAKSEN   : 95-02-08   Cleaning and local treatment of implicit help arrays
-!        J.N THEPAUT  : 96-06-20   Introduction of KMO = 4.
-!        L. ISAKSEN   : 95-06-06   Change interface to PFQ, PFP
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

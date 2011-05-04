@@ -12,8 +12,6 @@ SUBROUTINE CUDTDQN2 &
 !**** *CUDTDQ2* - UPDATES T AND Q TENDENCIES, PRECIPITATION RATES
 !                 DOES GLOBAL DIAGNOSTICS (1dvar)
 
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-
 !**   INTERFACE.
 !     ----------
 
@@ -70,20 +68,17 @@ SUBROUTINE CUDTDQN2 &
 
 !----------------------------------------------------------------------
 
-!               MODIFICATIONS
+!     AUTHOR.
+!     -------
+!      M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!       96-09-20    : changed so can be used with diagnost
-!                     cloud scheme      D.GREGORY
-!       99-06-04    : Optimisation      D.SALMOND   
-!       03-10-21    : Duplication of CUDTDQN for simplified 
-!                     convection scheme    P. LOPEZ
-!       11-01-2007  : Modified use of LDRAIN switch
-!                     (1D-Var rain)   P. LOPEZ
-!       22-10-2007  : Implicit version added   P. LOPEZ
-!       01-10-2008  : LDRAIN1D name change to reflect usage  A. GEER
-
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      03-10-21    : Duplication of CUDTDQN for simplified convection scheme    P. LOPEZ
+!      11-01-2007  : Modified use of LDRAIN switch (1D-Var rain)   P. LOPEZ
+!      22-10-2007  : Implicit version added   P. LOPEZ
+!      01-10-2008  : LDRAIN1D name change to reflect usage  A. GEER
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -148,7 +143,6 @@ REAL(KIND=JPRB) :: ZTSPHY, ZIMP, ZZP, ZGQ, ZGS, ZGH, ZS, ZQ, ZDELP
 
 LOGICAL :: LLTEST
 
-!       ALLOCATABLE ARAYS
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZDTDT, ZDQDT, ZGDP
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZB,    ZR1,   ZR2
 LOGICAL,           DIMENSION(:,:), ALLOCATABLE :: LLCUMBAS

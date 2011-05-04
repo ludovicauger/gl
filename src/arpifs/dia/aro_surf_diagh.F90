@@ -34,7 +34,7 @@ SUBROUTINE ARO_SURF_DIAGH
 !       Sep 2006 L.Kraljevic : Check for LMPA to distinguish between ALADIN/AROME
 !       Nov 2008 Y.Seity : Test if proc deals only with E zone before calling diag
 !       Oct 2009 Y.Seity : Remove INPR* and ACPR* writting in surfex file
-!       Nov 2009 A.ALias : adding arguments to ARO_SURF_DIAG
+!       Nov 2009 A.Alias : adding arguments to ARO_SURF_DIAG
 !-------------------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -53,6 +53,8 @@ USE YOMTRANS , ONLY : RDISTR_E
 USE YOMOP    , ONLY : LINC
 USE YOMDYN   , ONLY : TSTEP
 USE YOMARPHY , ONLY : LMPA
+USE YOMPARAR  , ONLY : NGPAR,MRAIN,MSNOW
+USE YOMGPPB  , ONLY : GPARBUF
 
 IMPLICIT NONE
 
@@ -60,6 +62,9 @@ IMPLICIT NONE
 
 !* Array dimensions
 !  ----------------
+REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR
+REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR2
+REAL(KIND=JPRB), DIMENSION (NGPTOT) :: ZINRAIN,ZINSNOW
 
 !integer
 !-------
@@ -67,6 +72,7 @@ INTEGER(KIND=JPIM) :: INC,IGPCOMP,JLON,JF,IENDC,JKGLO,IE,IPTE,JA,IPROCNS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "aro_surf_diag.h"
+#include "sc2rdg.intfb.h"
 
 !initialisations
 IF (LHOOK) CALL DR_HOOK('ARO_SURF_DIAGH',0,ZHOOK_HANDLE)
@@ -83,6 +89,32 @@ IF ( N_REGIONS_NS == NPROC ) THEN
       IPROCNS=IPROCNS-1
     ENDIF
   ENDDO
+ENDIF
+
+IF (NGPAR /= 0) THEN
+  ALLOCATE (ZGPAR(NGPTOT,NGPAR))
+  ALLOCATE (ZGPAR2(NPROMA,NGPAR))
+ENDIF
+!lecture du buffer
+DO JKGLO=1,NGPTOT,NPROMA
+  IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+  call flush(0)
+  CALL SC2RDG (GPARBUF,JKGLO,1 ,IENDC , ZGPAR2)
+  DO JF=1,NGPAR
+    DO JLON=1,IENDC
+      ZGPAR(JKGLO+JLON-1,JF)=ZGPAR2(JLON,JF)
+    ENDDO
+  ENDDO
+ENDDO
+!initialisation of fields necessary for surface diagnostics 
+IF ( .NOT.LMPA ) THEN
+  DO JLON=1,NGPTOT_CAP
+    ZINRAIN(JLON)=ZGPAR(JLON,MRAIN)
+    ZINSNOW(JLON)=ZGPAR(JLON,MSNOW)
+  ENDDO
+ELSE
+  ZINRAIN=0._JPRB
+  ZINSNOW=0._JPRB
 ENDIF
 
     
@@ -104,9 +136,13 @@ ELSE
 ENDIF
 
 !diagnostiques de surface
-CALL ARO_SURF_DIAG(LMPA,NSTOP,NSTEP,INC,MYPROC)
+CALL ARO_SURF_DIAG(LMPA,NSTOP,NSTEP,INC,MYPROC,NGPTOT,ZINRAIN,ZINSNOW)
 
 ENDIF
+
+IF (ALLOCATED(ZGPAR))  DEALLOCATE(ZGPAR)
+IF (ALLOCATED(ZGPAR2)) DEALLOCATE(ZGPAR2)
+
 
 IF (LHOOK) CALL DR_HOOK('ARO_SURF_DIAGH',1,ZHOOK_HANDLE)
 

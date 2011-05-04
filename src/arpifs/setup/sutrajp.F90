@@ -35,27 +35,21 @@ SUBROUTINE SUTRAJP
 
 !     Author.
 !     -------
-!        J.-F. Mahfouf
+!      J.-F. Mahfouf
+!      Original : 96-09-27
 
 !     Modifications.
 !     --------------
-!        Original : 96-09-27
-!        Modified : 97-05-07 M. Janiskova (set-up for Meteo-France
-!                                          adjoint of physics)
-!        Modified : 99-02-01 M. Charron (set-up for non-hydrostatic)
-!                 2000-01-20 M. Janiskova (set-up for ECMWF phys.
-!                                          tendencies) 
-!                 2000-12-18 M. Janiskova (packing factor for phys.
-!                                          tendencies)
-!                 2002-10-30 M. Janiskova (3D fields for cloud parameters)
-!                 2003-12-10 P. Lopez     (3D fields for convective parameters)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!                 2008-05-01 M. Janiskova (updated set-up for lw radiation)
-!                 2009-09-21 M. Janiskova (3D fields for non-orog.gravity wave)
-!       O.Riviere   Nov 09 Increase NG3PR95 from 27 to 28 if LTRAJPST
+!      2002-10-30 M. Janiskova (3D fields for cloud parameters)
+!      2003-12-10 P. Lopez     (3D fields for convective parameters)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      2008-05-01 M. Janiskova (updated set-up for lw radiation)
+!      2009-09-21 M. Janiskova (3D fields for non-orog.gravity wave)
+!      O.Riviere   Nov 09 Increase NG3PR95 from 27 to 28 if LTRAJPST
 !                          for LGWDSPNL in simpl physics.
-!                 2010-05-18 M. Janiskova (updated set-up when lemwave)
+!      2010-05-18 M. Janiskova (updated set-up when lemwave)
+!      O.Riviere Feb 11 Additional storage of QL/QI and tend. for MF's setting
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -65,7 +59,7 @@ USE YOMIOP   , ONLY :  NPCKFTS5 ,NEXPBTS5 ,&
  & NG3PR95  ,NG3S95   ,NG2D95   ,&
  & NG2T95   ,NG2DSF5  ,NG2DS5  
 USE YOMIOPNH , ONLY : NG3NH95
-USE YOMSIMPHL, ONLY : LTRAJPS  ,LTRAJPST
+USE YOMSIMPHL, ONLY : LTRAJPS  ,LTRAJPST ,LPROCLDTL
 USE YOPHNC   , ONLY : LETRAJPT ,LERADSW2 ,LERADN2, LERADLW2, LENCLD2, LEGWWMS2
 USE YOEPHY   , ONLY : LEMWAVE
 
@@ -141,7 +135,12 @@ ENDIF
 NG3NH95 = 9
 
 IF (LTRAJPS) THEN
-  NG3D95 = 4
+  IF (.NOT.LPROCLDTL) THEN
+    NG3D95 = 4
+  ELSE
+    NG3D95 = 6
+  ENDIF
+
   NG3P95 = 0
   NG3S95 = 0
   NG2D95 = 1
@@ -149,9 +148,14 @@ IF (LTRAJPS) THEN
 ENDIF
 
 IF (LTRAJPST) THEN
-  NG3DT95 = 5
+  IF (.NOT.LPROCLDTL) THEN
+    NG3DT95 = 5
+  ELSE
+    NG3DT95 = 7
+  ENDIF
+
   NG3PR95 = 28
-  NG2DSF5 = 4
+  NG2DSF5 = 5! 4 to store PTRIGCONV5 for BM simp. cvctv. scheme
 ENDIF
 
 !     ------------------------------------------------------------------

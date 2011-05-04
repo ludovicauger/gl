@@ -24,7 +24,7 @@ USE YOMGEM   , ONLY : RSTRET
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPC2AD(CDCONF,KM)
+!        *CALL* *SPC2AD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -45,31 +45,14 @@ USE YOMGEM   , ONLY : RSTRET
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-11-24
 
 !     Modifications.
 !     --------------
-!        Original : 87-11-24
-!        =91-08-05= F.Rabier u,v formulation
-!        =91-08-07= P.Courtier cleaning and optimisation
-!        Modified DEC 1992 by K. YESSAD: decentering factor in semi-lag scheme.
-!        Modified 93-04-15 L.labbe - NCONF=821 : 2D model
-!        Modified MAR 1994 by K. YESSAD: semi-implicit computations
-!           with not reduced divergence + new formulation of variable
-!           mesh horizontal diffusion + multitasking on m instead of n.
-!        K. YESSAD (APRIL 1994): Unified horizontal diffusion scheme.
-!        K. YESSAD (MARCH 1995):
-!            - Real/imag parts stored in conventional order in work arrays
-!              as it is already made in SPC.
-!            - Use new array NSE0 (of YOMLAP) to define IS0.
-!        Modified 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
-!        M. TOLSTYKH (10/1996): Fourier space horizontal diffusion.
-!        Modified 98-07-28 by C. Temperton: LIMPF option added
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad (Dec 2003): cleaning in horizontal diffusion
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad (Dec 2003): cleaning in horizontal diffusion
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

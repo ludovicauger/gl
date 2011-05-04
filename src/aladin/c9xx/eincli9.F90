@@ -30,22 +30,19 @@ SUBROUTINE EINCLI9
 
 !     AUTHORS.
 !     --------
-
-!         D. GIARD SEPT. 04 (from EINCLIR modified by F. BOUYSSEL)
+!      D. GIARD SEPT. 04 (from EINCLIR modified by F. BOUYSSEL)
 
 !     MODIFICATIONS.
 !     --------------
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!        Modified 00-10-19 by D. Giard : modifications from R. Mladek (97)
-!                        CAUTION : scaling should be checked in this case!
-!        Modified 03-10-01 by M.Hamrud : CY28 Cleaning
-!        Modified 04-06-15 by F. Bouyssel : change of format and scaling
-!                        for input climatological data, AEROS.URBAN
-!                        by AEROS.SOOT accordingly
-!        Modified 04-09-15 by D. Giard : new version renamed EINCLI9 and 
-!                        phased EINCLIR kept for older versions
-!        Modified 04-11-30 Cleaning pre29
-!        Modified 05-04-07 by D. Giard : new call to EBICLI
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      Modified 03-10-01 by M.Hamrud : CY28 Cleaning
+!      Modified 04-06-15 by F. Bouyssel : change of format and scaling
+!                      for input climatological data, AEROS.URBAN
+!                      by AEROS.SOOT accordingly
+!      Modified 04-09-15 by D. Giard : new version renamed EINCLI9 and 
+!                      phased EINCLIR kept for older versions
+!      Modified 04-11-30 Cleaning pre29
+!      Modified 05-04-07 by D. Giard : new call to EBICLI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

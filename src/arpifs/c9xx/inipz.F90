@@ -10,7 +10,7 @@ SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 !**   INTERFACE.
 !     ----------
 
-!     *CALL* *INIPZ*(POCE,PSPCM,KPDG)
+!     *CALL* *INIPZ*(...)
 
 !       *KPDG*        - Number of grid points
 !       *POCE*        - Fraction of ocean
@@ -32,16 +32,10 @@ SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 
 !     AUTHOR.
 !     -------
+!      Y. BOUTELOUP and M. DEQUE   1 FEB 91.
 
-!         Y. BOUTELOUP and M. DEQUE   1 FEB 91.
-
-! Modified by Y.Bouteloup 08/93 (New cost function)
-! Modified by R. EL Khatib : 94-03-08 comdecks YOMCLA and PTRSPOR
-! Modified by P. Le Moigne : 95-01-18 (New cost function)
-! Modified by Y. Bouteloup : 95-08-16 (Bug correction and tuning  ...
-!                            IF LNEWORO .AND..NOT. LELAM)
-! Modified : 95-12-22 M.Hamrud    Change of XREV,XPDS layout
-! Modified : 00-09-15 D. Giard    message passing
+!     MODIFICATIONS.
+!     --------------
 ! Modified : 01-03-08 S. Alexandru management of the extension zone
 !                                  introduction of sea fraction
 !                                  unified notations for cost functions

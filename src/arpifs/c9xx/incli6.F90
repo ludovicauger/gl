@@ -37,24 +37,10 @@ SUBROUTINE INCLI6
 
 !     AUTHORS.
 !     --------
-
-!          D. GIARD      SEPTEMBER 1997, from INCLI3, INCLIT and INCLIW
+!      D. GIARD      SEPTEMBER 1997, from INCLI3, INCLIT and INCLIW
 
 !     MODIFICATIONS.
 !     --------------
-!      D. Giard  22/10/1997 : call to INTER6 for SST (one argument suppressed)
-!                             no more interpolation of land-sea mask (for SST)
-!      D. Giard  21/11/1997 : relaxation fields equal to deep ones
-!      E. Bazile 98-03-03   : Use the final land sea mask in INTER10
-!      P. LeMoigne 98-06-09 : optimization under LIEEE switch
-!      K. YESSAD 98-08-10   : partial removal of LRPOLE option.
-!        - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' (assumed to be F)
-!        - The climatology read is still assumed to have poles.
-!        - Call to POLADD and write poles on FA files is still made.
-!      D. Giard  24/08/1998 : suppression of pole points (no pole written). 
-!      R. ElKhatib 99-12-28 : remove poles rows
-!      D. Giard  26/09/2000 : correction of snow according to temperature
-!      R. Zaaboul 20/11/2000 : limitation of soil moisture to field capacity
 !      D. Giard  12/11/2001 : roughness lengths depending on sea-ice limit
 !                             use of allocatable arrays to save memory
 !      R. ElKhatib 03-08-18 : Roughness lengths not packed
@@ -66,6 +52,7 @@ SUBROUTINE INCLI6
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

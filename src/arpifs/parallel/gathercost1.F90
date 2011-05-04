@@ -9,7 +9,7 @@ SUBROUTINE GATHERCOST1(KDIM,PJCCOST,PFJCCOSTG)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERCOST1(KDIM,PJCCOST,PFJCCOSTG)
+!        *CALL* *GATHERCOST1(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -35,16 +35,13 @@ SUBROUTINE GATHERCOST1(KDIM,PJCCOST,PFJCCOSTG)
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original   : 96-04-04
 
 !     Modifications.
 !     --------------
-!        Original   : 96-04-04
-!        L. Isaksen : 96-07-07 Fix and cleaning
-!        C. Fischer : 99-06-21 nvarmax for global cost function (aladin)
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!        Y.Tremolet : 02-08-07 removed Jb
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Tremolet : 02-08-07 removed Jb
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,14 +61,14 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PJCCOST(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFJCCOSTG(KDIM,0:NVARMAX) 
-! === END OF INTERFACE BLOCK ===
+
 REAL(KIND=JPRB) :: ZCOMSEND(KDIM*NUMP)
 REAL(KIND=JPRB) :: ZCOMRECV(KDIM*(NVARMAX+1))
 
 INTEGER(KIND=JPIM) :: IBUFRECV, IBUFSEND, ILREC, IM, IRECV,&
  & IRECVNUMP, IRECVSETA, ISENDSETA,ISEND, ITAG, &
  & JMLOC, JROC,J1,II  
-!     INTEGER FUNCTIONS
+
 INTEGER(KIND=JPIM) :: MYSENDSET,MYRECVSET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

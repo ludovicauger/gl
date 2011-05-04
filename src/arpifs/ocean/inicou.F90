@@ -9,7 +9,7 @@ SUBROUTINE INICOU(KASTP,KEXCH,KSTEP)
 
 !**   Interface.
 !     ----------
-!       *CALL*  *INICOU(KASTP,KEXCH,KSTEP)*
+!       *CALL*  *INICOU(...)*
 
 !     Input:
 !     -----
@@ -36,13 +36,10 @@ SUBROUTINE INICOU(KASTP,KEXCH,KSTEP)
 !     Author:
 !     -------
 !     Laurent Terray  92-09-01
-!     Modified 93-12-01 by L. Terray (compatibility with C90)
-!     T. Stockdale  14-02-95  Unformatted i/o and pipe open statements
-!     T. Stockdale  11-10-95  Proper unit numbers for pipes
-!     T. Stockdale  16-04-96  Re-written for OASIS2, with C i/o
-!     T. Stockdale  24-07-98  Add SVIPC option  (needs ifsaux routines)
-!     T. Stockdale  07-02-05  Add initial sea-ice, change synchronization
 
+!     Modifications:
+!     --------------
+!     T. Stockdale  07-02-05  Add initial sea-ice, change synchronization
 !     -----------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,6 +1,5 @@
 SUBROUTINE MO3DPRJAD(KMODE,KSPACE,KVMOD,KVMODPP,KUMVMO,PVORDI,&
- & PDIVDI,PTDI,PSPDI,PC,PB,PUP,PDIAG,PLOW,PFQ,&
- & PFP)  
+ & PDIVDI,PTDI,PSPDI,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP)  
 
 !**** *MO3DPRJAD*  - PROJECTION ONTO NORMAL MODES- ADJOINT
 
@@ -40,7 +39,7 @@ SUBROUTINE MO3DPRJAD(KMODE,KSPACE,KVMOD,KVMODPP,KUMVMO,PVORDI,&
 !        See documentation
 
 !     Externals.
-!     ----------  VTRANMAD  - MACRO TASKING INTERFACE FOR VERTICAL TRANSFORMS
+!     ----------  VTRANAD   - MACRO TASKING INTERFACE FOR VERTICAL TRANSFORMS
 !                 TRAGEOAD  - TRANSFORMS TO GEOGRAPHICAL SPHERE
 !                 MOPRJMAD  - MACRO TASKING INTERFACE FOR VERTICAL PROJECTIONS
 
@@ -50,28 +49,15 @@ SUBROUTINE MO3DPRJAD(KMODE,KSPACE,KVMOD,KVMODPP,KUMVMO,PVORDI,&
 
 !     Author.
 !     -------
-!        F. Rabier      *Meteo France*
+!      F. Rabier      *Meteo France*
+!      Original : 91-08-28
 
 !     Modifications.
 !     --------------
-!        Original : 91-08-28
-!        Modified : Bill Heckley 27:02:92 Vertical projection made optional
-!        Modified : Bill Heckley 10:09:92 corrections to logic to agree with
-!                                         direct code, cleaning.
-!        Modified : Bill Heckley 02:02:93 Vertical projection now always done.
-!                                Extra filtering control for variational
-!                                analysis under control of LFLTBAL.
-!        Modified : D. Giard 05:04:93 truncation NTMAX
-!        Modified : D. Giard 08:04:93 ISPORTS=NSTTYP-1
-!        Modified : E. Andersson 94:05:19 Multi-tasking MOPRJAD
-!        Modified : D. Giard 94-07-26  previous opening of matrixes or not
-!        Modified : L. Isaksen 95-01-11 Macro tasking over wavenumbers and modes
-!        Modified : L. Isaksen 95-06-06 Reordering of spectral arrays
-!        Modified : D. Giard   95-09-06 corrections 
-!        Modified : L. Isaksen 96-02-20 Adapted for Message Passing
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Aug 2009): prune TRAGEOAD.
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Aug 2009): prune TRAGEOAD.
+!      K. Yessad (Aug 2009): simplify organigramme.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,6 +71,8 @@ USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,LFLTBAL  ,LTRANS
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMMUL   , ONLY : N
 USE YOMMP    , ONLY : NPTRCV   ,NCPEC2V
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -131,7 +119,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "moprjmad.intfb.h"
 #include "trmtov.intfb.h"
 #include "trvtoh.intfb.h"
-#include "vtranmad.intfb.h"
+#include "vtranad.intfb.h"
 
 !      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MO3DPRJAD',0,ZHOOK_HANDLE)
@@ -187,7 +175,7 @@ IF (KSPACE /= 2) THEN
 
       !   Vertical transform (on the current sphere)     :ZxxDIG-->ZVDTR1
 
-      CALL VTRANMAD(NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
+      CALL VTRANAD(NCPEC2V,NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
        & ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
        & KVMOD,+1,IMODE)  
 
@@ -202,7 +190,7 @@ IF (KSPACE /= 2) THEN
 
       !     Vertical transform (on the current sphere)     :PxxDI-->ZVDTR
 
-      CALL VTRANMAD(NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
+      CALL VTRANAD(NCPEC2,NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
        & ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
        & KVMOD,+1,IMODE)  
     ENDIF
@@ -255,7 +243,7 @@ ELSE
 
     !     Vertical transform (on the current sphere)    :ZxxDIG-->ZVDTR1
 
-    CALL VTRANMAD(NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
+    CALL VTRANAD(NCPEC2V,NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
      & ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
      & KVMOD,-1,IMODE)  
 
@@ -268,7 +256,7 @@ ELSE
 
     !     Vertical transform (on the current sphere)     :PxxDI-->ZVDTR
 
-    CALL VTRANMAD(NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
+    CALL VTRANAD(NCPEC2,NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
      & ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
      & KVMOD,-1,IMODE)  
   ENDIF

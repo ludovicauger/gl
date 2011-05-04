@@ -21,7 +21,6 @@ SUBROUTINE CVARU2I
 
 !     EXTERNALS.
 !     ----------
-!             *MATMUL*- Fortran 90 intrinsic
 
 !     REFERENCE.
 !     ----------
@@ -30,21 +29,13 @@ SUBROUTINE CVARU2I
 
 !     AUTHOR.
 !     -------
-
-!        P Courtier, E Andersson and W Heckley *ECMWF*
+!      P Courtier, E Andersson and W Heckley *ECMWF*
+!      Original: 07:06:93
 
 !     MODIFICATIONS.
 !     --------------
-!        Original: 07:06:93
-!     E Andersson  06:07:93  - Non-separable structure functions
-!     L Isaksen    06:06:95  - Reordering of spectral arrays
-!     F.Veerse     13:10:95  - NFLEV/NFLSUR bug correction
-!     M.Hamrud     15:12:95  - Removed NOT LNONSEP
-!     L Isaksen    05:05:96  - Adapted for Message Passing
-!     E Holm       20:08:97  - Call to trmtos/trstom includes ozone
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

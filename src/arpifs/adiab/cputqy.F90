@@ -50,11 +50,12 @@ SUBROUTINE CPUTQY ( KPROMA, KST, KPROF, KFLEV, PDT, KPGFL, &
 !       PFDIS(KPROMA,0:KFLEV): FLUX ENTHALPIE DU A LA DISSIPATION EC
 !       PTKET1               : ENERGIE KINETIQUE TURB. A FAIRE EVOLUER
 
-!      02/01/92  Bonne Annee
-!        Rediger par E.Bazile .
-!      18/06/92 Modification par C.Dreveton (ajout PFDIS)
-!      22/06/93 Modification par E.Bazile (ajout de l'eau liquide et solide )
-!      07/03/95 Modification par E.Bazile (Optimisation des calculs)
+! --- AUTHOR.
+!     -------
+!      E.Bazile .
+
+! --- MODIFICATIONS.
+!     --------------
 !      07/10/04 Modification par F. Bouyssel (Lopez Ql/Qi/Qr prog. scheme)
 !      25/01/06 Modification par F. Bouyssel (PTENDQS, PQST1)
 !      01/06/06 Modification par B. Sass (PTENDTKE,PTKET1,PTENDT) 

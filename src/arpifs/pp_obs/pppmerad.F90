@@ -10,9 +10,7 @@ SUBROUTINE PPPMERAD(KPROMA,KSTART,KPROF,PRPRESS,POROG,PTSTAR,PT0,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PPPMERAD(KPROMA,KSTART,KPROF,PRPRESS,POROG,PTSTAR,PT0
-!                                      ,PMSLPPP
-!                                      ,PRPRESS5,PTSTAR5,PT05)
+!        *CALL* *PPPMERAD(...)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -47,13 +45,12 @@ SUBROUTINE PPPMERAD(KPROMA,KSTART,KPROF,PRPRESS,POROG,PTSTAR,PT0,&
 
 !     AUTHOR.
 !     -------
-!        ERIK ANDERSSON, MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ERIK ANDERSSON, MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 91-10-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 91-10-08
-!     E. A-son, J-F Geleyn 920409 Mod. T*, T0 and alpha below surface.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

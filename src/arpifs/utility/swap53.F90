@@ -24,16 +24,12 @@ SUBROUTINE SWAP53
 
 !     AUTHOR.
 !     -------
-!        P. COURTIER *ECMWF*
+!      P. COURTIER *ECMWF*
+!      ORIGINAL : 91-09-24
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 91-09-24
-!        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
-!        Modified : 96-05-05 L. Isaksen - Adapted for Message Passing
-!        Modified : 97-05    L. Dragulanescu - mean wind for ALADIN
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,11 +48,12 @@ REAL(KIND=JPRB) :: ZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SWAP53',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*    1.    COPY SPAx INTO SP5Ax.
 !           ---------------------
 
-IF (LHOOK) CALL DR_HOOK('SWAP53',0,ZHOOK_HANDLE)
 DO JVAR=1,NS3D
   DO JNM=1,NSPEC2
     DO JLEV=1,NFLEVL

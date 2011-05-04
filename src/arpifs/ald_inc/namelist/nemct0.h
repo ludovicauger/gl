@@ -2,11 +2,5 @@
 !*    NAMELIST NEMCT0
 
 !     ------------------------------------------------------------------
-NAMELIST/NEMCT0/NBICOU,NBICOT,NBICOQ,NBICOP,&
-               &NBICPD,NBICVD,NECRIPL,&
-               &NECOAD,NECOTL,LE0COTA,LQCPL,&
-               &NFRLSG,N1LSG,NLSGTS,LRDLSG,LEQLIMSAT,&
-               &LESPCPL,L_ZERO_EZONE,L_GPQ_BDIFF
-
+NAMELIST/NEMCT0/LEQLIMSAT
 !     ------------------------------------------------------------------
-

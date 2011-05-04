@@ -11,7 +11,7 @@ SUBROUTINE REORDO3AD(PF,PVOR,PDIV,PHGT,KVMO,KM,KDIR)
 
 !**   Interface.
 !     ----------
-!        *CALL* *REORDO3(PF,PVOR,PDIV,PHGT,KVMO,KM,KDIR)*
+!        *CALL* *REORDO3(...)*
 
 !        Explicit arguments :  PF - field set up for NMI
 !        --------------------  PVOR - vorticity
@@ -38,15 +38,12 @@ SUBROUTINE REORDO3AD(PF,PVOR,PDIV,PHGT,KVMO,KM,KDIR)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 88-05-25
 
 !     Modifications.
 !     --------------
-!            Original : 88-05-25
-!   Jean-Noel Thepaut : 90-03-15    REORDA=>REORD3A
-!     Dominique Giard : 92-01-20    see REORDO3
-!     L. Isaksen      : 95-01-11    Macro tasked over wave number
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

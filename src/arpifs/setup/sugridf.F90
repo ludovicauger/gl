@@ -22,7 +22,7 @@ USE YOMDYNCORE, ONLY: LAQUA
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUGRIDF(KFILE)*
+!        *CALL* *SUGRIDF(...)*
 
 !        Explicit arguments :
 !        --------------------
@@ -45,14 +45,8 @@ USE YOMDYNCORE, ONLY: LAQUA
 !     -------
 !        See documentation
 
-!     Externals.     SUGRIDA - read from ARPEGE file
-!     ----------     SUGRIDG - read from GRIB file
-!                    SUGRCLIA- read climatology from ARPEGE file
-!                    SUGRCLIG- read climatology from GRIB file
-!                    SUGRIDVA- read climatology from climat. file
-!                    SC2WRG  - write gridpoint workfile (buffer)
-!                    MIOBUFR - IO setup routine (MIO package)
-!                    MIOSREC - IO setup routine (MIO package)
+!     Externals.
+!     ----------
 
 !     Reference.
 !     ----------
@@ -60,47 +54,23 @@ USE YOMDYNCORE, ONLY: LAQUA
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 91-11-15
 
 !     Modifications.
 !     --------------
-!        Original : 91-11-15
-!                   92-02-29  J.-J. Morcrette (ECMWF physics)
-!                   92-03-25   R. El Khatib ( check file with namelist)
-!                   92-04-20  R. E.K. and J.-F. G. (reduced grid, etc..)
-!                   92-05-05  W. Maurel and P. Le Moigne (vegetation scheme)
-!                   93-05-15  M.Hamrud (read from GRIB file)
-!                   93-12-10  F.Rabier (write surface fields for trajectory)
-!                   94-03-03  R. El Khatib (Full-POS inplementation)
-!                   94-10-07  EB and DG (implementation of ISBA)
-!                   95-08-10  DG (modify some climatological fields - ISBA)
-!                   97-05-02  DG (modify some more fields - ISBA)
-!                   97-08-20  DG (call to SUGRIDVA and so on)
-!                   97-12-01  R. El Khatib (arg. IFILE to SUGRCLIA)
-!                   97-12-01  R. El Khatib (SM/DM to SUCACLIA, SUGRCLIA & SUGRIDVA)
-!                   98-08-10  K. YESSAD: removal of LRPOLE option.
-!                             - removal of LRPOLE in YOMCT0.
-!                             - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!                             - one can read ARPEGE files with or without 
-!                               poles, but polar values are never copied 
-!                               in arrays ZFIELD, ZGPP, GPPBUF from now on.
-!      00-02-16 R. El Khatib Unification of SUGRCLIASM-DM with SUCACLIASM-DM 
-!                            => new unified subroutine = SUGRCLIA
-!                   00-10-26  M.Fisher : added optional argument PBLH
-!                   00-10-25  DG (albedo of vegetation)
-!                   02-03-29  Y. Bouteloup : Climatological ozone profiles
-!                   03-10-01  M.Hamrud : CY28 Cleaning
-!                   02-07-17  P. Marquet : add VCLIA for aerosol files
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!      02-03-29  Y. Bouteloup : Climatological ozone profiles
+!      03-10-01  M.Hamrud : CY28 Cleaning
+!      02-07-17  P. Marquet : add VCLIA for aerosol files
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
 !      06-01-06 A. Alias Sulfate and volcano aerosols added
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!        R. El Khatib  26-Nov-2008  Cleaning
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      R. El Khatib  26-Nov-2008  Cleaning
 !     ----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPOR(:) 
 LOGICAL           ,INTENT(OUT)   :: LDSPOR 
@@ -126,10 +96,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gp_sstaqua.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUGRIDF',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 !*       1.    SET DEFAULT VALUES FOR FIELDS.
 !              ------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUGRIDF',0,ZHOOK_HANDLE)
 CALL GSTATS(26,0)
 
 DO JBL=1,NGPBLKS

@@ -4,20 +4,8 @@ SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT,PGM,&
 !****-------------------------------------------------------------------
 !****   CACLSI : ROUTINE EFFECTUANT L'INITIALISATION DE TABLEAUX
 !****   ------   POINTS DE GRILLE NECESSAIRES A *CANARI*.
-!****
-!****  Auteurs :   CB 12/90  BU 08/92  PM xx/xx  VC 02/93,11/94  DG 05/94
-!        R. El Khatib : 01-08-07 Pruning options
-!        M. Bellus : 2003-04-24 Change of arguments in ACHMT calling
-!                               + removing LSOLV and some cleaning
-!        M. Tudor : 2003-10-21 change args in ACHMT, reintroduce LSOLV
-!        Y. Bouteloup : 2005-01-19 add PLT and PIT in input to initialise ZQL and ZQI
-!        Modified 04-02-06: Y. Seity : new arguments to GPRCP
-!        Y. Bouteloup : 2005-12-25 add PRT and PST in input to initialise ZQR and ZQS
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!        A. Alias : 2007-10-11 New Output in ACHMT (ZRTI=1/R*T) 
-!        C.Payan  : 2008-11 Neutral Wind (ACHMT)
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !****-------------------------------------------------------------------
+
 !*** Arguments d'entree :
 !*** ------------------
 !               KNBPT  : dimensionnement horizontal utile
@@ -53,6 +41,21 @@ SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT,PGM,&
 !              - APPELLE *ACSOLW* POUR DES CALCULS PRELIMINAIRES AVEC ISBA
 !              - APPELLE *ACHMT* POUR LE CACUL DES PARAMETRES
 !                AUX ALTITUDES METEOS RANGES DANS *QAGPSF*.
+
+!****  Auteurs :   CB 12/90  BU 08/92  PM xx/xx  VC 02/93,11/94  DG 05/94
+
+!****  Modifications:
+!        R. El Khatib : 01-08-07 Pruning options
+!        M. Bellus : 2003-04-24 Change of arguments in ACHMT calling
+!                               + removing LSOLV and some cleaning
+!        M. Tudor : 2003-10-21 change args in ACHMT, reintroduce LSOLV
+!        Y. Bouteloup : 2005-01-19 add PLT and PIT in input to initialise ZQL and ZQI
+!        Modified 04-02-06: Y. Seity : new arguments to GPRCP
+!        Y. Bouteloup : 2005-12-25 add PRT and PST in input to initialise ZQR and ZQS
+!        M.Hamrud      01-Jul-2006 Revised surface fields
+!        A. Alias : 2007-10-11 New Output in ACHMT (ZRTI=1/R*T) 
+!        C.Payan  : 2008-11 Neutral Wind (ACHMT)
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

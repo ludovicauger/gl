@@ -1,7 +1,5 @@
-SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,PLATIN,&
- & KBINL,KLEN,KLA,&
- & PDLAT,PDLO,PDLO1,PDLO2,PDLO3,&
- & PWXX)  
+SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,KLEN,PCR,PLATIN,PRGMSD,PGMSF,KBINL,LDML,KLA,&
+ & PDLAT,PDLO,PWXX,PWXY)  
 
 !**** *SUHOW2* - Compute the weights of nearest points.
 !****
@@ -21,6 +19,7 @@ SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,PLATIN,&
 !                     15      11      12      16
 !       Points number 1 to 12 are used if 12 points interpolations.
 !       Points number 1 to 4 are used if bilinear interpolations.
+!       All points are used if multi-linear interpolations.
 !       Storage of weights.
 
 !       For distributed memory SUHOW2 is executed locally on each processor
@@ -37,39 +36,29 @@ SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,PLATIN,&
 !        --------------------
 
 !     INPUT:
-!      KDGSA     : Lower DM-locally numbered latitude 'jgl' involved.
-!                  (DM-local).
-!      KDGEN     : Upper DM-locally numbered latitude 'jgl' involved.
-!                  (DM-local).
+!      KDGSA     : Lower DM-locally numbered latitude 'jgl' involved (DM-local).
+!      KDGEN     : Upper DM-locally numbered latitude 'jgl' involved (DM-local).
 !      KFRSTLOFF : Difference 'DM-global numbering of latitudes' -
 !                  'DM-local numbering of latitudes'
-!                  KFRSTLOFF=0 if not distributed memory.
-!                  (DM-local).
+!                  KFRSTLOFF=0 if not distributed memory (DM-local).
+!      KLEN      : Length of output vector, to which data are interpolated (DM-local).
+!      PCR       : Coefficients to compute ZR.
 !      PLATIN    : Gaussian/Lobatto latitudes.
 !                  (DM-global, but only elements KDGSA+KFRSTLOFF to
 !                  KDGEN+KFRSTLOFF are provided here).
-!      KBINL     : Options for choice of interpolations:
+!      PRGMSD    : 1/(departure local mesh-size) (DM-local).
+!      PGMSF     : Target local mesh-size (DM-local).
+!      KBINL     : Options for choice of interpolations (DM-global).
 !                  = 12 ==> 12 points interpolation
 !                  =  4 ==> bilinear interpolation
-!                  (DM-global).
-!      KLEN      : Length of output vector, to which data are interpolated.
-!                  (DM-local). 
-!      KLA       : Latitude index of the point numbered 1
-!                  (DM-local).
-!      PDLAT     : Meridian linear weight.
-!                  (DM-local).
-!      PDLO      : Zonal linear weight for the latitude of point 5.
-!                  (DM-local).
-!      PDLO1     : Zonal linear weight for the latitude of point 1.
-!                  (DM-local).
-!      PDLO2     : Zonal linear weight for the latitude of point 3.
-!                  (DM-local).
-!      PDLO3     : Zonal linear weight for the latitude of point 11.
-!                  (DM-local).
+!      LDML      : Multilinear interpolations (DM-global).
+!      KLA       : Latitude index of the point numbered 1 (DM-local).
+!      PDLAT     : Meridian linear weights (DM-local).
+!      PDLO      : Zonal linear weights.
 
 !     OUTPUT:
-!      PWXX      : Weights array.
-!                  (DM-local).
+!      PWXX      : Weights array (DM-local).
+!      PWXY      : Additional weights array for multi-linear interpolations (DM-local).
 
 !        Implicit arguments :
 !        --------------------
@@ -81,9 +70,7 @@ SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,PLATIN,&
 
 !     Externals.
 !     ----------
-
 !        No external.
-!        Called by CPCLIMO and SUFPWFPBUF.
 
 !     Reference.
 !     ----------
@@ -95,61 +82,78 @@ SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,PLATIN,&
 
 !     Modifications
 !     -------------
-!        K.YESSAD : (AUGUST 1997):
-!          - cleaning for cy18: corrections of false comments.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         -> dummy arguments LDPOLMODEL,LDPOLFPOS become always .false. and
-!            disappear, dummy argument KDGLG becomes useless and disappears.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!--------------------------------------------------------------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (oct 2010): multi-linear interpolations.
+!     ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ---------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     DUMMY:
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFRSTLOFF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATIN(KDGSA+KFRSTLOFF:KDGEN+KFRSTLOFF) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBINL 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLA(KLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO1(KLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO2(KLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO3(KLEN) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KLEN,KBINL) 
-INTEGER(KIND=JPIM) :: ILA1G, ILA2G, ILA3G, ILAG, JLEN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGEN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFRSTLOFF
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCR(2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATIN(KDGSA+KFRSTLOFF:KDGEN+KFRSTLOFF)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRGMSD(KLEN)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMSF(KLEN)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBINL
+LOGICAL           ,INTENT(IN)    :: LDML
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLA(KLEN)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KLEN,4)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KLEN,0:3,4)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KLEN,KBINL)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXY(KLEN,5:16)
+
+!     ---------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: ILA1G, ILA2G, ILA3G, ILAG, JLEN, JBINL
 
 REAL(KIND=JPRB) :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLAT, ZDLO1,&
  & ZDLO2, ZDY, ZDY10, ZDY21, ZDY32, ZWXN, ZWXN0, &
  & ZWXN1, ZWXN2, ZWXN3, ZWXNN, ZWXS, ZWXS0, &
- & ZWXS1, ZWXS2, ZWXS3, ZWXSS, ZWY, ZWY0, ZWY1, &
- & ZWY2, ZWY3  
+ & ZWXS1, ZWXS2, ZWXS3, ZWXSS, ZWY, ZWY0, ZWY1, ZWY2, ZWY3
+REAL(KIND=JPRB) :: ZR(KLEN), ZRW(KLEN,4)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ---------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUHOW2',0,ZHOOK_HANDLE)
+!     ---------------------------------------------------------------------
 
-!*       1. WEIGHTS FOR BILINEAR INTERPOLATION.
+!*       1. RESOLUTIONS RATIO.
+!           ------------------
+
+IF (LDML) THEN
+  DO JLEN = 1,KLEN
+    ZR(JLEN)=PCR(1)*PRGMSD(JLEN)*PGMSF(JLEN)+PCR(2)
+    ZRW(JLEN,4)=0.25_JPRB*MIN(1.0_JPRB,MAX(0.0_JPRB,ZR(JLEN)-2.0_JPRB))
+    ZRW(JLEN,2)=(1.0_JPRB/3.0_JPRB)*(1.0_JPRB-ZRW(JLEN,4))*MIN(1.0_JPRB,MAX(0.0_JPRB,ZR(JLEN)-1.0_JPRB))
+    ZRW(JLEN,3)=ZRW(JLEN,2)
+    ZRW(JLEN,1)=1.0_JPRB-ZRW(JLEN,2)-ZRW(JLEN,3)-ZRW(JLEN,4)
+  ENDDO
+ENDIF
+
+!     ---------------------------------------------------------------------
+
+!*       2. WEIGHTS FOR BILINEAR INTERPOLATION.
 !           -----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUHOW2',0,ZHOOK_HANDLE)
 IF (KBINL == 4) THEN
 
   DO JLEN = 1,KLEN
 
-    ZWY=PDLAT(JLEN)
-    ZCY=1.0_JPRB-PDLAT(JLEN)
+    ZWY=PDLAT(JLEN,1)
+    ZCY=1.0_JPRB-PDLAT(JLEN,1)
 
-    ZWXN=PDLO1(JLEN)
-    ZCXN=1.0_JPRB-PDLO1(JLEN)
+    ZWXN=PDLO(JLEN,1,1)
+    ZCXN=1.0_JPRB-PDLO(JLEN,1,1)
 
-    ZWXS=PDLO2(JLEN)
-    ZCXS=1.0_JPRB-PDLO2(JLEN)
+    ZWXS=PDLO(JLEN,2,1)
+    ZCXS=1.0_JPRB-PDLO(JLEN,2,1)
 
     PWXX(JLEN,1) = ZCXN*ZCY
     PWXX(JLEN,2) = ZWXN*ZCY
@@ -162,7 +166,7 @@ ENDIF
 
 !     ---------------------------------------------------------------------
 
-!*       2. WEIGHTS FOR 12 POINTS INTERPOLATION. 
+!*       3. WEIGHTS FOR 12 POINTS INTERPOLATION.
 !           ------------------------------------
 
 IF (KBINL == 12) THEN
@@ -174,29 +178,29 @@ IF (KBINL == 12) THEN
     ILA2G=ILA1G+1
     ILA3G=ILA1G+2
 
-    ZDLAT = PDLAT(JLEN)
+    ZDLAT = PDLAT(JLEN,1)
     ZDY   = ZDLAT*(PLATIN(ILA2G)-PLATIN(ILA1G))
     ZDY10 = PLATIN(ILA1G)-PLATIN(ILAG)
     ZDY21 = PLATIN(ILA2G)-PLATIN(ILA1G)
     ZDY32 = PLATIN(ILA3G)-PLATIN(ILA2G)
 
-!*         -- L - polynom in x- direction; northern parallel
+    ! * L - polynom in x- direction; parallel of point 1
 
-    ZDLO1 = PDLO1(JLEN)
+    ZDLO1 = PDLO(JLEN,1,1)
     ZWXN3 = ((1.0_JPRB+ZDLO1)*(ZDLO1)*(ZDLO1-1.0_JPRB))/6._JPRB
     ZWXN2 = - ((1.0_JPRB+ZDLO1)*(ZDLO1)*(ZDLO1-2.0_JPRB))/2.0_JPRB
     ZWXN1 = ((1.0_JPRB+ZDLO1)*(ZDLO1-1.0_JPRB)*(ZDLO1-2.0_JPRB))/2.0_JPRB
     ZWXN0 = 1.0_JPRB-ZWXN1-ZWXN2-ZWXN3
 
-!*         -- L - polynom in x- direction; southern parallel
+    ! * L - polynom in x- direction; parallel of point 3
 
-    ZDLO2 = PDLO2(JLEN)
+    ZDLO2 = PDLO(JLEN,2,1)
     ZWXS3 = ((1.0_JPRB+ZDLO2)*(ZDLO2)*(ZDLO2-1.0_JPRB))/6._JPRB
     ZWXS2 = - ((1.0_JPRB+ZDLO2)*(ZDLO2)*(ZDLO2-2.0_JPRB))/2.0_JPRB
     ZWXS1 = ((1.0_JPRB+ZDLO2)*(ZDLO2-1.0_JPRB)*(ZDLO2-2.0_JPRB))/2.0_JPRB
     ZWXS0 = 1.0_JPRB-ZWXS1-ZWXS2-ZWXS3
 
-!*         -- L - polynom in y- direction
+    ! * L - polynom in y- direction
 
     ZWY3 = ((ZDY+ZDY10)*(ZDY)*(ZDY-ZDY21))&
      & /((ZDY10+ZDY21+ZDY32)*(ZDY21+ZDY32)*(ZDY32))  
@@ -206,15 +210,15 @@ IF (KBINL == 12) THEN
      & /((ZDY10)*(-ZDY21)*(-ZDY21-ZDY32))  
     ZWY0 = 1.0_JPRB-ZWY1-ZWY2-ZWY3
 
-!*         -- linear parts for extreme rows
+    ! * Linear parts for extreme rows.
 
-    ZWXNN=PDLO(JLEN)
-    ZCXNN=1.0_JPRB-PDLO(JLEN)
+    ZWXNN=PDLO(JLEN,0,1)
+    ZCXNN=1.0_JPRB-PDLO(JLEN,0,1)
 
-    ZWXSS=PDLO3(JLEN)
-    ZCXSS=1.0_JPRB-PDLO3(JLEN)
+    ZWXSS=PDLO(JLEN,3,1)
+    ZCXSS=1.0_JPRB-PDLO(JLEN,3,1)
 
-!*         -- Weights for 12 points interpolation.
+    ! * Weights for 12 points interpolation.
 
     PWXX(JLEN,1)  = ZWXN1*ZWY1
     PWXX(JLEN,2)  = ZWXN2*ZWY1
@@ -235,6 +239,74 @@ ENDIF
 
 !     ---------------------------------------------------------------------
 
+!*       4. ADDITIONAL LINEAR WEIGHTS FOR MULTI-LINEAR INTERPOLATION.
+!           ---------------------------------------------------------
+
+IF (LDML) THEN
+  ! * points number 1, 2, 3, 4 (and 5 to 12 if cubic interpolations):
+  !   multiply by ZRW(.,1).
+  DO JBINL = 1,KBINL
+    DO JLEN = 1,KLEN
+      PWXX(JLEN,JBINL)=ZRW(JLEN,1)*PWXX(JLEN,JBINL)
+    ENDDO
+  ENDDO
+
+  ! * points number 5, 6, 11, 12:
+  DO JLEN = 1,KLEN
+    ZWY=PDLAT(JLEN,2)
+    ZCY=1.0_JPRB-PDLAT(JLEN,2)
+
+    ZWXN=PDLO(JLEN,1,2)
+    ZCXN=1.0_JPRB-PDLO(JLEN,1,2)
+
+    ZWXS=PDLO(JLEN,2,2)
+    ZCXS=1.0_JPRB-PDLO(JLEN,2,2)
+
+    PWXY(JLEN, 5)=ZRW(JLEN,2)*ZCXN*ZCY
+    PWXY(JLEN, 6)=ZRW(JLEN,2)*ZWXN*ZCY
+    PWXY(JLEN,11)=ZRW(JLEN,2)*ZCXS*ZWY
+    PWXY(JLEN,12)=ZRW(JLEN,2)*ZWXS*ZWY
+  ENDDO
+
+  ! * points number 7, 8, 9, 10:
+  DO JLEN = 1,KLEN
+    ZWY=PDLAT(JLEN,3)
+    ZCY=1.0_JPRB-PDLAT(JLEN,3)
+
+    ZWXN=PDLO(JLEN,1,3)
+    ZCXN=1.0_JPRB-PDLO(JLEN,1,3)
+
+    ZWXS=PDLO(JLEN,2,3)
+    ZCXS=1.0_JPRB-PDLO(JLEN,2,3)
+
+    PWXY(JLEN, 7)=ZRW(JLEN,3)*ZCXN*ZCY
+    PWXY(JLEN, 8)=ZRW(JLEN,3)*ZWXN*ZCY
+    PWXY(JLEN, 9)=ZRW(JLEN,3)*ZCXS*ZWY
+    PWXY(JLEN,10)=ZRW(JLEN,3)*ZWXS*ZWY
+  ENDDO
+
+  ! * points number 13, 14, 15, 16:
+  DO JLEN = 1,KLEN
+    ZWY=PDLAT(JLEN,4)
+    ZCY=1.0_JPRB-PDLAT(JLEN,4)
+
+    ZWXN=PDLO(JLEN,1,4)
+    ZCXN=1.0_JPRB-PDLO(JLEN,1,4)
+
+    ZWXS=PDLO(JLEN,2,4)
+    ZCXS=1.0_JPRB-PDLO(JLEN,2,4)
+
+    PWXY(JLEN,13)=ZRW(JLEN,4)*ZCXN*ZCY
+    PWXY(JLEN,14)=ZRW(JLEN,4)*ZWXN*ZCY
+    PWXY(JLEN,15)=ZRW(JLEN,4)*ZCXS*ZWY
+    PWXY(JLEN,16)=ZRW(JLEN,4)*ZWXS*ZWY
+  ENDDO
+ELSE
+  ! PWXY is not used later and filled with zeros.
+  PWXY(:,:)=0._JPRB
+ENDIF
+
+!     ---------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUHOW2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUHOW2
-

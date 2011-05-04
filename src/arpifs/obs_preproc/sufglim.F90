@@ -21,15 +21,14 @@ SUBROUTINE SUFGLIM
 
 !**   MODIFICATIONS
 !     -------------
-!     98-05-15 Erik Andersson - Move BgQC limits in defrun + namelist.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
-!     04-06-26 C. Payan       - fix RSCATLI with SST for MF
-!     05-05    C. Payan       - use of NICESEAMASK for fixing RSCATLI
-!     06-11-25 Hans Hersbach  - Add ASCAT
-!     07-02-21 Hans Hersbach  - Reintroduce additional check on sea-ice for scat
-!     10-04    C.Payan : 36t2 ice-sea QC now handled in blacklist, RSCATLI, RSCACLI no longer used
-!     K. Yessad (Jan 2010): remove useless variables.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
+!      04-06-26 C. Payan       - fix RSCATLI with SST for MF
+!      05-05    C. Payan       - use of NICESEAMASK for fixing RSCATLI
+!      06-11-25 Hans Hersbach  - Add ASCAT
+!      07-02-21 Hans Hersbach  - Reintroduce additional check on sea-ice for scat
+!      10-04    C.Payan : 36t2 ice-sea QC now handled in blacklist, RSCATLI, RSCACLI no longer used
+!      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

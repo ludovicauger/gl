@@ -42,6 +42,7 @@ SUBROUTINE PKSURFA (KN,P2,KL,P3,CDNAME,CDNAME3)
 !     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !        R. El Khatib 30-Jul-2009 Support for GRIB 1 needs names
 !    R. El Khatib : 01-Apr-2010 Overhead reduction
+!    P.Marguinaud : 28-05-2010 Change SUMPIOH interface
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -115,7 +116,7 @@ ENDIF
 !        2.  DISTRIBUTE FIELDS
 !            -----------------
 
-CALL SUMPIOH(IFLDS,NPROC,NPROC,INFD,IFLDOFF)
+CALL SUMPIOH(NPROC,NPROC,IFLDS,INFD,IFLDOFF)
 ICH=1
 
 !        4.  PACK DATA THROUGH WRITE AND READ

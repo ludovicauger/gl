@@ -15,9 +15,6 @@ SUBROUTINE SUALLT7
 
 !     Implicit arguments :
 !     --------------------
-!        Common  YOMLUN
-!        Common  YOMDIM
-!        Common  YOMSPT7
 
 !     Method.
 !     -------
@@ -32,17 +29,13 @@ SUBROUTINE SUALLT7
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF* 92-07-10
 
 !     Modifications.
 !     --------------
-!        Original : 92-07-10
-!        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
-!        Modified : 00-08-09 Y. Tremolet - Removed NTRAJE
-!        Modified : 03-09-30 C. Fischer - introduce Aladin mean wind
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-
+!      Modified : 03-09-30 C. Fischer - introduce Aladin mean wind
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

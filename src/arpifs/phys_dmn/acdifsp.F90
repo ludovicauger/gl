@@ -107,13 +107,6 @@ SUBROUTINE ACDIFSP (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   IMPLICIT ARGUMENTS
 !     -------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY1/
-! COMMON/YOMPHY2/
-! COMMON/FCTTRM /
-
 !-----------------------------------------------------------------------
 
 !     Externals.
@@ -124,18 +117,12 @@ SUBROUTINE ACDIFSP (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Authors.
 !     --------
-!        89-12, J.F. Geleyn.
+!      89-12, J.F. Geleyn.
 
 !     Modifications.
 !     --------------
-!        92-04, form. de Charnock avec terme "de grain" - E. Bazile.
-!        92-02, soil/veg param. - H. Giordani, W. Maurel, P. Le Moigne.
-!        95-04, int. de l'anti-fibrillation Girard-Delage - J.F. Geleyn.
-!        95-06, simplification based on assumption of const.
-!               Qs and Ts                                -M.Janiskova
-!        97-08, introduce CDLOCK - J.M. Piriou.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

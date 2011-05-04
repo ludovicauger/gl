@@ -28,16 +28,15 @@ SUBROUTINE GSTATS_OUTPUT_IFS
 
 !     AUTHOR.
 !     -------
-!        Mats Hamrud ECMWF
+!      Mats Hamrud ECMWF
+!      ORIGINAL : 98-11-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 98-11-15
-!        D.Salmond: 99-09-21 : Timer for SLCOMM2
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        M.Drusch      18-Jan-2007 introduce nconf 302
-!        R. El Khatib  26-Feb-2008 Bugfix
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Drusch      18-Jan-2007 introduce nconf 302
+!      R. El Khatib  26-Feb-2008 Bugfix
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -52,8 +51,8 @@ REAL(KIND=JPRB) :: ZAVEAVE(0:100),ZMEAN,ZFDPD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GSTATS_OUTPUT_IFS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 IF (LSTATS) THEN
   CALL GSTATS_PRINT(NULOUT,ZAVEAVE,100)

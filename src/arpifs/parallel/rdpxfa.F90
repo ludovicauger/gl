@@ -48,17 +48,14 @@ SUBROUTINE RDPXFA(PFIELDS,CDPREF,KLEV,CDSUFF,KFIELDS,KFILE)
 
 !     Author.
 !     -------
-!         RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 97-12-29
 
 !     Modifications.
 !     --------------
-!        ORIGINAL : 97-12-29
-!        R. El Khatib : 98-02-25 (simplification since LRPOLE=.F. in DM)
-!        R. El Khatib : 98-12-16 (break away from SUARPIO)
-!        R. El Khatib : 99-12-28 proper overdimensionning for ZREALG
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
-!        R. El Khatib : 23-04-2010 use disgrid_mod
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
+!      R. El Khatib : 23-04-2010 use disgrid_mod
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,7 +85,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE
 INTEGER(KIND=JPIM) :: IDATEF(11)
 REAL(KIND=JPRB) :: ZREALG(NGPTOTG+2*NDLON)
 REAL(KIND=JPRB) :: ZBUF(NGPTOTG+2*NDLON)
-INTEGER(KIND=JPIM) :: IASPIO(KFIELDS),II,IJ,ICPLSIZE,IPACK
+INTEGER(KIND=JPIM) :: IASPIO(KFIELDS),II,IJ,IPACK
 INTEGER(KIND=JPIM) :: ILPRFU, ILSUFU, ILNOMU,IRANG,IB1PAR(20),IPOSEX
 INTEGER (KIND=8), ALLOCATABLE :: IVALCO(:)
 CHARACTER(LEN=16) :: CLNOMA

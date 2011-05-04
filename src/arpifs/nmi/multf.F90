@@ -10,7 +10,7 @@ SUBROUTINE MULTF(PVEC,PFP,PFQ,PROD,KM)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *MULTF(PVEC,PFP,PFQ,PROD,KM)
+!        *CALL* *MULTF(...)
 
 !        EXPLICIT ARGUMENTS :  PVEC  - ARRAY (IMPLICIT NMI)   /
 !        --------------------  PFP   - SUBDIAGONAL   OF "F"   / INPUT
@@ -31,14 +31,12 @@ SUBROUTINE MULTF(PVEC,PFP,PFQ,PROD,KM)
 
 !     AUTHOR.
 !     -------
-!        PASCAL MARQUET                     *METEO FRANCE*
+!      PASCAL MARQUET                     *METEO FRANCE*
+!      ORIGINAL : 90-12-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 90-12-15
-!        LARS ISAKSEN : 94-11-11 Data structures organized for fixed km
-!        LARS ISAKSEN : 95-06-06 Change interface to PFP and PFQ
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

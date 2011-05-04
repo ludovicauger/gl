@@ -400,8 +400,12 @@ endif;
 !--------------------- SCAT CONSTANT DATA SELECTION -----------------
 
 if (OBSTYP = scatt) then
+!  002 - ERS-2
+!  004 - METOP 2(A), 005 - METOP 3(B)
+!  281 - QUIKSCAT
+!  421 - OCEANSAT-2
 
-    if (STATID) notin ("     002","     004","     005","     281") then fail (CONSTANT); endif;
+    if (STATID) notin ("     002","     004","     005","     281","     421") then fail (CONSTANT); endif;
 
     if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
 
@@ -503,9 +507,6 @@ if (OBSTYP = satem) then
 
        if ((abs(LAT) > 55. or MODTS < 278.) and (PRESS in (12,13,14,15,16,17,18)) ) then fail(CONSTANT);endif;
 
-       ! For 35r2, SSMIS will be passively monitored using the clear-sky stream
- !     fail(EXPERIMENTAL);
-
      endif;   ! sensor = SSMIS
 
 
@@ -533,7 +534,7 @@ if (OBSTYP = satem) then
 
     if (SENSOR = hirs) then
 
-        if (STATID in ("     004","     207","     208")) and (INSTRM = 211) then
+        if ((GEN_CENTRE=211) or (GEN_CENTRE=254 and GEN_SUBCENTRE notin (0))) then
            fail(CONSTANT);
         endif;
 

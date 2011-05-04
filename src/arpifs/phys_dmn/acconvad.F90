@@ -106,13 +106,6 @@ SUBROUTINE ACCONVAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   IMPLICIT ARGUMENTS.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-! COMMON/FCTTRM /
-! COMMON/FCTTRMTL/
-
 !-----------------------------------------------------------------------
 
 !     Externals.
@@ -123,19 +116,12 @@ SUBROUTINE ACCONVAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Author
 !     -------
-!        97-02   -   M. Janiskova
+!      97-02   -   M. Janiskova
+
 !     Modifications.
 !     --------------
-!        97-08, introduce CDLOCK - J.M. Piriou.
-!        97-12, modifications in stability criterium and
-!               Newton loop - M. Janiskova.
-!        99-01, code optimization - M. Janiskova
-!        99-12, modification in the condition related to negative
-!               precipitations at the surface -  F. Bouyssel.
-!        99-12, perturbations of mass, entrainment and detrainment fluxes
-!               are set to zero (if LSMOOTHB=.T.) - F. Bouyssel.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

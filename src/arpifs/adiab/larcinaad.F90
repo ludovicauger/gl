@@ -4,16 +4,12 @@
 SUBROUTINE LARCINAAD(KDIM,KSTGLO,KST,KPROF, &
  & KSTABUF,LDSLHD,LDSLHDQUAD,KTIP,KROT,LDPLANE,LDOCK_UP,PLSDEPI,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
- & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
- & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,&
+ & PSCO,PLEV,PSCO5,PLEV5,&
  & PKAPPA,PKAPPA5,PURL0,PVRL0,PWRL0,PURL05,PVRL05,PWRL05,&
  & KVSEPC,KVSEPL,KLOCK, &
  & PINC,KINC,KDIM1,KDIM2,&
- & PLON,PLAT,PQX,PQY,&
- & PUF0,PVF0,PWF0,&
- & PLON5,PLAT5,&
- & KL0,PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,&
- & PDLO5,PDLAT5,PDVER5)  
+ & PCCO,PUF0,PVF0,PWF0,PCCO5,&
+ & KL0,PLSCAW,PRSCAW,PLSCAW5)  
 
 !**** *LARCINAAD - semi-LAgrangian scheme:   (adjoint version - Part A)
 !                 Research of the Coordinates (of the medium or origin
@@ -53,11 +49,8 @@ SUBROUTINE LARCINAAD(KDIM,KSTGLO,KST,KPROF, &
 !                    (ILON=1,IGL) in the NPROMA arrays.
 !          LDSLHD  - key activating SLHD weights precomputation
 !          LDSLHDQUAD - key activating quadratic weights precomputation
-!          KTIP    - switch :
-!                    KTIP=1: interpolations for wind to find trajectory.
-!                    KTIP=3: origin point interp. (In this case we only
-!                    do the adjoints of LASCAW and LARCHE, not of the
-!                    interpolations themselves, which are done in LARCINBAD.)
+!          KTIP    - KTIP=1: interpolations for wind to find trajectory.
+!                    KTIP=3: (E)LASCAWAD for origin point.
 !          KROT    - KROT=1: computation of the elements po and pq
 !                    of the wind displacement matrix.
 !                    KROT=0: no computation.
@@ -70,22 +63,9 @@ SUBROUTINE LARCINAAD(KDIM,KSTGLO,KST,KPROF, &
 !          PGSQM2  - cosine of the grid-point geographical latitude.
 !          PGECLO  - cosine of the grid-point geographical longitude.
 !          PGESLO  - sine of the grid-point geographical longitude.
-!          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographical longitude
-!                    and latitude).
-!                    ! if LDPLANE: x - coordinate (fractional system).
-!          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographical longitude
-!                    and latitude).
-!                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA  - sine of the interpolation point geographical latitude.
-!          PCOPHI  - cosine of the geographical angle between the
-!                    interpolation point and the grid-point.
+!          PSCO    - information about geographic position of interpol. point.
 !          PLEV    - vertical coordinate of the interpolation point.
-!          PCOSCO5 - cf. PCOSCO (trajectory)
-!          PSINCO5 - cf. PSINCO (trajectory)
-!          PSINLA5 - cf. PSINLA (trajectory)
-!          PCOPHI5 - cf. PCOPHI (trajectory)
+!          PSCO5   - cf. PSCO (trajectory)
 !          PLEV5   - cf. PLEV (trajectory)
 !          PKAPPA  - kappa function ("coefficient of SLHD") based on the
 !                    rescaled horizontal deformation of the flow evaluated
@@ -103,36 +83,16 @@ SUBROUTINE LARCINAAD(KDIM,KSTGLO,KST,KPROF, &
 !          KDIM1,KDIM2 - dimensions of KINC, PINC
 !          KINC    - addresses of interpolation increments in global buffer
 !          PINC    - interpolation increments to global buffer (vector only)
-!          PLON    - computational sphere longitude of interpolation point.
-!          PLAT    - computational sphere latitude of interpolation point.
-!          PQX     - first element of the wind displacement matrix (p,q).
-!          PQY     - second element of the wind displacement matrix (p,q).
+!          PCCO    - information about comput. space position of interpol. point.
 !          PUF0    - Interpolated U-wind for SL trajectory research.
 !          PVF0    - Interpolated V-wind for SL trajectory research.
 !          PWF0    - Interpolated "etadot"-wind for SL trajectory research.
-!          PLON5   - cf. PLON (trajectory)
-!          PLAT5   - cf. PLAT (trajectory)
+!          PCCO5   - cf. PCCO (trajectory)
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
-!          PDLO    - distances for horizontal linear interpolations
-!                    in longitude (latitude rows 0, 1, 2, 3)
-!          PCLO    - weights for horizontal cubic interpolations in
-!                    longitude (latitude rows 1, 2)
-!          PCLOSLD - weights for horizontal cubic interpolations in
-!                    longitude, SLHD case (latitude rows 1, 2)
-!          PDLAT   - distance for horizontal linear interpolations
-!                    in latitude
-!          PCLA    - weights for horizontal cubic interpolations
-!                    in latitude
-!          PCLASLD - weights for horizontal cubic interpolations
-!                    in latitude, SLHD case
-!          PDVER   - distances for vertical linear interpolation
-!                    on a same vertical.
-!          PVINTW  - Vertical cubic interpolation weights.
-!          PVINTWSLD - vertical cubic interpolation weights, SLHD case
-!          PDLO5   - cf. PDLO (trajectory)
-!          PDLAT5  - cf. PDLAT (trajectory)
-!          PDVER5  - cf. PDVER (trajectory)
+!          PLSCAW  - linear weights (distances) for interpolations.
+!          PRSCAW  - non-linear weights for interpolations.
+!          PLSCAW5 - linear weights (distances) for interpolations (trajectory).
 
 !        Implicit arguments :
 !        --------------------
@@ -149,31 +109,23 @@ SUBROUTINE LARCINAAD(KDIM,KSTGLO,KST,KPROF, &
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
-
-!     Modifications. (list for LARCINAD)
-!     --------------
+!      C. Temperton (ECMWF)
 !      Original: 99/10/07
-!      Modified 00-02-04 by C. Temperton: ZINC array transposed
-!      Modified 00-02-07 by C. Temperton: removed redundant use of PX0
-!                                         when NVLAG=3.
-!      Modified 00-02-09 by C. Temperton: longer vectors in update loop.
-!      Modified 00-02-17 by C. Temperton: more optimization....
-!      Modified 00-03-01 by C. Temperton: precompute functions for
-!                                         cubic interpolation.
-!      Modified 00-06-15 by C. Temperton: make vectorization safe.
+
+!     Modifications.
+!     --------------
 !      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !      Modified 01-02-27 by C. Temperton: LVECADIN option.
 !      Modified 02-07-09 by C. Temperton: added check on IVSEP
 !      Modified 03-04-14 by D. Salmond FIX for event logic
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 05-07-09 by C. Temperton: streamlining.
-!        D.Salmond     08-Feb-2005 New version LARCINAAD
+!      D.Salmond     08-Feb-2005 New version LARCINAAD
 !      Modified 08-Jan-2007 by F. Vana
 !                           - LDPLANE=.T. (skipping adjoint in E-zone)
 !                           - NEC-SX optimization
 !      Modified 17-Jul-2007 by F. Vana: cleaning + further vect. optimization
-!        G.Mozdzynski  21-Feb-2008 Use of locks made dynamic for performance
+!      G.Mozdzynski  21-Feb-2008 Use of locks made dynamic for performance
 !      Modified 14-Aug-2008 by F. Vana: Weights driven interpolation, removing
 !                             useless KDEP, NEC optim. (following LARCINBAD)
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
@@ -181,6 +133,7 @@ SUBROUTINE LARCINAAD(KDIM,KSTGLO,KST,KPROF, &
 !      K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !      K. Yessad (Aug 2009): use RIPI, RSLD
 !      K. Yessad (Nov 2009): routine renaming (LAI..TLAD -> LAI..AD).
+!      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -203,39 +156,34 @@ USE YOMMASK  , ONLY : MASK_SL1, LSLONDEM
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMSC2   , ONLY : NFLDSLB1
 USE OML_MOD, ONLY : OML_INCR_EVENT, OML_OMP, OML_WAIT_EVENT
+USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAW ,YYTLSCAW
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH)
 LOGICAL           ,INTENT(IN)    :: LDSLHD
 LOGICAL           ,INTENT(IN)    :: LDSLHDQUAD
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTIP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
-LOGICAL           ,INTENT(IN)    :: LDPLANE 
-LOGICAL           ,INTENT(IN)    :: LDOCK_UP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(NPROMA,NFLEVG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTIP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KROT
+LOGICAL           ,INTENT(IN)    :: LDPLANE
+LOGICAL           ,INTENT(IN)    :: LDOCK_UP
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCO(NPROMA,NFLEVG,YYTSCO%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCO5(NPROMA,NFLEVG,YYTSCO%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKAPPA(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL0(NASLB1,NFLSA:NFLEN)
@@ -251,28 +199,15 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM1
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM2
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KINC(KDIM1,KDIM2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PINC(KDIM1,KDIM2)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO(NPROMA,NFLEVG,YYTCCO%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWF0(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON5(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO5(NPROMA,NFLEVG,YYTCCO%NDIM)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(NPROMA,NFLEVG,0:3)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(NPROMA,NFLEVG,0:3)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLO(NPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLOSLD(NPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(NPROMA,NFLEVG,3)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLASLD(NPROMA,NFLEVG,3)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(NPROMA,NFLEVG,3)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWSLD(NPROMA,NFLEVG,3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO5(NPROMA,NFLEVG,0:3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT5(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER5(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLSCAW(NPROMA,NFLEVG,YYTLSCAW%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRSCAW(NPROMA,NFLEVG,YYTRSCAW%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSCAW5(NPROMA,NFLEVG,YYTLSCAW%NDIM)
 
 !     ------------------------------------------------------------------
 
@@ -351,7 +286,7 @@ IF (KTIP == 1) THEN
   IF( LSLADREP )THEN
     ALLOCATE(ZSIGN8 (NPROMA,8 ,NFLEVG,2))
     ALLOCATE(IMAP8  (NPROMA,8 ,NFLEVG))
-    CALL LAITLI_INIT(NASLB1,NPROMA,KST,KPROF,NFLEVG,KL0(1,1,0),IMAP8,ZSIGN8)
+    CALL LAITLI_INIT(NASLB1,NPROMA,KST,KPROF,NFLEVG,KL0,IMAP8,ZSIGN8)
   ELSE
     ALLOCATE(ZSIGN8 (1,1,1,2))
     ALLOCATE(IMAP8  (1,1,1))
@@ -363,26 +298,9 @@ IF (KTIP == 1) THEN
 
   ! ZERO COEFF ARRAYS:
   !CDIR COLLAPSE
-  PDLAT(:,:)=0.0_JPRB
+  PLSCAW(:,:,:)=0.0_JPRB
   !CDIR COLLAPSE
-  PCLA(:,:,:)=0.0_JPRB
-  !CDIR COLLAPSE
-  PDLO(:,:,:)=0.0_JPRB
-  !CDIR COLLAPSE
-  PCLO(:,:,:,:)=0.0_JPRB
-  !CDIR COLLAPSE
-  PDVER(:,:)=0.0_JPRB
-  !CDIR COLLAPSE
-  PVINTW(:,:,:)=0.0_JPRB
-
-  IF (LDSLHD) THEN
-    !CDIR COLLAPSE
-    PCLASLD(:,:,:)=0.0_JPRB
-    !CDIR COLLAPSE
-    PCLOSLD(:,:,:,:)=0.0_JPRB
-    !CDIR COLLAPSE
-    PVINTWSLD(:,:,:)=0.0_JPRB
-  ENDIF
+  PRSCAW(:,:,:)=0.0_JPRB
 
   !* Trilinear interpolations.
 
@@ -393,8 +311,8 @@ IF (KTIP == 1) THEN
   IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
   CALL LAITLIAD(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
    & NFLEN,MSLB1UR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1UR0)),&
-   & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & LVECADIN,PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PLSCAW5(1,1,YYTLSCAW%M_WDLO+1),PLSCAW5(1,1,YYTLSCAW%M_WDVER),&
    & KINC(INCA,1),PINC(INCA,1),KDIM,PURL0,PURL05,PUF0)  
   INCA=INCA+8
   IF (OML_OMP().AND..NOT.LVECADIN.AND.LDOCK_UP) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
@@ -403,8 +321,8 @@ IF (KTIP == 1) THEN
   IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
   CALL LAITLIAD(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
    & NFLEN,MSLB1VR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1VR0)),&
-   & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & LVECADIN,PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PLSCAW5(1,1,YYTLSCAW%M_WDLO+1),PLSCAW5(1,1,YYTLSCAW%M_WDVER),&
    & KINC(INCA,1),PINC(INCA,1),KDIM,PVRL0,PVRL05,PVF0)  
   INCA=INCA+8
   IF (OML_OMP().AND..NOT.LVECADIN.AND.LDOCK_UP) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
@@ -413,8 +331,8 @@ IF (KTIP == 1) THEN
   IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
   CALL LAITLIAD(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
    & NFLEN,MSLB1WR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1WR0)),&
-   & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & LVECADIN,PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
+   & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PLSCAW5(1,1,YYTLSCAW%M_WDLO+1),PLSCAW5(1,1,YYTLSCAW%M_WDVER),&
    & KINC(INCA,1),PINC(INCA,1),KDIM,PWRL0,PWRL05,PWF0)  
   INCA=INCA+8
   IF (OML_OMP().AND..NOT.LVECADIN.AND.LDOCK_UP) CALL OML_INCR_EVENT(KPROF,KLOCK(ILOCK))
@@ -481,9 +399,9 @@ ENDIF
 !              IF KROT=1 COMPUTATION OF THE WIND DISPLACEMENT MATRIX
 !              FROM THE INTERPOLATION POINT TO THE FINAL POINT.
 !              ( T FOR LATITUDE THETA, L FOR LONGITUDE LAMBDA).
-!              PQX= ( 1 / (1+cos(PHI)) )
+!              PCCO(.,.,YYTCCO%M_RQX) = ( 1 / (1+cos(PHI)) )
 !                  *( cos(TG)*cos(T) + (1+sin(TG)*sin(T))*cos(L-LG) )
-!              PQY= (-1 / (1+cos(PHI)) )
+!              PCCO(.,.,YYTCCO%M_RQY) = (-1 / (1+cos(PHI)) )
 !                  *( sin(TG)+sin(T) ) * sin(L-LG)
 !     ------------------------------------------------------------------
 
@@ -493,15 +411,16 @@ IF (LDPLANE) THEN
    & NDLUNG,NDLUXG,&
    & NFLSA,IWIS,IHOR,&
    & LDSLHD,LDSLHDQUAD,&
-   & PCOSCO,PSINCO,PLEV,PKAPPA,PCOSCO5,PSINCO5,PLEV5,PKAPPA5,&
+   & PSCO(1,1,YYTSCO%M_COSCO),PSCO(1,1,YYTSCO%M_SINCO),PLEV,PKAPPA,&
+   & PSCO5(1,1,YYTSCO%M_COSCO),PSCO5(1,1,YYTSCO%M_SINCO),PLEV5,PKAPPA5,&
    & VETAF,NVAUTF,VCUICO,VSLD,VSLDW,NRLEVX,VRLEVX,&
-   & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,PDVER,PVINTW,PVINTWSLD)
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(1)),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(1)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(1)),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(1)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDVER),PRSCAW(1,1,YYTRSCAW%M_WVINTW),PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD))
 
   IF (KROT == 1) THEN
     CALL ELARCHEAD(NPROMA,KST,KPROF,NFLEVG,&
-     & PGEMU,PGSQM2,PGECLO,PGESLO,&
-     & PCOSCO,PSINCO,PQX,PQY,PLON,PLAT,&
-     & PCOSCO5,PSINCO5,PLON5,PLAT5)
+     & PGEMU,PGSQM2,PGECLO,PGESLO,PSCO,PCCO,PSCO5,PCCO5)
   ENDIF
 
 ELSE
@@ -511,17 +430,17 @@ ELSE
    & LDSLHD,LDSLHDQUAD,&
    & R4JP,ZPIS2,PLSDEPI,RLATI(NDGSAH),&
    & RIPI(NDGSAH:NDGENH,1:3),RSLD(NDGSAH:NDGENH,1:3),RSLDW(1,1,NDGSAH),&
-   & PLON,PLAT,PLEV,PKAPPA,PLON5,PLAT5,PLEV5,PKAPPA5,&
+   & PCCO(1,1,YYTCCO%M_RLON),PCCO(1,1,YYTCCO%M_RLAT),PLEV,PKAPPA,&
+   & PCCO5(1,1,YYTCCO%M_RLON),PCCO5(1,1,YYTCCO%M_RLAT),PLEV5,PKAPPA5,&
    & VETAF,NVAUTF,VCUICO,VSLD,VSLDW,NRLEVX,VRLEVX,&
-   & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,PDVER,PVINTW,PVINTWSLD)
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(1)),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(1)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(1)),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(1)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDVER),PRSCAW(1,1,YYTRSCAW%M_WVINTW),PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD))
 
   CALL LARCHEAD(NPROMA,KST,KPROF,NFLEVG,&
    & NSTTYP,ZDSTRET,RC2M1,RC2P1,RPI,ZDEPI,&
-   & RLOCEN,RMUCEN,PCOLON,PSILON,&
-   & PGEMU,PGSQM2,PGECLO,PGESLO,&
-   & PCOSCO,PSINCO,PSINLA,PCOPHI,&
-   & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
-   & KROT,PLON,PLAT,PQX,PQY)
+   & RLOCEN,RMUCEN,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+   & PSCO,PSCO5,KROT,PCCO)
 
 ENDIF
 

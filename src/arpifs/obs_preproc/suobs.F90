@@ -36,22 +36,14 @@ SUBROUTINE SUOBS
 
 !*    MODIFICATIONS
 !     -------------
-!     Ph. Caille   960401 : CMA files new format
-!     E. Andersson 971104 : Time correlation of SYNOP/DRIBU
-!     E. Andersson 971106 : Space correlation of AIREP
-!     F.  Veerse 04/11/97 : SURAD called by CANARI
-!     F.  Veerse 17/11/97 : Correct the call to SUVNMB
-!     JN Thepaut 980826   : Move call to mkglobstab to SUOBS
 !     N. Bormann 21/09/2001 : Introduce call to SUAMV to set up AMV/SATOBs
 !     A. Dethof  24/04/2003 : Introduce call to SUREO3 
 !     N. Bormann 23/12/2004 : Introduce call to SULIMB to set up LIMB obs
-
 !     G. Radnoti 20060320   : Introduec SUOBSCOR to set up obs error correlation
 !     C. Payan   13/04/2007 : LMKCMARPL becomes a 2D array
 !     R. El Khatib 31-Aug-2007 : initialize NVCGLPC
 !     K. Scipal  10/04/2008 : Introduce call to ASCATSM_CDFPAR to set up ASCAT soil moisture obs.
 !     Tan/Poli   20080812   : Introduce call to SUAEOLUS
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

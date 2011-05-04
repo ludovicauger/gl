@@ -16,16 +16,14 @@ SUBROUTINE SUJBWAVVC (KSCALE,KNUMB,PLON,PLAT,PGP3,PGP2)
 
 !     Implicit Output: VCORVO, etc. vertical correlation structures
 
-!     Author:  M. Fisher  *ECMWF* (based on JBVCORG)
+!     Author:  M. Fisher  *ECMWF* (based on JBVCORG)  1998-06-23
 !     -------
 
 !     Modifications:
 !     --------------
-!     ORIGINAL   1998-06-23.
-!     M. Fisher :2000-08-24 - Distributed the matrices
-!     M. Fisher :2001-10-09 - Reordered the calculation to avoid excessive
-!                             message passing.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M. Fisher :2001-10-09 - Reordered the calculation to avoid excessive
+!                              message passing.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -34,18 +34,16 @@ SUBROUTINE BALVERTAD(PSPZZP,YDSPEC)
 
 !        This routine is adjoint of step 2. Step 1 is adjointed in BALSTAT.
 
-!     Author. John Derber *ECMWF*
+!     Author.
 !     -------
+!      J. Derber     96-10-07
 
 !     Modifications.
 !     --------------
-!        J. Derber     96-10-07 write original
-!        F. Bouttier   96-12-13 cleaning
-!        E. Holm       97-10-01 include ozone balance
-!        M.Hamrud      03-08-01 GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Fisher      08-Jun-2005 Generalize Jb for GEMS
+!      M.Hamrud      03-08-01 GFL introduction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Fisher      08-Jun-2005 Generalize Jb for GEMS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

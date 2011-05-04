@@ -74,19 +74,16 @@ SUBROUTINE SLCOMM2A(KASLB1,KSLPROCS,KSLRPT,&
 
 !     Modifications
 !     -------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        00-09-01  D.Dent:  conversion from MPE to MPL
 !        01-11-23  Deborah Salmond  LIMP_NOOLAP Option for non-overlapping 
 !                                    message passing and buffer packing
 !        26-05-02  Deborah Salmond  Memory save for LIMP_NOOLAP
 !        02-10-01  G.Mozdzynski     support for radiation on-demand comms
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        G.Mozdzynski  10-Nov-2005 Optimised OpenMP parallelisation
 !        M.Jidane 09-04-2006 : Cleaning CY31
 !        G.Mozdzynski  01-Jan-2008 Cleanup
 !        G.Mozdzynski  02-Jan-2009 use non-blocking recv and send
 !        G.Mozdzynski  27-Jul-2009 Optimise SL communications (LDSLCOMM)
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

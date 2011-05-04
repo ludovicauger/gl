@@ -13,7 +13,7 @@ SUBROUTINE THIBOX(PLAT,PLON,PBSIZE,KBOX,LDMASK)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL THIBOX(PLAT,PLON,PBSIZE,KBOX,LDMASK)
+!     ***CALL THIBOX(...)
 !     WHERE PLAT   = LATITUDE OF OBSERVATION IN RADIANS
 !           PLON   = LONGITUDE OF OBSERVATION IN RADIANS
 !           PBSIZE = BOX SIZE IN DEGREES
@@ -30,9 +30,7 @@ SUBROUTINE THIBOX(PLAT,PLON,PBSIZE,KBOX,LDMASK)
 
 !**   MODIFICATIONS
 !     -------------
-!     Erik Andersson, Mats Hamrud 06/10/97  - Baah.
 !     Sami Saarinen               25/02/05  - Yeeh.
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,4 +1,14 @@
+C Jan-2011 P. Marguinaud Interface to thread-safe FA
       PROGRAM TESTFA
+      USE FA_MOD, ONLY : NEW_FA_DEFAULT
+
+      CALL NEW_FA_DEFAULT
+      CALL DOTESTFA
+
+      CONTAINS
+
+      SUBROUTINE DOTESTFA
+      USE FA_MOD,   ONLY : FA => FA_COM_DEFAULT
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C****
@@ -7,9 +17,6 @@ C     des interfaces de fichier ARPEGE.
 C
 #include "precision.h"
 C
-#include "facom0.h"
-#include "facomp.h"
-#include "facom1.h"
 C
 C Nombre maximal de valeurs dans un champ ARPEGE traite par testfa
 C C'est soit 2*(nb latitudes)**2, soit (troncature + 1)*(troncature + 2)
@@ -17,9 +24,9 @@ C sachant que nb de latitudes = 1/2 * (2*troncature + 1) pour une
 C grille lineaire et reguliere.
 C (pour Aladin, nb de latitudes = 2*troncature + 1).
 C
-C JPXVAL remplace JPXCHA dans testfa (Avril 2004) pour ne pas demander
+C JPXVAL remplace FA%JPXCHA dans testfa (Avril 2004) pour ne pas demander
 C trop de memoire lors des tests. Cela permet aussi de mesurer
-C correctement l'impact memoire d'un changement de JPXTRO ou JPXLAT.
+C correctement l'impact memoire d'un changement de FA%JPXTRO ou FA%JPXLAT.
 C
       INTEGER JPXVAL
       PARAMETER ( JPXVAL=2*(359**2) )
@@ -32,19 +39,20 @@ C
       INTEGER IDMOPL, ILONG, IPOSEX, ILONUT, IMULT, IADD, IOPTIO, INPUT2
       INTEGER ILNOMA, IDECAL, IAUXIL, IFACTM, IFACMD, IRANGC, IVAL, IOPT
 C
-      INTEGER INLOPA (JPXPAH), INOZPA (JPXIND), IDATEF (JPLDAT)
+      INTEGER INLOPA (FA%JPXPAH), INOZPA (FA%JPXIND), IDATEF (FA%JPLDAT)
       INTEGER ICODPA (6)
       INTEGER (KIND=JPDBLE) IVALCO (2+JPXVAL)
 C
       REAL (KIND=JPDBLR) ZPIS2, ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL, ZPREFE
       REAL (KIND=JPDBLR) ZCOSLA, ZCOEFF, ZLATIT
 C
-      REAL (KIND=JPDBLR) ZTAB (JPXVAL), ZAHYBR (0:JPXNIV)
-      REAL (KIND=JPDBLR) ZBHYBR (0:JPXNIV)
-      REAL (KIND=JPDBLR) ZSINLA (JPXGEO), ZVALCO (2+JPXVAL)
+      REAL (KIND=JPDBLR) ZTAB (JPXVAL), ZAHYBR (0:FA%JPXNIV)
+      REAL (KIND=JPDBLR) ZBHYBR (0:FA%JPXNIV)
+      REAL (KIND=JPDBLR) ZSINLA (FA%JPXGEO), ZVALCO (2+JPXVAL)
 C
       CHARACTER CLNOMF*128, CLSTTU*7, CLOPER*4, CLCLEF*5
-      CHARACTER*(JPXNOM) CLNOM1, CLNOM2, CLNOMC, CLPREF, CLSUFF, CLIDEN
+      CHARACTER*(FA%JPXNOM) CLNOM1, CLNOM2, CLNOMC, CLPREF, 
+     S                      CLSUFF, CLIDEN
 C
       LOGICAL LLNOMM, LLERFA, LLIMST, LLAVAN, LLDEBU, LLRECU, LLCOSP
       LOGICAL LLGARD, LLTOUT, LLEXIS, LLFRAN, LLOUVR
@@ -52,16 +60,17 @@ C
       LOGICAL LLMLAM, LLOPT
 C
       EQUIVALENCE (IVALCO,ZVALCO)
+#include "facom_mt.h"
 C
-      SAVE IDATEF
-C
-      DATA IDATEF / 1990,  2, 15, 12,  0,   1,  0, 24,   1, 0, 0 /
 C
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-      IF (LHOOK) CALL DR_HOOK('TESTFA',0,ZHOOK_HANDLE)
+      IF (LHOOK) CALL DR_HOOK('DOTESTFA',0,ZHOOK_HANDLE)
+
+      IDATEF = (/ 1990,  2, 15, 12,  0,   1,  0, 24,   1, 0, 0 /)
+
       ZPIS2=ASIN (1.)
-      IREP=JPNIIL
-      NFIOUV=0
+      IREP=FA%JPNIIL
+      FA%NFIOUV=0
       INPUT=5
 C
    10 CONTINUE
@@ -274,8 +283,8 @@ C
            LLMLAM=.FALSE.
         ENDIF
 C
-        INIVAU=MIN (JPXNIV,MAX (1,INIVER))
-        INLATI=MIN (JPXLAT,INLATI)
+        INIVAU=MIN (FA%JPXNIV,MAX (1,INIVER))
+        INLATI=MIN (FA%JPXLAT,INLATI)
         INPARH=(1+INLATI)/2
         INOZMX=(INXLON-1)/3
         ZPREFE=1.E+5
@@ -304,7 +313,7 @@ C
 C
         ELSE
 C
-        DO 151 J=1,JPXIND
+        DO 151 J=1,FA%JPXIND
            INOZPA(J)=0
   151   CONTINUE
 C
@@ -316,7 +325,7 @@ C
         INLOPA(6)=119
         INLOPA(7)=15
         INLOPA(8)=15
-        DO 153 J=9,JPXPAH
+        DO 153 J=9,FA%JPXPAH
            INLOPA(J)=0
   153   CONTINUE
 C
@@ -337,7 +346,7 @@ C
         ZSINLA(16)=38100.
         ZSINLA(17)=0.1153238E-05
         ZSINLA(18)=0.1153238E-05
-        DO 155 J=13,JPXGEO
+        DO 155 J=13,FA%JPXGEO
            ZSINLA(J)=0.
   155   CONTINUE
 C
@@ -381,7 +390,8 @@ C
         PRINT *,'ZAHYBR= ',(ZAHYBR(J),J=0,INIVER)
         PRINT *,'ZBHYBR= ',(ZBHYBR(J),J=0,INIVER)
         CALL FANUCA (CLNOMC,IRANGC,.TRUE.)
-        PRINT *,'IRANGC= ',IRANGC,', NVAPDG= ',NVAPDG(MAX(1,IRANGC))
+        PRINT *,'IRANGC= ',IRANGC,
+     S          ', FA%NVAPDG= ',FA%NVAPDG(MAX(1,IRANGC))
 C
       ELSEIF (CLOPER.EQ.'CTUM') THEN
 C
@@ -697,8 +707,8 @@ C
 C
       IF (CLOPER.NE.'INI'.AND.CLOPER.NE.'NSG'.AND.CLOPER.NE.'NEG'
      S    .AND.CLOPER.NE.'NMG') PRINT *,'IREP = ',IREP
-      PRINT *,'NFIOUV = ',NFIOUV,' NULOGI = ',
-     S         (NULOGI(NULIND(J)),J=1,NFIOUV)
+      PRINT *,'FA%NFIOUV = ',FA%NFIOUV,' FA%NULOGI = ',
+     S         (FA%NULOGI(FA%NULIND(J)),J=1,FA%NFIOUV)
       GOTO 100
 C
   800 CONTINUE
@@ -709,5 +719,11 @@ C
 C
  1000 CONTINUE
 C
-      IF (LHOOK) CALL DR_HOOK('TESTFA',1,ZHOOK_HANDLE)
+      IF (LHOOK) CALL DR_HOOK('DOTESTFA',1,ZHOOK_HANDLE)
+
+      END SUBROUTINE
+
       END
+
+
+

@@ -30,17 +30,12 @@ SUBROUTINE CNT3TL
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Modified : 91-09-25 p.c and JN.T - remove useless logic
-!        Modified : 93-04-13 L. Labbe - Initialize grid point orography
-!        Modified : 94-03-09 L. Labbe - Use of NMI after the run (821)
-!        Modified : 94-08-05 J.N. Thepaut - Filter for the variational jobs.
-!        Bouttier : 00-06-12 protect against clouds
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

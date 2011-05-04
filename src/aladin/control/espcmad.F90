@@ -31,22 +31,19 @@ SUBROUTINE ESPCMAD(CDCONF)
 
 !     Author.
 !     -------
-!        Andras Horanyi CNRM/GMAP/EXT
+!      Andras Horanyi CNRM/GMAP/EXT
+!      Original : 95-07-27
 
 !     Modifications.
 !     --------------
-!        Original : 95-07-27
-!        Modified : 96-02-15 A. Horanyi multitasking along M
-!        Modified : 99-04-21 C. Fischer cleaning and merge ESPCSM and ESPCDM
-!        C. Fischer 00-06-20 change test cdconf=N or Y into S or T
-!        M. Szczech 01-03-15 phasing->al15 (+ lmessp cleaning)
-!        P. Smolikova 02-09-30 : interface to ETRMTOS,ETRSTOM for d4 in NH
-!        A. Bogatchev 03-09-24 : introducing GFL structure
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A. Bogatchev 04-10-07  removed interafce for aladin routines
-!        K.Yessad     : Feb 2005: split ESPCAD into ESPCHORAD,ESPCSIAD,ESPNHSIAD
-!        M.Janousek   : Sep 2005: replace ETRSTOM/ETRMTOS by TRSTOM/TRMTOS
-!        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
+!      M. Szczech 01-03-15 phasing->al15 (+ lmessp cleaning)
+!      P. Smolikova 02-09-30 : interface to ETRMTOS,ETRSTOM for d4 in NH
+!      A. Bogatchev 03-09-24 : introducing GFL structure
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A. Bogatchev 04-10-07  removed interafce for aladin routines
+!      K.Yessad     : Feb 2005: split ESPCAD into ESPCHORAD,ESPCSIAD,ESPNHSIAD
+!      M.Janousek   : Sep 2005: replace ETRSTOM/ETRMTOS by TRSTOM/TRMTOS
+!      K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

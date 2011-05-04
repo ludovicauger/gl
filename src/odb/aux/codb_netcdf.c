@@ -265,20 +265,23 @@ void codb_begindef_netcdf_(const int *ncid,
 
   { /* Analysis date & time, if available ;
        If not present, sets to 19700101 at 000000 */
-    int yyyymmdd, hhmmss;
-    codb_analysis_datetime_(&yyyymmdd, &hhmmss);
-    stat = nc_put_att_int(*ncid, NC_GLOBAL, "analysis_date", NC_INT, 1, &yyyymmdd);
+    int yyyymmdd_loc, hhmmss_loc;
+    codb_analysis_datetime_(&yyyymmdd_loc, &hhmmss_loc);
+    stat = nc_put_att_int(*ncid, NC_GLOBAL, "analysis_date", NC_INT, 1, &yyyymmdd_loc);
     CHKERR(1);
-    stat = nc_put_att_int(*ncid, NC_GLOBAL, "analysis_time", NC_INT, 1, &hhmmss);
+    stat = nc_put_att_int(*ncid, NC_GLOBAL, "analysis_time", NC_INT, 1, &hhmmss_loc);
     CHKERR(1);
   }
 
   { /* Creation date & time */
-    int yyyymmdd, hhmmss;
-    codb_datetime_(&yyyymmdd, &hhmmss);
-    stat = nc_put_att_int(*ncid, NC_GLOBAL, "creation_date", NC_INT, 1, &yyyymmdd);
+    /* NEC_LG: with PGI 10.9, yyyymmdd and hhmmss conflict with
+     * yyyymmdd/hhmmss defined types in privpub.h
+     */
+    int yyyymmdd_loc, hhmmss_loc;
+    codb_datetime_(&yyyymmdd_loc, &hhmmss_loc);
+    stat = nc_put_att_int(*ncid, NC_GLOBAL, "creation_date", NC_INT, 1, &yyyymmdd_loc);
     CHKERR(1);
-    stat = nc_put_att_int(*ncid, NC_GLOBAL, "creation_time", NC_INT, 1, &hhmmss);
+    stat = nc_put_att_int(*ncid, NC_GLOBAL, "creation_time", NC_INT, 1, &hhmmss_loc);
     CHKERR(1);
   }
 

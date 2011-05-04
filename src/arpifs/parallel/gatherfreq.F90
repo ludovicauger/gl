@@ -9,7 +9,7 @@ SUBROUTINE GATHERFREQ(PLFREQ,PFREQ,KVIMOD,KLCFRQ,KCHECK)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERFREQ(PLFREQ,PFREQ,KVIMOD,KLCFRQ,KCHECK)
+!        *CALL* *GATHERFREQ(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -35,14 +35,12 @@ SUBROUTINE GATHERFREQ(PLFREQ,PFREQ,KVIMOD,KLCFRQ,KCHECK)
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original  : 97-12-12
 
 !     Modifications.
 !     --------------
-!        Original  : 97-12-12
-!        M.Hamrud   : 00-02-02  Removal of MYSENDA etc.
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      E. Sevault 18-May-2009 : SX9 compiler workaround : optimisations
 !            "outerunroll" and "outerstrip" manually switched off to avoid
 !            erroneous numerical variations. Force two loops (probably short for

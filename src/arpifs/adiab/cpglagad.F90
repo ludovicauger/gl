@@ -57,20 +57,11 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut  *ECMWF*
+!      Jean-Noel Thepaut  *ECMWF*
+!      Original : 92-04-08
 
 ! Modifications
 ! -------------
-!   Original : 92-04-08
-!   L.Isaksen: 96-02-20 Message Passing option added
-!   J.F. Mahfouf: 97-02-24 Call to E.C.M.W.F. linear physics
-!   E.Holm   : 98-01-14 Ozone included
-!   C.Temperton: 99-10-19 Adjoint of semi-Lagrangian
-!   M.Charron: 98-11-24 Nonhydrostatic dynamics
-!   C. Fischer: 00-02-04 add dummy KNUMBE
-!   Y.Tremolet: 00-08-15 use module TRAJECTORY
-!   G. Mozdzynski: 00-07-06 take out lapinead for reproducibility
-!   C.Fischer: 00-11-14 interface of PB2 in NHS iter step
 !   C.Temperton: 01-01-26 add the case LSPRT=.TRUE.
 !   R. El Khatib : 01-08-07 Pruning options
 !   03-2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)

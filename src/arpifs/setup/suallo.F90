@@ -82,8 +82,6 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 !     -------
 !     Externals.
 !     ----------
-!        SUALOBS
-!        for diagnostics DDH: SUALMDH (first part : masks)
 
 !     Reference.
 !     ----------
@@ -91,113 +89,25 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-26
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-26
-!        CLIVE TEMPERTON : 90-02-02 : SPACE FOR NORMAL MODE FREQS. (3-D)
-!        D. VASILJEVIC   : 90-06-19 : SPACE FOR OBS. RELATED ARRAYS
-!        ALAIN JOLY      : 90-08-10 : DECLARATIONS MASQUES DDH
-!        D. VASILJEVIC   : 90-11-20 : REORGANISATION FOR OBS/GUESS PART
-!        C. BLONDIN      : 90-12-25 : Space allocation for PHYSICS arrays.
-!      Modified 91-02-28 by Michel Deque (Relaxation of deep soil values)
-!      Modified 91-03-15 by Michel Deque (Ozone parameterization)
-!      Modified 91-04-01 by Michel Deque (pseudo-historical cloudiness)
-!      MODIFIED 91-05-24 BY P.COURTIER CUMULATIVE FLUX AND FIELDS DIAGS.
-!      Modified 91-05-21 by A.Lasserre-Bigorry (scalar variables)
-!      Modified 91-06-10 by A.Lasserre-Bigorry (middle atmosphere model)
-!      Modified 91-06-25 by A.Lasserre-Bigorry (ozone chemistry)
-!      Modified 91-07-03 by Philippe Courtier cleaning
-!      Modified 91-06-05 by Bill Heckley (allocation for Jc)
-!      Modified 91-11-12 by J.J. Morcrette (allocation for ECMWF physics)
-!      Modified 92-02-16 by M. Deque (allocation for arrays for ozone)
-!      Modified 92-02-29 by J.J. Morcrette (some more  for ECMWF physics)
-!      Modified 92-02-25 by D. Giard (allocation for NMI tests)
-!      Modified 92-04-28 by Bill Heckley (Initialization of First-guess)
-!      Modified 30/5/92 by A. Joly (introduction of YOMPPDY)
-!      Modified 92-05-25 by C. Dreveton (diagnostics)
-!      MODIFIED 06/92 BY O.CLARY INSTANTANEOUS FLUX AND FIELDS DIAGS.
-!      Modified 92-07-02 by R. Bubnova (shift of RATATH to YOMGEM from
-!                        YOMLEG, add RATATX allocation)
-!      Modified 92-09-17 by J.-J. Morcrette (ECMWF cloud scheme)
-!      K. Yessad: 18/12/1992. Non interpolating vertical scheme.
-!      Modified 93-02-29 by Y. Bouteloup (animation of radiative flux)
-!      K. Yessad: 08/03/1993. Additional horizontal diffusion
-!                             on non stretched sphere.
-!      Modified 92-12-24 by G. Radnoti (introduction of YEMCTEND)
-!      Modified 93-03-19 by D. Giard (Legendre transf. with NTMAX)
-!      Modified 93-05-19 by M. Deque (Subgrid temperatures)
-!      Modified by K. YESSAD 93-12-31: (map factor and CFL criteria in ZDI)
-!      Modified OCTOBER 1993 by K. YESSAD: semi-implicit scheme with
-!                                          not reduced divergence.
-!      Modified 93-07-30 by K. YESSAD (RPNM not allocated for conf 911).
-!      Modified 94-03-03 by R. El Khatib (Full-POS implementation)
-!      Modified 94-07-08 by M. Deque (additional diagnostics for sea-ice)
-!      K. YESSAD (APRIL 1994): Unified horizontal diffusion scheme.
-!      Modified 94-06-06 by J.L. Ricard (Allocation of FTHSOR shifted to Sudyn)
-!      Modified 94-08-31 by M.Tolstykh CUD interpolation, modif. decentering
-!      K. YESSAD (JAN 1995): Allocate weights RCUDWL and RCUDWM for
-!          optimised computation of CUD-5 derivatives.
-!      Modified 95-04-20 by M. Deque (additional diagnostics in CO)
-!      K. YESSAD (MARCH 1995): Optimisation of semi-implicit computations
-!          if variable decentering and remove of IMSL routines.
-!      Modified 95-06-06 by L. Isaksen (Reordering of spectral arrays)
-!      Modified 95-08-30 by D. Giard (suppression of some arrays)
-!      Modified 95-10-19 by J.F. Mahfouf (trajectory at t-dt)
-!      Modified 95-12-06 by M. Janiskova (trajectory at t-dt for
-!          simpl.phys.param.)
-!      Modified 96-03-15 by P. Le Moigne (disable call to sualctv if NCONF=9xx)
-!      K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
-!      Modified 96-07-01 by M. Deque (nudging fields)
-!      Modified 96-09-18 by P. Marquet : Unsigned modifs (15R2) of G.
-!          Mozdzynski : section 1.17 (COUPLED DIAG.) moved to sugem2
-!      Modified 96-09-18 by L. Isaksen (Distribute nudging fields)
-!      Modified 97-05-18 by M. Deque   (Frozen FMR)
-!      Modified 96-09 by M Janiskova and K. Yessad: spectral transforms for
-!          transmission coefficients
-!      Modified 98-01-19 by L. Isaksen (Bugfix for SWE)
-!      Modified 97-12-16 by K. YESSAD: report of Jean Latour corrections
-!          (replace NFLEVG by MAX(JPMXLE,NFLEVG) in some allocations
-!          to avoid memory overwriting in some configurations of FULL-POS).
-!      Modified 97-06-27 by P. Le Moigne (remove call to suelctv ALADIN)
-!      C. FISCHER 97-12-01: allocation of NSE0, NDGLU, test before NFPSENDNUM
-!      Modified 98-03-06 by M. Deque (nudging and distrib. memory)
-!      K. YESSAD (JAN 1998): removal of arrays NFPSENDNUM and NFPRECVNUM.
-!      Modified 99-02-21 by M. Janiskova: allocation for radiation coef.
-!      Modified 98-10-19 by C. Temperton (trajectory storage for
-!          tangent-linear and adjoint of semi-Lagrangian)
-!      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!        - removal of LRPOLE in YOMCT0.
-!        - removal of YOMPOLE and of the allocation of all arrays of YOMPOLE.
-!      Modified 98-10-23 by Z. Bencetic Klaic: 1d array for ozone added (TOZ1D)
-!      Modified 2000-01-20 by M. Janiskova (trajectory for phys.tendecies)
-!      Modified 99-08-25 by C. Temperton (trajectory storage for
-!          tangent-linear and adjoint of semi-Lagrangian - 3D version)
-!      Modified 99-02-01 M. Charron non-hydrostatic
-!      Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!      Modified 00-02-14 by C. Temperton: LSLAG and NCONF=601   
-!      Modified NOV 1999 by K. YESSAD:
-!       - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
-!         'nrlatx', 'nindlat' and 'rdllat' become useless.
-!       - 'ndgl' becomes 'ndglg'.
-!       - 'ndgsa' becomes 'ndgsag'.
-!       - 'ndgen' becomes 'ndgeng'.
-!       - 'nflev' becomes 'nflevg'.
 !      C.Fischer, L. Gaytandjieva 01-04-02 remove allocation of tendchk
 !      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !       semi-lag advection of vertical divergence in the NH model.
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      Modified 02-08-14 by Y.Tremolet: moved SUALCTV to SU0YOMB
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 04-09-15 by F.Bouyssel: allocation of STPREH
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!     K. Yessad 15-May-2006: memory optimisations for stretched geometry
-!     M. Bellus 28-Sep-2006: ALARO-0 phasing (Smith RH for Lopez scheme)
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   30-Jun-2008 J. Masek   Auxiliary quantities for SLHD interpolators.
-!   K. Yessad (Sep 2008): LREGETA -> LREGETA + LVFE_REGETA.
-!   A. Fouilloux (sep 2009) : remove call to sualobs
+!      M.Hamrud      01-Jul-2006 Revised surface fields
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      M. Bellus 28-Sep-2006: ALARO-0 phasing (Smith RH for Lopez scheme)
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      30-Jun-2008 J. Masek   Auxiliary quantities for SLHD interpolators.
+!      K. Yessad (Sep 2008): LREGETA -> LREGETA + LVFE_REGETA.
+!      A. Fouilloux (sep 2009) : remove call to sualobs
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

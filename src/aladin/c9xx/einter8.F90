@@ -9,8 +9,8 @@ SUBROUTINE EINTER8(PZ0,KLAT0,KLON0,KNCH,PZI,KLAT,KLON,KNPT,&
 
 !**   INTERFACE.
 !     ----------
-!     CALL EINTER8(PZ0,KLAT0,KLON0,KNCH,PZI,KLAT,KLON,KNPT,
-!    &             PDELX,PDELY,KPP,KNCO,KULOUT)
+!     CALL EINTER8(...)
+
 !        PZ0   = initial fields
 !        KLAT0 = number of latitudes  of the initial grid
 !                  2  latitudes are added beyond each pole
@@ -40,16 +40,12 @@ SUBROUTINE EINTER8(PZ0,KLAT0,KLON0,KNCH,PZI,KLAT,KLON,KNPT,&
 
 !     AUTHORS.
 !     --------
-
 !     A. Dziedzic (27 OCT 95.)
 !          from INTER8  (M. DEQUE 18 JULY 95.)
 !          and  EINTER2 (J.F. GELEYN, M. DEQUE 1 FEB 91.)
 
 !     MODIFICATION
 !     ------------
-!     L. Gerard 10 JUNE 1997: support not global grids.
-!     D. Giard  97-11-10    : some more tests
-!     P. Le Moigne 98-06-11: coordinate transform in one go (call eggrvs)
 !     M. Janousek 01-04-16: Replace EGGRVS by EGGPACK functions
 !     JD. Gril 19-Nov-2004 Modifs for Mercator Rotated Tilted
 !         ---------------------------------------------------------------------

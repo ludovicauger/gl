@@ -20,26 +20,16 @@ SUBROUTINE MPOBSEQ(LDMVO5,&
 
 !     Author : Mats Hamrud *ECMWF*
 !     ------
+!     95-12-08 M.Hamrud    Original
 
 !     Modifications :
 !     -------------
-!     95-12-08 M.Hamrud    Original
-!     96-12-01 M.Hamrud    : 4-D var
-!     97-02-22 B. Urban    : Added PSLXTS,PSLXWS,PSLXWP,PSLXSN,PSLXTP
-!                            (surface climatology for Canari)
-!     97-06-02 F.Taillefer : Add DL and DM arrays
-!     97-11-17 E.Andersson : Introduce CIW and O3, Flexinle GOM-arrays.
-!     97-10-10 F.Taillefer : Add model errors arrays (for Canari)
-!     98-07-10 F.Taillefer : Adapt to CANARI (cycle 19 changes)
-!     99-08-06 P.Moll      : Pb LOBSTL pour les champs constants 
-!     99-09-01 P.Viterbo   : Surface tiles
-!     00-09-01 D.Dent      : MPE to MPL conversion
 !     02-05-22 F.Taillefer : Add SST array (possible land/sea obs)
 !     02-08-01 D. Salmond  : LIMP_NOOLAP Option for non-overlapping
 !                            message passing and buffer packing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     04-06-23 C.Payan     : Control on ZBUFR pointer
-!        M.Hamrud      15-Feb-2005 New-style GOM arrays
+!     M.Hamrud      15-Feb-2005 New-style GOM arrays
 !     H. Hersbach   04-Dec-2009 10-m neutral wind; LUPD
 !     10-02-04 E. Wattrelot: Add U0,V0.. 2d GOM arrays to mirror 1d GOM arrays
 !    -------------------------------------------------------------------

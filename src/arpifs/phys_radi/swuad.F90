@@ -53,16 +53,15 @@ SUBROUTINE SWUAD &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 96-10-18
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 96-10-18
-!        Modified : 99-05-26 M.Janiskova - corrections of AD code
-!        Modified : 2002-05-06 M. Janiskova - including Hogan&Illingworth
-!                                             overlap assumption
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        2008-03-27 M.Janiskova - code optimization
+!      Modified : 2002-05-06 M. Janiskova - including Hogan&Illingworth
+!                                           overlap assumption
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2008-03-27 M.Janiskova - code optimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,25 +112,10 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFACT(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRMU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSEC(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUD(KLON,5,KLEV+1) 
+
 !     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
-
-!- trajectory inputs
-
-!- trajectory outputs
-
-!- perturbation inputs
-
-!- perturbation outputs
 
 INTEGER(KIND=JPIM) :: INUIR
-
-!     ------------------------------------------------------------------
-
-!              ------------
-
 INTEGER(KIND=JPIM) :: IIND(2)
 
 REAL(KIND=JPRB) :: ZC1J5(KLON,KLEV+1)&

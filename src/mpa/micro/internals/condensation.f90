@@ -1,7 +1,7 @@
 !     ######spl
  SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE, &
     PPABS, PZZ, PT, PRV, PRC, PRI, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI, &
-    OSIGMAS, CMF_UPDRAFT, LHGT_CLDVAR )
+    OSIGMAS, PSIGQSAT, CMF_UPDRAFT, LHGT_CLDVAR )
     USE PARKIND1, ONLY : JPRB
     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################################################################
@@ -55,6 +55,7 @@
 !!                             more specifically adding a variance term
 !!                             following ideas of Lenderink & Siebesma 2002
 !!                             and adding a height dependence
+!!     S. Riette, 18 May 2010 : PSIGQSAT is added
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -89,6 +90,8 @@ LOGICAL, INTENT(IN)                         :: OUSERI ! logical switch to comput
 LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma_s values
                                                       ! or that from turbulence scheme
 LOGICAL, INTENT(IN)                         :: LHGT_CLDVAR! Height dependent cloud variance
+REAL, INTENT(IN)                            :: PSIGQSAT ! use an extra "qsat" variance contribution (OSIGMAS case)
+                                                        ! multiplied by PSIGQSAT
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRC    ! grid scale r_c mixing ratio (kg/kg)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRI    ! grid scale r_i (kg/kg)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PSIGS  ! Sigma_s from turbulence scheme
@@ -244,6 +247,12 @@ DO JK=KKB,KKE
         ZSIGMA = 2*PSIGS(JI,JJ,JK)+0.02*ZQSL*ZA
        ELSE
         ZSIGMA = 2*PSIGS(JI,JJ,JK)
+! Alternative formulation by Meteo France:
+!       IF (PSIGQSAT/=0.) THEN
+!         ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (PSIGQSAT*ZQSL*ZA)**2)
+!       ELSE
+!         ZSIGMA = 2*PSIGS(JI,JJ,JK)
+!       END IF
        ENDIF
       ELSE
 ! parameterize Sigma_s with first_order closure

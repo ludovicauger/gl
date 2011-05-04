@@ -32,32 +32,26 @@ SUBROUTINE ENDVPOS(CDCONF)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified by K. YESSAD (MARCH 1997):
-!          - parallelisation of FULL-POS.
-!        97-06-02 R.El Khatib 3 NH fields
-!        R. El Khatib : 98-10-07 Simplified scanning
-!        D.Dent       : 99-05-06 Support for log surface pressure
-!    R. El Khatib : 00-07-31 Now reads horizontally interpolated model fields
-!        R. El Khatib : 01-05-04 HUn, HUx
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-08-13 gfl
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      R. El Khatib : 01-05-04 HUn, HUx
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-08-13 gfl
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      R. Engelen      15-Mar-2005 Greenhouse Gases
-!        A. Untch      15-Mar-2005 Aerosols
-!        J. Flemming 11-Apr-2005 Aerosol replaced with GEMS GRG
-!    Y. Bouteloup      28-Jan-2005 Introduction of precipitation
-!    G. Hello          28-Jan-2005 Snow, graupel and rain too
-!    K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
-!    Y. Bouteloup  : 14-07-2009 Add radiative cloud water and ice (YIRAD and YLRAD)
-!    R. El Khatib      09-Feb-2010 OMP parallelisation
+!      A. Untch      15-Mar-2005 Aerosols
+!      J. Flemming 11-Apr-2005 Aerosol replaced with GEMS GRG
+!      Y. Bouteloup      28-Jan-2005 Introduction of precipitation
+!      G. Hello          28-Jan-2005 Snow, graupel and rain too
+!      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
+!      Y. Bouteloup  : 14-07-2009 Add radiative cloud water and ice (YIRAD and YLRAD)
+!      R. El Khatib      09-Feb-2010 OMP parallelisation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

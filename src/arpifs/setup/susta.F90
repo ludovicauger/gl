@@ -36,20 +36,15 @@ SUBROUTINE SUSTA
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Modified 91-06-10 by A.Lasserre-Bigorry (middle atmosphere model)
-!                   (Standard atmosphere above 32 Km and under 100 Km)
-!        Modified 92-03-30 E.Andersson. Use GPPRE and PPSTA
-!        Modified 92-05-05 E.Andersson. Ref. Atm for Post-Processing
-!        Modified 93-09-24 E.Andersson. ECMWF St.Atm has no mesosphere.
-!        Modified 98-12-07 R. El Khatib 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        Modified 04-09-15 F. Bouyssel. Use STPREH 
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      Modified 04-09-15 F. Bouyssel. Use STPREH 
+!      K. Yessad (Jan 2011): French comments translated into English.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -78,10 +73,9 @@ USE YOMSTA   , ONLY : STPRE    ,STPHI    ,STTEM    ,STDEN    ,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYNCORE, ONLY: LDYNCORE, RT00_DYN
 
-IMPLICIT NONE
-
-#include "namsta.h"
 !     ------------------------------------------------------------------
+
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JPPRO
 
@@ -94,21 +88,28 @@ INTEGER(KIND=JPIM) :: ILEV, JJPR, JK, JLEV
 REAL(KIND=JPRB) :: ZDIFF, ZDZ, ZMIN, ZMIN1, ZSUR, ZTHRESH, ZZDT, ZZDZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+#include "namsta.h"
+!     ------------------------------------------------------------------
+
 #include "gppre.intfb.h"
 #include "posnam.intfb.h"
 #include "ppsta.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUSTA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1.    Initialize YOMSTA.
 !              ------------------
 
-!      ZZ : Altitude du changement de gradient vertical de temperarure
-!      ZP : Pression a cette altitude
-!      ZT : Temperature a cette meme altitude
-!      ZDTDZ : Gradient vertical de temperature au-dessus de cette altitude
+!      ZZ : Height where temperarure vertical gradient changes.
+!      ZP : Pressure at height ZZ.
+!      ZT : Temperature at height ZZ.
+!      ZDTDZ : Temperature vertical gradient above height ZZ.
 
-!*    1.0 INITIALISATION DE ZZ ET DE ZDTDZ
+!*    1.0 Initialisation of ZZ and ZDTDZ
 
-IF (LHOOK) CALL DR_HOOK('SUSTA',0,ZHOOK_HANDLE)
 ZSUR =0._JPRB
 RZTROP=11000._JPRB
 RZSTRA=20000._JPRB
@@ -178,7 +179,7 @@ DO JJPR=1,JPPRO
   ENDIF
 ENDDO
 
-!*        1.1 Initialisation des ZT et ZP
+!*    1.1 Initialisation of ZT and ZP
 
 DO JJPR=1,JPPRO-1
   ZZDT=ZDTDZ(JJPR)
@@ -220,9 +221,9 @@ DO JJPR=2,JPPRO
   ENDIF
 ENDDO
 
-!*    1.2 Calcul de l'Altitude (STZ), la Temperature (STTEM),
-!         le Geopotentiel (STPHI), la Densite (STDEN), et de
-!         la Pression (STPRE) aux niveaux du modele.
+!*    1.2 Computes height (STZ), temperature (STTEM),
+!         geopotential (STPHI), density (STDEN),
+!         and pressure (STPRE) at modele levels.
 
 ZPRESH(NFLEVG)=VP00
 CALL GPPRE(1,1,1,NFLEVG,VAH,VBH,ZPRESH,ZPRESF)
@@ -256,10 +257,7 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   ENDDO
 ENDIF
 
-!     ------------------------------------------------------------------
-
-!    COMPUTATION OF NLEXTRAP - LEVEL FROM WHERE THE TEMPERATURE 
-!                              IS EXTRAPOLATED.
+!*    1.3 Computes NLEXTRAP (level from where temperature is extrapolated).
 
 WRITE(NULOUT,*) 'SUSTA - STANDARD ATMOSPHERE HEIGHT'
 
@@ -369,7 +367,7 @@ IF(ZMIN <= ZTHRESH) THEN
   VTTROP=VTSUR+VDTDZ1*(VZTROP-ZSUR)
   VDTDZ2=(RTSTRA-VTTROP)/(RZSTRA-VZTROP)
 
-!*        2.4 Initialisation des ZT et ZP
+!*       2.4   Initialisation of ZT and ZP
 
   ZZ(2)=VZTROP
   ZT(2)=VTTROP
@@ -412,26 +410,6 @@ IF(ZMIN <= ZTHRESH) THEN
     ENDIF
   ENDDO
 ENDIF
-!*        2.5 Print
-
-!     CALL PPSTA('PPREF',1,1,1,NFLEVG,1,ZPRESF,ZLNPRESF,ZRFTEM,ZRFPHI)
-
-!     DO 252 JLEV=1,NFLEVG
-!     ZRFZ(JLEV)=ZRFPHI(JLEV)/RG
-!     ZRFDEN(JLEV)=ZPRESF(JLEV)/RD/ZRFTEM(JLEV)
-!     ZRFPRE(JLEV)=ZPRESF(JLEV)
-!252  CONTINUE
-
-!     WRITE(UNIT=NULOUT,FMT='('' PP. REF. ATMOSPHERE'')')
-!        WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,
-!    S    5X,''  PRESSURE          '',
-!    S    5X,''  TEMPERATURE       '',
-!    S    5X,''  HEIGHT            '',
-!    S    5X,''  DENSITY           '')')
-!     DO 254 JLEV=1,NFLEVG
-!     WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,4(5X,F20.10))')
-!    S JLEV,ZRFPRE(JLEV),ZRFTEM(JLEV),ZRFZ(JLEV),ZRFDEN(JLEV)
-!254  CONTINUE
 
 !     ------------------------------------------------------------------
 

@@ -62,17 +62,12 @@ SUBROUTINE LAIDDIOBS(KPROMA,KPROMB,KSTART,KPROF,KLEV,KFLEV,KFLDN,KFLDX,&
 
 !     Author.
 !     -------
-!        K. YESSAD, after the subroutine LAGINT2
-!        written by Maurice IMBARD, Alain CRAPLET and Michel ROCHAS
-!        METEO-FRANCE, CNRM/GMAP.
+!      ??? (after routine LAIDDI)
 
 !     Modifications.
 !     --------------
-!        Original : FEBRUARY 1992.
-!        Modification : JANV 1993: K. YESSAD
-!                       (set up interpolated term to 0 if useless).
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        F. Vana    20-Aug-2008 adapted to weights driven interp. data-flow
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      F. Vana    20-Aug-2008 adapted to weights driven interp. data-flow
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

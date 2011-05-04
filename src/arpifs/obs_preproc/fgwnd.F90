@@ -13,7 +13,7 @@ SUBROUTINE FGWND(KSET,KCURRPO,KCURLPO)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL*FGWND(KSET,KCURRPO,KCURLPO)
+!     ***CALL*FGWND(...)
 !     WHERE KSET    = OBSERVATION SET NUMBER
 !           KCURRPO = CURRENT REP. POINTER
 !           KCURLPO = CURRENT LEV POINTER
@@ -70,18 +70,14 @@ SUBROUTINE FGWND(KSET,KCURRPO,KCURLPO)
 !*    EXTERNALS
 !     ---------
 
-
-
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen    12 Dec 1996 : A modified subroutine call
-!        Erik Andersson 15 May 1998 : Changed BgQC limits, in namelist.
-!        Niels Bormann  22 June 2001 : Optional SATOB FG check
-!        C. Payan       26 June 2004 : check seaice for Scatt with SST for MF
-!        C. Payan          May  2005 : check seaice for Scatt controlled
-!                             by NICESEAMASK integer key
-!        R. El Kathib   28 Aug 2009  : optimization (Inlining of NFLGDSE:  )
-!     2010-04 C.Payan : 36t2 ice-sea QC now handled in blacklist
+!      Niels Bormann  22 June 2001 : Optional SATOB FG check
+!      C. Payan       26 June 2004 : check seaice for Scatt with SST for MF
+!      C. Payan          May  2005 : check seaice for Scatt controlled
+!                           by NICESEAMASK integer key
+!      R. El Kathib   28 Aug 2009  : optimization (Inlining of NFLGDSE:  )
+!      2010-04 C.Payan : 36t2 ice-sea QC now handled in blacklist
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

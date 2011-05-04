@@ -14,36 +14,15 @@ SUBROUTINE JGNRIAD(KNUMB,KSTGLO,PGP3JB,PGP2JB)
 !       PGP3JB - 3d gridpoint fields (=transform of SPA3JB)
 !       PGP2JB - 2d gridpoint fields (=transform of SPA2JB)
 
-!     Author:  W. HECKLEY    *ECMWF*
+!     Author:  W. HECKLEY    *ECMWF*   90-03-09
 !     -------
 
 !     Modifications:
 !     --------------
-!     ORIGINAL 90-03-09.
-!     MODIFIED W HECKLEY 91-01-20
-!     Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
-!                         Use of MIOLIB for IO on forecast error files
-!     Bill Heckley 04:02:92 - Provision for use of either P or T as
-!                             mass variable
-!     Bill Heckley 10:03:92 - Projection onto vertical eigenvectors
-!     Bill Heckley 30:03:92 - IO scheme
-!     E Andersson  09:03:94 - Avoid IO if LNONSEP, u,v,P
-!     M Fisher     20:09:95 - Univariate tropics
-!     Mats Hamrud  95-12-15   Remove NFGM .ne. 1, cleaning
-!     Mats Hamrud  96-03-15   Preparation for message passing
-!     F. Bouttier  96-04-17   Modification of vertical correlations
-!     J. Derber    96-07-17   Implement LJGBAL option
-!     F. Bouttier  96-07-17   Correct comments
-!     M. Fisher    01:08:96 - Normalize vorticity and divergence with
-!                             vorticity errors instead of wind errors
-!     E. Andersson 96-10-15   Re-introduce LCFCE (=const bg errors)
-!     M.Fisher     96-12-05   LCFCE now done by setting ZFCE constant
-!     E.Holm       98-01-12   Included ozone
 !     E.Holm       01-10-02   Include gridpoint change of humidity variable
 !                             and rewrite comments
 !     E.Holm       05-06-03   Temporary reduction of stratospheric
-!                             humidity errors and pure q analysis in
-!                             stratosphere
+!                             humidity errors and pure q analysis in stratosphere
 !     M.Hamrud     03-08-01   GFL introduction
 !     M.Hamrud     01-Oct-2003 CY28 Cleaning
 !     M.Hamrud     01-Dec-2003 CY28R1 Cleaning

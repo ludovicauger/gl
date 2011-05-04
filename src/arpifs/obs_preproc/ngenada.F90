@@ -12,7 +12,7 @@ SUBROUTINE NGENADA(KOBS,KNADA)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL NGENADA(KOBS,KNADA)
+!     ***CALL NGENADA(...)
 !     WHERE KOBS  = CURRENT REP POINTER
 !           KNADA   = NUMBER OF ACTIVE DATA IN THE REPORT
 
@@ -30,8 +30,6 @@ SUBROUTINE NGENADA(KOBS,KNADA)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen  12-12-1996 : Renew the subroutine call
-!        E. Andersson 16-11-2000 : Vectorize with ODB
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

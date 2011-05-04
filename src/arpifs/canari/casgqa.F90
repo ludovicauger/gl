@@ -39,9 +39,9 @@ SUBROUTINE CASGQA (KMXGQ, KMXGSL, PLAT, PLON, KTYPO, KH, KTSK)
 !    DONNANT LE NUMERATEUR SEUL POUR           3      !      4
 !    CES CALCULS.                                     !
 
-!  MODIFICATIONS:   07/96 F. Taillefer : suppression NIQSELG
-!  -------------    11/00 F. Taillefer : CMAFOC --> ODB
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!  MODIFICATIONS:
+!  -------------
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !****------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -43,16 +43,13 @@ SUBROUTINE SUEFPG3(KGP,PLA,PLO,PGM,PNORX,PNORY,KNUMD,KFPRGPG)
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      Original : 98-10-01 from sufpg.F
 
 !     MODIFICATIONS.
 !     --------------
-!        Original : 98-10-01 from sufpg.F
-!        R. El Khatib : 98-12-17 Replace NFPLOC for aladin to arpege
-!        R. El Khatib : 99-03-03 Move test on EGGDIR/EGGRVS from SUFPG2 ; KNUMD
-!        R. El Khatib & Isabelle Soulan: 99-08-19 Case NFPTTYP=2 for translations
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        JD. Gril 24-Nov-2004 Modifs for Mercator Rotated Tilted
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JD. Gril 24-Nov-2004 Modifs for Mercator Rotated Tilted
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -38,38 +38,17 @@ SUBROUTINE SUSPECB(KFILE,PSPVOR,PSPDIV,PSPSP,PSPOR)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 91-11-14
 
 !     Modifications.
 !     --------------
-!        Original : 91-11-14
-!        Modified : 92-02-14 by R. El Khatib (check file with namelist)
-!        Modified : 93-04-13 by L. Labbe (Reads FA files for S.W. + orography)
-!        D. Giard : 93-08-24 new option KFILE=3 if N2DINI=2
-!        Modified : 93-12-09 by F. Bouttier (cleanup the logic)
-!        Modified : 94-03-08 by K. YESSAD (NTMAX instead of NSMAX in TRAGEO).
-!        Modified : 94-03-09 by L. Labbe (read ICMRFxxxx+nnnn files, 821)
-!        Modified : 94-07-26 by D. Giard (managing matrix files)
-!        Modified : 94-09-06 by F. Bouttier (update interface with BALAD)
-!        Modified : 95-01-25 M.Hamrud (use PBGRIB instead of BUFFER IN)
-!        Modified : 95-06-06 L.Isaksen (Reordering of spectral arrays)
-!        Modified 95-10-01 by M.Hamrud (F90 style passing of args.)
-!        Modified : 95-10-12 F.Veerse (add an argument to BALADS interface)
-!        Modified : 96-04-04 L.Isaksen (added an argument to BALADS interface,
-!                                       and adapted for Message Passing)
-!        Modified : 98-01-19 L.Isaksen (bugfix)
-!        Modified : 98-01-19 C.Temperton (changed amplitude of R-H wave)
-!        98-03-17: R. EL KHATIB : SPREORD
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!          - removal of LRPOLE in 'CALL CHIEN'.
-!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        D. Paradis & R. El Khatib : 04-07-22 GRIBEX
-!        Modified : 06-02-06 C.Temperton (bugfixes for Williamson et al. tests)
-!        K. Yessad (Aug 2009): prune TRAGEO.
-!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!      Modified : 06-02-06 C.Temperton (bugfixes for Williamson et al. tests)
+!      K. Yessad (Aug 2009): prune TRAGEO.
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,7 +92,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPOR(:)
 
 !     ------------------------------------------------------------------
 
-! === END OF INTERFACE BLOCK ===
 REAL(KIND=JPRB) :: ZSPVOR(NFLSUR,NCPEC2), ZSPSP (NCPEC2), ZSPEC (NCPEC2)
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPFIELDS(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZU(:), ZV(:), ZDIV(:)

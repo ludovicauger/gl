@@ -23,23 +23,17 @@ subroutine preppcm
 
 !   Author.
 !   -------
-!       Mike Fisher  *ECMWF*
+!    Mike Fisher  *ECMWF*   94-05-03
 
 !   Modifications.
 !   --------------
-!       Original   94-05-03
-!     L.Isaksen    95-06-06 : Reordering of spectral arrays
-!     M.Fisher     95-11-24 : Read vectors in GRIB format
-!     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
-!     M. Fisher    96-08-01 : Optionally store vectors in memory
-!     M. Fisher    97-11-26 : USE DISTRIBUTED_VECTORS_MIX
-!     Y.Tremolet   02-08-06 : Use control_vectors.
-!     K. Yessad    03-10-01 : bugfix for congrad (after M. Fisher)
-!     M.Hamrud     01-10-03 : Remove Fortran 66 constructs
-!     M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!     D.Salmond     18-Apr-2007 Use multiple processors for I/O
-!     T.Wilhelmsson 28-Aug-2009 Move multiprocessor I/O to GETMINI2
+!    Y.Tremolet   02-08-06 : Use control_vectors.
+!    K. Yessad    03-10-01 : bugfix for congrad (after M. Fisher)
+!    M.Hamrud     01-10-03 : Remove Fortran 66 constructs
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!    D.Salmond     18-Apr-2007 Use multiple processors for I/O
+!    T.Wilhelmsson 28-Aug-2009 Move multiprocessor I/O to GETMINI2
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

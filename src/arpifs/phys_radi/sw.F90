@@ -51,21 +51,16 @@ SUBROUTINE SW &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 89-07-14
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-07-14
-!        95-01-01   J.-J. MORCRETTE  Direct/Diffuse Albedo
-!        95-12-07   J.-J. MORCRETTE  Near-Infrared in nsw-1 Intervals
-!        990128     JJMorcrette      sunshine duration
-!        99-05-25   JJMorcrette      Revised aerosols
-!        00-12-18   JJMorcrette      6 spectral intervals
-!        02-09-01   JJMorcrette      UV and PAR
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Seity  04-11-18 : add two arguments for AROME extern. surface
-!        Y.Seity  05-10-10 : add add 3 optional arg. for dust SW properties
-!        JJMorcrette 20060721 PP of clear-sky PAR
+!      02-09-01   JJMorcrette      UV and PAR
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Seity  04-11-18 : add two arguments for AROME extern. surface
+!      Y.Seity  05-10-10 : add add 3 optional arg. for dust SW properties
+!      JJMorcrette 20060721 PP of clear-sky PAR
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -117,14 +112,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARCF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFFS(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIRFS(KLON,NSW) 
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 REAL(KIND=JPRB) :: ZAKI(KLON,2,NSW)&
  & ,  ZCLD(KLON,KLEV)    , ZCLEAR(KLON) &

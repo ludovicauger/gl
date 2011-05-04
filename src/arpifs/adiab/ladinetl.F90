@@ -7,22 +7,6 @@ SUBROUTINE LADINETL(KSTART,KPROF,KASLB1,KPROMA,KFLDN,KFLDX,&
  & PUL05,PVL05,PCL05,PUL95,PVL95,PCL95,&
  & PUSI,PVSI,PUSI5,PVSI5,PUT1,PVT1,PSPT1,PUT15,PVT15 )  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
- & NDGSAH   ,NDGENH  
-USE YOMCT0   , ONLY : LRPLANE
-USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NITMP    ,LADVF    ,LQMHW    ,&
- & LQMHP    ,LSETTLST ,L2TLFF   ,LELTRA  
-USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
-USE YOMLEG   , ONLY : RLATI
-USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,&
- & RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,RC2M1  
-USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
-USE YOMSC2   , ONLY : NSLWIDE
-USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
-
 !**** *LADINETL* - semi-LAgrangian scheme:   (tangent-linear version)
 !                Interface subroutine for interpolations and lagrangian
 !                trends. (Programme INterface d'Ensemble).
@@ -94,7 +78,7 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !          PUL95   - Quantity to interpolate at O in the U-wind equation.
 !          PVL95   - Quantity to interpolate at O in the V-wind equation.
 !          PCL95   - Quantity to interpolate at O in the continuity equation.
-!          PUSI5   - Semi-implicit term in the U-equation  ) needed for 
+!          PUSI5   - Semi-implicit term in the U-equation  ) needed for
 !          PVSI5   - Semi-implicit term in the V-equation  ) L2TLFF
 !          PUT15   - t+dt U-wind                           )
 !          PVT15   - t+dt V-wind                           )
@@ -111,11 +95,8 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !     Method.
 !     -------
 
-!     Externals.    LARMES2TL-Computes the medium point coordinates then
-!     ----------              interpolations at this point.
-!                   LAINOR2TL-Computes the origin point coordinates then
-!                             interpolations at this point.
-!                   Called by CPG2LAGTL.
+!     Externals.
+!     ----------
 
 !     Reference.
 !     ----------
@@ -123,22 +104,35 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 98/06/15
 
 !     Modifications.
 !     --------------
-!   Original : 98/06/15
-!   Modified 98-12-15 by C.Temperton: Cleaning, following LADINE.
-!   Modified 99-01-07 by C.Temperton: LCORAN option added.
-!   Modified 99-02-09 by C.Temperton: allow LELTRA for trajectory
-!    together with LSETTLS for RHS; fixes for LCUTRA
-!   Modified 99-06-16 by C.Temperton: L2TLFF option added.
-!   Modified 00-03-07 by C.Temperton: Bugfixes
 !   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !   R. El Khatib : 01-08-07 Pruning options
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!   K. Yessad (Jan 2011): call LARCHE2TL instead of LARCHETL.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
+ & NDGSAH   ,NDGENH  
+USE YOMCT0   , ONLY : LRPLANE
+USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NITMP    ,LADVF    ,LQMHW    ,&
+ & LQMHP    ,LSETTLST ,L2TLFF   ,LELTRA  
+USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA 
+USE YOMLEG   , ONLY : RLATI 
+USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,&
+ & RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,RC2M1
+USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT 
+USE YOMSC2   , ONLY : NSLWIDE
+USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -242,7 +236,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "laconetl.intfb.h"
 #include "lainor2tl.intfb.h"
-#include "larchetl.intfb.h"
+#include "larche2tl.intfb.h"
 #include "larmes2tl.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -264,7 +258,7 @@ DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
   ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
 ENDDO
 
-DO JGL=MAX(NDGSAH,LBOUND(NSLOFF,1)),MIN(NDGENH,UBOUND(NSLOFF,1)) 
+DO JGL=MAX(NDGSAH,LBOUND(NSLOFF,1)),MIN(NDGENH,UBOUND(NSLOFF,1))
   ISTALAT(JGL)=NSLOFF(JGL)
 ENDDO
 
@@ -418,7 +412,7 @@ IF (L2TLFF) THEN  !! LRPLANE version not done !!
     ZCOPHI(JROF)=4.0_JPRB*ZCOPH*ZCOPH5
   ENDDO
 ! * compute rotation matrix and Coriolis term at the new origin point.
-  CALL LARCHETL(KPROMA,KSTART,KPROF,1,NSTTYP,ZDSTRET,RC2M1,RC2P1,&
+  CALL LARCHE2TL(KPROMA,KSTART,KPROF,NSTTYP,ZDSTRET,RC2M1,RC2P1,&
    & RPI,ZDEPI,RLOCEN,RMUCEN,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,&
    & PGESLO,ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,ZCOSCO5,ZSINCO5,&
    & ZSINLA5,ZCOPHI5,1,ZLON,ZLAT,ZP,ZQ,ZLON5,ZLAT5,ZP5,ZQ5)  

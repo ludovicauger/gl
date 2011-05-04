@@ -64,15 +64,12 @@ SUBROUTINE LANHSI(KST,KPROF,LDGWADV,PRCORI,PREDIV,PGMV,PGMVS,PGFL,&
 
 !     Author.
 !     -------
-!        K. YESSAD (METEO FRANCE/CNRM/GMAP) after routine LASSIE and
-!        code introduced by M. JANOUSEK and R. BUBNOVA.
+!      K. YESSAD (METEO FRANCE/CNRM/GMAP) after routine LASSIE and
+!      code introduced by M. JANOUSEK and R. BUBNOVA.
+!      Original : APRIL 1996.
 
 !     Modifications.
 !     --------------
-!   Original : APRIL 1996.
-!   Modified NOV 1999 by K. YESSAD:
-!       - rewrite according the Eulerian code using SITNU and SIGAM.
-!       - additional cleaning.
 !   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !       semi-lag advection of vertical divergence in the NH model.
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning

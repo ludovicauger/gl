@@ -2,8 +2,8 @@ SUBROUTINE ELARMES(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
  & PB1,PB2,&
  & PLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & KVSEPC,KVSEPL,&
- & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PQX,PQY,PUF,PVF,&
- & KL0,KLH0,PDLO,PCLO,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS)  
+ & PSCO,PLEV,PCCO,PUF,PVF,&
+ & KL0,KLH0,KLEV,PLSCAW,PRSCAW)  
 
 !     ------------------------------------------------------------------
 !**** *ELARMES - semi-LAgrangian scheme:
@@ -12,7 +12,7 @@ SUBROUTINE ELARMES(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !     Purpose.
 !     --------
 
-!      The computation of the location of the interpolation of
+!      The computation of the location of the interpolation point of
 !     the lagrangian trajectory is performed by an iterative
 !     method described by Robert and adapted to the sphere by M. Rochas.
 !     Trajectories are great circles for spherical geometry.
@@ -55,44 +55,23 @@ SUBROUTINE ELARMES(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 
 !        OUTPUT:
-!          PLON    - x-coordinate of the "true" origin point.
-!          PLAT    - y-coordinate of the "true" origin point.
-!          PCOSCO  - x-coordinate of the medium point (projection back to C+I
-!                    zone if trajectory goes outside). The protection concerns
-!                    the whole length of the trajectory.
-!          PSINCO  - y-coordinate of the medium point (projection back to C+I
-!                    zone if trajectory goes outside). The protection concerns
-!                    the whole length of the trajectory.
-!          PSINLA  - sine of the interpolation point geographical latitude.
-!          PCOPHI  - cosine of the geographical angle between the
-!                    interpolation point and the grid-point.
+!          PSCO    - information about geographic position of interpol. point.
 !          PLEV    - vertical coordinate of the interpolation point.
-!          PQX     - first element of the wind displacement matrix (p,q).
-!          PQY     - second element of the wind displacement matrix (p,q).
-!          PUF     - U-comp of "(a/rs)*wind" at the medium point necessary to
-!                    find the positions of the medium and origin points,
+!          PCCO    - information about comput. space position of interpol. point.
+!          PUF     - U-comp of "(a/rs)*wind" necessary to
+!                    find the position of the origin point,
 !                    in a local repere linked to computational sphere.
-!          PVF     - V-comp of "(a/rs)*wind" at the medium point necessary to
-!                    find the positions of the medium and origin points,
+!          PVF     - V-comp of "(a/rs)*wind" necessary to
+!                    find the position of the origin point,
 !                    in a local repere linked to computational sphere.
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
 !                    of the 16 points interpolation grid if needed.
-!                    of the 16 points interpolation grid if needed.
-!          PDLO    - distances for horizontal linear interpolations
-!                    in longitude (latitude rows 0, 1, 2, 3)
-!          PCLO    - weights for horizontal cubic interpolations in
-!                    longitude (latitude rows 1, 2)
-!          PDLAT   - distance for horizontal linear interpolations
-!                    in latitude
-!          PCLA    - weights for horizontal cubic interpolations
-!                    in latitude
 !          KLEV    - lower level of the vertical interpolation
 !                    grid needed for vertical interpolations.
-!          PDVER   - distance for vertical linear interpolation
-!          PVINTW  - vertical cubic interpolation weights
-!          PVINTWS - Vertical spline interpolation weights.
+!          PLSCAW  - linear weights (distances) for interpolations.
+!          PRSCAW  - non-linear weights for interpolations.
 
 !        Implicit arguments :
 !        --------------------
@@ -116,27 +95,10 @@ SUBROUTINE ELARMES(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !     -------
 !        R. Bubnova after LARMES (by Karim Yessad) and developments
 !        by Martin Janousek      CNRM/GMAP/EXT
+!        Original : JANUARY 1995
 
 !     Modifications.
 !     --------------
-!        Original : JANUARY 1995
-!        Modifications:
-!        M. EL ABED phasing with cy15t4
-!        Modified 96-10-23 by M. Hortal:
-!           wind averaged along trajectory to find midpoint in 2TL scheme.
-!        Modified 97-05-19 by C. Temperton: LDCUTRA switch added (for SWE)
-!        Modified 97-09-11 by K. YESSAD: bug corrections.
-!        Modified 98-06-10 by C. Fischer: split for ELARMES2 +
-!           remove ILOCV, LDVATRA + add LDSETTLS (Radmila's mod)
-!        Modified 98-12_18 by K. YESSAD and I. GOSPODINOV:
-!             - option LDELTRA.
-!             - simplification and optimisation of code to compute PLEV.
-!        Modified 98-12-04 by K. YESSAD: 'zuf,zvf' become 'puf,pvf'
-!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!        Modified 99-11-16 by K. YESSAD and I. GOSPODINOV:
-!             - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
-!               'krlatx', 'kindlat' and 'pdllat' become useless.
-!        Modified 00-11-10 by I. GOSPODINOV: phasing.
 !        Modified 01-03-16 by M. Janousek: adaptation to on-demand s-L comm.
 !        Modified 01-06-26 by K. YESSAD:
 !         - cleanings (remove useless variables),
@@ -160,71 +122,65 @@ SUBROUTINE ELARMES(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !        K. Yessad (Nov 2009): keep LLO.OR.LELTRA=T only in SL2TL.
+!        K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!        F. Vana      : 23-Feb-2011  LARCINA arguments update
+! End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0    , ONLY : NCONF    ,LPC_NESCT,LVERCOR  ,LTWOTL
-USE YOMCVER   , ONLY : LSVTSM   
+USE YOMCVER   , ONLY : LSVTSM   ,RPRES_SVTSM
+USE YOMSTA    , ONLY : STPREH
 USE YOMDIM    , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
  & NDGENH   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,NRLEVX
 USE YOMDYNA   , ONLY : LRWSDLR  
 USE YOMDYN    , ONLY : NITMP    ,VMAX1    ,VMAX2    ,LELTRA   ,NCURRENT_ITER,&
  & VETAON   ,VETAOX
-USE YOMGEM    , ONLY : VBH      ,VETAH    ,VETAF
+USE YOMGEM    , ONLY : VETAH    ,VETAF
 USE YOMLUN    , ONLY : NULERR
-USE YOMMP     , ONLY : NASLB1   
+USE YOMMP     , ONLY : NASLB1
 USE YOMRIP    , ONLY : RTDT
 USE YOMSC2    , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMSEP    , ONLY : LFINDVSEP
 USE PTRSLB1   , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1WRA
 USE PTRSLB2   , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL
+USE INTDYN_MOD, ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAW ,YYTLSCAW
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH) 
-LOGICAL           ,INTENT(IN)    :: LDSETTLS 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMDTX(NPROMA) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH)
+LOGICAL           ,INTENT(IN)    :: LDSETTLS
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMDTX(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMDTY(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOSCO(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINCO(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINLA(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF(NPROMA,NFLEVG) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(NPROMA,NFLEVG,0:3) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(NPROMA,NFLEVG,0:3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO(NPROMA,NFLEVG,0:3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLO(NPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLA(NPROMA,NFLEVG,3) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW(NPROMA,NFLEVG,3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWS(NPROMA,NFLEVG,1:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCO(NPROMA,NFLEVG,YYTSCO%NDIM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO(NPROMA,NFLEVG,YYTCCO%NDIM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF(NPROMA,NFLEVG)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(NPROMA,NFLEVG,0:3)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(NPROMA,NFLEVG,0:3)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLSCAW(NPROMA,NFLEVG,YYTLSCAW%NDIM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRSCAW(NPROMA,NFLEVG,YYTRSCAW%NDIM)
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IHVI
@@ -259,10 +215,7 @@ REAL(KIND=JPRB) :: ZVETAON, ZVETAOX
 REAL(KIND=JPRB) :: ZWF(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZWFSM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZWFASM(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZSINLA(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZCOSCO(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZSINCO(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZCOPHI(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSCO(NPROMA,NFLEVG,YYTSCO%NDIM)
 REAL(KIND=JPRB) :: ZPLEV(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -270,13 +223,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! a) input arrays - will not be used since LSLHD was set to .FALSE.
 !    in LAPINEA before call to LARMES/ELARMES => dimensions can be
 !    contracted
-REAL(KIND=JPRB) :: ZUN_KAPPA(1)
-! b) output arrays - dimensions kept for safety
-REAL(KIND=JPRB) :: ZUN_CLOSLD(NPROMA,NFLEVG,3,2)
-REAL(KIND=JPRB) :: ZUN_CLASLD(NPROMA,NFLEVG,3)
-REAL(KIND=JPRB) :: ZUN_VINTWSLD(NPROMA,NFLEVG,3)
-REAL(KIND=JPRB) :: ZUN_VDERW(NPROMA,NFLEVG,0,0)  ! case KHVI=0
-REAL(KIND=JPRB) :: ZUN_HVW(NPROMA,NFLEVG,0)      ! case KHVI=0
+REAL(KIND=JPRB) :: ZUN_KAPPA(1),ZUN_KAPPAM(1),ZUN_KAPPAH(1)
 
 !     ------------------------------------------------------------------
 
@@ -314,8 +261,8 @@ DO JLEV=1,NFLEVG
   DO JROF=KST,KPROF
     ZNOR=MAX(PB2(JROF,MSLB2VRL+JLEV-1)*PB2(JROF,MSLB2VRL+JLEV-1),ZNOR)
     ZEW =MAX(PB2(JROF,MSLB2URL+JLEV-1)*PB2(JROF,MSLB2URL+JLEV-1),ZEW )
-    PQX(JROF,JLEV)=1.0_JPRB
-    PQY(JROF,JLEV)=0.0_JPRB
+    PCCO(JROF,JLEV,YYTCCO%M_RQX)=1.0_JPRB
+    PCCO(JROF,JLEV,YYTCCO%M_RQY)=1.0_JPRB
   ENDDO
 ENDDO
 
@@ -441,10 +388,10 @@ IF(LSVTSM) THEN
   !*     SMOOTH INTERPOLATION AT ARRIVAL POINT
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      ZSINLA(JROF,JLEV)= PGEMU(JROF)-ZEPS
-      ZCOSCO(JROF,JLEV)= PGSQM2(JROF)
-      ZSINCO(JROF,JLEV)=ZEPS
-      ZCOPHI(JROF,JLEV)=1.0_JPRB-ZEPS
+      ZSCO(JROF,JLEV,YYTSCO%M_SINLA)=PGEMU(JROF)-ZEPS
+      ZSCO(JROF,JLEV,YYTSCO%M_COSCO)=PGSQM2(JROF)
+      ZSCO(JROF,JLEV,YYTSCO%M_SINCO)=ZEPS
+      ZSCO(JROF,JLEV,YYTSCO%M_COPHI)=1.0_JPRB-ZEPS
       ZPLEV(JROF,JLEV)=VETAF(JLEV)
     ENDDO
   ENDDO
@@ -454,17 +401,13 @@ IF(LSVTSM) THEN
   LLINTV=.FALSE.
   CALL LARCINA(KST,KPROF,IHVI,KSTABUF,LFINDVSEP,LLSLHD,LLSLHDQUAD,LLINTV,&
    & ITIP,IROT,.TRUE.,PLSDEPI,&
-   & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
-   & ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,ZPLEV,&
-   & ZUN_KAPPA,PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WRA),&
-   & KVSEPC,KVSEPL,&
-   & PLON,PLAT,PQX,PQY,&
+   & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,ZSCO,ZPLEV,&
+   & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WRA),&
+   & KVSEPC,KVSEPL,PCCO,&
    & PUF,PVF,ZWF,ZWFASM,&
-   & IL0A,KLH0,PDLO,PCLO,ZUN_CLOSLD,PDLAT,PCLA,ZUN_CLASLD,&
-   & KLEV,PDVER,PVINTW,ZUN_VINTWSLD,PVINTWS,&
-   & ZUN_VDERW,ZUN_HVW,IDEP)  
+   & IL0A,KLH0,KLEV,PLSCAW,PRSCAW,IDEP)  
   CALL LAISMOA(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-   & NFLEN,PDLO,IL0A,PDVER,PB1(1,MSLB1WRA),ZWFASM)  
+   & NFLEN,PLSCAW(1,1,YYTLSCAW%M_WDLO),IL0A,PLSCAW(1,1,YYTLSCAW%M_WDVER),PB1(1,MSLB1WRA),ZWFASM)  
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -476,7 +419,7 @@ DO JITER=1,NITMP
 
   !*       2.1   DETERMINATION OF THE MEDIUM POINT "M" OR THE ORIGIN POINT "O".
 
-  ! Computation of the coordinates of the medium point "M".
+  ! Computation of the coordinates of the medium or origin point.
   ! If (LLO=T or LELTRA=T) the origin point "O" is computed
   ! instead of the medium point "M".
 
@@ -504,8 +447,8 @@ DO JITER=1,NITMP
         PVF(JROF,JLEV)=PB2(JROF,MSLB2VRL+JLEV-1)
         ZTXO = ZINDX-2.0_JPRB*PB2(JROF,MSLB2URL+JLEV-1)*PGMDTX(JROF)
         ZTYO = ZINDY-2.0_JPRB*PB2(JROF,MSLB2VRL+JLEV-1)*PGMDTY(JROF)
-        PLON(JROF,JLEV) = ZTXO*ZINEZ +ZINDX*(1.0_JPRB-ZINEZ)
-        PLAT(JROF,JLEV) = ZTYO*ZINEZ +ZINDY*(1.0_JPRB-ZINEZ)
+        PCCO(JROF,JLEV,YYTCCO%M_RLON) = ZTXO*ZINEZ +ZINDX*(1.0_JPRB-ZINEZ)
+        PCCO(JROF,JLEV,YYTCCO%M_RLAT) = ZTYO*ZINEZ +ZINDY*(1.0_JPRB-ZINEZ)
 
         !   - Return back the departure point if it is out of the C+I zone
 
@@ -517,18 +460,18 @@ DO JITER=1,NITMP
         !     out of C+I zone
 
         IF(LLO.OR.LELTRA) THEN
-          PCOSCO(JROF,JLEV) = ZTXO*ZINEZ+ZINDX*(1.0_JPRB-ZINEZ)
-          PSINCO(JROF,JLEV) = ZTYO*ZINEZ+ZINDY*(1.0_JPRB-ZINEZ)
+          PSCO(JROF,JLEV,YYTSCO%M_COSCO) = ZTXO*ZINEZ+ZINDX*(1.0_JPRB-ZINEZ)
+          PSCO(JROF,JLEV,YYTSCO%M_SINCO) = ZTYO*ZINEZ+ZINDY*(1.0_JPRB-ZINEZ)
         ELSE
-          PCOSCO(JROF,JLEV) = 0.5_JPRB*(ZTXO+ZINDX)*ZINEZ &
+          PSCO(JROF,JLEV,YYTSCO%M_COSCO) = 0.5_JPRB*(ZTXO+ZINDX)*ZINEZ &
            & + ZINDX*(1.0_JPRB-ZINEZ)
-          PSINCO(JROF,JLEV) = 0.5_JPRB*(ZTYO+ZINDY)*ZINEZ &
+          PSCO(JROF,JLEV,YYTSCO%M_SINCO) = 0.5_JPRB*(ZTYO+ZINDY)*ZINEZ &
            & + ZINDY*(1.0_JPRB-ZINEZ)
         ENDIF
 
         ! * computations on a vertical.
 
-        IF(VBH(JLEV) > 1.E-5_JPRB .OR. NCONF /= 1 .OR..NOT.LSVTSM) THEN
+        IF(STPREH(JLEV) > RPRES_SVTSM .OR. NCONF /= 1 .OR..NOT.LSVTSM) THEN
           ZWF(JROF,JLEV)=PB2(JROF,MSLB2WRL+JLEV-1)
         ELSE
           ZWF(JROF,JLEV)=ZWFASM(JROF,JLEV)
@@ -566,7 +509,7 @@ DO JITER=1,NITMP
         ELSEIF(LLO) THEN
           ZPU=0.5_JPRB*(PUF(JROF,JLEV)+PB2(JROF,MSLB2URL+JLEV-1))
           ZPV=0.5_JPRB*(PVF(JROF,JLEV)+PB2(JROF,MSLB2VRL+JLEV-1))
-          IF(VBH(JLEV) > 1.E-5_JPRB .OR. NCONF /= 1 .OR..NOT.LSVTSM) THEN
+          IF(STPREH(JLEV) > RPRES_SVTSM .OR. NCONF /= 1 .OR..NOT.LSVTSM) THEN
             ZWF(JROF,JLEV)= &
              & 0.5_JPRB*(ZWF(JROF,JLEV)+PB2(JROF,MSLB2WRL+JLEV-1)*ZINEZ)
           ELSE
@@ -580,8 +523,8 @@ DO JITER=1,NITMP
         ZTXO = ZINDX-2.0_JPRB*ZPU*PGMDTX(JROF)
         ZTYO = ZINDY-2.0_JPRB*ZPV*PGMDTY(JROF)
 
-        PLON(JROF,JLEV) = ZTXO*ZINEZ +ZINDX*(1.0_JPRB-ZINEZ)
-        PLAT(JROF,JLEV) = ZTYO*ZINEZ +ZINDY*(1.0_JPRB-ZINEZ)
+        PCCO(JROF,JLEV,YYTCCO%M_RLON) = ZTXO*ZINEZ +ZINDX*(1.0_JPRB-ZINEZ)
+        PCCO(JROF,JLEV,YYTCCO%M_RLAT) = ZTYO*ZINEZ +ZINDY*(1.0_JPRB-ZINEZ)
 
         !   - Return back the departure point if it is out of the C+I zone
 
@@ -593,12 +536,12 @@ DO JITER=1,NITMP
         !     out of C+I zone
 
         IF(LLO.OR.LELTRA) THEN
-          PCOSCO(JROF,JLEV) = ZTXO*ZINEZ+ZINDX*(1.0_JPRB-ZINEZ)
-          PSINCO(JROF,JLEV) = ZTYO*ZINEZ+ZINDY*(1.0_JPRB-ZINEZ)
+          PSCO(JROF,JLEV,YYTSCO%M_COSCO) = ZTXO*ZINEZ+ZINDX*(1.0_JPRB-ZINEZ)
+          PSCO(JROF,JLEV,YYTSCO%M_SINCO) = ZTYO*ZINEZ+ZINDY*(1.0_JPRB-ZINEZ)
         ELSE
-          PCOSCO(JROF,JLEV) = 0.5_JPRB*(ZTXO+ZINDX)*ZINEZ &
+          PSCO(JROF,JLEV,YYTSCO%M_COSCO) = 0.5_JPRB*(ZTXO+ZINDX)*ZINEZ &
            & + ZINDX*(1.0_JPRB-ZINEZ)
-          PSINCO(JROF,JLEV) = 0.5_JPRB*(ZTYO+ZINDY)*ZINEZ &
+          PSCO(JROF,JLEV,YYTSCO%M_SINCO) = 0.5_JPRB*(ZTYO+ZINDY)*ZINEZ &
            & + ZINDY*(1.0_JPRB-ZINEZ)
         ENDIF
         IF(JITER == NITMP) THEN
@@ -650,15 +593,11 @@ DO JITER=1,NITMP
 
     CALL LARCINA(KST,KPROF,IHVI,KSTABUF,LFINDVSEP,LLSLHD,LLSLHDQUAD,LLINTV,&
      & ITIP,IROT,.TRUE.,PLSDEPI,&
-     & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
-     & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
-     & ZUN_KAPPA,PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
-     & KVSEPC,KVSEPL,&
-     & PLON,PLAT,PQX,PQY,&
+     & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PSCO,PLEV,&
+     & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
+     & KVSEPC,KVSEPL,PCCO,&
      & PUF,PVF,ZWF,ZWFSM,&
-     & KL0,KLH0,PDLO,PCLO,ZUN_CLOSLD,PDLAT,PCLA,ZUN_CLASLD,&
-     & KLEV,PDVER,PVINTW,ZUN_VINTWSLD,PVINTWS,&
-     & ZUN_VDERW,ZUN_HVW,IDEP)  
+     & KL0,KLH0,KLEV,PLSCAW,PRSCAW,IDEP)  
 
   ENDIF
 
@@ -680,8 +619,8 @@ IF (.NOT.(LLO.OR.LELTRA)) THEN
     DO JROF=KST,KPROF
 
       ! computations on horizontal plans.
-      PSINCO(JROF,JLEV)=2.0_JPRB*PSINCO(JROF,JLEV)-PINDY(JROF)
-      PCOSCO(JROF,JLEV)=2.0_JPRB*PCOSCO(JROF,JLEV)-PINDX(JROF)
+      PSCO(JROF,JLEV,YYTSCO%M_SINCO)=2.0_JPRB*PSCO(JROF,JLEV,YYTSCO%M_SINCO)-PINDY(JROF)
+      PSCO(JROF,JLEV,YYTSCO%M_COSCO)=2.0_JPRB*PSCO(JROF,JLEV,YYTSCO%M_COSCO)-PINDX(JROF)
 
       ! computations on a vertical.
 

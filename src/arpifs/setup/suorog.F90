@@ -27,11 +27,6 @@ SUBROUTINE SUOROG(PSPOR)
 !     Externals.
 !     ----------
 
-!        SPEREESM/SPEREEDM
-!        REESPESM/REESPEDM
-!        SPEUVSM/SPEUVDM
-!        EXTPOLB if shared memory.
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -39,29 +34,13 @@ SUBROUTINE SUOROG(PSPOR)
 
 !     Author.
 !     -------
-!        David Dent *ECMWF*
+!      David Dent *ECMWF*
+!      Original : 92-05-19
 
 !     Modifications.
 !     --------------
-!        Original : 92-05-19  following code in subroutine SUSPEC
-!        Modified : 93-04-13  L.Labbe (Switch for trajectory or current
-!                                      value of grid point orography)
-!        Modified : 94-05-27  R. El Khatib (Initialize extensions)
-!        Modified : 95-01-26  R. Bubnova   (Second order derivatives)
-!        Modified : 95-06-06  L. Isaksen (Reordering of spectral arrays)
-!        Modified : 98-02-11  R. El Khatib (Case LELAM)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option + cleanings.
-!         - removal of LRPOLE in YOMCT0.
-!         - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!         - removal of LLPOLE in 'CALL SPEREESM/DM', 'CALL SPEUVSM/DM'.
-!         - correct extra-polar calculations (previously incorrect and
-!           not valid for any value of NDGSUR) if SM mode, at least to
-!           avoid the use of false or uninitialised values in NGPTOT-do loops
-!           memory transfers (in practical the extrapolar values of OROG..
-!           arrays are currently not used elsewhere in the code, at least 
-!           in cycle 19).
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,7 +53,6 @@ USE YOMGC    , ONLY : OROG     ,OROGL    ,OROGM    ,OROGLL   ,&
 
 IMPLICIT NONE
 
-! * INPUT:
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PSPOR(NSPEC2) 
 REAL(KIND=JPRB), ALLOCATABLE :: ZREEL(:), ZU(:), ZV(:), ZDIV(:), ZSWORK(:)
 

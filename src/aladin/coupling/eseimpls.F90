@@ -33,19 +33,17 @@ SUBROUTINE ESEIMPLS(PGM,PGT3GMV,PGT3GMVS)
 !     Author.
 !     -------
 !     G. Radnoti
+!      Original: 94-01-18
 
 !     Modifications.
 !     --------------
-!        Original: 94-01-18
-!        01-04-93 M.Janousek - implementation of the decentering param. for SL
-!        10-02-95 R.Bubnova  - implementation of the non hydrostatic S.-I.
-!        Modified 96-06-12 : L.D. ->AL06
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        J.Vivoda and K. Yessad 15-May-2006: bug correction + cleanings
-!        Y.Seity 26-Sept.-2006 : OMP from NEC
-!        K. Yessad (Aug 2009): cleaning
-!        I. Santos and I. Martinez (Mar 2010): RTM variable map factor.
-!        K. Yessad (May 2010): gather some non externalisable code.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      J.Vivoda and K. Yessad 15-May-2006: bug correction + cleanings
+!      Y.Seity 26-Sept.-2006 : OMP from NEC
+!      K. Yessad (Aug 2009): cleaning
+!      I. Santos and I. Martinez (Mar 2010): RTM variable map factor.
+!      K. Yessad (May 2010): gather some non externalisable code.
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,11 +53,11 @@ USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LPC_FULL ,LSLAG    ,LTWOTL
 USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
 USE YOMDYN   , ONLY : BETADT   ,SITRA    ,VESL     ,XIDT     ,TDT      ,NCURRENT_ITER
 USE YOMDIM   , ONLY : NFLEVG
-USE YEMGT3B  , ONLY : NEDLST
 USE YOMGMV   , ONLY : YT0
 USE YOMCST   , ONLY : RG       ,RD
 USE YEMDYN   , ONLY : LESIDG
 USE YOMGEM   , ONLY : RSTRET
+USE ELBC0B_MOD,ONLY : NEDLST
 
 !---------------------------------------------------------------------- 
 

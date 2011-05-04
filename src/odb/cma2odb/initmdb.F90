@@ -478,6 +478,7 @@ do it = 1, inumt
   CALL cmdb_REG('land_sea@satob','MDB_LAND_SEA_AT_SATOB',MDB_LAND_SEA_AT_SATOB,it,rc)
   CALL cmdb_REG('shear@satob', 'MDB_SHEAR_AT_SATOB', MDB_SHEAR_AT_SATOB, it,rc)
   CALL cmdb_REG('t2m@modsurf', 'MDB_T2M', MDB_T2M, it, rc)
+  CALL cmdb_REG('tsfc@modsurf', 'MDB_TSFC', MDB_TSFC, it, rc)
   CALL cmdb_REG('t200@satob', 'MDB_T200_AT_SATOB', MDB_T200_AT_SATOB, it, rc)
   CALL cmdb_REG('t500@satob', 'MDB_T500_AT_SATOB', MDB_T500_AT_SATOB, it, rc)
   CALL cmdb_REG('top_mean_t@satob','MDB_TOP_MEAN_T_AT_SATOB',MDB_TOP_MEAN_T_AT_SATOB,it,rc)

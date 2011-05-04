@@ -7,7 +7,7 @@ SUBROUTINE NNMI2AD(KTYPE)
 
 !**   Interface.
 !     ----------
-!        *CALL* *NNMI2AD(KTYPE)
+!        *CALL* *NNMI2AD(...)
 
 !        Explicit arguments :  KTYPE=1 : a 2D linear NMI is required
 !        --------------------           (one step with  only MOPRJM(..,KMO=1,..))
@@ -40,24 +40,15 @@ SUBROUTINE NNMI2AD(KTYPE)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 88-05-25
 
 !     Modifications.
 !     --------------
-!        Original : 88-05-25
-!        F. Rabier  : 91-08-30 : SCMPRJ --> MOPRJ, and the new option KTYPE.
-!        D. Giard   : 93-04-05 : NNMI with stretching (see NNMI3, MO3DPRJ)
-!        D. Giard   : 93-04-08 : ISPORTS=NSTTYP-1
-!        D. Giard   : 94-11-24 : previous opening of matrixes or not
-!        L.Isaksen  : 95-02-01 : new interface to MOPRJ
-!        L.Isaksen  : 95-06-06 : Reordering of spectral arrays
-!        D. Giard   : 95-09-06 : corrections
-!        M.Hamrud   : 95-10-30 : Changed CLCONF def.
-!        C.Temperton: 98-03-11 : bugfix             
-!        R. El Khatib : 01-08-07 Pruning options
-!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Aug 2009): prune TRAGEO.
+!      R. El Khatib : 01-08-07 Pruning options
+!      G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Aug 2009): prune TRAGEO.
 !***************************************************************************
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -31,18 +31,15 @@ SUBROUTINE SUEJBSTD(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 
 !     Author : Andras Horanyi *CNRM/GMAP/EXT*  (based on SUJBSTD of ARPEGE)
 !     --------
+!      97-11-20 ORIGINAL
 
 !     Modifications :
 !     ---------------
-!     97-11-20 ORIGINAL
-!     98-04-21 : M. Siroka : new Jb implementation
-!     99-06-10 : C. Fischer: update for al11t2
-!     99-06-16 : M. Siroka : remove 'NONSEP93'
-!     01-03-15 : C. Fischer: FCEMN is now a f90 structure. SUECGES is now
+!      01-03-15 : C. Fischer: FCEMN is now a f90 structure. SUECGES is now
 !                           called directly from SU0YOMB.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        C.Soci        07-Oct-2004 CY29 cleaning
+!      R. El Khatib : 01-08-07 Pruning options
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      C.Soci        07-Oct-2004 CY29 cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 

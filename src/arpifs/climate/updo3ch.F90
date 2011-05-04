@@ -27,21 +27,17 @@ SUBROUTINE UPDO3CH
 
 !     AUTHORS.
 !     --------
+!      A. UNTCH (ECMWF) APR 96. (based on routines UPDCLI by M. DEQUE
+!                                and UPDCLIE by P. VITERBO)
 
-!       A. UNTCH (ECMWF) APR 96. (based on routines UPDCLI by M. DEQUE
-!                                 and UPDCLIE by P. VITERBO)
 !     MODIFICATIONS.
 !     --------------
-!   A. UNTCH   15.10.96 :  Changed reading of chemistry data
-!   L. ISAKSEN 18.10.96 :  Adapted for message passing
-!   E. HOLM     7.11.00 :  Added fields for heterogeneous chemistry
-!   D.Dent     00-09-01 : MPE to MPL conversion
-!   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   D.Salmond     22-Nov-2005 Mods for coarser/finer physics
-!   A. UNTCH  14.12.2006: Scaling of the equivalent chlorine content by
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!      A. UNTCH  14.12.2006: Scaling of the equivalent chlorine content by
 !                         2ppbv/2.5ppbv=0.8 (recommended by D. Cariolle)
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   A. Untch (Oct 2008): Mods for version 2.9
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      A. Untch (Oct 2008): Mods for version 2.9
 ! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

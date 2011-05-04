@@ -8,7 +8,7 @@ SUBROUTINE EBICLI(KFLD,KNIV,CDPREF,CDSUFF,KNUM,PFLD,LDBIP,LDWRI,LDPAC)
 
 !**   Interface. 
 !     ----------
-!       CALL EBICLI(KFLD,KNIV,CDPREF,CDSUFF,KNUM,PFLD,LDBIP,LDWRI,LDPAC)
+!       CALL EBICLI(...)
 
 !     Explicit arguments :
 !     --------------------
@@ -31,21 +31,20 @@ SUBROUTINE EBICLI(KFLD,KNIV,CDPREF,CDSUFF,KNUM,PFLD,LDBIP,LDWRI,LDPAC)
 
 !     Author.
 !     -------
-!        T. Szabo
+!      T. Szabo
+!      Original : 98-10-29
 
 !     Modifications.
 !     --------------
-!       Original : 98-10-29
-!       D. Giard : 99-07-02 cleaning
-!       D. Giard : 00-11-09 call to fpcorphy corrected
-!   R. El Khatib : 01-12-06 Cleaning sm variables
-!   R. El Khatib : 01-08-07 Pruning options
-!   R. El Khatib : 03-04-17 Rewrite
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   R. El Khatib : 04-08-03 implicit size for input char arrays (fix)
-!        O.Spaniel     Oct-2004 cleaning AL29
-!S.Ivatek-Sahdan : 04-11-30 pre29 dbg index in loop
-!       D. Giard : 05-04-07 Packing or not 
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 03-04-17 Rewrite
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 04-08-03 implicit size for input char arrays (fix)
+!      O.Spaniel     Oct-2004 cleaning AL29
+!      S.Ivatek-Sahdan : 04-11-30 pre29 dbg index in loop
+!      D. Giard : 05-04-07 Packing or not 
+!   P.Marguinaud : 28-05-2010 Change SUMPIOH interface
 !   Modified: 16-12-10 M. Hortal  addition of the option LNOEXTZ
 !     ------------------------------------------------------------------
 
@@ -430,7 +429,7 @@ IF (NDGLG > NDGUXG .OR. NDLON > NDLUXG .OR. ANY(LDBIP)) THEN
 
 !   Get out biperiodicized fields
     IST=1
-    CALL SUMPIOH(NFPBFOUT,NPROC,NPROC,INFD,IFLDOFF)
+    CALL SUMPIOH(NPROC,NPROC,NFPBFOUT,INFD,IFLDOFF)
     ALLOCATE(ZREAL(NGPTOTG,NFPBFOUT))
     CALL EXTFPF(NFPBFOUT,NFPBFOUT,NFPBFOUT,HFPBUF,ILEN,NSTAHFPB,IST, &
      & ZREAL,NGPTOTG,INFD,IFLDOFF)  

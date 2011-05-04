@@ -7,7 +7,7 @@ SUBROUTINE DRESDDH(PRESULT,KTID,KMASK)
 
 !**   Interface.
 !     ----------
-!        *CALL* *
+!        *CALL* *DRESDDH*
 
 !        Explicit arguments : presult  - local result(in) on master
 !        --------------------            global result(out)
@@ -32,16 +32,15 @@ SUBROUTINE DRESDDH(PRESULT,KTID,KMASK)
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original: 95-10-01 
 
 !     Modifications.
 !     --------------
-!        Original: 95-10-01 
-!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        S. Serrar     07-Sep-2006   PRESULT and ZBUFFER extended to include intial
-!                                    values of Free Style variables
-!        G. Mozdzynski 11-May-2009 scalability optimisation for high task counts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      S. Serrar     07-Sep-2006   PRESULT and ZBUFFER extended to include intial
+!                                  values of Free Style variables
+!      G. Mozdzynski 11-May-2009 scalability optimisation for high task counts
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,7 +50,6 @@ USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
 USE YOMTAG   , ONLY : MTAGDDH4
-USE YOMLUN   , ONLY : NULOUT
 USE YOMMDDH  , ONLY : NDHCVSU  ,NDHCSSU  ,NDHVV    ,NDHVS ,NDHVFS
 USE YOMPADDH , ONLY : NGLALIST ,NGPUMASK
 USE MPL_MODULE

@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE RAIN_ICE ( OSEDIC, HSEDIM, HSUBG_AUCV, OWARM,                    &
-                            KSPLITR, KSPLITG, PTSTEP, KMI, KRR,                   &
+                            KSPLITR,  PTSTEP, KMI, KRR,&
                             PZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
                             PTHT, PRVT, PRCT, PRCM, PRRT, PRRM, PRIT, PRST, PRSM, &
                             PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS, &
@@ -169,8 +169,6 @@ LOGICAL,                  INTENT(IN)    :: OWARM   ! .TRUE. allows raindrops to
 !
 INTEGER,                  INTENT(IN)    :: KSPLITR ! Number of small time step 
                                       ! integration for  rain sedimendation
-INTEGER,                  INTENT(IN)    :: KSPLITG ! Number of small time step 
-                                      ! integration for graupel processes
 REAL,                     INTENT(IN)    :: PTSTEP  ! Double Time step
                                                    ! (single if cold start)
 INTEGER,                  INTENT(IN)    :: KMI     ! Model index 
@@ -233,7 +231,6 @@ INTEGER :: IKB           !
 INTEGER :: IKE           !
 !
 INTEGER :: JSPLIT
-INTEGER :: ISPLIT
 
 REAL    :: ZTSPLITR      ! Small time step for rain sedimentation
 !
@@ -277,6 +274,7 @@ REAL,    DIMENSION(SIZE(PRHODREF,1),SIZE(PRHODREF,2),SIZE(PRHODREF,3)) ::  &
                                      ZRAY,   & ! Cloud Mean radius
                                      ZLBC,   & ! XLBC weighted by sea fraction
                                      ZFSEDC
+REAL,    DIMENSION(SIZE(PRHODREF,1),SIZE(PRHODREF,2)) :: ZINTG !vertically int qg 
 REAL, DIMENSION(:), ALLOCATABLE :: ZRVT    ! Water vapor m.r. at t 
 REAL, DIMENSION(:), ALLOCATABLE :: ZRCT    ! Cloud water m.r. at t 
 REAL, DIMENSION(:), ALLOCATABLE :: ZRRT    ! Rain water m.r. at t 
@@ -1125,9 +1123,7 @@ DO JN = 1 , KSPLITR
 !
     DO JL=1,ISEDIMH
       ZRHS(JL) = PRHS(IH1(JL),IH2(JL),IH3(JL))
-    !  PRINT*,'debug1 ZRHS JN=',JN, ZRHS(JL)
       ZRHODREFH(JL) =  PRHODREF(IH1(JL),IH2(JL),IH3(JL))
-    !  PRINT*,'debug1 ZRHODREF JN=',JN,ZRHODREFH(JL)
     END DO
 !
     ILISTLENH = 0
@@ -1143,14 +1139,9 @@ DO JN = 1 , KSPLITR
           JL = ILISTH(JJ)
              ZWSED (IH1(JL),IH2(JL),IH3(JL))= XFSEDH  * ZRHS(JL)**XEXSEDH *   &
                                         ZRHODREFH(JL)**(XEXSEDH-XCEXVT)
-        !     PRINT*,'debug2 ZWSED JN=',JN,JL,IH1(JL),IH2(JL),IH3(JL),ZRHS(JL),&
-   !&ZRHODREFH(JL),ZWSED (IH1(JL),IH2(JL),IH3(JL)),XEXSEDH,XCEXVT,XFSEDH 
        END DO
        DO JK = IKB , IKE
          PRHS(:,:,JK) = PRHS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
-         
-       !  PRINT*,'debug2 PRHS en JN=',JN,MAXVAL(ZW(:,:,JK)),MAXVAL(PRHS(:,:,JK)),MAXLOC(PRHS(:,:,JK)) 
-         
        END DO
        PINPRH(:,:) = PINPRH(:,:) + ZWSED(:,:,IKB)/XRHOLW/KSPLITR
       END IF
@@ -2297,18 +2288,6 @@ IMPLICIT NONE
 !
 !*       6.2    compute the Dry growth case
 !
-!YS ajout time splitting
-ISPLIT=KSPLITG
-ZRCS=ZRCS*ISPLIT
-ZRRS=ZRRS*ISPLIT
-ZRIS=ZRIS*ISPLIT
-ZRSS=ZRSS*ISPLIT
-ZRGS=ZRGS*ISPLIT
-IF ( KRR == 7 ) THEN
-  ZRHS=ZRHS*ISPLIT
-ENDIF
-ZTHS=ZTHS*ISPLIT
-DO JSPLIT=1,ISPLIT
 
   ZZW1(:,:) = 0.0
   WHERE( (ZRGT(:)>XRTMIN(6)) .AND. ((ZRCT(:)>XRTMIN(2) .AND. ZRCS(:)>0.0)) )
@@ -2522,16 +2501,6 @@ DO JSPLIT=1,ISPLIT
                                                  ! f(L_f*(RCWETG+RRWETG))
    END WHERE
  END IF
- IF (JSPLIT==ISPLIT) THEN
-  ZRCS=ZRCS/ISPLIT
-  ZRRS=ZRRS/ISPLIT 
-  ZRIS=ZRIS/ISPLIT 
-  ZRSS=ZRSS/ISPLIT
-  ZRGS=ZRGS/ISPLIT
-  IF (KRR == 7 ) THEN  
-    ZRHS=ZRHS/ISPLIT 
-  ENDIF
-  ZTHS=ZTHS/ISPLIT 
 
   IF (LBUDGET_TH) CALL BUDGET (                                                 &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
@@ -2556,16 +2525,6 @@ DO JSPLIT=1,ISPLIT
                      UNPACK(ZRHS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                              12,'WETG_BU_RRH')
   END IF
-  ZRCS=ZRCS*ISPLIT
-  ZRRS=ZRRS*ISPLIT
-  ZRIS=ZRIS*ISPLIT
-  ZRSS=ZRSS*ISPLIT
-  ZRGS=ZRGS*ISPLIT
-  IF (KRR == 7) THEN
-    ZRHS=ZRHS*ISPLIT
-  ENDIF
-  ZTHS=ZTHS*ISPLIT
-  ENDIF
 
 !
   WHERE( ZRGT(:)>XRTMIN(6) .AND. ZZT(:)<XTT                            &
@@ -2579,16 +2538,6 @@ DO JSPLIT=1,ISPLIT
     ZTHS(:) = ZTHS(:) + (ZZW1(:,1)+ZZW1(:,4))*(ZLSFACT(:)-ZLVFACT(:)) !
   						        ! f(L_f*(RCDRYG+RRDRYG))
   END WHERE
-  IF (JSPLIT==ISPLIT) THEN
-  ZRCS=ZRCS/ISPLIT
-  ZRRS=ZRRS/ISPLIT
-  ZRIS=ZRIS/ISPLIT
-  ZRSS=ZRSS/ISPLIT
-  ZRGS=ZRGS/ISPLIT
-  IF ( KRR == 7 ) THEN
-    ZRHS=ZRHS/ISPLIT
-  ENDIF 
-  ZTHS=ZTHS/ISPLIT
 
   IF (LBUDGET_TH) CALL BUDGET (                                                    &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
@@ -2608,16 +2557,6 @@ DO JSPLIT=1,ISPLIT
   IF (LBUDGET_RG) CALL BUDGET (                                                 &
                      UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                              11,'DRYG_BU_RRG')
-  ZRCS=ZRCS*ISPLIT
-  ZRRS=ZRRS*ISPLIT
-  ZRIS=ZRIS*ISPLIT
-  ZRSS=ZRSS*ISPLIT
-  ZRGS=ZRGS*ISPLIT
-  IF (KRR==7) THEN
-    ZRHS=ZRHS*ISPLIT
-  ENDIF 
-  ZTHS=ZTHS*ISPLIT
-  ENDIF
 !
 !      WHERE ( ZZT(:) > XTT ) ! RSWETG case only
 !        ZRSS(:) = ZRSS(:) - ZZW1(:,6)
@@ -2645,16 +2584,6 @@ DO JSPLIT=1,ISPLIT
     ZRGS(:) = ZRGS(:) - ZZW(:)
     ZTHS(:) = ZTHS(:) - ZZW(:)*(ZLSFACT(:)-ZLVFACT(:)) ! f(L_f*(-RGMLTR))
   END WHERE
-  IF (JSPLIT==ISPLIT) THEN
-  ZRCS=ZRCS/ISPLIT
-  ZRRS=ZRRS/ISPLIT
-  ZRIS=ZRIS/ISPLIT
-  ZRSS=ZRSS/ISPLIT
-  ZRGS=ZRGS/ISPLIT
-  IF (KRR == 7) THEN
-    ZRHS=ZRHS/ISPLIT
-  ENDIF
-  ZTHS=ZTHS/ISPLIT
 
     IF (LBUDGET_TH) CALL BUDGET (                                                 &
                    UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
@@ -2665,12 +2594,9 @@ DO JSPLIT=1,ISPLIT
     IF (LBUDGET_RG) CALL BUDGET (                                                 &
                        UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                                11,'GMLT_BU_RRG')
-  ENDIF
   
-ENDDO
 
 !
-  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RG',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_FAST_RG
 !
 !-------------------------------------------------------------------------------
@@ -2820,12 +2746,12 @@ IMPLICIT NONE
       ZZW(:) = UNPACK( VECTOR=ZVEC3(:),MASK=GWET,FIELD=0.0 )
 !
       WHERE( GWET(:) )
-        ZZW1(:,5) = MIN( ZRGS(:),XFGWETH*ZZW(:)                       & ! RGWETH
+        ZZW1(:,5) = MAX(MIN( ZRGS(:),XFGWETH*ZZW(:)                       & ! RGWETH
                       *( ZLBDAG(:)**(XCXG+XBG) )*( ZLBDAH(:)**XCXH )  &
                          *( ZRHODREF(:)**(-XCEXVT-1.) )               &
                          *( XLBGWETH1/( ZLBDAH(:)**2              ) + &
                             XLBGWETH2/( ZLBDAH(:)   * ZLBDAG(:)   ) + &
-                            XLBGWETH3/(               ZLBDAG(:)**2) ) )
+                            XLBGWETH3/(               ZLBDAG(:)**2)  )),0. )
       END WHERE
       DEALLOCATE(IVEC2)
       DEALLOCATE(IVEC1)
@@ -2846,13 +2772,15 @@ IMPLICIT NONE
 !
 ! compute RWETH
 !
-      ZZW(:)  =    ( ZZW(:) * ( X0DEPH*       ZLBDAH(:)**XEX0DEPH +     &
+      ZZW(:)  =  MAX(0.,  ( ZZW(:) * ( X0DEPH*       ZLBDAH(:)**XEX0DEPH +     &
                                 X1DEPH*ZCJ(:)*ZLBDAH(:)**XEX1DEPH ) +   &
                    ( ZZW1(:,2)+ZZW1(:,3)+ZZW1(:,5) ) *                  &
                    ( ZRHODREF(:)*(XLMTT+(XCI-XCL)*(XTT-ZZT(:)))   ) ) / &
-                         ( ZRHODREF(:)*(XLMTT-XCL*(XTT-ZZT(:))) )
+                         ( ZRHODREF(:)*(XLMTT-XCL*(XTT-ZZT(:))) ) )
 !
-      ZZW1(:,6) = MAX( ZZW(:) - ZZW1(:,2) - ZZW1(:,3) - ZZW1(:,5),1.E-15) ! RCWETH+RRWETH
+!      ZZW1(:,6) = MAX( ZZW(:) - ZZW1(:,2) - ZZW1(:,3) - ZZW1(:,5),1.E-15) ! RCWETH+RRWETH
+      ZZW1(:,6) = MAX( ZZW(:) - ZZW1(:,2) - ZZW1(:,3) - ZZW1(:,5),0.) ! RCWETH+RRWETH
+      
 !      ZZW1(:,6) =  ZZW(:) - ZZW1(:,2) - ZZW1(:,3) - ZZW1(:,5) ! RCWETH+RRWETH
     END WHERE
     WHERE ( GHAIL(:) .AND. ZZT(:)<XTT  .AND. ZZW1(:,6)/=0.) 
@@ -2873,7 +2801,7 @@ IMPLICIT NONE
       ZRSS(:) = ZRSS(:) - ZZW1(:,3)
       ZRGS(:) = ZRGS(:) - ZZW1(:,5)
       ZRHS(:) = ZRHS(:) + ZZW(:)
-      ZRRS(:) = MAX( 0.0,ZRRS(:) - ZZW1(:,4) + ZZW1(:,1) )
+      ZRRS(:) = ZRRS(:) - ZZW1(:,4) + ZZW1(:,1) 
       ZTHS(:) = ZTHS(:) + ZZW1(:,4)*(ZLSFACT(:)-ZLVFACT(:)) 
        						        ! f(L_f*(RCWETH+RRWETH))
     END WHERE
@@ -2904,26 +2832,26 @@ IMPLICIT NONE
 ! ici LRECONVH et un flag pour autoriser une reconversion partielle de
 !la grC*le en grC)sil
 !
-  IF( IHAIL>0  ) THEN
+!  IF( IHAIL>0  ) THEN
 !
 !UPG_CD
 !
 !
 !*       7.45   Conversion of the hailstones into graupel
 !
-    XDUMMY6=0.01E-3
-    XDUMMY7=0.001E-3
-    WHERE( ZRHT(:)<XDUMMY6 .AND. ZRCT(:)<XDUMMY7 .AND. ZZT(:)<XTT )
-      ZZW(:) = MIN( 1.0,MAX( 0.0,1.0-(ZRCT(:)/XDUMMY7) ) )
+!    XDUMMY6=0.01E-3
+!    XDUMMY7=0.001E-3
+!    WHERE( ZRHT(:)<XDUMMY6 .AND. ZRCT(:)<XDUMMY7 .AND. ZZT(:)<XTT )
+!      ZZW(:) = MIN( 1.0,MAX( 0.0,1.0-(ZRCT(:)/XDUMMY7) ) )
 !
 ! assume a linear percent conversion rate of hail into graupel
 !
-      ZZW(:)  = ZRHS(:)*ZZW(:)
-      ZRGS(:) = ZRGS(:) + ZZW(:)                      !   partial conversion
-      ZRHS(:) = ZRHS(:) - ZZW(:)                      ! of hail into graupel
+!      ZZW(:)  = ZRHS(:)*ZZW(:)
+!      ZRGS(:) = ZRGS(:) + ZZW(:)                      !   partial conversion
+!      ZRHS(:) = ZRHS(:) - ZZW(:)                      ! of hail into graupel
 !
-    END WHERE
-  END IF
+!    END WHERE
+!  END IF
 
 
 

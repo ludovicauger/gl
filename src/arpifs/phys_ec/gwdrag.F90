@@ -85,18 +85,15 @@ SUBROUTINE GWDRAG(KIDIA,KFDIA,KLON,KLEV,&
 
 !     AUTHOR.
 !     -------
-!     M.MILLER + B.RITTER   E.C.M.W.F.     15/06/86.
+!      M.MILLER + B.RITTER   E.C.M.W.F.     15/06/86.
 
 !     MODIFICATIONS.
 !     --------------
-!     REVISED BY MARTIN MILLER   E.C.M.W.F.   22/03/89.
-!     NEW VERSION MARTIN MILLER  E.C.M.W.F.   1993
-!     CODED FOR IFS BY F.LOTT    E.C.M.W.F.   22/11/93
-!     D.Salmond  15-Oct-01 FULLIMP mods
-!     M.Hamrud   01-Oct-2003 CY28 Cleaning
-!     A.Brown    17-Aug-2004 Introduction of cutoff moutain
-!     A. Orr     01-Nov-2005 Subgrid oro and vdf integrated together
-!     P.Bechtold 14-Jan-2009 move IKTOP computation to setup routine
+!      D.Salmond  15-Oct-01 FULLIMP mods
+!      M.Hamrud   01-Oct-2003 CY28 Cleaning
+!      A.Brown    17-Aug-2004 Introduction of cutoff moutain
+!      A. Orr     01-Nov-2005 Subgrid oro and vdf integrated together
+!      P.Bechtold 14-Jan-2009 move IKTOP computation to setup routine
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -123,21 +120,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PHSTD(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAMMA(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHETA(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIG(KLON) 
-
-!          ========OUTPUTS======
-
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSOTEU(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSOTEV(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSOBETA(KLON,KLEV)
 
 !-----------------------------------------------------------------------
 
-!*       0.1   ARGUMENTS
-!              ---------
-
-!-----------------------------------------------------------------------
-
-!              ------------
 INTEGER(KIND=JPIM) ::  &
  & ICRIT(KLON),&
  & IKCRITH(KLON),&

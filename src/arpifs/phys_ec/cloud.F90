@@ -99,23 +99,13 @@ SUBROUTINE CLOUD ( KIDIA  , KFDIA , KLON   , KLEV,&
 
 !     AUTHOR.
 !     -------
-!     JULIA M. SLINGO  E.C.M.W.F.    85/01/10
+!      JULIA M. SLINGO  E.C.M.W.F.    85/01/10
 
 !     MODIFICATIONS.
 !     --------------
-!     J.-J. MORCRETTE  E.C.M.W.F.    89/07/14       ADAPTATION TO I.F.S.
-!     J.-J. MORCRETTE  E.C.M.W.F.    91/02/09
-!       - TO TEST MIDDLE CLOUD FOR SUBSIDENCE
-!     J.-J. MORCRETTE  E.C.M.W.F.    91/03/15
-!       - TO ALLOW STRATIFORM CLOUDS IN ANY NUMBER OF LAYERS
-!       - TO ASSIGN DIFFERENT L.W.C. TO STRATIFORM AND CONVECTIVE CLOUDS
-!       - TO COMPUTE TOTAL CLOUDINESS ASSUMING MAXIMUM-RANDOM OVERLAP
-!     92-09-17 : Update to Cy44       J.-J. MORCRETTE
-!     94-09-29 : separate LWP and IWP  J.-J. MORCRETTE
-!     96-06-18 : simplifications for TL/AD versions J.F. MAHFOUF
-!   2002-05-10 : - different computation of RHcrit    |
-!                - modified ZOELFA for TL/AD versions |-> M. Janiskova  
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2002-05-10 : - different computation of RHcrit    |
+!                   - modified ZOELFA for TL/AD versions |-> M. Janiskova  
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -155,15 +145,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLC(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCT(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQIWP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLWP(KLON,KLEV) 
-!     -----------------------------------------------------------------
-
-!*       0.1   ARGUMENTS.
-!              ----------
 
 !     -----------------------------------------------------------------
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
 
 INTEGER(KIND=JPIM) :: INVB(KLON)
 

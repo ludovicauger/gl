@@ -56,13 +56,6 @@ SUBROUTINE ACQWLSR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   IMPLICIT ARGUMENTS.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY2/
-! COMMON/YOMCST /
-! COMMON/YOMSIMPHL/
-! COMMON/FCTTRM /
-
 !-----------------------------------------------------------------------
 
 !     Externals.
@@ -73,15 +66,13 @@ SUBROUTINE ACQWLSR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Author.
 !     -------
-!        95-05, M.Janiskova.
+!      95-05, M.Janiskova.
 
 !     Modifications.
 !     --------------
-!        97-08, introduce CDLOCK - J.M. Piriou.
-!        99-12, no evaporation under rain (if LSMOOTHB=.T.) - F. Bouyssel.
-!        03-06, move rnlcurv rnegat into yomphy0 (F. Bouyssel, C. Fischer)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      03-06, move rnlcurv rnegat into yomphy0 (F. Bouyssel, C. Fischer)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

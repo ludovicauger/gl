@@ -15,9 +15,6 @@ SUBROUTINE SUALLT
 
 !     Implicit arguments :
 !     --------------------
-!        Common  YOMDIM
-!        Pointer block  YOMSP
-!        Pointer block  YOMSPT
 
 !     Method.
 !     -------
@@ -32,29 +29,17 @@ SUBROUTINE SUALLT
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*   88-05-19
 
 !     Modifications.
 !     --------------
-!        Original : 88-05-19
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        Modifications:
-!      Modified 91-07-03 by Philippe Courtier cleaning
-!      Modified 93-04-13 by Laurent Labbe - allocate trajectory boundary array -
-!      Modified 95-06-06 by L. Isaksen - allocate trajectory boundary array -
-!      Modified 98-03-25 by C. Fischer and C. Soci - add test for allocations -
-!      Modified 97-12-01 by E. Holm - ozone included
-!      Modified 98-10-27 by G. Mozdzynski - allocate grid-point trajectory
-!      Modified 99-12-06 by C. Fischer - allocate sp5velt1 pointer
-!      Modified 00-02-15 by C. Temperton - allocate semi-Lag. trajectory
-!      Modified 00-08-09 by Y. Tremolet - use module TRAJECTORY
 !      Modified 01-05-03 by C. Fischer - allocate_traj under key for 801
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 03-08-01 by M.Hamrud - GFL introduction
 !      Modified 03-06-02 by C. Soci - reintroduce test on allocate_traj under 801
 !                        needed because suallt is called twice under sim4d in 801
 !      Modified 03-09-30 by C. Fischer - introduce Aladin mean wind profiles
-!      Modified 23-Nov-10 by O.Riviere- Nullify SPXX pointers if XX not existing
+!      Modified 23-Nov-10 by O.Riviere-Nullify SPXX pointers if XX not existing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -111,7 +96,7 @@ IOFF=2+NFTHER
 IF(YGFL%NUMSPFLDS > 0) THEN
   SP5GFL => SP5A3(1:NFLSUR,1:NSPEC2,IOFF+1:IOFF+YGFL%NUMSPFLDS)
 ELSE
-  NULLIFY(SP5GFL) 
+  NULLIFY(SP5GFL)
 ENDIF
 IF(YQ%LSP) THEN
   SP5Q => SP5A3(1:NFLSUR,1:NSPEC2,IOFF+YQ%MPSP)

@@ -42,19 +42,16 @@ SUBROUTINE DISSPEC0(KIOPROC,KSETV,KCH,KIND,KSPEC2,KFIELDS,KPOSSP,KPRTRW, &
 
 !     Author.
 !     -------
-!        MPP Group *METEO-FRANCE*
+!      MPP Group *METEO-FRANCE*
+!      95-xx-xx : Original
 
 !     Modifications.
 !     --------------
-!        95-xx-xx : Original
-!        Modified : 97-12-08 R. El Khatib NPRINTLEV
-!        Modified : 99-04-21 R. El Khatib completely new purpose
-!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
-!        Modified : 01-07-06 by R. El Khatib : Fix on MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Ouaraini & R. El Khatib: 03-Oct-2006: partionning of global
-!                   spectral data among PEs 
-!        Modified : 08-Nov-07 by K. Yessad: merged version of DISSPEC+DISSPEC0
+!      Modified : 01-07-06 by R. El Khatib : Fix on MPE to MPL conversion
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Ouaraini & R. El Khatib: 03-Oct-2006: partionning of global
+!                 spectral data among PEs 
+!      Modified : 08-Nov-07 by K. Yessad: merged version of DISSPEC+DISSPEC0
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

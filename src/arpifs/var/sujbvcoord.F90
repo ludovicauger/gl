@@ -35,17 +35,16 @@ SUBROUTINE SUJBVCOORD (KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
 
 !     AUTHOR.
 !     -------
-
-!        M. Fisher    *ECMWF*
+!      M. Fisher    *ECMWF* (before 2000)
 
 !     MODIFICATIONS.
 !     --------------
-!        00/10/26 M. Fisher : Boundary layer top is a coordinate surface
-!        R. El Khatib : 01-08-07 Pruning options
-!        Modified 04-02-06: Y. Seity : new arguments to GPRCP
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud  15-Jan-2006  Revised GPRCP
+!      R. El Khatib : 01-08-07 Pruning options
+!      Modified 04-02-06: Y. Seity : new arguments to GPRCP
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud  15-Jan-2006  Revised GPRCP
+!      K. Yessad (Jan 2011): remove useless overdimension.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,6 +54,8 @@ USE YOMCST   , ONLY : RKAPPA, RG
 USE YOMGEM   , ONLY : VBH, VAH, VC, VDELB
 USE YOMFCEB  , ONLY : GPBUF_JBVCOORD, BLTOP
 USE YOMLUN   , ONLY : NULERR
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -70,7 +71,7 @@ REAL(KIND=JPRB)                :: ZP_JBVCOORD (NPROMA,NFLEVG), &
  & ZP_MODEL(NPROMA,NFLEVG), &
  & ZLEVEL(NPROMA,NFLEVG),ZBUF(NPROMA,NFLEVG,2)  
 
-REAL(KIND=JPRB) :: ZPRSH  (NPROMA,0:NFLEVG), ZDELP0(NPROMA,0:NFLEVG+1), &
+REAL(KIND=JPRB) :: ZPRSH  (NPROMA,0:NFLEVG), ZDELP0(NPROMA,NFLEVG), &
  & ZRDELP0(NPROMA,NFLEVG  ), ZLNPR0(NPROMA,NFLEVG    ), &
  & ZALPH0 (NPROMA,NFLEVG  ), ZRTGR0(NPROMA,NFLEVG    ), &
  & ZRPRE0 (NPROMA,NFLEVG  ), ZRPP0 (NPROMA,NFLEVG    ), &
@@ -139,7 +140,7 @@ CALL GPPREH (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRSH)
 !      Calculate geopotential (minus orography)
 
 CALL GPXYB (NPROMA,IST,IEND,NFLEVG,VDELB,VC, &
- & ZPRSH,ZDELP0(1,1),ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0, &
+ & ZPRSH,ZDELP0,ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0, &
  & ZRPRE0,ZRPP0)  
 
 CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQ=PQT0,PR=ZR0)

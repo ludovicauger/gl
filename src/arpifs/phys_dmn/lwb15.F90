@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE LWB15 ( KIDIA,KFDIA,KLON,KLEV,KMODE,KFLUX,KRAD,&
+SUBROUTINE LWB15 ( KIDIA,KFDIA,KLON,KLEV,&
  & PDT0,PTAVE,PTL,&
  & PB,PBINT,PBSUIN,PBSUR,PBTOP,PDBSL,&
  & PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP     )  
@@ -60,6 +60,7 @@ SUBROUTINE LWB15 ( KIDIA,KFDIA,KLON,KLEV,KMODE,KFLUX,KRAD,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Dec 2010): cleanings
 
 !-----------------------------------------------------------------------
 
@@ -69,15 +70,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLW15  , ONLY : MXIXT15  ,NINT15   ,GA15     ,GB15     ,&
  & TINTP15  ,TSTAND15 ,TSTP15   ,XP15  
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KMODE ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KFLUX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KRAD ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT0(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL(KLON,KLEV+1) 
@@ -93,14 +93,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGASUR(KLON,8,2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGBSUR(KLON,8,2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGATOP(KLON,8,2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGBTOP(KLON,8,2) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
 
-!              ------------
 INTEGER(KIND=JPIM) :: INDB(KLON),INDS(KLON)
 REAL(KIND=JPRB) :: ZBLAY(KLON,KLEV),ZBLEV(KLON,KLEV+1)
 REAL(KIND=JPRB) :: ZRES(KLON),ZRES2(KLON),ZTI(KLON),ZTI2(KLON)
@@ -111,12 +106,13 @@ INTEGER(KIND=JPIM) :: INDSU, INDT, INDTO, INDTP, IXTOX, IXTX, JF,&
 REAL(KIND=JPRB) :: ZDST1, ZDSTO1, ZDSTOX, ZDSTX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LWB15',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 !*         1.0     PLANCK FUNCTIONS AND GRADIENTS
 !                  ------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LWB15',0,ZHOOK_HANDLE)
 DO JK = 1 , KLEV+1
   DO JL = KIDIA,KFDIA
     PBINT(JL,JK) = 0.0_JPRB

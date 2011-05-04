@@ -2,12 +2,8 @@ SUBROUTINE CAVEGI
 !****-------------------------------------------------------------------
 !****   CAVEGI : initialisation de QACVEG
 !****   ------   (controle de l'analyse de surface associee a ISBA)
-!****   Auteur :       D. Giard    03/94  05/96
-!****      Mod :       E. Bazile   01/97 Retrait du biais moyen de T2m/Hu2m
-!****                                    pour analyse de l'eau du sol
-!****                  D. Giard    06/97 Differents rappels clim.
-!****             S. Ivatek-Sahdan 09/02 Smoothing of SWI and changing Wp
 !****-------------------------------------------------------------------
+
 !**   ROUTINES APPELANTES: - CANAMI -  APPEL: CALL CAVEGI
 !**   ENTREES: - EXPLICITE - NAMELIST NACVEG
 !**   SORTIES: - *QACVEG* : constantes et cles de controle de l'analyse de
@@ -17,6 +13,11 @@ SUBROUTINE CAVEGI
 !**            - QACTEX  : CLEFS DE L'ANALYSE - RAPPEL CLIM
 !**            - YOMDAG  : DESCRIPTION DE L'EBAUCHE
 !**   EXTERNES: - ABOR1  - ROUTINE SYSTEME D'ARRET D'EXECUTION.
+
+!****   Auteur :       D. Giard    03/94  05/96
+
+!****   Modifications:
+!****    S. Ivatek-Sahdan 09/02 Smoothing of SWI and changing Wp
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

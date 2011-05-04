@@ -11,8 +11,7 @@ SUBROUTINE SUVIFCE(PVALIN,PRSIN,KDIM1,KLONS,KLEVSIN,PVALOUT,PRSOUT,KLEVSOUT)
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *SUVIFCE(PVALIN,PRSIN,KDIM1,KLONS,KLEVSIN,
-!    +                   PVALOUT,PRSOUT,KLEVSOUT)
+!        *CALL* *SUVIFCE(...)*
 
 !        INPUT:
 !           *PVALIN*   - FORECAST ERRORS ON ERROR LEVELS
@@ -45,27 +44,19 @@ SUBROUTINE SUVIFCE(PVALIN,PRSIN,KDIM1,KLONS,KLEVSIN,PVALOUT,PRSOUT,KLEVSOUT)
 
 !     AUTHOR.
 !     -------
-
-!        W. HECKLEY    *ECMWF*         19:12:89
+!      W. HECKLEY    *ECMWF*         19:12:89
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
-!                            Use of MIOLIB for IO on forecast error files
-!        Bill Heckley 14:01:92 - change in intermediate file format NFCERH
-!                                to agree with new subroutine *SUGRBFE*.
-!        Bill Heckley  4:02:92 - Change record order on MIO file and add
-!                                provision for both height and temperature
-!                                (both filled with height for the moment).
-!        Mike Fisher 96/04/19  - Code specific to forecast errors moved
-!                                out into SUINFCE.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPPM
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -77,6 +68,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSIN(KDIM1,KLEVSIN)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLONS 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVALOUT(KDIM1,KLEVSOUT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSOUT(KDIM1,KLEVSOUT) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZPXP(KDIM1,0:KLEVSIN,NPPM), ZPXPD(KDIM1,0:KLEVSIN,NPPM)
 REAL(KIND=JPRB) :: ZPRSHI(KDIM1,0:KLEVSIN)
 
@@ -88,14 +82,19 @@ LOGICAL :: LLBELS(KDIM1,KLEVSOUT),   LLBLES(KLEVSOUT)
 INTEGER(KIND=JPIM) :: ISLCT, JLEV, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "ppflev.intfb.h"
 #include "ppinit.intfb.h"
 #include "ppintp.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUVIFCE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*    1.    SET UP HELP ARRAYS FOR VERTICAL INTERPOLATION
 !           ---------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUVIFCE',0,ZHOOK_HANDLE)
 DO JLEV=1,KLEVSIN-1
   DO JLON=1,KLONS
     ZPRSHI(JLON,JLEV) = 0.5_JPRB*(PRSIN(JLON,JLEV)+PRSIN(JLON,JLEV+1))
@@ -136,5 +135,6 @@ DO JLEV=1,KLEVSOUT
   ENDIF
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVIFCE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVIFCE

@@ -52,24 +52,17 @@ SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,KFPD1,&
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
-!        Modified : R. El Khatib 98-08-20 : cleanups ; Remove poles aspect
-!                   G. Radnoti   98-09-21: go from circular to continuous
-!                                          distribution (optional for the
-!                                                       time being)
-!        R. El Khatib : 98-10-07 Simplified scanning
-!        R. El Khatib : 99-02-04 Remove KFLDPTP, cleanups
-!        R. El Khatib : 01-08-07 Pruning options
-!        R. El Khatib : 03-01-29 Remove SM aspects.
-!        R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        K. Yessad    : 31-01-2007 Cleanings + adapt call to DIWRGRFP.
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 03-01-29 Remove SM aspects.
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      K. Yessad    : 31-01-2007 Cleanings + adapt call to DIWRGRFP.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

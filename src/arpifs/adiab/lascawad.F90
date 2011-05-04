@@ -112,23 +112,21 @@ SUBROUTINE LASCAWAD(KPROMB,KST,KPROF,KFLEV,KGLN,KGLX,&
 
 !     Author.
 !     -------
-!        C. Temperton, ECMWF
+!      C. Temperton, ECMWF
+!      Original : 98/10/19.
 
 !     Modifications.
 !     --------------
-!        Original : 98/10/19.
-!        Modified 98-12-29 by C.Temperton: Cleaning, following LASCAW.
-!        Modified 99-10-01 by C.Temperton: 3D options added.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 28-07-2006 R. El Khatib + NEC support team : optimization
-!        for vector platforms (translation of VPP list_copy directives)
-!        Modified 04-Aug-2008 : F. Vana - weights driven interpolation fully
-!                              projected to TL (still excluding P/C and half
-!                              level interpolation) + optimization for vect.
-!        K. Yessad (Dec 2008): remove useless dummy arguments
-!        F. Vana  13-Jan-2009: fixed bug in PKAPPA computation
-!        K. Yessad + F. Vana (Feb 2009): split loops, rewrite in a shorter way.
-!        K. Yessad (Aug 2009): use RIPI, RSLD
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 28-07-2006 R. El Khatib + NEC support team : optimization
+!      for vector platforms (translation of VPP list_copy directives)
+!      Modified 04-Aug-2008 : F. Vana - weights driven interpolation fully
+!                            projected to TL (still excluding P/C and half
+!                            level interpolation) + optimization for vect.
+!      K. Yessad (Dec 2008): remove useless dummy arguments
+!      F. Vana  13-Jan-2009: fixed bug in PKAPPA computation
+!      K. Yessad + F. Vana (Feb 2009): split loops, rewrite in a shorter way.
+!      K. Yessad (Aug 2009): use RIPI, RSLD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

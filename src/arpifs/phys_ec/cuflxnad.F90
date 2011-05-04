@@ -11,12 +11,6 @@ SUBROUTINE CUFLXNAD &
  & PDMFUP5,  PDMFDP5,  PDPMEL5,  PLGLAC5,&
  & PMFLXR5,  PMFLXS5,  PRAIN5 )  
 
-!          J.F. MAHFOUF      E.C.M.W.F.     16/01/97
-
-!          Adapted from
-
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-
 !          PURPOSE
 !          -------
 
@@ -91,13 +85,14 @@ SUBROUTINE CUFLXNAD &
 !          ---------
 !          NONE
 
-!          MODIFICATIONS
-!          -------------
-!          D.SALMOND   ECMWF       99-06-04   Optimisation
-!          P. BECHTOLD ECMWF       03-08-28 : Clean up LINPHYS   
-!                                             Bugs in Evapor.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF      E.C.M.W.F.     16/01/97
 
+!     MODIFICATIONS.
+!     --------------
+!      P. BECHTOLD ECMWF       03-08-28 : Clean up LINPHYS; Bugs in Evapor.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

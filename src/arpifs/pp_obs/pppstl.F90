@@ -15,11 +15,7 @@ SUBROUTINE PPPSTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *PPPS(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
-!                     KSLCT,LDEXTLI,PZO,LDBELO,LDBELS,LDBLOW,LDBLES,
-!                     LDEXTR,POROG,
-!                     PGEOPH,PGEOPF,PRXP,PRXPD,PRESH,PRESF,
-!                     PPPP)
+!        *CALL* *PPPSTL(...)*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -74,14 +70,12 @@ SUBROUTINE PPPSTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 
 !     AUTHOR.
 !     -------
-!        D. VASILJEVIC   *ECMWF*
-!        (Tangent linear version: Mike Fisher *ECMWF*)
+!      D. VASILJEVIC   *ECMWF*
+!      (Tangent linear version: Mike Fisher *ECMWF*)
 
 !     MODIFICATIONS.
 !     --------------
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

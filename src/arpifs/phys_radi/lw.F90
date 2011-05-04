@@ -73,15 +73,13 @@ SUBROUTINE LW &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 89-07-14
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 89-07-14
-!        99-05-25   JJMorcrette    Revised aerosols
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M. Janiskova  22-Nov-2006 Added KTOPC and PCLFR
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M. Janiskova  22-Nov-2006 Added KTOPC and PCLFR
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -117,14 +115,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWV(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMIT(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUX(KLON,2,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLUC(KLON,2,KLEV+1) 
+
 !-----------------------------------------------------------------------
 
-!*       0.1   ARGUMENTS
-!              ---------
-
-!-------------------------------------------------------------------------
-
-!              ------------
 REAL(KIND=JPRB) :: ZABCU(KLON,NUA,3*KLEV+1)&
  & ,  ZBINT(KLON,KLEV+1)        , ZBSUI(KLON)&
  & ,  ZCNTRB(KLON,KLEV+1,KLEV+1)  

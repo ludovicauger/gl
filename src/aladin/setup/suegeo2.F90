@@ -32,47 +32,32 @@ SUBROUTINE SUEGEO2
 
 !     Author.
 !     -------
-!        Sylvie Malardel and Andras Horanyi *COMPAS/GMAP MICECO*
+!      Sylvie Malardel and Andras Horanyi *COMPAS/GMAP MICECO*
+!      Original : 92-02-24
 
 !     Modifications.
 !     --------------
-!        Original : 92-02-24
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        Radmila Bubnova 92-07-04: Separation of horizontal and
-!                                  vertical parts.
-!        Radmila Bubnova 92-09-24: Set up biperiodicisation keys
-!        Radmila Bubnova 95-02-03: Some corrections and cleaning
-!        Modified  95-06-01 :  F90
-!        Radmila Bubnova 96-02-08: New geometrical comdeck yemgsl
-!        Modified        96-06-06: L.D. ->AL06
-!        Modified        96-11-22: M.E. phasing with cy15t4
-!        Modified PLM    96-11-22: phasing with cy16t1
-!        Modified : 98-07-22 P. Le Moigne (use NDSUR1 for extra longitudes)
-!        Modified 99-10-22 by G. Radnoti: options LRETCFOU, LWRTCFOU.
-!        Modified 00-02-02 by D. Giard : suppress useless local arrays
-!        Modified 00-04-19 by J. Vivoda: zero coriolis for 2d plane model
-!        Modified 00-10-24 by M. Szczech: no conditions for arrays allocation 
-!        Modified 01-03-14 M. Szczech: Phasing ->AL15 ( + no more lmessp)
-!        Modified 01-03-23 M. Janousek: Move of CALL EGGX to SUEGEO1
-!        Modified 02-03-22 M. Jerczynski: removal of LRETC and LWRTC
-!        Modified 01-06-06 by K. YESSAD:
-!          - relaxation of thin layer hypothesis: new geometric array RCORIC
-!        Modified 01-05-25 J. Masek: Cleaning, useless interface removed
-!        R. El Khatib : 01-12-06 Cleaning sm variables
-!        Modified 01-06-06 by K. YESSAD:
-!          - relaxation of thin layer hypothesis: new geometric array RCORIC
-!        Modified 01-11-09 by C. Moussy(jma) : EALFAL,EALFAM + modify NGPLAT for LMAP=F
-!        Modified 02-10-23 by K. YESSAD: make possible the use of
-!         NTCMAX=NDLON/2.
-!        Modified 03-04-14 by A.Bogatchev NLOEN after G.R. b-level
-!        Modified 03-12-03 by JM.AUDOIN incorrect merge for NGPLAT 
-!        Modified 03-08-25 by F. Vana: Geographical correction for SLHD
-!        R. El Khatib 04-07-22 Remove erroneous OMP directives
-!        A. Bogatchev 06-10-18 Replace MYSETB wtih MY_REGION_EW
-!        S. Ivatek-S. 07-04-10 Initialisation for NEC
-!        01-Aug-2007 J. Masek  Fix for SLHD in vertical plane 2D model.
-!        K. Yessad (Jan 2010): remove useless variables.
+!      Modified 01-03-14 M. Szczech: Phasing ->AL15 ( + no more lmessp)
+!      Modified 01-03-23 M. Janousek: Move of CALL EGGX to SUEGEO1
+!      Modified 02-03-22 M. Jerczynski: removal of LRETC and LWRTC
+!      Modified 01-06-06 by K. YESSAD:
+!        - relaxation of thin layer hypothesis: new geometric array RCORIC
+!      Modified 01-05-25 J. Masek: Cleaning, useless interface removed
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      Modified 01-06-06 by K. YESSAD:
+!        - relaxation of thin layer hypothesis: new geometric array RCORIC
+!      Modified 01-11-09 by C. Moussy(jma) : EALFAL,EALFAM + modify NGPLAT for LMAP=F
+!      Modified 02-10-23 by K. YESSAD: make possible the use of NTCMAX=NDLON/2.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 03-04-14 by A.Bogatchev NLOEN after G.R. b-level
+!      Modified 03-12-03 by JM.AUDOIN incorrect merge for NGPLAT 
+!      Modified 03-08-25 by F. Vana: Geographical correction for SLHD
+!      R. El Khatib 04-07-22 Remove erroneous OMP directives
+!      A. Bogatchev 06-10-18 Replace MYSETB wtih MY_REGION_EW
+!      S. Ivatek-S. 07-04-10 Initialisation for NEC
+!      01-Aug-2007 J. Masek  Fix for SLHD in vertical plane 2D model.
+!      K. Yessad (Jan 2010): remove useless variables.
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,14 +67,11 @@ USE YOMDIM   , ONLY : NDLUNL   ,NDGLG    ,&
  & NDGENL   ,NDGUXL  ,NDGUNL   ,NDLON    ,&
  & NDGUXG   ,NDGUNG  ,NDLUXG   ,NDLUNG   ,NDLUXL, NTCMAX   ,&
  & NSMAX    ,NMSMAX  ,NDGLL    ,LNOEXTZ
-USE YEMDIM   , ONLY : NGALEF
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
  & RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,NMEN     ,NMENG    ,NSTAGP   ,&
  & NGPTOT   ,NMENTC   ,NTSTAGP  
 USE YEMGEO   , ONLY : LMAP     ,ELX      ,ELY
-USE YEMBICU  , ONLY : EALFA,  EALFAL  ,EALFAM
-USE YOMCT0   , ONLY : LRPLANE  ,LOUTPUT   ,NPRINTLEV,&
- & LRETCFOU ,LWRTCFOU  ,LTENC  
+USE YOMCT0   , ONLY : LRPLANE  ,LOUTPUT   ,NPRINTLEV,LRETCFOU ,LWRTCFOU
 USE YOMDYNA  , ONLY : LSLHD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLEG   , ONLY : RMU      ,RSQM2    ,RLATIG
@@ -101,6 +83,7 @@ USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
 USE YOMMP    , ONLY :    MY_REGION_EW   ,NPTRLS   ,NSTA     ,&
  & NONL     ,MYLATS   ,NPTRFLOFF,MYSETW  
 USE YOMSLD   , ONLY : SLHDP
+USE ELBC0A_MOD,ONLY : LTENC
 
 !     ------------------------------------------------------------------
 
@@ -299,12 +282,6 @@ ALLOCATE(OROGMM (NGPTOT))
 WRITE(NULOUT,9990) 'OROGMM   ',SIZE(OROGMM   ),SHAPE(OROGMM   )
 ALLOCATE(OROGLM (NGPTOT))
 WRITE(NULOUT,9990) 'OROGLM   ',SIZE(OROGLM   ),SHAPE(OROGLM   )
-ALLOCATE(EALFA(NGPTOT+1,NGALEF))
-WRITE(NULOUT,9990) 'EALFA    ',SIZE(EALFA    ),SHAPE(EALFA    )
-ALLOCATE(EALFAL(NGPTOT,NGALEF))
-WRITE(NULOUT,9990) 'EALFAL    ',SIZE(EALFAL    ),SHAPE(EALFAL    )
-ALLOCATE(EALFAM(NGPTOT,NGALEF))
-WRITE(NULOUT,9990) 'EALFAM    ',SIZE(EALFAM    ),SHAPE(EALFAM    )
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
@@ -345,7 +322,8 @@ ELSE
     NGPLAT(IROF)=0
   ENDDO
 !$OMP END PARALLEL DO
-!-    tendency coupling 
+  !-    tendency coupling 
+  ! ky: why this test on LTENC?
   IF (LTENC) THEN
     IROF=1
     DO JGL =ISTLAT,IENDLAT

@@ -43,15 +43,11 @@ SUBROUTINE GPTF1AD( &
 
 !     Author.
 !     -------
-!        Jean-Noel THEPAUT  *ECMWF*
+!      Jean-Noel THEPAUT  *ECMWF*
+!      Original : 92-03-17
 
 ! Modifications
 ! -------------
-!   Original : 92-03-17
-!   Modified 96-02-20 by L.Isaksen (Adapted for Message Passing)
-!   Modified 98-01-08 by E.Holm (Included ozone)
-!   Modified 99-08-16 by C.Temperton (removed redundant RKROMA)
-!   Modofied 98-11-20 By M.Charron (Included NH variables)
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   08-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme

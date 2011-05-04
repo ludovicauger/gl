@@ -30,19 +30,17 @@ SUBROUTINE ECOPTRA(CDCONF)
 
 !     Author.
 !     -------
-!           Andras Horanyi CNRM/GMAP/EXT (based on COPTRA)
+!      Andras Horanyi CNRM/GMAP/EXT (based on COPTRA)
+!      Original : 95-07-19
 
 !     Modifications.
 !     --------------
-!        Original : 95-07-19
-!        Modified : 97-05-23 L.Dragulanescu  -for conf. 801 with L801TL
-!        Modified : 99-11-05 C.Fischer - remove Matsuno
-!        Modified : 01-11-22 A.Bogatchev - fixed bug in calling from CNT3
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!    G. Desroziers: 02-09-16 call ABORT if CDCONF = T
-!    C. Fischer   : 03-09-30 Phase to CY27 and correct wrong phasing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    A. Bogatchev : 06-02-20 SP7A1 now in YOMSPJB
+!      Modified : 01-11-22 A.Bogatchev - fixed bug in calling from CNT3
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      G. Desroziers: 02-09-16 call ABORT if CDCONF = T
+!      C. Fischer   : 03-09-30 Phase to CY27 and correct wrong phasing
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A. Bogatchev : 06-02-20 SP7A1 now in YOMSPJB
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -8,7 +8,7 @@ SUBROUTINE NALAN1 (KDIM,KWRKDIM,KITER,KWEIG,PKAPA,PVATRA,KMTRA)
 
 !**   Interface.
 !     ----------
-!        *CALL* *NALAN1 (KDIM,KWRKDIM,KITER,KWEIG,PKAPA)
+!        *CALL* *NALAN1(...)
 
 !        Explicit arguments:
 !        -------------------
@@ -27,23 +27,16 @@ SUBROUTINE NALAN1 (KDIM,KWRKDIM,KITER,KWEIG,PKAPA,PVATRA,KMTRA)
 
 !     Author
 !     ------
-!        Roberto Buizza *ECMWF*
+!      Roberto Buizza *ECMWF*
+!      Original : 92-02-25
 
 !     Modification
 !     ------------
-!        Original : 92-02-25
-!        Roberto Buizza : 93-11-12 Introduction of
-!                                  the covariance matrix constraint
-!        L. Isaksen     : 96-02-20 PVATRA passed as argument
-!        R. Buizza      : 96-06-05 Output in GRIB format    
-!        T. Bergot      : 98-02    Output in FA format
-!        C. Fischer     : 98-05-13 Update for Aladin/LAM model
-!        T. Bergot      : 98-08    tests if not LECMWF
-!        Y.Tremolet     : 02-08-09 Use control_vectors.
-!        C. Fischer     : 03-04-02 echormtl -> echnorm (avec ctl_vec...)
-!        M. Leutbecher  : 04-05-07 apply OPK to initial random vector
-!        M.Hamrud      01-May-2006 Generalized IO scheme
-!        K. Yessad (Sept 2008): adapt to interface of LANDR + cleanings.
+!      Y.Tremolet     : 02-08-09 Use control_vectors.
+!      C. Fischer     : 03-04-02 echormtl -> echnorm (avec ctl_vec...)
+!      M. Leutbecher  : 04-05-07 apply OPK to initial random vector
+!      M.Hamrud      01-May-2006 Generalized IO scheme
+!      K. Yessad (Sept 2008): adapt to interface of LANDR + cleanings.
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -7,7 +7,7 @@ USE YOMCOCTP, ONLY : NSYNOP, NAIREP, NSATOB, NDRIBU,  NTEMP, NPILOT, &
                    & NATSHS, NSYRCD, NAIRCD, NAMDAR, NACARS, NSTBCD, NSTB86, NDRBCD,   &
                    & NBATHY, NTESAC, NLDTCD, NSHTCD, NMBTMP, NTDROP, NLDPCD, NSHPCD,   &
                    & NSTMCD, NGTHRB, NWPPCD, NEWPPCD, NMBPLT, NRADOH, NSTB87, NRADAR,  &
-                   & NSSMI, NLIMB, NPGPS, NTYPHO, NGPSRO
+                   & NSSMI, NLIMB, NPGPS, NTYPHO, NGPSRO, NDWLPCD
 USE YOMCMDDR
 USE PARDIMO, ONLY  : JPNOTP
 USE PARCMA, ONLY   : JPXSATS
@@ -61,8 +61,12 @@ SUBROUTINE bator_saisieloco
     itypspe = MOD( INT(ZENT(jobs,NCIOCH))/1000 , 1000 )
     idivers = INT(ZENT(jobs,NCIOCH))/1000000
 
-    IF ( (iotp == NSYNOP).OR.(iotp == NDRIBU).OR.(iotp == NTEMP).OR. &
-       & (iotp == NPILOT) ) THEN  
+    IF (icodmes==NDWLPCD) THEN !TOCH "icodmes" blocks must come before "iotp" blocks (see TYPHO/GPSRO while merging on cy37)
+      ZDATALOC(jobs,2) = icodmes
+      ZDATALOC(jobs,3) = itypspe             ! code producteur
+      ZDATALOC(jobs,8) = ZENTSUP(jobs,1)     ! sensor
+      ZDATALOC(jobs,9) = idivers             ! code sous-producteur aeolus
+    ELSEIF ( ANY(iotp==(/NSYNOP,NDRIBU,NTEMP,NPILOT/)) ) THEN  
       ZDATALOC(jobs,2) = icodmes
       ZDATALOC(jobs,3) = itypspe             ! type station
       ZDATALOC(jobs,4) = ZDATALOC(jobs,8)
@@ -98,7 +102,7 @@ SUBROUTINE bator_saisieloco
     ELSEIF ( iotp == NLIMB .AND. icodmes == NGPSRO) THEN ! (gpsro)
       ZDATALOC(jobs,2) = icodmes
       ZDATALOC(jobs,4) = ZENTSUP(jobs,4)     ! gpsro QC flag
-    ELSE 
+    ELSE
       ZDATALOC(jobs,2) = icodmes ! because use of ZDATALOC(jobs,2) in ecritures
     ENDIF
 
@@ -218,7 +222,8 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
         KTNBDATA(ipool,NPILOT,4) = KTNBDATA(ipool,NPILOT,4) + 1
       ELSEIF (icodmes == NEWPPCD) THEN
         KTNBDATA(ipool,NPILOT,5) = KTNBDATA(ipool,NPILOT,5) + 1
-      ELSEIF (icodmes == NMBPLT) THEN
+!CP obsolete? see  sucmoctp.F90  ELSEIF (icodmes == NMBPLT) THEN
+      ELSEIF (icodmes == NDWLPCD) THEN
         KTNBDATA(ipool,NPILOT,6) = KTNBDATA(ipool,NPILOT,6) + 1
       ENDIF
 

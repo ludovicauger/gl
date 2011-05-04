@@ -35,16 +35,13 @@ SUBROUTINE PRSTA(KSLOT,LDLAST,KLEN)
 
 !     Author.
 !     -------
-!        Heikki Jarvinen *ECMWF*
+!      Heikki Jarvinen *ECMWF*
+!      Original : 95-03-15
 
 !     Modifications.
 !     --------------
-!        Original : 95-03-15
-!        Modified : 
-!        Elias Holm 20001009    : Use maximum variable number NVNUMAX for
-!                                 dimensioning NDOBVA, NDEPEX, and NDEPNE
-!        Sami Saarinen 20030625 : Changed FORMATs to accomodate larger amounts of data
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Sami Saarinen 20030625 : Changed FORMATs to accomodate larger amounts of data
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     --------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

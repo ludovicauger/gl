@@ -14,16 +14,15 @@ SUBROUTINE ACVPPKF( KIDIA,KFDIA,KLON,KTDIA,KLEV, &
 !-----------------------------------------------------------------
 
 !  Authors  : E. Bazile and P. Bechtold  (CNRM/GMAP et L.A.)
-!  04/1998    adapted for ARPEGE from the Meso-NH model
-!  05/2002    phased with CONVECTION call for IFS/ECMWF 
-!            (routine cucalln.F90 calling both Tiedtke convection scheme 
-!             and present scheme)
-!             ouput of present scheme (updraft QL and QV) provides also
-!             necessary parameters for Tiedtke prognostic cloud scheme
 
 !-----------------------------------------------------------------
 
 !  Modified : 
+!  05/2002    phased with CONVECTION call for IFS/ECMWF 
+!            (routine cucalln.F90 calling both Tiedtke convection scheme
+!             and present scheme)
+!             ouput of present scheme (updraft QL and QV) provides also
+!             necessary parameters for Tiedtke prognostic cloud scheme
 !  03/2002  P. Marquet.  new  ZFHMLTS, ZFHEVPP in CPFHPRS (for Lopez)
 !  03/2002  P. Marquet.  new  LKFDEEP, LKFSHAL
 !  03/2002  P. Marquet.  "call deep_convection" 
@@ -38,6 +37,7 @@ SUBROUTINE ACVPPKF( KIDIA,KFDIA,KLON,KTDIA,KLEV, &
 !  02/2010  E. Bazile : Correction for W without TKE scheme.
 !  04/2010  F. Bouyssel : Bug correction on KNLAB computation
 !  09/2010  O. Spaniel : Bug correction in expression SQRT(MIN)
+!  04/2011  F. Bouyssel : Correction of a jlon loop (kidia,kfdia)
 
 !  Peter.Bechtold@ecmwf.int
 
@@ -180,7 +180,7 @@ DO JLEV=1,KLEV
 ENDDO
 
 DO JLEV=1,KLEV
-  DO JLON=1,KLON
+  DO JLON=KIDIA,KFDIA
     ZDTDT (JLON,JLEV) = 0.0_JPRB
     ZDQVDT(JLON,JLEV) = 0.0_JPRB
     ZDQLDT(JLON,JLEV) = 0.0_JPRB

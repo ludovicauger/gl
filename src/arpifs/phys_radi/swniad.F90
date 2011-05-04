@@ -60,19 +60,15 @@ SUBROUTINE SWNIAD &
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!      JEAN-JACQUES MORCRETTE  *ECMWF*
+!      ORIGINAL : 96-11-04
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 96-11-04
-!        Modified : 99-26-04 M. Janiskova - corrections of AD code
-!                 2000-02-24 M.Janiskova - adopted for  revised aerosols
-!                                          as in swni
-!                 2002-05-06 M.Janiskova - revised according to JJMorcrette
-!                                          modiffications
-!        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!                 26-Mar-2008 M.Janiskova - code optimization and cleaning
+!      2002-05-06 M.Janiskova - revised according to JJMorcrette modiffications
+!      03-10-10 Deborah Salmond and Marta Janiskova Optimisation
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      26-Mar-2008 M.Janiskova - code optimization and cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -131,14 +127,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFDOWN(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFUP(KLON,KLEV+1) 
 !REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCDOWN(KLON,KLEV+1)
 !REAL(KIND=JPRB)   ,INTENT(INOUT)  :: PCUP(KLON,KLEV+1)
-!     ------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !     ------------------------------------------------------------------
-
-!              ------------
 
 INTEGER(KIND=JPIM) :: IIND2(2), IIND3(3)
 

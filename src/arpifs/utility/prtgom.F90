@@ -2,8 +2,6 @@ SUBROUTINE PRTGOM(KSETS,KSETE)
 
 !****  PRTGOM  - PRINT RMS OF GOM-ARRAYS
 
-!     E. ANDERSSON            07/02/96       ECMWF
-
 !     PURPOSE
 !     -------
 
@@ -23,12 +21,12 @@ SUBROUTINE PRTGOM(KSETS,KSETE)
 !     ---------
 !        NONE
 
+!     AUTHOR.
+!     -------
+!     E. ANDERSSON            07/02/96       ECMWF
+
 !**   MODIFICATIONS
 !     -------------
-!     Erik Andersson 96:07:02 Reproducible on Fujitsu
-!     Mats Hamrud    96:07:19 Message passing
-!     Erik Andersson 97:11:14 GOM-variables more flexible
-!     Erik Andersson 98:08:18 Print CLW
 !     A. Dethof      15-May-05 Add GRG
 !     R.Engelen      07-Jul-05 Add GHG
 !     Angela Benedetti 15-Aug-05 Add AERO variables

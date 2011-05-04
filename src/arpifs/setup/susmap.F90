@@ -50,14 +50,12 @@ SUBROUTINE SUSMAP(KULOUT,PD,PE,PF)
 
 !     Author.
 !     -------
-!        K. YESSAD: OCTOBER 1993.
+!      K. YESSAD: OCTOBER 1993.
 
 !     Modifications.
 !     --------------
-!        K. YESSAD (APRIL 1994): Use of new subroutine SUGMRE.
-!        K. YESSAD (MARCH 1995): Use array KSE0.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

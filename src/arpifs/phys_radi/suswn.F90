@@ -32,21 +32,16 @@ SUBROUTINE SUSWN (KTSW, KSW)
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE *ECMWF*
+!      JEAN-JACQUES MORCRETTE *ECMWF*
+!      ORIGINAL : 88-12-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-12-15
-!        97-04-16 JJ Morcrette  2 and 4 interval spectral resolution
-!        00-10-24 JJ Morcrette  sea-ice albedo revisited
-!        00-12-14 JJ Morcrette 
-!               and Ph.Dubuisson B.Bonnel 6 spectral interval resolution
-!        01-04-17 Ph.Dubuisson, B.Bonnel, JJ.Morcrette 6 sp.int.resolu'n
-!        01-06-28 B.Bonnel, JJ.Morcrette, Ph.Dubuisson  Rayleigh (2/4/6)
-!        01-11-05 Ph.Dubuisson, JJMorcrette (new 2 intervals for TL/AD)
-!        03-04-24 JJ Morcrette  SRTM with 14 spectral intervals
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      01-04-17 Ph.Dubuisson, B.Bonnel, JJ.Morcrette 6 sp.int.resolu'n
+!      01-06-28 B.Bonnel, JJ.Morcrette, Ph.Dubuisson  Rayleigh (2/4/6)
+!      01-11-05 Ph.Dubuisson, JJMorcrette (new 2 intervals for TL/AD)
+!      03-04-24 JJ Morcrette  SRTM with 14 spectral intervals
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

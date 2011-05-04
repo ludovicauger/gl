@@ -17,9 +17,6 @@ SUBROUTINE SUALLR
 
 !     Implicit arguments :
 !     --------------------
-!        Common  YOMDIM
-!      ( Pointer block  YOMGT7 ,to be added)
-!        Pointer block  YOMSP
 
 !     Method.
 !     -------
@@ -35,23 +32,14 @@ SUBROUTINE SUALLR
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*  88-05-19
 
 !     Modifications.
 !     --------------
-!        Original : 88-05-19
-!        MODIFIED BY D. VASILJEVIC : 90-11-15
-!        Modified by L.Labbe : 93-04-15 - reference array including orography -
-!        Roberto Buizza : 93-10-28 To apply the covariance matrix constraint
-!                                  when computing the optimal perturbations
-!                                  in conf=601 
-!        L. Isaksen : 95-06-06 - Reordering of spectral arrays
-!        E. Holm    : 97-12-01 - Ozone included 
-!        C. Fischer : 99-12-06 - allocate sp7velt1 pointer
-!        M.Hamrud   : 03-08-01 - GFL introduction
-!        C. Fischer : 03-09-30 - introduce Aladin mean wind
-!        M.Hamrud   : 01-Oct-2003 CY28 Cleaning
-!        M. Jidane  : 06-04-2006 - CY31 Phasing
+!      M.Hamrud   : 03-08-01 - GFL introduction
+!      C. Fischer : 03-09-30 - introduce Aladin mean wind
+!      M.Hamrud   : 01-Oct-2003 CY28 Cleaning
+!      M. Jidane  : 06-04-2006 - CY31 Phasing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

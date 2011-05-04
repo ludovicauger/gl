@@ -8,7 +8,7 @@ SUBROUTINE SIPC_READ_MODEL(KINDEX,KDIM,CDJOBNAM_R,KINFOS,PINP_FIELD)
 
 !**   Interface:
 !     ---------
-!       *CALL*  *SIPC_Read_Model (kindex, kdim, cdjobnam_r, kinfos, pinp_field)
+!       *CALL*  *SIPC_Read_Model(...)
 
 !     Input:
 !     -----
@@ -31,16 +31,13 @@ SUBROUTINE SIPC_READ_MODEL(KINDEX,KDIM,CDJOBNAM_R,KINFOS,PINP_FIELD)
 !     ---------
 !     SVIPC_read
 
-!     History:
+!     Author:
 !     -------
-!       Version   Programmer     Date      Description
-!       -------   ----------     ----      -----------  
-!       2.2       S. Valcke      97/08/25  created
-!                 S. Valcke      98/06/02  adapted in F90 for arpege
+!      S. Valcke      97/08/25
 
-! %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-!* ---------------------------- MODULE inclusion --------------------------
+!     Modifications:
+!     --------------
+! --------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -50,7 +47,7 @@ USE PAR_SIPC  , ONLY : jpbyteint, jpbyterea, jpbytecha
 USE YOM_INPC  , ONLY : mpoolread
 USE YOMLUN    , ONLY : NULOUT
 
-!* ---------------------------- Argument declarations -------------------
+! --------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -59,7 +56,9 @@ INTEGER(KIND=JPIM) ,INTENT(IN)    :: KINDEX
 CHARACTER (LEN = 3),INTENT(OUT)   :: CDJOBNAM_R
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KINFOS(3)
 REAL(KIND=JPRB)    ,INTENT(OUT)   :: PINP_FIELD(KDIM)
-!* ---------------------------- Local declarations ---------------------
+
+! --------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: isizeinp, imrc
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

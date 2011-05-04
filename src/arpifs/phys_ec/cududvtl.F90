@@ -12,13 +12,6 @@ SUBROUTINE CUDUDVTL ( &
 !                  DOES GLOBAL DIAGNOSTIC OF DISSIPATION
 !                  (Tangent linear)
 
-!          J.F. MAHFOUF           E.C.M.W.F.     06/12/96
-!          P.LOPEZ+P.BECHTOLD     E.C.M.W.F.     11/02/05 IMPLICIT SOLVER
-
-!          Adapted from 
-
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-
 !**   INTERFACE.
 !     ----------
 
@@ -82,10 +75,14 @@ SUBROUTINE CUDUDVTL ( &
 !          ---------
 !          CUBIDIAGTL
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF           E.C.M.W.F.     06/12/96
+
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P.LOPEZ+P.BECHTOLD     E.C.M.W.F.     11/02/05 IMPLICIT SOLVER
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -136,7 +133,6 @@ INTEGER(KIND=JPIM) :: IK, IKB, JK, JL
 
 REAL(KIND=JPRB) :: ZZP5, ZIMP, ZTSPHY
 
-!       ALLOCATABLE ARAYS
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZDP5, ZDUDT5, ZDVDT5&
                                                 &,ZA5,  ZB5,    ZR15,  ZR25
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE ::       ZDUDT,      ZDVDT&

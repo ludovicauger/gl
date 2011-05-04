@@ -9,7 +9,7 @@ SUBROUTINE SPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
+!        *CALL* *SPNORMB(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -38,15 +38,12 @@ SUBROUTINE SPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !     Author.
 !     -------
-!        Philippe Courtier  *ECMWF*
+!      Philippe Courtier  *ECMWF*
+!      Original : 92-12-20
 
 !     Modifications.
 !     --------------
-!        Original : 92-12-20
-!        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        Modified : 97-02-02 L.Isaksen   Merged with MP version
-!      R. El Khatib 99-02-09 LDNWAVE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 04-08-09 Loops on levels and local wave numbers
 !     ------------------------------------------------------------------
 

@@ -1,24 +1,12 @@
 SUBROUTINE MF_PHYS_PREP( &
  ! --- INPUT -----------------------------------------------------------------
  & KST,KEND,LDALLOC_PRE9FPHY,LDALLOC_PRE9PHY,POROG,PGMV,PR0,PR9, &
- & PGWFT0,PGWFT9,PNHPRE0F,PNHPRE9F,PNHPRE0H,PNHPRE9H, &
- & PRE0F,PRE9F,PRE0,PRE9,PDELP0,PDELP9,PRDELP0,PRDELP9, &
- & PLNPR0,PLNPR9,PALPH0,PALPH9, &
+ & PGWFT0,PGWFT9,PGWFL,PGWFM,PNHPRE0F,PNHPRE9F,PNHPRE0H,PNHPRE9H, &
+ & PRE0F,PRE9F,PRE0,PRE9,PXYB0,PXYB9, &
  ! --- OUTPUT ----------------------------------------------------------------
- & PW0,PW9,PRE0F_PHY,PRE9F_PHY,PRE0_PHY,PRE9_PHY, &
+ & PW0,PW9,PW0L,PW0M,PRE0F_PHY,PRE9F_PHY,PRE0_PHY,PRE9_PHY, &
  & PREHYD0F_PHY,PREHYD9F_PHY,PREHYD0_PHY,PREHYD9_PHY, &
- & PDELP0_PHY,PDELP9_PHY,PRDELP0_PHY,PRDELP9_PHY, &
- & PLNPR0_PHY,PLNPR9_PHY,PALPH0_PHY,PALPH9_PHY)
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN  
-USE YOMCST   , ONLY : RG
-USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NFLEVG
-USE YOMARPHY , ONLY : LMPA
-USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
+ & PXYB0_PHY,PXYB9_PHY)
 
 !**** *MF_PHYS_PREP* .
 
@@ -46,6 +34,8 @@ USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
 !      PR9              : air constant "R" at t-dt.
 !      PGWFT0           : [gw] at full levels at t.
 !      PGWFT9           : [gw] at full levels at t-dt.
+!      PGWFL            : zonal comp grad(gw) at full levels at time t.
+!      PGWFM            : merid comp grad(gw) at full levels at time t.
 !      PNHPRE0F         : "pre" at full levels (time t).
 !      PNHPRE9F         : "pre" at full levels (time t-dt).
 !      PNHPRE0H         : "pre" at half levels (time t).
@@ -54,19 +44,15 @@ USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
 !      PRE9F            : "prehyd" or "presim" at full levels at time t-dt.
 !      PRE0             : "prehyd" or "presim" at half levels at time t.
 !      PRE9             : "prehyd" or "presim" at half levels at time t-dt.
-!      PDELP0           : Delta(prehyd) or Delta(presim) at full levels at t.
-!      PDELP9           : Delta(prehyd) or Delta(presim) at full levels at t-dt.
-!      PRDELP0          : 1/PDELP0 at full levels at t.
-!      PRDELP9          : 1/PDELP9 at full levels at t-dt.
-!      PLNPR0           : "delta" at full levels at time t.
-!      PLNPR9           : "delta" at full levels at time t-dt.
-!      PALPH0           : "alpha" at full levels at time t.
-!      PALPH9           : "alpha" at full levels at time t-dt.
+!      PXYB0            : contains pressure depth, "delta", "alpha" at time t.
+!      PXYB9            : contains pressure depth, "delta", "alpha" at time t-dt.
 
 !     OUTPUT:
 !     -------
 !      PW0              : "w" at full levels at time t.
 !      PW9              : "w" at full levels at time t-dt.
+!      PW0L             : zonal comp grad(w) at full levels at t.
+!      PW0M             : merid comp grad(w) at full levels at t.
 !      PRE0F_PHY        : input "pre" for AROME at full levels at time t.
 !      PRE9F_PHY        : input "pre" for AROME at full levels at time t-dt.
 !      PRE0_PHY         : input "pre" for AROME at half levels at time t.
@@ -75,14 +61,8 @@ USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
 !      PREHYD9F_PHY     : input "prehyd" for phys. at full levels at t-dt.
 !      PREHYD0_PHY      : input "prehyd" for phys. at half levels at t.
 !      PREHYD9_PHY      : input "prehyd" for phys. at half levels at t-dt.
-!      PDELP0_PHY       : input Delta(prehyd) for phys. at full levels at t.
-!      PDELP9_PHY       : input Delta(prehyd) for phys. at full levels at t-dt.
-!      PRDELP0_PHY      : 1/PDELP0_PHY at full levels at t.
-!      PRDELP9_PHY      : 1/PDELP9_PHY at full levels at t-dt.
-!      PLNPR0_PHY       : input "delta" for phys. at full levels at time t.
-!      PLNPR9_PHY       : input "delta" for phys. at full levels at time t-dt.
-!      PALPH0_PHY       : input "alpha" for phys. at full levels at time t.
-!      PALPH9_PHY       : input "alpha" for phys. at full levels at time t-dt.
+!      PXYB0_PHY        : contains pressure depth, "delta", "alpha" for physics input at t.
+!      PXYB9_PHY        : contains pressure depth, "delta", "alpha" for physics input at t-dt.
 
 !        Implicit arguments :
 !        --------------------
@@ -103,6 +83,21 @@ USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
 !     Modifications.
 !     --------------
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   F. Vana  22-Feb_2011:  Horizontal derivatives of w for 3D TKE shear
+!     -------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN
+USE YOMCST   , ONLY : RG
+USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NFLEVG
+USE YOMARPHY , ONLY : LMPA
+USE YOMDYNA  , ONLY : LRWSDLR  ,L3DTURB
+USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
+USE INTDYN_MOD,ONLY : YYTXYB0_PHY,YYTXYB9_PHY,YYTXYB0  ,YYTXYB9
+
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -117,6 +112,8 @@ REAL(KIND=JPRB),INTENT(IN)       :: PR0(NPROMA,NFLEVG)
 REAL(KIND=JPRB),INTENT(IN)       :: PR9(NPROMA,NFLEVG)
 REAL(KIND=JPRB),INTENT(IN)       :: PGWFT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB),INTENT(IN)       :: PGWFT9(NPROMA,NFLEVG)
+REAL(KIND=JPRB),INTENT(IN)       :: PGWFL(NPROMNH,NFLEVG)
+REAL(KIND=JPRB),INTENT(IN)       :: PGWFM(NPROMNH,NFLEVG)
 REAL(KIND=JPRB),INTENT(IN)       :: PNHPRE0F(NPROMNH,NFLEVG)
 REAL(KIND=JPRB),INTENT(IN)       :: PNHPRE9F(NPROMNH,NFLEVG)
 REAL(KIND=JPRB),INTENT(IN)       :: PNHPRE0H(NPROMNH,0:NFLEVG)
@@ -125,16 +122,12 @@ REAL(KIND=JPRB),INTENT(INOUT)    :: PRE0F(NPROMA,NFLEVG)
 REAL(KIND=JPRB),INTENT(INOUT)    :: PRE9F(NPROMA,NFLEVG) 
 REAL(KIND=JPRB),INTENT(INOUT)    :: PRE0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB),INTENT(INOUT)    :: PRE9(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB),INTENT(INOUT)    :: PDELP0(NPROMA,0:NFLEVG+1) 
-REAL(KIND=JPRB),INTENT(INOUT)    :: PDELP9(NPROMA,0:NFLEVG+1) 
-REAL(KIND=JPRB),INTENT(INOUT)    :: PRDELP0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB),INTENT(INOUT)    :: PRDELP9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB),INTENT(INOUT)    :: PLNPR0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB),INTENT(INOUT)    :: PLNPR9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB),INTENT(INOUT)    :: PALPH0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB),INTENT(INOUT)    :: PALPH9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB),INTENT(INOUT)    :: PXYB0(NPROMA,NFLEVG,YYTXYB0%NDIM) 
+REAL(KIND=JPRB),INTENT(INOUT)    :: PXYB9(NPROMA,NFLEVG,YYTXYB9%NDIM) 
 REAL(KIND=JPRB),INTENT(OUT)      :: PW0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB),INTENT(OUT)      :: PW9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB),INTENT(OUT)      :: PW0L(NPROMA,NFLEVG)
+REAL(KIND=JPRB),INTENT(OUT)      :: PW0M(NPROMA,NFLEVG)
 REAL(KIND=JPRB),INTENT(OUT)      :: PRE0F_PHY(NPROMA,NFLEVG)
 REAL(KIND=JPRB),INTENT(OUT)      :: PRE9F_PHY(NPROMA,NFLEVG)
 REAL(KIND=JPRB),INTENT(OUT)      :: PRE0_PHY(NPROMA,0:NFLEVG)
@@ -143,14 +136,8 @@ REAL(KIND=JPRB),INTENT(OUT)      :: PREHYD0F_PHY(NPROMA,NFLEVG)
 REAL(KIND=JPRB),INTENT(OUT)      :: PREHYD9F_PHY(NPROMA,NFLEVG)
 REAL(KIND=JPRB),INTENT(OUT)      :: PREHYD0_PHY(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB),INTENT(OUT)      :: PREHYD9_PHY(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB),INTENT(OUT)      :: PDELP0_PHY(NPROMA,0:NFLEVG+1) 
-REAL(KIND=JPRB),INTENT(OUT)      :: PDELP9_PHY(NPROMA,0:NFLEVG+1) 
-REAL(KIND=JPRB),INTENT(OUT)      :: PRDELP0_PHY(NPROMA,NFLEVG) 
-REAL(KIND=JPRB),INTENT(OUT)      :: PRDELP9_PHY(NPROMA,NFLEVG) 
-REAL(KIND=JPRB),INTENT(OUT)      :: PLNPR0_PHY(NPROMA,NFLEVG) 
-REAL(KIND=JPRB),INTENT(OUT)      :: PLNPR9_PHY(NPROMA,NFLEVG) 
-REAL(KIND=JPRB),INTENT(OUT)      :: PALPH0_PHY(NPROMA,NFLEVG) 
-REAL(KIND=JPRB),INTENT(OUT)      :: PALPH9_PHY(NPROMA,NFLEVG) 
+REAL(KIND=JPRB),INTENT(OUT)      :: PXYB0_PHY(NPROMA,NFLEVG,YYTXYB0_PHY%NDIM) 
+REAL(KIND=JPRB),INTENT(OUT)      :: PXYB9_PHY(NPROMA,NFLEVG,YYTXYB9_PHY%NDIM) 
 
 !     ------------------------------------------------------------------
 
@@ -176,7 +163,15 @@ IF (LHOOK) CALL DR_HOOK('MF_PHYS_PREP',0,ZHOOK_HANDLE)
 ZUSG=1.0_JPRB/RG
 
 PW9(1:NPROMA,1:NFLEVG)=0.0_JPRB
-PW0(1:NPROMA,1:NFLEVG)=0.0_JPRB
+IF (L3DTURB.AND.LNHDYN) THEN
+  PW0(KST:KEND,1:NFLEVG)=PGWFT0(KST:KEND,1:NFLEVG)*ZUSG
+  PW0L(KST:KEND,1:NFLEVG)=PGWFL(KST:KEND,1:NFLEVG)*ZUSG
+  PW0M(KST:KEND,1:NFLEVG)=PGWFM(KST:KEND,1:NFLEVG)*ZUSG
+ELSE
+  PW0(:,:)=0.0_JPRB
+  PW0L(:,:)=0.0_JPRB
+  PW0M(:,:)=0.0_JPRB
+ENDIF
 PRE0F_PHY(1:NPROMA,1:NFLEVG)=0.0_JPRB
 PRE0_PHY(1:NPROMA,0:NFLEVG)=0.0_JPRB
 IF (LDALLOC_PRE9FPHY) PRE9F_PHY(1:NPROMA,1:NFLEVG)=0.0_JPRB
@@ -220,42 +215,36 @@ ENDIF
 ! "t" variables.
 IF (LNHDYN.AND.LRWSDLR) THEN
   CALL GNHDLRB(NPROMA,KST,KEND,.FALSE., &
-   & POROG,PGMV(1,1,YT0%MT),PR0,PGMV(1,1,YT0%MSPD), &
-   & PRE0F,PRE0,PDELP0(1,1),PRDELP0,PLNPR0,PALPH0, &
+   & POROG,PGMV(1,1,YT0%MT),PR0,PGMV(1,1,YT0%MSPD),PRE0F,PRE0, &
+   & PXYB0(1,1,YYTXYB0%M_DELP),PXYB0(1,1,YYTXYB0%M_RDELP),PXYB0(1,1,YYTXYB0%M_LNPR),PXYB0(1,1,YYTXYB0%M_ALPH), &
    & PREFO=PREHYD0F_PHY,PREHO=PREHYD0_PHY, &
-   & PDELPO=PDELP0_PHY(1,1),PRDELPO=PRDELP0_PHY, &
-   & PLNPRO=PLNPR0_PHY,PALPHO=PALPH0_PHY)
-  ! Useless content but filled for security.
-  PDELP0_PHY(KST:KEND,0)=PDELP0(KST:KEND,0)
-  PDELP0_PHY(KST:KEND,NFLEVG+1)=PDELP0(KST:KEND,NFLEVG+1)
+   & PDELPO=PXYB0_PHY(1,1,YYTXYB0_PHY%M_DELP),PRDELPO=PXYB0_PHY(1,1,YYTXYB0_PHY%M_RDELP), &
+   & PLNPRO=PXYB0_PHY(1,1,YYTXYB0_PHY%M_LNPR),PALPHO=PXYB0_PHY(1,1,YYTXYB0_PHY%M_ALPH))
 ELSE
   PREHYD0F_PHY(KST:KEND,1:NFLEVG)=PRE0F(KST:KEND,1:NFLEVG)
   PREHYD0_PHY(KST:KEND,0:NFLEVG)=PRE0(KST:KEND,0:NFLEVG)
-  PDELP0_PHY(KST:KEND,0:NFLEVG+1)=PDELP0(KST:KEND,0:NFLEVG+1)
-  PRDELP0_PHY(KST:KEND,1:NFLEVG)=PRDELP0(KST:KEND,1:NFLEVG)
-  PLNPR0_PHY(KST:KEND,1:NFLEVG)=PLNPR0(KST:KEND,1:NFLEVG)
-  PALPH0_PHY(KST:KEND,1:NFLEVG)=PALPH0(KST:KEND,1:NFLEVG)
+  PXYB0_PHY(KST:KEND,1:NFLEVG,YYTXYB0_PHY%M_DELP)=PXYB0(KST:KEND,1:NFLEVG,YYTXYB0%M_DELP)
+  PXYB0_PHY(KST:KEND,1:NFLEVG,YYTXYB0_PHY%M_RDELP)=PXYB0(KST:KEND,1:NFLEVG,YYTXYB0%M_RDELP)
+  PXYB0_PHY(KST:KEND,1:NFLEVG,YYTXYB0_PHY%M_LNPR)=PXYB0(KST:KEND,1:NFLEVG,YYTXYB0%M_LNPR)
+  PXYB0_PHY(KST:KEND,1:NFLEVG,YYTXYB0_PHY%M_ALPH)=PXYB0(KST:KEND,1:NFLEVG,YYTXYB0%M_ALPH)
 ENDIF
 
 ! "t-dt" variables.
 IF (.NOT.LTWOTL) THEN
   IF (LNHDYN.AND.LRWSDLR) THEN
     CALL GNHDLRB(NPROMA,KST,KEND,.FALSE., &
-     & POROG,PGMV(1,1,YT9%MT),PR9,PGMV(1,1,YT9%MSPD), &
-     & PRE9F,PRE9,PDELP9(1,1),PRDELP9,PLNPR9,PALPH9, &
+     & POROG,PGMV(1,1,YT9%MT),PR9,PGMV(1,1,YT9%MSPD),PRE9F,PRE9, &
+     & PXYB9(1,1,YYTXYB9%M_DELP),PXYB9(1,1,YYTXYB9%M_RDELP),PXYB9(1,1,YYTXYB9%M_LNPR),PXYB9(1,1,YYTXYB9%M_ALPH), &
      & PREFO=PREHYD9F_PHY,PREHO=PREHYD9_PHY, &
-     & PDELPO=PDELP9_PHY(1,1),PRDELPO=PRDELP9_PHY, &
-     & PLNPRO=PLNPR9_PHY,PALPHO=PALPH9_PHY)
-    ! Useless content but filled for security.
-    PDELP9_PHY(KST:KEND,0)=PDELP9(KST:KEND,0)
-    PDELP9_PHY(KST:KEND,NFLEVG+1)=PDELP9(KST:KEND,NFLEVG+1)
+     & PDELPO=PXYB9_PHY(1,1,YYTXYB9_PHY%M_DELP),PRDELPO=PXYB9_PHY(1,1,YYTXYB9_PHY%M_RDELP), &
+     & PLNPRO=PXYB9_PHY(1,1,YYTXYB9_PHY%M_LNPR),PALPHO=PXYB9_PHY(1,1,YYTXYB9_PHY%M_ALPH))
   ELSE
     PREHYD9F_PHY(KST:KEND,1:NFLEVG)=PRE9F(KST:KEND,1:NFLEVG)
     PREHYD9_PHY(KST:KEND,0:NFLEVG)=PRE9(KST:KEND,0:NFLEVG)
-    PDELP9_PHY(KST:KEND,0:NFLEVG+1)=PDELP9(KST:KEND,0:NFLEVG+1)
-    PRDELP9_PHY(KST:KEND,1:NFLEVG)=PRDELP9(KST:KEND,1:NFLEVG)
-    PLNPR9_PHY(KST:KEND,1:NFLEVG)=PLNPR9(KST:KEND,1:NFLEVG)
-    PALPH9_PHY(KST:KEND,1:NFLEVG)=PALPH9(KST:KEND,1:NFLEVG)
+    PXYB9_PHY(KST:KEND,1:NFLEVG,YYTXYB9_PHY%M_DELP)=PXYB9(KST:KEND,1:NFLEVG,YYTXYB9%M_DELP)
+    PXYB9_PHY(KST:KEND,1:NFLEVG,YYTXYB9_PHY%M_RDELP)=PXYB9(KST:KEND,1:NFLEVG,YYTXYB9%M_RDELP)
+    PXYB9_PHY(KST:KEND,1:NFLEVG,YYTXYB9_PHY%M_LNPR)=PXYB9(KST:KEND,1:NFLEVG,YYTXYB9%M_LNPR)
+    PXYB9_PHY(KST:KEND,1:NFLEVG,YYTXYB9_PHY%M_ALPH)=PXYB9(KST:KEND,1:NFLEVG,YYTXYB9%M_ALPH)
   ENDIF
 ENDIF
 

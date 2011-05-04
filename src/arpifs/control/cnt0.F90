@@ -49,30 +49,20 @@ USE SAMIO_MOD
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        D. Giard     : 83-06-15 closing NMI MIO files
-!        R. El Khatib : 94-03-02 prepare inplementation of NCONF=927
-!        M. Hamrud    : 94-05-09  SDS statistics
-!        D. Giard     : 94-07-26 closing matrix files
-!        MPP Group    : 95-10-01 Support for Distributed Memory version
-!        M. Deque     : 97-06-01 New config 903
-!        D. Dent      : 97-10-01 add final timing reports
-!        R. El Khatib : 99-03-09 LFPART2=NFPCT0.EQ.0
-!        F. Taillefer : 99-07-15 new config 931
-!        D. Dent      : 00-09-01  MPE to MPL conversion
-!        M. Hamrud    : 09-08-01  Option removal
-!        R. El Khatib : 01-08-07 Pruning options
-!        F. Taillefer : 03-04-15 new config 932
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!        M. Drusch    : 17-01-07  new config 302 / simplified EKF for soil moisture
-!        K. Yessad    : 15-Sep-08 prune conf 951.
-!        F. Taillefer : 10-04-01 change config 931 (main calling routine)
-!        K. Yessad    : 27-Apr-10 prune conf 903 and 940.
+!      M. Hamrud    : 09-08-01  Option removal
+!      R. El Khatib : 01-08-07 Pruning options
+!      F. Taillefer : 03-04-15 new config 932
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2005 Generalized IO scheme
+!      M. Drusch    : 17-01-07  new config 302 / simplified EKF for soil moisture
+!      K. Yessad    : 15-Sep-08 prune conf 951.
+!      F. Taillefer : 10-04-01 change config 931 (main calling routine)
+!      K. Yessad    : 27-Apr-10 prune conf 903 and 940.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

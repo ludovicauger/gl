@@ -13,8 +13,8 @@ SUBROUTINE CAINSU (PLAT, PRESS, PSTRET, KLEV, KTASK)
 !*** -------
 !*** COMMONS:  YOMCST - QAPASS - QACOSS - QACOST
 !*** -------
-!*** Modif. :  LG 03/00 parameters for the statistical model of snow analyses added
-!*** -----     LG 11/00 param. for the vert.part of the stat.model of SN anal. added
+
+!*** Modifications:
 !****---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

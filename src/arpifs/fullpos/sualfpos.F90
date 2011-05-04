@@ -32,24 +32,16 @@ SUBROUTINE SUALFPOS
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified : 96-12-13 R. El Khatib (output geometry + points
-!                   locations allocated in sufpg)
-!        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
-!    R. El Khatib : 97-06-02  3 NH fields
-!    R. El Khatib : 98-04-06  Tunable spectral packing + simplifications
-!    R. El Khatib : 99-10-06  remove useless variable NOFPLEV
-!    R. El Khatib : 00-08-18 derived type
-!       D. Dent   : 00-04-12 Support for computation of Montgomery geopotential
-!    R. El Khatib : 01-12-19 "B-level" parallelization
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    F. Voitus    : 10-08-16 introduction of array for iso-temperature surfaces
+!      R. El Khatib : 01-12-19 "B-level" parallelization
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      F. Voitus    : 10-08-16 introduction of array for iso-temperature surfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -1,7 +1,7 @@
 SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
  & PRCORI,POROG,POROGL,POROGM,&
  & PGAGT0L,PGAGT0M,PTOD0,PSGRTL,PSGRTM,PRDELP,PEVEL,&
- & PGFL,PTNDT,PGMV,PGMVT1,PB1,PB2,&
+ & PGFL,PATND,PGMV,PGMVT1,PB1,PB2,&
  & PRDELP5,PEVEL5)
 
 !**** *LATTEXTL* Semi-Lagrangian scheme.  (tangent-linear version)
@@ -51,7 +51,7 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !          PRDELP  - "1/(pressure depth of layers)" at t.
 !          PEVEL   - "etadot (d prehyd/d eta)" at half levels at t.
 !          PGFL    - GFL at full levels at t.
-!          PTNDT   - [DT/Dt]_adiab
+!          PATND   - adiabatic Lagrangian tendencies.
 
 !        INPUT/OUTPUT:
 !          PGMV    - GMV variables at t-dt and t.
@@ -81,23 +81,23 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF) 
+!      C. Temperton (ECMWF) 
+!      Original : 99/08/10.
 
 !     Modifications.
 !     --------------
-!        Original : 99/08/10.
-!        Modified 2000-11 by A. Untch: vertical finite element scheme
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A.Untch  June-2005: TL of Rayleigh friction
-!        K.Yessad  Mar-2006: minor reorganisation to match better with LATTEX.
-!        K.Yessad  Mar-2007: make the code more modular, cf. the direct code.
-!        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
-!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
-!        P. Bechtold+A. Untch 26-10-2008: add LEGWWMS switch for non-orogr. GWD
-!        K.Yessad (Aug 2009): remove NTRSLTYPE/=2 cases
-!        F. Vana  15-Oct-2009: update of dummy args with respect to NSPLTHOI
-!        K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_TL.
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Untch  June-2005: TL of Rayleigh friction
+!      K.Yessad  Mar-2006: minor reorganisation to match better with LATTEX.
+!      K.Yessad  Mar-2007: make the code more modular, cf. the direct code.
+!      K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!      P. Bechtold+A. Untch 26-10-2008: add LEGWWMS switch for non-orogr. GWD
+!      K.Yessad (Aug 2009): remove NTRSLTYPE/=2 cases
+!      F. Vana  15-Oct-2009: update of dummy args with respect to NSPLTHOI
+!      K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_TL.
+!      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -117,6 +117,7 @@ USE YOEPHY   , ONLY : LEGWWMS
 USE PTRSLB1  , ONLY : MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,MSLB1U9  ,MSLB1V9  , &
  & MSLB1T9  ,MSLB1GFL9
 USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI
+USE INTDYN_MOD,ONLY : YYTTND
 
 !     ------------------------------------------------------------------
 
@@ -141,7 +142,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDT(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
@@ -159,6 +160,7 @@ REAL(KIND=JPRB) :: ZWT5(NPROMA)
 REAL(KIND=JPRB) :: ZXT9_DUM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZCXNLT9_DUM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZUSELESS(NPROMA,NFLSA:NFLEN)
+REAL(KIND=JPRB) :: ZDUM_SIDDH(1,1) ! not used in this call to LATTEX_DNT
 
 INTEGER(KIND=JPIM) :: IPX
 INTEGER(KIND=JPIM) :: JLEV,JGFL,JROF
@@ -238,12 +240,12 @@ IF (LTWOTL) THEN
   CALL LATTEX_DNT(KST,KPROF,LLSETTLSW,NWLAG,PESGP,PESGM,&
    & PGMV(1,1,YT0%MU),ZXT9_DUM,ZMOY1U,&
    & PB2(1,MSLB2USI),PGMV(1,1,YT9%MUNL),PGMVT1(1,1,YT1%MU),&
-   & PB1(1,MSLB1U0),PB1(1,MSLB1U9),ZUSELESS,ZCXNLT9_DUM)
+   & PB1(1,MSLB1U0),PB1(1,MSLB1U9),ZUSELESS,ZCXNLT9_DUM,ZDUM_SIDDH,ZDUM_SIDDH,ZDUM_SIDDH)
 
   CALL LATTEX_DNT(KST,KPROF,LLSETTLSW,NWLAG,PESGP,PESGM,&
    & PGMV(1,1,YT0%MV),ZXT9_DUM,ZMOY1V,&
    & PB2(1,MSLB2VSI),PGMV(1,1,YT9%MVNL),PGMVT1(1,1,YT1%MV),&
-   & PB1(1,MSLB1V0),PB1(1,MSLB1V9),ZUSELESS,ZCXNLT9_DUM)
+   & PB1(1,MSLB1V0),PB1(1,MSLB1V9),ZUSELESS,ZCXNLT9_DUM,ZDUM_SIDDH,ZDUM_SIDDH,ZDUM_SIDDH)
 
 ELSE         !!! T/L OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 
@@ -270,7 +272,7 @@ DO JLEV=1,NFLEVG
   ENDIF
   DO JROF=KST,KPROF
     ZMOY1T(JROF,JLEV)=&
-     & PDTS2*PTNDT(JROF,JLEV) &
+     & PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDT) &
      & +PDTS2*ZCMSLP*RCORDIF(JLEV)*PGMV(JROF,JLEV,YT0%MU)*POROGL(JROF)&
      & +PDTS2*ZCMSLP*RCORDIF(JLEV)*PGMV(JROF,JLEV,YT0%MV)*POROGM(JROF)&
      & +PDTS2*ZCMSLP*(RCORDIH(JLEV)-RCORDIH(JLEV-1))&
@@ -284,7 +286,7 @@ IF (LTWOTL) THEN
   CALL LATTEX_DNT(KST,KPROF,LSETTLS,NTLAG,PESGP,PESGM,&
    & PGMV(1,1,YT0%MT),ZXT9_DUM,ZMOY1T,&
    & PB2(1,MSLB2TSI),PGMV(1,1,YT9%MTNL),PGMVT1(1,1,YT1%MT),&
-   & PB1(1,MSLB1T0),PB1(1,MSLB1T9),ZUSELESS,ZCXNLT9_DUM)
+   & PB1(1,MSLB1T0),PB1(1,MSLB1T9),ZUSELESS,ZCXNLT9_DUM,ZDUM_SIDDH,ZDUM_SIDDH,ZDUM_SIDDH)
 
 ELSE         !!! T/L OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 

@@ -5,14 +5,14 @@ SUBROUTINE GPGRGEOAD(&
  ! --- INPUT IN TL ------------------------------------
  !NYC-NH & PREHYDSPRE,&
  & PT,PR,PRTL,PRTM,&
- & PLNPR,PLNPRL,PLNPRM,PALPH,PALPHL,PALPHM,&
+ & PLNPR,PALPH,PXYBDER,&
  !NYC-NH & PQCHAL,PQCHAM,&
  ! --- OUTPUT IN TL -----------------------------------
  & PHIFL,PHIFM,PHIHL,PHIHM,&
  ! --- INPUT-TRAJECTORY -------------------------------
  & PREHYDSPRE5,PT5,PR5,PRT5L,PRT5M,&
- & PLNPR5,PLNPR5L,PLNPR5M,PALPH5,PALPH5L,PALPH5M &
- !NYC-NH & PQCHA5L,PQCHA5M,PNH15L,PNH15M  &
+ & PLNPR5,PALPH5,PXYBDER5  &
+ !NYC-NH & PQCHA5L,PQCHA5M,PNH15L,PNH15M &
  & )  
 
 !**** *GPGRGEOAD* - Computes half and full level gradient of geopotential
@@ -37,40 +37,32 @@ SUBROUTINE GPGRGEOAD(&
 !           KFLEV        : number of levels
 
 !         * INPUT IN TL:
-!           PREHYDSPRE   : "prehyd/pre" on layers. Contains "0" if hydrostatic (NYC-NH)
-!           PR           : "R(air)" on layers
-!           PT           : temperature "T" on layers
-!           PRTL         : zonal component of "rssavnabla (RT)" on layers
-!           PRTM         : meridian component of "rssavnabla (RT)" on layers
-!           PLNPR        : "delta" on layers (is equal to
+!           PREHYDSPRE   : "prehyd/pre" at full levels. Contains "0" if hydrostatic (NYC-NH)
+!           PR           : "R(air)" at full levels
+!           PT           : temperature "T" at full levels
+!           PRTL         : zonal component of "grad (RT)" at full levels
+!           PRTM         : meridian component of "grad (RT)" at full levels
+!           PLNPR        : "delta" at full levels (is equal to
 !                          "log(prehyd[lbar]/prehyd[lbar-1])" if "ndlnpr=0")
-!           PLNPRL       : zonal component of "rssavnabla delta" on layers
-!           PLNPRM       : meridian component of "rssavnabla delta" on layers
-!           PALPH        : "alpha" on layers
-!           PALPHL       : zonal component of "rssavnabla alpha" on layers
-!           PALPHM       : meridian component "rssavnabla alpha" on layers
-!           PQCHAL       : zonal component of
-!                          "rssavnabla(log(pre/prehyd))=
-!                          (rssavnabla pre)/pre - (rssavnabla(prehyd))/prehyd"
-!                          on layers (NYC-NH)
-!           PQCHAM       : merid component of
-!                          "rssavnabla(log(pre/prehyd))=
-!                          (rssavnabla pre)/pre - (rssavnabla(prehyd))/prehyd"
-!                          on layers (NYC-NH)
+!           PALPH        : "alpha" at full levels
+!           PXYBDER      : contains grad(delta), grad(alpha), grad(alpha + log prehyd)
+!           PQCHAL,PQCHAM: zonal and meridian components of
+!                          "grad(log(pre/prehyd))=(grad pre)/pre - (grad(prehyd))/prehyd"
+!                          at full levels (NYC-NH)
 
 !         * OUTPUT IN TL:
-!           PHIFL        : zonal component of "rssavnabla (gz)" on layers
-!           PHIFM        : merid component of "rssavnabla (gz)" on layers
-!           PHIHL        : zonal component of "rssavnabla (gz)" on interlayers
-!           PHIHM        : merid component of "rssavnabla (gz)" on interlayers
+!           PHIFL        : zonal component of "grad (gz)" at full levels
+!           PHIFM        : merid component of "grad (gz)" at full levels
+!           PHIHL        : zonal component of "grad (gz)" at half levels
+!           PHIHM        : merid component of "grad (gz)" at half levels
 
 !         * INPUT-TRAJECTORY:
 !           PREHYDSPRE5,PT5,PR5,PRT5L,PRT5M,
-!           PLNPR5,PLNPR5L,PLNPR5M,PALPH5,PALPH5L,PALPH5M,
+!           PLNPR5,PALPH5,PXYBDER5,
 !           PQCHA5L,PQCHA5M,&
 !           PNH15L,PNH15M:
 !           trajectory version of PREHYDSPRE,PT,PR,PRTL,PRTM,
-!           PLNPR,PLNPRL,PLNPRM,PALPH,PALPHL,PALPHM,
+!           PLNPR,PALPH,PXYBDER,
 !           PQCHAL,PQCHAM,&
 !           ZNH1L,ZNH1M in GPGRGEO.
 
@@ -96,6 +88,7 @@ SUBROUTINE GPGRGEOAD(&
 !     --------------
 !        Original : Dec 2005
 !     K. Yessad (Dec 2008): remove dummy CDLOCK
+!     K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,6 +96,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMGEM   , ONLY : VFE_RDETAH
+USE INTDYN_MOD,ONLY : YYTXYBDER,YYTXYBDERT
 
 !     ------------------------------------------------------------------
 
@@ -119,11 +113,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRTL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRTM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLNPR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLNPRL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLNPRM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALPH(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALPHL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALPHM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXYBDER(KPROMA,KFLEV,YYTXYBDER%NDIM)
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQCHAL(KPROMA,KFLEV) 
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQCHAM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHIFL(KPROMA,KFLEV) 
@@ -136,11 +127,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PR5(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT5L(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT5M(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5M(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5M(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYBDER5(KPROMA,KFLEV,YYTXYBDERT%NDIM)
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA5L(KPROMA,KFLEV) 
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA5M(KPROMA,KFLEV) 
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PNH15L(KPROMA,KFLEV) 
@@ -176,8 +164,8 @@ ZINM(KD:KF,1:KFLEV)=0.0_JPRB
 
 !     ------------------------------------------------------------------
 
-!*    2.2 Calculation of "rssavnabla (gz)" on interlayers.
-!         "alpha" and "rssavnabla alpha" terms contributions.
+!*    2.2 Calculation of "grad (gz)" at half levels.
+!         "alpha" and "grad alpha" terms contributions.
 
 IF(LVERTFE) THEN
   DO JLEV=KFLEV,1,-1
@@ -199,7 +187,7 @@ IF(LVERTFE) THEN
       !NYC-NH    & *PNH15L(JROF,JLEV)*ZINL(JROF,JLEV)
       !NYC-NH   PREHYDSPRE(JROF,JLEV)=PREHYDSPRE(JROF,JLEV)+VFE_RDETAH(JLEV)&
       !NYC-NH    & *(PLNPR5(JROF,JLEV)*(PRT5L(JROF,JLEV)+PNH15L(JROF,JLEV))&
-      !NYC-NH    & +PLNPR5L(JROF,JLEV)*PR5(JROF,JLEV)*PT5(JROF,JLEV))*ZINL(JROF,JLEV)
+      !NYC-NH    & +PXYBDER5(JROF,JLEV,YYTXYBDERT%M_LNPRL)*PR5(JROF,JLEV)*PT5(JROF,JLEV))*ZINL(JROF,JLEV)
       !NYC-NH   ! meridian
       !NYC-NH   ZNH1M(JROF,JLEV)=ZNH1M(JROF,JLEV)-VFE_RDETAH(JLEV)* &
       !NYC-NH    & PLNPR5(JROF,JLEV)*PREHYDSPRE5(JROF,JLEV)*ZINM(JROF,JLEV)
@@ -207,7 +195,7 @@ IF(LVERTFE) THEN
       !NYC-NH    & *PNH15M(JROF,JLEV)*ZINM(JROF,JLEV)
       !NYC-NH   PREHYDSPRE(JROF,JLEV)=PREHYDSPRE(JROF,JLEV)+VFE_RDETAH(JLEV)&
       !NYC-NH    & *(PLNPR5(JROF,JLEV)*(PRT5M(JROF,JLEV)+PNH15M(JROF,JLEV))&
-      !NYC-NH    & +PLNPR5M(JROF,JLEV)*PR5(JROF,JLEV)*PT5(JROF,JLEV))*ZINM(JROF,JLEV)
+      !NYC-NH    & +PXYBDER5(JROF,JLEV,YYTXYBDERT%M_LNPRM)*PR5(JROF,JLEV)*PT5(JROF,JLEV))*ZINM(JROF,JLEV)
       !NYC-NH ENDDO
     ENDIF
     ! In the hydrostatic model, ZNH1L, ZNH1M, PNH15L, PNH15M and PREHYDSPRE are 0,
@@ -218,22 +206,22 @@ IF(LVERTFE) THEN
        & *PRT5L(JROF,JLEV)*ZINL(JROF,JLEV)
       PRTL(JROF,JLEV)=PRTL(JROF,JLEV)-VFE_RDETAH(JLEV)*PLNPR5(JROF,JLEV)&
        & *PREHYDSPRE5(JROF,JLEV)*ZINL(JROF,JLEV)
-      PLNPRL(JROF,JLEV)=PLNPRL(JROF,JLEV)-VFE_RDETAH(JLEV)*PREHYDSPRE5(JROF,JLEV)&
+      PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)=PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)-VFE_RDETAH(JLEV)*PREHYDSPRE5(JROF,JLEV)&
        & *PR5(JROF,JLEV)*PT5(JROF,JLEV)*ZINL(JROF,JLEV)
-      PR(JROF,JLEV)=PR(JROF,JLEV)-VFE_RDETAH(JLEV)*PLNPR5L(JROF,JLEV)&
+      PR(JROF,JLEV)=PR(JROF,JLEV)-VFE_RDETAH(JLEV)*PXYBDER5(JROF,JLEV,YYTXYBDERT%M_LNPRL)&
        & *PREHYDSPRE5(JROF,JLEV)*PT5(JROF,JLEV)*ZINL(JROF,JLEV)
-      PT(JROF,JLEV)=PT(JROF,JLEV)-VFE_RDETAH(JLEV)*PLNPR5L(JROF,JLEV)&
+      PT(JROF,JLEV)=PT(JROF,JLEV)-VFE_RDETAH(JLEV)*PXYBDER5(JROF,JLEV,YYTXYBDERT%M_LNPRL)&
        & *PREHYDSPRE5(JROF,JLEV)*PR5(JROF,JLEV)*ZINL(JROF,JLEV)
       ! meridian
       PLNPR(JROF,JLEV)=PLNPR(JROF,JLEV)-VFE_RDETAH(JLEV)*PREHYDSPRE5(JROF,JLEV)&
        & *PRT5M(JROF,JLEV)*ZINM(JROF,JLEV)
       PRTM(JROF,JLEV)=PRTM(JROF,JLEV)-VFE_RDETAH(JLEV)*PLNPR5(JROF,JLEV)&
        & *PREHYDSPRE5(JROF,JLEV)*ZINM(JROF,JLEV)
-      PLNPRM(JROF,JLEV)=PLNPRM(JROF,JLEV)-VFE_RDETAH(JLEV)*PREHYDSPRE5(JROF,JLEV)&
+      PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)=PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)-VFE_RDETAH(JLEV)*PREHYDSPRE5(JROF,JLEV)&
        & *PR5(JROF,JLEV)*PT5(JROF,JLEV)*ZINM(JROF,JLEV)
-      PR(JROF,JLEV)=PR(JROF,JLEV)-VFE_RDETAH(JLEV)*PLNPR5M(JROF,JLEV)&
+      PR(JROF,JLEV)=PR(JROF,JLEV)-VFE_RDETAH(JLEV)*PXYBDER5(JROF,JLEV,YYTXYBDERT%M_LNPRM)&
        & *PREHYDSPRE5(JROF,JLEV)*PT5(JROF,JLEV)*ZINM(JROF,JLEV)
-      PT(JROF,JLEV)=PT(JROF,JLEV)-VFE_RDETAH(JLEV)*PLNPR5M(JROF,JLEV)&
+      PT(JROF,JLEV)=PT(JROF,JLEV)-VFE_RDETAH(JLEV)*PXYBDER5(JROF,JLEV,YYTXYBDERT%M_LNPRM)&
        & *PREHYDSPRE5(JROF,JLEV)*PR5(JROF,JLEV)*ZINM(JROF,JLEV)
     ENDDO
   ENDDO
@@ -250,7 +238,7 @@ ELSE
       !NYC-NH    & *PNH15L(JROF,JLEV)*PHIFL(JROF,JLEV)
       !NYC-NH   PREHYDSPRE(JROF,JLEV)=PREHYDSPRE(JROF,JLEV)&
       !NYC-NH    & +(PALPH5(JROF,JLEV)*(PRT5L(JROF,JLEV)+PNH15L(JROF,JLEV))&
-      !NYC-NH    & +PALPH5L(JROF,JLEV)*PR5(JROF,JLEV)*PT5(JROF,JLEV))*PHIFL(JROF,JLEV)
+      !NYC-NH    & +PXYBDER5(JROF,JLEV,YYTXYBDERT%M_ALPHL)*PR5(JROF,JLEV)*PT5(JROF,JLEV))*PHIFL(JROF,JLEV)
       !NYC-NH   ! meridian
       !NYC-NH   PHIHM(JROF,JLEV)=PHIHM(JROF,JLEV)+PHIFM(JROF,JLEV)
       !NYC-NH   ZNH1M(JROF,JLEV)=ZNH1M(JROF,JLEV)&
@@ -259,7 +247,7 @@ ELSE
       !NYC-NH    & *PNH15M(JROF,JLEV)*PHIFM(JROF,JLEV)
       !NYC-NH   PREHYDSPRE(JROF,JLEV)=PREHYDSPRE(JROF,JLEV)&
       !NYC-NH    & +(PALPH5(JROF,JLEV)*(PRT5L(JROF,JLEV)+PNH15L(JROF,JLEV))&
-      !NYC-NH    & +PALPH5L(JROF,JLEV)*PR5(JROF,JLEV)*PT5(JROF,JLEV))*PHIFM(JROF,JLEV)
+      !NYC-NH    & +PXYBDER5(JROF,JLEV,YYTXYBDERT%M_ALPHL)*PR5(JROF,JLEV)*PT5(JROF,JLEV))*PHIFM(JROF,JLEV)
       !NYC-NH ENDDO
     ENDIF
     ! In the hydrostatic model, ZNH1L, ZNH1M, PNH15L, PNH15M and PREHYDSPRE are 0,
@@ -271,11 +259,11 @@ ELSE
        & *PRT5L(JROF,JLEV)*PHIFL(JROF,JLEV)
       PRTL(JROF,JLEV)=PRTL(JROF,JLEV)&
        & +PALPH5(JROF,JLEV)*PREHYDSPRE5(JROF,JLEV)*PHIFL(JROF,JLEV)
-      PALPHL(JROF,JLEV)=PALPHL(JROF,JLEV)&
+      PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHL)=PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHL)&
        & +PREHYDSPRE5(JROF,JLEV)*PR5(JROF,JLEV)*PT5(JROF,JLEV)*PHIFL(JROF,JLEV)
-      PR(JROF,JLEV)=PR(JROF,JLEV)+PALPH5L(JROF,JLEV)&
+      PR(JROF,JLEV)=PR(JROF,JLEV)+PXYBDER5(JROF,JLEV,YYTXYBDERT%M_ALPHL)&
        & *PREHYDSPRE5(JROF,JLEV)*PT5(JROF,JLEV)*PHIFL(JROF,JLEV)
-      PT(JROF,JLEV)=PT(JROF,JLEV)+PALPH5L(JROF,JLEV)&
+      PT(JROF,JLEV)=PT(JROF,JLEV)+PXYBDER5(JROF,JLEV,YYTXYBDERT%M_ALPHL)&
        & *PREHYDSPRE5(JROF,JLEV)*PR5(JROF,JLEV)*PHIFL(JROF,JLEV)
       ! meridian
       PHIHM(JROF,JLEV)=PHIHM(JROF,JLEV)+PHIFM(JROF,JLEV)
@@ -283,18 +271,18 @@ ELSE
        & *PRT5M(JROF,JLEV)*PHIFM(JROF,JLEV)
       PRTM(JROF,JLEV)=PRTM(JROF,JLEV)&
        & +PALPH5(JROF,JLEV)*PREHYDSPRE5(JROF,JLEV)*PHIFM(JROF,JLEV)
-      PALPHM(JROF,JLEV)=PALPHM(JROF,JLEV)&
+      PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHM)=PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHM)&
        & +PREHYDSPRE5(JROF,JLEV)*PR5(JROF,JLEV)*PT5(JROF,JLEV)*PHIFM(JROF,JLEV)
-      PR(JROF,JLEV)=PR(JROF,JLEV)+PALPH5M(JROF,JLEV)&
+      PR(JROF,JLEV)=PR(JROF,JLEV)+PXYBDER5(JROF,JLEV,YYTXYBDERT%M_ALPHM)&
        & *PREHYDSPRE5(JROF,JLEV)*PT5(JROF,JLEV)*PHIFM(JROF,JLEV)
-      PT(JROF,JLEV)=PT(JROF,JLEV)+PALPH5M(JROF,JLEV)&
+      PT(JROF,JLEV)=PT(JROF,JLEV)+PXYBDER5(JROF,JLEV,YYTXYBDERT%M_ALPHM)&
        & *PREHYDSPRE5(JROF,JLEV)*PR5(JROF,JLEV)*PHIFM(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
 
-!*    2.1 Calculation of "rssavnabla (gz)" on interlayers.
-!         ("delta" and "rssavnabla delta" terms contributions.
+!*    2.1 Calculation of "grad (gz)" at half levels.
+!         ("delta" and "grad delta" terms contributions.
 
 DO JLEV=1,KFLEV
   IF (LDNHDYN) THEN
@@ -307,7 +295,7 @@ DO JLEV=1,KFLEV
     !NYC-NH    & *PNH15L(JROF,JLEV)*PHIHL(JROF,JLEV-1)
     !NYC-NH   PREHYDSPRE(JROF,JLEV)=PREHYDSPRE(JROF,JLEV)+&
     !NYC-NH    & (PLNPR5(JROF,JLEV)*(PRT5L(JROF,JLEV)+PNH15L(JROF,JLEV))&
-    !NYC-NH    & +PLNPR5L(JROF,JLEV)*PR5(JROF,JLEV)*PT5(JROF,JLEV))*PHIHL(JROF,JLEV-1)
+    !NYC-NH    & +PXYBDER5(JROF,JLEV,YYTXYBDERT%M_LNPRL)*PR5(JROF,JLEV)*PT5(JROF,JLEV))*PHIHL(JROF,JLEV-1)
     !NYC-NH   ! meridian
     !NYC-NH   ZNH1M(JROF,JLEV)=ZNH1M(JROF,JLEV)&
     !NYC-NH    & +PLNPR5(JROF,JLEV)*PREHYDSPRE5(JROF,JLEV)*PHIHM(JROF,JLEV-1)
@@ -315,7 +303,7 @@ DO JLEV=1,KFLEV
     !NYC-NH    & *PNH15M(JROF,JLEV)*PHIHM(JROF,JLEV-1)
     !NYC-NH   PREHYDSPRE(JROF,JLEV)=PREHYDSPRE(JROF,JLEV)+&
     !NYC-NH    & (PLNPR5(JROF,JLEV)*(PRT5M(JROF,JLEV)+PNH15M(JROF,JLEV))&
-    !NYC-NH    & +PLNPR5M(JROF,JLEV)*PR5(JROF,JLEV)*PT5(JROF,JLEV))*PHIHM(JROF,JLEV-1)
+    !NYC-NH    & +PXYBDER5(JROF,JLEV,YYTXYBDERT%M_LNPRM)*PR5(JROF,JLEV)*PT5(JROF,JLEV))*PHIHM(JROF,JLEV-1)
     !NYC-NH ENDDO
   ENDIF
   ! In the hydrostatic model, ZNH1L, ZNH1M, PNH15L, PNH15M and PREHYDSPRE are 0,
@@ -327,11 +315,11 @@ DO JLEV=1,KFLEV
      & *PRT5L(JROF,JLEV)*PHIHL(JROF,JLEV-1)
     PRTL(JROF,JLEV)=PRTL(JROF,JLEV)&
      & +PLNPR5(JROF,JLEV)*PREHYDSPRE5(JROF,JLEV)*PHIHL(JROF,JLEV-1)
-    PLNPRL(JROF,JLEV)=PLNPRL(JROF,JLEV)&
+    PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)=PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)&
      & +PREHYDSPRE5(JROF,JLEV)*PR5(JROF,JLEV)*PT5(JROF,JLEV)*PHIHL(JROF,JLEV-1)
-    PR(JROF,JLEV)=PR(JROF,JLEV)+PLNPR5L(JROF,JLEV)&
+    PR(JROF,JLEV)=PR(JROF,JLEV)+PXYBDER5(JROF,JLEV,YYTXYBDERT%M_LNPRL)&
      & *PREHYDSPRE5(JROF,JLEV)*PT5(JROF,JLEV)*PHIHL(JROF,JLEV-1)
-    PT(JROF,JLEV)=PT(JROF,JLEV)+PLNPR5L(JROF,JLEV)&
+    PT(JROF,JLEV)=PT(JROF,JLEV)+PXYBDER5(JROF,JLEV,YYTXYBDERT%M_LNPRL)&
      & *PREHYDSPRE5(JROF,JLEV)*PR5(JROF,JLEV)*PHIHL(JROF,JLEV-1)
     ! meridian
     PHIHM(JROF,JLEV)=PHIHM(JROF,JLEV)+PHIHM(JROF,JLEV-1)
@@ -339,11 +327,11 @@ DO JLEV=1,KFLEV
      & *PRT5M(JROF,JLEV)*PHIHM(JROF,JLEV-1)
     PRTM(JROF,JLEV)=PRTM(JROF,JLEV)&
      & +PLNPR5(JROF,JLEV)*PREHYDSPRE5(JROF,JLEV)*PHIHM(JROF,JLEV-1)
-    PLNPRM(JROF,JLEV)=PLNPRM(JROF,JLEV)&
+    PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)=PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)&
      & +PREHYDSPRE5(JROF,JLEV)*PR5(JROF,JLEV)*PT5(JROF,JLEV)*PHIHM(JROF,JLEV-1)
-    PR(JROF,JLEV)=PR(JROF,JLEV)+PLNPR5M(JROF,JLEV)&
+    PR(JROF,JLEV)=PR(JROF,JLEV)+PXYBDER5(JROF,JLEV,YYTXYBDERT%M_LNPRM)&
      & *PREHYDSPRE5(JROF,JLEV)*PT5(JROF,JLEV)*PHIHM(JROF,JLEV-1)
-    PT(JROF,JLEV)=PT(JROF,JLEV)+PLNPR5M(JROF,JLEV)&
+    PT(JROF,JLEV)=PT(JROF,JLEV)+PXYBDER5(JROF,JLEV,YYTXYBDERT%M_LNPRM)&
      & *PREHYDSPRE5(JROF,JLEV)*PR5(JROF,JLEV)*PHIHM(JROF,JLEV-1)
   ENDDO
 ENDDO
@@ -351,7 +339,7 @@ ENDDO
 !     ------------------------------------------------------------------
 
 !*    1. Computation of term:
-!        R[l] T[l] {(rssavnabla(prehyd)/prehyd)[l] - (rssavnabla(pre)/pre)[l]}
+!        R[l] T[l] {(grad(prehyd)/prehyd)[l] - (grad(pre)/pre)[l]}
 !        according to "lnhdyn".
 
 IF (LDNHDYN) THEN

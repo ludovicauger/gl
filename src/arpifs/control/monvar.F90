@@ -34,14 +34,14 @@ SUBROUTINE MONVAR(KREFTS,KANATS,KGRATS,KHECPS)
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut  *ECMWF*
-!        somewhat based on MONIO written by P.Courtier.
+!      Jean-Noel Thepaut  *ECMWF*
+!      somewhat based on MONIO written by P.Courtier.
+!      Original : 91-09-05
+
 !     Modifications.
 !     --------------
-!        Original : 91-09-05
-!        Modified by Erik Andersson: 91-11-01 AN/GR events added
-!        Modified by R. Brozkova   : 01-04-27 AVARC events added
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified by R. Brozkova   : 01-04-27 AVARC events added
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -32,27 +32,10 @@ SUBROUTINE SUALCTV
 
 !     Author.
 !     -------
-!        D. VASILJEVIC AND J. PAILLEUX  *ECMWF*
+!      D. VASILJEVIC AND J. PAILLEUX  *ECMWF*  90-06-20
 
 !     Modifications.
 !     --------------
-!        Original  90-06-20
-!     D.Vasiljevic 90-11-20
-!     P.Gauthier   91-01-25 : Allocation for Kalman filter
-!     W.Heckley    91-02-20
-!     W.Heckley    91-10-10
-!     F.Bouttier   92-09-29 : Kalman cleanup
-!     L.Labbe      93-04-13 : Orography as control variable
-!     R.EL Khatib  93-04-02 : Set-up defaults controled by LECMWF
-!     L.Isaksen    95-06-06 : Reordering of spectral arrays
-!     F.Bouttier   96-01-15 : Remove VATRA from variational jobs
-!     L.Isaksen    96-02-20 : Message Passing option added
-!     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
-!     M.Hamrud     97-10-12 : Changed NVA3D to not depend on level
-!     M.Siroka     97-11-02 : Folloving PLM - mods for LELAM
-!     M.Hamrud     98-01-10 : YVAZX etc. distributed vectors
-!     E.Andersson  98-07-03 : TOVS control variable
-!     M.Siroka     98-12-09 : mean wind is not a control variable in LELAM 131
 !     R. El Khatib 01-08-07 : Pruning options
 !     F.Taillefer  02-11-01 : return if CANARI
 !     Y.Tremolet   02-08-14 : Use control_vectors.
@@ -88,6 +71,7 @@ USE YOMMODEL_ERROR, ONLY: NSERR, NDIM_MODERR, NVE3D, NVE2D, NGRBMERRCTL
 USE CONTROL_VECTORS, ONLY : SETUP_CTLVEC, ALLOCATE_CTLVEC
 USE YOMTS    , ONLY : TSCVX    ,TSCVX5, NVATSOFF, TSCVBG, TSCVER
 USE YEMWAVELET, ONLY: NWAVDIMX ,NWAVDIMY ,NWAVLATS
+
 IMPLICIT NONE
 
 LOGICAL :: LLP

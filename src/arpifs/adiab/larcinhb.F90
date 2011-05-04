@@ -1,9 +1,4 @@
-SUBROUTINE LARCINHB( &
- ! --- INPUT ---------------------------------------------------------
- & KST,KPROF,KL0H,PDLOH,PCLOH,PCLOHSLD,PDLATH,PCLAH,PCLAHSLD, &
- & PDVERH,PVINTWH,PVINTWHSLD,PB1, &
- ! --- OUTPUT --------------------------------------------------------
- & PGWF)
+SUBROUTINE LARCINHB(KST,KPROF,KL0H,PLSCAWH,PRSCAWH,PB1,PGWF)
 
 ! LARCINHB - semi-LAgrangian scheme (Interpolation)
 
@@ -20,17 +15,9 @@ SUBROUTINE LARCINHB( &
 !   INPUT:
 !     KST         - first elt of arrays where computations are performed.
 !     KPROF       - depth of work.
-!     KL0H        - index of the four western points
-!                   of the 16 points interpolation grid.
-!     PDLOH       - weights (distances) for horizontal interpolation
-!                   on a same longitude.
-!     PDLATH      - weight (distance) for horizontal interpolation
-!                   on a same latitude.
-!     PCLAH       - weights (distances) for horizontal cubic interpolation
-!                   on a same latitude.
-!     PDVERH      - weights (distances) for vertical linear interpolation
-!                   on a same vertical.
-!     PVINTWH     - Vertical cubic interpolation weights.
+!     KL0H        - index of the four western points of the 16 points interpolation grid.
+!     PLSCAWH     - linear weights (distances) for interpolations.
+!     PRSCAWH     - non-linear weights for interpolations.
 !     PB1         - "SLBUF1" buffer for interpolations.
 
 !   OUTPUT:
@@ -38,8 +25,6 @@ SUBROUTINE LARCINHB( &
 
 ! Externals
 ! ---------
-!   LAITRE_GMV
-!   LAITLI
 
 ! Method
 ! ------
@@ -61,16 +46,19 @@ SUBROUTINE LARCINHB( &
 !   30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators.
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   F. Vana  15-Oct-2009: option NSPLTHOI
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   F. Vana  21-Feb-2011: horiz. turbulence, N[x]LAG=4
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMDYNA  , ONLY : LSLHD_SVD
-USE YOMDYN   , ONLY : NSVDLAG  ,LQMVD    ,LQMHVD   ,NSPLTHOI
+USE YOMDYNA  , ONLY : LSLHD_SVD,L3DTURB
+USE YOMDYN   , ONLY : NSVDLAG  ,LQMVD    ,LQMHVD   ,NSPLTHOI ,NSLDIMK
 USE YOMMP    , ONLY : NASLB1
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
 USE YOMSC2   , ONLY : NFLDSLB1
 USE PTRSLB1  , ONLY : MSLB1VD9 ,MSLB1VD0 ,MSLB1VDF9
+USE INTDYN_MOD,ONLY : YYTRSCAWH ,YYTLSCAWH
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 !------------------------------------------------------------------------------
@@ -80,20 +68,14 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0H(NPROMA,0:NFLEVG-1,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLOH(NPROMA,0:NFLEVG-1,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOH(NPROMA,0:NFLEVG-1,3,2) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOHSLD(NPROMA,0:NFLEVG-1,3,2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLATH(NPROMA,0:NFLEVG-1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAH(NPROMA,0:NFLEVG-1,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAHSLD(NPROMA,0:NFLEVG-1,3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVERH(NPROMA,0:NFLEVG-1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWH(NPROMA,0:NFLEVG-1,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWHSLD(NPROMA,0:NFLEVG-1,3)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSCAWH(NPROMA,0:NFLEVG-1,YYTLSCAWH%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSCAWH(NPROMA,0:NFLEVG-1,YYTRSCAWH%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWF(NPROMA,1:NFLEVG) 
 
 !------------------------------------------------------------------------------
 
+INTEGER(KIND=JPIM) :: IWK, IWKM
 REAL(KIND=JPRB) :: ZGWF(NPROMA,1:NFLEVG)
 LOGICAL :: LLHOI2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -104,48 +86,50 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "laitli.intfb.h"
 
 !------------------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('LARCINHB',0,ZHOOK_HANDLE)
-
 !------------------------------------------------------------------------------
+
+! 0. PRELIMINARY INITIALISATIONS.
+
+! Pointers for interpolation weights controlling the horizontal part of 3D turbulence
+!  IWKM - momentum variables
+IF (L3DTURB) THEN
+  IWKM=2
+ELSE
+  IWKM=1
+ENDIF
 
 ! 1. ORIGIN POINT INTERPOLATIONS.
 
 ! * Vertical divergence equation.
-CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
- & LSLHD_SVD,LQMVD,LQMHVD, &
- & KL0H(1,0,0),PDLOH,PCLOH,PCLOHSLD, &
- & PDLATH,PCLAH,PCLAHSLD,PVINTWH,PVINTWHSLD, &
+CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWKM, &
+ & LSLHD_SVD,LQMVD,LQMHVD,KL0H(1,0,0),PLSCAWH,PRSCAWH, &
  & PB1(1,MSLB1VD9),PGWF)
 
-IF (NSPLTHOI /= 0) THEN
+IF ((NSPLTHOI /= 0).AND.(NSVDLAG<4)) THEN
   ! --- part of the RHS requiring a "high order" interpolation
   !     not affected by a diffusion
   IF (NSPLTHOI == 1) THEN
     LLHOI2=.FALSE.
+    IWK=NSLDIMK
   ELSE
     LLHOI2=LSLHD_SVD
+    IWK=IWKM
   ENDIF
-  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
-   & LLHOI2,LQMVD,LQMHVD, &
-   & KL0H(1,0,0),PDLOH,PCLOH,PCLOHSLD, &
-   & PDLATH,PCLAH,PCLAHSLD,PVINTWH,PVINTWHSLD, &
+  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,IWK, &
+   & LLHOI2,LQMVD,LQMHVD,KL0H(1,0,0),PLSCAWH,PRSCAWH, &
    & PB1(1,MSLB1VDF9),ZGWF)
-  PGWF(KST:KPROF,1:NFLEVG)= &
-   & PGWF(KST:KPROF,1:NFLEVG)+ZGWF(KST:KPROF,1:NFLEVG)  
+  PGWF(KST:KPROF,1:NFLEVG)=PGWF(KST:KPROF,1:NFLEVG)+ZGWF(KST:KPROF,1:NFLEVG)
 ENDIF
 
-IF (NSVDLAG == 3) THEN
-  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
-   & NFLEN,PDLATH,PDLOH(1,0,1),KL0H(1,0,1),PDVERH,&
+IF (NSVDLAG >= 3) THEN
+  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+   & PLSCAWH(1,0,YYTLSCAWH%M_WDLAT),PLSCAWH(1,0,YYTLSCAWH%M_WDLO+1),&
+   & KL0H(1,0,1),PLSCAWH(1,0,YYTLSCAWH%M_WDVER),&
    & PB1(1,MSLB1VD0),ZGWF)  
-  PGWF(KST:KPROF,1:NFLEVG)= &
-   & PGWF(KST:KPROF,1:NFLEVG)+ZGWF(KST:KPROF,1:NFLEVG)  
+  PGWF(KST:KPROF,1:NFLEVG)=PGWF(KST:KPROF,1:NFLEVG)+ZGWF(KST:KPROF,1:NFLEVG)
 ENDIF
 
 !------------------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('LARCINHB',1,ZHOOK_HANDLE)
-
 END SUBROUTINE LARCINHB
-

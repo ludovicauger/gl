@@ -30,8 +30,7 @@ SUBROUTINE CPPHINPAD(KST,KEND,&
 
 !    Modifications.
 !    --------------
-!       99-01, code optimization - M. Janiskova
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

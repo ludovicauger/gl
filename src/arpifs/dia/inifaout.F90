@@ -16,35 +16,29 @@ SUBROUTINE INIFAOUT(CDCONF,CDINC4,KUNIT)
 
 !     Author.
 !     -------
-!        MPP Group *METEO-FRANCE*
+!      MPP Group *METEO-FRANCE*
+!      Original : 96-01-01
 
 !     Modifications.
 !     --------------
-!        Original : 96-01-01
-!        Original : 98-03-13 Remove LSPLITOUT case
-!        D. Giard : 98-09-07 Save grid-point fields for finalisation
-!       Modified  99-10-20  R. El Khatib : use suppdate
-!        C. Fischer:99-05-19 debug ltwlcz key for nconf=601
-!        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
-!        D. Giard : 00-07-11 new temporary file for finalisation
-!    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   R. El Khatib : 05-02-21 specific frequency array to reset instantaneous
-!                  fluxes
-!   R. El Khatib : 23-Oct-2008 use suofname
-!   R. El Khatib : 15-Sep-2008 I/O savings
+!      R. El Khatib : 01-03-16 IDATEF(10)=time of previous event
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 05-02-21 specific frequency array to reset instantaneous fluxes
+!      R. El Khatib : 23-Oct-2008 use suofname
+!      R. El Khatib : 15-Sep-2008 I/O savings
+!   P. Marguinaud: 18-May-2010 Use one file / NSTROUT proc (NDISTIO(1)==1)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NSCRTCH   
-USE YOMMP    , ONLY : MYPROC   ,NSTROUT
+USE YOMMP    , ONLY : MYPROC   ,NSTROUT  ,NDISTIO
 USE YOMOP    , ONLY : CNMCA    ,CFNRF    ,CFNAN    ,CFNGR    ,&
  & CFANS    ,LINC
 USE YOMDIM   , ONLY : NFLEVG   ,NS3D     ,NS2D
 USE YOMVAR   , ONLY : NSIM4D   ,LTRREF   ,LTWANA   ,LTWGRA   ,LTWLCZ
-USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,LELAM    ,LFBDAP
+USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,LELAM    ,LFBDAP   ,NPROC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
 USE SURFACE_FIELDS_MIX  , ONLY : NPROGSURF
@@ -71,10 +65,12 @@ INTEGER(KIND=JPIM) :: IDATEF(11)
 
 INTEGER(KIND=JPIM) :: IMTS, INBARI, INBARP, INIMES, IREP, IDTIME
 INTEGER(KIND=JPIM) :: ISTEP, IINC
+LOGICAL :: LLISIO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "suppdate.intfb.h"
 #include "suofname.intfb.h"
+#include "sumpioh.intfb.h"
 
 #include "fcttim.h"
 
@@ -87,6 +83,8 @@ WRITE(CLSIM4D,'(I3.3)') NSIM4D
 
 !*           OPEN FILES.
 !            -----------
+
+CALL SUMPIOH(NPROC,NSTROUT,LDISIO=LLISIO,KMYPROC=MYPROC)
 
 IF (LTRREF) THEN
 
@@ -197,13 +195,14 @@ ELSE
 ENDIF
 
 WRITE(CLPROC,'(I5.5)') MYPROC
-IF (MYPROC /= 1) THEN
+IF ((NDISTIO(1) == 1) .OR. (MYPROC /= 1)) THEN
   CLFIC=TRIM(CLFCFIC)//'_'//CLPROC
 ELSE
   CLFIC=CLFCFIC
 ENDIF
 
-IF ( MYPROC == 1 ) THEN
+IF (((NDISTIO(1) == 1) .AND. LLISIO) .OR. &
+  & ((NDISTIO(1) /= 2) .AND. (MYPROC == 1))) THEN
 
   KUNIT=NTRJSH
   CALL FAITOU(IREP,NTRJSH,.TRUE.,CLFIC,'UNKNOWN',&
@@ -229,7 +228,7 @@ IF ( MYPROC == 1 ) THEN
     CALL FAUTIF(IREP,NTRJSH,'ARP')
   ENDIF
 
-ELSEIF ( MYPROC <= NSTROUT ) THEN
+ELSEIF ( LLISIO ) THEN
 
   KUNIT=NSCRTCH
   CALL FANOUV(IREP,KUNIT,.FALSE.,CLSCRTCH,'NEW',.TRUE.,.TRUE.,1,1,INBARI,&
@@ -243,3 +242,6 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('INIFAOUT',1,ZHOOK_HANDLE)
 END SUBROUTINE INIFAOUT
+
+
+

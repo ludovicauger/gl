@@ -33,17 +33,15 @@ SUBROUTINE BALVERT(PSPZZP,YDSPEC,LDJBBAL,PSPDIV,PSPT,PSPSP)
 
 !        This routine solves step 2. Step 1 is solved in BALSTAT.
 
-!     Author. John Derber *ECMWF*
+!     Author.
 !     -------
+!      J. Derber     96-10-07
 
 !     Modifications.
 !     --------------
-!        J. Derber     96-10-07 write original
-!        F. Bouttier   96-12-13 cleaning
-!        E. Holm       97-09-29 include ozone balance
-!        M.Hamrud      03-08-01 GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      03-08-01 GFL introduction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

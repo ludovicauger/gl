@@ -1,15 +1,11 @@
 !OCL  NOEVAL
 SUBROUTINE GNH_TNDLAGADIAB_UVS( &
  ! --- INPUT -----------------------------------------------------------------
- & KPROMA,KSTART,KPROF, &
- & LDPLANE, &
- & PRCORI,PRATATX,PRATATH,PUS,PVS,PSGRTSL,PSGRTSM,&
+ & KPROMA,KSTART,KPROF,LDPLANE, &
+ & PRCORI,PRCORIC,PRATATX,PRATATH,PGNORDL,PGNORDM,PUS,PVS,PSGRTSL,PSGRTSM,PGWS,&
  ! --- OUTPUT ----------------------------------------------------------------
  & PTNDUS,PTNDVS &
  & )  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !**** *GNH_TNDLAGADIAB_UVS* - Computation of the adiabatic contribution of
 !                             [D Vsurf / Dt] in the NH model.
@@ -40,15 +36,21 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !           KPROF       : working length.
 !           LDPLANE     : .T./.F.: plane/spherical geometry.
 !           PRCORI      : Coriolis parameter "f = 2 Omega sin(theta)".
+!           PRCORIC     : 2 Omega cos(theta).
 !           PRATATH     : spherical geometry: 2 tan(theta_bne)/a
 !                         (theta_bne = tilted unstretched sphere latitude)
 !                         plane geometry: 2 C (sin(theta) - K_L)/(a cos(theta))
 !           PRATATX     : spherical geometry: zero
 !                         plane geometry: 2 S (sin(theta) - K_L)/(a cos(theta))
+!           PGNORDL     : zonal component ("Gnordl") of the unit vector
+!                         directed towards the true North pole.
+!           PGNORDM     : meridian component ("Gnordm") of the unit vector
+!                         directed towards the true North pole.
 !           PUS         : surface U wind.
 !           PVS         : surface V wind.
 !           PSGRTSL     : zonal comp. of surf pressure (semi-reduc) grad force
 !           PSGRTSM     : merid comp. of surf pressure (semi-reduc) grad force
+!           PGWS        : surface Gw.
 
 !         * OUTPUT:
 !           PTNDUS      : U-component of [D Vsurf / Dt]_adiab.
@@ -76,6 +78,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     --------------
 !   Original : 08-Dec-2004
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Jan 2011): bug correction for LRWSDLW=T.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCST    ,ONLY : RG
+USE YOMDYNA   ,ONLY : LRWSDLW
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -85,19 +95,23 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 LOGICAL           ,INTENT(IN)    :: LDPLANE
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORIC(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATX(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATH(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUS(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVS(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTSL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTSM(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWS(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDUS(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDVS(KPROMA)
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JROF
-REAL(KIND=JPRB) :: ZCUR
+REAL(KIND=JPRB) :: ZCUR,ZUSG
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -110,19 +124,19 @@ IF (LHOOK) CALL DR_HOOK('GNH_TNDLAGADIAB_UVS',0,ZHOOK_HANDLE)
 !*       1.    COMPUTATION OF [D Vsurf / Dt]_adiab
 !              -----------------------------------
 
+ZUSG=1.0_JPRB/RG
+
 DO JROF=KSTART,KPROF
   PTNDUS(JROF)=PRCORI(JROF)*PVS(JROF)-PSGRTSL(JROF)
   PTNDVS(JROF)=-PRCORI(JROF)*PUS(JROF)-PSGRTSM(JROF)
 ENDDO
 
-! Useless for the time being (LRWSDLW not yet coded for options
-! requiring (PTNDUS,PTNDVS)).
-! IF (LRWSDLW) THEN
-!   DO JROF=KSTART,KPROF
-!     PTNDUS(JROF)=PTNDUS(JROF)-PGNORDM(JROF)*PRCORIC(JROF)*PWS(JROF)
-!     PTNDVS(JROF)=PTNDVS(JROF)+PGNORDL(JROF)*PRCORIC(JROF)*PWS(JROF)
-!   ENDDO
-! ENDIF
+IF (LRWSDLW) THEN
+  DO JROF=KSTART,KPROF
+    PTNDUS(JROF)=PTNDUS(JROF)-ZUSG*PGNORDM(JROF)*PRCORIC(JROF)*PGWS(JROF)
+    PTNDVS(JROF)=PTNDVS(JROF)+ZUSG*PGNORDL(JROF)*PRCORIC(JROF)*PGWS(JROF)
+  ENDDO
+ENDIF
 
 ! * Add some curvature terms in plane geometry.
 IF (LDPLANE) THEN

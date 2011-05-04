@@ -37,17 +37,14 @@ SUBROUTINE RDECCLIMO(PFIELD,KGP,KFIELDS,KCOD,KLI,LDMASK)
 
 !     AUTHOR.
 !     -------
-!           Nils Wedi
+!      Nils Wedi
+!      ORIGINAL : 95-12-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 95-12-15
-!        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!    R. El Khatib : 98-10-16 : LDMASK (for DM efficiency)
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    R. El Khatib : 05-03-15 Cleanings
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 05-03-15 Cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

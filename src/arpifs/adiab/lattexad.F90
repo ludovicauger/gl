@@ -1,7 +1,7 @@
 SUBROUTINE LATTEXAD(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
  & PRCORI,POROG,POROGL,POROGM,&
  & PGAGT0L,PGAGT0M,PTOD0,PSGRTL,PSGRTM,PRDELP,PEVEL,&
- & PGFL,PTNDT,PGMV,PGMVT1,PB1,PB2,&
+ & PGFL,PATND,PGMV,PGMVT1,PB1,PB2,&
  & PRDELP5,PEVEL5)  
 
 !**** *LATTEXAD* Semi-Lagrangian scheme.  (adjoint version)
@@ -52,7 +52,7 @@ SUBROUTINE LATTEXAD(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !          PRDELP  - "1/(pressure depth of layers)" at t.
 !          PEVEL   - "etadot (d prehyd/d eta)" at half levels at t.
 !          PGFL    - GFL at full levels at t.
-!          PTNDT   - [DT/Dt]_adiab
+!          PATND   - adiabatic Lagrangian tendencies.
 !          PGMV    - GMV variables at t-dt and t.
 !          PGMVT1  - GMV variables at t+dt.
 !          PB1     - "SLBUF1" buffer for interpolations (IN).
@@ -80,20 +80,20 @@ SUBROUTINE LATTEXAD(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF) 
+!      C. Temperton (ECMWF) 
+!      Original : 99/10/12.
 
 !     Modifications.
 !     --------------
-!        Original : 99/10/12.
-!        Modified 2000-11 by A. Untch: vertical finite element scheme
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A.Untch  June-2005: AD of Rayleigh friction
-!        K.Yessad  Mar-2006: minor reorganisation to match better with LATTEX.
-!        K.Yessad  Mar-2007: make the code more modular, cf. the direct code.
-!        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
-!        P. Bechtold+A. Untch 26-10-2008: add LEGWWMS switch for non-orogr. GWD
-!        K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Untch  June-2005: AD of Rayleigh friction
+!      K.Yessad  Mar-2006: minor reorganisation to match better with LATTEX.
+!      K.Yessad  Mar-2007: make the code more modular, cf. the direct code.
+!      K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!      P. Bechtold+A. Untch 26-10-2008: add LEGWWMS switch for non-orogr. GWD
+!      K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
+!      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,6 +113,7 @@ USE YOEPHY   , ONLY : LEGWWMS
 USE PTRSLB1  , ONLY : MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,MSLB1U9  ,MSLB1V9  , &
  & MSLB1T9  ,MSLB1GFL9
 USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI
+USE INTDYN_MOD,ONLY : YYTTND
 
 !     ------------------------------------------------------------------
 
@@ -137,7 +138,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTM(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDELP(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVEL(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNDT(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NPROMA,NFLDSLB1)
@@ -274,7 +275,7 @@ DO JLEV=1,NFLEVG
   ENDIF
 
   DO JROF=KST,KPROF
-    PTNDT(JROF,JLEV)=PTNDT(JROF,JLEV)+PDTS2*ZMOY1T(JROF,JLEV)
+    PATND(JROF,JLEV,YYTTND%M_TNDT)=PATND(JROF,JLEV,YYTTND%M_TNDT)+PDTS2*ZMOY1T(JROF,JLEV)
     PGMV(JROF,JLEV,YT0%MU)=PGMV(JROF,JLEV,YT0%MU)&
      & +PDTS2*ZCMSLP*RCORDIF(JLEV)*POROGL(JROF)*ZMOY1T(JROF,JLEV)  
     PGMV(JROF,JLEV,YT0%MV)=PGMV(JROF,JLEV,YT0%MV)&

@@ -1,48 +1,5 @@
 SUBROUTINE CNT4TL
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
-USE YOMDIMO  , ONLY : NOBTOTG
-USE YOMLUN   , ONLY : NULOUT
-USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
- & NFRGRA   ,NSIM4DL  ,LTWINC   ,LTWANA   ,LJCDFI   ,LTRREF   ,&
- & LAVARC   ,LMODERR  , LFCOBSTEST
-USE YOMHCP   , ONLY : NHECP
-USE YOMCT0   , ONLY : LFPART2   ,LNHDYN   ,NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
- & NFRHIS   ,NFRSFXHIS,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
- & NFRDHFD  ,NFRDHP   ,NPRINTLEV,NFRMASSCON,&
- & LFDBOP   ,LTWOTL   ,LOBS , LELAM
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,LSTRHD   ,LSIDG    ,&
- & NSITER   ,NCURRENT_ITER
-USE YOMECTAB , ONLY : NTSLVSTST
-USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
-USE YOMCFU   , ONLY : NFRCFU
-USE YOMXFU   , ONLY : NFRXFU   ,NFRRAZ
-USE YOMRES   , ONLY : NFRRES
-USE YOMVRTL  , ONLY : L131TL,LOBSTL
-USE YOMSKF   , ONLY : LTWSKFY
-USE YOMMP    , ONLY : NOUTTYPE, NPSP
-USE YOMIO    , ONLY : LPPTSF
-USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMTNEWT , ONLY : LIDMODEL
-USE YOMTLEVOL, ONLY : LTLEVOL
-USE YEMCT0   , ONLY : LE0COTA  ,NFRLSG
-USE YEMJK    , ONLY : LEJK
-USE YOMDFI   , ONLY : NSTDFI
-USE YOMSP    , ONLY: SPSP, SPA3, SPD2D, SP5A3, SP5A2, SPA1, SP5A1
-USE YOMGLOBS , ONLY : LPREMPOBS
-USE YOMLCZ   , ONLY: L_SOS, L_EOFS, NSTEPS_PER_STATE, YSTATE_VECTOR_4D, LOCNORM
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
-USE YOMMODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
-                    & SPMODERR, GPMODERR, SPMODERR_HYB, GPMODERR_HYB, &
-                    & N_COUPLED_WINDOWS
-USE SPECTRAL_FIELDS_MOD
-USE CONTROL_VECTORS
-
 !**** *CNT4TL*  - Controls tangent linear model at level 4
 
 !     Purpose.
@@ -75,41 +32,22 @@ USE CONTROL_VECTORS
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 ! Modifications
 ! -------------
-!   Original : 87-10-15
-!   =04-08-91= Rationalisation of calls to STEPO Philippe Courtier
-!   08/03/1993 Additional horizontal diffusion on not stretched sphere
-!              (K. YESSAD).
-!   Modified by K. YESSAD    : OCTOBER 1993. Semi-implicit scheme with
-!                              not reduced divergence.
-!   Modified by J-N.Thepaut : 10-06-94 Introduction of obs management in
-!                             the TL code
-!   K. YESSAD (APRIL 1994): Unified horizontal diffusion scheme.
-!   M.Hamrud :95-10-30 (new form of CLCONF)
-!   K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
-!   F.Rabier :96-10-09 (post-processing of background+increments)
-!   M.Fisher :97-01-31 write increment at intermediate time
-!   M. TOLSTYKH  (OCT 1996): Fourier space horizontal diffusion
-!   C. Temperton 97-02-24: modified first timestep when XIDT>0
-!   C. Temperton 98-07-16: two-time-level scheme
-!   C. Temperton 99-08-16: removed redundant RKROMA
-!   P. GAUTHIER  99-07-21: introduction of JC-DFI
-!   C. Soci:00-04-05 array for large scale gradients timesteps managing
-!   Y.Tremolet   00-08-11: use module TRAJECTORY
 !   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
 !   G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !   01-Oct-2003 M. Hamrud   CY28 Cleaning
 !   25-Feb-2004 C. Fischer  merge Aladin into Arpege/IFS cnt4tl
-!      Dec-2003 K. Yessad   cleaning in horizontal diffusion.
+!   Dec-2003 K. Yessad   cleaning in horizontal diffusion.
 !   10-Jun-2004 J. Masek    NH cleaning (LPC_NOTR)
 !   01-Jul-2004 K. Yessad   Cleaning in PC scheme, and paragraph numbering
 !      harmonisation with the direct code.
 !   R. El Khatib : 05-02-21 specific frequency array to reset instant. fluxes
 !   Y.Tremolet    18-Mar-2004 Model error changes
-!        V.Guidard&C.Fischer: 01-Apr-2004 Introduction of Jk event
+!   V.Guidard&C.Fischer: 01-Apr-2004 Introduction of Jk event
 !   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
 !   K. Yessad     21-Apr-2005 cleanings for SPNORM-printings.
 !   B. Chapnik    02-May-2007 fgat : temporal loop considered only if tstep corresponds to tslot
@@ -119,8 +57,54 @@ USE CONTROL_VECTORS
 !   F. Vana   13-Jan-2009 : Removed special specHD setup when LSLHD
 !   A. Alias      07-Aug-2009 Arguments added/modified to MONIO for surfex output files
 !   K. Yessad (Aug 2009): remove LSITRIC option
+!   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 ! End Modifications
-!------------------------------------------------------------------------------
+!      -----------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+
+USE YOMDIMO  , ONLY : NOBTOTG
+USE YOMLUN   , ONLY : NULOUT
+USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
+ & NFRGRA   ,NSIM4DL  ,LTWINC   ,LTWANA   ,LJCDFI   ,LTRREF   ,&
+ & LAVARC   ,LMODERR  , LFCOBSTEST
+USE YOMHCP   , ONLY : NHECP
+USE YOMCT0   , ONLY : LFPART2   ,LNHDYN   ,NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
+ & NFRHIS   ,NFRSFXHIS,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
+ & NFRDHFD  ,NFRDHP   ,NPRINTLEV,NFRMASSCON,&
+ & LFDBOP   ,LTWOTL   ,LOBS , LELAM
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDYN   , ONLY : TSTEP    ,TDT      ,LSTRHD   ,LSIDG    ,&
+ & NSITER   ,NCURRENT_ITER
+USE YOMECTAB , ONLY : NTSLVSTST
+USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
+USE YOMCFU   , ONLY : NFRCFU
+USE YOMXFU   , ONLY : NFRXFU   ,NFRRAZ
+USE YOMRES   , ONLY : NFRRES
+USE YOMVRTL  , ONLY : L131TL,LOBSTL
+USE YOMSKF   , ONLY : LTWSKFY
+USE YOMMP    , ONLY : NOUTTYPE, NPSP
+USE YOMIO    , ONLY : LPPTSF
+USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE YOMTNEWT , ONLY : LIDMODEL
+USE YOMTLEVOL, ONLY : LTLEVOL
+USE YEMJK    , ONLY : LEJK
+USE YOMDFI   , ONLY : NSTDFI
+USE YOMSP    , ONLY: SPSP, SPA3, SPD2D, SP5A3, SP5A2, SPA1, SP5A1
+USE YOMGLOBS , ONLY : LPREMPOBS
+USE YOMLCZ   , ONLY: L_SOS, L_EOFS, NSTEPS_PER_STATE, YSTATE_VECTOR_4D, LOCNORM
+USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
+USE YOMMODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
+                    & SPMODERR, GPMODERR, SPMODERR_HYB, GPMODERR_HYB, &
+                    & N_COUPLED_WINDOWS
+USE SPECTRAL_FIELDS_MOD
+USE CONTROL_VECTORS
+USE ELBC0A_MOD,ONLY : LE0COTA  ,NFRLSG
+
+!      -----------------------------------------------------------------
 
 IMPLICIT NONE
 

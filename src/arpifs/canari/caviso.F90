@@ -3,8 +3,8 @@ SUBROUTINE CAVISO( KSY , KAI , KSB , KDR , KTP , KPL , KST )
 !   CAVISO : Visualisation des observations
 !   ------
 !     auteur       : Ph. Caille   01/92
-!     modification : Ph. Caille   04/96  passage du CMAFOC au CMAFOC
-!                    F. Taillefer 09/00  passage du CMAFOC a ODB (CY23)
+
+!     modifications:
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

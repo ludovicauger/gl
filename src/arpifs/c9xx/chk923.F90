@@ -10,7 +10,7 @@ SUBROUTINE CHK923(KNUM)
 !**   INTERFACE
 !     ---------
 
-!     CALL CHK923(KNUM) (called by INCLIn, n > 3)
+!     CALL CHK923(...) (called by INCLIn, n > 3)
 
 !     METHOD
 !     ------
@@ -24,22 +24,14 @@ SUBROUTINE CHK923(KNUM)
 
 !     AUTHORS
 !     -------
-
 !     D. Giard 97-03-13
 
 !     MODIFICATIONS
 !     -------------
-!     D. Giard 97-10-16 SURFZ0VEG.FOIS.G already in clim. ARPEGE files
-!     D. Giard 97-11-21 SURFEPAI.SOL.MAX in ARPEGE files
-!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!      - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN'.
-!     D. Giard 98-08-24 suppression of pole points (no pole written on files).
-!     D. Giard 99-12-21 more surface types allowed
-!     D. Giard 00-10-20 new name for bare-ground albedo
-!                       albedo of vegetation
 !     M.Hamrud 03-10-01 CY28 Cleaning
 !     K. Stadlbacher 03-01-07 bug correction
 !     D. Giard 04-09-15 phasing and translating
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

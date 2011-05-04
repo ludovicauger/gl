@@ -6,7 +6,7 @@ SUBROUTINE EINTER0(KPX,KPY,KPINT)
 
 !**   INTERFACE.
 !     ----------
-!      CALL EINTER0 (KPX,KPY,KPINT)
+!      CALL EINTER0 (...)
 !     Input :
 !       KPX,KPY : equivalent global resolution of data (longitude,latitude)
 !     Output :
@@ -21,11 +21,12 @@ SUBROUTINE EINTER0(KPX,KPY,KPINT)
 
 !     AUTHORS.
 !     --------
+!      D. Giard  MARCH 97 (from INCLI0)
 
-!         D. Giard  MARCH 97 (from INCLI0)
-!         Modified 00/09/15 by D. Giard (message passing)
-!         Modified 01/03/15 by M. Szczech phasing->al15 (lmessp cleaning)
-!    R. El Khatib : 01-12-06 Cleaning sm variables
+!     MODIFICATIONS.
+!     --------------
+!      Modified 01/03/15 by M. Szczech phasing->al15 (lmessp cleaning)
+!      R. El Khatib : 01-12-06 Cleaning sm variables
 !    ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

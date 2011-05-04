@@ -21,16 +21,6 @@ SUBROUTINE DEFRUN
 
 !     MODIFICATIONS
 !     -------------
-!     97-10-30 Per Unden - add variational quality control for TEMP T
-!     98-05-11 Elias Holm - add variational quality control for ozone thickness
-!     98-05-15 Erik Andersson - Changed BgQC limits, in namelist.
-!     99-04-25 Rose Munro - Changed BgQC for 1C Radiances (only Geos so far)
-!     99-04-26 Rose Munro - Added screening parameters for Geos
-!     99-01-15 Elisabeth Gerard - SSM/I PWC and WSP have a different thinning
-!     99-02-26 Elisabeth Gerard - SSM/I Wind Speed VarQC
-!     99-07-15 Wafaa.Sadiki, C.Soci - move the thinning parameters for moving platforms in namelist
-!     00-06-15 g.kelly  rad1c   Added screening parameters
-!     00-04-04 P. Moll : change thresholds for SATOBS and AIREPS
 !     01-11-29 Antje Dethof: turn on varqc for total ozone and change parameters
 !     02-05-03 Zahra Sahlaoui - NTSLVSTST initialisation for 3dvar
 !     03-07-03 Christophe Payan : MF thinning for SATAMs (GEOWINDs or AMVs or SATOBs in BUFR format)
@@ -73,6 +63,8 @@ SUBROUTINE DEFRUN
 !     09-12    H.Hersbach: LVDFTRAJ/LVDFMIN - get surf info/perts in 4dvar from vdfmain in ec_phys
 !     K. Yessad (Jan 2010): remove useless variables.
 !     10-04    C.Payan : 36t2 ice-sea QC now handled in blacklist, NICE_SEAMASK no longer used
+!     11-02    C.Payan : 37t1 NSCAWSOLMAX defined now by scatt codetype
+!     11-02    C.Payan : 37t1 SIGMAO_COEF defined now by obstype
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -96,7 +88,7 @@ USE YOMOBS   , ONLY : NOBSHOR  ,LCAPACH  ,LCACHMT ,LMFSCRE  ,LSLREJ   ,&
  & LSYNOPPAOB_REDRP1_NO_SQ,LSHIP_NO_SQ,LAIREPS_NO_SQ,LAIREPS_DUP_NO_SQ,&
  & LDRIBUS_NO_SQ,LTEMPPILOT_NO_SQ,LTEMPSYNOP_NO_SQ,L_F_SCR_WORK_TS,&
  & LRSTBIAS_ODB,L_OBS_ERR_INCREASE_HRETR,LMKCMARPL_OPENMP,LAMSUB_FULL,LSOE, &
- & LMFSCREEN, LVDFTRAJ, LVDFMIN, LZ0FC
+ & LMFSCREEN, LVDFTRAJ, LVDFMIN, LZ0FC, LRLOI
 USE YOMCOSJO , ONLY : NOTVAR   ,NITERQC  ,&
  & NGCVVAR  ,RBGQC_RAD1C,RAQC_RAD1C,RLQC_RAD1C      ,&
  & ROERR_RAD1C,ROERR_QSCAT,ROERR_OSCAT, LOW_MODIS_AMV_ERR, RLQC, &
@@ -145,7 +137,7 @@ USE YOMCOCTP , ONLY :  NSYNOP   ,NSRSCD   ,NATSCD   ,&
  & NLDPCD   ,NSATEM   ,NPAOB    ,NSCATT   ,NLIMB    ,&
  & NRADAR   ,NMETAR   ,NAMDAR   ,NACARS   ,MNOCTP   ,&
  & NCOLBA   ,NCODAR   ,NSYRCD   ,NRADOH   ,&
- & NTEMPSQ  ,NSCATTSQ ,NSCAT2SQ ,NTDROP
+ & NTEMPSQ  ,NSCATTSQ ,NSCAT2SQ ,NSCAT3SQ ,NTDROP
 USE YOMCST   , ONLY : RA
 USE YOMMKODB
 USE YOMANA   , ONLY : NANDAT   ,NANTIM   ,NANMIN
@@ -155,7 +147,6 @@ USE YOM_YGFL , ONLY : JPGRG, JPGHG
 USE YOMSTA   , ONLY : STPRE 
 USE MPL_MODULE
 USE YOMTS    , ONLY : TSCVER
-USE GOMS_MIX , ONLY : NUSE_ECCI
 USE PARERSCA , ONLY : JPQCELL,JPICELL
 USE YOMPHY   , ONLY : LBLVAR
 USE YOMEMIS  , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, MEMIS_CHAN, &
@@ -258,6 +249,7 @@ ELSE
 ENDIF
 LSLRW10=.TRUE.
 LSOE=.FALSE.
+LRLOI=.FALSE.
 
 !*          1.7 USE OF QUADRATIC COST FUNCTION FOR SCATT
 !               WEIGHT REDUCTION FACTOR FOR SCAT5 (QSCAT)
@@ -1503,7 +1495,7 @@ NTCLOC=0
 LSCDPR = .FALSE.        ! SCREENING DIAGNOSTIC PRINTOUT
 LSCRE4D = .TRUE.        ! SCREENING IN 4D-MODE
 LTARGDROP = .FALSE.     ! RELAX FG-CHECK FOR TARGETED DROPSONDES
-NSCAWSOLMAX = 2         ! default value, from double-well cost function legacy
+NSCAWSOLMAX(:) = 4_JPIM ! default value, from double-well cost function legacy
 LQSCATAZI = .TRUE.      ! perform QC on azimuth diversity for QuikSCAT
 LOSCATAZI = .TRUE.      ! perform QC on azimuth diversity for OCEANSAT-2
 LPERTURB = .FALSE.      ! RANDOM PERTURBATION OF OBSERVATIONS
@@ -1635,14 +1627,16 @@ LMFSCREEN = .FALSE.
 
 NSCAT5_RQC=1          ! qscat rain-qc based on rain contamination
 !NSCAT5_RQC=2          ! qscat rain-qc based on dist2cone (see scaqc routine)
+SIGMAO_COEF(:) = 1._JPRB ! normalization coefficient of sigmaos, default value for everybody
 IF ( LECMWF ) THEN
   LMFSCRE = .FALSE.
-! NSCAWSOLMAX = 4    ! should become default in cy33r+; for now specify in namelist
+! NSCAWSOLMAX(:) = 4    ! should become default in cy33r+; for now specify in namelist
+!done in cy37t+, see above !CP
 ELSE
   LMFSCRE = LSCREEN
+  SIGMAO_COEF(:) = .9_JPRB ! normalization coefficient of sigmaos
 ENDIF
 
-SIGMAO_COEF = 1._JPRB ! normalization coefficient of sigmaos
 
 !*          1.11.8 MAKECMA REPLACMENT
 
@@ -2189,12 +2183,13 @@ IF (LSCREEN) THEN
 ENDIF
 
 !*          2.6   Modification of sigmaos with coefficient SIGMAO_COEF
+WRITE(CLFMT,FMT="('('' SIGMAO_COEF(1:',I2,') =''',I2,'F8.3)')")JPNOTP,JPNOTP 
+WRITE(NULOUT,FMT=CLFMT) SIGMAO_COEF(:)
 IF(.NOT.LECMWF)THEN
-  WRITE(NULOUT,'(''   SIGMAO_COEF = '',F8.3)') SIGMAO_COEF
-  ROERR_RAD1C(:,:)=ROERR_RAD1C(:,:) * SIGMAO_COEF
-  RBGQC(:,:,:)=RBGQC(:,:,:) / (SIGMAO_COEF*SIGMAO_COEF)
-  RBGQC_RAD1C(:,:,:)=RBGQC_RAD1C(:,:,:) / (SIGMAO_COEF*SIGMAO_COEF)
-  ROERR_QSCAT = ROERR_QSCAT * SIGMAO_COEF 
+  ROERR_RAD1C(:,:)=ROERR_RAD1C(:,:) * SIGMAO_COEF(NSATEM)
+  RBGQC(:,:,:)=RBGQC(:,:,:) / (SIGMAO_COEF(NSATEM)*SIGMAO_COEF(NSATEM))
+  RBGQC_RAD1C(:,:,:)=RBGQC_RAD1C(:,:,:) / (SIGMAO_COEF(NSATEM)*SIGMAO_COEF(NSATEM))
+  ROERR_QSCAT = ROERR_QSCAT * SIGMAO_COEF(NSCATT) 
 ENDIF
 
 
@@ -2229,9 +2224,9 @@ ENDIF
 
 !*        3.6 CHECK NSCAWSOLMAX
 
-IF (NSCAWSOLMAX < 2) THEN
-  WRITE(NULOUT,'(''0NSCAWSOLMAX SHOULD AT LEAST BE 2'')')
-  CALL ABOR1('DEFRUN:NSCAWSOLMAX SHOULD AT LEAST BE 2')
+IF ( ANY(NSCAWSOLMAX<2) ) THEN
+  WRITE(NULOUT,'(''0NSCAWSOLMAX(:) SHOULD AT LEAST BE 2'')')
+  CALL ABOR1('DEFRUN:NSCAWSOLMAX(:) SHOULD AT LEAST BE 2')
 ENDIF
 
 !*        3.7 CHECK THE USAGE OF SURFACE QUANTITIES IN SURFACE OBSERVATION OPERATORS
@@ -2592,9 +2587,8 @@ WRITE(NULOUT,&
  & '('' LSCDPR ='',L2,'' LSCRE4D    ='',L2,&
  & '' LTARGDROP ='',L2)')&
  & LSCDPR,LSCRE4D,LTARGDROP  
-WRITE(NULOUT,&
- & '('' NTHINSCA ='',I2,'' NSCAT5_RQC ='',I2, '' NSCAWSOLMAX ='',I2)')&
- & NTHINSCA,NSCAT5_RQC,NSCAWSOLMAX
+WRITE(CLFMT,FMT="('('' NTHINSCA ='',I2,'' NSCAT5_RQC ='',I2,'' NSCAWSOLMAX(1:',I2,') =''',I2,'I2)')")JPMXOCT,JPMXOCT 
+WRITE(NULOUT,FMT=CLFMT)NTHINSCA,NSCAT5_RQC,NSCAWSOLMAX(:)
 WRITE(NULOUT,&
  & '('' RMIND_TOV     ='',F10.3,'' RFIND_TOV     ='',F10.3,&
  & '' RMIND_SSMI    ='',F10.3,&

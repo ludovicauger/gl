@@ -26,18 +26,14 @@ SUBROUTINE MPOBSEQAD_UNPCK(&
 
 !     Author : Mats Hamrud *ECMWF*
 !     ------
+!     95-12-08 M.Hamrud    : Original
 
 !     Modifications :
 !     -------------
-!     95-12-08 M.Hamrud    : Original
-!     96-12-01 M.Hamrud    : 4-D var
-!     97-11-17 E.Andersson : Introduce CIW and O3, Flexible GOM-arrays.
-!     99-07-08 M.Siroka    : debug ALADIN 3DVAR (treat PSLDL, PSLDM for 1 proc.)
-!     00-09-01 D.Dent      : MPE to MPL conversion
 !     02-08-01 Deborah Salmond  LIMP_NOOLAP Option for non-overlapping
 !                            message passing and buffer packing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      15-Feb-2005 New-style GOM arrays
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      15-Feb-2005 New-style GOM arrays
 !     05-12-08 N.Bormann   : Bugfix for 2d surface GOM arrays
 !     04-12-09 H. Hersbach : 10-m neutral wind
 !    -------------------------------------------------------------------

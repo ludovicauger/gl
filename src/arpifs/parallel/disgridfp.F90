@@ -50,15 +50,13 @@ SUBROUTINE DISGRIDFP(KMTAGDISTGP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
 
 !     Author.
 !     -------
-!       G. Radnoti
+!      G. Radnoti
+!      Original : 98-10
 
 !     Modifications.
 !     --------------
-!        Original : 98-10
-!        R. El Khatib 99-02-16 Symetry with DIWRGRFP
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad   : 31-Jan-2007: cleaning, tag becomes dummy argument.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad   : 31-Jan-2007: cleaning, tag becomes dummy argument.
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

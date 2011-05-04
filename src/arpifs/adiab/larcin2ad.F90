@@ -190,24 +190,20 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 
 !     Author.
 !     -------
-!        C. Temperton (ECMWF)
+!      C. Temperton (ECMWF)
+!      Original : 98/10/20
 
 !     Modifications.
 !     --------------
-!        Original : 98/10/20
-!        Modified 98-12-23 by C.Temperton: Cleaning, following LARCIN2.
-!        Modified 99-01-06 by C.Temperton: NVLAG=1 option added.
-!        Modified 99-06-23 by C.Temperton: L2TLFF option added.
-!        Modified 99-10-01 by C.Temperton: Changed call to LASCAWAD.
-!        Modified 00-03-06 by C.Temperton: Repairs following optimization
-!                                          of 3-D adjoint.
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !   01-Oct-2003 M. Hamrud    CY28 Cleaning
-!        Modified 28-Aug-2007 by F. Vana: update of arguments for LASCAW
+!   Modified 28-Aug-2007 by F. Vana: update of arguments for LASCAW
 !   30-Jun-2008 J. Masek     Updated arguments of LASCAW.
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad (Aug 2009): use RIPI, RSLD
 !   K. Yessad (Nov 2009): routine renaming (LAI..TLAD -> LAI..AD).
+!   K. Yessad (Jan 2011): LARCHE2.. instead of LARCHE...
+!   F. Vana 21-Feb-2011: update of arguments for LASCAW
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -239,23 +235,23 @@ LOGICAL           ,INTENT(IN)    :: LDPLANE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSLBUF1(KASLB1*KFLDSLB1) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(KPROMA) 
@@ -328,6 +324,7 @@ INTEGER(KIND=JPIM) :: IMAP4 (KPROMA,4 ,1)
 INTEGER(KIND=JPIM) :: IMAP12(KPROMA,12,1)
 INTEGER(KIND=JPIM) :: ISIGN(KFLDSLB1)
 
+INTEGER(KIND=JPIM) :: ISPLTHOI, IDIMK
 INTEGER(KIND=JPIM) :: IHOR, INCA, ISEP, IVLAG, IWIS, IWLAG, &
  & JINC, JROF, JFLD, IDEP(1)  
 
@@ -339,6 +336,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: IUN_VAUTF(1)
 REAL(KIND=JPRB) :: ZUN_SLD(1,3)
 REAL(KIND=JPRB) :: ZUN_SLDW(1)
+REAL(KIND=JPRB) :: ZUN_3DTW(1)
 REAL(KIND=JPRB) :: ZUN_LEV(1)
 REAL(KIND=JPRB) :: ZUN_LEV5(1)
 REAL(KIND=JPRB) :: ZUN_VETAF(1)
@@ -347,6 +345,7 @@ REAL(KIND=JPRB) :: ZUN_VCUICO(1)
 REAL(KIND=JPRB) :: ZUN_VSLD(1)
 REAL(KIND=JPRB) :: ZUN_VSLDW(1)
 REAL(KIND=JPRB) :: ZUN_KAPPA(1) ! I/O in adjoint
+REAL(KIND=JPRB) :: ZUN_KAPPAM(1),ZUN_KAPPAH(1)
 REAL(KIND=JPRB) :: ZUN_KAPPA5(1)
 ! b) output - array dimensions kept for safety
 INTEGER(KIND=JPIM) :: IUN_LEV(KPROMA,1)
@@ -359,7 +358,7 @@ REAL(KIND=JPRB) :: ZUN_VINTWS(KPROMA,1,1:4)
 REAL(KIND=JPRB) :: ZUN_VDERW(KPROMA,1,0,0)  ! case KHVI=0
 REAL(KIND=JPRB) :: ZUN_HVW(KPROMA,1,0)      ! case KHVI=0
 
-LOGICAL         :: LLSLHD,LLSLHDQUAD
+LOGICAL         :: LLSLHD,LLSLHDQUAD,LL3DTURB
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
@@ -367,8 +366,8 @@ LOGICAL         :: LLSLHD,LLSLHDQUAD
 #include "laiddiad.intfb.h"
 #include "laidli_init.intfb.h"
 #include "laidliad.intfb.h"
-#include "larche.intfb.h"
-#include "larchead.intfb.h"
+#include "larche2.intfb.h"
+#include "larche2ad.intfb.h"
 #include "lascaw.intfb.h"
 #include "lascawad.intfb.h"
 
@@ -384,6 +383,10 @@ IF (LHOOK) CALL DR_HOOK('LARCIN2AD',0,ZHOOK_HANDLE)
 ! Switching off the SLHD related weights computation
 LLSLHD=.FALSE.
 LLSLHDQUAD=.FALSE.
+
+ISPLTHOI=0
+LL3DTURB=.FALSE.
+IDIMK=1
 
 IHOR=0
 ISEP=1
@@ -440,21 +443,22 @@ IF (LDPLANE) THEN    !! AD not yet coded !!
 
 ELSE
 
-  CALL LARCHE(KPROMA,KSTART,KPROF,1,&
+  CALL LARCHE2(KPROMA,KSTART,KPROF,&
    & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
    & PLOCEN,PMUCEN,PCOLON,PSILON,&
    & PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
    & KROT,PLON5,PLAT5,PO5,PQ5)  
 
-  CALL LASCAW(KASLB1,KPROMA,KSTART,KPROF,1,1,KGLN,KGLX,&
+  CALL LASCAW(KASLB1,KPROMA,IDIMK,KSTART,KPROF,1,1,KGLN,KGLX,&
    & KFLDN,KSTABUF,IWIS,IHOR,0,&
-   & LLSLHD,LLSLHDQUAD,&
+   & LLSLHD,LLSLHDQUAD,LL3DTURB,ISPLTHOI,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
-   & RIPI(KGLN:KGLX,1:3),ZUN_SLD,ZUN_SLDW,&
+   & RIPI(KGLN:KGLX,1:3),ZUN_SLD,ZUN_SLDW,ZUN_3DTW,&
    & PLON5,PLAT5,ZUN_LEV,&
    & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
-   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,ZUN_KAPPA,&
+   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,&
+   & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,&
    & ZDLAT5,ZCLA5(1,1,1),ZUN_CLASLD,ZDLO5(1,1,0),ZCLO5,ZUN_CLOSLD,&
    & IL0(1,1,0),ILH0(1,1,0),IUN_LEV,&
    & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWS,&
@@ -632,7 +636,7 @@ ELSE
    & ZDLAT,ZCLA,ZUN_CLASLD,ZDLO,ZCLO,ZUN_CLOSLD,&
    & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD)
 
-  CALL LARCHEAD(KPROMA,KSTART,KPROF,1,&
+  CALL LARCHE2AD(KPROMA,KSTART,KPROF,&
    & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
    & PLOCEN,PMUCEN,PCOLON,PSILON,&
    & PGEMU,PGSQM2,PGECLO,PGESLO,&

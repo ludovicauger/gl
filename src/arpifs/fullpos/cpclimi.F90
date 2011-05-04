@@ -32,30 +32,19 @@ SUBROUTINE CPCLIMI(KFLD,KOD,PGPIN,PFPOUT)
 
 !     AUTHOR.
 !     -------
-!        K. YESSAD (MARCH 1997) after routine CPCLIMO.
+!      K. YESSAD (MARCH 1997) after routine CPCLIMO.
 
 !     MODIFICATIONS.
 !     --------------
-!        K.YESSAD : (AUGUST 1997):
-!          - cleaning for cy18: corrections of bugs and false comments.
-!        K. YESSAD (JAN 1998): merge of some FULL-POS and SL routines
-!          relative to the halo.
-!          - call to FPEXTPOL replaced by call to SLEXTPOL.
-!          - call to FPREAD+FPWRIT replaced by call to SLCOMM.
-!          - call to FPADD3P replaced by a simple memory transfer.
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0, LLPOLE and code under LRPOLE, LLPOLE.
-!          - removal of NDGLG, LRPOLE, LLPOLE in 'CALL FPSCAW'.
-!          - removal of LRPOLE in 'CALL INIPEX'. 
-!        G.Mozdzynski 02-10-01: support for radiation on-demand comms
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
-!   R. El Khatib  17-Oct-2008 bf for ALADIN fullpos with equal distribution
+!      G.Mozdzynski 02-10-01: support for radiation on-demand comms
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
+!      R. El Khatib  17-Oct-2008 bf for ALADIN fullpos with equal distribution
 !                             of C+I+E (RDISTR_E=1.)
-!   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
-!   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
+!      K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
+!      K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

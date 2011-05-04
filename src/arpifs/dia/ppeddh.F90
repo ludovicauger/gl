@@ -29,12 +29,7 @@ SUBROUTINE PPEDDH (PDHNOM,PDDHCV,PDDHCS,CDNAMX,KDATEF)
 
 !     MODIFICATIONS
 !     -------------
-!     92-03-01, M. Janousek: diagnostic de l'entropie.
-!     92-06-01, M. Janousek: diagnostic du moment cinetique.
-!     94-01-18, J.M. Piriou: impression du listing en flux
-!                            et non plus energies.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,7 +46,7 @@ USE YOMMDDH  , ONLY : NDHCS    ,NDHCV    ,NDHCVSU  ,NDHCSSU  ,&
  & NDHVV    ,NDHFVD   ,NDHVS    ,NDHVFS   ,NDHVHK   ,&
  & NDHVMC   ,NDHAVD   ,NDHAVP   ,NDHAHKD  ,NDHBHKD  ,&
  & NDHAHKP  ,NDHBHKP  ,NDHAMCD  ,NDHBMCD  ,NDHBMCP  
-USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   ,LHDADD   ,LHDPAS
+USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   ,LHDPAS
 
 IMPLICIT NONE
 
@@ -80,16 +75,16 @@ REAL(KIND=JPRB) :: ZA10, ZA11, ZA1AD, ZA1C0, ZA1CS, ZA1D0, ZA1DH,&
  & ZBA1, ZBA2, ZBA3, ZBCOV, ZBCT, ZBEN, ZBKK, &
  & ZBMAR, ZBQL, ZBQN, ZBQV, ZCOVCT, ZCT0, ZCT1, &
  & ZCTCCL, ZCTCCL0, ZCTCCLS, ZCTCCN, ZCTCCN0, &
- & ZCTCCNS, ZCTCFON, ZCTCOP, ZCTCOV, ZCTCSL, &
+ & ZCTCCNS, ZCTCOP, ZCTCOV, ZCTCSL, &
  & ZCTCSL0, ZCTCSLS, ZCTCSN, ZCTCSN0, ZCTCSNS, &
  & ZCTDH, ZCTDISS, ZCTFD, ZCTFD0, ZCTFDS, ZCTFT, &
  & ZCTFT0, ZCTFTC, ZCTFTC0, ZCTFTCS, ZCTFTS, &
- & ZCTPCL, ZCTPCL0, ZCTPCLE, ZCTPCLF, ZCTPCLS, &
- & ZCTPCN, ZCTPCN0, ZCTPCNE, ZCTPCNF, ZCTPCNS, &
- & ZCTPSL, ZCTPSL0, ZCTPSLE, ZCTPSLF, ZCTPSLS, &
- & ZCTPSN, ZCTPSN0, ZCTPSNE, ZCTPSNF, ZCTPSNS, &
+ & ZCTPCL, ZCTPCL0, ZCTPCLS, &
+ & ZCTPCN, ZCTPCN0, ZCTPCNS, &
+ & ZCTPSL, ZCTPSL0, ZCTPSLS, &
+ & ZCTPSN, ZCTPSN0, ZCTPSNS, &
  & ZCTRAS, ZCTRAS0, ZCTRASS, ZCTRAT, ZCTRAT0, &
- & ZCTRATS, ZCTSFON, ZEN0, ZEN1, ZENCT, ZEND0, &
+ & ZCTRATS, ZEN0, ZEN1, ZENCT, ZEND0, &
  & ZENDH, ZENDIC, ZENDID, ZENDISS, ZENDIT, ZENDS, &
  & ZENFD, ZENHUM, ZENP, ZENP0, ZENPCT, ZENPS, &
  & ZENRAD, ZEP0, ZEP1, ZEPDH, ZEPFD, ZEPFD0, &
@@ -104,13 +99,13 @@ REAL(KIND=JPRB) :: ZA10, ZA11, ZA1AD, ZA1C0, ZA1CS, ZA1D0, ZA1DH,&
  & ZQLFNG, ZQLFT, ZQLFTC, ZQN0, ZQN1, ZQNDH, &
  & ZQNFD, ZQNFNG, ZQNFT, ZQNFTC, ZQNORM, ZQTCCL, &
  & ZQTCCN, ZQTCSL, ZQTCSN, ZQTPCL, ZQTPCL0, &
- & ZQTPCLE, ZQTPCLF, ZQTPCLS, ZQTPCN, ZQTPCN0, &
- & ZQTPCNE, ZQTPCNF, ZQTPCNS, ZQTPSL, ZQTPSL0, &
- & ZQTPSLE, ZQTPSLF, ZQTPSLS, ZQTPSN, ZQTPSN0, &
- & ZQTPSNE, ZQTPSNF, ZQTPSNS, ZQV0, ZQV1, ZQVCFON, &
+ & ZQTPCLS, ZQTPCN, ZQTPCN0, &
+ & ZQTPCNS, ZQTPSL, ZQTPSL0, &
+ & ZQTPSLS, ZQTPSN, ZQTPSN0, &
+ & ZQTPSNS, ZQV0, ZQV1, ZQVCFON, &
  & ZQVDH, ZQVFD, ZQVFD0, ZQVFDS, ZQVFNG, ZQVFNG0, &
  & ZQVFNGS, ZQVFT, ZQVFT0, ZQVFTC, ZQVFTC0, &
- & ZQVFTCS, ZQVFTS, ZQVSFON, ZSBNS, ZSBTP, ZSBTS, &
+ & ZQVFTCS, ZQVFTS, ZSBNS, ZSBTP, ZSBTS, &
  & ZSBWP, ZSBWS, ZSFCHSP, ZSFCLL, ZSFCLN, ZSFCS, &
  & ZSFEVL, ZSFEVN, ZSFLWSP, ZSFONTE, ZSFPLCL, &
  & ZSFPLCN, ZSFPLSL, ZSFPLSN, ZSFRSO, ZSFRTH, &
@@ -454,65 +449,6 @@ IF ( LHDHKS ) THEN
   ZCOVCT=-ZCTCOV -ZCTCOP +ZEPDH +ZEPFD
   ZBCOV=ZKKCOV - ZCOVCT
 
-!    ---------------------------------------
-!*    BILANS ADDITIONNELS DE PRECIPITATIONS
-!    ---------------------------------------
-
-  IF(LHDADD) THEN
-    IDHCV=NDHVV + NDHFVD + NDHAVP
-!     STRATIFORME  LIQUIDE  FORMATION
-    ZQTPSLF=ZDHIV(IDHCV+4 )
-    ZCTPSLF=ZDHIV(IDHCV+5 )
-!     STRATIFORME  LIQUIDE  EVAPORATION
-    ZQTPSLE=ZDHIV(IDHCV+6 )
-    ZCTPSLE=ZDHIV(IDHCV+7 )
-!     STRATIFORME  SOLIDE   FORMATION
-    ZQTPSNF=ZDHIV(IDHCV+8 )
-    ZCTPSNF=ZDHIV(IDHCV+9 )
-!     STRATIFORME  SOLIDE   EVAPORATION
-    ZQTPSNE=ZDHIV(IDHCV+10)
-    ZCTPSNE=ZDHIV(IDHCV+11)
-!     STRATIFORME  FONTE
-    ZQVSFON=ZDHIV(IDHCV+12)
-    ZCTSFON=ZDHIV(IDHCV+13)
-!     CONVECTIF    LIQUIDE  FORMATION
-    ZQTPCLF=ZDHIV(IDHCV+14)
-    ZCTPCLF=ZDHIV(IDHCV+15)
-!     CONVECTIF    LIQUIDE  EVAPORATION
-    ZQTPCLE=ZDHIV(IDHCV+16)
-    ZCTPCLE=ZDHIV(IDHCV+17)
-!     CONVECTIF    SOLIDE   FORMATION
-    ZQTPCNF=ZDHIV(IDHCV+18)
-    ZCTPCNF=ZDHIV(IDHCV+19)
-!     CONVECTIF    SOLIDE   EVAPORATION
-    ZQTPCNE=ZDHIV(IDHCV+20)
-    ZCTPCNE=ZDHIV(IDHCV+21)
-!     CONVECTIF    FONTE
-    ZQVCFON=ZDHIV(IDHCV+22)
-    ZCTCFON=ZDHIV(IDHCV+23)
-  ELSE
-    ZQTPSLF=0.0_JPRB
-    ZCTPSLF=0.0_JPRB
-    ZQTPSLE=0.0_JPRB
-    ZCTPSLE=0.0_JPRB
-    ZQTPSNF=0.0_JPRB
-    ZCTPSNF=0.0_JPRB
-    ZQTPSNE=0.0_JPRB
-    ZCTPSNE=0.0_JPRB
-    ZQVSFON=0.0_JPRB
-    ZCTSFON=0.0_JPRB
-    ZQTPCLF=0.0_JPRB
-    ZCTPCLF=0.0_JPRB
-    ZQTPCLE=0.0_JPRB
-    ZCTPCLE=0.0_JPRB
-    ZQTPCNF=0.0_JPRB
-    ZCTPCNF=0.0_JPRB
-    ZQTPCNE=0.0_JPRB
-    ZCTPCNE=0.0_JPRB
-    ZQVCFON=0.0_JPRB
-    ZCTCFON=0.0_JPRB
-  ENDIF
-
 !     AVERTISSEMENT SUR ABSENCE DE GRADIENT DE VENT
 
   WRITE (NULOUT,*) ' DDH *** AVERTISSEMENT , L''APPORT ',&
@@ -691,19 +627,6 @@ IF ( LHDHKS ) THEN
   WRITE (NULOUT,5054) '     I BILAN PRECIP NEI.',&
    & ZCTPCN*ZUSSSS ,ZQNORM*ZQTPCN*ZUSSSS ,&
    & ZQNORM*ZSFPLCN*ZUSSSS  
-  IF(LHDADD) THEN
-    WRITE (NULOUT,5060) '     I   DONT           '
-    WRITE (NULOUT,5043) '     I  FORMATION   LIQ.',&
-     & ZCTPCLF*ZUSSSS,ZQNORM*ZQTPCLF*ZUSSSS  
-    WRITE (NULOUT,5043) '     I  EVAPORATION LIQ.',&
-     & ZCTPCLE*ZUSSSS,ZQNORM*ZQTPCLE*ZUSSSS  
-    WRITE (NULOUT,5043) '     I  FORMATION   NEI.',&
-     & ZCTPCNF*ZUSSSS,ZQNORM*ZQTPCNF*ZUSSSS  
-    WRITE (NULOUT,5043) '     I  EVAPORATION NEI.',&
-     & ZCTPCNE*ZUSSSS,ZQNORM*ZQTPCNE*ZUSSSS  
-    WRITE (NULOUT,5043) '     I  FONTE           ',&
-     & ZCTCFON*ZUSSSS,ZQNORM*ZQVCFON*ZUSSSS  
-  ENDIF
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5053) ' PRE.I BILAN PRECIP LIQ.',&
    & ZCTPSL*ZUSSSS ,ZQNORM*ZQTPSL*ZUSSSS ,&
@@ -711,19 +634,6 @@ IF ( LHDHKS ) THEN
   WRITE (NULOUT,5054) ' STR.I BILAN PRECIP NEI.',&
    & ZCTPSN*ZUSSSS ,ZQNORM*ZQTPSN*ZUSSSS ,&
    & ZQNORM*ZSFPLSN*ZUSSSS  
-  IF(LHDADD) THEN
-    WRITE (NULOUT,5060) '     I   DONT           '
-    WRITE (NULOUT,5043) '     I  FORMATION   LIQ.',&
-     & ZCTPSLF*ZUSSSS,ZQNORM*ZQTPSLF*ZUSSSS  
-    WRITE (NULOUT,5043) '     I  EVAPORATION LIQ.',&
-     & ZCTPSLE*ZUSSSS,ZQNORM*ZQTPSLE*ZUSSSS  
-    WRITE (NULOUT,5043) '     I  FORMATION   NEI.',&
-     & ZCTPSNF*ZUSSSS,ZQNORM*ZQTPSNF*ZUSSSS  
-    WRITE (NULOUT,5043) '     I  EVAPORATION NEI.',&
-     & ZCTPSNE*ZUSSSS,ZQNORM*ZQTPSNE*ZUSSSS  
-    WRITE (NULOUT,5043) '     I  FONTE           ',&
-     & ZCTSFON*ZUSSSS,ZQNORM*ZQVSFON*ZUSSSS  
-  ENDIF
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5040) ' ONDES DE RELIEF        ',&
    & -ZKKDID*ZUSSSS ,ZKKDID*ZUSSSS  
@@ -989,56 +899,6 @@ IF ( LHDHKS ) THEN
    & ,'I              '&
    & ,'I              '&
    & ,' I'  
-  IF(LHDADD) THEN
-    WRITE(NULOUT,'(20A)')&
-     & 'I     I  DONT           '&
-     & ,'II','              '&
-     & ,'I','              '&
-     & ,'I','              '&
-     & ,'I','              '&
-     & ,'I','              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I FORMATION   LIQ.'&
-     & ,'II  ',ZCTPCLF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPCLF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I EVAPORATION LIQ.'&
-     & ,'II  ',ZCTPCLE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPCLE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I FORMATION   NEI.'&
-     & ,'II  ',ZCTPCNF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPCNF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I EVAPORATION NEI.'&
-     & ,'II  ',ZCTPCNE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPCNE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I FONTE           '&
-     & ,'II  ',ZCTCFON*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQVCFON*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-  ENDIF
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,(2A,F11.5,A),2A,2(2A,F11.5,A),2A,A)')&
    & 'I     I CONDENS. LIQ.   '&
@@ -1088,56 +948,6 @@ IF ( LHDHKS ) THEN
    & ,'I              '&
    & ,'I              '&
    & ,' I'  
-  IF(LHDADD) THEN
-    WRITE(NULOUT,'(20A)')&
-     & 'I     I  DONT           '&
-     & ,'II','              '&
-     & ,'I','              '&
-     & ,'I','              '&
-     & ,'I','              '&
-     & ,'I','              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I FORMATION   LIQ.'&
-     & ,'II  ',ZCTPSLF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPSLF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I EVAPORATION LIQ.'&
-     & ,'II  ',ZCTPSLE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPSLE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I FORMATION   NEI.'&
-     & ,'II  ',ZCTPSNF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPSNF*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I EVAPORATION NEI.'&
-     & ,'II  ',ZCTPSNE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQTPSNE*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-    WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     & 'I     I FONTE           '&
-     & ,'II  ',ZCTSFON*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I  ',ZQNORM*ZQVSFON*ZUSSSS,' '&
-     & ,'I              '&
-     & ,'I              '&
-     & ,' I'  
-  ENDIF
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,2(A,F11.5,A),4A)')&
    & 'I PREC- EN. POT. ET CIN.'&

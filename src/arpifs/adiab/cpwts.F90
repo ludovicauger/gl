@@ -62,17 +62,9 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 !     IMPROVISE PAR
 !     ------------- ERIC BAZILE 92/11 INSPIRE DE CPSP
 
-!     AVEC LES MODIFS DE
-!      Modified 91-02-28 by Michel Deque (Relaxation of deep soil values)
-!      Modified 91-07-01 by Michel Deque (Limitation of sea-ice temperature)
-!      Modified 94-10-17 by Michel Deque (4-layer soil temperature)
-!      Modified 95-01-13 by H. Douville  (albedo et densite de la neige)
-!      Modified 95-12-13 by Michel Deque (albedo et densite de la neige)
-!      Modified 97-04-11 by Michel Deque (test de banquise)
-!      Modified 97-06-06 by D. Giard     (correction du test sur NVCLIP)
-!      Modified 97-12-08 by E. Bazile    (Gel de l'eau du sol)
-!      Modified 99-01-04 by E. Bazile    (Gel de l'eau de surface)
-!        R. El Khatib : 01-08-07 Pruning options
+! --- MODIFICATIONS.
+!     --------------
+!      R. El Khatib : 01-08-07 Pruning options
 !      Modified 02-09-03 by E. Bazile    Schema de neige LVGSN.
 !      Modified 06-09-10 by A. Alias     relaxation reservoir profond (Michel Deque)
 !     ------------------------------------------------------------------

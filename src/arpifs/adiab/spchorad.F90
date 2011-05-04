@@ -55,19 +55,18 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!      Lars Isaksen *ECMWF*
+!      Original   : 96-12-12  Based on spcad.F and spcdm.F plus 
+!                             modifications by J.Latour
 
 !     Modifications.
 !     --------------
-!        Original   : 96-12-12  Based on spcad.F and spcdm.F plus 
-!                               modifications by J.Latour
-!        M. Szczech 00-04-18: add horizontal diffusion on thermodynamic ozon
-!        K. YESSAD 03-04-16: bug correction in call MXTURHD.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad (Dec 2003): cleaning in horizontal diffusion
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
-!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
-!        F. Vana 13-Jan_2009 : supported diffusion when LSLHD (not yet for NH)
+!      K. YESSAD 03-04-16: bug correction in call MXTURHD.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad (Dec 2003): cleaning in horizontal diffusion
+!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!      F. Vana 13-Jan_2009 : supported diffusion when LSLHD (not yet for NH)
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

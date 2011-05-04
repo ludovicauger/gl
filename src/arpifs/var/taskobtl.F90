@@ -12,25 +12,20 @@ SUBROUTINE TASKOBTL
 !**         The common YOMOBSET is an implicit input of TASKOB
 
 !     EXTERNALS. 
-!     ----------  SURFACTL - JO FOR SURFACE OBS - T.L.
-!                 UPPERATL - JO FOR UPPER AIR OBS - T.L.
-!                 SATEMTL  - JO FOR SATEM - T.L
-!                 TOVCLRTL - JO FOR TOVS RADIANCES - T.L.
+!     ----------
 
 !     Author: Mats Hamrud 
 !     Date  : 97-02-21   (from TASKOB, tangent linear option)
 
 !     MODIFICATIONS
 !     -------------
-!     E. Gerard     :  99-05-05 If NSSMI call tovclrtl instead if satemtl
-!****-------------------------------------------------------------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P.Burton   :  09/11/04 Thread-safe LVARBC code
-!        S. Healy   :  14/03/05 Changes for 2d operators
-
-!        G. Radnoti :  21/02/06 Double scan for correlated obs error model
-!     S. Saarinen   :  26-Sep-2007 Obs. group based Dr.Hook'ing in KSET-loop
-!     S. Saarinen   :  16-Nov-2007 Added ZTIMER to dynamically load balance the KSET-loop
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P.Burton   :  09/11/04 Thread-safe LVARBC code
+!      S. Healy   :  14/03/05 Changes for 2d operators
+!      G. Radnoti :  21/02/06 Double scan for correlated obs error model
+!      S. Saarinen   :  26-Sep-2007 Obs. group based Dr.Hook'ing in KSET-loop
+!      S. Saarinen   :  16-Nov-2007 Added ZTIMER to dynamically load balance the KSET-loop
+!-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
@@ -47,6 +42,8 @@ USE ECSORT_MIX   , ONLY : KEYSORT
 USE YOMMP    , ONLY : MYPROC
 USE YOMLUN   , ONLY : NULOUT
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IHORIZ,ISCAN
@@ -59,9 +56,14 @@ REAL(KIND=JPRB) :: TIMEF, ZT
 REAL(KIND=JPRB), ALLOCATABLE, SAVE :: ZTIMER(:,:) ! Note : never released, but a small array
 CHARACTER(LEN=40) :: CLOBSGRP
 
+!-----------------------------------------------------------------------
+
 #include "hoptl.intfb.h"
 #include "obscor_sumup_scalp.intfb.h"
+
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TASKOBTL',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 ITHRMAX = OML_MAX_THREADS()
 IF (allocated(ZTIMER)) THEN

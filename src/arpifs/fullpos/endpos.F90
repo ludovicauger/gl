@@ -79,42 +79,36 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,KAFPOS_GFL,KOPLEV,CDCONF,PXLEV,YDIN_GFL,
 
 !     AUTHOR.
 !     -------
-!        RYAD EL KHATIB *METEO-FRANCE*
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 94-04-08
-!        Modified : 95-11-13 R. El Khatib (pp of equivalent pot. temperature)
-!        Modified : 99-05-06 D.Dent       (support for log surface pressure) 
-!    R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps), LFPRH100
-!    R. El Khatib : 00-08-01 Rewritten from horizontally interpolated fields
-!       D. Dent   : 00-04-12 Support for computation of Montgomery geopotential
-!       N. Wedi   : 01-11-08 Correct fullpos extrapolation
-!    R. El Khatib : 01-01-05 Gusts+ iso t=0 + iso t'w=0 + plug-in FPCICA
-!                   instead of FPCAPE
-!    R. El Khatib : 01-06-14 iso t=0 + iso t'w=0 with vertical profile over
+!      N. Wedi   : 01-11-08 Correct fullpos extrapolation
+!      R. El Khatib : 01-01-05 Gusts+ iso t=0 + iso t'w=0 + plug-in FPCICA instead of FPCAPE
+!      R. El Khatib : 01-06-14 iso t=0 + iso t'w=0 with vertical profile over
 !                   interpolated surf. Ts (+ alt. correction)
-!       F. Vana   : 02-07-04 Virtual potential temperature
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-04-07 ICAO fields moved from POS to here ; iso -10.
-!    R. El Khatib : 03-08-13 gfl
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!    R. El Khatib : 03-08-27 computation of wetpoints up to 300 hpa only.
-!        M.Hamrud : 01-Oct-2003 CY28 Cleaning
+!      F. Vana   : 02-07-04 Virtual potential temperature
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-04-07 ICAO fields moved from POS to here ; iso -10.
+!      R. El Khatib : 03-08-13 gfl
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!      R. El Khatib : 03-08-27 computation of wetpoints up to 300 hpa only.
+!      M.Hamrud : 01-Oct-2003 CY28 Cleaning
 !      R. Engelen : 15-Mar-2005 Greenhouse gases
-!        A. Untch : 15-Mar-2005 Aerosols
+!      A. Untch : 15-Mar-2005 Aerosols
 !      J. Flemming: 11-Apr-2005 Aerosol replaced with GEMS GRG 
-!    Y. Bouteloup : 05-01-28 Introduction of precipitation (rain)
-!    G. Hello     : 05-01-28 snow, graupel and tke (and rain too !)
-!    G. Hello     : 06-08-31 simulated reflectivities
-!    G. Hello     : 07-02 thetav
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!    Y. Seity     : 20-Dec-2007 hail
-!    R. El Khatib : 05-May-2008 Bugfixes on recent developments
-!    F. Vana      : 27-Aug-2008 vectorization support for NEC
-!    K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
-!    Y. Bouteloup  : 14-07-2009 Add radiative cloud water and ice (YIRAD and YLRAD)
-!    F. Bouyssel  : 15-Jul-2009 LFPCAPEX
+!      Y. Bouteloup : 05-01-28 Introduction of precipitation (rain)
+!      G. Hello     : 05-01-28 snow, graupel and tke (and rain too !)
+!      G. Hello     : 06-08-31 simulated reflectivities
+!      G. Hello     : 07-02 thetav
+!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      Y. Seity     : 20-Dec-2007 hail
+!      R. El Khatib : 05-May-2008 Bugfixes on recent developments
+!      F. Vana      : 27-Aug-2008 vectorization support for NEC
+!      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
+!      Y. Bouteloup  : 14-07-2009 Add radiative cloud water and ice (YIRAD and YLRAD)
+!      F. Bouyssel  : 15-Jul-2009 LFPCAPEX
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -125,7 +119,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYNCORE, ONLY : LDYNCORE
 USE YOMFPC   , ONLY : NFPCLI   ,LFPRH100 ,FPBL     ,LFPQ     ,NFPCAPE  ,&
- & FPRHMIN  ,FPRHMAX  ,LFPCAPEX ,LFPTTOP ,NFP3I    ,RFP3I
+ & FPRHMIN  ,FPRHMAX  ,LFPCAPEX ,NFP3I    ,RFP3I
 USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMGEM   , ONLY : VAH      ,VBH      , VDELB, VC

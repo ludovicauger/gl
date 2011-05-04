@@ -32,16 +32,12 @@ SUBROUTINE SUAERSN (KTSW, KSW)
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE *ECMWF*
+!      JEAN-JACQUES MORCRETTE *ECMWF*
+!      ORIGINAL : 88-02-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-02-15
-!        96-01-27  JJ Morcrette  Various spectral resolutions
-!        99-05-25  JJMorcrette   Revised aerosol optical properties
-!        00-10-25  JJMorcrette   6 spectral intervals
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -78,79 +78,11 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 88-02-04
 
 ! Modifications
 ! -------------
-!   Original : 88-02-04
-!   Modified by F. Rabier : 91-07-14
-!   Modified 92-02-01 by M.H. Hamrud (IO scheme)
-!   Modified 92-07-08 by V. Ducrocq (new curvature term)
-!   K. YESSAD: DECEMBER 1992 (introduction of a decentering factor
-!              in semi-implicit terms and terms averaged along the
-!              semi-lagrangian trajectory).
-!   Modified 93-04-13 by L. Labbe (orographic term in S.W.)
-!   Modified OCT 1993 by K. YESSAD: semi-implicit computations
-!              with not reduced divergence + harmonisation of
-!              notations between eulerian and semi-lag computations.
-!   Modified 94-01-28 by M. Tolstykh (orography term in shallow water
-!              semi-lagrangian scheme).
-!   Modified 93-11-10 by R. EL Khatib (Interface to GPTF1/GPTF2)
-!   Modified 94-08-31 by M. Tolstykh:
-!              * CUD-5 semi-lagrangian scheme.
-!              * Variable decentering.
-!              * Modification of decentering: VESL+VESL1*M for
-!                 semi-implicit terms and VESL1*M for explicit terms.
-!              * Coriolis term now explicit in momentum SL equation.
-!              * t-terms now averaged along the SL trajectory in
-!                 momentum equation.
-!   K. YESSAD (JAN 1995):
-!       - Modify call to LACUDL for optimisations.
-!       - Constant part of decentering factor becomes VESLA for
-!         explicit terms (+ corrections of bugs with decentering factor).
-!       - Use of switch LADVF to choose explicit or implicit formulation
-!         for Coriolis term.
-!       - Treat semi-implicit terms at time t as an average along the
-!         semi-lagrangian trajectory, even for equations where t terms
-!         are interpolated at the medium point, for consistency with
-!         3D model.
-!       - Simplification of treatment of NVLAG=2 formulation of
-!         continuity equation (buffer SLB1WR0 no longer required).
-!   Modified 95-03-01 by M.Hamrud (F90 re-write)
-!   Modified (OCT 1995) by K. YESSAD: redimensioning of Z(X)NLT9 for
-!     2TL SL scheme.
-!   Modified APRIL 1996 by K. YESSAD: call to INIPEX.
-!   Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
-!   Modified 97-05-14 by C.Temperton (options NVLAG=3, NWLAG=3 added)
-!   Modified 97-05-19 by C.Temperton (options LCORAN,LEVGO,LIMPF added)
-!   Modified 98-01-14 by E.Holm (changed argument order in calls to 
-!                                SC2RDT9/WRT9 and GPTF1/2)
-!   Modified 98-01-19 by C.Temperton (2TL semi-Lagrangian scheme)      
-!   Modified 98-04-03 by C.Temperton (option LSETTLS added)      
-!   Modified 98-03-20 by K.YESSAD (use RPARSL1 instead of ZPARITY, allows
-!     to correct a bug in the DM SL code). 
-!   Modified 98-08-05 by K. YESSAD and C. TEMPERTON: cleanings.
-!     - change NFLEVG into "1"
-!     - add missing dummy arguments in CALL SC2WRT9/SC2RDT9.
-!     - NVLAG has now negative values for Lagrangian formulation of
-!       continuity equation (NVLAG=-2 instead of NVLAG=2).
-!     - Make the definition of NWLAG consistent with the one of the 3D
-!       model (NWLAG=1 becomes NWLAG=2).
-!     - Use PTRSLB1 and PTRSLB2 pointers.
-!     - Removal of the CUD-5 interpolations.
-!     - Removal of VESLA.
-!     - For SL calculations put all the code in a new routine LACDYNSHW.
-!     - Correction of false comments.
-!   Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!    - LRPOLE removed from YOMCT0 and 'CALL INIPEX'.
-!   Modified 99-01-21 by C.Temperton (semi-Lagrangian trajectory)  
-!   Modified 99-01-26 by C.Temperton (NTRSLTYPE=2)  
-!   Modified 99-03-15 by C.Temperton: Bugfix for semi-Lag. trajectory
-!                                      when LMESSP=.TRUE.
-!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!   Modified 99-06-17 by C.Temperton (T/L of L2TLFF option)
-!   Modified 99-08-16 by C.Temperton: removed redundant RKROMA
-!   Modified 99-08-20 by C.Temperton (WRSLTRAJ -> WRSLTRAJ2)
 !   Modified 01-07-11 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
 !   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !   Modified 03-2002  J.Vivoda iterface to SC2...9 routines

@@ -1,5 +1,5 @@
 SUBROUTINE LATTES(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
- & PVCRSSA0F,PVCASRS0F,PVCASRS0H,PRDLR0,POROG,POROGL,POROGM,&
+ & PVCRS0,PRDLR0,POROG,POROGL,POROGM,&
  & PSDIV0,PSDIV9,PSDVBC,PRES0,PGMVS,&
  & PGMV,PGMVT1S,PB1,PB2)
 
@@ -28,7 +28,6 @@ SUBROUTINE LATTES(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
 !          in the momentum equation.
 !        * Remark 3: for PC schemes:
 !          - this routine is called for nsiter=0.
-!          - this routine is called for the predictor of lpc_old.
 !          - this routine is called for the predictor of lpc_full.
 !          - this routine is called for the corrector of lpc_full.
 
@@ -54,9 +53,7 @@ SUBROUTINE LATTES(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
 !                        according to the value of CDCONF.
 !          PESGP       - (1 + uncentering factor).
 !          PESGM       - (1 - uncentering factor).
-!          PVCRSSA0F   - "rs/a" at full levels at t.
-!          PVCASRS0F   - "a/rs" at full levels at t.
-!          PVCASRS0H   - "a/rs" at half levels at t.
+!          PVCRS0      - array containing quantities for LVERCOR=T (for ex. rs/a) at t.
 !          PRDLR0      - array containing "r/a", "a/r", "grad(r/a)" at t.
 !          POROG       - surface orography.
 !          POROGL      - zonal component of "rssavnabla(surf orography)"
@@ -93,37 +90,11 @@ SUBROUTINE LATTES(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
 
 !     Author.
 !     -------
-!        K. YESSAD (METEO FRANCE/CNRM/GMAP) after old parts 3.3 et 3.4 
-!        of LACDYN. 
-!        DO loops have been updated according to F90 norms.
+!      K. YESSAD (METEO FRANCE/CNRM/GMAP) after old parts 3.3 et 3.4 of LACDYN. 
+!      Original : AUGUST 1995.
 
 ! Modifications
 ! -------------
-!   Original : AUGUST 1995.
-!   Clive Temperton 96-03-06 : removal of time-filtering in 2TL scheme
-!   Clive Temperton 96-04-16 : "alternative averaging" in 2TL scheme
-!   Modified OCT 1996 by K. YESSAD: removal of variable uncentering,
-!     arrays PESGP, PESGM, PESGA, PESAP, PESAM, PESAA become scalar.
-!   C. Temperton 97-02-24: modified first timestep when XIDT>0
-!   D. Dvorak    98-03-12: radiative upper boundary condition ("lrubc").
-!   K. YESSAD (July 1998): cleaning
-!    - rewriting of option "lrubc" in a manner more consistent with
-!      the writing of option "ndpsfi=1".
-!    - removal of option NODEC=2
-!    - merge of VESLA and VESL into VESL
-!    - clearer writing of options LSETTLS=T/F
-!    - clearer writing of options XIDT>0/VESL>0
-!    - add uncentering in the stable extrapolation (under LSETTLS)
-!      when VESL>0 to avoid instability in the momentum equation.
-!    - PVIDT0 renamed into PDIVT0.
-!    - rewrite code in a more vectorisable way.
-!   Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!   C. Temperton 00-02-07: removed redundant use of PX0 when NVLAG=3
-!   K. YESSAD (Nov 1999): cleaning
-!    - PSDIV0 and PSDIV9 have now one dimension.
-!    - replace "pevel" by "psdvbc" in "lattes" to avoid the re-computation
-!      of a vertical integral of divergence already computed in "gpcty".
-!    - recode SL3TL like SL2TL.
 !   Modified 01-06-22 by K. YESSAD:
 !    - relaxation of thin layer hypothesis.
 !    - correct false or ambiguous comments.
@@ -140,6 +111,7 @@ SUBROUTINE LATTES(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Aug 2008): simplify XIDT treatment with PC + cleanings
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -161,6 +133,7 @@ USE YOMSTA   , ONLY : RTSUR
 USE PTRSLB1  , ONLY : MSLB1SP9 ,MSLB1C9  ,MSLB1C9_SI
 USE PTRSLB2  , ONLY : MSLB2SPSI,MSLB2VCVWEI
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR0
+USE INTDYN_MOD,ONLY : YYTVC0
 
 !------------------------------------------------------------------------------
 
@@ -172,9 +145,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS2
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBDT(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSA0F(NPROMVC,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRS0F(NPROMVC,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRS0H(NPROMVC,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRS0(NPROMVC,0:NFLEVG,YYTVC0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR0(NPROMDLR,0:NFLEVG,JP_DIMR0)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
@@ -260,7 +231,7 @@ IF (LVERCOR) THEN
   ! * the vertical integral of divergence
   !   has to be multiplied by "a**2/rs[surf]**2"
   DO JROF=KST,KPROF
-    ZSPTB(JROF)=ZSPTB(JROF)*PVCASRS0H(JROF,NFLEVG)*PVCASRS0H(JROF,NFLEVG)
+    ZSPTB(JROF)=ZSPTB(JROF)*PVCRS0(JROF,NFLEVG,YYTVC0%M_VCASRSH)*PVCRS0(JROF,NFLEVG,YYTVC0%M_VCASRSH)
   ENDDO
 ENDIF
 
@@ -270,7 +241,7 @@ IF (LVERCOR) THEN
   IF (LVERTFE) THEN
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
-        ZVWEI(JROF,JLEV)=VDELB(JLEV)*PVCRSSA0F(JROF,JLEV)*PVCRSSA0F(JROF,JLEV)
+        ZVWEI(JROF,JLEV)=VDELB(JLEV)*PVCRS0(JROF,JLEV,YYTVC0%M_VCRSSAF)*PVCRS0(JROF,JLEV,YYTVC0%M_VCRSSAF)
       ENDDO
     ENDDO
     DO JLEV=1,NFLEVG
@@ -284,7 +255,7 @@ IF (LVERCOR) THEN
     ZVWEIM(KST:KPROF)=0.0_JPRB
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
-        ZVWEI(JROF,JLEV)=VDELB(JLEV)*PVCRSSA0F(JROF,JLEV)*PVCRSSA0F(JROF,JLEV)
+        ZVWEI(JROF,JLEV)=VDELB(JLEV)*PVCRS0(JROF,JLEV,YYTVC0%M_VCRSSAF)*PVCRS0(JROF,JLEV,YYTVC0%M_VCRSSAF)
         ZVWEIM(JROF)=ZVWEIM(JROF)+ZVWEI(JROF,JLEV)
       ENDDO
     ENDDO
@@ -324,7 +295,7 @@ DO JLEV=1,NFLEVG
   IF (LVERCOR) THEN
     ! * multiply the semi-reduced derivatives by "a/rs".
     DO JROF=KST,KPROF
-      ZMOY1SP(JROF,JLEV)=ZMOY1SP(JROF,JLEV)*PVCASRS0F(JROF,JLEV)
+      ZMOY1SP(JROF,JLEV)=ZMOY1SP(JROF,JLEV)*PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)
     ENDDO
   ENDIF
   IF (LRWSDLR) THEN

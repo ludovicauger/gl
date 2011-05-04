@@ -13,12 +13,9 @@ SUBROUTINE SUJBWAVWRI (PPSPEC)
 
 !     Modifications:
 !     -------------
-!     00-10-26 M. Fisher - Distribute the matrices.
-!     00-10-26 M. Fisher - Write eigendecomposition to make startup faster
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   2007-07-31 M. Fisher - Write "skylined" matrices to reduce file size
-!   2007-08-06 M. Fisher - Use IOSTREAM_MIX
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2007-07-31 M. Fisher - Write "skylined" matrices to reduce file size
+!      2007-08-06 M. Fisher - Use IOSTREAM_MIX
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

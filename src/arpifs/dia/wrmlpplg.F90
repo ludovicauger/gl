@@ -9,7 +9,7 @@ SUBROUTINE WRMLPPLG(CDCONF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *WRMLPPLG(CDCONF)
+!        *CALL* *WRMLPPLG(...)
 
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
@@ -35,25 +35,13 @@ SUBROUTINE WRMLPPLG(CDCONF)
 
 !     Author.
 !     -------
-!        Mats Hamrud *ECMWF*
+!      Mats Hamrud *ECMWF*
+!      Original : 93-10-25 (From WRMLPPL)
 
 !     Modifications.
 !     --------------
-!       Original : 93-10-25 (From WRMLPPL)
-!       Modified : 94-04-26 M.Hamrud (introduction of MODNSEC)
-!       Modified : 94-06-13 C.Temperton (spectral RT option)
-!       Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
-!       Modified : 95-10-20 M.Hamrud (Interface block for EXTGPF)
-!       Modified : 95-10-20 M.Hamrud (Merge with DM version)
-!       Modified : 96-10-09 F. Rabier (add timestep in PP of increments)
-!       Modified : 97-10-14 G. Mozdzynski (support mpi-io)
-!    R. El Khatib : 99-12-28 remove poles rows
-!       Modified : 00-09-01 D.Dent: convert from MPE to MPL
-!       Modified : 00-12-21 G.Mozdzynski: perform grib encoding in
-!                                         parallel for NOUTTYPE=1
-!    R. El Khatib : 00-11-03 Optional communications in extgpf
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,12 +60,11 @@ USE YOMGRB   , ONLY :             &
  & NGRBCP   ,NGRBSF   ,NGRBSDOR ,NGRBSWVL2 ,NGRBSR   ,&
  & NGRBE    ,NGRBSWVL3 ,NGRBSRC  ,NGRBRO   ,NGRBSWVL4 ,&
  & NGRBCSF  ,NGRBLSF  ,NGRBFSR  
-USE YOMCST   , ONLY : RDAY     ,RG
+USE YOMCST   , ONLY : RG
 USE YOMPPC   , ONLY :    M2DGGPL  ,NO2DGG   ,NO2DGGL  , LRSUP  
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 

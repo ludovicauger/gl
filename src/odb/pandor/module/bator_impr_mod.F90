@@ -252,11 +252,12 @@ SUBROUTINE bator_imprdata (ktnbtot)
 ! impression pilot
   IF (ktnbtot(NPILOT,1) > 0) THEN
     WRITE(BATOUT,101) 'pilot ', ktnbtot(NPILOT,1)
-    WRITE(BATOUT,102) 'pilot               ',ktnbtot(NPILOT,2)
+    WRITE(BATOUT,102) 'pilot terrestre     ',ktnbtot(NPILOT,2)
     WRITE(BATOUT,102) 'pilot ship          ',ktnbtot(NPILOT,3)
     WRITE(BATOUT,102) 'profileur           ',ktnbtot(NPILOT,4)
     WRITE(BATOUT,102) 'profileur euro.     ',ktnbtot(NPILOT,5)
-    WRITE(BATOUT,102) 'pilot mobile        ',ktnbtot(NPILOT,6)
+! obsolete?    WRITE(BATOUT,102) 'pilot mobile        ',ktnbtot(NPILOT,6)
+    WRITE(BATOUT,102) 'doppler wind lidar  ',ktnbtot(NPILOT,6)
     WRITE(BATOUT,102) 'autres              ',ktnbtot(NPILOT,1)-SUM(ktnbtot(NPILOT,2:6))
   ENDIF
 ! impression satem

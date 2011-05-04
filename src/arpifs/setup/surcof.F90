@@ -40,13 +40,12 @@ SUBROUTINE SURCOF(KNMAX,PBASCO,PBASSI)
 
 !     Author.
 !     -------
-!        K. YESSAD (CNRM/GMAP), after some SUGEM2 code. 
+!      K. YESSAD (CNRM/GMAP), after some SUGEM2 code. 
+!      Original : FEB 1999
 
 !     Modifications.
 !     --------------
-!        Original : FEB 1999
-!        Modified by G> Radnoti 99/11/07  ALADIN geometry
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,7 +59,6 @@ USE YOMMP    , ONLY : MY_REGION_EW   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNMAX 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBASCO(KNMAX,NGPTOT) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBASSI(KNMAX,NGPTOT) 

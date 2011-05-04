@@ -1,6 +1,6 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE LWU15 ( KIDIA,KFDIA,KLON,KLEV,KAER,KMODE,KFLUX,KRAD,&
- & PAER,PCCO2,PDP,PPMB,PPSOL,PQOF,PTAVE,PVIEW,PWV,&
+SUBROUTINE LWU15 ( KIDIA,KFDIA,KLON,KLEV,&
+ & PAER,PCCO2,PDP,PPMB,PQOF,PTAVE,PVIEW,PWV,&
  & PABCU     )  
 
 !**** *LWU15* - LONGWAVE EFFECTIVE ABSORBER AMOUNTS
@@ -21,7 +21,6 @@ SUBROUTINE LWU15 ( KIDIA,KFDIA,KLON,KLEV,KAER,KMODE,KFLUX,KRAD,&
 ! PCCO2  :                   ; CONCENTRATION IN CO2 (PA/PA)
 ! PDP    : (KLON,KLEV)       ; LAYER PRESSURE THICKNESS (PA)
 ! PPMB   : (KLON,KLEV+1)     ; HALF LEVEL PRESSURE
-! PPSOL  : (KLON)            ; SURFACE PRESSURE
 ! PQOF   : (KLON,KLEV)       ; CONCENTRATION IN OZONE (PA/PA)
 ! PTAVE  : (KLON,KLEV)       ; TEMPERATURE
 ! PWV    : (KLON,KLEV)       ; SPECIFIC HUMIDITY PA/PA
@@ -71,34 +70,26 @@ USE YOMLW15  , ONLY : NINT15   ,NUA15    ,NG115    ,NG1P115  ,&
 USE YOMRDI15 , ONLY : RCH415   ,RN2O15   ,RCFC1115 ,RCFC1215
 USE YOMRDU15 , ONLY : R10E15   ,REPSCO15 ,REPSCQ15
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KAER ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KMODE ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KFLUX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KRAD ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,6) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PPSOL(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQOF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVIEW(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWV(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PABCU(KLON,NUA15,3*KLEV+1) 
-!-----------------------------------------------------------------------
-
-!*       0.1   ARGUMENTS
-!              ---------
 
 !-----------------------------------------------------------------------
 
-!              ------------
 REAL(KIND=JPRB) :: ZABLY(KLON,NUA15,3*KLEV+1), ZDUC(KLON, 3*KLEV+1)
 REAL(KIND=JPRB) :: ZPHIO(KLON),ZPSC2(KLON),ZPSC3(KLON),ZPSH1(KLON)&
  & ,  ZPSH2(KLON),ZPSH3(KLON),ZPSH4(KLON),ZPSH5(KLON)&
@@ -119,16 +110,12 @@ REAL(KIND=JPRB) :: ZALUP, ZCAC8, ZCAH1, ZCAH2, ZCAH3, ZCAH4,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
-
-!*         1.    INITIALIZATION
-!                --------------
-
+IF (LHOOK) CALL DR_HOOK('LWU15',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
 !*         2.    PRESSURE OVER GAUSS SUB-LEVELS
 !                ------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LWU15',0,ZHOOK_HANDLE)
 DO JL = KIDIA,KFDIA
   ZSSIG(JL, 1 ) = PPMB(JL,1) * 100._JPRB
 ENDDO

@@ -28,19 +28,15 @@ SUBROUTINE WRTLLCZ (YD_IOSTREAM,YD_PCV)
 
 !     Author.
 !     -------
-!        Roberto Buizza :                   *ECMWF*
+!      Roberto Buizza :                   *ECMWF*
+!      Original   : 92-10-15
 
 !     Modifications.
 !     --------------
-!        Original   : 92-10-15
-!        R Buizza   : 93-10-25
-!        L. Isaksen : 95-06-06  Reordering of spectral arrays
-!        L. Isaksen : 96-05-05  Adapted for Message Passing
-!        R. Buizza  : 96-06-05  Output in GRIB format
-!        M. Hamrud  : 02-01-10  Change from obsolete MODNSEC to PREGRBENC
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-May-2006 Generalized IO scheme
+!      M. Hamrud  : 02-01-10  Change from obsolete MODNSEC to PREGRBENC
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      M.Hamrud      01-May-2006 Generalized IO scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

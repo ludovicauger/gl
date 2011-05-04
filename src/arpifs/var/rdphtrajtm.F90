@@ -6,8 +6,8 @@ SUBROUTINE RDPHTRAJTM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
  & PSTRCU,PSTRCV,PSTRDU,PSTRDV,PSTRTU,PSTRTV,&
  & PSTRMU,PSTRMV,PFRMH,&
  & PKTROV,PKUROV,PXTROV,PXUROV,&
- & PCDROV,PCHROV,PXDROV,PXHROV,PRAPGWD,&
- & PTENDU,PTENDV,PTENDH,PTENDQ )  
+ & PCDROV,PCHROV,PXDROV,PXHROV,PTRIGCONV,PRAPGWD,&
+ & PTENDU,PTENDV,PTENDH,PTENDQ,PTENDQL,PTENDQI )  
 
 !     Purpose.  Read out the trajectory of phys.tendencies 
 !               to work file
@@ -36,16 +36,14 @@ SUBROUTINE RDPHTRAJTM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 
 !     Author.
 !     -------
-!        F. Bouyssel  *METEO-FRANCE*
+!      F. Bouyssel  *METEO-FRANCE*   2000-03-09
 
 !     Modifications.
 !     --------------
-!        Original : 2000-03-09
-!        Modified : 2000-12_18 M.Janiskova: renamed packing factor
-!                                           for phys.tendecies 
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      O.Riviere     Feb 11 Storage of tendencies for QL/QI+cvection trigger
 !        ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,6 +51,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMIOP   , ONLY : NPCKFPH5 ,NEXPBPH5
 USE YOMTPHY  , ONLY : NLENGTT5B,TRAJPHTE
+USE YOMSIMPHL, ONLY : LPROCLDTL
+!        ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -89,30 +89,39 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKTROV(NPROMA,NFLEVG+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKUROV(NPROMA,NFLEVG+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXTROV(NPROMA,NFLEVG+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXUROV(NPROMA,NFLEVG+1)
-REAL(KIND=JPRB)   ,INTENT(OUT)    :: PRAPGWD(NPROMA,NFLEVG+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRAPGWD(NPROMA,NFLEVG+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDROV(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCHROV(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXDROV(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXHROV(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRIGCONV(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDU(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDV(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDH(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQ(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQL(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQI(NPROMA,NFLEVG) 
+
+!        ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, ILENB, IPCKUNIT,&
  & ISTAGPB, IWORDS, JF  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!        ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "emptb.intfb.h"
 
-!     ------------------------------------------------------------------
+!        ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RDPHTRAJTM',0,ZHOOK_HANDLE)
+!        ------------------------------------------------------------------
 
 !*       1.    READ OUT GRIDPOINT ARRAY.
 !              --------------------------
 
 !*       1.1       CALCULATE LENGTHS
 
-IF (LHOOK) CALL DR_HOOK('RDPHTRAJTM',0,ZHOOK_HANDLE)
 IWORDS = KEND-KSTA+1
 
 !*       1.2       WRITE OUT BUFFER
@@ -147,7 +156,13 @@ DO JF=1,NFLEVG
   CALL EMPTB(IWORDS,PTENDH(KSTA,JF),TRAJPHTE(:,KSTEP),&
    & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
   CALL EMPTB(IWORDS,PTENDQ(KSTA,JF),TRAJPHTE(:,KSTEP),&
-   & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
+   & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5) 
+   IF (LPROCLDTL) THEN
+    CALL EMPTB(IWORDS,PTENDQL(KSTA,JF),TRAJPHTE(:,KSTEP),&
+     & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
+    CALL EMPTB(IWORDS,PTENDQI(KSTA,JF),TRAJPHTE(:,KSTEP),&
+     & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)
+   ENDIF
 ENDDO
 DO JF=1,NFLEVG+1
   CALL EMPTB(IWORDS,PDIFCQ(KSTA,JF),TRAJPHTE(:,KSTEP),&
@@ -214,6 +229,8 @@ CALL EMPTB(IWORDS,PCHROV(KSTA),TRAJPHTE(:,KSTEP),&
 CALL EMPTB(IWORDS,PXDROV(KSTA),TRAJPHTE(:,KSTEP),&
  & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
 CALL EMPTB(IWORDS,PXHROV(KSTA),TRAJPHTE(:,KSTEP),&
+ & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
+CALL EMPTB(IWORDS,PTRIGCONV(KSTA),TRAJPHTE(:,KSTEP),&
  & ILENB,ISTAGPB,NPCKFPH5,NEXPBPH5)  
 
 !     ------------------------------------------------------------------

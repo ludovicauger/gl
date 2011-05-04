@@ -34,6 +34,7 @@ MODULE MODULE_OBB1_MIX
 ! Modifications :
 ! -------------
 ! Original : January 2010
+! K.Yessad (Dec 2010): ensure that surface fields are active ones.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -47,6 +48,8 @@ USE YOMDPHY,   ONLY : LDIRCLSMOD
 USE YOMPHY   , ONLY : LSOLV
 USE YOMOBS   , ONLY : NOBSHOR  ,LZ0FC
 USE GOMS_MIX , ONLY : NGOMGFL
+USE SURFACE_FIELDS_MIX, ONLY : YSD_ACT_VD, YSD_ACT_VF, YSD_ACT_VV, YSD_ACT_WS, &
+ & YSD_ACT_VX, YSP_ACT_SB, YSP_ACT_SG, YSP_ACT_RR, YSP_ACT_CL, YSP_ACT_X2
 
 IMPLICIT NONE
 SAVE
@@ -366,17 +369,6 @@ YOBB1%MPTREV1=NUNDEFLD
 
 !      Part B: set-up logical attributes.
 
-!      ky: for surface variables calculations depending on LCASIG, LCANARI,
-!       LECMWF, etc..., must be later moved in SU_SURF_FLDS, the result
-!       being stored in a new attribute of the surface dataflow.
-!       In SU_SURF_FLDS, consistency must be ensured in order to interpolate
-!       fields which have been previously allocated.
-!       What I have currently coded allows at least to concentrate tests
-!       on LCASIG, LCANARI, LECMWF, etc..., in one location in the code and
-!       to avoid forbidden uses of LECMWF. Under COBS and COBSLAG, only
-!       logical attributes of YOBB1 are allowed to be used to know if a
-!       variable must be interpolated and stored in the GOMs.
-
 ! * GMV:
 YOBB1%LINTU=.TRUE.
 YOBB1%LINTV=.TRUE.
@@ -397,49 +389,49 @@ YOBB1%LINTDM=.TRUE.
 !! ==== provisional ordering to enable TL/AD working at ECMWF ============
 !! ==== GMV, GFL, GMVS, constants, 10NU, 10NV must be contiguous in PB1 ==
 ! * Surface variables (group VD=VDIAG):
-YOBB1%LINTVD_10NU=LECMWF
-YOBB1%LINTVD_10NV=LECMWF
-YOBB1%LINTVD_Z0F=LECMWF.AND.LZ0FC
+YOBB1%LINTVD_10NU=YSD_ACT_VD%L_10NU.AND.LECMWF
+YOBB1%LINTVD_10NV=YSD_ACT_VD%L_10NV.AND.LECMWF
+YOBB1%LINTVD_Z0F=YSD_ACT_VD%L_Z0F.AND.(LECMWF.AND.LZ0FC)
 YOBB1%LINTVD=YOBB1%LINTVD_10NU.OR.YOBB1%LINTVD_10NV.OR.YOBB1%LINTVD_Z0F
 !! ========================================================================
 
 ! * Surface variables (group SB=SOILB):
-YOBB1%LINTSB_Q=LECMWF
+YOBB1%LINTSB_Q=YSP_ACT_SB%L_Q.AND.LECMWF
 YOBB1%LINTSB=YOBB1%LINTSB_Q
 
 ! * Surface variables (group SG=SNOWG):
-YOBB1%LINTSG_F=.TRUE.
+YOBB1%LINTSG_F=YSP_ACT_SG%L_F
 YOBB1%LINTSG=YOBB1%LINTSG_F
 
 ! * Surface variables (group RR=RESVR):
-YOBB1%LINTRR_T=.TRUE.
-YOBB1%LINTRR_W=.NOT.LECMWF
+YOBB1%LINTRR_T=YSP_ACT_RR%L_T
+YOBB1%LINTRR_W=YSP_ACT_RR%L_W.AND.(.NOT.LECMWF)
 YOBB1%LINTRR_IC=.FALSE.
 YOBB1%LINTRR=YOBB1%LINTRR_T.OR.YOBB1%LINTRR_W.OR.YOBB1%LINTRR_IC
 
 ! * Surface variables (group CL=CLS):
-YOBB1%LINTCL_TCLS=(.NOT.LECMWF).AND.LDIRCLSMOD
-YOBB1%LINTCL_HUCLS=(.NOT.LECMWF).AND.LDIRCLSMOD
+YOBB1%LINTCL_TCLS=YSP_ACT_CL%L_TCLS.AND.((.NOT.LECMWF).AND.LDIRCLSMOD)
+YOBB1%LINTCL_HUCLS=YSP_ACT_CL%L_HUCLS.AND.((.NOT.LECMWF).AND.LDIRCLSMOD)
 YOBB1%LINTCL=YOBB1%LINTCL_TCLS.OR.YOBB1%LINTCL_HUCLS
 
 ! * Surface variables (group X2=XTRP2):
-YOBB1%LINTX2_PRWA=LCANARI
-YOBB1%LINTX2_PRSN=LCANARI
+YOBB1%LINTX2_PRWA=(YSP_ACT_X2%L_X2(1).AND.YSP_ACT_X2%L_X2(2)).AND.LCANARI
+YOBB1%LINTX2_PRSN=(YSP_ACT_X2%L_X2(3).AND.YSP_ACT_X2%L_X2(4)).AND.LCANARI
 YOBB1%LINTX2=YOBB1%LINTX2_PRWA.OR.YOBB1%LINTX2_PRSN
 
 ! * Surface variables (group VF=VARSF):
-YOBB1%LINTVF_Z0F=(LECMWF.AND..NOT.LZ0FC).OR.(.NOT.LECMWF)
-YOBB1%LINTVF_ALBF=.TRUE.
-YOBB1%LINTVF_EMISF=.TRUE.
-YOBB1%LINTVF_LSM=.TRUE.
-YOBB1%LINTVF_VEG=.NOT.LECMWF
-YOBB1%LINTVF_CVL=LECMWF
-YOBB1%LINTVF_CVH=LECMWF
-YOBB1%LINTVF_TVL=LECMWF
-YOBB1%LINTVF_TVH=LECMWF
-YOBB1%LINTVF_CI=LECMWF
-YOBB1%LINTVF_UCUR=LECMWF
-YOBB1%LINTVF_VCUR=LECMWF
+YOBB1%LINTVF_Z0F=YSD_ACT_VF%L_Z0F.AND.((LECMWF.AND..NOT.LZ0FC).OR.(.NOT.LECMWF))
+YOBB1%LINTVF_ALBF=YSD_ACT_VF%L_ALBF
+YOBB1%LINTVF_EMISF=YSD_ACT_VF%L_EMISF
+YOBB1%LINTVF_LSM=YSD_ACT_VF%L_LSM
+YOBB1%LINTVF_VEG=YSD_ACT_VF%L_VEG.AND.(.NOT.LECMWF)
+YOBB1%LINTVF_CVL=YSD_ACT_VF%L_CVL.AND.LECMWF
+YOBB1%LINTVF_CVH=YSD_ACT_VF%L_CVH.AND.LECMWF
+YOBB1%LINTVF_TVL=YSD_ACT_VF%L_TVL.AND.LECMWF
+YOBB1%LINTVF_TVH=YSD_ACT_VF%L_TVH.AND.LECMWF
+YOBB1%LINTVF_CI=YSD_ACT_VF%L_CI.AND.LECMWF
+YOBB1%LINTVF_UCUR=YSD_ACT_VF%L_UCUR.AND.LECMWF
+YOBB1%LINTVF_VCUR=YSD_ACT_VF%L_VCUR.AND.LECMWF
 YOBB1%LINTVF=YOBB1%LINTVF_Z0F.OR.YOBB1%LINTVF_ALBF &
  & .OR.YOBB1%LINTVF_EMISF.OR.YOBB1%LINTVF_LSM &
  & .OR.YOBB1%LINTVF_VEG.OR.YOBB1%LINTVF_CVL.OR.YOBB1%LINTVF_CVH &
@@ -447,31 +439,31 @@ YOBB1%LINTVF=YOBB1%LINTVF_Z0F.OR.YOBB1%LINTVF_ALBF &
  & .OR.YOBB1%LINTVF_UCUR.OR.YOBB1%LINTVF_VCUR
 
 ! * Surface variables (group VV=VCLIV):
-YOBB1%LINTVV_ARG=LSOLV
-YOBB1%LINTVV_SAB=LSOLV
-YOBB1%LINTVV_HV=LSOLV
-YOBB1%LINTVV_Z0H=LSOLV
+YOBB1%LINTVV_ARG=YSD_ACT_VV%L_ARG.AND.LSOLV
+YOBB1%LINTVV_SAB=YSD_ACT_VV%L_SAB.AND.LSOLV
+YOBB1%LINTVV_HV=YSD_ACT_VV%L_HV.AND.LSOLV
+YOBB1%LINTVV_Z0H=YSD_ACT_VV%L_Z0H.AND.LSOLV
 YOBB1%LINTVV=YOBB1%LINTVV_ARG.OR.YOBB1%LINTVV_SAB &
  & .OR.YOBB1%LINTVV_HV.OR.YOBB1%LINTVV_Z0H
 
 ! * Surface variables (group WS=WAVES):
-YOBB1%LINTWS_CHAR=LECMWF
+YOBB1%LINTWS_CHAR=YSD_ACT_WS%L_CHAR.AND.LECMWF
 YOBB1%LINTWS=YOBB1%LINTWS_CHAR
 
 !! ==== provisional ordering to enable TL/AD working at ECMWF ============
 !! ==== GMV, GFL, GMVS, constants, 10NU, 10NV must be contiguous in PB1 ==
 !! ==== this piece provisionally moved before SOILB ======================
 ! * Surface variables (group VD=VDIAG):
-!! YOBB1%LINTVD_10NU=LECMWF
-!! YOBB1%LINTVD_10NV=LECMWF
-!! YOBB1%LINTVD_Z0F=LECMWF.AND.LZ0FC
+!! YOBB1%LINTVD_10NU=YSD_ACT_VD%L_10NU.AND.LECMWF
+!! YOBB1%LINTVD_10NV=YSD_ACT_VD%L_10NV.AND.LECMWF
+!! YOBB1%LINTVD_Z0F=YSD_ACT_VD%L_Z0F.AND.(LECMWF.AND.LZ0FC)
 !! YOBB1%LINTVD=YOBB1%LINTVD_10NU.OR.YOBB1%LINTVD_10NV.OR.YOBB1%LINTVD_Z0F
 !! ========================================================================
 
 ! * Surface variables (group VX=VCLIX):
 YOBB1%LINTVX_ORO=.FALSE.
-YOBB1%LINTVX_TSC=LCANARI
-YOBB1%LINTVX_SNO=LCANARI
+YOBB1%LINTVX_TSC=YSD_ACT_VX%L_TSC.AND.LCANARI
+YOBB1%LINTVX_SNO=YSD_ACT_VX%L_SNO.AND.LCANARI
 YOBB1%LINTVX=YOBB1%LINTVX_ORO.OR.YOBB1%LINTVX_TSC.OR.YOBB1%LINTVX_SNO
 
 ! * Additional surface variables:
@@ -553,12 +545,6 @@ IF (YOBB1%LINTDM) THEN
 ENDIF
 
 ! * Surface variables:
-!   ky: for the time being we assume that interpolated surface variables
-!       are active, but there is currently missing the attribute LACTIVE
-!       in the surface dataflow to test that. That means that currently,
-!       we cannot guarantee that interpolated surface variables are allocated
-!       in SU_SURF_FLDS.
-!       We also need an individual treatment of each variable.
 
 !! ==== provisional ordering to enable TL/AD working at ECMWF ============
 !! ==== GMV, GFL, GMVS, constants, 10NU, 10NV must be contiguous in PB1 ==

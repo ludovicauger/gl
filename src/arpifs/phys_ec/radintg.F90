@@ -110,6 +110,7 @@ SUBROUTINE RADINTG  ( KLEV  , KMODE,&
 !        K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
 !        K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !        JJMorcrette 20091201        Total and clear sky downward direct SW flux at surface
+!        2011-02    A.Alias Change of call to RADLSW
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -245,6 +246,7 @@ REAL(KIND=JPRB) :: ZPARCF (NRPROMA), ZTINCF(NRPROMA)
 REAL(KIND=JPRB) :: ZFDIR  (NRPROMA), ZCDIR (NRPROMA)
 REAL(KIND=JPRB) :: ZEMIT  (NRPROMA)
 REAL(KIND=JPRB) :: ZDUMMY (NRPROMA,KLEV, NSW)
+REAL(KIND=JPRB) :: ZDUMMY2(NRPROMA,KLEV)
 REAL(KIND=JPRB) :: ZECPO3 (NRPROMA,KLEV)
 
 INTEGER(KIND=JPIM) :: INUMFLD(NPRTRV)
@@ -1179,7 +1181,7 @@ DO JRL=1,RADGRID%NGPTOT,NRPROMA
      & ZRGP(1,ISUDU,IB)   ,ZRGP(1,IUVDF,IB)  ,ZRGP(1,IPARF,IB),&
      & ZRGP(1,IPARCF,IB)  ,ZRGP(1,ITINCF,IB) ,&
      & ZSFSWDIR, ZSFSWDIF,ZFSDNN,ZFSDNV, &
-     & .FALSE., ZDUMMY, ZDUMMY, ZDUMMY )   
+     & .FALSE., ZDUMMY, ZDUMMY, ZDUMMY,ZDUMMY2 )   
 
   ELSE
 

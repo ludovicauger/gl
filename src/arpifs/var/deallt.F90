@@ -29,18 +29,13 @@ SUBROUTINE DEALLT
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 88-05-19
 
 !     Modifications.
 !     --------------
-!        Original : 88-05-19
-!        Modified : 93-04-13 L.Labbe - Unloc trajectory boundaries array -
-!        Modified : 97-12-01 E. Holm - Ozone included
-!        Modified : 98-27-10 G. Mozdzynski - grid-point trajectory added
-!        Modified : 00-02-15 C.Temperton - semi-Lag. trajectory added
-!        Modified : 00-08-11 Y.Tremolet  - removed SPECTRAJ and GPTRAJ
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

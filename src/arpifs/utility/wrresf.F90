@@ -37,28 +37,15 @@ SUBROUTINE WRRESF
 !     Author.
 !     -------
 !        David Dent *ECMWF*
+!        Original : 92-04-06
 
 !     Modifications.
 !     --------------
-!        Original : 92-04-06
-!        Modified : 92-06-04 V. Ducrocq and R. El Khatib (restart with physics)
-!        Modified : 92-11-19 R. El Khatib (restart on cumulated fluxes)
-!        Modified : 93-04-09 : time stamp controled by LSDHM
-!        Modified : 93-09-06 R. El Khatib (restart on instantaneous fluxes)
-!        Modified : 93-07-05 M.Hamrud (DDH restart)
-!        Modified : 94-05-16 M.Hamrud (Add NSTEPLPP to NAMRCF)
-!        Modified : 94-10-27 M.Hamrud (Restart for upper-air t grid-point)
-!        Modified : 95-06-06 L. Isaksen (Reordering of spectral arrays)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of LRPOLE in YOMCT0.
-!          - removal of code under LRPOLE.
-!        Modified : 00-09-01 D.Dent: convert from MPE to MPL
 !        Modified : 01-06-13 R. El Khatib ISP restart + fix
 !        Modified : 01-08-07 by R. El Khatib - Pruning options
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
-!        Modified : 02-06-10 by D.Dent - Additional file for GP fields
-!                                        and  LFASTRES option
+!        Modified : 02-06-10 by D.Dent - Additional file for GP fields and  LFASTRES option
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        Modified : 04-08-12 R. El Khatib Bugfixes + COPY
@@ -67,8 +54,7 @@ SUBROUTINE WRRESF
 !        M.Hamrud      01-Jul-2006  Revised surface fields
 !        JJMorcrette 20070321 Prognostic aerosols in rad and clouds
 !        R. El Khatib  10-Apr-2007  Fix again LFASTRES for CFU/XFU
-!        M.Hamrud      13-Oct-2008 Use IOSTREAM, one file per task, 
-!                                  only FASTRES supported
+!        M.Hamrud      13-Oct-2008 Use IOSTREAM, one file per task, only FASTRES supported
 !        JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
 !        M.Leutbecher  10-Nov-2009 Parametrization tendency perturbation pattern
 !        M. Steinheimer Oct-2009  added output for stochastic physics options LSTOPH
@@ -148,13 +134,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRRESF',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    PREAMBLE
 !              --------
 
 !        1.1   FIND TIME STAMP
 
-IF (LHOOK) CALL DR_HOOK('WRRESF',0,ZHOOK_HANDLE)
 CALL GSTATS(27,0)
 IF (LSDHM) THEN
   IFCTIM=(NSTEP*TSTEP+0.5_JPRB)/60.0_JPRB

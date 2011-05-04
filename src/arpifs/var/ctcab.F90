@@ -8,13 +8,13 @@ SUBROUTINE CTCAB (KDUM,YD_PU,YD_PV)
 !            to the initial basis.
 
 !**   Interface.
-!     *CALL* *CTCAB(KDUM,PU,PV)* (from Q3DD2)
+!     *CALL* *CTCAB(...)* (from Q3DD2)
 
 !        Explicit arguments :
 !        --------------------
 !        KDUM   : dimension of the problem (not used)
-!        PU     : in initial basis
-!        PV     : in final basis
+!        YD_PU  : in initial basis
+!        YD_PV  : in final basis
 
 !        Implicit arguments :
 !        --------------------
@@ -36,16 +36,14 @@ SUBROUTINE CTCAB (KDUM,YD_PU,YD_PV)
 
 !     Author.
 !     -------
-!        Jean-Noel Thepaut *ECMWF*
+!      Jean-Noel Thepaut *ECMWF*
+!      Original : 91-09-19
 
 !     Modifications.
 !     --------------
-!        Original : 91-09-19
-!        E.ANdersson : 96-08-01 - Pre-calculated SQRT(SCALP)
-!        M.Hamrud    : 98-01-10 - Minimisation parallelized
-!        M.Fisher    : 02-07-15 - Don't call PRECOND if LAVCGL.OR.LCONGRAD
-!        Y.Tremolet  : 02-08-05 - Use control_vectors.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher    : 02-07-15 - Don't call PRECOND if LAVCGL.OR.LCONGRAD
+!      Y.Tremolet  : 02-08-05 - Use control_vectors.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

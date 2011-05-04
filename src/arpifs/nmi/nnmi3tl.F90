@@ -39,27 +39,16 @@ SUBROUTINE NNMI3TL
 
 !     AUTHOR.
 !     -------
-!        Jean-Noel THEPAUT *METEO FRANCE EERM/CRMD*
-!        - BASED ON THE ROUTINE NNMI2TL WRITTEN BY
-!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      Jean-Noel THEPAUT *METEO FRANCE EERM/CRMD*
+!      - BASED ON THE ROUTINE NNMI2TL WRITTEN BY
+!      MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+!      ORIGINAL : 90-03-15
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 90-03-15
-!        D. GIARD : 92-11-06 : additionnal NNMI step to test convergence
-!                              cleaning
-!        D. GIARD : 92-11-26 : LRSPSL to restore Ps, final form
-!        D. GIARD : 93-04-05 : NNMI with stretching (see NNMI3)
-!        D. GIARD : 93-05-24 : cleaning
-!        J.N. Thepaut   : 94-02-21 : tidying up of initialization of ps
-!        L Isaksen : 95-06-06 : Reordering of spectral arrays
-!        D. Giard  : 95-09-06 : corrections
-!        M.Hamrud  : 95-10-30 : Changed CLCONF def.
-!        L Isaksen : 96-02-02 : Message Passing option added
-!        D.Dent     : 97-10-03 : Changed SECOND to USER_CLOCK
-!        C.Temperton: 01-01-24 : Add LEULNMI to TL code
-!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      C.Temperton: 01-01-24 : Add LEULNMI to TL code
+!      G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !***************************************************************************
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,7 +78,6 @@ LOGICAL :: LLRSPSL, LLSLAGX, LLTWOTLX
 
 REAL(KIND=JPRB) :: ZT1, ZT2
 
-!    DUMMY REAL
 REAL(KIND=JPRB) :: ZDUM(1,1)
 
 INTERFACE

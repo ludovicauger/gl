@@ -10,9 +10,7 @@ SUBROUTINE GPPRETL(KPROMA,KSTART,KPROF,KFLEV,PVBH,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPPRETL(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH
-!                       ,PRESH,PRESF
-!                       ,PRESH5,PRESF5)
+!        *CALL* *GPPRETL(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -49,14 +47,12 @@ SUBROUTINE GPPRETL(KPROMA,KSTART,KPROF,KFLEV,PVBH,&
 
 !     Author.
 !     -------
-!        Jean-Noel THEPAUT METEO FRANCE/EERM/CRMD
+!      Jean-Noel THEPAUT METEO FRANCE/EERM/CRMD
+!      Original : 89-12-12
 
 !     Modifications.
 !     --------------
-!        Original : 89-12-12
-!        J.N Thepaut: 92-04-08 . loop indexes (IO scheme)
-!     Erik Andersson  920326: Altered computation of full level pressure
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

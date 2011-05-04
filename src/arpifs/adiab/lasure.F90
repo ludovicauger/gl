@@ -59,27 +59,16 @@ SUBROUTINE LASURE(&
 
 !     Author.
 !     -------
-!        K. YESSAD (METEO FRANCE/CNRM/GMAP) after old part one of LACDYN. 
-!        Loops are rewritten according to F90 norms.
+!      K. YESSAD (METEO FRANCE/CNRM/GMAP) after old part one of LACDYN. 
+!      Loops are rewritten according to F90 norms.
+!      Original : JULY 1995.
 
 !     Modifications.
 !     --------------
-!        Original : JULY 1995.
-!        Clive Temperton 96-03-06 : Time-filtering removed from 2TL scheme
-!        Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
-!        K. YESSAD (July 1998): cleaning
-!         - removal of options NODEC=2, L2TLAW=T, L2TLAT=T
-!         - merge of VESLA and VESL into VESL
-!         - declare all dummy arguments
-!        Clive Temperton 99-08-16 : remove redundant LVADL
-!        K. YESSAD 99-11-18: remove useless dummy arguments.
-!        Modified Apr 2000 by M. Szczech: computation of "ldadvo3".
-!        Modified Oct 2000 by M. Szczech: no LDADVAMV test for ozon.
-!        Clive Temperton 00-11-06 : bugfix for ozone advection
-!        R. El Khatib : 01-08-07 Pruning options
-!        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!      R. El Khatib : 01-08-07 Pruning options
+!      J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

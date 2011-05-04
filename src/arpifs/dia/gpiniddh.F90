@@ -12,8 +12,11 @@ SUBROUTINE GPINIDDH(KST,KEND,&
 !     GOAL
 !     ----
 
-!     INPUT PARAMETERS
-!     ----------------
+!     EXPLICIT ARGUMENTS
+!     ------------------
+!     KDDHI(NPROMA) : DISTRIBUTION OF INTERNAL AREAS INDEXES
+!     PDHSF(NPROMA) : DISTRIBUTION OF HORIZONTAL MEANS WEIGHTS
+!     PDHCV(NPROMA,0:NFLEVG,NDHCVSU): VERTICAL FIELDS FOR ACCUMULATION
 
 !     ARGUMENTS IMPLICITES
 !     --------------------
@@ -27,17 +30,10 @@ SUBROUTINE GPINIDDH(KST,KEND,&
 !     WRITTEN BY
 !     ----------
 
-!     MODIFIED
-!     --------
-!     98-01-02 J.M. Piriou: pole points weights are initialized to a zero value.
-!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!      - modification of a comment.
-!        R. El Khatib : 01-08-07 Pruning options
-
+!     MODIFICATIONS
+!     -------------
+!      R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
-!     IDDHI(NPROMA) : DISTRIBUTION OF INTERNAL AREAS INDEXES
-!     PDHSF(NPROMA) : DISTRIBUTION OF HORIZONTAL MEANS WEIGHTS
-!     PDHCV(NPROMA,0:NFLEVG,NDHCVSU): VERTICAL FIELDS FOR ACCUMULATION
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -55,8 +51,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHCV(NPROMA,0:NFLEVG,NDHCVSUN)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNEB(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCT(NPROMA) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-!     Diagnostics DDH
-!     ---------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF, JSU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

@@ -13,7 +13,7 @@ SUBROUTINE GATHERT(PSPXTG)
 
 !**   Interface.
 !     ----------
-!        *call* *GATHERT(PSPXTG)
+!        *call* *GATHERT(...)
 
 !        Explicit arguments : PSPXTG - Global diff. temperature field
 !        --------------------    ( all levels but local spectral waves)
@@ -34,13 +34,12 @@ SUBROUTINE GATHERT(PSPXTG)
 
 !     Author.
 !     -------
-!        L. Isaksen  *ECMWF*
+!      L. Isaksen  *ECMWF*
+!      Original   : 96-02-02 
 
 !     Modifications.
 !     --------------
-!        Original   : 96-02-02 
-!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -12,13 +12,6 @@ SUBROUTINE CUDUDVAD &
 !                  DOES GLOBAL DIAGNOSTIC OF DISSIPATION
 !                  (Adjoint)
 
-!          J.F. MAHFOUF       E.C.M.W.F.     20/01/97
-!          P.LOPEZ+P.BECHTOLD E.C.M.W.F      11/02/05 (Implicit Solver)
-
-!          Adapted from 
-
-!          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
-
 !**   INTERFACE.
 !     ----------
 
@@ -83,10 +76,14 @@ SUBROUTINE CUDUDVAD &
 !          CUBIDIAG
 !          CUBIDIAGAD
 
-!          MODIFICATIONS
-!          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     AUTHOR.
+!     -------
+!      J.F. MAHFOUF       E.C.M.W.F.     20/01/97
+
+!     MODIFICATIONS.
+!     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P.LOPEZ+P.BECHTOLD E.C.M.W.F      11/02/05 (Implicit Solver)
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -137,7 +134,6 @@ INTEGER(KIND=JPIM) :: IK, IKB, JK, JL
 
 REAL(KIND=JPRB) :: ZZP5, ZIMP, ZTSPHY
 
-!       ALLOCATABLE ARAYS
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZDP5,  ZDUDT5,   ZDVDT5&
                                                 &,ZA5,   ZB5,  ZR15,  ZR25&
                                                 &,ZDU15, ZDV15

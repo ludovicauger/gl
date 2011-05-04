@@ -1,10 +1,11 @@
-SUBROUTINE SPEREE(KFLSUR,KFIELD,PSPEC,PREEL)
+SUBROUTINE SPEREE(KFLSUR,KFIELD,PSPEC,PREEL,PREELL,PREELM)
 
 !**** *SPEREE* -Inverse transform to Grid-point space
 
 !     Purpose.
 !     --------
 !     Transform from Spectral space to grid-point space.
+!     Optionally computes horizontal derivatives.
 
 !**   Interface.
 !     ----------
@@ -16,6 +17,8 @@ SUBROUTINE SPEREE(KFLSUR,KFIELD,PSPEC,PREEL)
 !           KFIELD   : number of fields to be transformed
 !           PSPEC    : spectral input array
 !           PREEL    : grid point output array
+!           PREELL   : grid point output array: zonal derivative (optional)
+!           PREELM   : grid point output array: merid derivative (optional)
 
 !        Implicit arguments :
 !        --------------------
@@ -34,18 +37,13 @@ SUBROUTINE SPEREE(KFLSUR,KFIELD,PSPEC,PREEL)
 
 !     Author.
 !     -------
-!        MPP Group *ECMWF*
+!      MPP Group *ECMWF*
+!      Original : 95-10-01
 
 !     Modifications.
 !     --------------
-!        Original : 95-10-01
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of dummy argument LDPOLE, and code under LDPOLE.
-!        =99-03-29= Deborah Salmond  JUMP in FTINV changed to 1
-!        Modified : 99-05-28  D.Salmond - Optimise copies in trltom/trmtol. 
-!        Modified : 04/06/99 D.Salmond : change order of AOA1 and SOA1
-!        Modified : 25/10/00 M.Hamrud  : TRANS package
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K.Yessad (Jan 2011): optional calculation of derivatives
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,12 +62,16 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELD 
 REAL(KIND=JPRB),INTENT(IN)       :: PSPEC(KFLSUR,NSPEC2)
 REAL(KIND=JPRB),INTENT(OUT)      :: PREEL(NGPTOT,KFIELD,1)
+REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PREELL(NGPTOT,KFIELD,1)
+REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PREELM(NGPTOT,KFIELD,1)
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ILF,ISTG,IFLDPP,IREST,IGF
 INTEGER(KIND=JPIM) :: INUMLF(NPRTRV),IVSETSC(KFIELD)
 INTEGER(KIND=JPIM) :: JROCB
+REAL(KIND=JPRB),ALLOCATABLE :: ZREEL(:,:,:)
+LOGICAL :: LLDER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -110,8 +112,21 @@ ELSE
 ENDIF
 IGF = ISTG-1
 
-CALL INV_TRANS(PSPSCALAR=PSPEC(1:ILF,:),KPROMA=NGPTOT,KVSETSC=IVSETSC(1:IGF),&
- & PGP=PREEL)  
+LLDER=PRESENT(PREELL).AND.PRESENT(PREELM)
+
+IF (LLDER) THEN
+  ALLOCATE(ZREEL(NGPTOT,3*KFIELD,1))
+  CALL INV_TRANS(PSPSCALAR=PSPEC(1:ILF,:),LDSCDERS=.TRUE.,KPROMA=NGPTOT,&
+   & KVSETSC=IVSETSC(1:IGF),PGP=ZREEL)  
+
+  PREEL (1:NGPTOT,1:KFIELD,1)=ZREEL(1:NGPTOT,1:KFIELD,1)
+  PREELM(1:NGPTOT,1:KFIELD,1)=ZREEL(1:NGPTOT,KFIELD+1:2*KFIELD,1)
+  PREELL(1:NGPTOT,1:KFIELD,1)=ZREEL(1:NGPTOT,2*KFIELD+1:3*KFIELD,1)
+  DEALLOCATE(ZREEL)
+ELSE
+  CALL INV_TRANS(PSPSCALAR=PSPEC(1:ILF,:),KPROMA=NGPTOT,KVSETSC=IVSETSC(1:IGF),&
+   & PGP=PREEL)
+ENDIF
 
 !     ------------------------------------------------------------------
 

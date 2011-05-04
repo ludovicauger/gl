@@ -25,16 +25,15 @@ SUBROUTINE SUEJBTEST(KPRT)
 
 !     Author : Andras Horanyi *CNRM/GMAP/EXT*     (based on SUJBTEST)
 !     --------
+!      97-11-26  ORIGINAL
 
 !     Modifications :
 !     ---------------
-!     97-11-26  ORIGINAL
-!     99-06-10  C. Fischer update for al11t2
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!    C. Fischer : 03-06-02 Modified layout of nespzero
-!     02-09-30 M.FIsher   : RANDOM_NUMBERS_MIX
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        C.Soci        07-Oct-2004 CY29 update
+!      R. El Khatib : 01-12-06 Cleaning sm variables
+!      C. Fischer : 03-06-02 Modified layout of nespzero
+!      02-09-30 M.FIsher   : RANDOM_NUMBERS_MIX
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      C.Soci        07-Oct-2004 CY29 update
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -33,23 +33,12 @@ SUBROUTINE CAISSEDM (KGUESS)
 
 !  MODIFICATIONS :
 !  -------------
-!     26/10/93  P. MOLL
-!     12/10/95  F. TAILLEFER
-!     95-12-22  M. Hamrud       Change of ZEPHI layout
-!     96-12-20  M. Hamrud       Bug in Aladin call to EBECHFI
-!     97-12-15  D. Giard        Call to esperee
-!     98-02-13  R. El Khatib    SPREORD
-!     98-08-10  K. YESSAD       removal of LRPOLE option
-!        - removal of LRPOLE in YOMCT0.
-!        - removal of code under LRPOLE.
-!        - removal of 'LLP' or '.FALSE.' in 'CALL SPEREE'. 
-!        - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !     01-03-20  S. Ivatek-Sahdan call DISSPEC -> call DISSPEC0
 !     03-10-01  M. Hamrud       CY28 Cleaning
 !     04-08-04  F. Taillefer    Back to gridpoint file
-!        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
+!     A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
-!    R. El Khatib : 23-Apr-2010 use disgrid_mod & diwrgrid_mod
+!     R. El Khatib : 23-Apr-2010 use disgrid_mod & diwrgrid_mod
 !****------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -25,8 +25,6 @@ SUBROUTINE JGVCOR(PSP3DG,PSP2DG,KSPSTA,KSPEND,LDIR)
 
 !     EXTERNALS.
 !     ----------
-!             *MATMUL* = Fortran 90 intrinsic
-!             *MXVA*   = Matrix times Vector
 
 !     REFERENCE.
 !     ----------
@@ -35,23 +33,13 @@ SUBROUTINE JGVCOR(PSP3DG,PSP2DG,KSPSTA,KSPEND,LDIR)
 
 !     AUTHOR.
 !     -------
-
-!        E. ANDERSSON  *ECMWF*
+!      E. ANDERSSON  *ECMWF*  94-03-03
 
 !     MODIFICATIONS.
 !     --------------
-!     Original: 94-03-03 CVART1I based on CVARU1I by BILL HECKLEY
-!     Modified  94-09-20 F. Bouttier : rename to JGVCORI (to do only vert
-!                                  correls) and multitask on M (not N)
-!     Modified  95-06-06 L.Isaksen  Reordering of spectral arrays
-!     Modified  95-12-15 M.Hamrud   Removed ref. to LNONSEP
-!     Modified  96-05-05 L.Isaksen  Adapted for Message Passing
-!     Modified  96-07-25 E.Andersson Fujitsu vectorisation
-!     Modified  96-08-27 J. Derber  Implement Ps correlations
-!     Modified  97-09-05 E. Holm    Included ozone
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        B.Chapnik 03-Mar-2006 Phasing w/ 30R2, merging w/ ejgvcor
-!     NEC         11-Dec-2007 Optimizations
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      B.Chapnik 03-Mar-2006 Phasing w/ 30R2, merging w/ ejgvcor
+!      NEC         11-Dec-2007 Optimizations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,9 +60,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP2DG(:,:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND 
 LOGICAL,           INTENT(IN)    :: LDIR
-! === END OF INTERFACE BLOCK ===
-!REAL(KIND=JPRB) :: ZSPG(NFLEVG+1,KSPSTA:KSPEND) ! +1 for bank conflicts NEC
-!REAL(KIND=JPRB) :: ZSPG2(NFLEVG+1,KSPSTA:KSPEND),ZSPG3(NFLEVG+1,KSPSTA:KSPEND)
 
 INTEGER(KIND=JPIM) :: IN, JLEV, JNM,I,J, JFIELD, IPTJB, IPTJB_LNSP, IKSTAR, IM, III
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

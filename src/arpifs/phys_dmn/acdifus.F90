@@ -177,14 +177,6 @@ SUBROUTINE ACDIFUS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KCSS,&
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
 
-! COMMON/YOMPHY /
-! COMMON/YOMCST /
-! COMMON/YOMMCC /
-! COMMON/YOMPHY0/
-! COMMON/YOMPHY1/
-! COMMON/YOMPHY2/
-! COMMON/FCTTRM /
-
 !-----------------------------------------------------------------------
 
 !     Externes.
@@ -199,14 +191,6 @@ SUBROUTINE ACDIFUS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KCSS,&
 
 !     Modifications.
 !     --------------
-!        92-04, form. de Charnock avec terme "de grain" - E. Bazile.
-!        92-02, soil/veg param. - H. Giordani, W. Maurel, P. Le Moigne.
-!        95-04, int. de l'anti-fibrillation Girard-Delage - J.F. Geleyn.
-!        97-02, soil inertia - J.M. Piriou.
-!        96-09, pas antifibril. si schema stat. nuages -  J.L. Ricard
-!        97-04, sublimation sur banquise si LMCC02     -  M. Deque
-!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
-!        99-02, Passage de PWS,PWSI pour le gel de surface - E. Bazile.
 !        02-04, LMULAF 
 !        R. El Khatib : 01-08-07 Pruning options
 !        03-08, modification PGZ0HF - F. Bouyssel.
@@ -236,7 +220,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : LNEIGE   ,LSOLV    ,LFGEL    ,LDIFCONS ,&
- & LPTKE    ,LPHSPSH ,L3MT     ,LSTRAPRO
+ & LPTKE    ,LPHSPSH ,L3MT     ,LSTRAPRO ,LCOEFK_TOMS
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RSIGMA   ,&
  & RV       ,RCPD     ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
@@ -1253,7 +1237,7 @@ DO JLEV=KLEV-1,KTDIA,-1
   ENDDO
 ENDDO
 
-IF ( (L3MT.OR.LSTRAPRO) .AND. LDIFCONS ) THEN
+IF ( (L3MT.OR.LSTRAPRO) .AND. LDIFCONS .AND. (.NOT. LCOEFK_TOMS) ) THEN
 
   !     ON PASSE DES VARIABLES "CONSERVATIVES" AUX VARIABLES "SECHES".
   !     FROM "MOIST AND  CONSERVATIVE" VARIABLES TO THE "DRY" ONES.

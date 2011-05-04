@@ -30,17 +30,16 @@ SUBROUTINE CDSTA
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15
 
 !     Modifications.
 !     --------------
-!        Original : 87-10-15
-!        Modified :  91-08-29 P.Courtier IO scheme
-!        Modified :  95-07-25 A. Horanyi for ALADIN
-!        D. Dee   :  04-01-23 Variational bias correction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P.Burton :  29-09-04 P.Burton LVARBC cleanup
-!        Y.Tremolet    23-Jul-2004 Model error
+!      D. Dee   :  04-01-23 Variational bias correction
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P.Burton :  29-09-04 P.Burton LVARBC cleanup
+!      Y.Tremolet    23-Jul-2004 Model error
+!      K.Yessad :  Sep 2010 Organigramme simplification + cleanings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,26 +56,33 @@ USE YOMMODEL_ERROR, ONLY : NDIM_MODERR, SPMODERR, GPMODERR, SPMODERR_HYB, GPMODE
                         & NTYPE_MODERR
 USE YOMCVA   , ONLY : NVAPARAM
 USE YOMTVRAD , ONLY : TOVSCVX
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMSP    , ONLY : SPA1
+
 USE GRIDPOINT_FIELDS_MIX, ONLY: ASSIGNMENT(=)
 USE SPECTRAL_FIELDS_MOD, ONLY: ASSIGNMENT(=)
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: jj, jg, JAERO, JGHG, JGRG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
-#include "suespe0.intfb.h"
 #include "suspe0.intfb.h"
 
-!      -----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CDSTA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    SET TO 0  Spectral array.
 !              -------------------------
 
-IF (LHOOK) CALL DR_HOOK('CDSTA',0,ZHOOK_HANDLE)
 IF (NCONF/100 /= 4 .AND. NCONF/100 /= 6 .AND. .NOT. L801TL) THEN
   CALL SUSPE0
-  IF (LELAM) CALL SUESPE0
+  IF (LELAM) SPA1(1:NFLEVG,1:2)=0.0_JPRB
 
   IF (YQ%LGP)  GFL(:,:,YQ%MP,:)=0.0_JPRB
   IF (YO3%LGP) GFL(:,:,YO3%MP,:)=0.0_JPRB

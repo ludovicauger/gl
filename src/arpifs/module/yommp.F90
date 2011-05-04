@@ -46,7 +46,19 @@ SAVE
 !                 between the process numbering in the application
 !                 (from 1 to NPROC) and the numbering used by the
 !                 underlying communication library.
-
+!  ndistio(1)   : if set to 1, then fields with be written in separate files
+!                (1 file per nstrout proc and per forecast term). 
+!                 if set to 2, then fields with be written in separate files
+!                (1 file per nstrout proc; all forecast terms in)
+!  ndistio(2)   : disable write by proc #1
+!  ndistio(3)   : disable field gathering on proc #1
+!  ndistio(4)   : disable field compression
+!  lusewrgridall     : re-create all grid point fields in one shot
+!  lwrgridalltoall   : use mpi_alltoall instead of diwgrid_mod
+!  lwrgridunscramble : re-order field elements after wrgridalltoall
+!  lwrgridopenmp  : activation dans wrgp2fa d'openmp F par defaut 
+!  ndistio     : if set to 1, then fields with be written in separate files
+!                (1 file/nstrout proc).
 !  lsplit      :  true - latitudes are shared between a-sets
 !                 false - a latitude belongs to only one a-set
 !  leq_regions :  true - use new eq_regions partitioning
@@ -81,6 +93,11 @@ INTEGER(KIND=JPIM) :: NFLDIN
 INTEGER(KIND=JPIM) :: NSLPAD
 INTEGER(KIND=JPIM) :: NOUTTYPE
 INTEGER(KIND=JPIM) :: NWRTOUT
+INTEGER(KIND=JPIM) :: NDISTIO(10)
+LOGICAL            :: LUSEWRGRIDALL
+LOGICAL            :: LWRGRIDALLTOALL
+LOGICAL            :: LWRGRIDUNSCRAMBLE
+LOGICAL            :: LWRGRIDOPENMP
 
 ! ----------------------------------------------------------------------
 
@@ -175,6 +192,9 @@ INTEGER(KIND=JPIM) :: NWRTOUT
 !  nspec2vf:  number of spectral columns treated by this process for
 !             semi-implicit calculations for the full m-column cases.
 !             See nptrsvf().
+!  nspec2vddh: cf. nspec2v but for arrays only used in the DDH package
+!  nspec2v_nh: cf. nspec2v but for arrays only used in the NH model
+!  nspec2v_nhx: cf. nspec2v but for arrays only used in the NH model, linked with NHX.
 !  nsta(ndgsag:ndgeng+n_regions_ns-1,n_regions_ew) :  Position of first grid column
 !             for the latitudes on a processor. The information is
 !             available for all processors. The b-sets are distinguished
@@ -190,6 +210,7 @@ INTEGER(KIND=JPIM) :: NWRTOUT
 !             structure.
 !             belong to it in fourier space. Available for all n_regions_ew
 !             processors within this processors a-set.
+!  napsets :  number of apple sets at the poles. Default is zero.
 !  nglobalindex : mapping of local grid points to global grid points
 !               : used for debugging
 !  nglobalproc  : global data structure containing proc distribution
@@ -412,6 +433,9 @@ INTEGER(KIND=JPIM) :: NSPEC2V
 INTEGER(KIND=JPIM) :: NCPEC2V
 INTEGER(KIND=JPIM) :: NTPEC2V
 INTEGER(KIND=JPIM) :: NSPEC2VF
+INTEGER(KIND=JPIM) :: NSPEC2VDDH
+INTEGER(KIND=JPIM) :: NSPEC2V_NH
+INTEGER(KIND=JPIM) :: NSPEC2V_NHX
 INTEGER(KIND=JPIM) :: NBSETSP
 INTEGER(KIND=JPIM) :: NFRSTLOFF
 INTEGER(KIND=JPIM) :: MYFRSTACTLAT

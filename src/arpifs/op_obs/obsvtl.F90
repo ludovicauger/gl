@@ -21,11 +21,8 @@ SUBROUTINE OBSVTL
 
 !     MODIFICATIONS
 !     -------------
-!     ERIK ANDERSSON:  97-10-02 Time correlated SYNOP obs errors
-!     F. Veerse 97-12-04 : No call to SUOBAREA at low-resolution
-!                          for DMN 4D-Var
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     R. El Kathib     28-Aug-2009 Optimizations.
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Kathib     28-Aug-2009 Optimizations.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -49,15 +49,13 @@ SUBROUTINE BALSTATAD(KFLEV,KSMAX,KASM0,KSPEC2,PVOR,PDIV,PZZP,PFACT1,PFACT2)
 
 !          Adjoint of Step 1.  Step 2 is adjointed in BALVERT2
 
-!     Author.        John Derber, 1996
+!     Author.
 !     -------
+!      Original : 96-01-04 John Derber 
 
 !     Modifications.
 !     --------------
-!        Original : 96-01-04 John Derber 
-!        Modified   96-07-18 F.Bouttier   : doctorize & comment
-!        Modified   96-07-18 J.Derber     : multitask and split off balvertad
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -25,12 +25,10 @@ SUBROUTINE CAEINCW
 
 !  MODIFICATIONS :
 !  -------------
-!    Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!      - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-Jul-2006 Revised surface fields
-!        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!   M.Hamrud      01-Jul-2006 Revised surface fields
+!   R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

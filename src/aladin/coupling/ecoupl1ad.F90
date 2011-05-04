@@ -25,20 +25,20 @@ SUBROUTINE ECOUPL1AD
 !      C.Fischer: 04-03-08: debug for new gfl dataflow (by the way, I was
 !                             the original author of this routine ...)
 !      K. Yessad   May 2010: Reorganise code to allow future externalisation.
+!      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
-USE YEMCT0   , ONLY : NECOAD
-USE YOMDIM   , ONLY : NFLEVG   ,NGPBLKS  ,NPROMA   ,NDLUXG   , &
- & NDGUXG   ,NUNDEFLD   
-USE YEMDIM   , ONLY : NGALEF   ,NBZONL   ,NBZONG 
-USE YEMDYN   , ONLY : NDIMCPL
-USE YEMGT3B  , ONLY : GMGT3    ,EALFAGT3 ,NEDLST   ,NLATGPP   ,NLONGPP 
+USE YOMDIM   , ONLY : NFLEVG   ,NGPBLKS  ,NPROMA   ,NDLUXG   ,NDGUXG   ,NUNDEFLD   
+USE YEMDIM   , ONLY : NBZONL   ,NBZONG 
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC 
 USE YOMGFL   , ONLY : GFLT1 
 USE YOMGMV   , ONLY : GMVT1    ,GMVT1S   ,YT1      ,YT0
+USE ELBC0A_MOD,ONLY : NECOAD
+USE ELBC0B_MOD,ONLY : NDIMCPL  ,GMGT3    ,EALFAGT3 ,NEDLST   ,NLATGPP  , &
+ & NLONGPP  ,NGALEF
  
 ! ----------------------------------------------------------------------------
 
