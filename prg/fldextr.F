@@ -560,7 +560,7 @@ c
          call getgrbec(lunarc,modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,td2m,rh2m,u10m,v10m,accprl,accprc,
-     x            sn,pmsl,ntotal,mask,land_limit,
+     x            gust,gus6,sn,pmsl,ntotal,mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
      x            fip,ttp,qqp,rhp,uup,vvp,  
      x            pres_t(1:nlev_t),nlev_t,err_ind,

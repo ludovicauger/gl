@@ -1,6 +1,6 @@
       SUBROUTINE GETGRBEC(LUNARC,NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
      x                  t2m,td2m,rh2m,u10m,v10m,accprl,accprc,
-     x                  sn,pmslp,ntotal,mask,land_limit,
+     x                  gust,gus6,sn,pmslp,ntotal,mask,land_limit,
      X                  AFULL,BFULL,AHALF,BHALF,
      X                  fip,tp,qp,rhp,up,vp,               
      X                  pres_t,nlev_t,err_ind,
@@ -31,7 +31,7 @@ C
      x     t2m(nx,ny),  td2m(nx,ny),  rh2m(nx,ny),
      x    u10m(nx*ny),       v10m(nx*ny),
      x  accprl(nx*ny),     accprc(nx*ny),
-     x      sn(nx*ny),
+     x      sn(nx*ny),     gust(nx*ny),    gus6(nx*ny),
      x      pmslp(nx*ny),     ntotal(nx*ny),fmask(nx*ny),
      x  twork(nx*ny,ntyp),fwork(nx*ny,ntyp),work(nx*ny)
       REAL(KIND=jprb)    AFULL(NLEV),BFULL(NLEV),
@@ -262,7 +262,17 @@ C
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,ACCPRL)
 c     IF ( key%pos == -1 ) ACCPRL = err_ind 
-      IF ( key%pos == -1 ) ACCPRL = 0.
+      IF ( key%pos == -1 ) then
+C
+C     try instead total precipitation
+C
+         key%TTT = 001
+         key%ppp = 228
+         key%lll = 000
+         CALL GREAD(LUNARC,NX,NY,KEY,ACCPRL)
+         IF ( key%pos == -1 ) ACCPRL = 0
+      fi
+
 C
 C*             5.9  convective precipitation
 C
@@ -287,6 +297,20 @@ C
       key%ppp = 151
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,PMSLP)
+
+C     Wind gust, last 10 min
+
+      key%TTT = 001
+      key%ppp =  49
+      key%lll = 000
+      CALL GREAD(LUNARC,NX,NY,KEY,gust)
+
+C     Wind gust, last 6 hour
+
+      key%TTT = 001
+      key%ppp = 123
+      key%lll = 000
+      CALL GREAD(LUNARC,NX,NY,KEY,gus6)
 
 C     Snow
 
