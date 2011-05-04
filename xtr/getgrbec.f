@@ -271,7 +271,7 @@ C
          key%lll = 000
          CALL GREAD(LUNARC,NX,NY,KEY,ACCPRL)
          IF ( key%pos == -1 ) ACCPRL = 0
-      fi
+      endif
 
 C
 C*             5.9  convective precipitation
