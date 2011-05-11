@@ -38,7 +38,9 @@ LDFLAGS=-Wl,-M -Wl,-export-dynamic
 
 MPIDIR=/usr/lib/openmpi
 
-SYSLIBS=-llapack -lblas -lmpi_f90 -lmpi_f77 -lmpi
+SYSLIBS=$(GRIB_API_LIB) -L$(HOME)/netcdf/lib -lnetcdf -llapack -lblas -lmpi_f90 -lmpi_f77 -lmpi
+
+INCLDIRS=$(GRIB_API_INCLUDE) -I$(HOME)/netcdf/include
 
 RANLIB=ranlib
 
@@ -61,3 +63,7 @@ BUFR_FCFLAGS=-DREAL_BIGGER_THAN_INTEGER $(AUTODBL) $(BYTESWAPIO) -DUSE_NO_POINTE
 BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\" -Dlinux -DFOPEN64
 
 AUXSOURCES=sources.linux
+
+# comma-separated list of external module references
+EXTMODS=grib_api,netcdf
+

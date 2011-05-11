@@ -1,0 +1,69 @@
+# File: config.CSC.hp_cluster.gfortran44.mpich2_only
+#
+# gfortran (4.4) on CSC's HP cluster (6-core Istanbul) with MPICH2 on slurm
+#
+# Before config & compile
+#  make sure that gfortran & gcc commands in $HOME/bin point to
+#  gfortran44 & gcc44 executables and that $HOME/bin is in the front
+#  of PATH definition. This way the wrappers mpif90 & mpicc that use
+#  gfortran & gcc (rather than gfortran44 & gcc44) access version 4.4
+#
+
+NPES=4
+
+BYTESWAPIO=-fconvert=big-endian
+
+MOD=mod
+
+FOPT=-O3 -fbacktrace -fno-second-underscore
+
+COPT=-O3 -rdynamic
+
+DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES
+
+CC=gcc -g
+CCFLAGS=$(COPT) $(DEFS)
+
+FC=gfortran -g
+FCFLAGS=$(FOPT) $(DEFS) $(BYTESWAPIO)
+
+FCFREE=-ffree-form
+FCFIXED=-ffixed-form
+AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
+
+LD=$(FC)
+LDFLAGS=-Wl,-M -Wl,-export-dynamic
+
+# No MPI
+
+MPIDIR=
+
+SYSLIBS=$(GRIB_API_LIB) -L$(HOME)/netcdf/lib -lnetcdf -llapack -lblas
+
+INCLDIRS=$(GRIB_API_INCLUDE) -I$(HOME)/netcdf/include
+
+RANLIB=ranlib
+
+PRESEARCH=-Wl,--start-group
+POSTSEARCH=-Wl,--end-group
+
+YACCLEX_LIBS=-ly -lm
+
+LDCC=gcc -O3 -DLINUX
+
+# util/auxlibs/{rgb, gribex, bufr}
+
+RGB_FCFLAGS=$(AUTODBL) $(BYTESWAPIO)
+RGB_CCFLAGS=
+
+GRIBEX_FCFLAGS=-DREAL_BIGGER_THAN_INTEGER $(AUTODBL) $(BYTESWAPIO) -DUSE_NO_POINTERS -DPOINTER_64 -DINTEGER_IS_INT -Dlinux -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
+GRIBEX_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\" -Dlinux -DFOPEN64
+
+BUFR_FCFLAGS=-DREAL_BIGGER_THAN_INTEGER $(AUTODBL) $(BYTESWAPIO) -DUSE_NO_POINTERS -DPOINTER_64 -DINTEGER_IS_INT -Dlinux -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
+BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\" -Dlinux -DFOPEN64
+
+AUXSOURCES=sources.linux
+
+# comma-separated list of external module references
+EXTMODS=grib_api,netcdf
+
