@@ -55,7 +55,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE,ZDELTA
 IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-#ifdef FIXME
 
 !  Sensible heat  ==> enthalpy flux
     ZDELTA=0
@@ -136,11 +135,11 @@ XRV     = RV
 XRD     = RD
 XG      = RG
 
-!ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
-!ZUSTAR(:) = MAX ( ZUSTAR(:), 0.01_JPRB )
+ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
+ZUSTAR(:) = MAX ( ZUSTAR(:), 0.01_JPRB )
 DO JITER=1,10
   ZLMO  (:) = LMO  (ZUSTAR(:),PTHETAS(:),ZRS(:),ZQ0(:),ZE0(:))
-  !ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
+  ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
 ENDDO
 
 ! Some conversion ...
@@ -162,8 +161,6 @@ ELSE
      PSFV(:) = + PRHOA(:) * ZUSTAR(:)**2 * PV(:) / ZWIND(:)
    END WHERE
 ENDIF
-
-#endif
 
 
 IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX',1,ZHOOK_HANDLE)
