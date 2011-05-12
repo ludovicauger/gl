@@ -1,0 +1,204 @@
+!     ###############################
+      MODULE MODI_INTERPOL_3PTS
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ###############################
+INTERFACE
+!
+      SUBROUTINE INTERPOL_3PTS(KLUOUT,KCODE,PX,PY,PFIELD)
+      
+!
+INTEGER,                 INTENT(IN)   :: KLUOUT   ! output listing logical unit
+INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point
+                                                  ! >0 point used for interpolation
+                                                  !  0 point to interpolate
+                                                  ! -1 point not used
+                                                  ! -2 point not used
+!                                                 ! -3 if spline is no computed
+!                                                 ! for this point
+REAL,   DIMENSION(:),    INTENT(IN)   :: PX       ! x of each grid mesh.
+REAL,   DIMENSION(:),    INTENT(IN)   :: PY       ! y of each grid mesh.
+REAL,   DIMENSION(:,:),  INTENT(INOUT):: PFIELD   ! pgd field on grid mesh
+!
+END SUBROUTINE INTERPOL_3PTS
+END INTERFACE
+END MODULE MODI_INTERPOL_3PTS
+!
+!
+!     #########################################################
+      SUBROUTINE INTERPOL_3PTS(KLUOUT,KCODE,PX,PY,PFIELD)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     #########################################################
+!
+!!**** *INTERPOL_3PTS* interpolates with spline f77 programs a 2D field
+!!                           from all grid points valid values
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    The points are all on only one grid (defined with the coordinates
+!!    of all the points). The code to apply for each point is:
+!!
+!!    KCODE>0 : data point (with field valid for interpolation)
+!!    KCODE=-1: point to ignore
+!!    KCODE=0 : point to interpolate
+!!
+!!
+!!
+!!    METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    V. Masson          Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original    03/2004
+!!    Modification
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_PGD_GRID,       ONLY : CGRID, XGRID_PAR, NGRID_PAR, NL
+!
+USE MODI_GET_NEAR_MESHES
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+INTEGER,               INTENT(IN)     :: KLUOUT   ! output listing
+INTEGER,DIMENSION(:),  INTENT(INOUT)  :: KCODE    ! code for each point
+                                                  ! >0 point used for interpolation
+                                                  !  0 point to interpolate
+                                                  ! -1 point not used
+                                                  ! -2 point not used
+!                                                 ! -3 if spline is no computed
+!                                                 ! for this point
+REAL,   DIMENSION(:),  INTENT(IN)     :: PX       ! x of each grid mesh.
+REAL,   DIMENSION(:),  INTENT(IN)     :: PY       ! y of each grid mesh.
+REAL,   DIMENSION(:,:),INTENT(INOUT)  :: PFIELD   ! pgd field on grid mesh.
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+INTEGER                                     :: IL ! number of points
+INTEGER                                     :: JD ! data point index
+INTEGER                                     :: JS ! loop counter on data points
+INTEGER                                     :: JL ! loop counter on points to initialize
+REAL :: ZDIST ! square distance between two interpolating and interpolated points
+REAL, DIMENSION(3)                :: ZNDIST ! 3 nearest square distances
+REAL, DIMENSION(3,SIZE(PFIELD,2)) :: ZNVAL  ! 3 corresponding field values
+!
+INTEGER, PARAMETER               :: INEAR_NBR = 25 ! number of points to scan
+INTEGER, DIMENSION(NL,INEAR_NBR) :: INEAR          ! points to scan
+INTEGER                          :: ICOUNT         ! counter
+INTEGER                          :: ISCAN          ! number of points to scan
+INTEGER, DIMENSION(:), ALLOCATABLE :: IINDEX       ! list of index to scan
+INTEGER                          :: ISCAN_ALL      ! number of data points
+INTEGER, DIMENSION(:), ALLOCATABLE :: IINDEX_ALL   ! list of all data points
+!-------------------------------------------------------------------------------
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INTERPOL_3PTS',0,ZHOOK_HANDLE)
+IL = SIZE(PFIELD,1)
+!
+ALLOCATE(IINDEX_ALL(IL))
+IINDEX_ALL(:) = 0
+!
+ALLOCATE(IINDEX(IL))
+IINDEX(:) = 0
+!
+ISCAN_ALL = COUNT(KCODE(:)>0)
+!
+JS = 0
+DO JD=1,IL
+  IF (KCODE(JD)>0) THEN
+    JS = JS+1
+    IINDEX_ALL(JS) = JD
+  END IF
+END DO
+!
+CALL GET_NEAR_MESHES(CGRID,NGRID_PAR,NL,XGRID_PAR,INEAR_NBR,INEAR)
+!
+DO JL=1,IL
+  IF (KCODE(JL)/=0) CYCLE
+  ZNDIST(:)=1.E20
+  ZNVAL(:,:)=0.
+  !
+  ICOUNT = 0
+  DO JD=1,INEAR_NBR
+    IF (INEAR(JL,JD)>0) THEN
+      IF (KCODE(INEAR(JL,JD))>0) THEN
+        ICOUNT = ICOUNT+1
+        IINDEX(ICOUNT) = INEAR(JL,JD)
+      END IF
+    END IF
+  END DO
+  !
+  IF (ICOUNT>=3) THEN
+    ISCAN = ICOUNT
+  ELSE
+    ISCAN  = ISCAN_ALL
+    IINDEX = IINDEX_ALL
+  END IF
+  !
+  !
+  DO JS=1,ISCAN
+    JD = IINDEX(JS)
+    !
+    ZDIST=  ( ( PX(JD)-PX(JL) ) ** 2 ) &
+          + ( ( PY(JD)-PY(JL) ) ** 2 )
+    IF (ZDIST>ZNDIST(3)) CYCLE
+    IF (ZDIST>ZNDIST(2)) THEN
+      ZNDIST(3)=ZDIST
+      ZNVAL(3,:)=PFIELD(JD,:)
+    ELSE IF (ZDIST>ZNDIST(1)) THEN
+      ZNDIST(3)=ZNDIST(2)
+      ZNDIST(2)=ZDIST
+      ZNVAL(3,:)=ZNVAL(2,:)
+      ZNVAL(2,:)=PFIELD(JD,:)
+    ELSE
+      ZNDIST(3)=ZNDIST(2)
+      ZNDIST(2)=ZNDIST(1)
+      ZNDIST(1)=ZDIST
+      ZNVAL(3,:)=ZNVAL(2,:)
+      ZNVAL(2,:)=ZNVAL(1,:)
+      ZNVAL(1,:)=PFIELD(JD,:)
+    ENDIF
+  END DO
+  ZNDIST(:)=SQRT(ZNDIST(:))
+  PFIELD(JL,:)= ( ZNVAL(1,:)/ZNDIST(1)   &
+                 +ZNVAL(2,:)/ZNDIST(2)   &
+                 +ZNVAL(3,:)/ZNDIST(3) ) &
+             /  ( 1./ZNDIST(1)           &
+                 +1./ZNDIST(2)           &
+                 +1./ZNDIST(3)         )
+END DO
+WRITE(KLUOUT,*) ' Number of points interpolated with 3 nearest points: ', &
+                 COUNT(KCODE(:)==0)
+!
+DEALLOCATE(IINDEX_ALL)
+DEALLOCATE(IINDEX    )
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('INTERPOL_3PTS',1,ZHOOK_HANDLE)
+END SUBROUTINE INTERPOL_3PTS

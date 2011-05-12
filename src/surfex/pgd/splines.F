@@ -35,7 +35,6 @@ c
       IF (LHOOK) CALL DR_HOOK('EISRS1',1,ZHOOK_HANDLE)
       return
 
-      IF (LHOOK) CALL DR_HOOK('EISRS1',1,ZHOOK_HANDLE)
       end
 
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -202,7 +201,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('IS_MIN',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('IS_MIN',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -252,7 +250,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('MTXAXM',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('MTXAXM',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -294,7 +291,6 @@ c     call mxma(a,n,1,b,1,n,r,1,m,m,n,ip)
 
       IF (LHOOK) CALL DR_HOOK('MTXM',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('MTXM',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -336,7 +332,6 @@ c     call mxma(a,n,1,b,ip,1,r,1,m,m,n,ip)
 
       IF (LHOOK) CALL DR_HOOK('MTXMT',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('MTXMT',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -374,7 +369,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('MXADD',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('MXADD',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -424,7 +418,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('MXAXMT',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('MXAXMT',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -467,7 +460,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('MXIDML',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('MXIDML',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -505,7 +497,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('MXMA',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('MXMA',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -544,7 +535,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('MXMSPL',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('MXMSPL',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -586,7 +576,6 @@ c     call mxma(a,1,m,b,ip,1,r,1,m,m,n,ip)
 
       IF (LHOOK) CALL DR_HOOK('MXMT',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('MXMT',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -624,7 +613,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('MXNTR',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('MXNTR',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -662,7 +650,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('MXSUB',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('MXSUB',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -738,7 +725,6 @@ c Evaluation de la spline
 
       IF (LHOOK) CALL DR_HOOK('S1I1DDS',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('S1I1DDS',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -824,7 +810,6 @@ c Evaluation de la spline
 
       IF (LHOOK) CALL DR_HOOK('S2I2DDS',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('S2I2DDS',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -863,7 +848,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SSCOPY',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SSCOPY',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -1346,7 +1330,6 @@ c        Recherche de l'ordre optimal
       IF (LHOOK) CALL DR_HOOK('SP0NOP',1,ZHOOK_HANDLE)
       return
 
-      IF (LHOOK) CALL DR_HOOK('SP0NOP',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -1430,7 +1413,6 @@ c Calcul du coefficient de normalisation
 
       IF (LHOOK) CALL DR_HOOK('SP0VPQ',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SP0VPQ',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -1513,7 +1495,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPB2E2D',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPB2E2D',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -1569,7 +1550,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPL0BVM',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0BVM',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -1667,7 +1647,6 @@ c     Calcul de c et d
 
       IF (LHOOK) CALL DR_HOOK('SPL0C',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0C',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -1746,7 +1725,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPL0D',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0D',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -1822,7 +1800,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPL0E',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0E',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -1935,7 +1912,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPL0I',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0I',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -2024,7 +2000,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPL0P',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0P',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -2105,7 +2080,6 @@ c Calcul des vecteurs propres R
 
       IF (LHOOK) CALL DR_HOOK('SPL0R',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0R',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -2168,7 +2142,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPL0RS',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0RS',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -2249,7 +2222,6 @@ c Evaluation de la fonction
       
       IF (LHOOK) CALL DR_HOOK('SPL0RS1',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0RS1',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -2337,7 +2309,6 @@ c Transfert de DB en W(m5)
 
       IF (LHOOK) CALL DR_HOOK('SPL0U',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0U',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -2399,7 +2370,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPL0V',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0V',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -2480,7 +2450,6 @@ c Evaluation de la fonction
       
       IF (LHOOK) CALL DR_HOOK('SPL0VM1',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0VM1',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -2548,7 +2517,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPL0W',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL0W',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -2769,7 +2737,6 @@ c Appel de sp0cvQ
 
       IF (LHOOK) CALL DR_HOOK('SPL1CDS',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL1CDS',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -2841,7 +2808,6 @@ c     Evaluation de la derivee
 
       IF (LHOOK) CALL DR_HOOK('SPL1D',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL1D',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -2915,7 +2881,6 @@ c Evaluation de la spline
 
       IF (LHOOK) CALL DR_HOOK('SPL1D1D',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL1D1D',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -2986,7 +2951,6 @@ c     Evaluation de la fonction
 
       IF (LHOOK) CALL DR_HOOK('SPL1E',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL1E',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -3059,7 +3023,6 @@ c Evaluation de la spline
 
       IF (LHOOK) CALL DR_HOOK('SPL1E1D',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL1E1D',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -3133,7 +3096,6 @@ c Appel de spl0i
 
       IF (LHOOK) CALL DR_HOOK('SPL1I',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL1I',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -3206,7 +3168,6 @@ c Evaluation de la spline
 
       IF (LHOOK) CALL DR_HOOK('SPL1I1D',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL1I1D',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -3280,7 +3241,6 @@ c Appel de spl0i
 
       IF (LHOOK) CALL DR_HOOK('SPL1IDS',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL1IDS',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -3341,7 +3301,6 @@ c Appel de spl0Rs1
 
       IF (LHOOK) CALL DR_HOOK('SPL1RS1',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL1RS1',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -3402,7 +3361,6 @@ c Appel de spl0Vm1
 
       IF (LHOOK) CALL DR_HOOK('SPL1VM1',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL1VM1',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -3621,7 +3579,6 @@ c Appel de sp0cvQ
 
       IF (LHOOK) CALL DR_HOOK('SPL2CDS',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL2CDS',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -3693,7 +3650,6 @@ c     Evaluation de la derivee
 
       IF (LHOOK) CALL DR_HOOK('SPL2D',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL2D',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -3777,7 +3733,6 @@ c Evaluation de la spline
 
       IF (LHOOK) CALL DR_HOOK('SPL2D2D',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL2D2D',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -3848,7 +3803,6 @@ c     Evaluation de la fonction
 
       IF (LHOOK) CALL DR_HOOK('SPL2E',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL2E',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -3929,7 +3883,6 @@ c Evaluation de la spline
 
       IF (LHOOK) CALL DR_HOOK('SPL2E2D',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL2E2D',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4003,7 +3956,6 @@ c Appel de spl0i
 
       IF (LHOOK) CALL DR_HOOK('SPL2I',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL2I',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4085,7 +4037,6 @@ c Evaluation de la spline
 
       IF (LHOOK) CALL DR_HOOK('SPL2I2D',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL2I2D',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4159,7 +4110,6 @@ c Appel de spl0i
 
       IF (LHOOK) CALL DR_HOOK('SPL2IDS',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL2IDS',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4220,7 +4170,6 @@ c Appel de spl0Rs1
 
       IF (LHOOK) CALL DR_HOOK('SPL2RS1',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL2RS1',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4281,7 +4230,6 @@ c Appel de spl0Rs1
 
       IF (LHOOK) CALL DR_HOOK('SPL2VM1',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPL2VM1',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4432,7 +4380,6 @@ c       Calcul de la spline
 
       IF (LHOOK) CALL DR_HOOK('SPLB2C',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLB2C',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4516,7 +4463,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLB2E',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLB2E',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4682,7 +4628,6 @@ c Calcul de la spline idx*idy, idx1*idy, idx*idy1, idx1*idy1
 
       IF (LHOOK) CALL DR_HOOK('SPLB2E1',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLB2E1',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4726,7 +4671,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLBFIN',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLBFIN',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4779,7 +4723,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLBSD',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLBSD',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4834,7 +4777,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLBSEL',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLBSEL',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4887,7 +4829,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLBVM',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLBVM',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -5000,7 +4941,6 @@ c     Calcul de d = (Tm'*Tm)-1 * Tm' * (Ds-1) * (z-K*c)
 
       IF (LHOOK) CALL DR_HOOK('SPLC',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLC',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -5095,7 +5035,6 @@ c Calcul de dTxe.d + dKxe.c
 
       IF (LHOOK) CALL DR_HOOK('SPLD',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLD',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -5164,7 +5103,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLD2V',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLD2V',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -5217,7 +5155,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLDRS',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLDRS',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -5282,7 +5219,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLDS2V',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLDS2V',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -5345,7 +5281,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLDV',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLDV',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -5446,7 +5381,6 @@ c     call mxadd(we(m1:m2-1),ze,ze,ne,1)
 
       IF (LHOOK) CALL DR_HOOK('SPLE',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLE',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -5508,7 +5442,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLG1D',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLG1D',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -5589,7 +5522,6 @@ c Generation de la grille
 
       IF (LHOOK) CALL DR_HOOK('SPLG2D',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLG2D',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -5737,7 +5669,6 @@ c --------------------------------------------
 
       IF (LHOOK) CALL DR_HOOK('SPLI',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLI',1,ZHOOK_HANDLE)
       end
 
 
@@ -5808,7 +5739,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLIE',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLIE',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -5994,7 +5924,6 @@ c     Calcul de K dans le cas d'un espace de dimension impaire
 
       IF (LHOOK) CALL DR_HOOK('SPLK',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLK',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -6110,7 +6039,6 @@ c     Calcul de K dans le cas d'un espace de dimension impaire
 
       IF (LHOOK) CALL DR_HOOK('SPLKDX',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLKDX',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -6157,7 +6085,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLM',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLM',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -6269,7 +6196,6 @@ c        Calcul de l'ajustement correspondant a une valeur de P donnee
 
       IF (LHOOK) CALL DR_HOOK('SPLP',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLP',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -6436,7 +6362,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLPR0',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLPR0',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -6935,7 +6860,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLRI',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLRI',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -6987,7 +6911,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLRS',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLRS',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -7031,7 +6954,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLS2',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLS2',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -7081,7 +7003,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLS2V',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLS2V',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -7130,7 +7051,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLS2VI',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLS2VI',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -7191,7 +7111,6 @@ c  Calcul de T
 
       IF (LHOOK) CALL DR_HOOK('SPLT',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLT',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -7261,7 +7180,6 @@ c  Calcul de T
 
       IF (LHOOK) CALL DR_HOOK('SPLTDX',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLTDX',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -7455,7 +7373,6 @@ c Impressions eventuelles
 
       IF (LHOOK) CALL DR_HOOK('SPLU',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLU',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -7518,7 +7435,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLV',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLV',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -7615,7 +7531,6 @@ c Calcul de I - QK
 
       IF (LHOOK) CALL DR_HOOK('SPLVPQ',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLVPQ',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -7681,7 +7596,6 @@ c Calcul de U'R'Z
 
       IF (LHOOK) CALL DR_HOOK('SPLW',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLW',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -7714,7 +7628,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SSET',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SSET',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -7927,5 +7840,5 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('TRED2',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('TRED2',1,ZHOOK_HANDLE)
+
       end

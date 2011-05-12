@@ -1,0 +1,125 @@
+!     ##########################
+      MODULE MODI_READ_GRIDTYPE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ##########################
+INTERFACE
+      SUBROUTINE READ_GRIDTYPE(HPROGRAM,HGRID,KGRID_PAR,KLU,OREAD,PGRID_PAR,KRESP)
+!
+CHARACTER(LEN=6),             INTENT(IN)    :: HPROGRAM   ! calling program
+CHARACTER(LEN=10),            INTENT(IN)    :: HGRID      ! type of horizontal grid
+INTEGER,                      INTENT(INOUT) :: KGRID_PAR  ! size of PGRID_PAR
+INTEGER,                      INTENT(IN)    :: KLU        ! number of points
+LOGICAL,                      INTENT(IN)    :: OREAD      ! flag to read the grid
+REAL, DIMENSION(:), OPTIONAL, INTENT(OUT)   :: PGRID_PAR  ! parameters defining this grid
+INTEGER,            OPTIONAL, INTENT(OUT)   :: KRESP      ! error return code
+!
+END SUBROUTINE READ_GRIDTYPE
+!
+END INTERFACE
+END MODULE MODI_READ_GRIDTYPE
+!
+!     #########################################
+      SUBROUTINE READ_GRIDTYPE(HPROGRAM,HGRID,KGRID_PAR,KLU,OREAD,PGRID_PAR,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     #########################################
+!
+!!****  *READ_GRID* - routine to initialise the horizontal grid of a scheme
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2003 
+!!                  10/2007  E. Martin  IGN Grids
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+CHARACTER(LEN=6),             INTENT(IN)    :: HPROGRAM   ! calling program
+CHARACTER(LEN=10),            INTENT(IN)    :: HGRID      ! type of horizontal grid
+INTEGER,                      INTENT(INOUT) :: KGRID_PAR  ! size of PGRID_PAR
+INTEGER,                      INTENT(IN)    :: KLU        ! number of points
+LOGICAL,                      INTENT(IN)    :: OREAD      ! flag to read the grid
+REAL, DIMENSION(:), OPTIONAL, INTENT(OUT)   :: PGRID_PAR  ! parameters defining this grid
+INTEGER,            OPTIONAL, INTENT(OUT)   :: KRESP      ! error return code
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+REAL, DIMENSION(:), ALLOCATABLE :: ZGRID_PAR
+INTEGER                         :: IGRID_PAR
+INTEGER                         :: IRESP
+!
+!---------------------------------------------------------------------------
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE',0,ZHOOK_HANDLE)
+IF (OREAD) THEN
+  IGRID_PAR = KGRID_PAR
+ELSE
+  IGRID_PAR = 0
+END IF
+!
+ALLOCATE(ZGRID_PAR(IGRID_PAR))
+!
+SELECT CASE (HGRID)
+  CASE("NONE      ")
+    DEALLOCATE(ZGRID_PAR)
+    IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE',1,ZHOOK_HANDLE)
+    RETURN
+
+  CASE ("CONF PROJ ")
+    CALL READ_GRIDTYPE_CONF_PROJ(HPROGRAM,KGRID_PAR,KLU,OREAD,IGRID_PAR,ZGRID_PAR,IRESP)
+
+  CASE ("CARTESIAN ")
+    CALL READ_GRIDTYPE_CARTESIAN(HPROGRAM,KGRID_PAR,KLU,OREAD,IGRID_PAR,ZGRID_PAR,IRESP)
+
+  CASE ("LONLAT REG")
+    CALL READ_GRIDTYPE_LONLAT_REG(HPROGRAM,KGRID_PAR,KLU,OREAD,IGRID_PAR,ZGRID_PAR,IRESP)
+
+  CASE ("GAUSS     ")
+    CALL READ_GRIDTYPE_GAUSS(HPROGRAM,KGRID_PAR,KLU,OREAD,IGRID_PAR,ZGRID_PAR,IRESP)
+
+  CASE ("IGN       ")
+    CALL READ_GRIDTYPE_IGN(HPROGRAM,KGRID_PAR,KLU,OREAD,IGRID_PAR,ZGRID_PAR,IRESP)
+
+
+
+END SELECT
+!
+IF (OREAD) PGRID_PAR = ZGRID_PAR
+!
+IF (PRESENT(KRESP)) KRESP = IRESP
+!
+DEALLOCATE(ZGRID_PAR)
+!---------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE',1,ZHOOK_HANDLE)
+END SUBROUTINE READ_GRIDTYPE
