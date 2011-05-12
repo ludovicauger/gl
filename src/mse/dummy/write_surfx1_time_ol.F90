@@ -1,2 +1,0 @@
-SUBROUTINE write_surfx1_time_ol
-END SUBROUTINE write_surfx1_time_ol
