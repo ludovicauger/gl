@@ -1,7 +1,5 @@
 !     ###########
       PROGRAM PGD
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########
 !!
 !!    PURPOSE
@@ -49,7 +47,7 @@
 !                                  averaging is performed on subclass(=patch) of nature
 !!                08/03/01        add chemical emission treatment (D.Gazen)
 !!    Modification 15/10/01       allow namelists in different orders (I.Mallet)
-!     R. El Khatib 30-Apr-2010 Allocation of Surfex elementary surfaces
+!!    Modification 10/08/10       More parameters to goto_surfex
 !!
 !!
 !!                   ################################
@@ -67,13 +65,18 @@ USE MODD_IO_SURF_LFI
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODI_OPEN_FILE
+USE MODI_READ_ALL_NAMELISTS
 !      
 USE MODI_GET_LONLAT_n
+USE MODI_FLAG_UPDATE
 !      
 USE MODE_POS_SURF
 !
 USE MODN_IO_OFFLINE
 USE MODN_WRITE_SURF_ATM
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -88,16 +91,13 @@ LOGICAL            :: GFOUND
 CHARACTER(LEN=28)  :: YLUOUT    ='LISTING_PGD'   ! name of the listing
 !
 INTEGER            :: IRET      
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
 !
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PGD',0,ZHOOK_HANDLE)
 CALL ALLOC_SURFEX(1)
-
-CALL GOTO_SURFEX(1)
-! 
+CALL GOTO_SURFEX(1,.TRUE.)
 !
 !*    1.      Set default names and parallelized I/O
 !             --------------------------------------
@@ -108,12 +108,15 @@ OPEN(UNIT=ILUOUT,FILE=ADJUSTL(ADJUSTR(YLUOUT)//'.txt'),FORM='FORMATTED',ACTION='
 !
 !     1.3     output file name read in namelist
 !             ---------------------------------
-CALL OPEN_NAMELIST('ASCII ','SURF  ',ILUNAM,CNAMELIST)
+CALL OPEN_NAMELIST(CSURF_FILETYPE,ILUNAM,CNAMELIST)
 CALL POSNAM(ILUNAM,'NAM_IO_OFFLINE',GFOUND)
 IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_IO_OFFLINE)
 CALL POSNAM(ILUNAM,'NAM_WRITE_SURF_ATM',GFOUND)
 IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_WRITE_SURF_ATM)
-CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
+CALL CLOSE_NAMELIST(CSURF_FILETYPE,ILUNAM)
+
+CALL READ_ALL_NAMELISTS(CSURF_FILETYPE,'PGD')
+
 !
 CFILEOUT     = ADJUSTL(ADJUSTR(CPGDFILE)//'.txt')      ! output of PGD program
 CFILEOUT_TXT = CFILEOUT
@@ -137,6 +140,7 @@ END IF
 !
 !* writing of the fields
 CALL IO_BUFF_CLEAN_n
+CALL FLAG_UPDATE(.FALSE.,.FALSE.,.TRUE.,.FALSE.,.FALSE.)
 CALL WRITE_SURF_ATM_n(CSURF_FILETYPE,'PGD')
 !
 !* closes the file
@@ -162,8 +166,9 @@ WRITE(*,*) '    | PGD ENDS CORRECTLY |'
 WRITE(*,*) '    ----------------------'
       !
 CLOSE(ILUOUT)
+CALL DEALLOC_SURFEX
+IF (LHOOK) CALL DR_HOOK('PGD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PGD',1,ZHOOK_HANDLE)
 END PROGRAM PGD

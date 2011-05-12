@@ -29,11 +29,12 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    03/2005
+!!      P.Marguinaud 08/2010 More arguments to goto_surfex
 !------------------------------------------------------------------
 !
 USE MODD_IO_SURF_ARO, ONLY : LCOUNTW, LWRITE, XGPGW, NGPTOT, NCOUNTW_TOT, &
                              NCOUNT_TAG, NCOUNTW, NGPTOTLS,               &
-                             LREAD, LCOUNTR, NCOUNTR_TOT, NCOUNTR, NBLOCK
+                             LREAD, NBLOCK
 !
 !
 IMPLICIT NONE
@@ -47,6 +48,7 @@ IMPLICIT NONE
 CHARACTER(LEN=28)     :: YATMFILE        ! name of the Atmospheric file
 CHARACTER(LEN=6)      :: YATMFILETYPE    ! type of the Atmospheric file
 !
+#include "close_prep_surfex_aro.h"
 !------------------------------------------------------------------
 !
 !
@@ -56,14 +58,11 @@ YATMFILE='                            '
 YATMFILETYPE='BUFFER'
 !
 NBLOCK=1
-CALL GOTO_SURFEX(NBLOCK)
+CALL GOTO_SURFEX(NBLOCK,.TRUE.)
 !
 CALL PREP_SURF_ATM('AROME ',YATMFILE,YATMFILETYPE)
 !
 LREAD=.TRUE.
-LCOUNTR=.TRUE.
-NCOUNTR_TOT=0
-NCOUNTR=0
 !
 LWRITE=.FALSE.
 LCOUNTW=.TRUE.

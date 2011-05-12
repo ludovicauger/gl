@@ -47,9 +47,9 @@ USE MODD_IO_SURF_ARO,  ONLY : COUT, NLUOUT, &
                               NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ, &
                               NMASDEV, NEXTI, NEXTJ, NGPTOT, NGPTOTMX, MYPROC, &
                               NPROC, NGPTOTLS, NPRCIDS, NTAG, NOFFSET, &
-                              NINDX1, NINDX2, NGPTOT_CAP, LCOUNTR, LREAD, &
-                              NBLOCK, NCOUNTR_TOT, LWRITE, LCOUNTW, &
-                              NCOUNTW_TOT, NCOUNTW, NCOUNT_TAG, NCOUNTR
+                              NINDX1, NINDX2, NGPTOT_CAP, LREAD, &
+                              NBLOCK, LWRITE, LCOUNTW, &
+                              NCOUNTW_TOT, NCOUNTW, NCOUNT_TAG
 !
 USE MODD_SURF_PAR, ONLY : NUNDEF, XUNDEF
 !
@@ -59,6 +59,7 @@ USE MODI_FMREAD
 USE MODI_FMWRIT
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
+USE MODI_READ_ALL_NAMELISTS
 USE MODI_READ_BUFFER
 !
 !
@@ -108,7 +109,7 @@ CHARACTER(LEN=28) :: HPGDFILE     ! name of the physiographic data file
 CHARACTER(LEN=28) :: CINIFILE ! re-declaration of this model variable for namelist
 CHARACTER(LEN=6)  :: YNOM 
 
-
+CHARACTER(LEN=6)   :: CLHOST='AROME '    ! Host model
 !
 !*       0.3   Declaration of namelists
 !              ------------------------
@@ -129,14 +130,20 @@ COUT='OUTPUT_LISTING'
 CALL FMATTR(COUT,COUT,NLUOUT,IRESP)
 OPEN(UNIT=NLUOUT,FILE=COUT,FORM='FORMATTED')
 !
+!
+CALL ALLOC_SURFEX(1) ! obviously no nproma slicing yet :-( REK
+!
+!
 !    Ouverture fichier namelist
 !
-CALL OPEN_NAMELIST('AROME ','SURF  ',INAM)
+CALL OPEN_NAMELIST(CLHOST,INAM)
 !
 CALL POSNAM(INAM,'NAM_FILE_NAMES',GFOUND,NLUOUT)
 IF (GFOUND) READ(UNIT=INAM,NML=NAM_FILE_NAMES) 
 !
-CALL CLOSE_NAMELIST('AROME ',INAM)
+CALL CLOSE_NAMELIST(CLHOST,INAM)
+
+CALL READ_ALL_NAMELISTS(CLHOST,'PRE')
 !
 !    Ouverture fichier PGD
 !
@@ -225,7 +232,6 @@ NKPROMA = NGPTOT
 NINDX1=1
 NINDX2=NGPTOT
 NGPTOT_CAP=NGPTOT
-LCOUNTR=.TRUE.
 LREAD=.TRUE.
 NGPTOTMX = MAXVAL(NGPTOTLS)
 NOFFSET=0
@@ -334,12 +340,9 @@ ENDIF
 !
 END IF
 !
-!
-!
-!
 ! Model number initialisation (or later NPROMA bloc number)
 !
-CALL GOTO_SURFEX(1)
+CALL GOTO_SURFEX(1,.TRUE.)
 !
 !
 ! Exeternalized surface initialisation (mode PRE pour AROME)
@@ -354,9 +357,6 @@ YATMFILE='                            '
 YATMFILETYPE='BUFFER'
 !
 LREAD=.TRUE.
-LCOUNTR=.TRUE.
-NCOUNTR_TOT=0
-NCOUNTR=0
 !
 LWRITE=.FALSE.
 LCOUNTW=.TRUE.
@@ -365,10 +365,10 @@ NCOUNT_TAG=0
 NCOUNTW=0
 !
 NBLOCK=1
-CALL GOTO_SURFEX(NBLOCK)
+CALL GOTO_SURFEX(NBLOCK,.TRUE.)
 !
 !
-CALL INIT_PGD_SURF_ATM('AROME ','PRE',YATMFILE,YATMFILETYPE, &
+CALL INIT_PGD_SURF_ATM(CLHOST,'PRE',YATMFILE,YATMFILETYPE, &
                        IYEAR, IMONTH, &
                        IDAY, ZTIME          )
 

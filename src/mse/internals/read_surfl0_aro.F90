@@ -1,7 +1,7 @@
 !     ######spl
       SUBROUTINE READ_SURFL0_ARO(HREC,OFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE PARKIND1,   ONLY : JPRB
+      USE YOMHOOK ,   ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL0* - routine to read a logical
@@ -35,7 +35,10 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
-!!      A.Alias  05/2008 add reading FA file (ARPEGE)
+!!      A.Alias      05/2008 add reading FA file (ARPEGE)
+!!      P.Marguinaud 07/2010 use cache + cleaning
+!!      P.Marguinaud 09/2010 Broadcast small parameters
+!!      A.ALias  02/2011 Moved call to error_read                                  
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -43,7 +46,10 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT, NMASDEV, CFILETYPE
+USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASDEV, CFILETYPE,      &
+                               & NBLOCK, SURFEX_FIELD_BUF_ADD, MYPROC,          &
+                               & SURFEX_FIELD_BUF_GET, SURFEX_SETUP_MPI_XCHG,   &
+                               & SURFEX_FIELD_BUF_EXIST
 !
 !
 IMPLICIT NONE
@@ -61,28 +67,42 @@ INTEGER           :: IGRID          ! IGRID : grid indicator
 INTEGER           :: ILENCH         ! ILENCH : length of comment string 
 INTEGER           :: ILEN
 INTEGER           :: IMASDEV        ! MESONH version
+LOGICAL :: LLNOREAD
 
 !-------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_SURFL0_ARO',0,ZHOOK_HANDLE)
-IF (HREC(1:4)=='BUDC' .OR. HREC(1:7)=='CH_EMIS') THEN
-!
-  IF (NMASDEV<=45) THEN
+
+LLNOREAD = NBLOCK > 1
+IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(HREC)
+
+IF (LLNOREAD) THEN
+  CALL SURFEX_FIELD_BUF_GET(OFIELD, HREC)
+  KRESP = 0
+  IF (LHOOK) CALL DR_HOOK('READ_SURFL0_ARO',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
+
+IF (MYPROC == 1) THEN
+  IF (HREC(1:4)=='BUDC' .OR. HREC(1:7)=='CH_EMIS' .AND. NMASDEV<=45) THEN
     OFIELD = .FALSE.
-    IF (LHOOK) CALL DR_HOOK('READ_SURFL0_ARO',1,ZHOOK_HANDLE)
-    RETURN
+  ELSE IF (CFILETYPE=='LFI') THEN
+    CALL FMREAD(CFILE,HREC,COUT,ILEN,OFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+  ELSEIF (CFILETYPE=='FA') THEN
+    CALL READ_SURFL0_FA(HREC,OFIELD,KRESP,HCOMMENT)
   END IF
-END IF
+  CALL ERROR_READ(NLUOUT,HREC,KRESP)
+ENDIF
+
+CALL SURFEX_SETUP_MPI_XCHG (OFIELD)
+
+CALL SURFEX_FIELD_BUF_ADD(OFIELD, HREC)
 
 
-IF (CFILETYPE=='LFI') THEN
-  CALL FMREAD(CFILE,HREC,COUT,ILEN,OFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
-ELSEIF (CFILETYPE=='FA') THEN
-  CALL READ_SURFL0_FA(HREC,OFIELD,KRESP,HCOMMENT)
-END IF
-!
-CALL ERROR_READ(NLUOUT,HREC,KRESP)
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('READ_SURFL0_ARO',1,ZHOOK_HANDLE)
+
 END SUBROUTINE READ_SURFL0_ARO
+

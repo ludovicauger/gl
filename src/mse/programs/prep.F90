@@ -1,7 +1,5 @@
 !------------------------
 PROGRAM PREP
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !------------------------
 !!
 !!    PURPOSE
@@ -33,7 +31,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!
 !!    Original     22/04/04
 !!    B. Decharme      2008 : FA type and TRIP prep coupling
-!     R. El Khatib 30-Apr-2010 Allocation of Surfex elementary surfaces
+!!    P.Marguinaud     2010 : More parameters to goto_surfex
 !!
 !----------------------------------------------------------------------------
 !
@@ -46,11 +44,16 @@ USE MODD_SURF_PAR
 !
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
+USE MODI_READ_ALL_NAMELISTS
 !
 USE MODI_GET_LONLAT_n
+USE MODI_FLAG_UPDATE
 !
 USE MODN_IO_OFFLINE
 !------------------------------------------------------------------------------
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -69,6 +72,7 @@ CHARACTER(LEN=6)   :: YATMFILETYPE ='      '                     ! type of the A
 CHARACTER(LEN=28)  :: YLUOUT    ='LISTING_PREP                '  ! name of listing
 !
 INTEGER :: IRET, INB
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
 !
@@ -76,12 +80,11 @@ INTEGER :: IRET, INB
 !*    1.      Set default names and parallelized I/O
 !             --------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREP',0,ZHOOK_HANDLE)
 CALL ALLOC_SURFEX(1)
-
-CALL GOTO_SURFEX(1)
-CALL GOTO_TRIP(1)
+!
+CALL GOTO_SURFEX(1,.TRUE.)
+CALL GOTO_TRIP(1,.TRUE.)
 !
 !     1.1     initializations
 !             ---------------
@@ -103,7 +106,7 @@ OPEN (UNIT=ILUOUT,FILE=ADJUSTL(ADJUSTR(YLUOUT)//'.txt'),FORM='FORMATTED',ACTION=
 !
 !     1.3     output file name read in namelist
 !             ---------------------------------
-CALL OPEN_NAMELIST('ASCII ','SURF  ',ILUNAM,CNAMELIST)
+CALL OPEN_NAMELIST('ASCII ',ILUNAM,CNAMELIST)
 !
 CALL POSNAM(ILUNAM,'NAM_IO_OFFLINE',GFOUND)
 IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_IO_OFFLINE)
@@ -115,17 +118,22 @@ CFILEOUT_LFI= CPREPFILE
 !
 CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
 !
+CALL READ_ALL_NAMELISTS(CSURF_FILETYPE,'PRE')
+!
+
 !*    2.      Preparation of surface physiographic fields
 !             -------------------------------------------
 !
 CALL IO_BUFF_CLEAN_n
 CALL INIT_PGD_SURF_ATM(CSURF_FILETYPE,'PRE',YATMFILE,YATMFILETYPE, &
-                       IYEAR, IMONTH, IDAY, ZTIME            )
+                        IYEAR, IMONTH, IDAY, ZTIME            ) 
 !
 CALL IO_BUFF_CLEAN_n
 CALL PREP_SURF_ATM(CSURF_FILETYPE,YATMFILE,YATMFILETYPE)
 !
 CALL PREP_SURF_TRIP(CSURF_FILETYPE)
+!
+CALL FLAG_UPDATE(.FALSE.,.FALSE.,.TRUE.,.FALSE.,.FALSE.)
 !
 IF (LWRITE_COORD) CALL GET_LONLAT_n(CSURF_FILETYPE)
 !
@@ -165,7 +173,9 @@ WRITE(*,*) '    -----------------------'
 !
 CLOSE(ILUOUT)
 !
+CALL DEALLOC_SURFEX
+IF (LHOOK) CALL DR_HOOK('PREP',1,ZHOOK_HANDLE)
+!
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP',1,ZHOOK_HANDLE)
 END PROGRAM PREP

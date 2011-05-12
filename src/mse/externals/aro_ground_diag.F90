@@ -1,7 +1,9 @@
-      SUBROUTINE ARO_GROUND_DIAG( KBL, KGPCOMP, LD_NBLOCKTOT, KLON, KST, KEND, &
-           & KLEV, KORDER, PZS, PFEV, PUN, PVN, PHEIGHT, PINDX, PINDY, &
+      SUBROUTINE ARO_GROUND_DIAG( KBL, KGPCOMP, KLON, KST, KEND, & 
+           & KLEV, KORDER, KDGUNG, KDGUXG,KDLUNG, KDLUXG,OSURFEX_KFROM,&
+           & PZS, PFEV, PUN, PVN, PHEIGHT, PLWNET, PSWNET,PINDX, PINDY, &
            & PQS, PGZ0, PGZ0H, PT2M, PQ2M, PRH2M, PU10M, PV10M, PFCLL, PFCLN, &
-           & PFEVL, PFEVN, PTWSNOW )
+           & PFEVL, PFEVN, PSSO_STDEV, PTWSNOW , PBUDLW, PBUDSW, PLE)
+
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
@@ -36,23 +38,21 @@
 !                           forcing height
 !       Y. Seity    03/2010 add PFEVN and PFEVL
 !       F. Bouyssel 05/2010 Use of PINDX, PINDY
-!       S. Riette   06/2010 PTWSNOW added
+!       P.Marguinaud 10/2010 OpenMP + cleaning
+!       S. Riette   06/2010 PSSO_STDEV and PTWSNOW added
+!       B. Decharme 12/2009 Atmospheric orography interpolation of T2M switched
+!       B. Decharme 12/2009 Correction of the atmospheric net thermic flux
+!       B. Decharme 12/2010 Pass latent heat flux to atmos (not recalculated in aplpar)
 !-------------------------------------------------------------------------------
 
 !*       0.     DECLARATIONS
 !               ------------
 
-USE YOMDIM,            ONLY : NDGUNG, NDGUXG, NDLUNG, NDLUXG
-
 USE MODD_SURF_PAR,     ONLY :  XUNDEF
-
-USE MODD_CONF,         ONLY : CPROGRAM
-
 USE MODD_CSTS,         ONLY : XG, XTT
 USE MODD_PREP,         ONLY : XT_CLIM_GRAD
-USE MODD_IO_SURF_ARO,  ONLY : NI, NJ, NPROMA, NBLOCK, &
-                              NBLOCKTOT, NKPROMA, NINDX1, NINDX2
-
+USE MODD_FROMMPA,      ONLY : CPROGRAM_MSE
+USE MODD_IO_SURF_ARO,  ONLY : LGAUSS
 USE MODI_GET_SURF_VAR_n
 USE MODI_GET_FLUX_n
 
@@ -60,7 +60,6 @@ IMPLICIT NONE
 
 !*      0.1    declarations of arguments
 
-LOGICAL,                 INTENT(IN):: LD_NBLOCKTOT
  
 INTEGER,                 INTENT(IN)  :: KBL       ! NPROMA-packat number
 INTEGER,                 INTENT(IN)  :: KGPCOMP
@@ -70,7 +69,9 @@ INTEGER,                 INTENT(IN)  :: KEND      ! end of physical values
 INTEGER,                 INTENT(IN)  :: KLEV      ! number of vertcal levels given
 INTEGER,                 INTENT(IN)  :: KORDER    ! 1 when levels are from
                                                   ! bottom to top, -1 otherwise
-
+INTEGER,                 INTENT(IN)  :: KDGUNG, KDGUXG,KDLUNG, KDLUXG !dim param
+                                                  ! to fill E-Zone
+LOGICAL,                 INTENT(IN)  :: OSURFEX_KFROM  ! for communications
 REAL, DIMENSION(KLON),   INTENT(IN)  :: PINDX     ! x coordinate on the plane
 REAL, DIMENSION(KLON),   INTENT(IN)  :: PINDY     ! y coordinate on the plane
 REAL, DIMENSION(KLON),   INTENT(IN)  :: PZS       ! orography (of atmospheric model) 
@@ -78,7 +79,8 @@ REAL, DIMENSION(KLON),   INTENT(IN)  :: PFEV      ! surface flux of water vapor 
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)  :: PUN  ! zonal wind at lowest model level
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)  :: PVN  ! meridional wind at lowest model level
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)  :: PHEIGHT ! height of U and V levels
-
+REAL, DIMENSION(KLON),        INTENT(IN)  :: PLWNET  ! atmospheric net thermic flux
+REAL, DIMENSION(KLON),        INTENT(IN)  :: PSWNET  ! atmospheric net shortwave flux
 REAL, DIMENSION(KLON),   INTENT(OUT) :: PQS       ! surface humidity
 REAL, DIMENSION(KLON),   INTENT(OUT) :: PGZ0      ! rougness lenght for momentum
 REAL, DIMENSION(KLON),   INTENT(OUT) :: PGZ0H     ! rouhness length for heat 
@@ -91,31 +93,24 @@ REAL, DIMENSION(KLON),   INTENT(OUT) :: PFCLL     ! flux de chaleur latente (liq
 REAL, DIMENSION(KLON),   INTENT(OUT) :: PFCLN     ! flux de chaleur latente (solide)
 REAL, DIMENSION(KLON),   INTENT(OUT) :: PFEVL     ! flux de vapeur d'eau sur eau liq.
 REAL, DIMENSION(KLON),   INTENT(OUT) :: PFEVN     ! flux de vapeur d'eau sur neige
+REAL, DIMENSION(KLON),   INTENT(OUT) :: PSSO_STDEV! S.S.O. standard deviation (m)
 REAL, DIMENSION(KLON),   INTENT(OUT) :: PTWSNOW   ! Snow total reservoir
+REAL, DIMENSION(KLON),   INTENT(OUT) :: PBUDLW    ! Longwave budget betwwen ARP and SURFEX
+REAL, DIMENSION(KLON),   INTENT(OUT) :: PBUDSW    ! Shortwave budget betwwen ARP and SURFEX
+REAL, DIMENSION(KLON),   INTENT(OUT) :: PLE       ! Surface latent heat flux
 
 !-------------------------------------------------------------------------------
 
 !*      0.2    declarations of local variables
 !              -------------------------------
+INTEGER :: JI   ! loop counter
+INTEGER :: ILEVEL ! loop counter for levels
+INTEGER :: IBOT, ITOP !bottom and top model levels
 
 !* Atmospheric variables
 !  ---------------------
 
 !            suffix 'A' stands for atmospheric variable at first model level
-
-!* Dimensions
-!  ----------
-
-INTEGER :: IIB  ! physical boundary
-INTEGER :: IIE  ! physical boundary
-INTEGER :: IJB  ! physical boundary
-INTEGER :: IJE  ! physical boundary
-
-INTEGER :: JI   ! loop counter
-INTEGER :: ILEVEL ! loop counter for levels
-INTEGER :: IBOT, ITOP !bottom and top model levels
- 
-INTEGER :: IBLOCN,IBLOCX ! first and last index in an NPROMA-packet
 
 !* Arrays put in 1D vectors
 !  ------------------------
@@ -141,6 +136,9 @@ REAL, DIMENSION(KLON)    :: ZU10M
 REAL, DIMENSION(KLON)    :: ZV10M
 REAL, DIMENSION(KLON)    :: ZVMODN
 REAL, DIMENSION(KLON)    :: ZVMOD10
+REAL, DIMENSION(KLON)    :: ZSURFLWNET
+REAL, DIMENSION(KLON)    :: ZSURFSWNET
+
 
 !* Other real variables
 !  -----------------------
@@ -157,67 +155,63 @@ REAL, DIMENSION(KLON)    :: ZEMASK  ! E-zone mask
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_GROUND_DIAG',0,ZHOOK_HANDLE)
-IIB=1
-IIE=KLON
-IJE=1
 
-IF (LD_NBLOCKTOT) THEN
-   IBLOCN=1
-   IBLOCX=NBLOCKTOT
-ELSE
-   IBLOCN=KBL
-   IBLOCX=KBL
-ENDIF
+PBUDLW(:) = 0.0
+PBUDSW(:) = 0.0
 
-DO NBLOCK = IBLOCN, IBLOCX 
-  NINDX1=1+(NBLOCK-IBLOCN)*NPROMA
-  NINDX2=MIN((NBLOCK+1-IBLOCN)*NPROMA,KGPCOMP-(NBLOCK-1)*NPROMA)
-  NKPROMA=NINDX2-NINDX1+1
+CALL GOTO_SURFEX(KBL,OSURFEX_KFROM)
 
-  CALL GOTO_SURFEX(NBLOCK)
+CALL DIAG_SURF_ATM_n(CPROGRAM_MSE)
+
+CALL GET_SURF_VAR_n(CPROGRAM_MSE,KLON, PZS=ZZS,         &
+   PZ0=PGZ0,PZ0H=PGZ0H,  PZ0EFF=Z0EFF,              &
+   PZ0_SEA    =ZZ0_SEA,     PZ0_WATER =ZZ0_WATER,   &
+   PZ0_NATURE =ZZ0_NATURE,  PZ0_TOWN  =ZZ0_TOWN,    &
+   PZ0H_SEA   =ZZ0H_SEA,    PZ0H_WATER=ZZ0H_WATER,  &
+   PZ0H_NATURE=ZZ0H_NATURE, PZ0H_TOWN =ZZ0H_TOWN,   &
+   PQS_SEA    =ZQS_SEA,     PQS_WATER =ZQS_WATER,   & 
+   PQS_NATURE =ZQS_NATURE,  PQS_TOWN  =ZQS_TOWN,    &
+   PSEA=ZSEA, PWATER=ZWATER,                        &
+   PNATURE=ZNATURE,  PTOWN=ZTOWN, &
+   PSSO_STDEV=PSSO_STDEV, PTWSNOW=PTWSNOW )
  
-  CALL DIAG_SURF_ATM_n(CPROGRAM)
+CALL GET_FLUX_n(CPROGRAM_MSE, KLON, ZRN, ZH,   &
+   ZLE, ZGFLUX, PT2M, PQ2M, PRH2M, ZU10M,  &
+   ZV10M,PSURFLWNET=ZSURFLWNET,PSURFSWNET=ZSURFSWNET)
 
-  CALL GET_SURF_VAR_n(CPROGRAM,NKPROMA, PZS=ZZS(NINDX1:NINDX2), &
-     PZ0=PGZ0(NINDX1:NINDX2),PZ0H=PGZ0H(NINDX1:NINDX2),  PZ0EFF=Z0EFF(NINDX1:NINDX2),&
-     PZ0_SEA    =ZZ0_SEA(NINDX1:NINDX2),     PZ0_WATER =ZZ0_WATER(NINDX1:NINDX2),& 
-     PZ0_NATURE =ZZ0_NATURE(NINDX1:NINDX2),  PZ0_TOWN  =ZZ0_TOWN(NINDX1:NINDX2),&
-     PZ0H_SEA   =ZZ0H_SEA(NINDX1:NINDX2),    PZ0H_WATER=ZZ0H_WATER(NINDX1:NINDX2),& 
-     PZ0H_NATURE=ZZ0H_NATURE(NINDX1:NINDX2), PZ0H_TOWN =ZZ0H_TOWN(NINDX1:NINDX2),&
-     PQS_SEA    =ZQS_SEA(NINDX1:NINDX2),     PQS_WATER =ZQS_WATER(NINDX1:NINDX2),& 
-     PQS_NATURE =ZQS_NATURE(NINDX1:NINDX2),  PQS_TOWN  =ZQS_TOWN(NINDX1:NINDX2),&
-     PSEA=ZSEA(NINDX1:NINDX2), PWATER=ZWATER(NINDX1:NINDX2), &
-     PNATURE=ZNATURE(NINDX1:NINDX2),  PTOWN=ZTOWN(NINDX1:NINDX2), &
-     PTWSNOW=PTWSNOW(NINDX1:NINDX2) )
-   
-  CALL GET_FLUX_n(CPROGRAM, NKPROMA, ZRN(NINDX1:NINDX2), ZH(NINDX1:NINDX2),&
-     ZLE(NINDX1:NINDX2), ZGFLUX(NINDX1:NINDX2), PT2M(NINDX1:NINDX2), &
-     PQ2M(NINDX1:NINDX2), PRH2M(NINDX1:NINDX2), ZU10M(NINDX1:NINDX2), &
-     ZV10M(NINDX1:NINDX2))
+PLE= -1.0 * ZLE   
 
 ! #############################################################################
 ! Au lieu de faire juste une moyenne lineaire de ces champs,
 ! il vaudrait mieux, pour QS, passer par une moyenne des flux de chaleur et faire 
 ! la derive ensuite, et pour les Z0 une loi en log ...
 !
-  PGZ0(NINDX1:NINDX2) = ZSEA   (NINDX1:NINDX2)*ZZ0_SEA   (NINDX1:NINDX2) + &
-                      & ZWATER (NINDX1:NINDX2)*ZZ0_WATER (NINDX1:NINDX2) + &
-                      & ZNATURE(NINDX1:NINDX2)*ZZ0_NATURE(NINDX1:NINDX2) + &
-                      & ZTOWN  (NINDX1:NINDX2)*ZZ0_TOWN  (NINDX1:NINDX2) 
+PGZ0 = ZSEA   *ZZ0_SEA    + &
+     & ZWATER *ZZ0_WATER  + &
+     & ZNATURE*ZZ0_NATURE + &
+     & ZTOWN  *ZZ0_TOWN   
 
-  PGZ0H(NINDX1:NINDX2) = ZSEA   (NINDX1:NINDX2)*ZZ0H_SEA   (NINDX1:NINDX2) + &
-                       & ZWATER (NINDX1:NINDX2)*ZZ0H_WATER (NINDX1:NINDX2) + &
-                       & ZNATURE(NINDX1:NINDX2)*ZZ0H_NATURE(NINDX1:NINDX2) + &
-                       & ZTOWN  (NINDX1:NINDX2)*ZZ0H_TOWN  (NINDX1:NINDX2) 
+PGZ0H = ZSEA   *ZZ0H_SEA    + &
+      & ZWATER *ZZ0H_WATER  + &
+      & ZNATURE*ZZ0H_NATURE + &
+      & ZTOWN  *ZZ0H_TOWN   
 
-  PQS(NINDX1:NINDX2) = ZSEA   (NINDX1:NINDX2)*ZQS_SEA   (NINDX1:NINDX2) + &
-                     & ZWATER (NINDX1:NINDX2)*ZQS_WATER (NINDX1:NINDX2) + &
-                     & ZNATURE(NINDX1:NINDX2)*ZQS_NATURE(NINDX1:NINDX2) + &
-                     & ZTOWN  (NINDX1:NINDX2)*ZQS_TOWN  (NINDX1:NINDX2) 
+PQS = ZSEA   *ZQS_SEA    + &
+    & ZWATER *ZQS_WATER  + &
+    & ZNATURE*ZQS_NATURE + &
+    & ZTOWN  *ZQS_TOWN   
 ! #############################################################################
 
-  PT2M(NINDX1:NINDX2) = PT2M(NINDX1:NINDX2) + &
-     (PZS(NINDX1:NINDX2) - ZZS(NINDX1:NINDX2)) * XT_CLIM_GRAD
+PT2M = PT2M + &
+   (PZS - ZZS) * XT_CLIM_GRAD
+
+PGZ0  = XG * PGZ0 
+PGZ0H = XG * PGZ0H
+
+
+ZDELT = MAX(0.0, SIGN(1.0,XTT-PT2M) )
+PFCLL = - ZLE * ( 1.0 - ZDELT )
+PFCLN = - ZLE * ZDELT
 
 !  When 10m is higher than the forcing level, SURFEX sends the XUNDEF value for
 !  ZU10M and ZV10M. Where these values are found, starting from the bottom, we
@@ -235,65 +229,69 @@ DO NBLOCK = IBLOCN, IBLOCX
 
   ILEVEL=IBOT
   !While there are XUNDEF values and we aren't at model's top
-  DO WHILE(ANY(ZU10M(NINDX1:NINDX2)==XUNDEF) .AND. ILEVEL/=ITOP)
+  DO WHILE(ANY(ZU10M==XUNDEF) .AND. ILEVEL/=ITOP)
 
     !Where interpolation is needed and possible
     !(10m is between ILEVEL and ILEVEL+KORDER or 10m is below the bottom level)
-    WHERE(ZU10M(NINDX1:NINDX2)==XUNDEF .AND. &
-                                  PHEIGHT(NINDX1:NINDX2,ILEVEL+KORDER)>10.)
+    WHERE(ZU10M==XUNDEF .AND. &
+                                  PHEIGHT(:,ILEVEL+KORDER)>10.)
 
       !Interpolation between ILEVEL and ILEVEL+KORDER
-      ZU10M(NINDX1:NINDX2)=PUN(NINDX1:NINDX2,ILEVEL) + &
-            (PUN(NINDX1:NINDX2,ILEVEL+KORDER)-PUN(NINDX1:NINDX2,ILEVEL)) * &
-            (10.-PHEIGHT(NINDX1:NINDX2,ILEVEL)) / &
-            (PHEIGHT(NINDX1:NINDX2,ILEVEL+KORDER)-PHEIGHT(NINDX1:NINDX2,ILEVEL))
-      ZV10M(NINDX1:NINDX2)=PVN(NINDX1:NINDX2,ILEVEL) + &
-            (PVN(NINDX1:NINDX2,ILEVEL+KORDER)-PVN(NINDX1:NINDX2,ILEVEL)) * &
-            (10.-PHEIGHT(NINDX1:NINDX2,ILEVEL)) / &
-            (PHEIGHT(NINDX1:NINDX2,ILEVEL+KORDER)-PHEIGHT(NINDX1:NINDX2,ILEVEL))
+      ZU10M=PUN(:,ILEVEL) + &
+            (PUN(:,ILEVEL+KORDER)-PUN(:,ILEVEL)) * &
+            (10.-PHEIGHT(:,ILEVEL)) / &
+            (PHEIGHT(:,ILEVEL+KORDER)-PHEIGHT(:,ILEVEL))
+      ZV10M=PVN(:,ILEVEL) + &
+            (PVN(:,ILEVEL+KORDER)-PVN(:,ILEVEL)) * &
+            (10.-PHEIGHT(:,ILEVEL)) / &
+            (PHEIGHT(:,ILEVEL+KORDER)-PHEIGHT(:,ILEVEL))
     END WHERE
     ILEVEL=ILEVEL+KORDER !level just higher
   END DO
 
-  ZVMOD10(NINDX1:NINDX2)=SQRT(ZU10M(NINDX1:NINDX2)**2 + ZV10M(NINDX1:NINDX2)**2)
-  ZVMODN (NINDX1:NINDX2)= &
-            SQRT(PUN(NINDX1:NINDX2,IBOT)**2 + PVN(NINDX1:NINDX2,IBOT)**2)
+  ZVMOD10=SQRT(ZU10M**2 + ZV10M**2)
+  ZVMODN = &
+            SQRT(PUN(:,IBOT)**2 + PVN(:,IBOT)**2)
 
-  WHERE (ZVMODN(NINDX1:NINDX2)>0.)
-    PU10M(NINDX1:NINDX2) = PUN(NINDX1:NINDX2,IBOT) * &
-                           ZVMOD10(NINDX1:NINDX2) / ZVMODN(NINDX1:NINDX2)
-    PV10M(NINDX1:NINDX2) = PVN(NINDX1:NINDX2,IBOT) * &
-                           ZVMOD10(NINDX1:NINDX2) / ZVMODN(NINDX1:NINDX2)
+  WHERE (ZVMODN>0.)
+    PU10M = PUN(:,IBOT) * &
+                           ZVMOD10 / ZVMODN
+    PV10M = PVN(:,IBOT) * &
+                           ZVMOD10 / ZVMODN
   ELSE WHERE
-    PU10M(NINDX1:NINDX2) = 0.
-    PV10M(NINDX1:NINDX2) = 0.
+    PU10M = 0.
+    PV10M = 0.
   END WHERE
 
-  PGZ0 (NINDX1:NINDX2) = XG * PGZ0 (NINDX1:NINDX2)
-  PGZ0H(NINDX1:NINDX2) = XG * PGZ0H(NINDX1:NINDX2)
+  PGZ0  = XG * PGZ0 
+  PGZ0H = XG * PGZ0H
 
-  ZDELT(NINDX1:NINDX2) = MAX(0.0, SIGN(1.0,XTT-PT2M(NINDX1:NINDX2)) )
-  PFCLL(NINDX1:NINDX2) = - ZLE(NINDX1:NINDX2) * ( 1.0 - ZDELT(NINDX1:NINDX2) )
-  PFCLN(NINDX1:NINDX2) = - ZLE(NINDX1:NINDX2) * ZDELT(NINDX1:NINDX2)
-  PFEVL(NINDX1:NINDX2) = - PFEV(NINDX1:NINDX2) * ( 1.0 - ZDELT(NINDX1:NINDX2) )
-  PFEVN(NINDX1:NINDX2) = - PFEV(NINDX1:NINDX2) * ZDELT(NINDX1:NINDX2)
+! Radiative budget between ARP and SURFEX
+  PBUDLW = ZSURFLWNET - PLWNET
+  PBUDSW = ZSURFSWNET - PSWNET
+
+
+  ZDELT = MAX(0.0, SIGN(1.0,XTT-PT2M) )
+  PFCLL = - ZLE * ( 1.0 - ZDELT )
+  PFCLN = - ZLE * ZDELT
+  PFEVL = - PFEV * ( 1.0 - ZDELT )
+  PFEVN = - PFEV * ZDELT
  
   
-ENDDO
-
+IF (.NOT. LGAUSS) THEN
 !  In E zone
 
-ZDGUN = REAL(NDGUNG)
-ZDGUX = REAL(NDGUXG)
-ZDLUN = REAL(NDLUNG)
-ZDLUX = REAL(NDLUXG)
+  ZDGUN = REAL(KDGUNG)
+  ZDGUX = REAL(KDGUXG)
+  ZDLUN = REAL(KDLUNG)
+  ZDLUX = REAL(KDLUXG)
 
-DO JI=KST,KEND
-  ZEMASK(JI)=MAX(0.0,SIGN(1.0,(PINDX(JI)-ZDLUN)*(ZDLUX-PINDX(JI))))&
-   & *MAX(0.0,SIGN(1.0,(PINDY(JI)-ZDGUN)*(ZDGUX-PINDY(JI))))  
-ENDDO
+  DO JI=KST,KEND
+    ZEMASK(JI)=MAX(0.0,SIGN(1.0,(PINDX(JI)-ZDLUN)*(ZDLUX-PINDX(JI))))&
+     & *MAX(0.0,SIGN(1.0,(PINDY(JI)-ZDGUN)*(ZDGUX-PINDY(JI))))  
+  ENDDO
 
-WHERE (ZEMASK(:) == 0.)
+  WHERE (ZEMASK(:) == 0.)
     PQS  (:) = 0.0
     PGZ0 (:) = 1.0
     PGZ0H(:) = 0.1
@@ -304,15 +302,16 @@ WHERE (ZEMASK(:) == 0.)
     PV10M(:) = 0.0
     PFCLL(:) = 0.0
     PFCLN(:) = 0.0
+    PSSO_STDEV(:) = 0.0
     PTWSNOW(:) = 0.0
-END WHERE
-
-! Undefined snow values given back to aplpar/apl_arome/hl_aplpar does not make sense
-! The snow analysis in CANARI can not handle undefined values. Forcing them to be zero instead.
-WHERE (PTWSNOW(:) == XUNDEF)
-  PTWSNOW(:)=0.0
-END WHERE
-
+    PBUDLW(:) = 0.0
+    PBUDSW(:) = 0.0
+    PLE(:) = 0.0
+  END WHERE
+  WHERE (PTWSNOW(:) == XUNDEF)
+    PTWSNOW(:) = 0.0
+  ENDWHERE
+ENDIF 
 ! Rotate the wind components (not done now)
 
 IF (LHOOK) CALL DR_HOOK('ARO_GROUND_DIAG',1,ZHOOK_HANDLE)
