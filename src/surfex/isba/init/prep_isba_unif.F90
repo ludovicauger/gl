@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_PREP_ISBA_UNIF
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END INTERFACE
 END MODULE MODI_PREP_ISBA_UNIF
 !     #################################################################################
 SUBROUTINE PREP_ISBA_UNIF(KLUOUT,HSURF,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_ISBA_UNIF* - prepares ISBA field from prescribed values
@@ -52,9 +48,13 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE MODD_PREP,           ONLY : CINTERP_TYPE
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_PREP_ISBA,      ONLY : XHUG_SURF, XHUG_ROOT, XHUG_DEEP,  &  
-                                XTG_SURF, XTG_ROOT, XTG_DEEP,     &
-                                XHUGI_DEF, XWR_DEF
+USE MODD_PREP_ISBA,      ONLY : XHUG_SURF, XHUG_ROOT, XHUG_DEEP,    &
+                                 XTG_SURF, XTG_ROOT, XTG_DEEP,     &
+                                 XWR_DEF,                          &
+                                 XHUGI_SURF, XHUGI_ROOT, XHUGI_DEEP 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -67,11 +67,11 @@ REAL, POINTER, DIMENSION(:,:,:) :: PFIELD    ! field to interpolate horizontally
 !*      0.2    declarations of local variables
 !
 INTEGER :: JV ! loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_ISBA_UNIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA_UNIF:PREP_ISBA_UNIF',0,ZHOOK_HANDLE)
 SELECT CASE(HSURF)
 !
 !*      3.0    Orography
@@ -95,7 +95,11 @@ SELECT CASE(HSURF)
 
   CASE('WGI    ')
     ALLOCATE(PFIELD(1,3,NVEGTYPE))
-    PFIELD(:,:,:) = XHUGI_DEF
+    DO JV=1,NVEGTYPE
+      PFIELD(:,1,JV) = XHUGI_SURF
+      PFIELD(:,2,JV) = XHUGI_ROOT
+      PFIELD(:,3,JV) = XHUGI_DEEP
+    END DO
 
 !*      3.3    Profile of temperatures
 
@@ -123,7 +127,7 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='UNIF  '
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_ISBA_UNIF:PREP_ISBA_UNIF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREP_ISBA_UNIF',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_ISBA_UNIF

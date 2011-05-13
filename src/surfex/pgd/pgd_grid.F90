@@ -1,7 +1,5 @@
 !      ######################
 MODULE MODI_PGD_GRID
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -24,8 +22,6 @@ END MODULE MODI_PGD_GRID
 !
 !     ##########################################################
       SUBROUTINE PGD_GRID(HPROGRAM,HFILE,HFILETYPE,OGRID,HGRID,KGRID_PAR,PGRID_PAR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################
 !!
 !!    PURPOSE
@@ -77,6 +73,9 @@ USE MODI_LATLON_GRID
 !
 USE MODE_POS_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
@@ -97,6 +96,7 @@ REAL, DIMENSION(:), POINTER     :: PGRID_PAR  ! parameters defining this grid
 INTEGER           :: ILUOUT ! output listing logical unit
 INTEGER           :: ILUNAM ! namelist file  logical unit
 LOGICAL           :: GFOUND ! Flag true if namelist is present
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*    0.3    Declaration of namelists
 !            ------------------------
@@ -106,8 +106,7 @@ LOGICAL           :: GFOUND ! Flag true if namelist is present
 !*    1.      Defaults
 !             --------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PGD_GRID',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_GRID:PGD_GRID',0,ZHOOK_HANDLE)
 CALL DEFAULT_GRID(HPROGRAM,CGRID)
 !
 YINIFILE  = '                         '
@@ -125,7 +124,7 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !             -------------
 !
 IF (.NOT. OGRID) THEN
-  CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+  CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 !------------------------------------------------------------------------------
 !
@@ -148,7 +147,8 @@ END IF
 !*       4.    check of grid and input file types
 !              ----------------------------------
 ! 
-CALL TEST_NAM_VAR_SURF(ILUOUT,'CGRID',CGRID,'CONF PROJ ','NONE      ','LONLAT REG','CARTESIAN ','GAUSS     ','IGN       ')
+CALL TEST_NAM_VAR_SURF(ILUOUT,'CGRID',CGRID,'CONF PROJ ','NONE      ','LONLAT REG','CARTESIAN ','GAUSS     ',&
+         'IGN       ','LONLATVAL ') 
 CALL TEST_NAM_VAR_SURF(ILUOUT,'YFILETYPE',YFILETYPE,'      ','MESONH')
 !
 !
@@ -214,8 +214,8 @@ XMESHLENGTH = SUM ( SQRT(XMESH_SIZE) ) / NL
 !
 !* in degrees (of latitude)
 XMESHLENGTH = XMESHLENGTH *180. / XPI / XRADIUS
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_GRID:PGD_GRID',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PGD_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_GRID

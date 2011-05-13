@@ -41,6 +41,8 @@ LOGICAL                       :: LDEFINED_SEA
 LOGICAL                       :: LDEFINED_WATER
 LOGICAL                       :: LDEFINED_TOWN
 LOGICAL                       :: LDEFINED_SURF_ATM
+LOGICAL,DIMENSION(5)          :: LTIME_WRITTEN
+INTEGER                       :: XTYPE
 INTEGER                       :: XSTART,XCOUNT,XSTRIDE
 INTEGER                       :: XSTARTW,XCOUNTW
 

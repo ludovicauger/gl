@@ -1,7 +1,5 @@
 !     #########################
       SUBROUTINE INI_DATA_PARAM
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *INI_DATA_PARAM* initializes secondary cover-field correspondance arrays
@@ -37,6 +35,9 @@
 !!    V Masson    03/04/2002 set RSMIN value to 120 for NVT_TROG and NVT_C4
 !!    L Jarlan    15/10/2004 modify xdata_gmes following Gibelin
 !!    P Le Moigne 09/2005 AGS modifs of L. Jarlan (duplicate arrays for ast, lst or nit options)
+!!    S. Lafont      03/09 : change unit of RE25
+!!    S. Faroux      03/09 : irrigated crops are assumed C4 crops
+!!
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -44,28 +45,31 @@
 !
 USE MODD_CSTS,           ONLY : XDAY
 USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVT_C3, &
-                                NVT_C4, NVT_IRR, NVT_TROG, NVT_GRAS,  &
-                                NVT_PARK, NVT_ROCK, NVT_NO, NVT_SNOW, &
-                                NVEGTYPE, JPCOVER
-USE MODD_DATA_COVER,     ONLY : XDATA_NATURE,                                     &
-                                XDATA_LAI, XDATA_VEGTYPE, XDATA_H_TREE,           &
-                                XDATA_ALBNIR_VEG, XDATA_ALBVIS_VEG,               &
-                                XDATA_ALBUV_VEG, XDATA_RSMIN,                     &
-                                XDATA_RGL, XDATA_CV, XDATA_GAMMA, XDATA_GMES,     &
-                                XDATA_GC, XDATA_BSLAI, XDATA_SEFOLD, XDATA_LAIMIN,&
-                                XDATA_DMAX, XDATA_STRESS, XDATA_F2I,              &
-                                XDATA_VEG, XDATA_GREEN, XDATA_Z0, XDATA_Z0_O_Z0H, &
-                                XDATA_EMIS_ECO, XDATA_WRMAX_CF,                   &
-                                XDATA_ROOT_LIN, XDATA_ROOT_EXTINCTION,            &
-                                XDATA_SOILRC_SO2, XDATA_SOILRC_O3, XDATA_RE25,    &
-                                XDATA_CE_NITRO,XDATA_CF_NITRO,XDATA_CNA_NITRO,    &
-                                XDATA_GMES_ST, XDATA_GC_ST, XDATA_BSLAI_ST,       &
-                                XDATA_SEFOLD_ST, XDATA_DMAX_ST 
+                                 NVT_C4, NVT_IRR, NVT_TROG, NVT_GRAS,  &
+                                 NVT_PARK, NVT_ROCK, NVT_NO, NVT_SNOW, &
+                                 NVEGTYPE, JPCOVER 
+USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_GARDEN,                       &
+                                 XDATA_LAI, XDATA_VEGTYPE, XDATA_H_TREE,           &
+                                 XDATA_ALBNIR_VEG, XDATA_ALBVIS_VEG,               &
+                                 XDATA_ALBUV_VEG, XDATA_RSMIN,                     &
+                                 XDATA_RGL, XDATA_CV, XDATA_GAMMA, XDATA_GMES,     &
+                                 XDATA_GC, XDATA_BSLAI, XDATA_SEFOLD, XDATA_LAIMIN,&
+                                 XDATA_DMAX, XDATA_STRESS, XDATA_F2I,              &
+                                 XDATA_VEG, XDATA_GREEN, XDATA_Z0, XDATA_Z0_O_Z0H, &
+                                 XDATA_EMIS_ECO, XDATA_WRMAX_CF,                   &
+                                 XDATA_ROOT_LIN, XDATA_ROOT_EXTINCTION,            &
+                                 XDATA_SOILRC_SO2, XDATA_SOILRC_O3, XDATA_RE25,    &
+                                 XDATA_CE_NITRO,XDATA_CF_NITRO,XDATA_CNA_NITRO,    &
+                                 XDATA_GMES_ST, XDATA_GC_ST, XDATA_BSLAI_ST,       &
+                                 XDATA_SEFOLD_ST, XDATA_DMAX_ST  
 !
 USE MODI_VEG_FROM_LAI
 USE MODI_GREEN_FROM_LAI
 USE MODI_Z0V_FROM_LAI
 USE MODI_EMIS_FROM_VEG
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -79,6 +83,7 @@ IMPLICIT NONE
 INTEGER            :: JCOVER                     ! class loop counter
 !
 INTEGER            :: JMONTH                     ! month loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! 
 !-------------------------------------------------------------------------------
@@ -91,7 +96,6 @@ INTEGER            :: JMONTH                     ! month loop counter
 !*    7.1    loop on cover types
 !            -------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INI_DATA_PARAM',0,ZHOOK_HANDLE)
 DO JCOVER=1,JPCOVER
 !  
@@ -100,7 +104,7 @@ DO JCOVER=1,JPCOVER
 !
 !* nature exists for this cover type
 !
-  IF ( XDATA_NATURE(JCOVER)>0.) THEN
+  IF ( XDATA_NATURE(JCOVER)>0. .OR. XDATA_GARDEN(JCOVER)>0.) THEN
 !
 !-------------------------------------------------------------------------------
 !
@@ -133,6 +137,7 @@ DO JCOVER=1,JPCOVER
         IF(XDATA_VEGTYPE(JCOVER,NVT_TROG)>0. )  XDATA_ALBUV_VEG(JCOVER,NVT_TROG)= 0.125
         IF(XDATA_VEGTYPE(JCOVER,NVT_IRR )>0. )  XDATA_ALBUV_VEG(JCOVER,NVT_IRR )= 0.045
         IF(XDATA_VEGTYPE(JCOVER,NVT_PARK)>0. )  XDATA_ALBUV_VEG(JCOVER,NVT_PARK)= 0.045
+!
 !-------------------------------------------------------------------------------
 !
 !*    7.7    Rsmin
@@ -145,6 +150,7 @@ DO JCOVER=1,JPCOVER
     IF(XDATA_VEGTYPE(JCOVER,NVT_EVER)>0. )  XDATA_RSMIN(JCOVER,NVT_EVER)= 250.
     IF(XDATA_VEGTYPE(JCOVER,NVT_TROG)>0. )  XDATA_RSMIN(JCOVER,NVT_TROG)= 120.
     IF(XDATA_VEGTYPE(JCOVER,NVT_C4  )>0. )  XDATA_RSMIN(JCOVER,NVT_C4  )= 120.
+    IF(XDATA_VEGTYPE(JCOVER,NVT_IRR )>0. )  XDATA_RSMIN(JCOVER,NVT_IRR )= 120.
 !
 !-------------------------------------------------------------------------------
 !
@@ -212,12 +218,13 @@ DO JCOVER=1,JPCOVER
 !        
 !-------------------------------------------------------------------------------
 !
-!*    7.11   Ecosystem Respiration (kg/kg.m.s-1)
+!*    7.11   Ecosystem Respiration (kg m-2 s-1)
 !            -----------------------------------
 !
-     XDATA_RE25(JCOVER,:)= 3.0E-7  
-     IF(XDATA_VEGTYPE(JCOVER,NVT_CONI)>0. )  XDATA_RE25(JCOVER,NVT_CONI)= 1.5E-7
-     IF(XDATA_VEGTYPE(JCOVER,NVT_C4  )>0. )  XDATA_RE25(JCOVER,NVT_C4  )= 2.5E-7
+     XDATA_RE25(JCOVER,:)= 3.6E-7  
+     IF(XDATA_VEGTYPE(JCOVER,NVT_CONI)>0. )  XDATA_RE25(JCOVER,NVT_CONI)= 1.8E-7
+     IF(XDATA_VEGTYPE(JCOVER,NVT_C4  )>0. )  XDATA_RE25(JCOVER,NVT_C4  )= 3.0E-7
+     IF(XDATA_VEGTYPE(JCOVER,NVT_IRR )>0. )  XDATA_RE25(JCOVER,NVT_IRR )= 3.0E-7
 
 !-------------------------------------------------------------------------------
 !
@@ -298,7 +305,7 @@ DO JCOVER=1,JPCOVER
 !
 !*    7.13   e-folding time for senescence (days)
 !            ------------------------------------
-!
+! parameters use in case HPHOTO == 'AST','LST' 'NIT', 'NCB'
     XDATA_SEFOLD(JCOVER,:)=90. * XDAY
     IF(XDATA_VEGTYPE(JCOVER,NVT_TREE)>0. )  XDATA_SEFOLD(JCOVER,NVT_TREE)= 365.* XDAY
     IF(XDATA_VEGTYPE(JCOVER,NVT_CONI)>0. )  XDATA_SEFOLD(JCOVER,NVT_CONI)= 365.* XDAY
@@ -307,6 +314,7 @@ DO JCOVER=1,JPCOVER
     IF(XDATA_VEGTYPE(JCOVER,NVT_C4  )>0. )  XDATA_SEFOLD(JCOVER,NVT_C4  )= 60.* XDAY
     IF(XDATA_VEGTYPE(JCOVER,NVT_IRR )>0. )  XDATA_SEFOLD(JCOVER,NVT_IRR )= 60.* XDAY
 !
+!in case HPHOTO == 'NONE' 'AGS' 'LAI'
     XDATA_SEFOLD_ST(JCOVER,:)=150. * XDAY
     IF(XDATA_VEGTYPE(JCOVER,NVT_TREE)>0. )  XDATA_SEFOLD_ST(JCOVER,NVT_TREE)= 230.* XDAY
     IF(XDATA_VEGTYPE(JCOVER,NVT_CONI)>0. )  XDATA_SEFOLD_ST(JCOVER,NVT_CONI)= 365.* XDAY
@@ -369,9 +377,8 @@ DO JCOVER=1,JPCOVER
     IF(XDATA_VEGTYPE(JCOVER,NVT_TREE)>0. )  XDATA_ROOT_EXTINCTION(JCOVER,NVT_TREE)= 0.966
     IF(XDATA_VEGTYPE(JCOVER,NVT_CONI)>0. )  XDATA_ROOT_EXTINCTION(JCOVER,NVT_CONI)= 0.943
     IF(XDATA_VEGTYPE(JCOVER,NVT_EVER)>0. )  XDATA_ROOT_EXTINCTION(JCOVER,NVT_EVER)= 0.962
-    IF(XDATA_VEGTYPE(JCOVER,NVT_C3  )>0. )  XDATA_ROOT_EXTINCTION(JCOVER,NVT_C3  )= 0.961
     IF(XDATA_VEGTYPE(JCOVER,NVT_C4  )>0. )  XDATA_ROOT_EXTINCTION(JCOVER,NVT_C4  )= 0.972
-    IF(XDATA_VEGTYPE(JCOVER,NVT_IRR )>0. )  XDATA_ROOT_EXTINCTION(JCOVER,NVT_IRR )= 0.961
+    IF(XDATA_VEGTYPE(JCOVER,NVT_IRR )>0. )  XDATA_ROOT_EXTINCTION(JCOVER,NVT_IRR )= 0.972
     IF(XDATA_VEGTYPE(JCOVER,NVT_GRAS)>0. )  XDATA_ROOT_EXTINCTION(JCOVER,NVT_GRAS)= 0.943
     IF(XDATA_VEGTYPE(JCOVER,NVT_PARK)>0. )  XDATA_ROOT_EXTINCTION(JCOVER,NVT_PARK)= 0.943
     IF(XDATA_VEGTYPE(JCOVER,NVT_TROG)>0. )  XDATA_ROOT_EXTINCTION(JCOVER,NVT_TROG)= 0.972
@@ -431,7 +438,7 @@ DO JCOVER=1,JPCOVER
 !
 !* natural continental land exists for this cover type
 !
-  IF ( XDATA_NATURE(JCOVER)>0.  ) THEN
+  IF ( XDATA_NATURE(JCOVER)>0. .OR. XDATA_GARDEN(JCOVER)>0.) THEN
 !
 !-------------------------------------------------------------------------------
 !
@@ -441,12 +448,12 @@ DO JCOVER=1,JPCOVER
 ! 
      DO JMONTH=1,36
           XDATA_VEG(JCOVER,JMONTH,:) = VEG_FROM_LAI(XDATA_LAI(JCOVER,JMONTH,:),   &
-                                       XDATA_VEGTYPE(JCOVER,:))
+                                        XDATA_VEGTYPE(JCOVER,:)) 
      END DO
 ! 
      DO JMONTH=1,36
           XDATA_GREEN(JCOVER,JMONTH,:) = GREEN_FROM_LAI(XDATA_LAI(JCOVER,JMONTH,:),   &
-                                         XDATA_VEGTYPE(JCOVER,:))
+                                          XDATA_VEGTYPE(JCOVER,:)) 
      END DO
 !-------------------------------------------------------------------------------
 !
@@ -456,8 +463,8 @@ DO JCOVER=1,JPCOVER
    DO JMONTH=1,36
      
        XDATA_Z0(JCOVER,JMONTH,:) = Z0V_FROM_LAI(XDATA_LAI(JCOVER,JMONTH,:),   &
-                                                XDATA_H_TREE(JCOVER,:),       &
-                                                XDATA_VEGTYPE(JCOVER,:)       )
+                                                 XDATA_H_TREE(JCOVER,:),       &
+                                                 XDATA_VEGTYPE(JCOVER,:)       ) 
    END DO
 !
 
@@ -478,15 +485,15 @@ DO JCOVER=1,JPCOVER
     DO JMONTH=1,36
 
        XDATA_EMIS_ECO(JCOVER,JMONTH,:) = EMIS_FROM_VEG(XDATA_VEG(JCOVER,JMONTH,:),  &
-                                                       XDATA_VEGTYPE(JCOVER,:))
+                                                        XDATA_VEGTYPE(JCOVER,:)) 
     END DO
 !  
 !-------------------------------------------------------------------------------
   END IF
 !
 END DO
+IF (LHOOK) CALL DR_HOOK('INI_DATA_PARAM',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INI_DATA_PARAM',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_DATA_PARAM

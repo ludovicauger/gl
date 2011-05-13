@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_READ_PREP_SURF_ATM_CONF
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_PREP_SURF_ATM_CONF(HPROGRAM,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT)
@@ -20,8 +18,6 @@ END MODULE MODI_READ_PREP_SURF_ATM_CONF
 !
 !     #######################################################
       SUBROUTINE READ_PREP_SURF_ATM_CONF(HPROGRAM,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_PREP_SURF_ATM_CONF* - routine to read the configuration for
@@ -64,6 +60,9 @@ USE MODI_CLOSE_NAMELIST
 !
 USE MODN_PREP_SURF_ATM
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -90,27 +89,11 @@ INTEGER           :: ILUNAM         ! Logical unit of namelist file
 CHARACTER(LEN=28) :: YNAMELIST      ! namelist file
 !
 LOGICAL           :: GFOUND         ! Return code when searching namelist
-!-------------------------------------------------------------------------------
-!
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_PREP_SURF_ATM_CONF',0,ZHOOK_HANDLE)
-CFILE     = '                         '
-CFILETYPE = '      '
-!
 !-------------------------------------------------------------------------------
 !
-!* reading of namelist
-!  -------------------
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
-!
-CALL POSNAM(ILUNAM,'NAM_PREP_SURF_ATM',GFOUND,KLUOUT)
-IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_SURF_ATM)
-!
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
-!
-CALL TEST_NAM_VAR_SURF(KLUOUT,'CFILETYPE',   CFILETYPE,   '      ','GRIB  ','MESONH','ASCII ')
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_SURF_ATM_CONF:READ_PREP_SURF_ATM_CONF',0,ZHOOK_HANDLE)
 !
 HFILE     = CFILE
 HFILETYPE = CFILETYPE
@@ -122,9 +105,9 @@ ENDIF
 IF (LEN_TRIM(HFILETYPE)==0 .AND. LEN_TRIM(HATMFILETYPE)>0 ) THEN
    HFILETYPE = HATMFILETYPE 
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_SURF_ATM_CONF:READ_PREP_SURF_ATM_CONF',1,ZHOOK_HANDLE)
 
 !
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_PREP_SURF_ATM_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PREP_SURF_ATM_CONF

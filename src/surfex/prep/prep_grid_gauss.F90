@@ -1,7 +1,5 @@
 !     #################################
       MODULE MODI_PREP_GRID_GAUSS
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 INTERFACE
 SUBROUTINE PREP_GRID_GAUSS(HFILETYPE,HINTERP_TYPE,KNI)
@@ -16,8 +14,6 @@ END INTERFACE
 END MODULE MODI_PREP_GRID_GAUSS
 !     ##########################################################################
       SUBROUTINE PREP_GRID_GAUSS(HFILETYPE,HINTERP_TYPE,KNI)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *PREP_GRID_GAUSS* - reads EXTERNALIZED Surface grid.
@@ -56,6 +52,9 @@ USE MODI_READ_SURF
 !
 USE MODD_GRID_GAUSS, ONLY : XILA1, XILO1, XILA2, XILO2, NINLA, NINLO, NILEN, LROTPOLE, XCOEF, XLAP, XLOP
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !* 0.1. Declaration of arguments
@@ -80,6 +79,7 @@ REAL    :: ZLAPO   ! latitude of the rotated pole  (deg)
 REAL    :: ZLOPO   ! longitude of the rotated pole (deg)
 REAL    :: ZCODIL  ! stretching factor (must be greater than or equal to 1)
 INTEGER, DIMENSION(:), ALLOCATABLE :: INLOPA ! number of pseudo-longitudes on each
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
                                              ! pseudo-latitude circle
 
 !-----------------------------------------------------------------------
@@ -87,8 +87,7 @@ INTEGER, DIMENSION(:), ALLOCATABLE :: INLOPA ! number of pseudo-longitudes on ea
 !*   1 Projection
 !      ----------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_GRID_GAUSS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRID_GAUSS:PREP_GRID_GAUSS',0,ZHOOK_HANDLE)
 YRECFM = 'LAPO'
 CALL READ_SURF(HFILETYPE,YRECFM,ZLAPO,IRESP)
 YRECFM = 'LOPO'
@@ -131,7 +130,7 @@ XILO2=360.*(INLOPA(1)-1.)/INLOPA(1)
 !
 !-----------------------------------------------------------------------
 HINTERP_TYPE = 'HORIBL'
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_GRID_GAUSS:PREP_GRID_GAUSS',1,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_GRID_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_GRID_GAUSS

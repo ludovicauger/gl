@@ -1,7 +1,5 @@
 !****************************************************************************
 MODULE MODI_GET_DIMLEN_NETCDF
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 INTERFACE  
              SUBROUTINE GET_DIMLEN_NETCDF(HFILE_NAME,HDIM_NAME,KDIM,IDIM_ID)
 
@@ -17,8 +15,9 @@ END MODULE MODI_GET_DIMLEN_NETCDF
 !****************************************************************************
 !---------------------------------------------------------------------------------
                    SUBROUTINE GET_DIMLEN_NETCDF(HFILE_NAME,HDIM_NAME,KDIM,KDIM_ID)
-                   USE PARKIND1, ONLY : JPRB
-                   USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 INCLUDE "netcdf.inc"
@@ -30,10 +29,10 @@ INTEGER, OPTIONAL,INTENT(OUT) :: KDIM_ID
 !local variables
 INTEGER ::  JRET,IFILE_ID,IDIM_ID
 INTEGER,DIMENSION(2) :: IRET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------
 ! 1.a Open file
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_DIMLEN_NETCDF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_DIMLEN_NETCDF:GET_DIMLEN_NETCDF',0,ZHOOK_HANDLE)
 JRET=NF_OPEN(HFILE_NAME,NF_NOWRITE,IFILE_ID)
 !
 ! 1.b get dim info
@@ -50,8 +49,8 @@ JRET=NF_CLOSE(IFILE_ID)
 DO JRET=1,2
    IF (IRET(JRET).NE.NF_NOERR) CALL HANDLE_ERR(IRET(JRET),'GET_DIMLEN_NETCDF')
 ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_GET_DIMLEN_NETCDF:GET_DIMLEN_NETCDF',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('GET_DIMLEN_NETCDF',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_DIMLEN_NETCDF
 !
 !------------------------------------------------------------------------------------

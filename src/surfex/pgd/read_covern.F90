@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_READ_COVER_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_COVER_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_COVER_n
 !
 !     ################################
       SUBROUTINE READ_COVER_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################
 !
 !!****  *READ_COVER_n* - routine to read a file for
@@ -72,6 +68,9 @@ USE MODI_READ_LCOVER
 USE MODI_READ_SURF
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -89,6 +88,7 @@ INTEGER           :: JCOVER         ! Loop control
 !
 !
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
@@ -100,8 +100,7 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !               -------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_COVER_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_COVER_N:READ_COVER_N',0,ZHOOK_HANDLE)
 ALLOCATE(LCOVER(JPCOVER))
 CALL READ_LCOVER(HPROGRAM,LCOVER)
 !
@@ -125,10 +124,10 @@ END DO
 ALLOCATE(XZS(NSIZE_FULL))
 YRECFM='ZS'
 CALL READ_SURF(HPROGRAM,YRECFM,XZS(:),IRESP)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_COVER_N:READ_COVER_N',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_COVER_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_COVER_n
 

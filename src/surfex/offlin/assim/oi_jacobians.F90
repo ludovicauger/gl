@@ -1,11 +1,9 @@
 SUBROUTINE OI_JACOBIANS (KNBPT,&
 !---------------------------------------------------------------------------------
 ! - INPUT  1D
-& PWS_O, PSAB, PARG, PD2, PWP, &
+  PWS_O, PSAB, PARG, PD2, PWP, &
 ! - OUTPUT 1D .
-& PDWG_DWG, PDWG_DW2)  
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+  PDWG_DWG, PDWG_DW2)   
 !
 !**** * JACOBIANS * - Compute analytical Jacobians for assimilation of WG
 
@@ -36,6 +34,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE MODD_ASSIM,      ONLY : NECHGU, RSCAL_JAC                                                                      
 USE MODD_CSTS,       ONLY : XRHOLW, XDAY  
 !  
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !  
 INTEGER    :: KNBPT
@@ -51,8 +52,8 @@ REAL    ,INTENT(OUT)   :: PDWG_DWG(KNBPT)
 REAL    ,INTENT(OUT)   :: PDWG_DW2(KNBPT) 
 !
 REAL    :: ZWSAT, ZWL, ZDT, ZW2, ZC2, ZC2REF, ZP, ZA, ZWGEQ_DW2
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
 IF (LHOOK) CALL DR_HOOK('OI_JACOBIANS',0,ZHOOK_HANDLE)
 ZWL = 1.E-5
 ZDT = REAL(NECHGU)*3600.0*RSCAL_JAC
@@ -68,7 +69,7 @@ DO JROF = 1,KNBPT
     ZW2 = PWP(JROF)/(PD2(JROF)*XRHOLW)
     ZC2 = ZC2REF*ZW2/(ZWSAT -ZW2 + ZWL)
     ZWGEQ_DW2 = 1.0 - ZA*ZP*(ZW2/ZWSAT)**(ZP-1.0) +  &
-&                 9.0*ZA*ZP*(ZW2/ZWSAT)**(9.0*ZP-1.0) 
+                  9.0*ZA*ZP*(ZW2/ZWSAT)**(9.0*ZP-1.0)  
     PDWG_DWG(JROF) = EXP(-ZC2/XDAY*ZDT)
     PDWG_DW2(JROF) = ZWGEQ_DW2*(1.0 - EXP(-ZC2/XDAY*ZDT))
   ELSE
@@ -78,5 +79,4 @@ DO JROF = 1,KNBPT
 ENDDO
 !
 IF (LHOOK) CALL DR_HOOK('OI_JACOBIANS',1,ZHOOK_HANDLE)
-RETURN
 END SUBROUTINE OI_JACOBIANS

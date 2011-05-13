@@ -1,13 +1,11 @@
 MODULE MODI_TEB_CANOPY
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE
 
 SUBROUTINE TEB_CANOPY(KI,KLVL,PZ,PZF,PDZ,PDZF,PBLD,PBLD_HEIGHT,PWALL_O_HOR,PPA,PRHOA,PU,         &
-                      PUW_ROAD, PDUWDU_ROAD, PUW_ROOF, PDUWDU_ROOF,                              &
-                      PH_ROAD,PH_WALL,PH_ROOF,PE_ROAD,PE_ROOF,PAC_ROAD,                          &
-                      PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE,PFORC_T,PDFORC_TDT,PFORC_Q,PDFORC_QDQ)
+                       PUW_ROAD, PDUWDU_ROAD, PUW_ROOF, PDUWDU_ROOF,                              &
+                       PH_ROAD,PH_WALL,PH_ROOF,PE_ROAD,PE_ROOF,PAC_ROAD,                          &
+                       PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE,PFORC_T,PDFORC_TDT,PFORC_Q,PDFORC_QDQ) 
 !
 INTEGER,                  INTENT(IN)    :: KI        ! number of points
 INTEGER,                  INTENT(IN)    :: KLVL      ! number of levels in canopy
@@ -57,11 +55,9 @@ END MODULE MODI_TEB_CANOPY
 !
 !     ###########################################################################
 SUBROUTINE TEB_CANOPY(KI,KLVL,PZ,PZF,PDZ,PDZF,PBLD,PBLD_HEIGHT,PWALL_O_HOR,PPA,PRHOA,PU,         &
-                      PUW_ROAD, PDUWDU_ROAD, PUW_ROOF, PDUWDU_ROOF,                              &
-                      PH_ROAD,PH_WALL,PH_ROOF,PE_ROAD,PE_ROOF,PAC_ROAD,                          &
-                      PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE,PFORC_T,PDFORC_TDT,PFORC_Q,PDFORC_QDQ)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                       PUW_ROAD, PDUWDU_ROAD, PUW_ROOF, PDUWDU_ROOF,                              &
+                       PH_ROAD,PH_WALL,PH_ROOF,PE_ROAD,PE_ROOF,PAC_ROAD,                          &
+                       PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE,PFORC_T,PDFORC_TDT,PFORC_Q,PDFORC_QDQ) 
 !     ###############################################################################
 !
 !!****  *TEB_CANOPY_n * - prepares forcing for canopy air model
@@ -88,6 +84,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODD_CSTS,         ONLY : XRD, XCPD, XP00, XG
 USE MODD_SURF_PAR,     ONLY : XUNDEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -145,6 +144,7 @@ REAL, DIMENSION(KI,KLVL) :: ZSV       ! vertical surface of building
 REAL, DIMENSION(KI,KLVL) :: ZAIRVOL   ! Fraction of air for each canopy level total volume
 REAL, DIMENSION(KI,KLVL) :: ZP        ! pressure              at full levels
 REAL, DIMENSION(KI,KLVL) :: ZEXN      ! Exner function        at full levels
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
@@ -154,15 +154,14 @@ REAL, DIMENSION(KI,KLVL) :: ZEXN      ! Exner function        at full levels
 !
 !*      1.2    Proportion of horizontal surfaces for each canopy level
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('TEB_CANOPY',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_TEB_CANOPY:TEB_CANOPY',0,ZHOOK_HANDLE)
 ZSH(:,:) = 0.
 ZSH(:,1) = (1.-PBLD(:))
 !
 WHERE(PZF(:,2)>=PBLD_HEIGHT(:)) ZSH(:,2) = PBLD(:) ! the roofs cannot be at the same level as roads
-DO JLAYER=1,KLVL-1
+DO JLAYER=2,KLVL-1
   WHERE(PZF(:,JLAYER)<PBLD_HEIGHT(:) .AND. PZF(:,JLAYER+1)>=PBLD_HEIGHT(:)) &
-  ZSH(:,JLAYER) = PBLD(:)
+   ZSH(:,JLAYER) = PBLD(:) 
 END DO
 WHERE(PZF(:,KLVL)<PBLD_HEIGHT(:)) ZSH(:,KLVL) = PBLD(:)
 !
@@ -172,9 +171,9 @@ WHERE(PZF(:,KLVL)<PBLD_HEIGHT(:)) ZSH(:,KLVL) = PBLD(:)
 ZSV(:,:) = 0.
 DO JLAYER=1,KLVL-1
   WHERE(PZF(:,JLAYER)<PBLD_HEIGHT(:)) &
-  ZSV(:,JLAYER) = PDZ(:,JLAYER) / PBLD_HEIGHT(:) * PWALL_O_HOR(:)
+   ZSV(:,JLAYER) = PDZ(:,JLAYER) / PBLD_HEIGHT(:) * PWALL_O_HOR(:) 
   WHERE(PZF(:,JLAYER)<PBLD_HEIGHT(:) .AND. PZF(:,JLAYER+1)>PBLD_HEIGHT(:)) &
-  ZSV(:,JLAYER) = (PBLD_HEIGHT(:)-PZF(:,JLAYER)) / PBLD_HEIGHT(:) * PWALL_O_HOR(:)
+   ZSV(:,JLAYER) = (PBLD_HEIGHT(:)-PZF(:,JLAYER)) / PBLD_HEIGHT(:) * PWALL_O_HOR(:) 
 END DO
 !
 !*      1.4    No building volume
@@ -211,7 +210,7 @@ PDFORC_UDU = 0.
 !*      2.1    Drag coefficient by walls
 !              -------------------------
 !
-ZCDRAG(:,:) = 0.4
+ZCDRAG(:,:) = 0.40 !0.10
 !
 !*      2.2    Drag force by wall surfaces
 !              ---------------------------
@@ -228,15 +227,16 @@ PDFORC_UDU   = PDFORC_UDU - 2. * ZCDRAG(:,:)*PU(:,:)    * ZSV(:,:)/ZAIRVOL(:,:)/
 !* drag force by horizontal surfaces
 !
 DO JLAYER=2,KLVL
-  ZHOR_DRAG(:) = PUW_ROOF(:) * ZSH(:,JLAYER)/ZAIRVOL(:,JLAYER)/PDZ(:,JLAYER)
-  PFORC_U(:,JLAYER) = PFORC_U(:,JLAYER) + ZHOR_DRAG(:)
+  ZHOR_DRAG(:)         = PUW_ROOF(:) * ZSH(:,JLAYER)/ZAIRVOL(:,JLAYER)/PDZ(:,JLAYER)
+  PFORC_U(:,JLAYER)    = PFORC_U(:,JLAYER) + ZHOR_DRAG(:)
   PDFORC_UDU(:,JLAYER) = PDFORC_UDU(:,JLAYER) + PDUWDU_ROOF(:) * ZSH(:,JLAYER)/ZAIRVOL(:,JLAYER)/PDZ(:,JLAYER)
 END DO
 !
 !*      2.4    Drag force by road surfaces
 !              ---------------------------
 !
-PFORC_U(:,1)    = PUW_ROAD(:) / PDZ(:,1) * ZSH(:,1)
+!PFORC_U(:,1)    = PUW_ROAD(:) / PDZ(:,1) * ZSH(:,1)
+PFORC_U(:,1)    = PFORC_U(:,1)    + PUW_ROAD(:) / PDZ(:,1) * ZSH(:,1)
 PDFORC_UDU(:,1) = PDFORC_UDU(:,1) + PDUWDU_ROAD(:) * ZSH(:,1)/PDZ(:,1)
 
 !-------------------------------------------------------------------------------------
@@ -337,8 +337,10 @@ DO JLAYER=2,KLVL
   PFORC_Q(:,JLAYER)    = PFORC_Q(:,JLAYER) + PE_ROOF * ZSH(:,JLAYER)/ZAIRVOL(:,JLAYER)/PDZ(:,JLAYER)
   PDFORC_QDQ(:,JLAYER) = PDFORC_QDQ(:,JLAYER) + 0.
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_TEB_CANOPY:TEB_CANOPY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('TEB_CANOPY',1,ZHOOK_HANDLE)
 END SUBROUTINE TEB_CANOPY
+
+

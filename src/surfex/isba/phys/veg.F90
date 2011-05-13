@@ -1,7 +1,5 @@
 !     ################
       MODULE MODI_VEG
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################
 !
 !
@@ -9,7 +7,7 @@ INTERFACE
 !
 !
 SUBROUTINE VEG( PSW_RAD, PTA, PQA, PPS, PRGL, PLAI, PRSMIN,              &
-                PGAMMA, PF2, PRS                                         )
+                 PGAMMA, PF2, PRS                                         ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -40,9 +38,7 @@ END INTERFACE
 END MODULE MODI_VEG
 !     ####################################################################
 SUBROUTINE VEG( PSW_RAD, PTA, PQA, PPS, PRGL, PLAI, PRSMIN,              &
-                PGAMMA, PF2, PRS                                         )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                 PGAMMA, PF2, PRS                                         ) 
 !     ####################################################################
 !
 !!****  *VEG*  
@@ -97,6 +93,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODE_THERMOS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -136,6 +135,7 @@ REAL, PARAMETER                :: ZFACTR_MIN  = 1.E-3 ! minimum value for some p
 !                                                     ! to prevent from being too small 
 REAL, PARAMETER                :: ZRS_MAX     = 5000. ! maximum canopy resistance (s m-1)
 REAL, PARAMETER                :: ZRS_MIN     = 1.E-4 ! minimum canopy resistance (s m-1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*       1.     THE 'ZF1' FACTOR
@@ -143,8 +143,7 @@ REAL, PARAMETER                :: ZRS_MIN     = 1.E-4 ! minimum canopy resistanc
 !                                      This factor measures the influence
 !                                      of the photosynthetically active radiation
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('VEG',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_VEG:VEG',0,ZHOOK_HANDLE)
 ZF(:)  = 0.55*2.*PSW_RAD(:) / (PRGL(:)+ ZDENOM_MIN ) / ( PLAI(:)+  ZDENOM_MIN )
 ZF1(:) = ( ZF(:) + PRSMIN(:)/ZRS_MAX) /( 1. + ZF(:) )
 ZF1(:) = MAX( ZF1(:), ZDENOM_MIN  )
@@ -182,12 +181,12 @@ ZF4(:) = MAX( 1.0 - 0.0016*(298.15-PTA(:))**2, ZFACTR_MIN )
 ! otherwise use Jacobs/ISBA-Ags method (see routine COTWORES)
 !
 PRS(:) = PRSMIN(:) / ( PLAI(:)+ ZDENOM_MIN )          &
-          / ZF1(:) / PF2(:) /ZF3(:) / ZF4(:)
+           / ZF1(:) / PF2(:) /ZF3(:) / ZF4(:) 
 !
 PRS(:) = MIN( PRS(:), ZRS_MAX)
 PRS(:) = MAX( PRS(:), ZRS_MIN)
+IF (LHOOK) CALL DR_HOOK('MODI_VEG:VEG',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('VEG',1,ZHOOK_HANDLE)
 END SUBROUTINE VEG

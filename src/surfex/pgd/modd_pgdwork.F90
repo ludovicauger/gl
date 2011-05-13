@@ -40,6 +40,8 @@ REAL, DIMENSION(:), ALLOCATABLE   :: XSUMVAL
                             ! Sum of data in each mesh
 REAL, DIMENSION(:), ALLOCATABLE   :: XSUMVAL2 
                             ! Sum of square data in each mesh
+REAL, DIMENSION(:), ALLOCATABLE   :: XSUMVAL3
+                            ! Sum of cube data in each mesh                            
 REAL, DIMENSION(:,:), ALLOCATABLE :: XSUMCOVER
                             ! Sum of each cover type data in each mesh
 INTEGER, DIMENSION(:), ALLOCATABLE:: NSIZE
@@ -64,6 +66,15 @@ LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LSSQO ! presence of data in a SSO
 !                                               ! subgrid square
 INTEGER :: NSSO                                 ! number of SSO subgrid squares
 !                                               ! in each direction in grid mesh
+!
+!*        0.3    variables for topographic index statistics computations
+!                -------------------------------------------------------
+!
+REAL, DIMENSION(:), ALLOCATABLE   :: XMIN_WORK
+REAL, DIMENSION(:), ALLOCATABLE   :: XMAX_WORK
+REAL, DIMENSION(:), ALLOCATABLE   :: XMEAN_WORK
+REAL, DIMENSION(:), ALLOCATABLE   :: XSTD_WORK
+REAL, DIMENSION(:), ALLOCATABLE   :: XSKEW_WORK
 !
 !-------------------------------------------------------------------------------
 !

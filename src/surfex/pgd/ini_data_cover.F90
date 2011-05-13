@@ -1,7 +1,8 @@
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
 !     #########################
       SUBROUTINE INI_DATA_COVER(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *INI_DATA_COVER* initializes cover-field correspondance arrays
@@ -42,42 +43,44 @@ USE MODD_TYPE_DATE_SURF
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 !
 USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER, &
-                                XDATA_LAI, XDATA_VEGTYPE, XDATA_H_TREE,           &
-                                XDATA_ALBNIR_VEG, XDATA_ALBVIS_VEG,               &
-                                XDATA_ALBUV_VEG, XDATA_RSMIN,                     &
-                                XDATA_RGL, XDATA_CV, XDATA_GAMMA, XDATA_GMES,     &
-                                XDATA_GC, XDATA_BSLAI, XDATA_SEFOLD, XDATA_LAIMIN,&
-                                XDATA_DMAX, XDATA_STRESS, XDATA_F2I,              &
-                                XDATA_VEG, XDATA_GREEN, XDATA_Z0, XDATA_Z0_O_Z0H, &
-                                XDATA_EMIS_ECO, XDATA_WRMAX_CF,                   &
-                                XDATA_CE_NITRO,XDATA_CF_NITRO,XDATA_CNA_NITRO,    &
-                                XDATA_BSL_INIT_NITRO,                             &
-                                XDATA_GROUND_DEPTH, XDATA_ROOT_DEPTH,             &
-                                XDATA_ROOT_EXTINCTION, XDATA_ROOT_LIN,            &
-                                XDATA_SOILRC_SO2, XDATA_SOILRC_O3,                &
-                                XDATA_Z0_TOWN, XDATA_Z0H_TOWN, XDATA_ALB_ROOF,    &
-                                XDATA_EMIS_ROOF, XDATA_HC_ROOF, XDATA_TC_ROOF,    &
-                                XDATA_D_ROOF, XDATA_ALB_ROAD, XDATA_EMIS_ROAD,    &
-                                XDATA_HC_ROAD, XDATA_TC_ROAD, XDATA_D_ROAD,       &
-                                XDATA_ALB_WALL, XDATA_EMIS_WALL, XDATA_HC_WALL,   &
-                                XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,    &
-                                XDATA_WALL_O_HOR, XDATA_BLD, XDATA_CAN_HW_RATIO,  &
-                                XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,                &
-                                XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY, XDATA_RE25,  &
-                                XDATA_GMES_ST, XDATA_BSLAI_ST, XDATA_SEFOLD_ST,   &
-                                XDATA_GC_ST, XDATA_DMAX_ST, TDATA_SEED,           &
-                                TDATA_REAP, XDATA_WATSUP, XDATA_IRRIG,            &
-                                XDATA_LAI_ALL_YEARS
+                                 XDATA_LAI, XDATA_VEGTYPE, XDATA_H_TREE,           &
+                                 XDATA_ALBNIR_VEG, XDATA_ALBVIS_VEG,               &
+                                 XDATA_ALBUV_VEG, XDATA_RSMIN,                     &
+                                 XDATA_RGL, XDATA_CV, XDATA_GAMMA, XDATA_GMES,     &
+                                 XDATA_GC, XDATA_BSLAI, XDATA_SEFOLD, XDATA_LAIMIN,&
+                                 XDATA_DMAX, XDATA_STRESS, XDATA_F2I,              &
+                                 XDATA_VEG, XDATA_GREEN, XDATA_Z0, XDATA_Z0_O_Z0H, &
+                                 XDATA_EMIS_ECO, XDATA_WRMAX_CF,                   &
+                                 XDATA_CE_NITRO,XDATA_CF_NITRO,XDATA_CNA_NITRO,    &
+                                 XDATA_BSLAI_NITRO,                                &
+                                 XDATA_GROUND_DEPTH, XDATA_ROOT_DEPTH,             &
+                                 XDATA_ROOT_EXTINCTION, XDATA_ROOT_LIN,            &
+                                 XDATA_SOILRC_SO2, XDATA_SOILRC_O3,                &
+                                 XDATA_Z0_TOWN, XDATA_Z0H_TOWN, XDATA_ALB_ROOF,    &
+                                 XDATA_EMIS_ROOF, XDATA_HC_ROOF, XDATA_TC_ROOF,    &
+                                 XDATA_D_ROOF, XDATA_ALB_ROAD, XDATA_EMIS_ROAD,    &
+                                 XDATA_HC_ROAD, XDATA_TC_ROAD, XDATA_D_ROAD,       &
+                                 XDATA_ALB_WALL, XDATA_EMIS_WALL, XDATA_HC_WALL,   &
+                                 XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,    &
+                                 XDATA_WALL_O_HOR, XDATA_BLD, XDATA_CAN_HW_RATIO,  &
+                                 XDATA_GARDEN,                                     &
+                                 XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,                &
+                                 XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY, XDATA_RE25,  &
+                                 XDATA_GMES_ST, XDATA_BSLAI_ST, XDATA_SEFOLD_ST,   &
+                                 XDATA_GC_ST, XDATA_DMAX_ST, TDATA_SEED,           &
+                                 TDATA_REAP, XDATA_WATSUP, XDATA_IRRIG,            &
+                                 XDATA_LAI_ALL_YEARS 
 !
-
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, NVT_NO, NVT_ROCK, NVT_SNOW, &
-                                NVT_TREE, NVT_CONI, NVT_EVER, NVT_C3, &
-                                NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG,  &
-                                NVT_PARK, JPCOVER, NDATA_ROAD_LAYER,  &
-                                NDATA_WALL_LAYER, NDATA_ROOF_LAYER,   &
-                                CNAMES
+                                 NVT_TREE, NVT_CONI, NVT_EVER, NVT_C3, &
+                                 NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG,  &
+                                 NVT_PARK, JPCOVER, NDATA_ROAD_LAYER,  &
+                                 NDATA_WALL_LAYER, NDATA_ROOF_LAYER,   &
+                                 CNAMES 
 !
 USE MODD_WRITE_COVER_TEX,ONLY : CNAME, CLANG
+!
+USE MODD_SURF_ATM_n,     ONLY : LGARDEN
 !
 USE MODE_COVER
 !
@@ -88,6 +91,9 @@ USE MODI_OPEN_FILE
 USE MODI_CLOSE_FILE
 !
 USE MODE_POS_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -109,6 +115,7 @@ LOGICAL               :: GFOUND    ! true if namelist is found
 INTEGER               :: JCOVER,JDEC,JVEGTYPE ! loop counters on covers and decades
 !
 INTEGER, DIMENSION(:), ALLOCATABLE   :: IVALUE   ! value of a record of data points
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
 !*    0.3    Declaration of namelists
@@ -116,12 +123,9 @@ INTEGER, DIMENSION(:), ALLOCATABLE   :: IVALUE   ! value of a record of data poi
 !
 !-------------------------------------------------------------------------------
                                 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INI_DATA_COVER',0,ZHOOK_HANDLE)
-IF (ALLOCATED(XDATA_TOWN))  THEN 
-  IF (LHOOK) CALL DR_HOOK('INI_DATA_COVER',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (ALLOCATED(XDATA_TOWN) .AND. LHOOK) CALL DR_HOOK('INI_DATA_COVER',1,ZHOOK_HANDLE)
+IF (ALLOCATED(XDATA_TOWN)) RETURN
 
 !-------------------------------------------------------------------------------
                                        
@@ -133,6 +137,10 @@ ENDIF
   ALLOCATE(XDATA_TOWN(JPCOVER))
 !
   XDATA_TOWN = 0.
+!
+  ALLOCATE(XDATA_GARDEN(JPCOVER))
+!
+  XDATA_GARDEN = 0.
 !
 !-------------------------------------------------------------------------------
 !
@@ -505,9 +513,9 @@ ENDIF
 !*    2.23   biomass/LAI ratio from nitrogen decline theory
 !            ----------------------------------------------
 !
-  ALLOCATE(XDATA_BSL_INIT_NITRO(JPCOVER,NVEGTYPE))
+  ALLOCATE(XDATA_BSLAI_NITRO(JPCOVER,NVEGTYPE))
 !
-  XDATA_BSL_INIT_NITRO (:,:) = XUNDEF                                
+  XDATA_BSLAI_NITRO (:,:) = XUNDEF                                
 !
 !-------------------------------------------------------------------------------
 !
@@ -1498,251 +1506,254 @@ CNAMES(573,1)='LANGUEDOC VINEYARDS1'
 
 !-------------------------------------------------------------------------------
 !
-CNAMES(1,2) = "Mers et oc/g\'eans"
-CNAMES(2,2) = "Eaux int/g\'erieures"
-CNAMES(3,2) = "Sol nu"
-CNAMES(4,2) = "Rochers"
-CNAMES(5,2) = "Neiges perp/g\'etuelles"
-CNAMES(6,2) = "Ville"
 
-CNAMES(8,2) = "/g\^iles non-d\'efinies (tropicales)"
-CNAMES(9,2) = "/g\^iles non-d\'efinies (subpolaires)"
+CNAMES(1,2) = "Mers et oc\'eans"
+CNAMES(2,2) = "Eaux int\'erieures"
+CNAMES(3,2) = "rivi\`eres"
+CNAMES(4,2) = "Sol nu"
+CNAMES(5,2) = "Rochers"
+CNAMES(6,2) = "Neiges perp\'etuelles"
+CNAMES(7,2) = "Ville"
+
+CNAMES(8,2) = "\^iles non-d\'efinies (tropicales)"
+CNAMES(9,2) = "\^iles non-d\'efinies (subpolaires)"
 !
-CNAMES(10,2) = "For/g\^et persistante de Patagonie "
+CNAMES(10,2) = "For\^et persistante de Patagonie "
 CNAMES(11,2) = 'Taiga'
-CNAMES(12,2) = "For/g\^et de conif\`eres d'Extr\^eme-Orient "
-CNAMES(13,2) = "For/g\^et de conif\`eres continentale am\'ericaine"
-CNAMES(14,2) = "For/g\^et de conif\`eres subtropicale am\'ericaine"
+CNAMES(12,2) = "For\^et de conif\`eres d'Extr\^eme-Orient "
+CNAMES(13,2) = "For\^et de conif\`eres continentale am\'ericaine"
+CNAMES(14,2) = "For\^et de conif\`eres subtropicale am\'ericaine"
 CNAMES(15,2) = '"Rain forest"'
 
-CNAMES(16,2) = "For/g\^et \'equatoriale africaine"
-CNAMES(17,2) = "For/g\^et de Madagascar (aliz\'es)"
-CNAMES(18,2) = "For/g\^et \'equatoriale d'Oc\'eanie"
-CNAMES(19,2) = "For/g\^et persistante de Mousson"
-CNAMES(20,2) = "For/g\^et tropicale humide d'Oc\'eanie"
-CNAMES(21,2) = "For/g\^et amazonienne"
-CNAMES(22,2) = "For/g\^et primaire de Tasmanie"
-CNAMES(23,2) = "For/g\^et pan-am\'ericaine"
+CNAMES(16,2) = "For\^et \'equatoriale africaine"
+CNAMES(17,2) = "For\^et de Madagascar (aliz\'es)"
+CNAMES(18,2) = "For\^et \'equatoriale d'Oc\'eanie"
+CNAMES(19,2) = "For\^et persistante de Mousson"
+CNAMES(20,2) = "For\^et tropicale humide d'Oc\'eanie"
+CNAMES(21,2) = "For\^et amazonienne"
+CNAMES(22,2) = "For\^et primaire de Tasmanie"
+CNAMES(23,2) = "For\^et pan-am\'ericaine"
 
-CNAMES(24,2) = "Taiga sib/g\'erienne caduque"
+CNAMES(24,2) = "Taiga sib\'erienne caduque"
 
-CNAMES(25,2) = "For/g\^et sub-amazonienne"
-CNAMES(26,2) = "For/g\^et caduque am\'ericaine"
-CNAMES(27,2) = "For/g\^et du Yucatan"
-CNAMES(28,2) = "For/g\^et sub-tropicale br\'esilienne"
+CNAMES(25,2) = "For\^et sub-amazonienne"
+CNAMES(26,2) = "For\^et caduque am\'ericaine"
+CNAMES(27,2) = "For\^et du Yucatan"
+CNAMES(28,2) = "For\^et sub-tropicale br\'esilienne"
 
-CNAMES(29,2) = "For/g\^et m\'elang\'ee tropicale s\`eche d'Afrique"
-CNAMES(30,2) = "For/g\^et m\'elang\'ee caduque de Patagonie"
-CNAMES(31,2) = "For/g\^et m\'elang\'ee sub-polaire"
-CNAMES(32,2) = "For/g\^et m\'elang\'ee humide sub-tropicale"
-CNAMES(33,2) = "For/g\^et m\'elang\'ee continentale"
+CNAMES(29,2) = "For\^et m\'elang\'ee tropicale s\`eche d'Afrique"
+CNAMES(30,2) = "For\^et m\'elang\'ee caduque de Patagonie"
+CNAMES(31,2) = "For\^et m\'elang\'ee sub-polaire"
+CNAMES(32,2) = "For\^et m\'elang\'ee humide sub-tropicale"
+CNAMES(33,2) = "For\^et m\'elang\'ee continentale"
 
-CNAMES(34,2) = "Prairie bois/g\'ee sah\'elienne"
-CNAMES(35,2) = "Prairie bois/g\'ee d'Afrique m\'eridionale"
-CNAMES(36,2) = "Prairie bois/g\'ee \`a feuilles persistante"
-CNAMES(37,2) = "Prairie bois/g\'ee \'equatoriale d'Oc\'eanie"
-CNAMES(38,2) = "Prairie bois/g\'ee de Mousson"
+CNAMES(34,2) = "Prairie bois\'ee sah\'elienne"
+CNAMES(35,2) = "Prairie bois\'ee d'Afrique m\'eridionale"
+CNAMES(36,2) = "Prairie bois\'ee \`a feuilles persistante"
+CNAMES(37,2) = "Prairie bois\'ee \'equatoriale d'Oc\'eanie"
+CNAMES(38,2) = "Prairie bois\'ee de Mousson"
 CNAMES(39,2) = "Cerradao"
 CNAMES(40,2) = "Cerradao d'Argentine"
-CNAMES(41,2) = "Prairie bois/g\'ee polaire"
-CNAMES(42,2) = "Prairie bois/g\'ee continentale"
-CNAMES(43,2) = "Prairie bois/g\'ee d'Extr\^eme-Orient"
-CNAMES(44,2) = "Prairie bois/g\'ee semi-aride"
-CNAMES(45,2) = "Prairie bois/g\'ee des Rocheuses"
-CNAMES(46,2) = "Prairie bois/g\'ee de Patagonie"
-CNAMES(47,2) = "Prairie bois/g\'ee des Etats du Sud"
+CNAMES(41,2) = "Prairie bois\'ee polaire"
+CNAMES(42,2) = "Prairie bois\'ee continentale"
+CNAMES(43,2) = "Prairie bois\'ee d'Extr\^eme-Orient"
+CNAMES(44,2) = "Prairie bois\'ee semi-aride"
+CNAMES(45,2) = "Prairie bois\'ee des Rocheuses"
+CNAMES(46,2) = "Prairie bois\'ee de Patagonie"
+CNAMES(47,2) = "Prairie bois\'ee des Etats du Sud"
 
-CNAMES(48,2) = "Savane arbor/g\'ee sub-saharienne"
-CNAMES(49,2) = "Savane arbor/g\'ee sah\'elienne"
-CNAMES(50,2) = "Prairie arbor/g\'ee \'equatoriale africaine"
-CNAMES(51,2) = "Prairie arbor/g\'ee subtropicale africaine"
-CNAMES(52,2) = "Prairie arbor/g\'ee nord-australienne"
-CNAMES(53,2) = "Savane arbor/g\'ee australienne aride"
-CNAMES(54,2) = "Prairie arbor/g\'ee n\'eo-z\'elandaise"
-CNAMES(55,2) = "Prairie arbor/g\'ee d'Extr\^eme-Orient"
+CNAMES(48,2) = "Savane arbor\'ee sub-saharienne"
+CNAMES(49,2) = "Savane arbor\'ee sah\'elienne"
+CNAMES(50,2) = "Prairie arbor\'ee \'equatoriale africaine"
+CNAMES(51,2) = "Prairie arbor\'ee subtropicale africaine"
+CNAMES(52,2) = "Prairie arbor\'ee nord-australienne"
+CNAMES(53,2) = "Savane arbor\'ee australienne aride"
+CNAMES(54,2) = "Prairie arbor\'ee n\'eo-z\'elandaise"
+CNAMES(55,2) = "Prairie arbor\'ee d'Extr\^eme-Orient"
 CNAMES(56,2) = "Cerrado"
-CNAMES(57,2) = "Cerrado c/g\^oti\`er"
+CNAMES(57,2) = "Cerrado c\^otier"
 CNAMES(58,2) = "Sertao"
-CNAMES(59,2) = "Prairie arbor/g\'ee polaire"
-CNAMES(60,2) = "Prairie arbor/g\'ee continentale"
-CNAMES(61,2) = "Prairie arbor/g\'ee de Mousson"
-CNAMES(62,2) = "Prairie arbor/g\'ee pan-am\'ericaine"
-CNAMES(63,2) = "Prairie arbor/g\'ee des Etats du sud"
-CNAMES(64,2) = "Prairie arbor/g\'ee de la cordill\`ere des Andes"
-CNAMES(65,2) = "Prairie arbor/g\'ee Amazonienne"
-CNAMES(66,2) = "Prairie arbor/g\'ee du Maghreb"
+CNAMES(59,2) = "Prairie arbor\'ee polaire"
+CNAMES(60,2) = "Prairie arbor\'ee continentale"
+CNAMES(61,2) = "Prairie arbor\'ee de Mousson"
+CNAMES(62,2) = "Prairie arbor\'ee pan-am\'ericaine"
+CNAMES(63,2) = "Prairie arbor\'ee des Etats du sud"
+CNAMES(64,2) = "Prairie arbor\'ee de la cordill\`ere des Andes"
+CNAMES(65,2) = "Prairie arbor\'ee Amazonienne"
+CNAMES(66,2) = "Prairie arbor\'ee du Maghreb"
 
 CNAMES(67,2) = "Savane arbustive d'Ethiopie"
-CNAMES(68,2) = "Savane arbustive sah/g\'elienne"
+CNAMES(68,2) = "Savane arbustive sah\'elienne"
 CNAMES(69,2) = '"Bush" africain'
 CNAMES(70,2) = '"Bush" australien'
-CNAMES(71,2) = "Savane arbustive semi-d/g\'esertique"
-CNAMES(72,2) = "Savane arbustive dense c/g\^oti\`ere d'Oc\'eanie"
+CNAMES(71,2) = "Savane arbustive semi-d\'esertique"
+CNAMES(72,2) = "Savane arbustive dense c\^oti\`ere d'Oc\'eanie"
 CNAMES(73,2) = '"Bush" dense sud-australien'
 CNAMES(74,2) = "Tundra arbustive dense"
 CNAMES(75,2) = "Steppe asiatique arbustive dense"
 CNAMES(76,2) = "Prairie arbustive de Mousson"
-CNAMES(77,2) = "Tundra dense am/g\'ericaine"
+CNAMES(77,2) = "Tundra dense am\'ericaine"
 CNAMES(78,2) = "Prairie arbustive d'altitude (Rocheuses)"
 CNAMES(79,2) = "Prairie arbustive du Maghreb"
 
-CNAMES(80,2) = "Savane /g\'eparse semi-d\'esertique"
-CNAMES(81,2) = "Savane Sah/g\'elienne"
-CNAMES(82,2) = "Bush /g\'epars"
+CNAMES(80,2) = "Savane \'eparse semi-d\'esertique"
+CNAMES(81,2) = "Savane Sah\'elienne"
+CNAMES(82,2) = "Bush \'epars"
 CNAMES(83,2) = "Pampa"
-CNAMES(84,2) = "Prairie /g\'eparse de Mousson"
+CNAMES(84,2) = "Prairie \'eparse de Mousson"
 CNAMES(85,2) = "Tundra polaire"
 CNAMES(86,2) = "Tundra sub-polaire"
 CNAMES(87,2) = "Prairie d'altitude (Rocheuses)"
 
 CNAMES(88,2) = "Prairie tropicale africaine"
 CNAMES(89,2) = "Prairie africaine semi-aride"
-CNAMES(90,2) = "Prairie d'Afrique m/g\'eridionale"
-CNAMES(91,2) = "Prairie /g\'equatoriale c\^oti\`ere"
-CNAMES(92,2) = "Prairie semi-d/g\'esertique"
-CNAMES(93,2) = "Prairie n/g\'eo-z\'elandaise"
+CNAMES(90,2) = "Prairie d'Afrique m\'eridionale"
+CNAMES(91,2) = "Prairie \'equatoriale c\^oti\`ere"
+CNAMES(92,2) = "Prairie semi-d\'esertique"
+CNAMES(93,2) = "Prairie n\'eo-z\'elandaise"
 CNAMES(94,2) = "Prairie de Mousson"
-CNAMES(95,2) = "Prairie v/g\'en\'ezu\'elienne"
+CNAMES(95,2) = "Prairie v\'en\'ezu\'elienne"
 CNAMES(96,2) = "Prairie sub-amazonienne"
 CNAMES(97,2) = "Pampa et prairie"
 CNAMES(98,2) = "Prairie de Patagonie"
 CNAMES(99,2) = "Steppes"
 CNAMES(100,2) = "Prairie polaire"
-CNAMES(101,2) = "Prairie d'Extr/g\^eme-Orient"
+CNAMES(101,2) = "Prairie d'Extr\^eme-Orient"
 CNAMES(102,2) = "Prairie indienne"
 CNAMES(103,2) = "Prairie d'altitude (Rocheuses)"
 CNAMES(104,2) = "Prairie chinoise"
 
-CNAMES(105,2) = "Cultures d/g\'esertique et le long du Nil"
-CNAMES(106,2) = "Cultures sah/g\'elienne"
+CNAMES(105,2) = "Cultures d\'esertique et le long du Nil"
+CNAMES(106,2) = "Cultures sah\'elienne"
 CNAMES(107,2) = "Cultures tropicales"
-CNAMES(108,2) = "Cultures c/g\^oti\`eres africaines"
+CNAMES(108,2) = "Cultures c\^oti\`eres africaines"
 CNAMES(109,2) = "Cultures sud-australiennes"
-CNAMES(110,2) = "Cultures pan-am/g\'ericaines"
+CNAMES(110,2) = "Cultures pan-am\'ericaines"
 CNAMES(111,2) = "Cultures de la plaine du Parana"
-CNAMES(112,2) = "Zones cultiv/g\'ees sub-amazoniennes"
-CNAMES(113,2) = "Zones cultiv/g\'ees trans-siberiennes"
-CNAMES(114,2) = "Zones cultiv/g\'ees de Mandchourie"
-CNAMES(115,2) = "Zones cultiv/g\'ees de Chine"
-CNAMES(116,2) = "Zones cultiv/g\'ees sub-polaires"
-CNAMES(117,2) = "Zones cultiv/g\'ees sub-himalayennes"
+CNAMES(112,2) = "Zones cultiv\'ees sub-amazoniennes"
+CNAMES(113,2) = "Zones cultiv\'ees trans-siberiennes"
+CNAMES(114,2) = "Zones cultiv\'ees de Mandchourie"
+CNAMES(115,2) = "Zones cultiv\'ees de Chine"
+CNAMES(116,2) = "Zones cultiv\'ees sub-polaires"
+CNAMES(117,2) = "Zones cultiv\'ees sub-himalayennes"
 CNAMES(118,2) = "Cultures des Grandes Plaines"
 CNAMES(119,2) = "Cultures des Etats du Sud"
 CNAMES(120,2) = "Cultures californiennes"
-CNAMES(121,2) = "Zones cultiv/g\'ees du Maghreb"
-CNAMES(122,2) = "Zones cultiv/g\'ees d'Afrique du Sud"
+CNAMES(121,2) = "Zones cultiv\'ees du Maghreb"
+CNAMES(122,2) = "Zones cultiv\'ees d'Afrique du Sud"
 
-CNAMES(123,2) = "Tundra /g\'eparse"
+CNAMES(123,2) = "Tundra \'eparse"
 
 CNAMES(124,2) = "Marais tropicaux et sub-tropicaux"
 CNAMES(125,2) = "Marais polaires et sub-polaires"
 !
 CNAMES(151,2) = "Urbain dense"
-CNAMES(152,2) = "Suburbain m/g\'editerran/g\'een"
-CNAMES(153,2) = "Suburbain temp/g\'er/g\'e"
+CNAMES(152,2) = "Suburbain m\'editerran\'een"
+CNAMES(153,2) = "Suburbain temp\'er\'e"
 CNAMES(154,2) = "Suburbain froid"
 CNAMES(155,2) = "Zones industrielles et commerciales"
-CNAMES(156,2) = "R/g\'eseaux routiers et ferroviaires"
+CNAMES(156,2) = "R\'eseaux routiers et ferroviaires"
 CNAMES(157,2) = "Zones portuaires"
-CNAMES(158,2) = "A/g\'eroports"
-CNAMES(159,2) = "Extraction de mat/g\'eriaux, sites de construction"
+CNAMES(158,2) = "A\'eroports"
+CNAMES(159,2) = "Extraction de mat\'eriaux, sites de construction"
 CNAMES(160,2) = "Parcs urbains"
 CNAMES(161,2) = "Equipements sportifs et de loisirs"
 !
 CNAMES(162,2) = "Cultures espagnoles"
 CNAMES(163,2) = "Cultures d\'Estremadure"
-CNAMES(164,2) = "Cultures m/g\'editerran/g\'eennes"
-CNAMES(165,2) = "Cultures de la c/g\^ote atlantique"
-CNAMES(166,2) = "Cultures temp/g\'er/g\'ees"
-CNAMES(167,2) = "Cultures de la plaine du P/g\^o"
-CNAMES(168,2) = "Cultures temp/g\'er/g\'ees chaudes"
+CNAMES(164,2) = "Cultures m\'editerran\'eennes"
+CNAMES(165,2) = "Cultures de la c\^ote atlantique"
+CNAMES(166,2) = "Cultures temp\'er\'ees"
+CNAMES(167,2) = "Cultures de la plaine du P\^o"
+CNAMES(168,2) = "Cultures temp\'er\'ees chaudes"
 CNAMES(169,2) = "Cultures ukrainiennes"
 CNAMES(170,2) = "Cultures subpolaires"
 CNAMES(171,2) = "Cultures montagneuses"
 CNAMES(172,2) = "Cultures d'Europe Centrale"
 CNAMES(173,2) = "Cultures turques"
 !
-CNAMES(174,2) = "Cultures m/g\'editerran/g\'eennes irrigu/g\'ees"
-CNAMES(175,2) = "Cultures irrigu/g\'ees"
-CNAMES(176,2) = "Rizi/g\`eres"
+CNAMES(174,2) = "Cultures m\'editerran\'eennes irrigu\'ees"
+CNAMES(175,2) = "Cultures irrigu\'ees"
+CNAMES(176,2) = "Rizi\`eres"
 !
-CNAMES(177,2) = "Vignobles m/g\'editerran/g\'eens"
-CNAMES(178,2) = "Vignobles temp/g\'er/g\es"
-CNAMES(179,2) = "Arbres fruitiers m/g\'editerran/g\'eens"
-CNAMES(180,2) = "Arbres fruitiers temp/g\'er/g\'es"
+CNAMES(177,2) = "Vignobles m\'editerran\'eens"
+CNAMES(178,2) = "Vignobles temp\'er\'es"
+CNAMES(179,2) = "Arbres fruitiers m\'editerran\'eens"
+CNAMES(180,2) = "Arbres fruitiers temp\'er\'es"
 CNAMES(181,2) = "Oliveraies"
 !
-CNAMES(182,2) = "P/g\^atures temp/g\'er/g\'ees"
-CNAMES(183,2) = "P/g\^atures c/g\^oti/g\`eres atlantiques"
-CNAMES(184,2) = "P/g\^atures d'Europe Centrale et orientale"
-CNAMES(185,2) = "P/g\^atures ukrainiennes"
-CNAMES(186,2) = "P/g\^atures subpolaires"
+CNAMES(182,2) = "P\^atures temp\'er\'ees"
+CNAMES(183,2) = "P\^atures c\^oti\`eres atlantiques"
+CNAMES(184,2) = "P\^atures d'Europe Centrale et orientale"
+CNAMES(185,2) = "P\^atures ukrainiennes"
+CNAMES(186,2) = "P\^atures subpolaires"
 !
 CNAMES(187,2) = "Cultures complexes espagnoles"
-CNAMES(188,2) = "Cultures complexes m/g\'editerran/g\'eennes"
-CNAMES(189,2) = "Cultures complexes temp/g\'er/g\'ees"
+CNAMES(188,2) = "Cultures complexes m\'editerran\'eennes"
+CNAMES(189,2) = "Cultures complexes temp\'er\'ees"
 CNAMES(190,2) = "Cultures complexes françaises"
 CNAMES(191,2) = "Cultures complexes balkaniques"
 !
-CNAMES(192,2) = "Cultures bois/g\'ees m/g\'editerran/g\'eennes"
-CNAMES(193,2) = "Cultures bois/g\'ees"
-CNAMES(194,2) = "Cultures bois/g\'ees françaises"
-CNAMES(195,2) = "Cultures bois/g\'ees m/g\'editerran/g\'eennes"
-CNAMES(196,2) = "Cultures bois/g\'ees espagnoles"
-CNAMES(197,2) = "Cultures bois/g\'ees des pays baltes"
+CNAMES(192,2) = "Cultures bois\'ees m\'editerran\'eennes"
+CNAMES(193,2) = "Cultures bois\'ees"
+CNAMES(194,2) = "Cultures bois\'ees françaises"
+CNAMES(195,2) = "Cultures bois\'ees m\'editerran\'eennes"
+CNAMES(196,2) = "Cultures bois\'ees espagnoles"
+CNAMES(197,2) = "Cultures bois\'ees des pays baltes"
 !
-CNAMES(198,2) = "Zones agro-foresti/g\`eres"
+CNAMES(198,2) = "Zones agro-foresti\`eres"
 !
-CNAMES(199,2) = "For/g\^et de feuillus espagnole"
-CNAMES(200,2) = "For/g\^et de feuillus d\'Estremadure"
-CNAMES(201,2) = "For/g\^et de feuillus m/g\'editerran/g\'eennes"
-CNAMES(202,2) = "For/g\^et de feuillus de la c/g\ôte atlantique"
-CNAMES(203,2) = "For/g\^et de feuillus temp/g\'er/g\'ee"
-CNAMES(204,2) = "For/g\^et de feuillus montagneuses"
-CNAMES(205,2) = "For/g\^et de feuillus balkanique"
-CNAMES(206,2) = "For/g\^et de feuillus balkanique"
-CNAMES(207,2) = "For/g\^et de feuillus de la mer Noire"
+CNAMES(199,2) = "For\^et de feuillus espagnole"
+CNAMES(200,2) = "For\^et de feuillus d\'Estremadure"
+CNAMES(201,2) = "For\^et de feuillus m\'editerran\'eennes"
+CNAMES(202,2) = "For\^et de feuillus de la c\^ote atlantique"
+CNAMES(203,2) = "For\^et de feuillus temp\'er\'ee"
+CNAMES(204,2) = "For\^et de feuillus montagneuses"
+CNAMES(205,2) = "For\^et de feuillus balkanique"
+CNAMES(206,2) = "For\^et de feuillus balkanique"
+CNAMES(207,2) = "For\^et de feuillus de la mer Noire"
 !
-CNAMES(208,2) = "Pins m/g\'editerran/g\'eens"
-CNAMES(209,2) = "For/g\^et des Landes"
-CNAMES(210,2) = "For/g\^et de conif/g\`eres montagneuse"
-CNAMES(211,2) = "For/g\^et de conif/g\`eres temp/g\'er/g\'ee"
+CNAMES(208,2) = "Pins m\'editerran\'eens"
+CNAMES(209,2) = "For\^et des Landes"
+CNAMES(210,2) = "For\^et de conif\`eres montagneuse"
+CNAMES(211,2) = "For\^et de conif\`eres temp\'er\'ee"
 CNAMES(212,2) = "Taiga subpolaire"
 CNAMES(213,2) = "Taiga russe"
-CNAMES(214,2) = "For/g\^et de conif/g\`eres turque"
+CNAMES(214,2) = "For\^et de conif\`eres turque"
 !
-CNAMES(215,2) = "For/g\^et mixte m/g\'editerran/g\'eenne"
-CNAMES(216,2) = "For/g\^et mixte française \& c/g\^oti/g\`ere atlantique"
-CNAMES(217,2) = "For/g\^et mixte subpolaire"
-CNAMES(218,2) = "For/g\^et mixte montagneuses"
-CNAMES(219,2) = "For/g\^et mixte d'Europe orientale"
+CNAMES(215,2) = "For\^et mixte m\'editerran\'eenne"
+CNAMES(216,2) = "For\^et mixte française \& c\^oti\`ere atlantique"
+CNAMES(217,2) = "For\^et mixte subpolaire"
+CNAMES(218,2) = "For\^et mixte montagneuses"
+CNAMES(219,2) = "For\^et mixte d'Europe orientale"
 !
-CNAMES(220,2) = "Prairie m/g\'editerran/g\'eenne"
-CNAMES(221,2) = "Prairie c/g\^oti/g\`ere atlantique"
+CNAMES(220,2) = "Prairie m\'editerran\'eenne"
+CNAMES(221,2) = "Prairie c\^oti\`ere atlantique"
 CNAMES(222,2) = "Prairie balkanique"
 CNAMES(223,2) = "Prairie d\'Estremadure"
 CNAMES(224,2) = "Prairie subpolaire"
 CNAMES(225,2) = "Tundra"
 !
 CNAMES(226,2) = "Landes turques"
-CNAMES(227,2) = "Landes et broussailles m/g\'editerran/g\'eennes"
+CNAMES(227,2) = "Landes et broussailles m\'editerran\'eennes"
 CNAMES(228,2) = "Landes et broussailles montagneuses"
-CNAMES(229,2) = "Landes et broussailles c/g\^oti/g\`eres atlantiques"
+CNAMES(229,2) = "Landes et broussailles c\^oti\`eres atlantiques"
 !
-CNAMES(230,2) = "V/g\'eg/g\'etation arbustive turque"
-CNAMES(231,2) = "Maquis m/g\'editerran/g\'een"
+CNAMES(230,2) = "V\'eg\'etation arbustive turque"
+CNAMES(231,2) = "Maquis m\'editerran\'een"
 CNAMES(232,2) = "Maquis montagneux"
 !
-CNAMES(233,2) = "Zones bois/g\'ees espagnoles"
-CNAMES(234,2) = "Zones bois/g\'ees m/g\'editerran/g\'eennes"
-CNAMES(235,2) = "Zones bois/g\'ees temp/g\'er/g\'ees"
+CNAMES(233,2) = "Zones bois\'ees espagnoles"
+CNAMES(234,2) = "Zones bois\'ees m\'editerran\'eennes"
+CNAMES(235,2) = "Zones bois\'ees temp\'er\'ees"
 !
-CNAMES(236,2) = "V/g\'eg/g\'etation clairsem/g\'ee"
-CNAMES(237,2) = "Zones br/g\^ul/g\'ees"
-CNAMES(238,2) = "Zones humides temp/g\'er/g\'ees"
+CNAMES(236,2) = "V\'eg\'etation clairsem\'ee"
+CNAMES(237,2) = "Zones br\^ul\'ees"
+CNAMES(238,2) = "Zones humides temp\'er\'ees"
 CNAMES(239,2) = "Zones humides subpolaires"
-CNAMES(240,2) = "Tourbi/g\`eres"
+CNAMES(240,2) = "Tourbi\`eres"
 CNAMES(241,2) = "Marais salants"
+
 !
 CNAMES(242,2) = "Zones intertidales"
 CNAMES(243,2) = "Lagunes littorales"
@@ -2035,6 +2046,7 @@ CNAMES(571,2)='WARM SUBURBAN3'
 CNAMES(572,2)='SPANISH VINEYARDS1'
 CNAMES(573,2)='LANGUEDOC VINEYARDS1'
 
+
 IF (.NOT. ALLOCATED(CNAME)) ALLOCATE(CNAME(JPCOVER))
 IF (CLANG=='EN') THEN
   DO JCOVER=1,JPCOVER
@@ -2048,26 +2060,45 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
-!*    7.     Arrange cover (optional nam_pgd_arrange_cover)
+!*    7.     Include green areas if LGARDEN
+!            ------------------------------
+!
+IF (.NOT. LGARDEN) THEN
+  DO JCOVER=1,JPCOVER
+    IF (XDATA_GARDEN(JCOVER)/=0.) THEN
+      !IF (XDATA_NATURE(JCOVER)/=0.) THEN
+      !  CALL ABOR1_SFX('routine ini_data_cover must be modified to take into account covers with both GARDEN and NATURE')
+      !END IF
+      XDATA_NATURE(JCOVER) = XDATA_NATURE(JCOVER) + XDATA_GARDEN(JCOVER)*XDATA_TOWN(JCOVER)
+      XDATA_BLD   (JCOVER) = XDATA_BLD(JCOVER) / (1. - XDATA_GARDEN(JCOVER))
+      XDATA_TOWN  (JCOVER) = XDATA_TOWN(JCOVER) * ( 1. - XDATA_GARDEN(JCOVER))
+      XDATA_GARDEN(JCOVER) = 0.
+    ENDIF
+  END DO
+ENDIF
+!
+!-------------------------------------------------------------------------------
+!
+!*    8.     Arrange cover (optional nam_pgd_arrange_cover)
 !            ----------------------------------------------
 !
 CALL ARRANGE_COVER
 !
 !-------------------------------------------------------------------------------
 !
-!*    8.     LAI for ecoclimap2: climatological or not
+!*    9.     LAI for ecoclimap2: climatological or not
 !            -----------------------------------------
 !
 CALL ECOCLIMAP2_LAI
 !
 !-------------------------------------------------------------------------------
 !
-!*    9.     Secondary variables on natural covers
+!*    10.    Secondary variables on natural covers
 !            -------------------------------------
 !
 CALL INI_DATA_PARAM
+IF (LHOOK) CALL DR_HOOK('INI_DATA_COVER',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INI_DATA_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_DATA_COVER

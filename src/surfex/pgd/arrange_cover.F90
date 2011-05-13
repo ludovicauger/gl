@@ -1,7 +1,5 @@
 !     #########################
       SUBROUTINE ARRANGE_COVER
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *ARRANGE_COVER*
@@ -9,7 +7,7 @@
 !!    PURPOSE
 !!    -------
 !!
-!!    change water (not lake) to nature and/or town to rock : arrange cover properly
+!!    change water and intertidal (not lake) to nature and/or town to rock : arrange cover properly
 !!
 !!    METHOD
 !!    ------
@@ -42,11 +40,14 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE MODD_SURF_ATM_n,     ONLY : LWATER_TO_NATURE, LTOWN_TO_ROCK
 !
-USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_WATER,        &
-                                XDATA_ROOT_DEPTH, XDATA_GROUND_DEPTH,         &
-                                XDATA_VEGTYPE, XDATA_LAI, XDATA_LAI_ALL_YEARS 
+USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_WATER, XDATA_SEA, &
+                                 XDATA_ROOT_DEPTH, XDATA_GROUND_DEPTH,             &
+                                 XDATA_VEGTYPE, XDATA_LAI, XDATA_LAI_ALL_YEARS  
 !
-USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, JPCOVER, NROCK, NWATER, NVT_ROCK, NVEGTYPE
+USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, JPCOVER, NROCK, NWATER, NVT_ROCK, NVT_SNOW
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -58,19 +59,24 @@ IMPLICIT NONE
 !
 REAL     :: ZWORK
 !
-INTEGER  :: JCOVER, JVEGTYPE
+INTEGER  :: JCOVER, JVEGTYPE, JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 ! Change water (not lake) to nature
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARRANGE_COVER',0,ZHOOK_HANDLE)
 IF(LWATER_TO_NATURE)THEN
   DO JCOVER=1,JPCOVER
-     IF(JCOVER/=NWATER.AND.XDATA_WATER(JCOVER)>0.0)THEN
-       XDATA_NATURE(JCOVER)=XDATA_NATURE(JCOVER)+XDATA_WATER (JCOVER)
+     IF(JCOVER/=NWATER(1).AND.JCOVER/=NWATER(2).AND.JCOVER/=NWATER(3).AND.XDATA_WATER(JCOVER)>0.0)THEN
+       XDATA_NATURE(JCOVER)=XDATA_NATURE(JCOVER)+XDATA_WATER(JCOVER)
        XDATA_WATER (JCOVER)=0.0
+     ENDIF
+     !Only cover 242
+     IF(XDATA_SEA(JCOVER)>0.0.AND.XDATA_SEA(JCOVER)<1.0)THEN
+           XDATA_NATURE(JCOVER)=XDATA_NATURE(JCOVER)+XDATA_SEA(JCOVER)
+           XDATA_SEA(JCOVER)=0.0
      ENDIF
   ENDDO
 ENDIF
@@ -105,8 +111,8 @@ IF(LTOWN_TO_ROCK)THEN
   ENDDO
 !
 ENDIF        
+IF (LHOOK) CALL DR_HOOK('ARRANGE_COVER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ARRANGE_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE ARRANGE_COVER

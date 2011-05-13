@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_HOR_INTERPOL_NONE
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
 !
@@ -20,8 +18,6 @@ END INTERFACE
 END MODULE MODI_HOR_INTERPOL_NONE
 !     #################################################################################
 SUBROUTINE HOR_INTERPOL_NONE(KLUOUT,PFIELDIN,PFIELDOUT)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *HOR_INTERPOL_NONE * - Only extrapolation
@@ -54,6 +50,9 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODI_PACK_SAME_RANK
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -66,13 +65,13 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PFIELDOUT ! interpolated field
 !
 INTEGER, DIMENSION(:), ALLOCATABLE :: IMASKOUT ! output mask
 INTEGER                         :: INO      ! output number of points
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
 !
 !*      1.    Initialisation of the output mask
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_NONE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_NONE:HOR_INTERPOL_NONE',0,ZHOOK_HANDLE)
 INO = SIZE(XLAT_OUT)
 ALLOCATE(IMASKOUT(INO))
 CALL GET_SURF_MASK_n(CMASK,INO,IMASKOUT,NNI,KLUOUT)
@@ -84,7 +83,7 @@ CALL PACK_SAME_RANK(IMASKOUT,PFIELDIN,PFIELDOUT)
 !*      6.    Deallocations
 !
 DEALLOCATE(IMASKOUT)
+IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_NONE:HOR_INTERPOL_NONE',1,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_NONE',1,ZHOOK_HANDLE)
 END SUBROUTINE HOR_INTERPOL_NONE

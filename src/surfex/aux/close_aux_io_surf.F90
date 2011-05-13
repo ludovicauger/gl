@@ -1,7 +1,5 @@
 !     #########################
       MODULE MODI_CLOSE_AUX_IO_SURF
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
@@ -16,8 +14,6 @@ END MODULE MODI_CLOSE_AUX_IO_SURF
 !
 !     #######################################################
       SUBROUTINE CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *CLOSE_AUX_IO_SURF* - chooses the routine to OPENialize IO
@@ -53,6 +49,9 @@ END MODULE MODI_CLOSE_AUX_IO_SURF
 !              ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -60,14 +59,14 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=28), INTENT(IN)  :: HFILE     ! file name
 CHARACTER(LEN=6),  INTENT(IN)  :: HFILETYPE ! main program
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CLOSE_AUX_IO_SURF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_AUX_IO_SURF:CLOSE_AUX_IO_SURF',0,ZHOOK_HANDLE)
 IF (HFILETYPE=='MESONH') THEN
   CALL MNHCLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
 END IF
@@ -87,8 +86,8 @@ ENDIF
 IF (HFILETYPE=='LFI   ' ) THEN
   CALL CLOSE_AUX_IO_SURF_LFI(HFILE,HFILETYPE)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_AUX_IO_SURF:CLOSE_AUX_IO_SURF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('CLOSE_AUX_IO_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOSE_AUX_IO_SURF

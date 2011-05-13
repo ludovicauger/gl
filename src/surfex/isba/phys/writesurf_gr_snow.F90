@@ -1,13 +1,11 @@
 !      #####################
 MODULE MODI_WRITESURF_GR_SNOW
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #####################
 !
 INTERFACE
 !
       SUBROUTINE WRITESURF_GR_SNOW(HPROGRAM,HSURFTYPE,       &
-                              KPATCH,TPSNOW  )
+                               KPATCH,TPSNOW  ) 
 
 USE MODD_TYPE_SNOW
 
@@ -27,8 +25,6 @@ END MODULE MODI_WRITESURF_GR_SNOW
 !
 !     ##########################################################
       SUBROUTINE WRITESURF_GR_SNOW(HPROGRAM,HSURFTYPE,KPATCH,TPSNOW  )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################
 !
 !!****  *WRITESURF_GR_SNOW* - routine to write snow surface fields
@@ -67,10 +63,14 @@ END MODULE MODI_WRITESURF_GR_SNOW
 !*       0.    DECLARATIONS
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_SNOW_PAR,   ONLY : LSNOW_NTEL
 USE MODD_TYPE_SNOW
 !
 USE MODI_DETECT_FIELD
 USE MODI_WRITE_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -104,13 +104,16 @@ INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !
+CHARACTER(LEN=4) :: YNLAYER ! String depending on the number of layer : less
+!than 10 or more
+
 LOGICAL            :: GSNOW             ! T --> snow exists somewhere                                              ! 
-!
-!-------------------------------------------------------------------------------
-!-------------------------------------------------------------------------------
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITESURF_GR_SNOW',0,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_GR_SNOW:WRITESURF_GR_SNOW',0,ZHOOK_HANDLE)
 IPATCH = SIZE(TPSNOW%WSNOW,3)
 !
 !-------------------------------------------------------------------------------
@@ -125,6 +128,17 @@ YCOMMENT=' '
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,TPSNOW%SCHEME,IRESP,HCOMMENT=YCOMMENT)
 !
+!
+!        2.bis Snow metamorphism
+!              -----------------
+WRITE(YFMT,'(A9)')     '(A9,A)'
+WRITE(YRECFM,YFMT) 'SNOW_NTEL'
+YCOMMENT=' '
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,LSNOW_NTEL,IRESP,HCOMMENT=YCOMMENT)
+
+
+
 !-------------------------------------------------------------------------------
 !
 !*       3.    Number of layers
@@ -159,9 +173,10 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,ILAYER,IRESP,HCOMMENT=YCOMMENT)
 !
 IF (.NOT. GSNOW) THEN
   DEALLOCATE(ZWORK)
-  IF (LHOOK) CALL DR_HOOK('WRITESURF_GR_SNOW',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_GR_SNOW:WRITESURF_GR_SNOW',1,ZHOOK_HANDLE)
   RETURN
 END IF
+
 !------------------------------------------------------------------------------
 !
 !*       4.    Snow reservoir
@@ -169,10 +184,14 @@ END IF
 !
 DO JLAYER = 1,TPSNOW%NLAYER
 !
-  IF (TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA' .OR. TPSNOW%SCHEME=='3-L') THEN
-    WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,',I1.1)'
+   YNLAYER='I1.1'
+   IF (JLAYER>9) YNLAYER='I2.2'
+!
+  IF (TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA' .OR. TPSNOW%SCHEME=='3-L' &
+   .OR. TPSNOW%SCHEME=='CRO') THEN 
+    WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,','//YNLAYER//')'
     WRITE(YRECFM,YFMT) 'WSNOW_',HSURFTYPE,JLAYER
-    WRITE(YFMT,'(A6,I1,A9)')     '(A10,A',ISURFTYPE_LEN,',I1.1,A8))'
+    WRITE(YFMT,'(A6,I1,A9)')     '(A10,A',ISURFTYPE_LEN,','//YNLAYER//',A8))'
     WRITE(YCOMMENT,YFMT) 'X_Y_WSNOW_',HSURFTYPE,JLAYER,' (kg/m2)'
 !
     ZWORK=TPSNOW%WSNOW(:,JLAYER,:)
@@ -182,10 +201,11 @@ DO JLAYER = 1,TPSNOW%NLAYER
 !*       5.    Snow density
 !              ------------
 !
-  IF (TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA' .OR. TPSNOW%SCHEME=='3-L') THEN
-    WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,',I1.1)'
+  IF (TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA' .OR. TPSNOW%SCHEME=='3-L' &
+   .OR. TPSNOW%SCHEME=='CRO') THEN 
+    WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,','//YNLAYER//')'
     WRITE(YRECFM,YFMT) 'RSNOW_',HSURFTYPE,JLAYER
-    WRITE(YFMT,'(A6,I1,A9)')     '(A10,A',ISURFTYPE_LEN,',I1.1,A8))'
+    WRITE(YFMT,'(A6,I1,A9)')     '(A10,A',ISURFTYPE_LEN,','//YNLAYER//',A8))'
     WRITE(YCOMMENT,YFMT) 'X_Y_RSNOW_',HSURFTYPE,JLAYER,' (kg/m2)'
 !
     ZWORK=TPSNOW%RHO(:,JLAYER,:)
@@ -196,9 +216,9 @@ DO JLAYER = 1,TPSNOW%NLAYER
 !              ----------------
 !
   IF (TPSNOW%SCHEME=='1-L') THEN
-    WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,',I1.1)'
+    WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,','//YNLAYER//')'
     WRITE(YRECFM,YFMT) 'TSNOW_',HSURFTYPE,JLAYER
-    WRITE(YFMT,'(A6,I1,A9)')     '(A10,A',ISURFTYPE_LEN,',I1.1,A8))'
+    WRITE(YFMT,'(A6,I1,A9)')     '(A10,A',ISURFTYPE_LEN,','//YNLAYER//',A8))'
     WRITE(YCOMMENT,YFMT) 'X_Y_TSNOW_',HSURFTYPE,JLAYER,' (kg/m2)'
 !
     ZWORK=TPSNOW%T(:,JLAYER,:)
@@ -208,15 +228,70 @@ DO JLAYER = 1,TPSNOW%NLAYER
 !*       7.    Heat content
 !              ------------
 !
-  IF (TPSNOW%SCHEME=='3-L') THEN
-    WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,',I1.1)'
+  IF (TPSNOW%SCHEME=='3-L' .OR. TPSNOW%SCHEME=='CRO') THEN
+    WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,','//YNLAYER//')'
     WRITE(YRECFM,YFMT) 'HSNOW_',HSURFTYPE,JLAYER
-    WRITE(YFMT,'(A6,I1,A9)')     '(A10,A',ISURFTYPE_LEN,',I1.1,A8))'
+    WRITE(YFMT,'(A6,I1,A9)')     '(A10,A',ISURFTYPE_LEN,','//YNLAYER//',A8))'
     WRITE(YCOMMENT,YFMT) 'X_Y_HSNOW_',HSURFTYPE,JLAYER,' (kg/m2)'
 !
     ZWORK=TPSNOW%HEAT(:,JLAYER,:)
     CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HCOMMENT=YCOMMENT)
   END IF
+!
+!*       8.    Snow Gran1
+!              ------------
+!
+  IF (TPSNOW%SCHEME=='CRO') THEN
+    WRITE(YFMT,'(A5,I1,A6)')     '(A7,A',ISURFTYPE_LEN,','//YNLAYER//')'
+    WRITE(YRECFM,YFMT) 'SGRAN1_',HSURFTYPE,JLAYER
+    WRITE(YFMT,'(A6,I1,A9)')     '(A11,A',ISURFTYPE_LEN,','//YNLAYER//',A8))'
+    WRITE(YCOMMENT,YFMT) 'X_Y_SGRAN1_',HSURFTYPE,JLAYER,' (-)'
+!
+    ZWORK=TPSNOW%GRAN1(:,JLAYER,:)
+    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HCOMMENT=YCOMMENT)
+  END IF
+!
+!*       9.    Snow Gran2
+!              ------------
+!
+  IF (TPSNOW%SCHEME=='CRO') THEN
+    WRITE(YFMT,'(A5,I1,A6)')     '(A7,A',ISURFTYPE_LEN,','//YNLAYER//')'
+    WRITE(YRECFM,YFMT) 'SGRAN2_',HSURFTYPE,JLAYER
+    WRITE(YFMT,'(A6,I1,A9)')     '(A11,A',ISURFTYPE_LEN,','//YNLAYER//',A8))'
+    WRITE(YCOMMENT,YFMT) 'X_Y_SGRAN2_',HSURFTYPE,JLAYER,' (-)'
+!
+    ZWORK=TPSNOW%GRAN2(:,JLAYER,:)
+    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HCOMMENT=YCOMMENT)
+  END IF
+!
+!*       9.    Historical parameter
+!              -------------------
+!
+ IF (TPSNOW%SCHEME=='CRO') THEN
+    WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,','//YNLAYER//')'
+    WRITE(YRECFM,YFMT) 'SHIST_',HSURFTYPE,JLAYER
+    WRITE(YFMT,'(A6,I1,A9)')     '(A10,A',ISURFTYPE_LEN,','//YNLAYER//',A8))'
+    WRITE(YCOMMENT,YFMT) 'X_Y_SHIST_',HSURFTYPE,JLAYER,' (-)'
+!
+    ZWORK=TPSNOW%HIST(:,JLAYER,:)
+    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HCOMMENT=YCOMMENT)
+
+ END IF
+!*       10.    Age parameter
+!              -------------------
+!
+ IF (TPSNOW%SCHEME=='CRO') THEN
+    WRITE(YFMT,'(A5,I1,A6)')     '(A5,A',ISURFTYPE_LEN,','//YNLAYER//')'
+    WRITE(YRECFM,YFMT) 'SAGE_',HSURFTYPE,JLAYER
+    WRITE(YFMT,'(A6,I1,A9)')     '(A9,A',ISURFTYPE_LEN,','//YNLAYER//',A8))'
+    WRITE(YCOMMENT,YFMT) 'X_Y_SAGE_',HSURFTYPE,JLAYER,' (-)'
+!
+    ZWORK=TPSNOW%AGE(:,JLAYER,:)
+    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HCOMMENT=YCOMMENT)
+
+ END IF
+
+  
 !
 !-------------------------------------------------------------------------------
 !
@@ -229,7 +304,8 @@ DEALLOCATE(ZWORK)
 !*       8.    Albedo
 !              ------
 !
-IF (TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA' .OR. TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='3-L') THEN
+IF (TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA' .OR. TPSNOW%SCHEME=='1-L' .OR. TPSNOW%SCHEME=='3-L' &
+ .OR. TPSNOW%SCHEME=='CRO') THEN 
     WRITE(YFMT,'(A5,I1,A1)')     '(A6,A',ISURFTYPE_LEN,')'
     WRITE(YRECFM,YFMT) 'ASNOW_',HSURFTYPE
     WRITE(YFMT,'(A6,I1,A5)')     '(A10,A',ISURFTYPE_LEN,',A10)'
@@ -237,8 +313,8 @@ IF (TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA' .OR. TPSNOW%SCHEME=='1-L' .OR
 !
     CALL WRITE_SURF(HPROGRAM,YRECFM,TPSNOW%ALB(:,:),IRESP,HCOMMENT=YCOMMENT)
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_GR_SNOW:WRITESURF_GR_SNOW',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITESURF_GR_SNOW',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_GR_SNOW

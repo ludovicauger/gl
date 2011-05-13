@@ -1,30 +1,28 @@
 !     ##########
 MODULE MODI_ISBA_SNOW_AGR 
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########
 !
 INTERFACE 
 !
 !
       SUBROUTINE ISBA_SNOW_AGR( HSNOW_ISBA,                                    &
-                       PEMIS, PALB,                                            &
-                       PPSN, PPSNG, PPSNV,                                     &
-                       PRN, PH, PLE, PLEG, PLEGI, PLEV, PLES, PLER, PLETR,     &
-                       PEVAP, PGFLUX, PLVTT,                                   &
-                       PUSTAR,                                                 &
-                       PLES3L, PLEL3L, PEVAP3L,                                &
-                       PSNOWALB,                                               &
-                       PRNSNOW, PHSNOW,  PHPSNOW,                              &
-                       PGFLUXSNOW, PUSTARSNOW,                                 &
-                       PGRNDFLUX, PLESL,                                       &
-                       PEMISNOW,                                               &
-                       PSNOWTEMP, PTS_RAD, PSNOWHMASS,                         &
-                       PRN_ISBA, PH_ISBA, PLEG_ISBA, PLEGI_ISBA, PLEV_ISBA,    &
-                       PLETR_ISBA, PUSTAR_ISBA, PLER_ISBA, PLE_ISBA,           &
-                       PGFLUX_ISBA, PMELTADV,                                  &
-                       PTG,                                                    &
-                       PEMIST, PALBT, PLE_FLOOD,PFFG,PFFV,PFF                  )
+                        PEMIS, PALB,                                            &
+                        PPSN, PPSNG, PPSNV,                                     &
+                        PRN, PH, PLE, PLEI, PLEG, PLEGI, PLEV, PLES, PLER,      &
+                        PLETR, PEVAP, PGFLUX, PLVTT, PLSTT,                     &
+                        PUSTAR,                                                 &
+                        PLES3L, PLEL3L, PEVAP3L,                                &
+                        PSNOWALB,                                               &
+                        PRNSNOW, PHSNOW,  PHPSNOW,                              &
+                        PGFLUXSNOW, PUSTARSNOW,                                 &
+                        PGRNDFLUX, PLESL,                                       &
+                        PEMISNOW,                                               &
+                        PSNOWTEMP, PTS_RAD, PTS, PSNOWHMASS,                    &
+                        PRN_ISBA, PH_ISBA, PLEG_ISBA, PLEGI_ISBA, PLEV_ISBA,    &
+                        PLETR_ISBA, PUSTAR_ISBA, PLER_ISBA, PLE_ISBA,           &
+                        PLEI_ISBA, PGFLUX_ISBA, PMELTADV,PTS_RAD_SNOWFREE,      &
+                        PTG, PEMIST, PALBT, PLE_FLOOD, PLEI_FLOOD, PFFG,        &
+                        PFFV, PFF                                               ) 
 
 !
 !*      0.1    declarations of arguments
@@ -75,16 +73,18 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PLESL      ! Evaporation (liquid) from wet 
 REAL, DIMENSION(:), INTENT(IN)    :: PEMISNOW   ! snow surface emissivity
 REAL, DIMENSION(:), INTENT(OUT)   :: PTS_RAD    ! effective radiative temperature 
 !                                                 of the natural surface (K)
+REAL, DIMENSION(:), INTENT(OUT)   :: PTS        ! effective surface temperature 
 REAL, DIMENSION(:,:), INTENT(IN)  :: PSNOWTEMP  ! snow layer temperatures (K)
 REAL, DIMENSION(:), INTENT(IN)    :: PLES3L   ! sublimation from ISBA-ES(3L)
 REAL, DIMENSION(:), INTENT(IN)    :: PLEL3L   ! evaporation heat flux of water in the snow (W/m2)
 REAL, DIMENSION(:), INTENT(IN)    :: PEVAP3L  ! evaporation flux over snow from ISBA-ES (kg/m2/s)
-REAL, DIMENSION(:), INTENT(IN)    :: PLVTT    
+REAL, DIMENSION(:), INTENT(IN)    :: PLVTT, PLSTT    
 !
 !
 ! Prognostic variables:
 !
-REAL, DIMENSION(:,:), INTENT(IN) :: PTG        ! soil layer average temperatures        (K)
+REAL, DIMENSION(:), INTENT(IN)   :: PTS_RAD_SNOWFREE    ! soil layer average temperatures        (K)
+REAL, DIMENSION(:,:), INTENT(IN) :: PTG                 ! soil layer average temperatures        (K)
 !
 !
 !* diagnostic variables
@@ -98,7 +98,8 @@ REAL, DIMENSION(:), INTENT(INOUT) :: PALBT    ! total surface albedo
 !
 REAL, DIMENSION(:), INTENT(INOUT) :: PRN      ! net radiation
 REAL, DIMENSION(:), INTENT(INOUT) :: PH       ! sensible heat flux
-REAL, DIMENSION(:), INTENT(INOUT) :: PLE      ! latent heat flux
+REAL, DIMENSION(:), INTENT(INOUT) :: PLE      ! total latent heat flux
+REAL, DIMENSION(:), INTENT(OUT  ) :: PLEI     ! sublimation latent heat flux
 REAL, DIMENSION(:), INTENT(INOUT) :: PLEGI    ! latent heat of sublimation over frozen soil
 REAL, DIMENSION(:), INTENT(INOUT) :: PLEG     ! latent heat of evaporation
 !                                             ! over the ground
@@ -128,11 +129,12 @@ REAL, DIMENSION(:), INTENT(OUT) :: PLEV_ISBA  ! latent heat of evaporation (vege
 REAL, DIMENSION(:), INTENT(OUT) :: PLETR_ISBA ! latent heat of evaporation (transpiration)
 REAL, DIMENSION(:), INTENT(OUT) :: PUSTAR_ISBA! friction velocity
 REAL, DIMENSION(:), INTENT(OUT) :: PLER_ISBA  ! latent heat of evaporation (plant interception)
-REAL, DIMENSION(:), INTENT(OUT) :: PLE_ISBA   ! latent heat flux 
+REAL, DIMENSION(:), INTENT(OUT) :: PLE_ISBA   ! total latent heat flux 
+REAL, DIMENSION(:), INTENT(OUT) :: PLEI_ISBA  ! sublimation latent heat flux 
 REAL, DIMENSION(:), INTENT(OUT) :: PGFLUX_ISBA! flux through the ground
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PFFG,PFFV,PFF
-REAL, DIMENSION(:), INTENT(INOUT) :: PLE_FLOOD ! Flood evaporation
+REAL, DIMENSION(:), INTENT(INOUT) :: PLE_FLOOD, PLEI_FLOOD ! Flood evaporation
 !
 END SUBROUTINE ISBA_SNOW_AGR
 !
@@ -145,26 +147,24 @@ END INTERFACE
 END MODULE MODI_ISBA_SNOW_AGR
 !
 !     ##########################################################################
-      SUBROUTINE ISBA_SNOW_AGR( HSNOW_ISBA,                                        &
-                       PEMIS, PALB,                                            &
-                       PPSN, PPSNG, PPSNV,                                     &
-                       PRN, PH, PLE, PLEG, PLEGI, PLEV, PLES, PLER, PLETR,     &
-                       PEVAP, PGFLUX, PLVTT,                                   &
-                       PUSTAR,                                                 &
-                       PLES3L, PLEL3L, PEVAP3L,                                &
-                       PSNOWALB,                                               &
-                       PRNSNOW, PHSNOW,  PHPSNOW,                              &
-                       PGFLUXSNOW, PUSTARSNOW,                                 &
-                       PGRNDFLUX, PLESL,                                       &
-                       PEMISNOW,                                               &
-                       PSNOWTEMP, PTS_RAD, PSNOWHMASS,                         &
-                       PRN_ISBA, PH_ISBA, PLEG_ISBA, PLEGI_ISBA, PLEV_ISBA,    &
-                       PLETR_ISBA, PUSTAR_ISBA, PLER_ISBA, PLE_ISBA,           &
-                       PGFLUX_ISBA, PMELTADV,                                  &
-                       PTG,                                                    &
-                       PEMIST, PALBT, PLE_FLOOD,PFFG,PFFV,PFF                  )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE ISBA_SNOW_AGR( HSNOW_ISBA,                                    &
+                        PEMIS, PALB,                                            &
+                        PPSN, PPSNG, PPSNV,                                     &
+                        PRN, PH, PLE, PLEI, PLEG, PLEGI, PLEV, PLES, PLER,      &
+                        PLETR, PEVAP, PGFLUX, PLVTT, PLSTT,                     &
+                        PUSTAR,                                                 &
+                        PLES3L, PLEL3L, PEVAP3L,                                &
+                        PSNOWALB,                                               &
+                        PRNSNOW, PHSNOW,  PHPSNOW,                              &
+                        PGFLUXSNOW, PUSTARSNOW,                                 &
+                        PGRNDFLUX, PLESL,                                       &
+                        PEMISNOW,                                               &
+                        PSNOWTEMP, PTS_RAD, PTS, PSNOWHMASS,                    &
+                        PRN_ISBA, PH_ISBA, PLEG_ISBA, PLEGI_ISBA, PLEV_ISBA,    &
+                        PLETR_ISBA, PUSTAR_ISBA, PLER_ISBA, PLE_ISBA,           &
+                        PLEI_ISBA, PGFLUX_ISBA, PMELTADV, PTS_RAD_SNOWFREE,     &
+                        PTG, PEMIST, PALBT, PLE_FLOOD, PLEI_FLOOD, PFFG,        &
+                        PFFV, PFF                                               ) 
 !     ##########################################################################
 !
 !
@@ -197,11 +197,15 @@ END MODULE MODI_ISBA_SNOW_AGR
 !!    -------------
 !!      Original    10/03/95 
 !!      B. Decharme 01/2009  Floodplains 
+!!      B. Decharme 01/2010  Effective surface temperature (for diag)
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -217,12 +221,17 @@ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow schem
 !                                               ! '3-L' = 3-L snow scheme (option)
 !                                               !         (Boone and Etchevers 2000)
 !
-!* vegetation parameters
-!  ---------------------
+!* surface parameters
+!  ------------------
 !
-REAL, DIMENSION(:), INTENT(IN)  :: PALB       ! albedo of vegetation
-REAL, DIMENSION(:), INTENT(IN)  :: PEMIS      ! emissivity of natural surfaces
-!                                             ! (without prognostic snow)
+REAL, DIMENSION(:), INTENT(IN)  :: PALB       ! albedo 
+REAL, DIMENSION(:), INTENT(IN)  :: PEMIS      ! emissivity
+!  'D95' : they represent aggregated (snow + flood + snow-flood-free) albedo and emissivity
+!  '3-L' : they represent                    flood + snow-flood-free  albedo and emissivity
+!
+!
+!* snow fractions
+!  --------------
 !
 REAL, DIMENSION(:), INTENT(IN)  :: PPSN       ! fraction of the grid covered
 !                                             ! by snow
@@ -253,16 +262,19 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PLESL      ! Evaporation (liquid) from wet 
 REAL, DIMENSION(:), INTENT(IN)    :: PEMISNOW   ! snow surface emissivity
 REAL, DIMENSION(:), INTENT(OUT)   :: PTS_RAD    ! effective radiative temperature 
 !                                                 of the natural surface (K)
+REAL, DIMENSION(:), INTENT(OUT)   :: PTS        ! effective surface temperature 
 REAL, DIMENSION(:,:), INTENT(IN)  :: PSNOWTEMP  ! snow layer temperatures (K)
 REAL, DIMENSION(:), INTENT(IN)    :: PLES3L   ! sublimation from ISBA-ES(3L)
 REAL, DIMENSION(:), INTENT(IN)    :: PLEL3L   ! evaporation heat flux of water in the snow (W/m2)
 REAL, DIMENSION(:), INTENT(IN)    :: PEVAP3L  ! evaporation flux over snow from ISBA-ES (kg/m2/s)
-REAL, DIMENSION(:), INTENT(IN)    :: PLVTT    
+REAL, DIMENSION(:), INTENT(IN)    :: PLVTT, PLSTT    
 !
 !
 ! Prognostic variables:
 !
-REAL, DIMENSION(:,:), INTENT(IN) :: PTG        ! soil layer average temperatures        (K)
+REAL, DIMENSION(:), INTENT(IN)   :: PTS_RAD_SNOWFREE    ! soil layer average temperatures        (K)
+REAL, DIMENSION(:,:), INTENT(IN) :: PTG                 ! soil layer average temperatures        (K)
+
 !
 !
 !* diagnostic variables
@@ -276,7 +288,8 @@ REAL, DIMENSION(:), INTENT(INOUT) :: PALBT    ! total surface albedo
 !
 REAL, DIMENSION(:), INTENT(INOUT) :: PRN      ! net radiation
 REAL, DIMENSION(:), INTENT(INOUT) :: PH       ! sensible heat flux
-REAL, DIMENSION(:), INTENT(INOUT) :: PLE      ! latent heat flux
+REAL, DIMENSION(:), INTENT(INOUT) :: PLE      ! total latent heat flux
+REAL, DIMENSION(:), INTENT(OUT)   :: PLEI     ! sublimation latent heat flux
 REAL, DIMENSION(:), INTENT(INOUT) :: PLEGI    ! latent heat of sublimation over frozen soil
 REAL, DIMENSION(:), INTENT(INOUT) :: PLEG     ! latent heat of evaporation
 !                                             ! over the ground
@@ -306,19 +319,20 @@ REAL, DIMENSION(:), INTENT(OUT) :: PLEV_ISBA  ! latent heat of evaporation (vege
 REAL, DIMENSION(:), INTENT(OUT) :: PLETR_ISBA ! latent heat of evaporation (transpiration)
 REAL, DIMENSION(:), INTENT(OUT) :: PUSTAR_ISBA! friction velocity
 REAL, DIMENSION(:), INTENT(OUT) :: PLER_ISBA  ! latent heat of evaporation (plant interception)
-REAL, DIMENSION(:), INTENT(OUT) :: PLE_ISBA   ! latent heat flux 
+REAL, DIMENSION(:), INTENT(OUT) :: PLE_ISBA   ! total latent heat flux 
+REAL, DIMENSION(:), INTENT(OUT) :: PLEI_ISBA  ! sublimation latent heat flux 
 REAL, DIMENSION(:), INTENT(OUT) :: PGFLUX_ISBA! flux through the ground
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PFFG,PFFV,PFF
-REAL, DIMENSION(:), INTENT(INOUT) :: PLE_FLOOD ! Flood evaporation
+REAL, DIMENSION(:), INTENT(INOUT) :: PLE_FLOOD, PLEI_FLOOD ! Flood evaporation
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      0.2    declarations of local variables
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ISBA_SNOW_AGR',0,ZHOOK_HANDLE)
-IF(HSNOW_ISBA == '3-L')THEN
+IF (LHOOK) CALL DR_HOOK('MODI_ISBA_SNOW_AGR:ISBA_SNOW_AGR',0,ZHOOK_HANDLE)
+IF(HSNOW_ISBA == '3-L' .OR. HSNOW_ISBA == 'CRO')THEN
 !
 ! Save fluxes from Force-Restore snow/explicit snow-free
 ! portion of grid box (vegetation/soil):
@@ -333,16 +347,20 @@ IF(HSNOW_ISBA == '3-L')THEN
   PLER_ISBA(:)   = PLER(:) 
   PLE_ISBA(:)    = PLE(:)
   PGFLUX_ISBA(:) = PGFLUX(:)
+!  
+  PLEI_ISBA(:)   = PLEGI(:)+PLEI_FLOOD(:)+PLES(:)
 !
+! Effective surface temperature (for diag):
 !
+  PTS(:)       = (1.-PPSN(:))*PTG(:,1)+PPSN(:)*PSNOWTEMP(:,1)
 !
 ! Effective surface radiating temperature:
 !
   PALBT(:)     = PALB(:)*(1.-PPSN(:)) + PPSN(:)*PSNOWALB(:)
   PEMIST(:)    = PEMIS(:)*(1.-PPSN(:)) + PPSN(:)*PEMISNOW(:)
-  PTS_RAD(:)   = ( ((1.-PPSN(:))*PEMIS(:)   *PTG(:,1)**4 +             &
-                        PPSN(:) *PEMISNOW(:)*PSNOWTEMP(:,1)**4  )/     &
-                   PEMIST(:) )**(0.25)
+  PTS_RAD(:)   = ( ((1.-PPSN(:))*PEMIS(:)   *PTS_RAD_SNOWFREE(:)**4 +             &
+                         PPSN(:) *PEMISNOW(:)*PSNOWTEMP(:,1)**4  )/     &
+                    PEMIST(:) )**(0.25) 
 !
 !
 ! Calculate actual fluxes from snow-free natural
@@ -359,11 +377,11 @@ IF(HSNOW_ISBA == '3-L')THEN
   PLEV(:)      = (1.-PPSNV(:)-PFFV(:)) * PLEV(:)   
   PLETR(:)     = (1.-PPSNV(:)-PFFV(:)) * PLETR(:)  
   PLER(:)      = (1.-PPSNV(:)-PFFV(:)) * PLER(:)  
-  PLES(:)      = (1.-PPSN(:))  * PLES(:)  + PPSN(:) * PLES3L(:)
 !
 ! Total evapotranspiration flux (kg/m2/s):
 !
-  PEVAP(:)     = (1.-PPSN(:)-PFF(:)) * PEVAP(:) + PLE_FLOOD(:)/PLVTT(:) + PPSN(:) * PEVAP3L(:)
+  PEVAP(:)     = (PLEV(:) + PLEG(:))/PLVTT(:) + PLEGI(:)/PLSTT(:) + PLE_FLOOD(:)/PLVTT(:) + &
+                   PLEI_FLOOD(:)/PLSTT(:) + PPSN(:) * PEVAP3L(:) 
 !
 ! Momentum fluxes:
 !
@@ -371,6 +389,7 @@ IF(HSNOW_ISBA == '3-L')THEN
 !
 ! ISBA-ES/SNOW3L fluxes:
 !
+  PLES(:)      =                            PPSN(:) * PLES3L(:)
   PLESL(:)     =                            PPSN(:) * PLEL3L(:)
   PRNSNOW(:)   =                            PPSN(:) * PRNSNOW(:)
   PHSNOW(:)    =                            PPSN(:) * PHSNOW(:)
@@ -385,7 +404,11 @@ IF(HSNOW_ISBA == '3-L')THEN
 !
 ! Total evaporative flux:
 !
-  PLE(:)       = PLEG(:) + PLEV(:) + PLES(:) + PLESL(:) + PLEGI(:) + PLE_FLOOD(:)
+  PLE(:)       = PLEG(:) + PLEV(:) + PLES(:) + PLESL(:) + PLEGI(:) + PLE_FLOOD(:) + PLEI_FLOOD(:)
+!
+! Total sublimation flux:
+!
+  PLEI(:)      = PLES(:) + PLESL(:) + PLEGI(:) + PLEI_FLOOD(:)
 !
 ! Total FLUX into snow/soil/vegetation surface:
 !
@@ -393,15 +416,21 @@ IF(HSNOW_ISBA == '3-L')THEN
 !
 ELSE
 !
-  PTS_RAD(:)  = PTG(:,1)
+  PTS    (:)  = PTG  (:,1)
+  PTS_RAD(:)  = PTS_RAD_SNOWFREE(:)
+  PALBT  (:)  = PALB (:)
+  PEMIST (:)  = PEMIS(:)
+!  
+! Total sublimation flux:
+  PLEI   (:)  = PLES(:) + PLEGI(:) + PLEI_FLOOD(:)
 !
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_ISBA_SNOW_AGR:ISBA_SNOW_AGR',1,ZHOOK_HANDLE)
 !
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ISBA_SNOW_AGR',1,ZHOOK_HANDLE)
 END SUBROUTINE ISBA_SNOW_AGR
 
 

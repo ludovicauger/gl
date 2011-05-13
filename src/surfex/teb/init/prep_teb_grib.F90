@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_PREP_TEB_GRIB
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -25,8 +23,6 @@ END INTERFACE
 END MODULE MODI_PREP_TEB_GRIB
 !     #################################################################################
 SUBROUTINE PREP_TEB_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_TEB_GRIB* - prepares TEB field from operational GRIB
@@ -63,6 +59,9 @@ USE MODD_GRID_GRIB,  ONLY : NNI
 USE MODD_PREP_TEB,   ONLY : XGRID_ROAD, XGRID_WALL, XGRID_ROOF, XTI_BLD, XTI_ROAD
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -80,14 +79,14 @@ CHARACTER(LEN=6)                :: YINMODEL ! model from which GRIB file origina
 REAL, DIMENSION(:),   POINTER   :: ZFIELD1D ! 1D field read
 REAL, DIMENSION(:,:), POINTER   :: ZFIELD   ! field read
 REAL, DIMENSION(:,:), POINTER   :: ZD             ! depth of field in the soil
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Reading of grid
 !              ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_TEB_GRIB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GRIB:PREP_TEB_GRIB',0,ZHOOK_HANDLE)
 CALL PREP_GRIB_GRID(HFILE,KLUOUT,YINMODEL,CINGRID_TYPE,TZTIME_GRIB)
 
 !
@@ -198,11 +197,11 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='HORIBL'
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GRIB:PREP_TEB_GRIB',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_TEB_GRIB',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -211,21 +210,21 @@ SUBROUTINE TEB_PROFILE_GRIB(PGRID)
 !-------------------------------------------------------------------------------------
 !
 REAL, DIMENSION(:),   INTENT(IN)  :: PGRID  ! destination grid
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !-------------------------------------------------------------------------------------
 !
 !* interpolation on fine vertical grid
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_TEB_GRIB:TEB_PROFILE_GRIB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GRIB:TEB_PROFILE_GRIB',0,ZHOOK_HANDLE)
 ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(PGRID)))
 CALL INTERP_GRID(ZD,ZFIELD,PGRID,PFIELD)
 !
 !* end
 DEALLOCATE(ZFIELD)
 DEALLOCATE(ZD)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_GRIB:TEB_PROFILE_GRIB',1,ZHOOK_HANDLE)
 
-IF (LHOOK) CALL DR_HOOK('PREP_TEB_GRIB:TEB_PROFILE_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE TEB_PROFILE_GRIB
 !
 !-------------------------------------------------------------------------------------

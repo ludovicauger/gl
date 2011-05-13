@@ -1,15 +1,13 @@
 
 !!    ################################ 
       MODULE MODI_CH_INIT_NAMES
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ################################ 
 !!
 INTERFACE
 !!
 SUBROUTINE CH_INIT_NAMES (KLUOUT,HSV,KBEQ,KBAER,HSVO,&
-                          KSV_CHSBEG,KSV_CHSEND, KSV_AERBEG, KSV_AEREND,&
-                          OVARSIGI, OVARSIGJ)
+                           KSV_CHSBEG,KSV_CHSEND, KSV_AERBEG, KSV_AEREND,&
+                           OVARSIGI, OVARSIGJ) 
 
 IMPLICIT NONE
 !!
@@ -35,10 +33,8 @@ END MODULE MODI_CH_INIT_NAMES
 !!
 !!    ###########################################
 SUBROUTINE CH_INIT_NAMES (KLUOUT,HSV,KBEQ,KBAER,HSVO,&
-                          KSV_CHSBEG,KSV_CHSEND, KSV_AERBEG, KSV_AEREND,&
-                          OVARSIGI, OVARSIGJ)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                           KSV_CHSBEG,KSV_CHSEND, KSV_AERBEG, KSV_AEREND,&
+                           OVARSIGI, OVARSIGJ) 
 !!    ###########################################
 !!
 !!*** *CH_INIT_NAMES*
@@ -72,6 +68,9 @@ USE MODD_CHS_AEROSOL
 !
 !*       0.     DECLARATIONS
 !               ------------
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -94,11 +93,11 @@ LOGICAL,                         INTENT(OUT) :: OVARSIGI, OVARSIGJ ! type of sta
 INTEGER :: JSV  !! loop  NBEQ
 CHARACTER        :: YRC1
 CHARACTER(LEN=5) :: YRC2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CH_INIT_NAMES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CH_INIT_NAMES:CH_INIT_NAMES',0,ZHOOK_HANDLE)
 KBEQ = 0
 KBAER = 0
 KSV_CHSBEG = 0
@@ -155,7 +154,7 @@ DO JSV=1, size(HSVO)
 END DO
 
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_CH_INIT_NAMES:CH_INIT_NAMES',1,ZHOOK_HANDLE)
 
 !
-IF (LHOOK) CALL DR_HOOK('CH_INIT_NAMES',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_INIT_NAMES

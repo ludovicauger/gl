@@ -1,7 +1,5 @@
 !   ############################
     MODULE MODI_PREP_INLAND_WATER
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END INTERFACE
 END MODULE MODI_PREP_INLAND_WATER
 !     #################################################################################
 SUBROUTINE PREP_INLAND_WATER(HPROGRAM,HATMFILE,HATMFILETYPE)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_INLAND_WATER* - Chooses the surface schemes for lakes preparation
@@ -54,6 +50,9 @@ USE MODD_SURF_ATM_n,     ONLY : CWATER
 !USE MODI_PREP_WATFLUX
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -61,21 +60,21 @@ IMPLICIT NONE
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
 CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !*      0.2    declarations of local variables
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_INLAND_WATER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_INLAND_WATER:PREP_INLAND_WATER',0,ZHOOK_HANDLE)
 IF (CWATER=='WATFLX') THEN
   CALL PREP_WATFLUX(HPROGRAM,HATMFILE,HATMFILETYPE)
 ELSE IF (CWATER=='FLAKE ') THEN
   CALL PREP_FLAKE(HPROGRAM,HATMFILE,HATMFILETYPE)
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_INLAND_WATER:PREP_INLAND_WATER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_INLAND_WATER',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_INLAND_WATER

@@ -1,7 +1,5 @@
 !     ################################################################
       SUBROUTINE READ_GRIDTYPE_CONF_PROJ(HPROGRAM,KGRID_PAR,KLU,OREAD,KSIZE,PGRID_PAR,KRESP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *READ_GRIDTYPE_CONF_PROJ* - routine to initialise the horizontal grid
@@ -39,6 +37,9 @@ USE MODI_READ_SURF
 USE MODI_GET_LUOUT
 !
 USE MODE_GRIDTYPE_CONF_PROJ
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -78,12 +79,12 @@ REAL, DIMENSION(KLU)              :: ZDY      ! Y grid mesh size
 INTEGER                           :: ILUOUT
 !---------------------------------------------------------------------------
 REAL, DIMENSION(:),   POINTER     :: ZGRID_PAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
 !*       1.    Reading of projection parameters
 !              --------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_CONF_PROJ',0,ZHOOK_HANDLE)
 CALL READ_SURF(HPROGRAM,'LAT0',ZLAT0,KRESP)
 CALL READ_SURF(HPROGRAM,'LON0',ZLON0,KRESP)
@@ -112,8 +113,8 @@ CALL READ_SURF(HPROGRAM,'DY',ZDY,KRESP)
 !              --------------------------------------------------
 !
 CALL PUT_GRIDTYPE_CONF_PROJ(ZGRID_PAR,ZLAT0,ZLON0,ZRPK,ZBETA,&
-                            ZLATORI,ZLONORI,IIMAX,IJMAX,     &
-                            ZX,ZY,ZDX,ZDY                    )
+                             ZLATORI,ZLONORI,IIMAX,IJMAX,     &
+                             ZX,ZY,ZDX,ZDY                    ) 
 !
 !---------------------------------------------------------------------------
 IF (OREAD) THEN
@@ -130,7 +131,7 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR)
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIDTYPE_CONF_PROJ

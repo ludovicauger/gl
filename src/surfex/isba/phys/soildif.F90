@@ -1,7 +1,5 @@
 !     ###################
       MODULE MODI_SOILDIF
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################
 !
 !
@@ -9,12 +7,12 @@ INTERFACE
 !
 !
       SUBROUTINE SOILDIF( HSCOND, HDIFSFCOND,                                  &
-                       PVEG, PCV, PFFG, PFFV,                                  &
-                       PCG, PCGMAX, PCT, PFROZEN1,                             &
-                       PWG, PWGI,                                              &
-                       PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
-                       PBCOEF, PWSAT, PMPOTSAT,                                &
-                       PSOILCONDZ, PSOILHCAPZ                                  )
+                        PVEG, PCV, PFFG, PFFV,                                  &
+                        PCG, PCGMAX, PCT, PFROZEN1,                             &
+                        PWG, PWGI,                                              &
+                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
+                        PBCOEF, PWSAT, PMPOTSAT,                                &
+                        PSOILCONDZ, PSOILHCAPZ                                  ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -83,14 +81,12 @@ END MODULE MODI_SOILDIF
 !     ##########################################################################
 
       SUBROUTINE SOILDIF( HSCOND, HDIFSFCOND,                                  &
-                       PVEG, PCV, PFFG, PFFV,                                  &
-                       PCG, PCGMAX, PCT, PFROZEN1,                             &
-                       PWG, PWGI,                                              &
-                       PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
-                       PBCOEF, PWSAT, PMPOTSAT,                                &
-                       PSOILCONDZ, PSOILHCAPZ                                  )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                        PVEG, PCV, PFFG, PFFV,                                  &
+                        PCG, PCGMAX, PCT, PFROZEN1,                             &
+                        PWG, PWGI,                                              &
+                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
+                        PBCOEF, PWSAT, PMPOTSAT,                                &
+                        PSOILCONDZ, PSOILHCAPZ                                  ) 
 !     ##########################################################################
 !
 !!****  *SOIL*  
@@ -145,6 +141,9 @@ END MODULE MODI_SOILDIF
 USE MODD_CSTS,       ONLY : XCL, XCI, XRHOLW, XRHOLI, XPI, XDAY, XCONDI
 USE MODD_ISBA_PAR,   ONLY : XCONDWTR, XWGMIN
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -207,7 +206,7 @@ REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFFG
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PWG,1),SIZE(PWG,2)) :: ZMATPOT, ZFROZEN2DF, ZUNFROZEN2DF, &
-                                ZCONDSATDF, ZSATDEGDF, ZKERSTENDF
+                                 ZCONDSATDF, ZSATDEGDF, ZKERSTENDF 
 !                               ZMATPOT    = soil matric potential (m)
 !
 REAL, PARAMETER              :: ZVEGMULCH  = 0.10 ! reduction factor for the surface layer
@@ -216,14 +215,14 @@ REAL, PARAMETER              :: ZVEGMULCH  = 0.10 ! reduction factor for the sur
 !                                                 ! Set to 1 to remove this effect. 
 !
 REAL, DIMENSION(SIZE(PVEG)) :: ZFF, ZCF !heat capacity of the flood
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !*       0.     Initialization:
 !               ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SOILDIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SOILDIF:SOILDIF',0,ZHOOK_HANDLE)
 ZMATPOT(:,:)      = XUNDEF
 ZFROZEN2DF(:,:)   = XUNDEF
 ZUNFROZEN2DF(:,:) = XUNDEF
@@ -257,8 +256,8 @@ IF(HSCOND == 'NP89')THEN
   PSOILCONDZ(:,:) = 418.*EXP( -(LOG10(-ZMATPOT(:,:))+4.7) )
   PSOILCONDZ(:,:) = MAX(0.171, PSOILCONDZ(:,:))
   PSOILCONDZ(:,:) = (1.0-PWSAT(:,:)+PWG(:,:)+PWGI(:,:))                      &
-                       /( (PWGI(:,:)/XCONDI) +                               &
-                       ((1.0-PWSAT(:,:)+PWG(:,:))/PSOILCONDZ(:,:)) )
+                        /( (PWGI(:,:)/XCONDI) +                               &
+                        ((1.0-PWSAT(:,:)+PWG(:,:))/PSOILCONDZ(:,:)) ) 
 !
 ELSE
 !
@@ -271,20 +270,20 @@ ELSE
   ZUNFROZEN2DF(:,:) = (1.0-ZFROZEN2DF(:,:))*PWSAT(:,:)
 !
   ZCONDSATDF(:,:)   = (PCONDSLDZ(:,:)**(1.0-PWSAT(:,:)))*                 &
-                      (XCONDI**(PWSAT(:,:)-ZUNFROZEN2DF(:,:)))*           &
-                      (XCONDWTR**ZUNFROZEN2DF(:,:))
+                       (XCONDI**(PWSAT(:,:)-ZUNFROZEN2DF(:,:)))*           &
+                       (XCONDWTR**ZUNFROZEN2DF(:,:)) 
 !
    ZSATDEGDF(:,:)    = MAX(0.1, PWG(:,:)/PWSAT(:,:))
 !
    ZKERSTENDF(:,:)   = LOG10(ZSATDEGDF(:,:)) + 1.0
 !
    ZKERSTENDF(:,:)  = (1.0-ZFROZEN2DF(:,:))*ZKERSTENDF(:,:) +               &
-                           ZFROZEN2DF(:,:) *ZSATDEGDF(:,:)
+                            ZFROZEN2DF(:,:) *ZSATDEGDF(:,:) 
 !
 ! Thermal conductivity of soil:
 !
    PSOILCONDZ(:,:)  = ZKERSTENDF(:,:)*(ZCONDSATDF(:,:)-PCONDDRYZ(:,:))      &
-                      + PCONDDRYZ(:,:)
+                       + PCONDDRYZ(:,:) 
 !
 ENDIF
 !
@@ -304,8 +303,8 @@ IF(HDIFSFCOND == 'MLCH') PSOILCONDZ(:,1) = (1.0 - PVEG(:) * (1.0 - ZVEGMULCH)) *
 ! Soil Heat capacity [J/(m3 K)]
 !
 PSOILHCAPZ(:,:) = (1.0-PWSAT(:,:) )*PHCAPSOILZ(:,:)     +         &
-                       PWG(:,:)  *XCL*XRHOLW            +         &
-                       PWGI(:,:) *XCI*XRHOLI     
+                        PWG(:,:)  *XCL*XRHOLW            +         &
+                        PWGI(:,:) *XCI*XRHOLI      
 !
 ! Surface soil thermal inertia [(m2 K)/J]
 !
@@ -332,12 +331,12 @@ END WHERE
 ! (ISBA-ES) snow scheme option (i.e. no snow effects included here):
 !
 PCT(:) = 1. / ( (1.-PVEG(:))*(1.-PFFG(:)) / PCG(:)     &
-                 +  PVEG(:) *(1.-PFFV(:)) / PCV(:)     &
-                 +  ZFF (:)               / ZCF(:)     )
+                  +  PVEG(:) *(1.-PFFV(:)) / PCV(:)     &
+                  +  ZFF (:)               / ZCF(:)     ) 
+IF (LHOOK) CALL DR_HOOK('MODI_SOILDIF:SOILDIF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SOILDIF',1,ZHOOK_HANDLE)
 END SUBROUTINE SOILDIF
 
 

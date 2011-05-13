@@ -1,7 +1,5 @@
 !######################
 MODULE MODI_INTERP_GRID
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !######################
 
 INTERFACE INTERP_GRID
@@ -30,8 +28,6 @@ END MODULE MODI_INTERP_GRID
 
 !     ##########################################
       SUBROUTINE INTERP_GRID_1D(PZ1,PT1,PZ2,PT2)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################
 !!
 !!****  *INTERP_GRID* - interpolation on the vertical
@@ -79,8 +75,6 @@ INTEGER, DIMENSION(SIZE(PZ1,1),SIZE(PZ2)) :: IKLIN    ! lower interpolating leve
 !
 !-----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('INTERP_GRID_1D',0,ZHOOK_HANDLE)
 DO JL=1,SIZE(PZ2)
   ZZ2(:,JL) = PZ2(JL)
 END DO
@@ -101,13 +95,10 @@ DO JL=1,SIZE(PT1,2)
 END DO
 !
 !-----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTERP_GRID_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE INTERP_GRID_1D
 !
 !     ##########################################
       SUBROUTINE INTERP_GRID_2D(PZ1,PT1,PZ2,PT2)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
@@ -130,8 +121,6 @@ INTEGER, DIMENSION(SIZE(PZ1,1),SIZE(PZ2,2)) :: IKLIN    ! lower interpolating le
 !
 !-----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('INTERP_GRID_2D',0,ZHOOK_HANDLE)
 CALL COEF_VER_INTERP_LIN_SURF(PZ1,PZ2,IKLIN,ZCOEFLIN)
 !
 PT2= VER_INTERP_LIN_SURF(PT1,IKLIN,ZCOEFLIN)
@@ -147,5 +136,4 @@ DO JL=1,SIZE(PT1,2)
 END DO
 !
 !-----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTERP_GRID_2D',1,ZHOOK_HANDLE)
 END SUBROUTINE INTERP_GRID_2D

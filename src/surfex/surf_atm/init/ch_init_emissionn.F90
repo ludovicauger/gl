@@ -1,8 +1,6 @@
 !-----------------------------------------------------------------
 !     ##############################
       MODULE MODI_CH_INIT_EMISSION_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################
 !
 ! 
@@ -32,8 +30,6 @@ END MODULE MODI_CH_INIT_EMISSION_n
 !
 !     #######################################
       SUBROUTINE CH_INIT_EMISSION_n(HPROGRAM,KLU,KCH,PRHOA)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################
 !
 !!****  *CH_INIT_EMIISION_n* - routine to initialize chemical emissions data structure
@@ -67,6 +63,9 @@ USE MODI_BUILD_EMISSTAB_n
 USE MODI_BUILD_PRONOSLIST_n
 USE MODI_READ_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   declarations of arguments
@@ -95,9 +94,9 @@ INTEGER                           :: IVERB   ! verbose level
 CHARACTER(LEN=3)                  :: YSURF   ! surface type
 !
 INTEGER           :: IVERSION       ! version of surfex file being read
-!-------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CH_INIT_EMISSION_N',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_CH_INIT_EMISSION_N:CH_INIT_EMISSION_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 WRITE(ILUOUT,*) '------ Beginning of CH_INIT_EMISSION ------'
 !
@@ -203,7 +202,7 @@ IF (INBOFF > 0) THEN
   ALLOCATE(TSEMISS(INBOFF))
 
   CALL BUILD_EMISSTAB_n(HPROGRAM,KCH,CEMIS_NAME,INBTIMES,NEMIS_TIME,&
-       &IOFFNDX,TSEMISS,KLU,ILUOUT,IVERB,PRHOA)
+        IOFFNDX,TSEMISS,KLU,ILUOUT,IVERB,PRHOA) 
   CALL BUILD_PRONOSLIST_n(TSEMISS,TSPRONOSLIST,KCH,ILUOUT,IVERB)
 ELSE
   ALLOCATE(TSEMISS(0))
@@ -212,7 +211,7 @@ END IF
 
 DEALLOCATE(ITIMES,INBTIMES,IOFFNDX)
 WRITE(ILUOUT,*) '------ Leaving CH_INIT_EMISSION ------'
+IF (LHOOK) CALL DR_HOOK('MODI_CH_INIT_EMISSION_N:CH_INIT_EMISSION_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('CH_INIT_EMISSION_N',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_INIT_EMISSION_n

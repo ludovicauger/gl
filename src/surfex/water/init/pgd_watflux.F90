@@ -1,7 +1,5 @@
 !     ########################
       MODULE MODI_PGD_WATFLUX
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_WATFLUX(HPROGRAM)
@@ -16,8 +14,6 @@ END MODULE MODI_PGD_WATFLUX
 !
 !     ##############################################################
       SUBROUTINE PGD_WATFLUX(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_WATFLUX* monitor for averaging and interpolations of WATFLUX physiographic fields
@@ -60,12 +56,16 @@ USE MODD_WATFLUX_GRID_n,  ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE, NDIM
 USE MODI_GET_SURF_SIZE_n
 USE MODI_PACK_PGD
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
 CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !*    0.2    Declaration of local variables
@@ -94,8 +94,7 @@ CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
 !*    4.      Number of points and packing
 !             ----------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PGD_WATFLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_WATFLUX:PGD_WATFLUX',0,ZHOOK_HANDLE)
 CALL GET_SURF_SIZE_n('WATER ',NDIM)
 !
 ALLOCATE(LCOVER     (JPCOVER))
@@ -106,13 +105,13 @@ ALLOCATE(XLON       (NDIM))
 ALLOCATE(XMESH_SIZE (NDIM))
 !
 CALL PACK_PGD(HPROGRAM, 'WATER ',                    &
-              CGRID,  XGRID_PAR,                     &
-              LCOVER, XCOVER, XZS,                   &
-              XLAT, XLON, XMESH_SIZE                 )
+               CGRID,  XGRID_PAR,                     &
+               LCOVER, XCOVER, XZS,                   &
+               XLAT, XLON, XMESH_SIZE                 ) 
 !
 !-------------------------------------------------------------------------------
 CALL WRITE_COVER_TEX_WATER
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_WATFLUX:PGD_WATFLUX',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PGD_WATFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_WATFLUX

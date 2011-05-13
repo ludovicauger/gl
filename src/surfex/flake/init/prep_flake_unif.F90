@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_PREP_FLAKE_UNIF
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END INTERFACE
 END MODULE MODI_PREP_FLAKE_UNIF
 !     #################################################################################
 SUBROUTINE PREP_FLAKE_UNIF(KLUOUT,HSURF,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_FLAKE_UNIF* - prepares FLAKE field from prescribed values
@@ -51,17 +47,20 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODD_PREP,       ONLY : CINTERP_TYPE
 USE MODD_PREP_FLAKE,   ONLY : XTS_WATER_UNIF, &
-                                XUNIF_T_SNOW  , &
-                                XUNIF_T_ICE   , &
-                                XUNIF_T_MNW   , &
-                                XUNIF_T_WML   , &
-                                XUNIF_T_BOT   , &
-                                XUNIF_T_B1    , &
-                                XUNIF_CT      , &
-                                XUNIF_H_SNOW  , &
-                                XUNIF_H_ICE   , &
-                                XUNIF_H_ML    , &
-                                XUNIF_H_B1       
+                                 XUNIF_T_SNOW  , &
+                                 XUNIF_T_ICE   , &
+                                 XUNIF_T_MNW   , &
+                                 XUNIF_T_WML   , &
+                                 XUNIF_T_BOT   , &
+                                 XUNIF_T_B1    , &
+                                 XUNIF_CT      , &
+                                 XUNIF_H_SNOW  , &
+                                 XUNIF_H_ICE   , &
+                                 XUNIF_H_ML    , &
+                                 XUNIF_H_B1        
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -70,14 +69,14 @@ IMPLICIT NONE
 INTEGER,            INTENT(IN)  :: KLUOUT    ! output listing logical unit
 CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
 REAL, POINTER, DIMENSION(:,:)   :: PFIELD    ! field to interpolate horizontally
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      0.2    declarations of local variables
 !
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_FLAKE_UNIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_FLAKE_UNIF:PREP_FLAKE_UNIF',0,ZHOOK_HANDLE)
 SELECT CASE(HSURF)
 !
 !*      3.0    Orography
@@ -143,8 +142,8 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='UNIF  '
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_FLAKE_UNIF:PREP_FLAKE_UNIF',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREP_FLAKE_UNIF',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_FLAKE_UNIF

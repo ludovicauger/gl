@@ -1,12 +1,5 @@
-!-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source: /home/masson/mesonh/masdev47/compil/src/zoom_pgd_isba_full.f90,v $ $Revision: 1.2 $ $Date: 2006/05/24 07:57:52 $
-!-----------------------------------------------------------------
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_ISBA_FULL(HPROGRAM,HINIFILE,HINIFILETYPE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 
 !!
@@ -44,7 +37,7 @@
 !            -----------
 !
 USE MODD_ISBA_n,           ONLY : XCLAY, XSAND, XRUNOFFB, XWDRAIN, &
-                                  LECOCLIMAP, NGROUND_LAYER
+                                   LECOCLIMAP, NGROUND_LAYER 
 USE MODD_ISBA_GRID_n,      ONLY : XLAT, XLON, CGRID, XGRID_PAR
 USE MODD_PREP,             ONLY : CINGRID_TYPE, CINTERP_TYPE, LINTERP
 !
@@ -54,6 +47,9 @@ USE MODI_CLOSE_AUX_IO_SURF
 USE MODI_PREP_GRID_EXTERN
 USE MODI_HOR_INTERPOL
 USE MODI_PREP_OUTPUT_GRID
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -78,8 +74,8 @@ REAL, DIMENSION(:,:), POINTER     :: ZRUNOFFB! runoff coef. on all surface point
 REAL, DIMENSION(:,:), POINTER     :: ZWDRAIN ! drainage coef. on all surface points
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZOUTB   ! runoff coef. on all surface points
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZOUTW   ! drainage coef. on all surface points
-!------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_ISBA_FULL',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -163,7 +159,7 @@ XWDRAIN(:) = ZOUTW(:,1)
 DEALLOCATE(ZOUTW)
 !
 CALL CLEAN_PREP_OUTPUT_GRID
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_ISBA_FULL',1,ZHOOK_HANDLE)
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_ISBA_FULL',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_ISBA_FULL

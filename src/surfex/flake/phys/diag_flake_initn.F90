@@ -1,7 +1,5 @@
 !     #######################
       MODULE MODI_DIAG_FLAKE_INIT_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
 !
@@ -17,8 +15,6 @@ END MODULE MODI_DIAG_FLAKE_INIT_n
 !
 !     #####################
       SUBROUTINE DIAG_FLAKE_INIT_n(KLU,KSW)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !
 !!****  *DIAG_FLAKE_INIT_n* - routine to initialize FLAKE diagnostic variables
@@ -54,12 +50,15 @@ END MODULE MODI_DIAG_FLAKE_INIT_n
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DIAG_FLAKE_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,   &
-                                XRN, XH, XLE,  XGFLUX, XRI,           &
-                                XCD, XCH, XCE, XZ0, XZ0H,             &
-                                XT2M, XQ2M, XHU2M,                    &
-                                XZON10M, XMER10M, XQS,                &
-                                XSWD, XSWU, XLWD, XLWU,               &
-                                XSWBD, XSWBU, XFMU, XFMV
+                                 XRN, XH, XLE, XLEI, XGFLUX, XRI,      &
+                                 XCD, XCH, XCE, XZ0, XZ0H,             &
+                                 XT2M, XQ2M, XHU2M,                    &
+                                 XZON10M, XMER10M, XQS,                &
+                                 XSWD, XSWU, XLWD, XLWU,               &
+                                 XSWBD, XSWBU, XFMU, XFMV 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -68,6 +67,7 @@ IMPLICIT NONE
 !
 INTEGER, INTENT(IN) :: KLU   ! size of arrays
 INTEGER, INTENT(IN) :: KSW   ! number of SW spectral bands
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -76,12 +76,12 @@ INTEGER, INTENT(IN) :: KSW   ! number of SW spectral bands
 !
 !* surface energy budget
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_FLAKE_INIT_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_FLAKE_INIT_N:DIAG_FLAKE_INIT_N',0,ZHOOK_HANDLE)
 IF (LSURF_BUDGET) THEN
   ALLOCATE(XRN     (KLU))
   ALLOCATE(XH      (KLU))
   ALLOCATE(XLE     (KLU))
+  ALLOCATE(XLEI    (KLU))
   ALLOCATE(XGFLUX  (KLU))
   ALLOCATE(XSWD    (KLU))
   ALLOCATE(XSWU    (KLU))
@@ -95,6 +95,7 @@ IF (LSURF_BUDGET) THEN
   XRN      = XUNDEF
   XH       = XUNDEF
   XLE      = XUNDEF
+  XLEI     = XUNDEF
   XGFLUX   = XUNDEF
   XSWD     = XUNDEF
   XSWU     = XUNDEF
@@ -148,8 +149,8 @@ IF (LSURF_VARS) THEN
   !
   XQS      = XUNDEF
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_FLAKE_INIT_N:DIAG_FLAKE_INIT_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_FLAKE_INIT_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_FLAKE_INIT_n

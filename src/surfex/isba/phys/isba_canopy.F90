@@ -1,12 +1,10 @@
 MODULE MODI_ISBA_CANOPY
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE
 
 SUBROUTINE ISBA_CANOPY(KI,KLVL,PZ,PZF,PDZ,PDZF,PHEIGHT,PCANOPY_DENSITY,PU,PTKE,        &
-                      PUW_GROUND, PDUWDU_GROUND,                              &
-                      PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE)
+                       PUW_GROUND, PDUWDU_GROUND,                              &
+                       PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE) 
 !
 INTEGER,                  INTENT(IN)    :: KI        ! number of points
 INTEGER,                  INTENT(IN)    :: KLVL      ! number of levels in canopy
@@ -39,10 +37,8 @@ END MODULE MODI_ISBA_CANOPY
 !
 !     ###########################################################################
 SUBROUTINE ISBA_CANOPY(KI,KLVL,PZ,PZF,PDZ,PDZF,PHEIGHT,PCANOPY_DENSITY,PU,PTKE,         &
-                      PUW_GROUND, PDUWDU_GROUND,                           &
-                      PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                       PUW_GROUND, PDUWDU_GROUND,                           &
+                       PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE) 
 !     ###############################################################################
 !
 !!****  *ISBA_CANOPY_n * - prepares forcing for canopy air model
@@ -69,6 +65,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODD_CSTS,         ONLY : XRD, XCPD, XP00, XG
 USE MODD_SURF_PAR,     ONLY : XUNDEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -103,6 +102,7 @@ INTEGER                  :: JLAYER    ! loop counter on canopy heights
 REAL, DIMENSION(KI,KLVL) :: ZCDRAG    ! drag coefficient in canopy
 REAL, DIMENSION(KI,KLVL) :: ZDENSITY  ! vegetation density for each canopy level
 REAL, DIMENSION(KI,KLVL) :: ZSV       ! vertical surface for each canopy level
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
@@ -114,12 +114,11 @@ REAL, DIMENSION(KI,KLVL) :: ZSV       ! vertical surface for each canopy level
 !             (parabolic shape, maximum at mid canopy height, with the same
 !             total LAI on the canopy)
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ISBA_CANOPY',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ISBA_CANOPY:ISBA_CANOPY',0,ZHOOK_HANDLE)
 ZDENSITY(:,:) = 0.
 DO JLAYER=1,KLVL
-  WHERE(PHEIGHT(:)>0.) & 
-  ZDENSITY(:,JLAYER) = 1.5 * MAX(PCANOPY_DENSITY(:) * 4. * PZ(:,JLAYER) * (PHEIGHT(:)-PZ(:,JLAYER)) / PHEIGHT(:)**2, 0.)
+  WHERE(PHEIGHT(:)>0.)  &
+   ZDENSITY(:,JLAYER) = 1.5 * MAX(PCANOPY_DENSITY(:) * 4. * PZ(:,JLAYER) * (PHEIGHT(:)-PZ(:,JLAYER)) / PHEIGHT(:)**2, 0.) 
 END DO
 !
 !*      1.2    Discretization on each canopy level
@@ -127,9 +126,9 @@ END DO
 ZSV(:,:) = 0.
 DO JLAYER=1,KLVL-1
   WHERE(PZF(:,JLAYER)<PHEIGHT(:)) &
-  ZSV(:,JLAYER) = PDZ(:,JLAYER) / PHEIGHT(:) * ZDENSITY(:,JLAYER)
+   ZSV(:,JLAYER) = PDZ(:,JLAYER) / PHEIGHT(:) * ZDENSITY(:,JLAYER) 
   WHERE(PZF(:,JLAYER)<PHEIGHT(:) .AND. PZF(:,JLAYER+1)>PHEIGHT(:)) &
-  ZSV(:,JLAYER) = (PHEIGHT(:)-PZF(:,JLAYER)) / PHEIGHT(:) * ZDENSITY(:,JLAYER)
+   ZSV(:,JLAYER) = (PHEIGHT(:)-PZF(:,JLAYER)) / PHEIGHT(:) * ZDENSITY(:,JLAYER) 
 END DO
 !
 !-------------------------------------------------------------------------------------
@@ -199,8 +198,8 @@ PDFORC_EDE = PDFORC_EDE + 0.
 !
 PFORC_E    = PFORC_E    - ZCDRAG(:,:)*2.*PTKE(:,:) *PU(:,:) * ZSV(:,:)/PDZ(:,:)
 PDFORC_EDE = PDFORC_EDE - ZCDRAG(:,:)*2.           *PU(:,:) * ZSV(:,:)/PDZ(:,:)
+IF (LHOOK) CALL DR_HOOK('MODI_ISBA_CANOPY:ISBA_CANOPY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ISBA_CANOPY',1,ZHOOK_HANDLE)
 END SUBROUTINE ISBA_CANOPY

@@ -1,7 +1,5 @@
 !     ######spl
       SUBROUTINE ZOOM_PGD_SEAFLUX(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_SEAFLUX* monitor for averaging and interpolations of SEAFLUX physiographic fields
@@ -61,6 +59,9 @@ USE MODI_PREP_GRID_EXTERN
 USE MODI_HOR_INTERPOL
 USE MODI_PREP_OUTPUT_GRID
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -100,12 +101,12 @@ INTEGER           :: JTIME          ! loop index
 REAL, DIMENSION(:,:),   POINTER :: ZDATA_SST 
 
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SEAFLUX',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -156,9 +157,9 @@ ALLOCATE(XLON       (NDIM))
 ALLOCATE(XMESH_SIZE (NDIM))
 !
 CALL PACK_PGD(HPROGRAM, 'SEA   ',                    &
-              CGRID,  XGRID_PAR, LCOVER,             &
-              XCOVER, XZS,                           &
-              XLAT, XLON, XMESH_SIZE                 )
+               CGRID,  XGRID_PAR, LCOVER,             &
+               XCOVER, XZS,                           &
+               XLAT, XLON, XMESH_SIZE                 ) 
 !
 ALLOCATE(XSEABATHY (NDIM))
 
@@ -256,7 +257,7 @@ ENDIF
 
 
 CALL CLEAN_PREP_OUTPUT_GRID
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SEAFLUX',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SEAFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_SEAFLUX

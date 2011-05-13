@@ -1,6 +1,4 @@
 SUBROUTINE INI_OCEAN_CSTS 
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################
 !
 !!****  *INI_OCEAN_CSTS * - routine to initialize the module MODD_OCEAN_CSTS
@@ -42,6 +40,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODD_OCEAN_CSTS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !  
 !-------------------------------------------------------------------------------
@@ -50,6 +51,7 @@ IMPLICIT NONE
 !*	 1.     THERMODYNAMICAL CONSTANTS OF SEAWATER
 !	        -------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('INI_OCEAN_CSTS',0,ZHOOK_HANDLE)
 XRHOSW=1024.
 XRHOSWREF=1024.458
@@ -75,8 +77,8 @@ XALBEDOSW=0.06
 !
 !*       5.      OCEANIC MODEL TIME STEP
 XOCEAN_TSTEP=5.*60.
+IF (LHOOK) CALL DR_HOOK('INI_OCEAN_CSTS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INI_OCEAN_CSTS',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_OCEAN_CSTS 

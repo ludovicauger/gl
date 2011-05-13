@@ -1,7 +1,5 @@
 !     #########################
       MODULE MODI_OPEN_FILE
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE OPEN_FILE(HPROGRAM,KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
@@ -21,8 +19,6 @@ END MODULE MODI_OPEN_FILE
 !
 !     #######################################################
       SUBROUTINE OPEN_FILE(HPROGRAM,KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_FILE* - routine to open a namelist file
@@ -56,6 +52,9 @@ END MODULE MODI_OPEN_FILE
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -78,11 +77,11 @@ CHARACTER(LEN=11) :: YFORM
 CHARACTER(LEN=9)  :: YACTION
 CHARACTER(LEN=6)  :: YACCESS
 INTEGER           :: IRECL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('OPEN_FILE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_OPEN_FILE:OPEN_FILE',0,ZHOOK_HANDLE)
 YFILE = HFILE
 YFORM = HFORM
 IF (PRESENT(HACTION)) THEN
@@ -112,8 +111,8 @@ ELSE IF (HPROGRAM=='FA    ') THEN
 ELSE IF (HPROGRAM=='LFI   ') THEN
   CALL OPEN_FILE_LFI(KUNIT,YFILE,YFORM,YACTION,YACCESS,'ASIS  ',IRECL)
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_OPEN_FILE:OPEN_FILE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('OPEN_FILE',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_FILE

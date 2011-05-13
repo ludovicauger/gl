@@ -1,7 +1,5 @@
 !!    ################################ 
       MODULE MODI_CH_INIT_DEPCONST
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ################################ 
 !!
 INTERFACE
@@ -23,8 +21,6 @@ END MODULE MODI_CH_INIT_DEPCONST
 !!
 !!    ##################################################
        SUBROUTINE CH_INIT_DEPCONST(KCH,KLUOUT,HSV)
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ##################################################
 !!
 !!*** *CH_INIT_DEPCONST*
@@ -69,6 +65,9 @@ USE MODD_CH_SURF
 !
 !*       0.     DECLARATIONS
 !               ------------
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -101,14 +100,14 @@ REAL             , DIMENSION(:,:), ALLOCATABLE :: ZHENRYVAL
 !
 INTEGER :: JI, JN, JNREAL ! loop control variables
 INTEGER :: INACT          ! array pointer
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !*       1.    ALLOCATE FIELD
 !              --------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CH_INIT_DEPCONST',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CH_INIT_DEPCONST:CH_INIT_DEPCONST',0,ZHOOK_HANDLE)
 IF(.NOT. ALLOCATED(XSREALMASSMOLVAL)) ALLOCATE( XSREALMASSMOLVAL(SIZE(HSV,1)) )
 IF(.NOT. ALLOCATED(XSREALREACTVAL)  ) ALLOCATE( XSREALREACTVAL(SIZE(HSV,1)) )
 IF(.NOT. ALLOCATED(XSREALHENRYVAL)  ) ALLOCATE( XSREALHENRYVAL(SIZE(HSV,1),2) )
@@ -118,7 +117,7 @@ IF(.NOT. ALLOCATED(XSREALHENRYVAL)  ) ALLOCATE( XSREALHENRYVAL(SIZE(HSV,1),2) )
 !
 ! open input file
   WRITE(KLUOUT,*) &
-     "CH_INIT_CONST: reading  molar mass"
+      "CH_INIT_CONST: reading  molar mass" 
   CALL CH_OPEN_INPUTB("MASS_MOL", KCH, KLUOUT)
 !
 ! read number of molecular diffusivity IMASS
@@ -165,7 +164,7 @@ IF(.NOT. ALLOCATED(XSREALHENRYVAL)  ) ALLOCATE( XSREALHENRYVAL(SIZE(HSV,1),2) )
 !
 ! open input file
    WRITE(KLUOUT,*) &
-     "CH_INIT_CONST: reading  reactivity factor "
+      "CH_INIT_CONST: reading  reactivity factor " 
   CALL CH_OPEN_INPUTB("REA_FACT", KCH, KLUOUT)
 !
 ! read number of molecular diffusivity IREACT
@@ -211,8 +210,8 @@ IF(.NOT. ALLOCATED(XSREALHENRYVAL)  ) ALLOCATE( XSREALHENRYVAL(SIZE(HSV,1),2) )
 !
 ! open input file
   WRITE(KLUOUT,*) &
-     "CH_INIT_CONST: reading effective Henry constant", &
-     " and its temperature correction "
+      "CH_INIT_CONST: reading effective Henry constant", &
+      " and its temperature correction " 
   CALL CH_OPEN_INPUTB("HENRY_SP", KCH, KLUOUT)
 !
 ! read number of molecular diffusivity IHENRY
@@ -230,9 +229,9 @@ IF(.NOT. ALLOCATED(XSREALHENRYVAL)  ) ALLOCATE( XSREALHENRYVAL(SIZE(HSV,1),2) )
 ! read reactivity factor 
   DO JNREAL = 1, IHENRY
     READ(KCH,YFORMAT) YHENRYNAME(JNREAL), ZHENRYVAL(JNREAL,1),&
-                           ZHENRYVAL(JNREAL,2)
+                            ZHENRYVAL(JNREAL,2) 
     WRITE(KLUOUT,YFORMAT) YHENRYNAME(JNREAL), ZHENRYVAL(JNREAL,1),&
-                           ZHENRYVAL(JNREAL,2)
+                            ZHENRYVAL(JNREAL,2) 
   END DO
 !
 !
@@ -254,9 +253,9 @@ IF(.NOT. ALLOCATED(XSREALHENRYVAL)  ) ALLOCATE( XSREALHENRYVAL(SIZE(HSV,1),2) )
     IF (INACT .NE. 0) XSREALHENRYVAL(JNREAL,1) = ZHENRYVAL(INACT,1)
     IF (INACT .NE. 0) XSREALHENRYVAL(JNREAL,2) = ZHENRYVAL(INACT,2)
     WRITE(KLUOUT,YOUTFORMAT) HSV(JNREAL), &
-                    XSREALHENRYVAL(JNREAL,1),&
-                    XSREALHENRYVAL(JNREAL,2)
+                     XSREALHENRYVAL(JNREAL,1),&
+                     XSREALHENRYVAL(JNREAL,2) 
   END DO
+  IF (LHOOK) CALL DR_HOOK('MODI_CH_INIT_DEPCONST:CH_INIT_DEPCONST',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('CH_INIT_DEPCONST',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_INIT_DEPCONST

@@ -1,13 +1,10 @@
 !     #########################
       MODULE MODI_OPEN_NAMELIST
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
-      SUBROUTINE OPEN_NAMELIST(HPROGRAM,HSCHEME,KLUNAM,HFILE)
+      SUBROUTINE OPEN_NAMELIST(HPROGRAM,KLUNAM,HFILE)
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-CHARACTER(LEN=6),  INTENT(IN)  :: HSCHEME  ! scheme treated
 INTEGER,           INTENT(OUT) :: KLUNAM   ! logical unit of namelist
 CHARACTER(LEN=28), INTENT(IN), OPTIONAL :: HFILE ! ASCII file to open
 !
@@ -17,9 +14,7 @@ END INTERFACE
 END MODULE MODI_OPEN_NAMELIST
 !
 !     #######################################################
-      SUBROUTINE OPEN_NAMELIST(HPROGRAM,HSCHEME,KLUNAM,HFILE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE OPEN_NAMELIST(HPROGRAM,KLUNAM,HFILE)
 !     #######################################################
 !
 !!****  *OPEN_NAMELIST* - routine to open a namelist file
@@ -53,13 +48,15 @@ END MODULE MODI_OPEN_NAMELIST
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-CHARACTER(LEN=6),  INTENT(IN)  :: HSCHEME  ! scheme treated
 INTEGER,           INTENT(OUT) :: KLUNAM   ! logical unit of namelist
 CHARACTER(LEN=28), INTENT(IN), OPTIONAL :: HFILE ! ASCII file to open
 
@@ -68,11 +65,11 @@ CHARACTER(LEN=28), INTENT(IN), OPTIONAL :: HFILE ! ASCII file to open
 !              -------------------------------
 !
 CHARACTER(LEN=28) :: YFILE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_OPEN_NAMELIST:OPEN_NAMELIST',0,ZHOOK_HANDLE)
 IF (PRESENT(HFILE)) THEN
   YFILE = HFILE
 ELSE
@@ -92,8 +89,8 @@ ELSE IF (HPROGRAM=='FA    ') THEN
 ELSE IF (HPROGRAM=='LFI   ') THEN
   CALL OPEN_NAMELIST_LFI(HPROGRAM,KLUNAM,YFILE)
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_OPEN_NAMELIST:OPEN_NAMELIST',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_NAMELIST

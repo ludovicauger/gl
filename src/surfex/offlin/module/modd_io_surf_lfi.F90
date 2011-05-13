@@ -22,6 +22,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!    
+USE MODD_SURF_PAR, ONLY : NUNDEF
 !
 !*       0.   DECLARATIONS
 !
@@ -36,12 +37,26 @@ INTEGER                :: NLUOUT         ! logical unit of output file
 !
 INTEGER, DIMENSION(:), POINTER :: NMASK ! 1D mask to read only interesting
 CHARACTER(LEN=6)               :: CMASK ! surface mask type
-INTEGER                        :: NFULL ! total number fo points of surface
+INTEGER                        :: NFULL     = NUNDEF ! total number fo points of surface
+INTEGER                        :: NFULL_AUX = NUNDEF ! total number fo points of surface (Auxilarry file for prep)
+INTEGER                        :: NFULL_SURF= NUNDEF ! total number fo points of surface (PGD, PREP or SURFace prognostic file)
 !
 !* variables to insure compatibility with MesoNH and AROME files
 !
 LOGICAL :: LMNH_COMPATIBLE = .FALSE.    ! true if grid is compatible with MesoNH
 LOGICAL :: LCARTESIAN                   ! flag for cartesian grid
-INTEGER :: NIU, NIB, NIE, NJU, NJB, NJE ! horizontal indexes of the grid
+INTEGER :: NIU = NUNDEF                 ! horizontal indexes of the grid (any file, including auxilliary file in PREP)
+INTEGER :: NIB = NUNDEF                 ! horizontal indexes of the grid (any file, including auxilliary file in PREP)
+INTEGER :: NIE = NUNDEF                 ! horizontal indexes of the grid (any file, including auxilliary file in PREP)
+INTEGER :: NJU = NUNDEF                 ! horizontal indexes of the grid (any file, including auxilliary file in PREP)
+INTEGER :: NJB = NUNDEF                 ! horizontal indexes of the grid (any file, including auxilliary file in PREP)
+INTEGER :: NJE = NUNDEF                 ! horizontal indexes of the grid (any file, including auxilliary file in PREP)
+INTEGER :: NIU_SURF = NUNDEF
+INTEGER :: NIB_SURF = NUNDEF
+INTEGER :: NIE_SURF = NUNDEF 
+INTEGER :: NJU_SURF = NUNDEF
+INTEGER :: NJB_SURF = NUNDEF
+INTEGER :: NJE_SURF = NUNDEF
+                                        ! horizontal indexes of the grid (PGD, PREP or SURFACE file)
 !
 END MODULE MODD_IO_SURF_LFI

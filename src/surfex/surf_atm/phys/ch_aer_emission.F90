@@ -1,7 +1,5 @@
 !!   ########################
      MODULE MODI_CH_AER_EMISSION
-     USE PARKIND1, ONLY : JPRB
-     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ########################
 !!
 INTERFACE
@@ -23,8 +21,6 @@ END MODULE MODI_CH_AER_EMISSION
 !!
 !!   ############################################################
      SUBROUTINE CH_AER_EMISSION(PFLUX, PRHODREF, HSV, PCONVERSION, KSV_CHSBEG,  PFCO)
-     USE PARKIND1, ONLY : JPRB
-     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ############################################################
 !!
 !!    PURPOSE
@@ -51,6 +47,9 @@ END MODULE MODI_CH_AER_EMISSION
 USE MODD_CHS_AEROSOL
 
 !!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !!
 !-------------------------------------------------------------------------------
@@ -70,7 +69,7 @@ REAL,   DIMENSION(:),OPTIONAL, INTENT(IN)  :: PFCO   ! CO flux
 !
 !*      0.2    declarations local variables
 !
-REAL, SAVE    :: ZDEN2MOL
+REAL :: ZDEN2MOL
         !  ZDEN2MOL = 6.0221367E+23 * 1E-6 / 28.9644E-3
         !  conversion factor density to mol/cm3
         !  n_molec (moelc./cm3):  M = 1E-6*RHO(kg/m3) * XAVOGADRO / XMD
@@ -81,11 +80,12 @@ REAL,DIMENSION(SIZE(PFLUX,1)) :: ZFCO
 
 
 INTEGER :: JJ, JSV  ! loop counter
-REAL, SAVE    :: ZEMISRADIUSI, ZEMISRADIUSJ
-REAL, SAVE    :: ZVALBC, ZVALOC
-INTEGER, SAVE :: I_CH_M0i, I_CH_M0j, I_CH_M6i, I_CH_M6j, I_CH_H2Oi, I_CH_H2Oj,&
-                 I_CH_SO4i,I_CH_SO4j, I_CH_NO3i, I_CH_NO3j, I_CH_NH3i, I_CH_NH3j,&
-                 I_CH_OCi, I_CH_OCj, I_CH_BCi, I_CH_BCj   
+REAL   :: ZEMISRADIUSI, ZEMISRADIUSJ
+REAL   :: ZVALBC, ZVALOC
+INTEGER :: I_CH_M0i, I_CH_M0j, I_CH_M6i, I_CH_M6j, I_CH_H2Oi, I_CH_H2Oj,&
+                  I_CH_SO4i,I_CH_SO4j, I_CH_NO3i, I_CH_NO3j, I_CH_NH3i, I_CH_NH3j,&
+                  I_CH_OCi, I_CH_OCj, I_CH_BCi, I_CH_BCj    
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
 !-------------------------------------------------------------------------------
@@ -95,8 +95,25 @@ INTEGER, SAVE :: I_CH_M0i, I_CH_M0j, I_CH_M6i, I_CH_M6j, I_CH_H2Oi, I_CH_H2Oj,&
 !        1.1    initialisation 
 !
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CH_AER_EMISSION',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CH_AER_EMISSION:CH_AER_EMISSION',0,ZHOOK_HANDLE)
+
+I_CH_M0i=-999
+I_CH_M0j=-999
+I_CH_M6i=-999
+I_CH_M6j=-999
+I_CH_H2Oi=-999
+I_CH_H2Oj=-999
+I_CH_SO4i=-999
+I_CH_SO4j=-999
+I_CH_NO3i=-999
+I_CH_NO3j=-999
+I_CH_NH3i=-999
+I_CH_NH3j=-999
+I_CH_OCi=-999
+I_CH_OCj=-999
+I_CH_BCi=-999
+I_CH_BCj=-999
+
 DO JSV=1, size(HSV)
    IF (TRIM(HSV(JSV)) == "M0I") I_CH_M0i=JSV-KSV_CHSBEG+1
    IF (TRIM(HSV(JSV)) == "M0J") I_CH_M0j=JSV-KSV_CHSBEG+1
@@ -115,6 +132,24 @@ DO JSV=1, size(HSV)
    IF (TRIM(HSV(JSV)) == "BCI") I_CH_BCi=JSV-KSV_CHSBEG+1
    IF (TRIM(HSV(JSV)) == "BCJ") I_CH_BCj=JSV-KSV_CHSBEG+1
 END DO
+
+IF (I_CH_M0i ==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_M0i ')
+IF (I_CH_M0j ==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_M0j ')
+IF (I_CH_M6i ==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_M6i ')
+IF (I_CH_M6j ==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_M6j ')
+IF (I_CH_H2Oi==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_H2Oi')
+IF (I_CH_H2Oj==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_H2Oj')
+IF (I_CH_SO4i==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_SO4i')
+IF (I_CH_SO4j==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_SO4j')
+IF (I_CH_NO3i==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_NO3i')
+IF (I_CH_NO3j==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_NO3j')
+IF (I_CH_NH3i==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_NH3i')
+IF (I_CH_NH3j==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_NH3j')
+IF (I_CH_OCi ==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_OCi ')
+IF (I_CH_OCj ==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_OCj ')
+IF (I_CH_BCi ==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_BCi ')
+IF (I_CH_BCj ==-999) CALL ABOR1_SFX ('WRONG VALUE FOR I_CH_BCj ')
+
 
 ZMI(:) = 250.
 ZMI(JP_AER_SO4)  = 98.
@@ -212,10 +247,10 @@ ZFM(:,5) = 0.
 !*       1.2    calculate moment 0 flux from dispersion and mean radius Rg
 !
    ZFM(:,1)= ZFM(:,2) / &
-               ((ZEMISRADIUSI**3)*EXP(4.5 * (LOG(XEMISSIGI))**2))
+                ((ZEMISRADIUSI**3)*EXP(4.5 * (LOG(XEMISSIGI))**2)) 
 !
    ZFM(:,4)= ZFM(:,5) / &
-               ((ZEMISRADIUSJ**3)*EXP(4.5 * (LOG(XEMISSIGJ))**2))
+                ((ZEMISRADIUSJ**3)*EXP(4.5 * (LOG(XEMISSIGJ))**2)) 
 !
 !*       1.3    calculate moment 6 flux from dispersion and mean diameter
 !
@@ -291,8 +326,8 @@ ZFM(:,5) = 0.
   PFLUX(:,I_CH_OCj) = PFLUX(:,I_CH_OCj)   * PCONVERSION(:)
   PFLUX(:,I_CH_BCi) = PFLUX(:,I_CH_BCi)   * PCONVERSION(:)
   PFLUX(:,I_CH_BCj) = PFLUX(:,I_CH_BCj)   * PCONVERSION(:)
+  IF (LHOOK) CALL DR_HOOK('MODI_CH_AER_EMISSION:CH_AER_EMISSION',1,ZHOOK_HANDLE)
 !
 
 
-IF (LHOOK) CALL DR_HOOK('CH_AER_EMISSION',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_EMISSION

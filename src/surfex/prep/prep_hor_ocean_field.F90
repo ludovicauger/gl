@@ -1,14 +1,12 @@
 !   ################################
     MODULE MODI_PREP_HOR_OCEAN_FIELD
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################
 !
 INTERFACE
 !
 SUBROUTINE PREP_HOR_OCEAN_FIELD( HPROGRAM,                       &
-                                 HFILE,HFILETYPE,KLUOUT,OUNIF,   &
-                                 HSURF,HNCVARNAME                )
+                                  HFILE,HFILETYPE,KLUOUT,OUNIF,   &
+                                  HSURF,HNCVARNAME                ) 
 !
 !*      0.1    declarations of arguments
 !
@@ -30,10 +28,8 @@ END MODULE MODI_PREP_HOR_OCEAN_FIELD
 !     #######################################################
 !
 SUBROUTINE PREP_HOR_OCEAN_FIELD( HPROGRAM,                       &
-                                 HFILE,HFILETYPE,KLUOUT,OUNIF,   &
-                                 HSURF,HNCVARNAME                )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                  HFILE,HFILETYPE,KLUOUT,OUNIF,   &
+                                  HSURF,HNCVARNAME                ) 
 !     #######################################################
 !
 !!****  *PREP_HOR_OCEAN_FIELD* -reads, interpolates and prepares oceanic fields
@@ -63,7 +59,7 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_OCEAN_GRID_n  , ONLY : NOCKMIN,NOCKMAX
 USE MODD_OCEAN_n,        ONLY : XSEAT, XSEAS, XSEAU, XSEAV, LCURRENT
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE, XLAT_OUT, XLON_OUT,&
-                                XX_OUT, XY_OUT
+                                 XX_OUT, XY_OUT 
 USE MODD_SEAFLUX_GRID_n, ONLY : XLAT, XLON
 !
 USE MODI_PREP_OCEAN_UNIF
@@ -97,14 +93,12 @@ INTEGER                       :: IK1
 !
 !*      2.     Reading of input  configuration (Grid and interpolation type)
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELD',0,ZHOOK_HANDLE)
 IF (OUNIF) THEN
   WRITE(KLUOUT,*) '*****warning*****: you ask for uniform oceanic variables'
   CALL PREP_OCEAN_UNIF(KLUOUT,HSURF,ZFIELDIN)
 ELSE IF (HFILETYPE=='NETCDF') THEN
   CALL PREP_OCEAN_NETCDF(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,&
-                         HNCVARNAME,ZFIELDIN)
+                          HNCVARNAME,ZFIELDIN) 
 ELSE IF (HFILETYPE=='GRIB  ') THEN
   WRITE(KLUOUT,*) '*****warning*****: no oceanic field in ',HFILETYPE,'file type'
 ELSE IF (HFILETYPE=='MESONH') THEN
@@ -163,5 +157,4 @@ END SELECT
 DEALLOCATE(ZFIELD   )
 DEALLOCATE(ZFIELDOUT)
 !
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELD',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_HOR_OCEAN_FIELD

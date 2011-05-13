@@ -1,15 +1,13 @@
 !     ########################
       MODULE MODI_SOIL_HEATDIF
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 !
 !
 INTERFACE
 !
 !
-      SUBROUTINE SOIL_HEATDIF(PTSTEP,PD_G,PSOILCONDZ,PSOILHCAPZ,PCT,             & 
-                             PTERM1,PTERM2,PTDEEP,PTG                            )
+      SUBROUTINE SOIL_HEATDIF(PTSTEP,PD_G,PSOILCONDZ,PSOILHCAPZ,PCT,              &
+                              PTERM1,PTERM2,PTDEEP,PTG                            ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -49,9 +47,7 @@ END INTERFACE
 END MODULE MODI_SOIL_HEATDIF
 !     ############################################################################
       SUBROUTINE SOIL_HEATDIF(PTSTEP,PD_G,PSOILCONDZ,PSOILHCAPZ,PCT,             &
-                             PTERM1,PTERM2,PTDEEP,PTG                            )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                              PTERM1,PTERM2,PTDEEP,PTG                            ) 
 !     ############################################################################
 !
 !!****  *SOIL_HEATDIF*  
@@ -114,6 +110,9 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODI_TRIDIAG_GROUND
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !
@@ -148,18 +147,18 @@ INTEGER JJ
 INTEGER                                        :: INLVLD ! Number of grid layers
 !
 REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZTGM, ZDTERM, ZCTERM,   &
-                                                  ZFRCV, ZAMTRX, ZBMTRX,     &
-                                                  ZCMTRX
+                                                   ZFRCV, ZAMTRX, ZBMTRX,     &
+                                                   ZCMTRX 
 !
 REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZWORK1, ZWORK2, ZDZDIF, ZDZG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !-------------------------------------------------------------------------------
 !
 ! Initialize local variables:
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SOIL_HEATDIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SOIL_HEATDIF:SOIL_HEATDIF',0,ZHOOK_HANDLE)
 ZDTERM(:,:)    = 0.0
 ZCTERM(:,:)    = 0.0
 ZFRCV(:,:)     = 0.0
@@ -243,9 +242,9 @@ CALL TRIDIAG_GROUND(ZAMTRX,ZBMTRX,ZCMTRX,ZFRCV,ZTGM)
 ! Update values in time:
 !
 PTG(:,:) = ZTGM(:,:)
+IF (LHOOK) CALL DR_HOOK('MODI_SOIL_HEATDIF:SOIL_HEATDIF',1,ZHOOK_HANDLE)
 !
 !
 !
-IF (LHOOK) CALL DR_HOOK('SOIL_HEATDIF',1,ZHOOK_HANDLE)
 END SUBROUTINE SOIL_HEATDIF
 

@@ -1,7 +1,5 @@
 !###################
 MODULE MODE_TRIP_INIT
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###################
 !
 !!****  *MODE_TRIP_INIT*
@@ -33,20 +31,23 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
   INTERFACE SETNEXT
       MODULE PROCEDURE SETNEXT
   END INTERFACE
-
+!
   INTERFACE SETAREA
       MODULE PROCEDURE SETAREA
   END INTERFACE
-  
+!  
   INTERFACE SETLEN
       MODULE PROCEDURE SETLEN
   END INTERFACE
-!
-  INTERFACE SETFLOODV
-      MODULE PROCEDURE SETFLOODV          
+!  
+  INTERFACE SET_SUBGRID_FLOOD
+      MODULE PROCEDURE SET_SUBGRID_FLOOD
   END INTERFACE
 !
 !-------------------------------------------------------------------------------
@@ -84,10 +85,10 @@ LOGICAL, INTENT(IN), OPTIONAL          :: GMLON,GMLAT
 !*      declarations of local variables
 !
 INTEGER :: I, J, K
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      procedure
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETNEXT',0,ZHOOK_HANDLE)
 IF(PRESENT(GMLON))THEN
 IF(GMLON)THEN
@@ -125,8 +126,8 @@ DO I=1,KLON
 !
    ENDDO
 ENDDO
-!
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETNEXT',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE SETNEXT
 !
 !-------------------------------------------------------------------------------
@@ -157,10 +158,10 @@ REAL, DIMENSION(:,:), INTENT(OUT)  :: PAREA
 REAL    :: ZDLAT, ZDLON, ZLAT
 !
 INTEGER :: I, J, K
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      procedure
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETAREA',0,ZHOOK_HANDLE)
 ZDLON=PRES
 ZDLAT=PRES
@@ -172,11 +173,11 @@ DO J=1,KLAT
    ZLAT=ZLAT+PRES
 !
    PAREA(:,J) = XRAD_T**2 * XPI_T/180.*(ZDLON)              &
-     * (SIN((ZLAT+ZDLAT/2.)*XPI_T/180.)-SIN((ZLAT-ZDLAT/2.)*XPI_T/180.))
+      * (SIN((ZLAT+ZDLAT/2.)*XPI_T/180.)-SIN((ZLAT-ZDLAT/2.)*XPI_T/180.)) 
 !
 ENDDO
-!
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETAREA',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE SETAREA
 !
 !-------------------------------------------------------------------------------
@@ -213,10 +214,10 @@ REAL, DIMENSION(:,:), INTENT(OUT)   :: PLEN
 REAL    :: ZLON, ZLAT, ZLON_N, ZLAT_N
 !
 INTEGER :: I, J, K
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      procedure
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETLEN',0,ZHOOK_HANDLE)
 ZLON=0.0
 ZLAT=0.0
@@ -245,71 +246,84 @@ DO J=1,KLAT
 ENDDO
 !
 PLEN=PLEN*PRATMED
-!
 IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETLEN',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE SETLEN
 !
 !-------------------------------------------------------------------------------
 !
-!     #############################################################
-      SUBROUTINE SETFLOODV(PAREA,PTAB_F,PTAB_H,PTAB_VF)
-!     #############################################################
+!     ###################################################################
+      SUBROUTINE SET_SUBGRID_FLOOD(KLON,KLAT,PAREA,PTAB_H,PTAB_F,PTAB_VF)
+!     ###################################################################
 !
 !!    PURPOSE
 !!    -------
 !    
-!     Compute the flood volume function using the gtopo30 dat
+!     set area [m²] of each grid box
 !
-!
-USE MODD_TRIP_PAR, ONLY : XTRIP_UNDEF,XRHOLW_T
+USE MODD_TRIP_PAR, ONLY : XTRIP_UNDEF, XRHOLW_T
 !
 IMPLICIT NONE
 !
 !*      declarations of arguments
 !
-REAL, DIMENSION(:,:), INTENT(IN)     :: PAREA
-!
+INTEGER,                INTENT(IN)   :: KLON, KLAT
+REAL, DIMENSION(:,:  ), INTENT(IN)   :: PAREA
 REAL, DIMENSION(:,:,:), INTENT(IN)   :: PTAB_H
-REAL, DIMENSION(:,:,:), INTENT(IN)   :: PTAB_F
-REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PTAB_VF
+!
+REAL, DIMENSION(:,:,:), INTENT(INOUT):: PTAB_F
+REAL, DIMENSION(:,:,:), INTENT(  OUT):: PTAB_VF
 !
 !*      declarations of local variables
 !
-REAL, DIMENSION(:,:), ALLOCATABLE    :: ZFCUM
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZF,ZV
 !
-INTEGER :: I, J, IDIMTAB
+INTEGER :: I, J, K, IZDIM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      procedure
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETFLOODV',0,ZHOOK_HANDLE)
-IDIMTAB=SIZE(PTAB_F,3)
+IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SET_SUBGRID_FLOOD',0,ZHOOK_HANDLE)
+IZDIM=SIZE(PTAB_H,3)
 !
-WHERE(PTAB_F(:,:,1)/=XTRIP_UNDEF)
-      PTAB_VF(:,:,1) = PTAB_H(:,:,1)*PTAB_F(:,:,1) * PAREA(:,:) * XRHOLW_T
-ELSEWHERE
-      PTAB_VF(:,:,1) = XTRIP_UNDEF
-ENDWHERE
+ALLOCATE(ZF(KLON,KLAT,IZDIM))
+ALLOCATE(ZV(KLON,KLAT,IZDIM))
+ZF = 0.0
+ZV = 0.0
 !
-DO I=2,IDIMTAB
+DO J=1,KLAT
+   DO I=1,KLON
+!   
+      IF(ALL(PTAB_H(I,J,:)>XTRIP_UNDEF-10.0))THEN
+         ZV(I,J,:)=XTRIP_UNDEF
+         ZF(I,J,:)=XTRIP_UNDEF
+         CYCLE
+      ENDIF
+!      
+      DO K=2,IZDIM
+         IF(PTAB_H(I,J,K)<XTRIP_UNDEF-1.0)THEN
+            ZV(I,J,K)=ZV(I,J,K-1)+PTAB_H(I,J,K)*PTAB_F(I,J,K)*PAREA(I,J)*XRHOLW_T
+            ZF(I,J,K)=ZF(I,J,K-1)+PTAB_F(I,J,K)
+         ELSE
+            ZV(I,J,K:IZDIM)=XTRIP_UNDEF
+            ZF(I,J,K:IZDIM)=XTRIP_UNDEF
+            EXIT
+         ENDIF
+      ENDDO
 !
-   WHERE(PTAB_F(:,:,I)/=XTRIP_UNDEF)
-!
-         PTAB_VF(:,:,I) = PTAB_F (:,:,I)*(PTAB_H(:,:,I)-PTAB_H(:,:,I-1)) &
-                        - ((PTAB_F (:,:,I)-PTAB_F (:,:,I-1))*(PTAB_H(:,:,I)-PTAB_H(:,:,I-1)))/2.
-!
-         PTAB_VF(:,:,I) = PTAB_VF(:,:,I-1) + PTAB_VF(:,:,I) * PAREA(:,:) * XRHOLW_T
-!         
-   ELSEWHERE
-!
-         PTAB_VF(:,:,I) = XTRIP_UNDEF
-!
-   ENDWHERE
-!
+   ENDDO
 ENDDO
 !
-IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETFLOODV',1,ZHOOK_HANDLE)
-END SUBROUTINE SETFLOODV
+WHERE(PTAB_H(:,:,:)<XTRIP_UNDEF-1.0)
+      PTAB_F (:,:,:)=ZF(:,:,:)
+      PTAB_VF(:,:,:)=ZV(:,:,:)
+ENDWHERE
+!
+DEALLOCATE(ZF)
+DEALLOCATE(ZV)
+IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SET_SUBGRID_FLOOD',1,ZHOOK_HANDLE)
+!
+END SUBROUTINE SET_SUBGRID_FLOOD
 !
 !-------------------------------------------------------------------------------
 !

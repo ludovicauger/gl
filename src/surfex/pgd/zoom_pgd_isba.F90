@@ -1,7 +1,5 @@
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_ISBA(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,OECOCLIMAP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 
 !!
@@ -41,10 +39,10 @@
 USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_ISBA_n,         ONLY : NPATCH, NGROUND_LAYER, CISBA,          &
-                                XCOVER, LCOVER, XZS,          &
-                                XZ0EFFJPDIR, CPHOTO,                   &
-                                XSAND, XCLAY, XRUNOFFB, XWDRAIN,       &
-                                LECOCLIMAP
+                                 XCOVER, LCOVER, XZS,          &
+                                 XZ0EFFJPDIR, CPHOTO,                   &
+                                 XSAND, XCLAY, XRUNOFFB, XWDRAIN,       &
+                                 LECOCLIMAP 
 USE MODD_ISBA_GRID_n,    ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE
 !
@@ -59,6 +57,9 @@ USE MODI_GET_SSO_n
 USE MODI_GET_SURF_SIZE_n
 USE MODI_PACK_PGD_ISBA
 USE MODI_PACK_PGD
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -89,8 +90,8 @@ REAL, DIMENSION(:), ALLOCATABLE   :: ZHO2IM    ! h/2 i- on all surface points
 REAL, DIMENSION(:), ALLOCATABLE   :: ZHO2JP    ! h/2 j+ on all surface points
 REAL, DIMENSION(:), ALLOCATABLE   :: ZHO2JM    ! h/2 j- on all surface points
 REAL, DIMENSION(:), ALLOCATABLE   :: ZSSO_SLOPE! subgrid slope on all surface points
-!------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_ISBA',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -131,9 +132,9 @@ ALLOCATE(XMESH_SIZE (ILU))
 ALLOCATE(XZ0EFFJPDIR(ILU))
 !
 CALL PACK_PGD(HPROGRAM, 'NATURE',                    &
-              CGRID,  XGRID_PAR,                     &
-              LCOVER, XCOVER, XZS,                   &
-              XLAT, XLON, XMESH_SIZE, XZ0EFFJPDIR    )
+               CGRID,  XGRID_PAR,                     &
+               LCOVER, XCOVER, XZS,                   &
+               XLAT, XLON, XMESH_SIZE, XZ0EFFJPDIR    ) 
 !
 !------------------------------------------------------------------------------
 !
@@ -167,9 +168,9 @@ CALL GET_AOS_n(HPROGRAM,IL,ZAOSIP,ZAOSIM,ZAOSJP,ZAOSJM,ZHO2IP,ZHO2IM,ZHO2JP,ZHO2
 CALL GET_SSO_n(HPROGRAM,IL,ZSSO_SLOPE)
 
 CALL PACK_PGD_ISBA(HPROGRAM,                                    &
-                   ZAOSIP, ZAOSIM, ZAOSJP, ZAOSJM,              &
-                   ZHO2IP, ZHO2IM, ZHO2JP, ZHO2JM,              &
-                   ZSSO_SLOPE                                   )
+                    ZAOSIP, ZAOSIM, ZAOSJP, ZAOSJM,              &
+                    ZHO2IP, ZHO2IM, ZHO2JP, ZHO2JM,              &
+                    ZSSO_SLOPE                                   ) 
 !
 DEALLOCATE(ZAOSIP)
 DEALLOCATE(ZAOSIM)
@@ -180,7 +181,7 @@ DEALLOCATE(ZHO2IM)
 DEALLOCATE(ZHO2JP)
 DEALLOCATE(ZHO2JM)
 DEALLOCATE(ZSSO_SLOPE)
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_ISBA',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_ISBA

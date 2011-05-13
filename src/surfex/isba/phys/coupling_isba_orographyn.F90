@@ -1,15 +1,13 @@
 !     ###############################################################################
 SUBROUTINE COUPLING_ISBA_OROGRAPHY_n(HPROGRAM, HCOUPLING,                                  &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
-               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-               PPEW_A_COEF, PPEW_B_COEF,                                                   &
-               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-               HTEST                                                                       )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PZENITH2, &
+                PAZIM, PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,          &
+                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                HTEST                                                                       ) 
 !     ###############################################################################
 !
 !!****  *COUPLING_ISBA_OROGRAPHY_n * - Parameterizes effects of subgrid 
@@ -40,10 +38,13 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE MODD_CSTS,   ONLY : XSTEFAN
 USE MODD_ISBA_n, ONLY : XSSO_SLOPE, XEMIS_NAT, XTSRAD_NAT, XZS
 !
-USE MODD_SURF_ATM, ONLY : LNOSOF
+USE MODD_SURF_ATM, ONLY : LNOSOF, LVERTSHIFT
 !
 USE MODI_FORCING_VERT_SHIFT
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -78,7 +79,8 @@ REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on hori
 REAL, DIMENSION(KI,KSW),INTENT(IN) :: PSCA_SW ! diffuse solar radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
 REAL, DIMENSION(KSW),INTENT(IN)  :: PSW_BANDS ! mean wavelength of each shortwave band (m)
-REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH   ! zenithal angle       (radian from the vertical)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH   ! zenithal angle at t  (radian from the vertical)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH2  ! zenithal angle at t+1(radian from the vertical)
 REAL, DIMENSION(KI), INTENT(IN)  :: PAZIM     ! azimuthal angle      (radian from North, clockwise)
 REAL, DIMENSION(KI), INTENT(IN)  :: PLW       ! longwave radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
@@ -124,7 +126,7 @@ REAL, DIMENSION(SIZE(PSFTH))    :: Z3D_TOT_SURF ! ratio between actual surface
 REAL, DIMENSION(SIZE(PSFTH))    :: ZSFTH   ! surface temperature flux per m2 of actual surface
 REAL, DIMENSION(SIZE(PSFTQ))    :: ZSFTQ   ! surface water vapor flux per m2 of actual surface
 REAL, DIMENSION(SIZE(PSFTS,1),SIZE(PSFTS,2)) &
-                                :: ZSFTS   ! surface scalar flux per m2 of actual surface
+                                 :: ZSFTS   ! surface scalar flux per m2 of actual surface 
 REAL, DIMENSION(SIZE(PSFCO2))   :: ZSFCO2  ! surface CO2 flux per m2 of actual surface
 REAL, DIMENSION(SIZE(PDIR_SW,1),SIZE(PSW_BANDS))::ZDIR_SW ! incoming direct SW radiation
 !                                                         ! per m2 of actual surface
@@ -141,32 +143,27 @@ REAL, DIMENSION(SIZE(PPET_B_COEF))  ::  ZPET_B_COEF   ! 2nd explicit coefficient
 INTEGER                         :: ISWB    ! number of shortwave spectral bands
 INTEGER                         :: JSWB    ! loop on shortwave spectral bands
 INTEGER                         :: JSV     ! loop on scalar variables
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
+!        
+!*      1.     Goes from atmospheric orography to surface orography
+!              ----------------------------------------------------
 !
-! 
-!*      0.     No parameterization of subgrid orography effects on fields
-!              ----------------------------------------------------------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_OROGRAPHY_N',0,ZHOOK_HANDLE)
-IF(LNOSOF)THEN
+IF(LVERTSHIFT)THEN
+!        
+  CALL FORCING_VERT_SHIFT(PZS,XZS,PTA,PQA,PPA,PRHOA,ZTA,ZQA,ZPA,ZRHOA)
+!
+  ZPS = ZPA + (PPS - PPA)
+!
+ELSE
 !
   ZTA     = PTA
   ZQA     = PQA
   ZPS     = PPS
   ZPA     = PPS
   ZRHOA   = PRHOA
-!
-!-------------------------------------------------------------------------------------
-ELSE
-!        
-!*      1.     Goes from atmospheric orography to surface orography
-!              ----------------------------------------------------
-!
-  CALL FORCING_VERT_SHIFT(PZS,XZS,PTA,PQA,PPA,PRHOA,ZTA,ZQA,ZPA,ZRHOA)
-!
-  ZPS = ZPA + (PPS - PPA)
 !
 ENDIF
 !
@@ -230,7 +227,7 @@ END DO
 ! correction for LW flux.
 !
 ZLW(:) =  PLW(:)                                *     1./Z3D_TOT_SURF(:)&
-        + XSTEFAN*XEMIS_NAT(:)*XTSRAD_NAT(:)**4 * (1.-1./Z3D_TOT_SURF(:))
+         + XSTEFAN*XEMIS_NAT(:)*XTSRAD_NAT(:)**4 * (1.-1./Z3D_TOT_SURF(:)) 
 !
 !-------------------------------------------------------------------------------------
 !
@@ -251,16 +248,16 @@ ZSNOW(:) = PSNOW(:) / Z3D_TOT_SURF(:)
 !              ------------
 !
 CALL COUPLING_ISBA_CANOPY_n(HPROGRAM, HCOUPLING,                                           &
-             PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                           &
-             KI, KSV, KSW,                                                                 &
-             PTSUN, PZENITH, PAZIM,                                                        &
-             PZREF, PUREF, PZS, PU, PV, ZQA, ZTA, ZRHOA, PSV, PCO2, HSV,                   &
-             ZRAIN, ZSNOW, ZLW, ZDIR_SW, ZSCA_SW, PSW_BANDS, ZPS, ZPA,                     &
-             ZSFTQ, ZSFTH, ZSFTS, ZSFCO2, PSFU, PSFV,                                      &
-             PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                             &
-             PPEW_A_COEF, PPEW_B_COEF,                                                     &
-             PPET_A_COEF, PPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                           &
-             'OK'                                                                          )
+              PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                           &
+              KI, KSV, KSW,                                                                 &
+              PTSUN, PZENITH, PZENITH2, PAZIM,                                              &
+              PZREF, PUREF, PZS, PU, PV, ZQA, ZTA, ZRHOA, PSV, PCO2, HSV,                   &
+              ZRAIN, ZSNOW, ZLW, ZDIR_SW, ZSCA_SW, PSW_BANDS, ZPS, ZPA,                     &
+              ZSFTQ, ZSFTH, ZSFTS, ZSFCO2, PSFU, PSFV,                                      &
+              PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                             &
+              PPEW_A_COEF, PPEW_B_COEF,                                                     &
+              PPET_A_COEF, PPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                           &
+              'OK'                                                                          ) 
 !
 !-------------------------------------------------------------------------------------
 !
@@ -273,8 +270,8 @@ PSFCO2(:)  = ZSFCO2(:) * Z3D_TOT_SURF(:)
 DO JSV=1,SIZE(PSFTS,2)
   PSFTS(:,JSV)  = ZSFTS(:,JSV) * Z3D_TOT_SURF(:)
 END DO
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_OROGRAPHY_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_OROGRAPHY_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_ISBA_OROGRAPHY_n

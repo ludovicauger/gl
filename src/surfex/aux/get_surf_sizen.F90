@@ -1,7 +1,5 @@
 !     ###########################
       MODULE MODI_GET_SURF_SIZE_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 INTERFACE
       SUBROUTINE GET_SURF_SIZE_n(HTYPE,KL)
@@ -16,8 +14,6 @@ END MODULE MODI_GET_SURF_SIZE_n
 !
 !     #####################################################
       SUBROUTINE GET_SURF_SIZE_n(HTYPE,KL)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################
 !
 !!****  *GET_SURF_SIZE_n* - routine to define the masks between all surface 
@@ -49,6 +45,9 @@ USE MODD_SURF_ATM_n, ONLY : XCOVER
 !
 USE MODI_CONVERT_COVER_FRAC
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -66,13 +65,13 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZTOWN  ! town cover
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWATER ! water cover
 !
 INTEGER           :: ILU    ! total horizontal size
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*        1.    Fractions
 !              ---------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_SURF_SIZE_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_SURF_SIZE_N:GET_SURF_SIZE_N',0,ZHOOK_HANDLE)
 ILU = SIZE(XCOVER,1)
 !
 ALLOCATE(ZSEA   (ILU))
@@ -108,7 +107,7 @@ DEALLOCATE(ZSEA   )
 DEALLOCATE(ZNATURE)
 DEALLOCATE(ZTOWN  )
 DEALLOCATE(ZWATER )
+IF (LHOOK) CALL DR_HOOK('MODI_GET_SURF_SIZE_N:GET_SURF_SIZE_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_SURF_SIZE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_SURF_SIZE_n

@@ -1,7 +1,5 @@
 !     ################################################################
       SUBROUTINE READ_NAM_GRIDTYPE_LONLAT_REG(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *READ_NAM_GRIDTYPE_LONLAT_REG* - routine to read in namelist the horizontal grid
@@ -43,6 +41,9 @@ USE MODI_GET_LUOUT
 !
 USE MODE_GRIDTYPE_LONLAT_REG
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -76,17 +77,17 @@ REAL    :: XLATMIN  ! minimum latitude  (degrees)
 REAL    :: XLATMAX  ! maximum latitude  (degrees)
 INTEGER :: NLON     ! number of points in longitude
 INTEGER :: NLAT     ! number of points in latitude
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 NAMELIST/NAM_LONLAT_REG/XLONMIN, XLONMAX, XLATMIN, XLATMAX, NLON, NLAT
 !
 !------------------------------------------------------------------------------
 !
 !*       1.    opening of namelist
 ! 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 !---------------------------------------------------------------------------
 !
@@ -114,10 +115,10 @@ ALLOCATE(ZLAT(KL))
 ALLOCATE(ZLON(KL))
 !
 CALL LATLON_LONLAT_REG(XLONMIN,XLONMAX,XLATMIN,XLATMAX,&
-                       NLON,NLAT,ZLON,ZLAT             )
+                        NLON,NLAT,ZLON,ZLAT             ) 
 !
 CALL PUT_GRIDTYPE_LONLAT_REG(ZGRID_PAR,XLONMIN,XLONMAX,XLATMIN,XLATMAX, &
-                             NLON,NLAT,KL,ZLON,ZLAT                     )
+                              NLON,NLAT,KL,ZLON,ZLAT                     ) 
 !
 DEALLOCATE(ZLAT)
 DEALLOCATE(ZLON)
@@ -138,8 +139,8 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_LONLAT_REG',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_GRIDTYPE_LONLAT_REG

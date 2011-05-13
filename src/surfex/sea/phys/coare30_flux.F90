@@ -1,10 +1,8 @@
 MODULE MODI_COARE30_FLUX
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   INTERFACE 
     SUBROUTINE COARE30_FLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,  &
-         & PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE,PRI,&
-         & PRESA,PRAIN,PZ0HSEA)
+           PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE,PRI,&
+           PRESA,PRAIN,PZ0HSEA) 
 !common with water flux
 REAL, DIMENSION(:), INTENT(IN)       :: PTA   ! air temperature at atm. level (K)
 REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/kg)
@@ -42,10 +40,8 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA ! heat roughness length
 END MODULE MODI_COARE30_FLUX
 !############################################################################
     SUBROUTINE COARE30_FLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,  &
-         & PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE,PRI,&
-         & PRESA,PRAIN,PZ0HSEA)
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+           PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE,PRI,&
+           PRESA,PRAIN,PZ0HSEA) 
 !     #######################################################################
 !
 !
@@ -88,16 +84,18 @@ END MODULE MODI_COARE30_FLUX
 !!    MODIFICATIONS
 !!    -------------
 !!      Original     1/06/2006
+!!      B. Decharme    06/2009 limitation of Ri
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
 USE MODD_CSTS,       ONLY : XKARMAN, XG, XSTEFAN, XRD, XRV, XPI, &
-                            XLVTT, XCL, XCPD, XCPV, XRHOLW, XTT,XP00
+                             XLVTT, XCL, XCPD, XCPV, XRHOLW, XTT,XP00 
 USE MODD_SEAFLUX_n
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_WATER_PAR
+USE MODD_SURF_ATM, ONLY : XRIMAX
 !
 USE MODI_SURFACE_RI
 USE MODI_WIND_THRESHOLD
@@ -105,6 +103,9 @@ USE MODE_COARE30_PSI
 !
 USE MODE_THERMOS
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -193,6 +194,7 @@ REAL, DIMENSION(SIZE(PTA))      :: ZRIBU,ZRIBCU
 REAL, DIMENSION(SIZE(PTA))      :: ZTWAVE,ZHWAVE,ZCWAVE,ZLWAVE !to compute gravity waves' impact
 !
 INTEGER                         :: J, JLOOP    !loop indice
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
 !-------------------------------------------------------------------------------
@@ -202,8 +204,7 @@ INTEGER                         :: J, JLOOP    !loop indice
 !
 !       1.1   Constants and parameters
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COARE30_FLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_COARE30_FLUX:COARE30_FLUX',0,ZHOOK_HANDLE)
 ZDIRCOSZW=1.
 !
 ZRVSRDM1  = XRV/XRD-1. ! 0.607766
@@ -276,7 +277,7 @@ ZDQ(:)=PQSAT(:)-PQA(:)                       !specific humidity difference
 ZO(:)=0.0001
 ZVISW=1.E-6
 ZVISA(:)=1.326E-5*(1.+6.542E-3*(PTA(:)-XTT)+&
-     &8.301E-6*(PTA(:)-XTT)**2.-4.84E-9*(PTA(:)-XTT)**3.) !Andrea (1989) CRREL Rep. 89-11
+      8.301E-6*(PTA(:)-XTT)**2.-4.84E-9*(PTA(:)-XTT)**3.) !Andrea (1989) CRREL Rep. 89-11 
 ZU10(:)=ZDUWG(:)*LOG(ZS/ZO(:))/LOG(PUREF(:)/ZO(:))
 ZUSR(:)=0.035*ZU10(:)
 ZO10(:)=0.011*ZUSR(:)*ZUSR(:)/XG+0.11*ZVISA(:)/ZUSR(:)
@@ -294,7 +295,7 @@ ZRIBCU(:)=-PUREF(:)/(ZZBL*0.004*ZBETAGUST**3) !saturation or plateau Rib
 !ZRIBU(:) =-XG*PUREF(:)*(ZDT+ZRVSRDM1*(PTA(:)-XTT)*ZDQ)/&
 !     &((PTA(:)-XTT)*ZDUWG(:)**2)
 ZRIBU(:) =-XG*PUREF(:)*(ZDT+ZRVSRDM1*PTA(:)*ZDQ(:))/&
-     &(PTA(:)*ZDUWG(:)**2)
+      (PTA(:)*ZDUWG(:)**2) 
 !
 !
 DO J=1,SIZE(PTA)
@@ -326,17 +327,17 @@ DO J=1,SIZE(PTA)
       ZO(J)=ZCHARN(J)*ZUSR(J)*ZUSR(J)/XG+0.11*ZVISA(J)/ZUSR(J) !Smith 1988
     ELSE IF (NGRVWAVES==1) THEN
       ZO(J)=(50./(2.*XPI))*ZLWAVE(J)*(ZUSR(J)/ZCWAVE(J))**4.5&
-           &+0.11*ZVISA(J)/ZUSR(J)                       !Oost et al. 2002
+            +0.11*ZVISA(J)/ZUSR(J)                       !Oost et al. 2002 
     ELSE IF (NGRVWAVES==2) THEN
       ZO(J)=1200.*ZHWAVE(J)*(ZHWAVE(J)/ZLWAVE(J))**4.5&
-           &+0.11*ZVISA(J)/ZUSR(J)                       !Taulor and Yelland 2001
+            +0.11*ZVISA(J)/ZUSR(J)                       !Taulor and Yelland 2001 
     ENDIF
     ZRR(J)=ZO(J)*ZUSR(J)/ZVISA(J)
     ZOQ(J)=MIN(1.15E-4 , 5.5E-5/ZRR(J)**0.6)
     ZOT(J)=ZOQ(J)
 !
     ZZL(J)=XKARMAN*XG*PUREF(J)*(ZTSR(J)*(1.+ZRVSRDM1*PQA(J))+ZRVSRDM1*&
-         &PTA(J)*ZQSR(J))/(PTA(J)*ZUSR(J)*ZUSR(J)*(1.+ZRVSRDM1*PQA(J)))
+          PTA(J)*ZQSR(J))/(PTA(J)*ZUSR(J)*ZUSR(J)*(1.+ZRVSRDM1*PQA(J))) 
     ZZTL(J)=ZZL(J)*PZREF(J)/PUREF(J)  ! for T 
 !    ZZQL(J)=ZZL(J)*PZREF(J)/PUREF(J)  ! for Q
 !
@@ -407,22 +408,22 @@ DO J=1,SIZE(PTA)
 ! heat surface  fluxes
       ZTAC=PTA(J)-XTT
       ZCPLW=4224.8482 + ZTAC*(-4.707+ ZTAC * (0.08499 + ZTAC &
-           & *(1.2826e-3 + ZTAC *(4.7884e-5-2.0027e-6* ZTAC)))) ! specific heat 
+             *(1.2826e-3 + ZTAC *(4.7884e-5-2.0027e-6* ZTAC)))) ! specific heat  
       ZXLR =XLVTT + (XCPV-XCL)* ZTAC                            !latent heat of rain vaporization
       ZDQSDT=ZQASAT(J)*ZXLR/(XRD*PTA(J)**2)                     !Clausius-Clapeyron relation
       ZDWAT=2.11e-5 * (XP00/ZPA(J)) * (PTA(J)/XTT)**1.94        !water vapour diffusivity from eq (13.3)of Pruppacher and Klett (1978)
       ZDTMP=(1.0+3.309e-3* ZTAC -1.44e-6* ZTAC * &
-           &  ZTAC ) * 0.02411/(PRHOA(J)*XCPD)             !heat diffusivity
-      ZALFAC=1.0/(1.0+ZRDSRV*ZDQSDT*(ZXLR &                !Eq.11 in GoF95       
-           &*ZDWAT)/(ZDTMP*XCPD))                          !ZALFAC=wet-bulb factor (sans dim)    
+              ZTAC ) * 0.02411/(PRHOA(J)*XCPD)             !heat diffusivity 
+      ZALFAC=1.0/(1.0+ZRDSRV*ZDQSDT*(ZXLR                 &!Eq.11 in GoF95       
+            *ZDWAT)/(ZDTMP*XCPD))                          !ZALFAC=wet-bulb factor (sans dim)     
       ZRF(J)= PRAIN(J) * ZCPLW * ZALFAC *((PSST(J)-PTA(J))&
-           &+(PQSAT(J)-PQA(J))*ZXLR/XCPD)                    !Eq.12 in GoF95 !SIGNE?
+            +(PQSAT(J)-PQA(J))*ZXLR/XCPD)                    !Eq.12 in GoF95 !SIGNE? 
     ENDIF
 !
 !             4.4   Webb correction to latent heat flux
 ! 
     ZWBAR(J)=-(1./ZRDSRV)*ZUSR(J)*ZQSR(J)/(1.0+(1./ZRDSRV)*PQA(J))&
-           &-ZUSR(J)*ZTSR(J)/PTA(J)                        ! Eq.21*rhoa in FBR96  
+            -ZUSR(J)*ZTSR(J)/PTA(J)                        ! Eq.21*rhoa in FBR96   
 !
 !             4.5   friction velocity which contains correction du to rain            
 !
@@ -445,7 +446,9 @@ ENDDO
 !             
 !
 CALL SURFACE_RI(PSST,PQSAT,PEXNS,PEXNA,PTA,ZQASAT,  &
-                PZREF, PUREF, ZDIRCOSZW,ZVMOD,PRI)
+                 PZREF, PUREF, ZDIRCOSZW,ZVMOD,PRI) 
+!
+PRI(:) = MIN(PRI(:),XRIMAX)
 !
 !       5.2     Aerodynamical conductance and resistance
 !             
@@ -453,8 +456,8 @@ ZAC(:)=PCH(:)*ZVMOD(:)
 PRESA(:) = 1. / ZAC(:)
 !
 PZ0HSEA(:) = PZ0SEA(:)
+IF (LHOOK) CALL DR_HOOK('MODI_COARE30_FLUX:COARE30_FLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('COARE30_FLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE COARE30_FLUX

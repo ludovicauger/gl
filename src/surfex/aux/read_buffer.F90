@@ -1,7 +1,5 @@
 !     #######################
       MODULE MODI_READ_BUFFER
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE READ_BUFFER
 !
@@ -44,8 +42,6 @@ END INTERFACE
 END MODULE MODI_READ_BUFFER
 !     #######################################################
  SUBROUTINE READ_BUFC0(HNAME,HFIELD,KRET)
- USE PARKIND1, ONLY : JPRB
- USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_BUFC0* - routine to read a character (LEN=6) in a buffer from SURFEX
@@ -82,6 +78,9 @@ END MODULE MODI_READ_BUFFER
 !
 USE MODI_GET_LUOUT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -96,11 +95,11 @@ INTEGER,                      INTENT(OUT)  :: KRET      !  error code
 !              -------------------------------
 !
 INTEGER                                    :: ILUOUT ! Listing file number
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_BUFC0',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_BUFFER:READ_BUFC0',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('AROME ',ILUOUT)
 !
 CALL GET_BUFC0(HNAME,HFIELD,LEN(HFIELD),KRET)
@@ -113,13 +112,11 @@ IF (KRET /=0) THEN
   WRITE(ILUOUT,*) 'error when de-burrering article', HNAME,' KRET=',KRET
   WRITE(ILUOUT,*) ' '
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_BUFFER:READ_BUFC0',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('READ_BUFC0',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFC0
 !     #######################################################
  SUBROUTINE READ_BUFN0(HNAME,KFIELD,KRET)
- USE PARKIND1, ONLY : JPRB
- USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_BUFN0* - routine to read an integer in a buffer from SURFEX
@@ -156,6 +153,9 @@ END SUBROUTINE READ_BUFC0
 !
 USE MODI_GET_LUOUT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -170,11 +170,11 @@ INTEGER,                      INTENT(OUT)  :: KRET      !  error code
 !              -------------------------------
 !
 INTEGER                                    :: ILUOUT ! Listing file number
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_BUFN0',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_BUFFER:READ_BUFN0',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('AROME ',ILUOUT)
 !
 CALL GET_BUFN0(HNAME,KFIELD,KRET)
@@ -187,13 +187,11 @@ IF (KRET /=0) THEN
   WRITE(ILUOUT,*) 'error when de-burrering article', HNAME,' KRET=',KRET
   WRITE(ILUOUT,*) ' '
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_BUFFER:READ_BUFN0',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('READ_BUFN0',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFN0
 !     #######################################################
  SUBROUTINE READ_BUFN1(HNAME,KFIELD,KRET)
- USE PARKIND1, ONLY : JPRB
- USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_BUFN1* - routine to read a 1D integer array in a buffer from SURFEX
@@ -230,6 +228,9 @@ END SUBROUTINE READ_BUFN0
 !
 USE MODI_GET_LUOUT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -244,11 +245,11 @@ INTEGER,                      INTENT(OUT)  :: KRET      !  error code
 !              -------------------------------
 !
 INTEGER                                    :: ILUOUT ! Listing file number
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_BUFN1',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_BUFFER:READ_BUFN1',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('AROME ',ILUOUT)
 !
 CALL GET_BUFN1(HNAME,SIZE(KFIELD),KFIELD,KRET)
@@ -261,13 +262,11 @@ IF (KRET /=0) THEN
   WRITE(ILUOUT,*) 'error when de-burrering article', HNAME,' KRET=',KRET
   WRITE(ILUOUT,*) ' '
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_BUFFER:READ_BUFN1',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('READ_BUFN1',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFN1
 !     #######################################################
  SUBROUTINE READ_BUFX0(HNAME,PFIELD,KRET)
- USE PARKIND1, ONLY : JPRB
- USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_BUFX0* - routine to read a real in a buffer from SURFEX
@@ -304,6 +303,9 @@ END SUBROUTINE READ_BUFN1
 !
 USE MODI_GET_LUOUT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -318,11 +320,11 @@ INTEGER,                      INTENT(OUT)  :: KRET      !  error code
 !              -------------------------------
 !
 INTEGER                                    :: ILUOUT ! Listing file number
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_BUFX0',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_BUFFER:READ_BUFX0',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('AROME ',ILUOUT)
 !
 CALL GET_BUFX0(HNAME,PFIELD,KRET)
@@ -335,13 +337,11 @@ IF (KRET /=0) THEN
   WRITE(ILUOUT,*) 'error when de-burrering article', HNAME,' KRET=',KRET
   WRITE(ILUOUT,*) ' '
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_BUFFER:READ_BUFX0',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('READ_BUFX0',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFX0
 !     #######################################################
  SUBROUTINE READ_BUFX1(HNAME,PFIELD,KRET)
- USE PARKIND1, ONLY : JPRB
- USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_BUFX1* - routine to read a 1D real array in a buffer from SURFEX
@@ -378,6 +378,9 @@ END SUBROUTINE READ_BUFX0
 !
 USE MODI_GET_LUOUT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -392,11 +395,11 @@ INTEGER,                      INTENT(OUT)  :: KRET      !  error code
 !              -------------------------------
 !
 INTEGER                                    :: ILUOUT ! Listing file number
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_BUFX1',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_BUFFER:READ_BUFX1',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('AROME ',ILUOUT)
 !
 CALL GET_BUFX1(HNAME,SIZE(PFIELD),PFIELD,KRET)
@@ -409,6 +412,6 @@ IF (KRET /=0) THEN
   WRITE(ILUOUT,*) 'error when de-burrering article', HNAME,' KRET=',KRET
   WRITE(ILUOUT,*) ' '
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_BUFFER:READ_BUFX1',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('READ_BUFX1',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_BUFX1

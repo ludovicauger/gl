@@ -1,7 +1,5 @@
 !     #################################################################################
 SUBROUTINE DEALLOC_TEB_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *DEALLOC_TEB_n * - Deallocate all arrays
@@ -28,17 +26,24 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !
 USE MODD_TEB_n,      ONLY : LCOVER, XCOVER, XZS,                                     &
-                            XH_TRAFFIC, XLE_TRAFFIC, XH_INDUSTRY, XLE_INDUSTRY,      &
-                            XZ0_TOWN, XBLD, XBLD_HEIGHT, XWALL_O_HOR, XCAN_HW_RATIO, &
-                            XALB_ROOF, XEMIS_ROOF, XHC_ROOF,XTC_ROOF, XD_ROOF,       &
-                            XALB_ROAD, XEMIS_ROAD, XHC_ROAD,XTC_ROAD, XD_ROAD,       &
-                            XALB_WALL, XEMIS_WALL, XHC_WALL,XTC_WALL, XD_WALL,       &
-                            XSVF_ROAD, XSVF_WALL, TSNOW_ROOF, TSNOW_ROAD,            &
-                            NROOF_LAYER, NROAD_LAYER, NWALL_LAYER,                   &
-                            XT_ROOF, XT_ROAD, XT_WALL
+                             XH_TRAFFIC, XLE_TRAFFIC, XH_INDUSTRY, XLE_INDUSTRY,      &
+                             XZ0_TOWN, XBLD, XGARDEN, XVEG_ROOF,                      &
+                             XBLD_HEIGHT, XWALL_O_HOR, XCAN_HW_RATIO,                 &
+                             XALB_ROOF, XEMIS_ROOF, XHC_ROOF,XTC_ROOF, XD_ROOF,       &
+                             XALB_ROAD, XEMIS_ROAD, XHC_ROAD,XTC_ROAD, XD_ROAD,       &
+                             XALB_WALL, XEMIS_WALL, XHC_WALL,XTC_WALL, XD_WALL,       &
+                             XSVF_ROAD, XSVF_WALL, TSNOW_ROOF, TSNOW_ROAD,            &
+                             NROOF_LAYER, NROAD_LAYER, NWALL_LAYER,                   &
+                             XT_ROOF, XT_ROAD, XT_WALL,                               &
+                             XAC_ROOF, XAC_ROAD, XAC_WALL, XAC_TOP,                   &
+                             XAC_ROOF_WAT, XAC_ROAD_WAT,                              &
+                             XQSAT_ROOF, XQSAT_ROAD, XDELT_ROOF, XDELT_ROAD 
 USE MODD_TEB_GRID_n, ONLY : XGRID_PAR, XLAT, XLON, XMESH_SIZE
 USE MODD_CH_TEB_n,   ONLY : XDEP, CCH_NAMES, CSV
 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -49,6 +54,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('DEALLOC_TEB_N',0,ZHOOK_HANDLE)
 IF (ASSOCIATED(LCOVER ))  DEALLOCATE(LCOVER )
 IF (ASSOCIATED(XCOVER ))  DEALLOCATE(XCOVER )
@@ -71,6 +77,8 @@ IF(ASSOCIATED(XEMIS_ROAD   )) DEALLOCATE(XEMIS_ROAD   )
 IF(ASSOCIATED(XALB_WALL    )) DEALLOCATE(XALB_WALL    )
 IF(ASSOCIATED(XEMIS_WALL   )) DEALLOCATE(XEMIS_WALL   )
 IF(ASSOCIATED(XBLD         )) DEALLOCATE(XBLD         )
+IF(ASSOCIATED(XGARDEN      )) DEALLOCATE(XGARDEN      )
+IF(ASSOCIATED(XVEG_ROOF    )) DEALLOCATE(XVEG_ROOF    )
 IF(ASSOCIATED(XBLD_HEIGHT  )) DEALLOCATE(XBLD_HEIGHT  )
 IF(ASSOCIATED(XWALL_O_HOR  )) DEALLOCATE(XWALL_O_HOR  )
 IF(ASSOCIATED(XCAN_HW_RATIO)) DEALLOCATE(XCAN_HW_RATIO)
@@ -92,13 +100,26 @@ IF(ASSOCIATED(XSVF_WALL)) DEALLOCATE(XSVF_WALL)
 !
 !-------------------------------------------------------------------------------------
 !
-IF(ASSOCIATED(XDEP))      DEALLOCATE(XDEP)
-IF(ASSOCIATED(CCH_NAMES)) DEALLOCATE(CCH_NAMES)
-IF(ASSOCIATED(CSV))       DEALLOCATE(CSV)
+IF(ASSOCIATED(XAC_ROOF    ))  DEALLOCATE(XAC_ROOF    )
+IF(ASSOCIATED(XAC_ROAD    ))  DEALLOCATE(XAC_ROAD    )
+IF(ASSOCIATED(XAC_WALL    ))  DEALLOCATE(XAC_WALL    )
+IF(ASSOCIATED(XAC_TOP     ))  DEALLOCATE(XAC_TOP     )
+IF(ASSOCIATED(XAC_ROOF_WAT))  DEALLOCATE(XAC_ROOF_WAT)
+IF(ASSOCIATED(XAC_ROAD_WAT))  DEALLOCATE(XAC_ROAD_WAT)
+IF(ASSOCIATED(XQSAT_ROOF  ))  DEALLOCATE(XQSAT_ROOF  )
+IF(ASSOCIATED(XQSAT_ROAD  ))  DEALLOCATE(XQSAT_ROAD  )
+IF(ASSOCIATED(XDELT_ROOF  ))  DEALLOCATE(XDELT_ROOF  )
+IF(ASSOCIATED(XDELT_ROAD  ))  DEALLOCATE(XDELT_ROAD  )
 !
 !-------------------------------------------------------------------------------------
 !
+IF(ASSOCIATED(XDEP))      DEALLOCATE(XDEP)
+IF(ASSOCIATED(CCH_NAMES)) DEALLOCATE(CCH_NAMES)
+IF(ASSOCIATED(CSV))       DEALLOCATE(CSV)
 IF (LHOOK) CALL DR_HOOK('DEALLOC_TEB_N',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------------
+!
 END SUBROUTINE DEALLOC_TEB_n
 
 

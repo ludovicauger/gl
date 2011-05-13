@@ -3,8 +3,6 @@
 !------------------------------------------------------------------------------
 
 MODULE flake
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !------------------------------------------------------------------------------
 !
@@ -99,11 +97,14 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! Modules used:
 
 USE data_parameters , ONLY : &
-  ireals                   , & ! KIND-type parameter for real variables
-  iintegers                    ! KIND-type parameter for "normal" integer variables
+   ireals                   ,  &! KIND-type parameter for real variables
+   iintegers                    ! KIND-type parameter for "normal" integer variables 
 
 !==============================================================================
 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 
 !==============================================================================
@@ -120,61 +121,61 @@ IMPLICIT NONE
 
 !  Temperatures at the previous time step ("p") and the updated temperatures ("n") 
 REAL (KIND = ireals) ::           &
-  T_mnw_p_flk, T_mnw_n_flk      , & ! Mean temperature of the water column [K] 
-  T_snow_p_flk, T_snow_n_flk    , & ! Temperature at the air-snow interface [K] 
-  T_ice_p_flk, T_ice_n_flk      , & ! Temperature at the snow-ice or air-ice interface [K] 
-  T_wML_p_flk, T_wML_n_flk      , & ! Mixed-layer temperature [K] 
-  T_bot_p_flk, T_bot_n_flk      , & ! Temperature at the water-bottom sediment interface [K] 
-  T_B1_p_flk, T_B1_n_flk            ! Temperature at the bottom of the upper layer of the sediments [K] 
+   T_mnw_p_flk, T_mnw_n_flk      ,  &! Mean temperature of the water column [K] 
+   T_snow_p_flk, T_snow_n_flk    ,  &! Temperature at the air-snow interface [K] 
+   T_ice_p_flk, T_ice_n_flk      ,  &! Temperature at the snow-ice or air-ice interface [K] 
+   T_wML_p_flk, T_wML_n_flk      ,  &! Mixed-layer temperature [K] 
+   T_bot_p_flk, T_bot_n_flk      ,  &! Temperature at the water-bottom sediment interface [K] 
+   T_B1_p_flk, T_B1_n_flk            ! Temperature at the bottom of the upper layer of the sediments [K]  
 
 !  Thickness of various layers at the previous time step ("p") and the updated values ("n") 
 REAL (KIND = ireals) ::           &
-  h_snow_p_flk, h_snow_n_flk    , & ! Snow thickness [m]
-  h_ice_p_flk, h_ice_n_flk      , & ! Ice thickness [m]
-  h_ML_p_flk, h_ML_n_flk        , & ! Thickness of the mixed-layer [m] 
-  H_B1_p_flk, H_B1_n_flk            ! Thickness of the upper layer of bottom sediments [m] 
+   h_snow_p_flk, h_snow_n_flk    ,  &! Snow thickness [m]
+   h_ice_p_flk, h_ice_n_flk      ,  &! Ice thickness [m]
+   h_ML_p_flk, h_ML_n_flk        ,  &! Thickness of the mixed-layer [m] 
+   H_B1_p_flk, H_B1_n_flk            ! Thickness of the upper layer of bottom sediments [m]  
 
 !  The shape factor(s) at the previous time step ("p") and the updated value(s) ("n") 
 REAL (KIND = ireals) ::           &
-  C_T_p_flk, C_T_n_flk          , & ! Shape factor (thermocline)
-  C_TT_flk                      , & ! Dimensionless parameter (thermocline)
-  C_Q_flk                       , & ! Shape factor with respect to the heat flux (thermocline)
-  C_I_flk                       , & ! Shape factor (ice)
-  C_S_flk                           ! Shape factor (snow)
+   C_T_p_flk, C_T_n_flk          ,  &! Shape factor (thermocline)
+   C_TT_flk                      ,  &! Dimensionless parameter (thermocline)
+   C_Q_flk                       ,  &! Shape factor with respect to the heat flux (thermocline)
+   C_I_flk                       ,  &! Shape factor (ice)
+   C_S_flk                           ! Shape factor (snow) 
 
 !  Derivatives of the shape functions
 REAL (KIND = ireals) ::           &
-  Phi_T_pr0_flk                 , & ! d\Phi_T(0)/d\zeta   (thermocline)
-  Phi_I_pr0_flk                 , & ! d\Phi_I(0)/d\zeta_I (ice)
-  Phi_I_pr1_flk                 , & ! d\Phi_I(1)/d\zeta_I (ice)
-  Phi_S_pr0_flk                     ! d\Phi_S(0)/d\zeta_S (snow)
+   Phi_T_pr0_flk                 ,  &! d\Phi_T(0)/d\zeta   (thermocline)
+   Phi_I_pr0_flk                 ,  &! d\Phi_I(0)/d\zeta_I (ice)
+   Phi_I_pr1_flk                 ,  &! d\Phi_I(1)/d\zeta_I (ice)
+   Phi_S_pr0_flk                     ! d\Phi_S(0)/d\zeta_S (snow) 
 
 !  Heat and radiation fluxes
 REAL (KIND = ireals) ::           &
-  Q_snow_flk                    , & ! Heat flux through the air-snow interface [W m^{-2}]
-  Q_ice_flk                     , & ! Heat flux through the snow-ice or air-ice interface [W m^{-2}]
-  Q_w_flk                       , & ! Heat flux through the ice-water or air-water interface [W m^{-2}]
-  Q_bot_flk                     , & ! Heat flux through the water-bottom sediment interface [W m^{-2}]
-  I_atm_flk                     , & ! Radiation flux at the lower boundary of the atmosphere [W m^{-2}],
+   Q_snow_flk                    ,  &! Heat flux through the air-snow interface [W m^{-2}]
+   Q_ice_flk                     ,  &! Heat flux through the snow-ice or air-ice interface [W m^{-2}]
+   Q_w_flk                       ,  &! Heat flux through the ice-water or air-water interface [W m^{-2}]
+   Q_bot_flk                     ,  &! Heat flux through the water-bottom sediment interface [W m^{-2}]
+   I_atm_flk                     ,  &! Radiation flux at the lower boundary of the atmosphere [W m^{-2}],
                                     ! i.e. the incident radiation flux with no regard for the surface albedo.
-  I_snow_flk                    , & ! Radiation flux through the air-snow interface [W m^{-2}]
-  I_ice_flk                     , & ! Radiation flux through the snow-ice or air-ice interface [W m^{-2}]
-  I_w_flk                       , & ! Radiation flux through the ice-water or air-water interface [W m^{-2}]
-  I_h_flk                       , & ! Radiation flux through the mixed-layer-thermocline interface [W m^{-2}]
-  I_bot_flk                     , & ! Radiation flux through the water-bottom sediment interface [W m^{-2}]
-  I_intm_0_h_flk                , & ! Mean radiation flux over the mixed layer [W m^{-1}]
-  I_intm_h_D_flk                , & ! Mean radiation flux over the thermocline [W m^{-1}]
-  Q_star_flk                        ! A generalized heat flux scale [W m^{-2}]
+   I_snow_flk                    ,  &! Radiation flux through the air-snow interface [W m^{-2}]
+   I_ice_flk                     ,  &! Radiation flux through the snow-ice or air-ice interface [W m^{-2}]
+   I_w_flk                       ,  &! Radiation flux through the ice-water or air-water interface [W m^{-2}]
+   I_h_flk                       ,  &! Radiation flux through the mixed-layer-thermocline interface [W m^{-2}]
+   I_bot_flk                     ,  &! Radiation flux through the water-bottom sediment interface [W m^{-2}]
+   I_intm_0_h_flk                ,  &! Mean radiation flux over the mixed layer [W m^{-1}]
+   I_intm_h_D_flk                ,  &! Mean radiation flux over the thermocline [W m^{-1}]
+   Q_star_flk                        ! A generalized heat flux scale [W m^{-2}] 
 
 !  Velocity scales
 REAL (KIND = ireals) ::           &
-  u_star_w_flk                  , & ! Friction velocity in the surface layer of lake water [m s^{-1}]
-  w_star_sfc_flk                    ! Convective velocity scale, 
+   u_star_w_flk                  ,  &! Friction velocity in the surface layer of lake water [m s^{-1}]
+   w_star_sfc_flk                    ! Convective velocity scale,  
                                     ! using a generalized heat flux scale [m s^{-1}]
 
 !  The rate of snow accumulation
 REAL (KIND = ireals) ::           &
-  dMsnowdt_flk                      ! The rate of snow accumulation [kg m^{-2} s^{-1}]
+   dMsnowdt_flk                      ! The rate of snow accumulation [kg m^{-2} s^{-1}] 
 
 !==============================================================================
 ! Procedures 
@@ -195,8 +196,8 @@ CONTAINS
 ! Version %I% from %G% extracted: %H%
 !------------------------------------------------------------------------------
 
-SUBROUTINE flake_radflux ( depth_w, albedo_water, albedo_ice, albedo_snow, & 
-                           opticpar_water, opticpar_ice, opticpar_snow )       
+SUBROUTINE flake_radflux ( depth_w, albedo_water, albedo_ice, albedo_snow,  &
+                            opticpar_water, opticpar_ice, opticpar_snow )        
 
 !------------------------------------------------------------------------------
 !
@@ -239,10 +240,10 @@ SUBROUTINE flake_radflux ( depth_w, albedo_water, albedo_ice, albedo_snow, &
 
 USE flake_derivedtypes          ! Definitions of derived TYPEs
 
-USE flake_parameters , ONLY : & 
-  h_Snow_min_flk            , & ! Minimum snow thickness [m]
-  h_Ice_min_flk             , & ! Minimum ice thickness [m]
-  h_ML_min_flk                  ! Minimum mixed-layer depth [m]
+USE flake_parameters , ONLY :  &
+   h_Snow_min_flk            ,  &! Minimum snow thickness [m]
+   h_Ice_min_flk             ,  &! Minimum ice thickness [m]
+   h_ML_min_flk                  ! Minimum mixed-layer depth [m] 
 
 !==============================================================================
 
@@ -255,34 +256,34 @@ IMPLICIT NONE
 !  Input (procedure arguments)
 
 REAL (KIND = ireals), INTENT(IN) ::   &
-  depth_w                           , & ! The lake depth [m]
-  albedo_water                      , & ! Albedo of the water surface 
-  albedo_ice                        , & ! Albedo of the ice surface
-  albedo_snow                           ! Albedo of the snow surface
+   depth_w                           ,  &! The lake depth [m]
+   albedo_water                      ,  &! Albedo of the water surface 
+   albedo_ice                        ,  &! Albedo of the ice surface
+   albedo_snow                           ! Albedo of the snow surface 
 
-TYPE (opticpar_medium), INTENT(IN) :: & 
-  opticpar_water                    , & ! Optical characteristics of water
-  opticpar_ice                      , & ! Optical characteristics of ice
-  opticpar_snow                         ! Optical characteristics of snow 
+TYPE (opticpar_medium), INTENT(IN) ::  &
+   opticpar_water                    ,  &! Optical characteristics of water
+   opticpar_ice                      ,  &! Optical characteristics of ice
+   opticpar_snow                         ! Optical characteristics of snow  
 
 
 !  Local variables of type INTEGER
-INTEGER (KIND = iintegers) :: & ! Help variable(s)
-  i                             ! DO loop index
+INTEGER (KIND = iintegers) ::  &! Help variable(s)
+   i                             ! DO loop index 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !==============================================================================
 !  Start calculations
 !------------------------------------------------------------------------------
 
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_RADFLUX',0,ZHOOK_HANDLE)
   IF(h_ice_p_flk.GE.h_Ice_min_flk) THEN            ! Ice exists
     IF(h_snow_p_flk.GE.h_Snow_min_flk) THEN        ! There is snow above the ice
       I_snow_flk = I_atm_flk*(1._ireals-albedo_snow) 
       I_bot_flk = 0._ireals
       DO i=1, opticpar_snow%nband_optic
-        I_bot_flk = I_bot_flk +                    & 
-        opticpar_snow%frac_optic(i)*EXP(-opticpar_snow%extincoef_optic(i)*h_snow_p_flk) 
+        I_bot_flk = I_bot_flk +                     &
+         opticpar_snow%frac_optic(i)*EXP(-opticpar_snow%extincoef_optic(i)*h_snow_p_flk)  
       END DO 
       I_ice_flk  = I_snow_flk*I_bot_flk
     ELSE                                           ! No snow above the ice 
@@ -291,8 +292,8 @@ INTEGER (KIND = iintegers) :: & ! Help variable(s)
     END IF 
     I_bot_flk = 0._ireals
     DO i=1, opticpar_ice%nband_optic
-      I_bot_flk = I_bot_flk +                      & 
-      opticpar_ice%frac_optic(i)*EXP(-opticpar_ice%extincoef_optic(i)*h_ice_p_flk) 
+      I_bot_flk = I_bot_flk +                       &
+       opticpar_ice%frac_optic(i)*EXP(-opticpar_ice%extincoef_optic(i)*h_ice_p_flk)  
     END DO 
     I_w_flk      = I_ice_flk*I_bot_flk
   ELSE                                             ! No ice-snow cover
@@ -304,8 +305,8 @@ INTEGER (KIND = iintegers) :: & ! Help variable(s)
   IF(h_ML_p_flk.GE.h_ML_min_flk) THEN           ! Radiation flux at the bottom of the mixed layer
     I_bot_flk = 0._ireals
     DO i=1, opticpar_water%nband_optic
-      I_bot_flk = I_bot_flk +            & 
-      opticpar_water%frac_optic(i)*EXP(-opticpar_water%extincoef_optic(i)*h_ML_p_flk) 
+      I_bot_flk = I_bot_flk +             &
+       opticpar_water%frac_optic(i)*EXP(-opticpar_water%extincoef_optic(i)*h_ML_p_flk)  
     END DO 
     I_h_flk = I_w_flk*I_bot_flk
   ELSE                                          ! Mixed-layer depth is less then a minimum value
@@ -314,8 +315,8 @@ INTEGER (KIND = iintegers) :: & ! Help variable(s)
 
   I_bot_flk = 0._ireals                         ! Radiation flux at the lake bottom
   DO i=1, opticpar_water%nband_optic
-    I_bot_flk = I_bot_flk +              & 
-    opticpar_water%frac_optic(i)*EXP(-opticpar_water%extincoef_optic(i)*depth_w) 
+    I_bot_flk = I_bot_flk +               &
+     opticpar_water%frac_optic(i)*EXP(-opticpar_water%extincoef_optic(i)*depth_w)  
   END DO 
   I_bot_flk = I_w_flk*I_bot_flk
 
@@ -323,8 +324,8 @@ INTEGER (KIND = iintegers) :: & ! Help variable(s)
     I_intm_0_h_flk = 0._ireals
     DO i=1, opticpar_water%nband_optic
       I_intm_0_h_flk = I_intm_0_h_flk +                                &
-      opticpar_water%frac_optic(i)/opticpar_water%extincoef_optic(i)*  &
-      (1._ireals - EXP(-opticpar_water%extincoef_optic(i)*h_ML_p_flk))
+       opticpar_water%frac_optic(i)/opticpar_water%extincoef_optic(i)*  &
+       (1._ireals - EXP(-opticpar_water%extincoef_optic(i)*h_ML_p_flk)) 
     END DO 
     I_intm_0_h_flk = I_w_flk*I_intm_0_h_flk/h_ML_p_flk
   ELSE
@@ -335,20 +336,20 @@ INTEGER (KIND = iintegers) :: & ! Help variable(s)
     I_intm_h_D_flk = 0._ireals 
     DO i=1, opticpar_water%nband_optic
       I_intm_h_D_flk = I_intm_h_D_flk +                                &
-      opticpar_water%frac_optic(i)/opticpar_water%extincoef_optic(i)*  &
-      ( EXP(-opticpar_water%extincoef_optic(i)*h_ML_p_flk)             &
-      - EXP(-opticpar_water%extincoef_optic(i)*depth_w) )
+       opticpar_water%frac_optic(i)/opticpar_water%extincoef_optic(i)*  &
+       ( EXP(-opticpar_water%extincoef_optic(i)*h_ML_p_flk)             &
+       - EXP(-opticpar_water%extincoef_optic(i)*depth_w) ) 
     END DO 
     I_intm_h_D_flk = I_w_flk*I_intm_h_D_flk/(depth_w-h_ML_p_flk)
   ELSE
     I_intm_h_D_flk = I_h_flk
   END IF
+  IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_RADFLUX',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_RADFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE flake_radflux
 
 
@@ -361,8 +362,8 @@ END SUBROUTINE flake_radflux
 !------------------------------------------------------------------------------
 
 SUBROUTINE flake_driver ( depth_w, depth_bs, T_bs, par_Coriolis,       &
-                          extincoef_water_typ,                         &
-                          del_time, T_sfc_p, T_sfc_n )         
+                           extincoef_water_typ,                         &
+                           del_time, T_sfc_p, T_sfc_n )          
 
 !------------------------------------------------------------------------------
 !
@@ -426,61 +427,62 @@ IMPLICIT NONE
 !  Input (procedure arguments)
 
 REAL (KIND = ireals), INTENT(IN) ::   &
-  depth_w                           , & ! The lake depth [m]
-  depth_bs                          , & ! Depth of the thermally active layer of bottom sediments [m]
-  T_bs                              , & ! Temperature at the outer edge of 
+   depth_w                           ,  &! The lake depth [m]
+   depth_bs                          ,  &! Depth of the thermally active layer of bottom sediments [m]
+   T_bs                              ,  &! Temperature at the outer edge of 
                                         ! the thermally active layer of bottom sediments [K]
-  par_Coriolis                      , & ! The Coriolis parameter [s^{-1}]
-  extincoef_water_typ               , & ! "Typical" extinction coefficient of the lake water [m^{-1}],
+   par_Coriolis                      ,  &! The Coriolis parameter [s^{-1}]
+   extincoef_water_typ               ,  &! "Typical" extinction coefficient of the lake water [m^{-1}],
                                         ! used to compute the equilibrium CBL depth
-  del_time                          , & ! The model time step [s]
-  T_sfc_p                               ! Surface temperature at the previous time step [K]  
+   del_time                          ,  &! The model time step [s]
+   T_sfc_p                               ! Surface temperature at the previous time step [K]   
                                         ! (equal to either T_ice, T_snow or to T_wML)
 
 !  Output (procedure arguments)
 
 REAL (KIND = ireals), INTENT(OUT) ::  &
-  T_sfc_n                               ! Updated surface temperature [K] 
+   T_sfc_n                               ! Updated surface temperature [K]  
                                         ! (equal to the updated value of either T_ice, T_snow or T_wML)
 
 
 !  Local variables of type LOGICAL
 LOGICAL ::          &
-  l_ice_create    , & ! Switch, .TRUE. = ice does not exist but should be created
-  l_snow_exists   , & ! Switch, .TRUE. = there is snow above the ice
-  l_ice_meltabove     ! Switch, .TRUE. = snow/ice melting from above takes place
+   l_ice_create    ,  &! Switch, .TRUE. = ice does not exist but should be created
+   l_snow_exists   ,  &! Switch, .TRUE. = there is snow above the ice
+   l_ice_meltabove     ! Switch, .TRUE. = snow/ice melting from above takes place 
 
 !  Local variables of type INTEGER
 INTEGER (KIND = iintegers) :: &
-  i                             ! Loop index
+   i                             ! Loop index 
 
 !  Local variables of type REAL
 REAL (KIND = ireals) ::    &
-  d_T_mnw_dt             , & ! Time derivative of T_mnw [K s^{-1}] 
-  d_T_ice_dt             , & ! Time derivative of T_ice [K s^{-1}] 
-  d_T_bot_dt             , & ! Time derivative of T_bot [K s^{-1}] 
-  d_T_B1_dt              , & ! Time derivative of T_B1 [K s^{-1}] 
-  d_h_snow_dt            , & ! Time derivative of h_snow [m s^{-1}]
-  d_h_ice_dt             , & ! Time derivative of h_ice [m s^{-1}]
-  d_h_ML_dt              , & ! Time derivative of h_ML [m s^{-1}]
-  d_H_B1_dt              , & ! Time derivative of H_B1 [m s^{-1}]
-  d_C_T_dt                   ! Time derivative of C_T [s^{-1}]
+   d_T_mnw_dt             ,  &! Time derivative of T_mnw [K s^{-1}] 
+   d_T_ice_dt             ,  &! Time derivative of T_ice [K s^{-1}] 
+   d_T_bot_dt             ,  &! Time derivative of T_bot [K s^{-1}] 
+   d_T_B1_dt              ,  &! Time derivative of T_B1 [K s^{-1}] 
+   d_h_snow_dt            ,  &! Time derivative of h_snow [m s^{-1}]
+   d_h_ice_dt             ,  &! Time derivative of h_ice [m s^{-1}]
+   d_h_ML_dt              ,  &! Time derivative of h_ML [m s^{-1}]
+   d_H_B1_dt              ,  &! Time derivative of H_B1 [m s^{-1}]
+   d_C_T_dt                   ! Time derivative of C_T [s^{-1}] 
 
 !  Local variables of type REAL
 REAL (KIND = ireals) ::    &
-  N_T_mean               , & ! The mean buoyancy frequency in the thermocline [s^{-1}] 
-  ZM_h_scale             , & ! The ZM96 equilibrium SBL depth scale [m] 
-  conv_equil_h_scale         ! The equilibrium CBL depth scale [m]
+   N_T_mean               ,  &! The mean buoyancy frequency in the thermocline [s^{-1}] 
+   ZM_h_scale             ,  &! The ZM96 equilibrium SBL depth scale [m] 
+   conv_equil_h_scale         ! The equilibrium CBL depth scale [m] 
 
 !  Local variables of type REAL
 REAL (KIND = ireals) :: &
-  h_ice_threshold     , & ! If h_ice<h_ice_threshold, use quasi-equilibrium ice model 
-  flk_str_1           , & ! Help storage variable
-  flk_str_2           , & ! Help storage variable
-  R_H_icesnow         , & ! Dimensionless ratio, used to store intermediate results
-  R_rho_c_icesnow     , & ! Dimensionless ratio, used to store intermediate results
-  R_TI_icesnow        , & ! Dimensionless ratio, used to store intermediate results
-  R_Tstar_icesnow         ! Dimensionless ratio, used to store intermediate results
+   h_ice_threshold     ,  &! If h_ice<h_ice_threshold, use quasi-equilibrium ice model 
+   flk_str_1           ,  &! Help storage variable
+   flk_str_2           ,  &! Help storage variable
+   R_H_icesnow         ,  &! Dimensionless ratio, used to store intermediate results
+   R_rho_c_icesnow     ,  &! Dimensionless ratio, used to store intermediate results
+   R_TI_icesnow        ,  &! Dimensionless ratio, used to store intermediate results
+   R_Tstar_icesnow         ! Dimensionless ratio, used to store intermediate results 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !rsal
 !REAL :: aux1,aux2,aux3,aux4,aux5
@@ -498,7 +500,6 @@ REAL (KIND = ireals) :: &
 !_dm 
 
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_DRIVER',0,ZHOOK_HANDLE)
 d_T_mnw_dt   = 0._ireals 
 d_T_ice_dt   = 0._ireals 
@@ -597,10 +598,10 @@ Ice_exist: IF(h_ice_p_flk.LT.h_Ice_min_flk) THEN   ! Ice does not exist
     T_ice_n_flk = tpl_T_f + h_ice_n_flk*Q_w_flk/tpl_kappa_I/Phi_I_pr0_lin    ! Ice temperature
     d_h_snow_dt = dMsnowdt_flk/tpl_rho_S_min 
     h_snow_n_flk = h_snow_p_flk + d_h_snow_dt*del_time                       ! Advance h_snow
-    Phi_I_pr1_flk = Phi_I_pr1_lin                                    & 
-                  + Phi_I_ast_MR*MIN(1._ireals, h_ice_n_flk/H_Ice_max)       ! d\Phi_I(1)/d\zeta_I (ice)
+    Phi_I_pr1_flk = Phi_I_pr1_lin                                     &
+                   + Phi_I_ast_MR*MIN(1._ireals, h_ice_n_flk/H_Ice_max)       ! d\Phi_I(1)/d\zeta_I (ice) 
     R_H_icesnow = Phi_I_pr1_flk/Phi_S_pr0_lin*tpl_kappa_I/flake_snowheatconduct(h_snow_n_flk) &
-                * h_snow_n_flk/MAX(h_ice_n_flk, h_Ice_min_flk)
+                 * h_snow_n_flk/MAX(h_ice_n_flk, h_Ice_min_flk) 
     T_snow_n_flk = T_ice_n_flk + R_H_icesnow*(T_ice_n_flk-tpl_T_f)           ! Snow temperature
   END IF
 
@@ -678,7 +679,7 @@ ELSE Ice_exist                                     ! Ice exists
       R_Tstar_icesnow = 1._ireals - C_I_flk                        ! Dimensionless parameter
       IF(l_snow_exists) THEN  ! There is snow above the ice
         R_H_icesnow = Phi_I_pr1_flk/Phi_S_pr0_lin*tpl_kappa_I/flake_snowheatconduct(h_snow_p_flk) &
-                    * h_snow_p_flk/h_ice_p_flk
+                     * h_snow_p_flk/h_ice_p_flk 
         R_rho_c_icesnow = flake_snowdensity(h_snow_p_flk)*tpl_c_S/tpl_rho_I/tpl_c_I 
 !_dev 
 !_dm 
@@ -697,8 +698,8 @@ ELSE Ice_exist                                     ! Ice exists
 !_dev
         flk_str_2 = Q_snow_flk+I_snow_flk-I_w_flk                  ! Atmospheric fluxes
         flk_str_1  = C_I_flk*h_ice_p_flk + (1._ireals+C_S_lin*R_H_icesnow)*R_rho_c_icesnow*h_snow_p_flk
-        d_T_ice_dt = -(1._ireals-2._ireals*C_S_lin)*R_H_icesnow*(tpl_T_f-T_ice_p_flk)             & 
-                   * tpl_c_S*dMsnowdt_flk                          ! Effect of snow accumulation
+        d_T_ice_dt = -(1._ireals-2._ireals*C_S_lin)*R_H_icesnow*(tpl_T_f-T_ice_p_flk)              &
+                    * tpl_c_S*dMsnowdt_flk                          ! Effect of snow accumulation 
       ELSE                    ! No snow above the ice
         R_Tstar_icesnow = R_Tstar_icesnow*R_TI_icesnow             ! Dimensionless parameter
         flk_str_2 = Q_ice_flk+I_ice_flk-I_w_flk                    ! Atmospheric fluxes
@@ -706,7 +707,7 @@ ELSE Ice_exist                                     ! Ice exists
         d_T_ice_dt = 0._ireals
       END IF 
       d_T_ice_dt = d_T_ice_dt + tpl_kappa_I*(tpl_T_f-T_ice_p_flk)/h_ice_p_flk*Phi_I_pr0_flk       &
-                 * (1._ireals-R_Tstar_icesnow)                     ! Add flux due to heat conduction
+                  * (1._ireals-R_Tstar_icesnow)                     ! Add flux due to heat conduction 
       d_T_ice_dt = d_T_ice_dt - R_Tstar_icesnow*Q_w_flk            ! Add flux from water to ice
       d_T_ice_dt = d_T_ice_dt + flk_str_2                          ! Add atmospheric fluxes
       d_T_ice_dt = d_T_ice_dt/tpl_rho_I/tpl_c_I                    ! Total forcing
@@ -717,7 +718,7 @@ ELSE Ice_exist                                     ! Ice exists
     Phi_I_pr1_flk = MIN(1._ireals, h_ice_n_flk/H_Ice_max)          ! h_ice relative to its maximum value
     Phi_I_pr1_flk = Phi_I_pr1_lin + Phi_I_ast_MR*Phi_I_pr1_flk     ! d\Phi_I(1)/d\zeta_I (ice)
     R_H_icesnow = Phi_I_pr1_flk/Phi_S_pr0_lin*tpl_kappa_I/flake_snowheatconduct(h_snow_n_flk) &
-                 *h_snow_n_flk/MAX(h_ice_n_flk, h_Ice_min_flk)
+                  *h_snow_n_flk/MAX(h_ice_n_flk, h_Ice_min_flk) 
     T_snow_n_flk = T_ice_n_flk + R_H_icesnow*(T_ice_n_flk-tpl_T_f)             ! Snow temperature
 
   END IF No_Melting
@@ -822,9 +823,9 @@ ELSE HTC_Water                                      ! Open water
 !_dm
   conv_equil_h_scale = -Q_w_flk/MAX(I_w_flk, c_small_flk)
   IF(conv_equil_h_scale.GT.0._ireals .AND. conv_equil_h_scale.LT.1._ireals  &
-    .AND. T_wML_p_flk.GT.tpl_T_r) THEN   ! The equilibrium CBL depth scale is only used above T_r
+     .AND. T_wML_p_flk.GT.tpl_T_r) THEN   ! The equilibrium CBL depth scale is only used above T_r 
     conv_equil_h_scale = SQRT(6._ireals*conv_equil_h_scale)                 &
-                       + 2._ireals*conv_equil_h_scale/(1._ireals-conv_equil_h_scale)
+                        + 2._ireals*conv_equil_h_scale/(1._ireals-conv_equil_h_scale) 
     conv_equil_h_scale = MIN(depth_w, conv_equil_h_scale/extincoef_water_typ)
   ELSE
     conv_equil_h_scale = 0._ireals       ! Set the equilibrium CBL depth to zero
@@ -841,7 +842,7 @@ ELSE HTC_Water                                      ! Open water
 ! The rate of change of C_T
   d_C_T_dt = MAX(w_star_sfc_flk, u_star_w_flk, u_star_min_flk)**2_iintegers
   d_C_T_dt = N_T_mean*(depth_w-h_ML_p_flk)**2_iintegers       &
-           / c_relax_C/d_C_T_dt                               ! Relaxation time scale for C_T
+            / c_relax_C/d_C_T_dt                               ! Relaxation time scale for C_T 
   d_C_T_dt = (C_T_max-C_T_min)/MAX(d_C_T_dt, c_small_flk)     ! Rate-of-change of C_T 
   !rsal:
   d_C_T_dt = min(d_C_T_dt,0.01/del_time)
@@ -951,7 +952,7 @@ ELSE HTC_Water                                      ! Open water
     d_h_ML_dt = (h_ML_n_flk-h_ML_p_flk)/del_time                         ! Re-compute dh_ML/dt
 
     IF(h_ML_n_flk.LE.h_ML_p_flk)           &
-      d_C_T_dt = -d_C_T_dt                 ! Mixed-layer retreat or stationary state, dC_T/dt<0
+       d_C_T_dt = -d_C_T_dt                 ! Mixed-layer retreat or stationary state, dC_T/dt<0 
     C_T_n_flk = C_T_p_flk + d_C_T_dt*del_time                            ! Update C_T
     C_T_n_flk = MIN(C_T_max, MAX(C_T_n_flk, C_T_min))                    ! Limit C_T 
     d_C_T_dt = (C_T_n_flk-C_T_p_flk)/del_time                            ! Re-compute dC_T/dt
@@ -1076,9 +1077,9 @@ Sediment: IF(lflk_botsed_use) THEN   ! The bottom-sediment scheme is used
 !_nu  T_B1_n_flk = T_B1_p_flk + d_T_B1_dt*del_time   ! Advance T_B1
 !_nu  
 
-  l_snow_exists = H_B1_n_flk.GE.depth_bs-H_B1_min_flk                    & ! H_B1 reached depth_bs, or
-             .OR. H_B1_n_flk.LT.H_B1_min_flk                             & ! H_B1 decreased to zero, or
-             .OR.(T_bot_n_flk-T_B1_n_flk)*(T_bs-T_B1_n_flk).LE.0._ireals   ! there is no T(z) maximum
+  l_snow_exists = H_B1_n_flk.GE.depth_bs-H_B1_min_flk                     &! H_B1 reached depth_bs, or
+              .OR. H_B1_n_flk.LT.H_B1_min_flk                              &! H_B1 decreased to zero, or
+              .OR.(T_bot_n_flk-T_B1_n_flk)*(T_bs-T_B1_n_flk).LE.0._ireals   ! there is no T(z) maximum 
   IF(l_snow_exists) THEN      
     H_B1_n_flk = depth_bs                     ! Set H_B1 to the depth of the thermally active layer
     T_B1_n_flk = T_bs                         ! Set T_B1 to the climatological temperature 
@@ -1131,12 +1132,12 @@ ELSE IF(h_ice_n_flk.GE.h_Ice_min_flk) THEN
 ELSE 
   T_sfc_n = T_wML_n_flk                    ! No ice-snow cover, use the mixed-layer temperature
 END IF
+IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_DRIVER',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_DRIVER',1,ZHOOK_HANDLE)
 END SUBROUTINE flake_driver
 
 
@@ -1188,9 +1189,9 @@ FUNCTION flake_buoypar (T_water)
 !_nu     iintegers                  ! KIND-type parameter for "normal" integer variables
 
 USE flake_parameters , ONLY : &
-  tpl_grav                  , & ! Acceleration due to gravity [m s^{-2}]
-  tpl_T_r                   , & ! Temperature of maximum density of fresh water [K]
-  tpl_a_T                       ! Constant in the fresh-water equation of state [K^{-2}]
+   tpl_grav                  ,  &! Acceleration due to gravity [m s^{-2}]
+   tpl_T_r                   ,  &! Temperature of maximum density of fresh water [K]
+   tpl_a_T                       ! Constant in the fresh-water equation of state [K^{-2}] 
 
 !==============================================================================
 
@@ -1202,11 +1203,12 @@ IMPLICIT NONE
  
 !  Input (function argument) 
 REAL (KIND = ireals), INTENT(IN) :: &
-  T_water                             ! Water temperature [K]
+   T_water                             ! Water temperature [K] 
 
 !  Output (function result) 
 REAL (KIND = ireals)              :: &
-  flake_buoypar                       ! Buoyancy parameter [m s^{-2} K^{-1}]
+   flake_buoypar                       ! Buoyancy parameter [m s^{-2} K^{-1}] 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !==============================================================================
 !  Start calculations
@@ -1214,15 +1216,14 @@ REAL (KIND = ireals)              :: &
 
 ! Buoyancy parameter [m s^{-2} K^{-1}]
 
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_BUOYPAR',0,ZHOOK_HANDLE)
   flake_buoypar = tpl_grav*tpl_a_T*(T_water-tpl_T_r)
+  IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_BUOYPAR',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_BUOYPAR',1,ZHOOK_HANDLE)
 END FUNCTION flake_buoypar
 
 
@@ -1272,11 +1273,11 @@ FUNCTION flake_snowdensity (h_snow)
 !_nu     iintegers                  ! KIND-type parameter for "normal" integer variables
 
 USE flake_parameters , ONLY : &
-  tpl_rho_w_r               , & ! Maximum density of fresh water [kg m^{-3}]
-  tpl_rho_S_min             , & ! Minimum snow density [kg m^{-3}]
-  tpl_rho_S_max             , & ! Maximum snow density [kg m^{-3}]
-  tpl_Gamma_rho_S           , & ! Empirical parameter [kg m^{-4}] in the expression for the snow density
-  c_small_flk                   ! A small number
+   tpl_rho_w_r               ,  &! Maximum density of fresh water [kg m^{-3}]
+   tpl_rho_S_min             ,  &! Minimum snow density [kg m^{-3}]
+   tpl_rho_S_max             ,  &! Maximum snow density [kg m^{-3}]
+   tpl_Gamma_rho_S           ,  &! Empirical parameter [kg m^{-4}] in the expression for the snow density
+   c_small_flk                   ! A small number 
 
 !==============================================================================
 
@@ -1288,11 +1289,12 @@ IMPLICIT NONE
  
 !  Input (function argument) 
 REAL (KIND = ireals), INTENT(IN) :: &
-  h_snow                              ! Snow thickness [m]
+   h_snow                              ! Snow thickness [m] 
 
 !  Output (function result) 
 REAL (KIND = ireals)              :: &
-  flake_snowdensity                   ! Snow density [kg m^{-3}]
+   flake_snowdensity                   ! Snow density [kg m^{-3}] 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !==============================================================================
 !  Start calculations
@@ -1301,16 +1303,15 @@ REAL (KIND = ireals)              :: &
 ! Snow density [kg m^{-3}]
 
 !  Security. Ensure that the expression in () does not become negative at a very large h_snow.
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_SNOWDENSITY',0,ZHOOK_HANDLE)
   flake_snowdensity = MAX( c_small_flk, (1._ireals - h_snow*tpl_Gamma_rho_S/tpl_rho_w_r) )
   flake_snowdensity = MIN( tpl_rho_S_max, tpl_rho_S_min/flake_snowdensity )
+  IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_SNOWDENSITY',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_SNOWDENSITY',1,ZHOOK_HANDLE)
 END FUNCTION flake_snowdensity 
 
 
@@ -1360,10 +1361,10 @@ FUNCTION flake_snowheatconduct (h_snow)
 !_nu     iintegers                  ! KIND-type parameter for "normal" integer variables
 
 USE flake_parameters , ONLY : &
-  tpl_rho_w_r               , & ! Maximum density of fresh water [kg m^{-3}]
-  tpl_kappa_S_min           , & ! Minimum molecular heat conductivity of snow [J m^{-1} s^{-1} K^{-1}]
-  tpl_kappa_S_max           , & ! Maximum molecular heat conductivity of snow [J m^{-1} s^{-1} K^{-1}]
-  tpl_Gamma_kappa_S             ! Empirical parameter [J m^{-2} s^{-1} K^{-1}] in the expression for kappa_S
+   tpl_rho_w_r               ,  &! Maximum density of fresh water [kg m^{-3}]
+   tpl_kappa_S_min           ,  &! Minimum molecular heat conductivity of snow [J m^{-1} s^{-1} K^{-1}]
+   tpl_kappa_S_max           ,  &! Maximum molecular heat conductivity of snow [J m^{-1} s^{-1} K^{-1}]
+   tpl_Gamma_kappa_S             ! Empirical parameter [J m^{-2} s^{-1} K^{-1}] in the expression for kappa_S 
 
 !==============================================================================
 
@@ -1375,11 +1376,12 @@ IMPLICIT NONE
  
 !  Input (function argument) 
 REAL (KIND = ireals), INTENT(IN) :: &
-  h_snow                              ! Snow thickness [m]
+   h_snow                              ! Snow thickness [m] 
 
 !  Output (function result) 
 REAL (KIND = ireals)              :: &
-  flake_snowheatconduct               ! Snow heat conductivity [J m^{-1} s^{-1} K^{-1} = kg m s^{-3} K^{-1}]
+   flake_snowheatconduct               ! Snow heat conductivity [J m^{-1} s^{-1} K^{-1} = kg m s^{-3} K^{-1}] 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !==============================================================================
 !  Start calculations
@@ -1387,17 +1389,16 @@ REAL (KIND = ireals)              :: &
 
 ! Snow heat conductivity [J m^{-1} s^{-1} K^{-1} = kg m s^{-3} K^{-1}]
 
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_SNOWHEATCONDUCT',0,ZHOOK_HANDLE)
   flake_snowheatconduct = flake_snowdensity( h_snow )   ! Compute snow density
   flake_snowheatconduct = MIN( tpl_kappa_S_max, tpl_kappa_S_min                      &
-                        + h_snow*tpl_Gamma_kappa_S*flake_snowheatconduct/tpl_rho_w_r )
+                         + h_snow*tpl_Gamma_kappa_S*flake_snowheatconduct/tpl_rho_w_r ) 
+  IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_SNOWHEATCONDUCT',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
 
-IF (LHOOK) CALL DR_HOOK('FLAKE:FLAKE_SNOWHEATCONDUCT',1,ZHOOK_HANDLE)
 END FUNCTION flake_snowheatconduct
 
 END MODULE flake

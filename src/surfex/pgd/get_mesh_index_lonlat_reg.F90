@@ -1,7 +1,5 @@
 !     ###############################################################
       SUBROUTINE GET_MESH_INDEX_LONLAT_REG(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,KINDEX,KSSO,KISSOX,KISSOY)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
 !
 !!**** *GET_MESH_INDEX_LONLAT_REG* get the grid mesh where point (lat,lon) is located
@@ -26,6 +24,9 @@
 !
 USE MODD_GET_MESH_INDEX_LONLAT_REG, ONLY : XLONLIM, XLATLIM, NLAT, NLON, XLON0
 USE MODE_GRIDTYPE_LONLAT_REG
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -57,10 +58,10 @@ REAL    :: ZDLON   ! longitude grid size
 REAL    :: ZDLAT   ! latitude  grid size
 !
 REAL, DIMENSION(SIZE(PLON)) :: ZLON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_LONLAT_REG',0,ZHOOK_HANDLE)
 IF (.NOT. ALLOCATED(XLATLIM)) THEN
 !
@@ -68,7 +69,7 @@ IF (.NOT. ALLOCATED(XLATLIM)) THEN
 !            -----------------------------
 !
   CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX, &
-                               ZLATMIN,ZLATMAX,NLON,NLAT  )
+                                ZLATMIN,ZLATMAX,NLON,NLAT  ) 
 !
 !----------------------------------------------------------------------------
 !
@@ -113,7 +114,7 @@ END IF
 !
 DO JL=1,SIZE(PLAT)
   IF (     ZLON(JL)<XLONLIM(1) .OR. ZLON(JL)>=XLONLIM(NLON+1) &
-      .OR. PLAT(JL)<XLATLIM(1) .OR. PLAT(JL)>=XLATLIM(NLAT+1) ) THEN
+       .OR. PLAT(JL)<XLATLIM(1) .OR. PLAT(JL)>=XLATLIM(NLAT+1) ) THEN 
     KINDEX(JL) = 0
     IF (KSSO/=0) THEN
       KISSOX(JL) = 0
@@ -134,8 +135,8 @@ DO JL=1,SIZE(PLAT)
     KISSOY(JL) = 1 + INT( FLOAT(KSSO) * (PLAT(JL)-XLATLIM(JJ))/(XLATLIM(JJ+1)-XLATLIM(JJ)) )
   END IF
 END DO
+IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_LONLAT_REG',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_MESH_INDEX_LONLAT_REG

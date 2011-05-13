@@ -1,7 +1,5 @@
 !################################################################
 SUBROUTINE READ_NAM_GRIDTYPE_GAUSS(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################################################################
 !
 !!****  *READ_NAM_GRIDTYPE_GAUSS* - routine to read in namelist the horizontal grid
@@ -47,6 +45,9 @@ USE MODI_GET_LUOUT
 USE MODE_GRIDTYPE_GAUSS
 !
 USE MODE_EGGANGLES , ONLY : P_ASIN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -95,6 +96,7 @@ INTEGER :: JSTGLO
 REAL, DIMENSION(:), POINTER :: ZGRID_PAR
 !
 LOGICAL :: GFOUND
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAMDIM/NDGLG
 NAMELIST/NAMGEM/RMUCEN, RLOCEN, RSTRET
@@ -104,7 +106,6 @@ NAMELIST/NAMRGRI/NRGRI
 !
 !*       1.    Default values
 ! 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
 NDGLG = 0
 RMUCEN = 1.
@@ -118,7 +119,7 @@ NRGRI(:) = 0
 ! 
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 !---------------------------------------------------------------------------
 !
@@ -198,7 +199,7 @@ CALL LATLON_GAUSS(ZLON_XY,ZLAT_XY,KL,ZLOPO,ZLAPO,ZCODIL,ZLON,ZLAT)
 ALLOCATE(ZMESH_SIZE(KL))
 !
 CALL MESH_SIZE_GAUSS(KL,INLATI,INLOPA,ZLAPO,ZLOPO,ZCODIL,&
-                             ZLAT_XY,ZLON,ZLAT,ZMESH_SIZE)
+                              ZLAT_XY,ZLON,ZLAT,ZMESH_SIZE) 
 !
 !---------------------------------------------------------------------------
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
@@ -208,7 +209,7 @@ CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !              --------------------------------------------------
 !
 CALL PUT_GRIDTYPE_GAUSS(ZGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA, &
-                        KL,ZLAT,ZLON,ZLAT_XY,ZLON_XY,ZMESH_SIZE     )
+                         KL,ZLAT,ZLON,ZLAT_XY,ZLON_XY,ZMESH_SIZE     ) 
 !
 DEALLOCATE(ZLAT)
 DEALLOCATE(ZLON)
@@ -232,9 +233,9 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR)
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 
 !
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_GRIDTYPE_GAUSS

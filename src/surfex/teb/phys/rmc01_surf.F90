@@ -1,7 +1,5 @@
 !     ################
       MODULE MODI_RMC01_SURF
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################
 INTERFACE
       SUBROUTINE RMC01_SURF(PZ, PLMO, PLK, PLEPS)
@@ -17,8 +15,6 @@ END MODULE MODI_RMC01_SURF
 !
 !     ##############################################################
       SUBROUTINE RMC01_SURF(PZ, PLMO, PLK, PLEPS)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!****  *RMC01_SURF* -
@@ -62,6 +58,9 @@ USE MODD_CANOPY_TURB, ONLY : XALPSBL, XCMFS, XCED
 !
 USE MODE_SBLS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declaration of arguments
@@ -83,14 +82,14 @@ REAL, DIMENSION(SIZE(PZ,1),SIZE(PZ,2)) :: ZPHIM    ! MO function
 REAL, DIMENSION(SIZE(PZ,1),SIZE(PZ,2)) :: ZPHIE    ! MO function
                                                    ! for TKE
 REAL, DIMENSION(SIZE(PZ,1),SIZE(PZ,2)) :: ZL       ! SBL length
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*     1. MO quantities
 !         -------------
 !
 ! z/LMO
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('RMC01_SURF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_RMC01_SURF:RMC01_SURF',0,ZHOOK_HANDLE)
 DO JK=1,SIZE(PZ,2)
   WHERE (PLMO(:)==XUNDEF)
     ZZ_O_LMO(:,JK)=0.
@@ -114,7 +113,7 @@ ZPHIE(:,:) = BUSINGER_PHIE(ZZ_O_LMO)
 !         ---------------------------------
 !
 PLK(:,:) =  XKARMAN/SQRT(XALPSBL)/XCMFS &
-          * PZ(:,:)/(ZPHIM(:,:)**2*SQRT(ZPHIE(:,:)))
+           * PZ(:,:)/(ZPHIM(:,:)**2*SQRT(ZPHIE(:,:))) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -122,7 +121,7 @@ PLK(:,:) =  XKARMAN/SQRT(XALPSBL)/XCMFS &
 !         --------------------------------------
 !
 ZL = PLK * (XALPSBL**(3./2.)*XKARMAN*XCED) &
-         / (XKARMAN/SQRT(XALPSBL)/XCMFS)
+          / (XKARMAN/SQRT(XALPSBL)/XCMFS) 
 !
 WHERE (ZZ_O_LMO<0.)
   ZL = ZL/(1.-1.9*ZZ_O_LMO)
@@ -131,8 +130,8 @@ ELSEWHERE
 ENDWHERE
 !
 PLEPS(:,:)=ZL(:,:)
+IF (LHOOK) CALL DR_HOOK('MODI_RMC01_SURF:RMC01_SURF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('RMC01_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE RMC01_SURF

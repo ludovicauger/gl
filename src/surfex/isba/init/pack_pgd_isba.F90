@@ -1,13 +1,11 @@
 !     ########################
       MODULE MODI_PACK_PGD_ISBA
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PACK_PGD_ISBA(HPROGRAM,                                    &
-                               PAOSIP, PAOSIM, PAOSJP, PAOSJM,              &
-                               PHO2IP, PHO2IM, PHO2JP, PHO2JM,              &
-                               PSSO_SLOPE                                   )
+                                PAOSIP, PAOSIM, PAOSJP, PAOSJM,              &
+                                PHO2IP, PHO2IM, PHO2JP, PHO2JM,              &
+                                PSSO_SLOPE                                   ) 
       
 !
 CHARACTER(LEN=6),        INTENT(IN) :: HPROGRAM  ! Type of program
@@ -28,11 +26,9 @@ END MODULE MODI_PACK_PGD_ISBA
 !
 !     ##############################################################
       SUBROUTINE PACK_PGD_ISBA(HPROGRAM,                                    &
-                               PAOSIP, PAOSIM, PAOSJP, PAOSJM,              &
-                               PHO2IP, PHO2IM, PHO2JP, PHO2JM,              &
-                               PSSO_SLOPE                                   )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                PAOSIP, PAOSIM, PAOSJP, PAOSJM,              &
+                                PHO2IP, PHO2IM, PHO2JP, PHO2JM,              &
+                                PSSO_SLOPE                                   ) 
 !     ##############################################################
 !
 !!**** *PACK_PGD_ISBA* packs ISBA physiographic fields from all surface points to ISBA points
@@ -70,13 +66,16 @@ END MODULE MODI_PACK_PGD_ISBA
 !            -----------
 !
 USE MODD_ISBA_n,          ONLY :XAOSIP, XAOSIM, XAOSJP, XAOSJM, &
-                                XHO2IP, XHO2IM, XHO2JP, XHO2JM, &
-                                XSSO_SLOPE
+                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM, &
+                                 XSSO_SLOPE 
 USE MODD_ISBA_GRID_n,     ONLY : NDIM, CGRID, XGRID_PAR
 !
 USE MODI_PACK_SAME_RANK
 USE MODI_PACK_GRID
 USE MODI_LATLON_GRID
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -101,11 +100,11 @@ REAL,    DIMENSION(:),   INTENT(IN) :: PSSO_SLOPE! subgrid slope on all surface 
 INTEGER                        :: ILU    ! expected physical size of full surface array
 INTEGER                        :: ILUOUT ! output listing logical unit
 INTEGER, DIMENSION(:), POINTER :: IMASK  ! mask for packing from complete field to nature field
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PACK_PGD_ISBA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_PGD_ISBA:PACK_PGD_ISBA',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.      Number of points and packing
@@ -140,8 +139,8 @@ CALL PACK_SAME_RANK(IMASK,PHO2IM(:),XHO2IM(:))
 CALL PACK_SAME_RANK(IMASK,PHO2JP(:),XHO2JP(:))
 CALL PACK_SAME_RANK(IMASK,PHO2JM(:),XHO2JM(:))
 CALL PACK_SAME_RANK(IMASK,PSSO_SLOPE(:),XSSO_SLOPE(:))
+IF (LHOOK) CALL DR_HOOK('MODI_PACK_PGD_ISBA:PACK_PGD_ISBA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PACK_PGD_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_PGD_ISBA

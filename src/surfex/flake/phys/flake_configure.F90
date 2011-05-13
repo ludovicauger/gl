@@ -36,8 +36,8 @@ MODULE flake_configure
 ! Modules used:
 
 USE data_parameters , ONLY : &
-  ireals                   , & ! KIND-type parameter for real variables 
-  iintegers                    ! KIND-type parameter for "normal" integer variables
+   ireals                   ,  &! KIND-type parameter for real variables 
+   iintegers                    ! KIND-type parameter for "normal" integer variables 
 
 !==============================================================================
 
@@ -60,12 +60,12 @@ IMPLICIT NONE
                                      ! the temperature of maximum density of the fresh water.
 
 LOGICAL :: &
-  lflk_botsed_use   
+   lflk_botsed_use    
 !------------<Dutra> -----------------
  
 
 REAL (KIND = ireals), PARAMETER :: &
-  rflk_depth_bs_ref = 10.0_ireals    ! Reference value of the depth of the thermally active
+   rflk_depth_bs_ref = 10.0_ireals    ! Reference value of the depth of the thermally active 
                                      ! layer of bottom sediments [m].
                                      ! This value is used to (formally) define
                                      ! the depth penetrated by the thermal wave

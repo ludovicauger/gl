@@ -5,8 +5,6 @@
 !-----------------------------------------------------------------
 !     ######spl
       MODULE MODI_DIAG_TRIP_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################
 !
 !
@@ -14,12 +12,11 @@ INTERFACE
 !
 !
       SUBROUTINE DIAG_TRIP_n(KLUOUT,KYEAR,KMONTH,KRUN,PDURATION,     &
-                            PSURF_STO_OLD,PQDIS_OLD,PGROUND_STO_OLD, &
-                            PQGF_OLD,PVEL_OLD,PHS_OLD,PFLOOD_STO_OLD,&
-                            PFF_OLD,PHF_OLD,PQFR_OLD,PQRF_OLD,       &
-                            PVFIN_OLD,PVFOUT_OLD,PMEX_OLD,PMDEF_OLD, &
-                            PWF_OLD,PLF_OLD,PHSF_OLD,PQIN_OLD,       &
-                            PSOURCE_OLD                              )
+                             PSURF_STO_OLD,PQDIS_OLD,PGROUND_STO_OLD, &
+                             PQGF_OLD,PVEL_OLD,PHS_OLD,PFLOOD_STO_OLD,&
+                             PFF_OLD,PHF_OLD,PQFR_OLD,PQRF_OLD,       &
+                             PVFIN_OLD,PVFOUT_OLD,PWF_OLD,PLF_OLD,    &
+                             PHSF_OLD,PQIN_OLD,PSOURCE_OLD            ) 
 !
 !*      0.1    declarations of arguments
 !
@@ -44,8 +41,6 @@ REAL,DIMENSION(:,:), INTENT(IN) :: PQFR_OLD
 REAL,DIMENSION(:,:), INTENT(IN) :: PQRF_OLD
 REAL,DIMENSION(:,:), INTENT(IN) :: PVFIN_OLD
 REAL,DIMENSION(:,:), INTENT(IN) :: PVFOUT_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PMEX_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PMDEF_OLD
 REAL,DIMENSION(:,:), INTENT(IN) :: PWF_OLD
 REAL,DIMENSION(:,:), INTENT(IN) :: PLF_OLD
 REAL,DIMENSION(:,:), INTENT(IN) :: PHSF_OLD
@@ -61,14 +56,11 @@ END INTERFACE
 END MODULE MODI_DIAG_TRIP_n
 !     ######spl
       SUBROUTINE DIAG_TRIP_n(KLUOUT,KYEAR,KMONTH,KRUN,PDURATION,     &
-                            PSURF_STO_OLD,PQDIS_OLD,PGROUND_STO_OLD, &
-                            PQGF_OLD,PVEL_OLD,PHS_OLD,PFLOOD_STO_OLD,&
-                            PFF_OLD,PHF_OLD,PQFR_OLD,PQRF_OLD,       &
-                            PVFIN_OLD,PVFOUT_OLD,PMEX_OLD,PMDEF_OLD, &
-                            PWF_OLD,PLF_OLD,PHSF_OLD,PQIN_OLD,       &
-                            PSOURCE_OLD                              )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                             PSURF_STO_OLD,PQDIS_OLD,PGROUND_STO_OLD, &
+                             PQGF_OLD,PVEL_OLD,PHS_OLD,PFLOOD_STO_OLD,&
+                             PFF_OLD,PHF_OLD,PQFR_OLD,PQRF_OLD,       &
+                             PVFIN_OLD,PVFOUT_OLD,PWF_OLD,PLF_OLD,    &
+                             PHSF_OLD,PQIN_OLD,PSOURCE_OLD            ) 
 !     ################################################################
 !
 !!****  *DIAG_TRIP_n*  
@@ -95,8 +87,11 @@ USE MODE_RW_TRIP
 !
 USE MODD_TRIP_GRID_n
 USE MODD_TRIP_n,     ONLY : CGROUNDW, CVIT, LFLOODT, LPRINT_TRIP, XLEN, &
-                            LDIAG_CPL,XTSTEP_COUPLING,LTRIP_DIAG_MISC
+                             LDIAG_CPL,XTSTEP_COUPLING,LTRIP_DIAG_MISC 
 USE MODD_DIAG_TRIP_n
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -123,8 +118,6 @@ REAL,DIMENSION(:,:), INTENT(IN) :: PQFR_OLD
 REAL,DIMENSION(:,:), INTENT(IN) :: PQRF_OLD
 REAL,DIMENSION(:,:), INTENT(IN) :: PVFIN_OLD
 REAL,DIMENSION(:,:), INTENT(IN) :: PVFOUT_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PMEX_OLD
-REAL,DIMENSION(:,:), INTENT(IN) :: PMDEF_OLD
 REAL,DIMENSION(:,:), INTENT(IN) :: PWF_OLD
 REAL,DIMENSION(:,:), INTENT(IN) :: PLF_OLD
 REAL,DIMENSION(:,:), INTENT(IN) :: PHSF_OLD
@@ -141,11 +134,11 @@ CHARACTER(LEN=10)                    :: YVNAME
 REAL,DIMENSION(:,:),ALLOCATABLE      :: ZWRITE
 !
 INTEGER :: ITNUM, ITVAL, IRUN_END
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_TRIP_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_TRIP_N:DIAG_TRIP_N',0,ZHOOK_HANDLE)
 IRUN_END=INT(PDURATION/XTSTEP_COUPLING)
 ALLOCATE(ZWRITE(SIZE(XLEN,1),SIZE(XLEN,2)))
 !
@@ -242,16 +235,8 @@ IF(LDIAG_CPL)THEN
       ZWRITE = (XDIAG_VFIN - PVFIN_OLD)
       CALL WRITE_TRIP(KLUOUT,YFILE,YVNAME,XLEN,ZWRITE,ITNUM,ITVAL)        
 !
-      YVNAME = 'MEX'
-      ZWRITE = (XDIAG_MEX - PMEX_OLD)
-      CALL WRITE_TRIP(KLUOUT,YFILE,YVNAME,XLEN,ZWRITE,ITNUM,ITVAL)        
-!
       YVNAME = 'VFOUT'
       ZWRITE = (XDIAG_VFOUT - PVFOUT_OLD)
-      CALL WRITE_TRIP(KLUOUT,YFILE,YVNAME,XLEN,ZWRITE,ITNUM,ITVAL)        
-!
-      YVNAME = 'MDEF'
-      ZWRITE = (XDIAG_MDEF - PMDEF_OLD)
       CALL WRITE_TRIP(KLUOUT,YFILE,YVNAME,XLEN,ZWRITE,ITNUM,ITVAL)        
 !
       YVNAME = 'HSF'
@@ -270,7 +255,7 @@ IF(LDIAG_CPL)THEN
 !
   ENDIF
 !
-  IF(KRUN==IRUN_END.AND.LPRINT_TRIP)WRITE(KLUOUT,*)YFILE(1:LEN_TRIM(YFILE)),' ended successfully !!!'
+  IF(KRUN==IRUN_END.AND.LPRINT_TRIP)WRITE(KLUOUT,*)YFILE(1:LEN_TRIM(YFILE)),' ended successfully !'
 !
 ENDIF
 !
@@ -356,16 +341,8 @@ IF(KRUN==IRUN_END)THEN
       ZWRITE = XDIAG_VFIN / IRUN_END
       CALL WRITE_TRIP(KLUOUT,YFILE,YVNAME,XLEN,ZWRITE,ITNUM,ITVAL)        
 !
-      YVNAME = 'MEX'
-      ZWRITE = XDIAG_MEX / IRUN_END
-      CALL WRITE_TRIP(KLUOUT,YFILE,YVNAME,XLEN,ZWRITE,ITNUM,ITVAL)        
-!
       YVNAME = 'VFOUT'
       ZWRITE = XDIAG_VFOUT / IRUN_END
-      CALL WRITE_TRIP(KLUOUT,YFILE,YVNAME,XLEN,ZWRITE,ITNUM,ITVAL)        
-!
-      YVNAME = 'MDEF'
-      ZWRITE = XDIAG_MDEF / IRUN_END
       CALL WRITE_TRIP(KLUOUT,YFILE,YVNAME,XLEN,ZWRITE,ITNUM,ITVAL)        
 !
       YVNAME = 'HSF'
@@ -384,12 +361,12 @@ IF(KRUN==IRUN_END)THEN
 !
   ENDIF
 !
-  IF(LPRINT_TRIP)WRITE(KLUOUT,*)YFILE(1:LEN_TRIM(YFILE)),' ended successfully !!!'
+  IF(LPRINT_TRIP)WRITE(KLUOUT,*)YFILE(1:LEN_TRIM(YFILE)),' ended successfully !'
 !
 ENDIF
 !
 DEALLOCATE(ZWRITE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_TRIP_N:DIAG_TRIP_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('DIAG_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_TRIP_n

@@ -42,6 +42,6 @@ LOGICAL           :: LWAT_SBL     ! flag to use air layers inside the Surface Bo
 
 !
 NAMELIST/NAM_PREP_WATFLUX/CFILE_WATFLX, CTYPE, XTS_WATER_UNIF,   &
-                          NYEAR, NMONTH, NDAY, XTIME, LWAT_SBL
+                           NYEAR, NMONTH, NDAY, XTIME, LWAT_SBL 
 !
 END MODULE MODN_PREP_WATFLUX

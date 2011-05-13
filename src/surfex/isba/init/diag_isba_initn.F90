@@ -1,8 +1,6 @@
 !-----------------------------------------------------------------
 !     #######################
       MODULE MODI_DIAG_ISBA_INIT_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
 !
@@ -18,8 +16,6 @@ END MODULE MODI_DIAG_ISBA_INIT_n
 !
 !     #####################
       SUBROUTINE DIAG_ISBA_INIT_n(HPROGRAM,KLU,KSW)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !
 !!****  *DIAG_ISBA_INIT_n* - routine to initialize ISBA-AGS diagnostic variables
@@ -52,88 +48,111 @@ END MODULE MODI_DIAG_ISBA_INIT_n
 !!      modified    10/2004 by P. LeMoigne: surface miscellaneous fields
 !!      B. Decharme    2008    New diag for water budget and allow to reset
 !                               cumulatives variables at the beginning of a run
+!!      B. Decharme 06/2009    add patch budget switch 
+!!      B. Decharme 08/2009    add cummulative diag
+!!      A.L. Gibelin 04/2009 : Add respiration diagnostics
+!!      A.L. Gibelin 05/2009 : Add carbon spinup
+!!      A.L. Gibelin 07/2009 : Suppress RDK and transform GPP as a diagnostic
+!!
 !-------------------------------------------------------------------------------
 !
-!*       0.    DECLARATIONS
+!*       0.0    DECLARATIONS
 !              ------------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_ISBA_n,         ONLY : NPATCH, TTIME, NGROUND_LAYER, LFLOOD, CHORT
+USE MODD_ISBA_n,         ONLY : NPATCH, NGROUND_LAYER, LFLOOD, CHORT, LGLACIER,  &
+                                 TSNOW 
 USE MODD_TYPE_DATE_SURF
 USE MODD_AGRI,           ONLY : LAGRIP
+USE MODD_DIAG_SURF_ATM_n,ONLY : LREAD_BUDGETC
 USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,            &
-                                XRN, XH, XGFLUX, XRI, XCD, XCH, XCE,             &
-                                XT2M, XQ2M, XHU2M,                               &
-                                XZON10M, XMER10M,                                &
-                                XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,      &
-                                XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV,&
-                                XAVG_RN, XAVG_H, XAVG_LE,                        &
-                                XAVG_GFLUX, XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,  &
-                                XAVG_T2M, XAVG_Q2M, XAVG_HU2M,                   &
-                                XAVG_ZON10M, XAVG_MER10M,                        &
-                                XAVG_Z0, XAVG_Z0H, XAVG_Z0EFF, XAVG_QS,          &
-                                XAVG_SWD, XAVG_SWU, XAVG_SWBD, XAVG_SWBU,        &
-                                XAVG_LWD, XAVG_LWU, XAVG_FMU, XAVG_FMV
+                                 LPATCH_BUDGET,                                   &
+                                 XRN, XH, XGFLUX, XLEI, XRI, XCD, XCH, XCE,       &
+                                 XTS, XTSRAD, XT2M, XQ2M, XHU2M,                  &
+                                 XZON10M, XMER10M,                                &
+                                 XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,      &
+                                 XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV,&
+                                 XAVG_RN, XAVG_H, XAVG_LE, XAVG_LEI,              &
+                                 XAVG_GFLUX, XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,  &
+                                 XAVG_T2M, XAVG_Q2M, XAVG_HU2M, XAVG_T2M_MIN,     &
+                                 XAVG_ZON10M, XAVG_MER10M, XAVG_T2M_MAX,          &
+                                 XAVG_Z0, XAVG_Z0H, XAVG_Z0EFF, XAVG_QS,          &
+                                 XAVG_SWD, XAVG_SWU, XAVG_SWBD, XAVG_SWBU,        &
+                                 XAVG_LWD, XAVG_LWU, XAVG_FMU, XAVG_FMV,          &
+                                 XSWDC, XSWUC, XLWDC, XLWUC, XFMUC, XFMVC,        &
+                                 XAVG_SWDC, XAVG_SWUC, XAVG_LWDC, XAVG_LWUC,      &
+                                 XAVG_FMUC, XAVG_FMVC, XAVG_TS, XAVG_TSRAD,       &
+                                 XAVG_HU2M_MIN, XAVG_HU2M_MAX, XWIND10M,          &
+                                 XAVG_WIND10M, XAVG_WIND10M_MAX 
+
 !
-USE MODD_DIAG_EVAP_ISBA_n, ONLY : TIME_BUDGETC, LSURF_EVAP_BUDGET, LSURF_BUDGETC,  &
-                                  LRESET_BUDGETC,                                  &
-                                  XRNC, XAVG_RNC, XHC, XAVG_HC,                    &
-                                  XLEC, XAVG_LEC, XGFLUXC, XAVG_GFLUXC,            &
-                                  XLEG, XLEGC, XAVG_LEG, XAVG_LEGC,                &
-                                  XLEGI, XLEGIC, XAVG_LEGI, XAVG_LEGIC,            &
-                                  XLEV, XLEVC, XAVG_LEV, XAVG_LEVC,                &
-                                  XLES, XLESC, XAVG_LES, XAVG_LESC,                &
-                                  XLER, XLERC, XAVG_LER, XAVG_LERC,                &
-                                  XLETR, XLETRC, XAVG_LETR, XAVG_LETRC,            &
-                                  XEVAP, XEVAPC, XAVG_EVAP, XAVG_EVAPC,            &
-                                  XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,        &
-                                  XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,    &
-                                  XHORT, XHORTC, XAVG_HORT, XAVG_HORTC,            &
-                                  XDRIP, XDRIPC, XAVG_DRIP, XAVG_DRIPC,            &
-                                  XMELT, XMELTC, XAVG_MELT, XAVG_MELTC,            &
-                                  XIFLOOD, XIFLOODC, XAVG_IFLOOD, XAVG_IFLOODC,    & 
-                                  XPFLOOD, XPFLOODC, XAVG_PFLOOD, XAVG_PFLOODC,    &                                
-                                  XLE_FLOOD, XLE_FLOODC, XAVG_LE_FLOOD,            &
-                                  XAVG_LE_FLOODC
-!                                  
+USE MODD_DIAG_EVAP_ISBA_n, ONLY : LSURF_EVAP_BUDGET, LSURF_BUDGETC, LRESET_BUDGETC,&
+                                   XRNC, XAVG_RNC, XHC, XAVG_HC,                    &
+                                   XLEC, XAVG_LEC, XGFLUXC, XAVG_GFLUXC,            &
+                                   XLEIC, XAVG_LEIC,                                &
+                                   XLEG, XLEGC, XAVG_LEG, XAVG_LEGC,                &
+                                   XLEGI, XLEGIC, XAVG_LEGI, XAVG_LEGIC,            &
+                                   XLEV, XLEVC, XAVG_LEV, XAVG_LEVC,                &
+                                   XLES, XLESC, XAVG_LES, XAVG_LESC,                &
+                                   XLER, XLERC, XAVG_LER, XAVG_LERC,                &
+                                   XLETR, XLETRC, XAVG_LETR, XAVG_LETRC,            &
+                                   XEVAP, XEVAPC, XAVG_EVAP, XAVG_EVAPC,            &
+                                   XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,        &
+                                   XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,    &
+                                   XHORT, XHORTC, XAVG_HORT, XAVG_HORTC,            &
+                                   XDRIP, XDRIPC, XAVG_DRIP, XAVG_DRIPC,            &
+                                   XMELT, XMELTC, XAVG_MELT, XAVG_MELTC,            &
+                                   XIFLOOD, XIFLOODC, XAVG_IFLOOD, XAVG_IFLOODC,     &
+                                   XPFLOOD, XPFLOODC, XAVG_PFLOOD, XAVG_PFLOODC,     &
+                                   XLE_FLOOD, XLE_FLOODC, XAVG_LE_FLOOD,            &
+                                   XAVG_LE_FLOODC, XLEI_FLOOD, XLEI_FLOODC,         &
+                                   XAVG_LEI_FLOOD, XAVG_LEI_FLOODC,                 &
+                                   XICEFLUXC, XAVG_ICEFLUXC,                        &
+                                   XRRVEG, XRRVEGC, XAVG_RRVEG, XAVG_RRVEGC             
+
+! 
 USE MODD_DIAG_MISC_ISBA_n, ONLY : LSURF_MISC_BUDGET,                              &
-                                  XHV,  XSWI, XTSWI, XTWSNOW, XTDSNOW,            &
-                                  XPSNG,   XPSNV,   XPSN,                         &
-                                  XAVG_HV, XAVG_SWI, XAVG_TSWI,                   &
-                                  XAVG_TWSNOW, XAVG_TDSNOW, XAVG_PSNG,            &
-                                  XAVG_PSNV, XAVG_PSN, XSEUIL,                    &
-                                  XGPPD, XRDKD, XAVG_ALBT, XALBT,                 &
-                                  XFFG, XFFV, XFF, XAVG_FFG, XAVG_FFV, XAVG_FF
+                                   XHV,  XSWI, XTSWI, XTWSNOW, XTDSNOW, XTTSNOW,   &
+                                   XDPSNG, XDPSNV, XDPSN,                          &
+                                   XAVG_HV, XAVG_SWI, XAVG_TSWI,                   &
+                                   XAVG_TWSNOW, XAVG_TDSNOW, XAVG_TTSNOW,          &
+                                   XAVG_PSNG, XAVG_PSNV, XAVG_PSN, XSEUIL,         &
+                                   XGPP, XRESP_AUTO, XRESP_ECO, XAVG_ALBT, XALBT,  &
+                                   XSOIL_TSWI, XSOIL_TWG, XSOIL_TWGI,              &
+                                   XDFFG, XDFFV, XDFF, XAVG_FFG, XAVG_FFV, XAVG_FF,&
+                                   XSNOWLIQ, XSNOWTEMP 
 !
 USE MODI_READ_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
-!*       0.1   Declarations of arguments
+!*       0.01   Declarations of arguments
 !              -------------------------
 !
 INTEGER, INTENT(IN)         :: KLU       ! size of arrays
 INTEGER, INTENT(IN)         :: KSW       ! spectral bands
 CHARACTER(LEN=6), INTENT(IN):: HPROGRAM  ! program calling
 !
-!*       0.2   Declarations of local variables
+!*       0.02   Declarations of local variables
 !              -------------------------------
 !
-INTEGER           :: KRESP          ! KRESP  : return-code if a problem appears
+INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YREC           ! Name of the article to be read
-
-LOGICAL           :: GSURF_BUDGETC  ! T if cumulative budgets are present in the file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !* surface energy budget
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_ISBA_INIT_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_ISBA_INIT_N:DIAG_ISBA_INIT_N',0,ZHOOK_HANDLE)
 IF (LSURF_BUDGET) THEN
   ALLOCATE(XAVG_RN           (KLU))
   ALLOCATE(XAVG_H            (KLU))
   ALLOCATE(XAVG_LE           (KLU))
+  ALLOCATE(XAVG_LEI          (KLU))
   ALLOCATE(XAVG_GFLUX        (KLU))
   ALLOCATE(XAVG_SWD          (KLU))
   ALLOCATE(XAVG_SWU          (KLU))
@@ -147,6 +166,7 @@ IF (LSURF_BUDGET) THEN
   XAVG_RN      = XUNDEF
   XAVG_H       = XUNDEF
   XAVG_LE      = XUNDEF
+  XAVG_LEI     = XUNDEF
   XAVG_GFLUX   = XUNDEF
   XAVG_SWD     = XUNDEF
   XAVG_SWU     = XUNDEF
@@ -160,6 +180,7 @@ IF (LSURF_BUDGET) THEN
   ALLOCATE(XRN       (KLU,NPATCH))
   ALLOCATE(XH        (KLU,NPATCH))
   ALLOCATE(XGFLUX    (KLU,NPATCH))
+  ALLOCATE(XLEI      (KLU,NPATCH))
   ALLOCATE(XSWD      (KLU,NPATCH))
   ALLOCATE(XSWU      (KLU,NPATCH))
   ALLOCATE(XSWBD     (KLU,KSW,NPATCH))
@@ -172,6 +193,7 @@ IF (LSURF_BUDGET) THEN
   XRN      = XUNDEF
   XH       = XUNDEF
   XGFLUX   = XUNDEF
+  XLEI     = XUNDEF
   XSWD     = XUNDEF
   XSWU     = XUNDEF
   XSWBD    = XUNDEF
@@ -197,6 +219,7 @@ IF (LSURF_EVAP_BUDGET) THEN
   ALLOCATE(XAVG_RUNOFF (KLU))
   ALLOCATE(XAVG_HORT   (KLU))
   ALLOCATE(XAVG_DRIP   (KLU))
+  ALLOCATE(XAVG_RRVEG  (KLU))
   ALLOCATE(XAVG_MELT   (KLU))
   !
   XAVG_LEG     = XUNDEF
@@ -210,14 +233,17 @@ IF (LSURF_EVAP_BUDGET) THEN
   XAVG_RUNOFF  = XUNDEF
   XAVG_HORT    = XUNDEF
   XAVG_DRIP    = XUNDEF
+  XAVG_RRVEG   = XUNDEF
   XAVG_MELT    = XUNDEF
   !
   ALLOCATE(XAVG_IFLOOD (KLU))
   ALLOCATE(XAVG_PFLOOD (KLU))
   ALLOCATE(XAVG_LE_FLOOD (KLU))
+  ALLOCATE(XAVG_LEI_FLOOD (KLU))
   XAVG_IFLOOD = XUNDEF
   XAVG_PFLOOD = XUNDEF
   XAVG_LE_FLOOD = XUNDEF
+  XAVG_LEI_FLOOD = XUNDEF
   !
   ALLOCATE(XLEG    (KLU,NPATCH))
   ALLOCATE(XLEGI   (KLU,NPATCH))
@@ -230,6 +256,7 @@ IF (LSURF_EVAP_BUDGET) THEN
   ALLOCATE(XRUNOFF (KLU,NPATCH))
   ALLOCATE(XHORT   (KLU,NPATCH))
   ALLOCATE(XDRIP   (KLU,NPATCH))
+  ALLOCATE(XRRVEG  (KLU,NPATCH))
   ALLOCATE(XMELT   (KLU,NPATCH))
   !
   XLEG           = XUNDEF 
@@ -243,14 +270,17 @@ IF (LSURF_EVAP_BUDGET) THEN
   XRUNOFF        = XUNDEF
   XHORT          = XUNDEF
   XDRIP          = XUNDEF
+  XRRVEG         = XUNDEF
   XMELT          = XUNDEF
   !
   ALLOCATE(XIFLOOD (KLU,NPATCH))
   ALLOCATE(XPFLOOD (KLU,NPATCH))
   ALLOCATE(XLE_FLOOD(KLU,NPATCH))
+  ALLOCATE(XLEI_FLOOD(KLU,NPATCH))
   XIFLOOD        = XUNDEF
   XPFLOOD        = XUNDEF
   XLE_FLOOD      = XUNDEF
+  XLEI_FLOOD     = XUNDEF
   !
 END IF
 !
@@ -260,6 +290,7 @@ IF (LSURF_BUDGETC) THEN
   ALLOCATE(XAVG_RNC     (KLU))
   ALLOCATE(XAVG_HC      (KLU))
   ALLOCATE(XAVG_LEC     (KLU))
+  ALLOCATE(XAVG_LEIC    (KLU))
   ALLOCATE(XAVG_GFLUXC  (KLU))
   ALLOCATE(XAVG_LEGC    (KLU))
   ALLOCATE(XAVG_LEGIC   (KLU))
@@ -272,11 +303,13 @@ IF (LSURF_BUDGETC) THEN
   ALLOCATE(XAVG_RUNOFFC (KLU))
   ALLOCATE(XAVG_HORTC   (KLU))
   ALLOCATE(XAVG_DRIPC   (KLU))
+  ALLOCATE(XAVG_RRVEGC  (KLU))
   ALLOCATE(XAVG_MELTC   (KLU))
   !
   ALLOCATE(XRNC     (KLU,NPATCH))
   ALLOCATE(XHC      (KLU,NPATCH))
   ALLOCATE(XLEC     (KLU,NPATCH))
+  ALLOCATE(XLEIC    (KLU,NPATCH))
   ALLOCATE(XGFLUXC  (KLU,NPATCH))
   ALLOCATE(XLEGC    (KLU,NPATCH))
   ALLOCATE(XLEGIC   (KLU,NPATCH))
@@ -289,222 +322,403 @@ IF (LSURF_BUDGETC) THEN
   ALLOCATE(XRUNOFFC (KLU,NPATCH))
   ALLOCATE(XHORTC   (KLU,NPATCH))
   ALLOCATE(XDRIPC   (KLU,NPATCH))
+  ALLOCATE(XRRVEGC  (KLU,NPATCH))
   ALLOCATE(XMELTC   (KLU,NPATCH))
   !
   ALLOCATE(XAVG_IFLOODC  (KLU))
   ALLOCATE(XAVG_PFLOODC  (KLU))
   ALLOCATE(XAVG_LE_FLOODC(KLU))
+  ALLOCATE(XAVG_LEI_FLOODC(KLU))
   ALLOCATE(XIFLOODC      (KLU,NPATCH))
   ALLOCATE(XPFLOODC      (KLU,NPATCH))
-  ALLOCATE(XLE_FLOODC     (KLU,NPATCH))
+  ALLOCATE(XLE_FLOODC    (KLU,NPATCH))
+  ALLOCATE(XLEI_FLOODC    (KLU,NPATCH))
   !
-  YREC='BUDC'
-  CALL READ_SURF(HPROGRAM,YREC,GSURF_BUDGETC,KRESP)
+  ALLOCATE(XAVG_SWDC        (KLU))
+  ALLOCATE(XAVG_SWUC        (KLU))
+  ALLOCATE(XAVG_LWDC        (KLU))
+  ALLOCATE(XAVG_LWUC        (KLU))
+  ALLOCATE(XAVG_FMUC        (KLU))
+  ALLOCATE(XAVG_FMVC        (KLU))
+  ALLOCATE(XSWDC     (KLU,NPATCH))
+  ALLOCATE(XSWUC     (KLU,NPATCH))
+  ALLOCATE(XLWDC     (KLU,NPATCH))
+  ALLOCATE(XLWUC     (KLU,NPATCH))
+  ALLOCATE(XFMUC     (KLU,NPATCH))
+  ALLOCATE(XFMVC     (KLU,NPATCH))
   !
-  IF (.NOT. GSURF_BUDGETC) THEN
-      XAVG_RNC     = 0.
-      XAVG_HC      = 0.
-      XAVG_LEC     = 0.
-      XAVG_GFLUXC  = 0.
-      XAVG_LEGC    = 0.
-      XAVG_LEGIC   = 0.
-      XAVG_LEVC    = 0.
-      XAVG_LESC    = 0.
-      XAVG_LERC    = 0.
-      XAVG_LETRC   = 0.
-      XAVG_EVAPC   = 0.
-      XAVG_DRAINC  = 0.
-      XAVG_RUNOFFC = 0.
-      XAVG_HORTC   = 0.
-      XAVG_DRIPC   = 0.
-      XAVG_MELTC   = 0.
+  IF(LGLACIER)THEN
+    ALLOCATE(XAVG_ICEFLUXC(KLU))
+    ALLOCATE(XICEFLUXC(KLU,NPATCH))
+  ENDIF
   !
-      XRNC      = 0.
-      XHC       = 0.
-      XLEC      = 0.
-      XGFLUXC   = 0.
-      XLEGC     = 0. 
-      XLEGIC    = 0.
-      XLEVC     = 0.
-      XLESC     = 0.
-      XLERC     = 0.
-      XLETRC    = 0.
-      XEVAPC    = 0.
-      XDRAINC   = 0.
-      XRUNOFFC  = 0.
-      XHORTC    = 0.
-      XDRIPC    = 0.
-      XMELTC    = 0.
+  IF (.NOT. LREAD_BUDGETC) THEN
+      XAVG_RNC     = 0.0
+      XAVG_HC      = 0.0
+      XAVG_LEC     = 0.0
+      XAVG_LEIC    = 0.0
+      XAVG_GFLUXC  = 0.0
+      XAVG_LEGC    = 0.0
+      XAVG_LEGIC   = 0.0
+      XAVG_LEVC    = 0.0
+      XAVG_LESC    = 0.0
+      XAVG_LERC    = 0.0
+      XAVG_LETRC   = 0.0
+      XAVG_EVAPC   = 0.0
+      XAVG_DRAINC  = 0.0
+      XAVG_RUNOFFC = 0.0
+      XAVG_HORTC   = 0.0
+      XAVG_DRIPC   = 0.0
+      XAVG_RRVEGC   = 0.0
+      XAVG_MELTC   = 0.0
       !
-      XAVG_IFLOODC   = 0.
-      XAVG_PFLOODC   = 0.
-      XAVG_LE_FLOODC = 0.
-      XIFLOODC       = 0.
-      XPFLOODC       = 0.
-      XLE_FLOODC     = 0.
+      XRNC      = 0.0
+      XHC       = 0.0
+      XLEC      = 0.0
+      XLEIC     = 0.0
+      XGFLUXC   = 0.0
+      XLEGC     = 0.0 
+      XLEGIC    = 0.0
+      XLEVC     = 0.0
+      XLESC     = 0.0
+      XLERC     = 0.0
+      XLETRC    = 0.0
+      XEVAPC    = 0.0
+      XDRAINC   = 0.0
+      XRUNOFFC  = 0.0
+      XHORTC    = 0.0
+      XDRIPC    = 0.0
+      XRRVEGC   = 0.0
+      XMELTC    = 0.0
       !
-      TIME_BUDGETC = TTIME
-  ELSEIF (GSURF_BUDGETC.AND.LRESET_BUDGETC) THEN
-      XAVG_RNC     = 0.
-      XAVG_HC      = 0.
-      XAVG_LEC     = 0.
-      XAVG_GFLUXC  = 0.
-      XAVG_LEGC    = 0.
-      XAVG_LEGIC   = 0.
-      XAVG_LEVC    = 0.
-      XAVG_LESC    = 0.
-      XAVG_LERC    = 0.
-      XAVG_LETRC   = 0.
-      XAVG_EVAPC   = 0.
-      XAVG_DRAINC  = 0.
-      XAVG_RUNOFFC = 0.
-      XAVG_HORTC   = 0.
-      XAVG_DRIPC   = 0.
-      XAVG_MELTC   = 0.
-  !
-      XRNC      = 0.
-      XHC       = 0.
-      XLEC      = 0.
-      XGFLUXC   = 0.
-      XLEGC     = 0. 
-      XLEGIC    = 0.
-      XLEVC     = 0.
-      XLESC     = 0.
-      XLERC     = 0.
-      XLETRC    = 0.
-      XEVAPC    = 0.
-      XDRAINC   = 0.
-      XRUNOFFC  = 0.
-      XHORTC    = 0.
-      XDRIPC    = 0.
-      XMELTC    = 0.
+      XAVG_IFLOODC   = 0.0
+      XAVG_PFLOODC   = 0.0
+      XAVG_LE_FLOODC = 0.0
+      XAVG_LEI_FLOODC = 0.0
+      XIFLOODC       = 0.0
+      XPFLOODC       = 0.0
+      XLE_FLOODC     = 0.0
+      XLEI_FLOODC     = 0.0
       !
-      XAVG_IFLOODC   = 0.
-      XAVG_PFLOODC   = 0.
-      XAVG_LE_FLOODC = 0.
-      XIFLOODC       = 0.
-      XPFLOODC       = 0.
-      XLE_FLOODC     = 0.
+      XAVG_SWDC     = 0.0
+      XAVG_SWUC     = 0.0
+      XAVG_LWDC     = 0.0
+      XAVG_LWUC     = 0.0
+      XAVG_FMUC     = 0.0
+      XAVG_FMVC     = 0.0
+      XSWDC     = 0.0
+      XSWUC     = 0.0
+      XLWDC     = 0.0
+      XLWUC     = 0.0
+      XFMUC     = 0.0
+      XFMVC     = 0.0
       !
-      TIME_BUDGETC = TTIME
+      IF(LGLACIER)THEN
+         XAVG_ICEFLUXC = 0.0
+         XICEFLUXC     = 0.0
+      ENDIF
+      !
+  ELSEIF (LREAD_BUDGETC.AND.LRESET_BUDGETC) THEN
+      XAVG_RNC     = 0.0
+      XAVG_HC      = 0.0
+      XAVG_LEC     = 0.0
+      XAVG_LEIC    = 0.0
+      XAVG_GFLUXC  = 0.0
+      XAVG_LEGC    = 0.0
+      XAVG_LEGIC   = 0.0
+      XAVG_LEVC    = 0.0
+      XAVG_LESC    = 0.0
+      XAVG_LERC    = 0.0
+      XAVG_LETRC   = 0.0
+      XAVG_EVAPC   = 0.0
+      XAVG_DRAINC  = 0.0
+      XAVG_RUNOFFC = 0.0
+      XAVG_HORTC   = 0.0
+      XAVG_DRIPC   = 0.0
+      XAVG_RRVEGC   = 0.0
+      XAVG_MELTC   = 0.0
+      !
+      XRNC      = 0.0
+      XHC       = 0.0
+      XLEC      = 0.0
+      XLEIC     = 0.0
+      XGFLUXC   = 0.0
+      XLEGC     = 0.0 
+      XLEGIC    = 0.0
+      XLEVC     = 0.0
+      XLESC     = 0.0
+      XLERC     = 0.0
+      XLETRC    = 0.0
+      XEVAPC    = 0.0
+      XDRAINC   = 0.0
+      XRUNOFFC  = 0.0
+      XHORTC    = 0.0
+      XDRIPC    = 0.0
+      XRRVEGC   = 0.0
+      XMELTC    = 0.0
+      !
+      XAVG_IFLOODC   = 0.0
+      XAVG_PFLOODC   = 0.0
+      XAVG_LE_FLOODC = 0.0
+      XAVG_LEI_FLOODC = 0.0
+      XIFLOODC       = 0.0
+      XPFLOODC       = 0.0
+      XLE_FLOODC     = 0.0
+      XLEI_FLOODC     = 0.0
+      !
+      XAVG_SWDC     = 0.0
+      XAVG_SWUC     = 0.0
+      XAVG_LWDC     = 0.0
+      XAVG_LWUC     = 0.0
+      XAVG_FMUC     = 0.0
+      XAVG_FMVC     = 0.0
+      XSWDC     = 0.0
+      XSWUC     = 0.0
+      XLWDC     = 0.0
+      XLWUC     = 0.0
+      XFMUC     = 0.0
+      XFMVC     = 0.0      
+      !
+      IF(LGLACIER)THEN
+         XAVG_ICEFLUXC = 0.0
+         XICEFLUXC     = 0.0
+      ENDIF
+      !
   ELSE
-
-      YREC='TIME_BUDC'
-      CALL READ_SURF(HPROGRAM,YREC,TIME_BUDGETC,KRESP)
-
       YREC='RNC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_RNC    ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_RNC    ,IRESP)
       YREC='HC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_HC     ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_HC     ,IRESP)
       YREC='LEC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEC    ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEC    ,IRESP)
+      YREC='LEIC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEIC   ,IRESP)      
       YREC='GFLUXC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_GFLUXC ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_GFLUXC ,IRESP)
       YREC='LEGC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEGC   ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEGC   ,IRESP)
       YREC='LEGIC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEGIC  ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEGIC  ,IRESP)
       YREC='LEVC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEVC   ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEVC   ,IRESP)
       YREC='LESC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_LESC   ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LESC   ,IRESP)
       YREC='LERC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_LERC   ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LERC   ,IRESP)
       YREC='LETRC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_LETRC  ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LETRC  ,IRESP)
       YREC='EVAPC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_EVAPC  ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_EVAPC  ,IRESP)
       YREC='DRAINC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_DRAINC ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_DRAINC ,IRESP)
       YREC='RUNOFFC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_RUNOFFC,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_RUNOFFC,IRESP)
       YREC='DRIVEGC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_DRIPC  ,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_DRIPC  ,IRESP)
+      YREC='RRVEGC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_RRVEGC  ,IRESP)
       YREC='SNOMLTC_ISBA'
-      CALL READ_SURF(HPROGRAM,YREC,XAVG_MELTC,KRESP)
-      !
-      YREC='RNC'
-      CALL READ_SURF(HPROGRAM,YREC,XRNC    ,KRESP)
-      YREC='HC'
-      CALL READ_SURF(HPROGRAM,YREC,XHC     ,KRESP)
-      YREC='LEC'
-      CALL READ_SURF(HPROGRAM,YREC,XLEC    ,KRESP)
-      YREC='GFLUXC'
-      CALL READ_SURF(HPROGRAM,YREC,XGFLUXC ,KRESP)
-      YREC='LEGC'
-      CALL READ_SURF(HPROGRAM,YREC,XLEGC   ,KRESP)
-      YREC='LEGIC'
-      CALL READ_SURF(HPROGRAM,YREC,XLEGIC  ,KRESP)
-      YREC='LEVC'
-      CALL READ_SURF(HPROGRAM,YREC,XLEVC   ,KRESP)
-      YREC='LESC'
-      CALL READ_SURF(HPROGRAM,YREC,XLESC   ,KRESP)
-      YREC='LERC'
-      CALL READ_SURF(HPROGRAM,YREC,XLERC   ,KRESP)
-      YREC='LETRC'
-      CALL READ_SURF(HPROGRAM,YREC,XLETRC  ,KRESP)
-      YREC='EVAPC'
-      CALL READ_SURF(HPROGRAM,YREC,XEVAPC  ,KRESP)
-      YREC='DRAINC'
-      CALL READ_SURF(HPROGRAM,YREC,XDRAINC ,KRESP)
-      YREC='RUNOFFC'
-      CALL READ_SURF(HPROGRAM,YREC,XRUNOFFC,KRESP)
-      YREC='DRIVEGC'
-      CALL READ_SURF(HPROGRAM,YREC,XDRIPC,KRESP)
-      YREC='SNOMLTC'
-      CALL READ_SURF(HPROGRAM,YREC,XMELTC,KRESP)
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_MELTC,IRESP)
       !
       IF(CHORT=='SGH')THEN
         YREC='HORTONC_ISBA'
-        CALL READ_SURF(HPROGRAM,YREC,XAVG_HORTC,KRESP)
-        YREC='HORTONC'
-        CALL READ_SURF(HPROGRAM,YREC,XHORTC    ,KRESP)
+        CALL READ_SURF(HPROGRAM,YREC,XAVG_HORTC,IRESP)
       ELSE
         XAVG_HORTC = 0.0
-        XHORTC     = 0.0
       ENDIF
       !
       IF(LFLOOD)THEN
         YREC='IFLOODC_ISBA'
-        CALL READ_SURF(HPROGRAM,YREC,XAVG_IFLOODC,KRESP)
+        CALL READ_SURF(HPROGRAM,YREC,XAVG_IFLOODC,IRESP)
         YREC='PFLOODC_ISBA'
-        CALL READ_SURF(HPROGRAM,YREC,XAVG_PFLOODC,KRESP)
+        CALL READ_SURF(HPROGRAM,YREC,XAVG_PFLOODC,IRESP)
         YREC='LEFC_ISBA'
-        CALL READ_SURF(HPROGRAM,YREC,XAVG_LE_FLOODC,KRESP)
-        YREC='IFLOODC'
-        CALL READ_SURF(HPROGRAM,YREC,XIFLOODC,KRESP)
-        YREC='PFLOODC'
-        CALL READ_SURF(HPROGRAM,YREC,XPFLOODC,KRESP)
-        YREC='LEFC'
-        CALL READ_SURF(HPROGRAM,YREC,XLE_FLOODC,KRESP)
+        CALL READ_SURF(HPROGRAM,YREC,XAVG_LE_FLOODC,IRESP)
+        YREC='LEIFC_ISBA'
+        CALL READ_SURF(HPROGRAM,YREC,XAVG_LEI_FLOODC,IRESP)
       ELSE
         XAVG_IFLOODC   = 0.0
         XAVG_PFLOODC   = 0.0
         XAVG_LE_FLOODC = 0.0
+        XAVG_LEI_FLOODC = 0.0
+      ENDIF
+!      
+      YREC='SWDC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_SWDC,IRESP)
+      YREC='SWUC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_SWUC,IRESP)
+      YREC='LWDC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LWDC,IRESP)
+      YREC='LWUC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LWUC,IRESP)
+      YREC='FMUC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_FMUC,IRESP)
+      YREC='FMVC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_FMVC,IRESP)      
+      !
+      IF(LGLACIER)THEN
+         YREC='ICE_FC_ISBA'         
+         CALL READ_SURF(HPROGRAM,YREC,XAVG_ICEFLUXC,IRESP)      
+      ENDIF
+      !      
+      IF(LPATCH_BUDGET)THEN
+        !
+        YREC='RNC'
+        CALL READ_SURF(HPROGRAM,YREC,XRNC    ,IRESP)
+        YREC='HC'
+        CALL READ_SURF(HPROGRAM,YREC,XHC     ,IRESP)
+        YREC='LEC'
+        CALL READ_SURF(HPROGRAM,YREC,XLEC    ,IRESP)
+        YREC='LEIC'
+        CALL READ_SURF(HPROGRAM,YREC,XLEIC   ,IRESP)        
+        YREC='GFLUXC'
+        CALL READ_SURF(HPROGRAM,YREC,XGFLUXC ,IRESP)
+        YREC='LEGC'
+        CALL READ_SURF(HPROGRAM,YREC,XLEGC   ,IRESP)
+        YREC='LEGIC'
+        CALL READ_SURF(HPROGRAM,YREC,XLEGIC  ,IRESP)
+        YREC='LEVC'
+        CALL READ_SURF(HPROGRAM,YREC,XLEVC   ,IRESP)
+        YREC='LESC'
+        CALL READ_SURF(HPROGRAM,YREC,XLESC   ,IRESP)
+        YREC='LERC'
+        CALL READ_SURF(HPROGRAM,YREC,XLERC   ,IRESP)
+        YREC='LETRC'
+        CALL READ_SURF(HPROGRAM,YREC,XLETRC  ,IRESP)
+        YREC='EVAPC'
+        CALL READ_SURF(HPROGRAM,YREC,XEVAPC  ,IRESP)
+        YREC='DRAINC'
+        CALL READ_SURF(HPROGRAM,YREC,XDRAINC ,IRESP)
+        YREC='RUNOFFC'
+        CALL READ_SURF(HPROGRAM,YREC,XRUNOFFC,IRESP)
+        YREC='DRIVEGC'
+        CALL READ_SURF(HPROGRAM,YREC,XDRIPC,IRESP)
+        YREC='RRVEGC'
+        CALL READ_SURF(HPROGRAM,YREC,XRRVEGC,IRESP)
+        YREC='SNOMLTC'
+        CALL READ_SURF(HPROGRAM,YREC,XMELTC,IRESP)
+        !
+        YREC='SWDC'
+        CALL READ_SURF(HPROGRAM,YREC,XSWDC,IRESP)
+        YREC='SWUC'
+        CALL READ_SURF(HPROGRAM,YREC,XSWUC,IRESP)
+        YREC='LWDC'
+        CALL READ_SURF(HPROGRAM,YREC,XLWDC,IRESP)
+        YREC='LWUC'
+        CALL READ_SURF(HPROGRAM,YREC,XLWUC,IRESP)
+        YREC='FMUC'
+        CALL READ_SURF(HPROGRAM,YREC,XFMUC,IRESP)
+        YREC='FMVC'
+        CALL READ_SURF(HPROGRAM,YREC,XFMVC,IRESP)
+        !
+        IF(LGLACIER)THEN
+           YREC='ICE_FC'         
+           CALL READ_SURF(HPROGRAM,YREC,XICEFLUXC,IRESP)      
+        ENDIF
+        !
+        IF(CHORT=='SGH')THEN
+          YREC='HORTONC'
+          CALL READ_SURF(HPROGRAM,YREC,XHORTC    ,IRESP)
+        ELSE
+          XHORTC     = 0.0
+        ENDIF
+        !
+        IF(LFLOOD)THEN
+          YREC='IFLOODC'
+          CALL READ_SURF(HPROGRAM,YREC,XIFLOODC,IRESP)
+          YREC='PFLOODC'
+          CALL READ_SURF(HPROGRAM,YREC,XPFLOODC,IRESP)
+          YREC='LEFC'
+          CALL READ_SURF(HPROGRAM,YREC,XLE_FLOODC,IRESP)
+          YREC='LEIFC'
+          CALL READ_SURF(HPROGRAM,YREC,XLEI_FLOODC,IRESP)
+        ELSE
+          XIFLOODC       = 0.0
+          XPFLOODC       = 0.0
+          XLE_FLOODC     = 0.0
+          XLEI_FLOODC    = 0.0
+        ENDIF
+        !
+      ELSE
+        !
+        XRNC      = 0.0
+        XHC       = 0.0
+        XLEC      = 0.0
+        XLEIC     = 0.0
+        XGFLUXC   = 0.0
+        XLEGC     = 0.0 
+        XLEGIC    = 0.0
+        XLEVC     = 0.0
+        XLESC     = 0.0
+        XLERC     = 0.0
+        XLETRC    = 0.0
+        XEVAPC    = 0.0
+        XDRAINC   = 0.0
+        XRUNOFFC  = 0.0
+        XHORTC    = 0.0
+        XDRIPC    = 0.0
+        XRRVEGC   = 0.0
+        XMELTC    = 0.0
+        !
         XIFLOODC       = 0.0
         XPFLOODC       = 0.0
         XLE_FLOODC     = 0.0
+        XLEI_FLOODC    = 0.0
+        !
+        XSWDC     = 0.0
+        XSWUC     = 0.0
+        XLWDC     = 0.0
+        XLWUC     = 0.0
+        XFMUC     = 0.0
+        XFMVC     = 0.0
+        !
+        IF(LGLACIER)THEN
+           XICEFLUXC=0.0      
+        ENDIF
+        !        
       ENDIF
       !
   ENDIF
 
 ENDIF
 !
-!* parameters at 2m
+!* surface temperature and parameters at 2m
+!
+ALLOCATE(XTS    (KLU,NPATCH))
+ALLOCATE(XAVG_TS(KLU))
+XTS     = XUNDEF
+XAVG_TS = XUNDEF
+ALLOCATE(XTSRAD    (KLU,NPATCH))
+ALLOCATE(XAVG_TSRAD(KLU))
+XTSRAD     = XUNDEF
+XAVG_TSRAD = XUNDEF
+
 !
 IF (N2M>=1) THEN
   ALLOCATE(XAVG_RI           (KLU))
   ALLOCATE(XAVG_T2M          (KLU))
+  ALLOCATE(XAVG_T2M_MIN      (KLU))
+  ALLOCATE(XAVG_T2M_MAX      (KLU))
   ALLOCATE(XAVG_Q2M          (KLU))
   ALLOCATE(XAVG_HU2M         (KLU))
+  ALLOCATE(XAVG_HU2M_MIN     (KLU))
+  ALLOCATE(XAVG_HU2M_MAX     (KLU))
   ALLOCATE(XAVG_ZON10M       (KLU))
   ALLOCATE(XAVG_MER10M       (KLU))
+  ALLOCATE(XAVG_WIND10M      (KLU))
+  ALLOCATE(XAVG_WIND10M_MAX  (KLU))
   XAVG_RI      = XUNDEF
   XAVG_T2M     = XUNDEF
+  XAVG_T2M_MIN = XUNDEF
+  XAVG_T2M_MAX = 0.0
   XAVG_Q2M     = XUNDEF
   XAVG_HU2M    = XUNDEF
+  XAVG_HU2M_MIN= XUNDEF
+  XAVG_HU2M_MAX= -XUNDEF
   XAVG_ZON10M  = XUNDEF
   XAVG_MER10M  = XUNDEF
+  XAVG_WIND10M = XUNDEF
+  XAVG_WIND10M_MAX = 0.0
   !
   ALLOCATE(XRI     (KLU,NPATCH))
   ALLOCATE(XT2M    (KLU,NPATCH))
@@ -512,6 +726,7 @@ IF (N2M>=1) THEN
   ALLOCATE(XHU2M   (KLU,NPATCH))
   ALLOCATE(XZON10M (KLU,NPATCH))
   ALLOCATE(XMER10M (KLU,NPATCH))
+  ALLOCATE(XWIND10M(KLU,NPATCH))
   !
   XRI      = XUNDEF
   XT2M     = XUNDEF
@@ -519,6 +734,7 @@ IF (N2M>=1) THEN
   XHU2M    = XUNDEF
   XZON10M  = XUNDEF
   XMER10M  = XUNDEF
+  XWIND10M = XUNDEF
 END IF
 !
 !* miscellaneous surface fields
@@ -534,15 +750,22 @@ IF (LSURF_MISC_BUDGET) THEN
   ALLOCATE(XAVG_FFV         (KLU))
   ALLOCATE(XAVG_FF          (KLU))
   !
+  ALLOCATE(XSOIL_TSWI        (KLU))
+  ALLOCATE(XSOIL_TWG         (KLU))
+  ALLOCATE(XSOIL_TWGI        (KLU))
   ALLOCATE(XAVG_SWI          (KLU,NGROUND_LAYER))
   ALLOCATE(XAVG_TSWI         (KLU,NGROUND_LAYER))
   !
   ALLOCATE(XAVG_TWSNOW       (KLU))
   ALLOCATE(XAVG_TDSNOW       (KLU))
+  ALLOCATE(XAVG_TTSNOW       (KLU))
   !
   XAVG_HV      = XUNDEF
   XAVG_SWI     = XUNDEF
   XAVG_TSWI    = XUNDEF
+  XSOIL_TSWI   = XUNDEF
+  XSOIL_TWG    = XUNDEF
+  XSOIL_TWGI   = XUNDEF
   XAVG_PSNG    = XUNDEF
   XAVG_PSNV    = XUNDEF
   XAVG_PSN     = XUNDEF
@@ -552,37 +775,47 @@ IF (LSURF_MISC_BUDGET) THEN
   XAVG_FF      = XUNDEF
   XAVG_TWSNOW  = XUNDEF
   XAVG_TDSNOW  = XUNDEF
+  XAVG_TTSNOW  = XUNDEF
   !
   ALLOCATE(XHV     (KLU,NPATCH))
   ALLOCATE(XSWI    (KLU,NGROUND_LAYER,NPATCH))
   ALLOCATE(XTSWI   (KLU,NGROUND_LAYER,NPATCH))
   ALLOCATE(XTWSNOW (KLU,NPATCH))
   ALLOCATE(XTDSNOW (KLU,NPATCH))
-  ALLOCATE(XPSNG   (KLU,NPATCH))
-  ALLOCATE(XPSNV   (KLU,NPATCH))
-  ALLOCATE(XPSN    (KLU,NPATCH))
-  ALLOCATE(XGPPD   (KLU,NPATCH))
-  ALLOCATE(XRDKD   (KLU,NPATCH))
+  ALLOCATE(XTTSNOW (KLU,NPATCH))
+  ALLOCATE(XDPSNG  (KLU,NPATCH))
+  ALLOCATE(XDPSNV  (KLU,NPATCH))
+  ALLOCATE(XDPSN   (KLU,NPATCH))
+  ALLOCATE(XGPP    (KLU,NPATCH))
+  ALLOCATE(XRESP_AUTO  (KLU,NPATCH))
+  ALLOCATE(XRESP_ECO   (KLU,NPATCH))
   ALLOCATE(XALBT   (KLU,NPATCH))
   !
-  ALLOCATE(XFFG   (KLU,NPATCH))
-  ALLOCATE(XFFV   (KLU,NPATCH))
-  ALLOCATE(XFF    (KLU,NPATCH))
+  ALLOCATE(XDFFG   (KLU,NPATCH))
+  ALLOCATE(XDFFV   (KLU,NPATCH))
+  ALLOCATE(XDFF    (KLU,NPATCH))
+  !
+  ALLOCATE(XSNOWLIQ  (KLU,TSNOW%NLAYER,NPATCH))
+  ALLOCATE(XSNOWTEMP (KLU,TSNOW%NLAYER,NPATCH))
   !
   XHV      = XUNDEF
   XSWI     = XUNDEF
   XTSWI    = XUNDEF
   XTWSNOW  = XUNDEF
   XTDSNOW  = XUNDEF
-  XPSNG    = XUNDEF
-  XPSNV    = XUNDEF
-  XPSN     = XUNDEF
-  XGPPD    = XUNDEF
-  XRDKD    = XUNDEF
+  XTTSNOW  = XUNDEF
+  XDPSNG   = XUNDEF
+  XDPSNV   = XUNDEF
+  XDPSN    = XUNDEF
+  XGPP     = XUNDEF
+  XRESP_AUTO   = XUNDEF
+  XRESP_ECO    = XUNDEF
   XALBT    = XUNDEF
-  XFFG     = XUNDEF
-  XFFV     = XUNDEF
-  XFF      = XUNDEF
+  XDFFG    = XUNDEF
+  XDFFV    = XUNDEF
+  XDFF     = XUNDEF
+  XSNOWLIQ = XUNDEF
+  XSNOWTEMP= XUNDEF
   !
 END IF
 !
@@ -638,9 +871,9 @@ IF (LAGRIP) THEN
   !
   XSEUIL         = XUNDEF
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_ISBA_INIT_N:DIAG_ISBA_INIT_N',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_ISBA_INIT_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_ISBA_INIT_n

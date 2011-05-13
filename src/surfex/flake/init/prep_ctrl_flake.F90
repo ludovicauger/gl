@@ -1,11 +1,9 @@
 !     #############################
       MODULE MODI_PREP_CTRL_FLAKE
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE PREP_CTRL_FLAKE(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
-                                KLUOUT, OWATER_PROFILE)
+                                 KLUOUT,OWATER_PROFILE,OSURF_BUDGETC) 
 !
 !
 INTEGER,  INTENT(INOUT) :: K2M                ! flag for 2m parameters
@@ -15,7 +13,8 @@ LOGICAL,  INTENT(INOUT) :: ORAD_BUDGET        ! flag for radiative budget
 LOGICAL,  INTENT(INOUT) :: OCOEF              ! flag for turbulent coefficients
 LOGICAL,  INTENT(INOUT) :: OSURF_VARS         ! flag for other surface variables
 INTEGER,  INTENT(IN)    :: KLUOUT             ! unit number
-LOGICAL,  INTENT(INOUT) :: OWATER_PROFILE        ! 
+LOGICAL,  INTENT(INOUT) :: OWATER_PROFILE     ! 
+LOGICAL,  INTENT(INOUT) :: OSURF_BUDGETC      ! flag for cumulated surface budget
 !
 END SUBROUTINE PREP_CTRL_FLAKE
 !
@@ -24,9 +23,7 @@ END MODULE MODI_PREP_CTRL_FLAKE
 !
 !     #################################################################################################################
       SUBROUTINE PREP_CTRL_FLAKE(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
-                                KLUOUT, OWATER_PROFILE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                 KLUOUT,OWATER_PROFILE,OSURF_BUDGETC) 
 !     #################################################################################################################
 !
 !!****  *PREP_CTRL_FLAKE* - routine to check that diagnostics are switched off
@@ -62,6 +59,9 @@ END MODULE MODI_PREP_CTRL_FLAKE
 !
 USE MODI_TEST_NAM_VAR_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -75,15 +75,16 @@ LOGICAL,  INTENT(INOUT) :: ORAD_BUDGET        ! flag for radiative budget
 LOGICAL,  INTENT(INOUT) :: OCOEF              ! flag for turbulent coefficients
 LOGICAL,  INTENT(INOUT) :: OSURF_VARS         ! flag for other surface variables
 INTEGER,  INTENT(IN)    :: KLUOUT             ! unit number
-LOGICAL,  INTENT(INOUT) :: OWATER_PROFILE        !
+LOGICAL,  INTENT(INOUT) :: OWATER_PROFILE     !
+LOGICAL,  INTENT(INOUT) :: OSURF_BUDGETC      ! flag for cumulated surface budget
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_CTRL_FLAKE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_CTRL_FLAKE:PREP_CTRL_FLAKE',0,ZHOOK_HANDLE)
 K2M = 0
 !
 OSURF_BUDGET  = .FALSE.
@@ -92,9 +93,10 @@ ORAD_BUDGET   = .FALSE.
 OCOEF         = .FALSE.
 OSURF_VARS    = .FALSE.
 OWATER_PROFILE = .FALSE.
+OSURF_BUDGETC = .FALSE.
 !
 WRITE(KLUOUT,*)'FLAKE DIAGNOSTICS DESACTIVATED'
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_CTRL_FLAKE:PREP_CTRL_FLAKE',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_CTRL_FLAKE',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_CTRL_FLAKE

@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_WRITESURF_PGD_WATFLUX_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_PGD_WATFLUX_n(HPROGRAM,HWRITE)
@@ -17,8 +15,6 @@ END MODULE MODI_WRITESURF_PGD_WATFLUX_n
 !
 !     ###################################################
       SUBROUTINE WRITESURF_PGD_WATFLUX_n(HPROGRAM,HWRITE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################
 !
 !!****  *WRITESURF_PGD_WATFLUX_n* - writes WATFLUX fields
@@ -60,6 +56,9 @@ USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODI_WRITE_SURF
 USE MODI_WRITE_GRID
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -77,6 +76,7 @@ INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 INTEGER           :: JCOVER         ! loop index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
@@ -86,8 +86,7 @@ INTEGER           :: JCOVER         ! loop index
 !
 !* cover classes
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_WATFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_WATFLUX_N:WRITESURF_PGD_WATFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='COVER'
 YCOMMENT='(LOGICAL LIST)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HCOMMENT=YCOMMENT,HDIR='-')
@@ -112,8 +111,8 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XZS(:),IRESP,HCOMMENT=YCOMMENT)
 !* latitude, longitude
 !
 CALL WRITE_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_PGD_WATFLUX_N:WRITESURF_PGD_WATFLUX_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_WATFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_PGD_WATFLUX_n

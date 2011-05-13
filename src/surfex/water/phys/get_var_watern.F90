@@ -1,7 +1,5 @@
 !     ###########################
       MODULE MODI_GET_VAR_WATER_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 INTERFACE
       SUBROUTINE GET_VAR_WATER_n(HPROGRAM,KI,HWATER,PQS,PZ0,PZ0H)
@@ -19,8 +17,6 @@ END INTERFACE
 END MODULE MODI_GET_VAR_WATER_n
 !     ###########################################################
       SUBROUTINE GET_VAR_WATER_n(HPROGRAM,KI,HWATER,PQS,PZ0,PZ0H)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 !
 !!****  *GET_VAR_WATER_n* - routine to get variables defined only over water
@@ -57,6 +53,9 @@ END MODULE MODI_GET_VAR_WATER_n
 USE MODI_GET_LUOUT
 USE MODD_SURF_PAR,       ONLY   : XUNDEF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -74,16 +73,16 @@ REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0H    ! surface roughness length for h
 !              -------------------------------
 !
 INTEGER :: ILUOUT
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_VAR_WATER_N',0,ZHOOK_HANDLE)
+!
+IF (LHOOK) CALL DR_HOOK('MODI_GET_VAR_WATER_N:GET_VAR_WATER_N',0,ZHOOK_HANDLE)
 IF (HWATER=='FLAKE') THEN
    CALL GET_VAR_FLAKE_n
 ELSE
    CALL GET_VAR_WATFLX_n
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_GET_VAR_WATER_N:GET_VAR_WATER_N',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('GET_VAR_WATER_N',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !------------------------------------------------------------------------------
@@ -95,7 +94,8 @@ USE MODD_DIAG_WATFLUX_n, ONLY   : XZ0, XZ0H, XQS, LSURF_VARS, LCOEF
 !
 !-------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_VAR_WATER_N:GET_VAR_WATFLX_N',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('MODI_GET_VAR_WATER_N:GET_VAR_WATFLX_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -111,8 +111,8 @@ ELSE
         PZ0      = XUNDEF
         PZ0H     = XUNDEF
 ENDIF           
+IF (LHOOK) CALL DR_HOOK('MODI_GET_VAR_WATER_N:GET_VAR_WATFLX_N',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('GET_VAR_WATER_N:GET_VAR_WATFLX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_VAR_WATFLX_n
 !
 !-------------------------------------------------------------------------------
@@ -123,7 +123,8 @@ USE MODD_DIAG_FLAKE_n, ONLY   : XZ0, XZ0H, XQS, LSURF_VARS, LCOEF
 !
 !-------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_VAR_WATER_N:GET_VAR_FLAKE_N',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('MODI_GET_VAR_WATER_N:GET_VAR_FLAKE_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -139,8 +140,8 @@ ELSE
         PZ0      = XUNDEF
         PZ0H     = XUNDEF
 ENDIF           
+IF (LHOOK) CALL DR_HOOK('MODI_GET_VAR_WATER_N:GET_VAR_FLAKE_N',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('GET_VAR_WATER_N:GET_VAR_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_VAR_FLAKE_n
 !
 !==============================================================================

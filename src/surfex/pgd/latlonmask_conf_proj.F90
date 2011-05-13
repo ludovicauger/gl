@@ -1,7 +1,5 @@
 !     ##################################
       SUBROUTINE LATLONMASK_CONF_PROJ(KGRID_PAR,PGRID_PAR,OLATLONMASK)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !!**** *LATLONMASK* builds the latiude and longitude mask including the grid
@@ -44,6 +42,9 @@
 !            -----------
 !
 USE MODE_GRIDTYPE_CONF_PROJ
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -92,9 +93,9 @@ REAL                              :: ZLATOR   ! latitude  of point of coordinate
 REAL                              :: ZLONOR   ! longitude of point of coordinates X=0, Y=0
 !
 INTEGER                           :: IVERB=1  ! verbosity level
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LATLONMASK_CONF_PROJ',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,KIMAX=IIMAX,KJMAX=IJMAX)
 !
@@ -140,8 +141,8 @@ ZLAT_MASK(:,:)= SPREAD( (/ ( (JLAT-180)/2. - 0.25 , JLAT=1,360 ) /) , DIM=1, NCO
 !            ---------------------------
 !
 CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,                   &
-                            PLAT0=ZLAT0,PLON0=ZLON0,PRPK=ZRPK,        &
-                            PBETA=ZBETA,PLATOR=ZLATOR,PLONOR=ZLONOR   )
+                             PLAT0=ZLAT0,PLON0=ZLON0,PRPK=ZRPK,        &
+                             PBETA=ZBETA,PLATOR=ZLATOR,PLONOR=ZLONOR   ) 
 !
 ZLON_MASK(:,:)=ZLON_MASK(:,:)+NINT((ZLON0-ZLON_MASK(:,:))/360.)*360.
 !
@@ -151,15 +152,15 @@ ZLON_MASK(:,:)=ZLON_MASK(:,:)+NINT((ZLON0-ZLON_MASK(:,:))/360.)*360.
 !
 DO JLAT=1,SIZE(ZLAT_MASK,2)
   CALL XY_CONF_PROJ(ZLAT0,ZLON0,ZRPK,ZBETA,ZLATOR,ZLONOR, &
-                    ZX_MASK(:,JLAT),ZY_MASK(:,JLAT),      &
-                    ZLAT_MASK(:,JLAT),ZLON_MASK(:,JLAT)   )
+                     ZX_MASK(:,JLAT),ZY_MASK(:,JLAT),      &
+                     ZLAT_MASK(:,JLAT),ZLON_MASK(:,JLAT)   ) 
 END DO
 !
 !*      5.   Are the points in the domain?
 !            ----------------------------
 !
 WHERE (        ZX_MASK(:,:) >= ZXMIN .AND. ZX_MASK(:,:) <= ZXMAX   &
-         .AND. ZY_MASK(:,:) >= ZYMIN .AND. ZY_MASK(:,:) <= ZYMAX )
+          .AND. ZY_MASK(:,:) >= ZYMIN .AND. ZY_MASK(:,:) <= ZYMAX ) 
   OLATLONMASK(:,:) = .TRUE.
 END WHERE
 !
@@ -169,7 +170,7 @@ END WHERE
 !            --------------------------------------------------
 !
 CALL LATLON_CONF_PROJ(ZLAT0,ZLON0,ZRPK,ZBETA,ZLATOR,ZLONOR, &
-                      ZX,ZY,ZLAT,ZLON                       )
+                       ZX,ZY,ZLAT,ZLON                       ) 
 !
 !*      7.   Longitudes between 0. and 360.
 !            ------------------------------
@@ -252,8 +253,8 @@ END WHERE
 DO JLON=1,720
   DO JLAT=1,360
     IF ( (ICOUNT1(JLON,JLAT) > 0 .OR. OLATLONMASK(JLON,JLAT)) .AND.  IVERB > 1) &
-    WRITE(*,'(2(I3,1X),2(F6.2,1X),2(F8.0,1X),L1)') JLON,JLAT,ZLON_MASK(JLON,JLAT),ZLAT_MASK(JLON,JLAT), &
-              ZX_MASK(JLON,JLAT),ZY_MASK(JLON,JLAT),OLATLONMASK(JLON,JLAT)
+     WRITE(*,'(2(I3,1X),2(F6.2,1X),2(F8.0,1X),L1)') JLON,JLAT,ZLON_MASK(JLON,JLAT),ZLAT_MASK(JLON,JLAT), &
+               ZX_MASK(JLON,JLAT),ZY_MASK(JLON,JLAT),OLATLONMASK(JLON,JLAT) 
 
   END DO
 END DO
@@ -266,8 +267,8 @@ DEALLOCATE(ZLON2D)
 DEALLOCATE(ZLAT2D)
 DEALLOCATE(ZX    )
 DEALLOCATE(ZY    )
+IF (LHOOK) CALL DR_HOOK('LATLONMASK_CONF_PROJ',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('LATLONMASK_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLONMASK_CONF_PROJ

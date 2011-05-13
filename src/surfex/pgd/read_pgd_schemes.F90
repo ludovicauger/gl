@@ -1,7 +1,5 @@
 !      ######################
 MODULE MODI_READ_PGD_SCHEMES
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -22,8 +20,6 @@ END MODULE MODI_READ_PGD_SCHEMES
 !
 !     ######################################
       SUBROUTINE READ_PGD_SCHEMES(HPROGRAM,HNATURE,HSEA,HTOWN,HWATER)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################
 !!
 !!    PURPOSE
@@ -68,6 +64,9 @@ USE MODN_PGD_SCHEMES
 !
 USE MODE_POS_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
@@ -87,13 +86,13 @@ INTEGER           :: ILUOUT     ! logical unit
 INTEGER           :: ILUNAM     ! logical unit
 !
 LOGICAL           :: GFOUND
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
 !
 !*       1.    defaults
 ! 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_PGD_SCHEMES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_SCHEMES:READ_PGD_SCHEMES',0,ZHOOK_HANDLE)
 CALL DEFAULT_SCHEMES(HPROGRAM,CNATURE,CSEA,CTOWN,CWATER)
 !
 !------------------------------------------------------------------------------
@@ -102,7 +101,7 @@ CALL DEFAULT_SCHEMES(HPROGRAM,CNATURE,CSEA,CTOWN,CWATER)
 ! 
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 !-------------------------------------------------------------------------------
 !
@@ -129,8 +128,8 @@ HWATER  = CWATER
 !*       5.    close namelist file
 ! 
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_SCHEMES:READ_PGD_SCHEMES',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_PGD_SCHEMES',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PGD_SCHEMES

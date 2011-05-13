@@ -1,7 +1,5 @@
 !     #######################################################
       SUBROUTINE CLOSE_AUX_IO_SURF_LFI(HFILE,HFILETYPE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *CLOSE_AUX_IO_SURF* - chooses the routine to OPENialize IO
@@ -36,6 +34,9 @@
 !
 USE MODD_IO_SURF_LFI,ONLY:CLUOUT_LFI,CMASK,NMASK
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -48,16 +49,16 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HFILETYPE ! main program
 !              -------------------------------
 !
 INTEGER :: IRET ! return code
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CLOSE_AUX_IO_SURF_LFI',0,ZHOOK_HANDLE)
-CALL FMCLOS(HFILE,'DEFAULT',CLUOUT_LFI,IRET)
+CALL FMCLOS(HFILE,'KEEP',CLUOUT_LFI,IRET)
 !
 CMASK='      '
 DEALLOCATE(NMASK)
+IF (LHOOK) CALL DR_HOOK('CLOSE_AUX_IO_SURF_LFI',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('CLOSE_AUX_IO_SURF_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOSE_AUX_IO_SURF_LFI

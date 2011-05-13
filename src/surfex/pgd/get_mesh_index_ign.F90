@@ -1,7 +1,5 @@
 !     ###############################################################
       SUBROUTINE GET_MESH_INDEX_IGN(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,KINDEX,KSSO,KISSOX,KISSOY)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
 !
 !!**** *GET_MESH_INDEX_IGN* get the grid mesh where point (lat,lon) is located
@@ -25,8 +23,12 @@
 !            -----------
 !
 USE MODD_GET_MESH_INDEX_IGN, ONLY : XXLIM, XYLIM, XX_MIN, XX_MAX, XY_MIN, &
-                                    XY_MAX, XDX, XDY
+                                      XY_MAX, XDX, XDY 
+USE MODD_POINT_OVERLAY
 USE MODE_GRIDTYPE_IGN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -54,9 +56,9 @@ REAL, DIMENSION(:), ALLOCATABLE   :: ZY       ! Y Lambert   coordinate
 INTEGER                           :: IL       ! Grid dimension
 INTEGER                           :: JL       ! loop counter in lambert grid
 INTEGER                           :: JI       ! loop counter on input points
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_IGN',0,ZHOOK_HANDLE)
 IF (.NOT. ALLOCATED(XXLIM)) THEN
 !
@@ -111,7 +113,7 @@ KINDEX(:)=0.
 !
 DO JI=1,SIZE(PLON)
   IF (     ZX(JI)<XX_MIN .OR. ZX(JI)>XX_MAX        &
-      .OR. ZY(JI)<XY_MIN .OR. ZY(JI)>XY_MAX ) THEN
+        .OR. ZY(JI)<XY_MIN .OR. ZY(JI)>XY_MAX ) THEN  
     KINDEX(JI) = 0
     IF (KSSO/=0) THEN
       KISSOX(JI) = 0
@@ -122,8 +124,16 @@ DO JI=1,SIZE(PLON)
 
   DO JL=1,SIZE(XXLIM)
   IF( ZX(JI)> XXLIM(JL) .AND. ZX(JI) < XXLIM(JL)+XDX(JL)   &
-     .AND. ZY(JI) > XYLIM(JL) .AND. ZY(JI) < XYLIM(JL)+XDY(JL) ) THEN
+       .AND. ZY(JI) > XYLIM(JL) .AND. ZY(JI) < XYLIM(JL)+XDY(JL) ) THEN  
+     !XNUM0 must reach the value of XNUM which is this of previous point in this location
+     IF (XNUM(JI)/=XNUM0(JI)) THEN
+       XNUM0(JI)=XNUM0(JI)+1
+       CYCLE
+     ENDIF
+  
      KINDEX(JI) = JL
+     XNUM(JI)=XNUM(JI)+1
+
 !   write(*,'(A,2F8.4,2F11.2,A,I4,A1)'),            &
 !   'point ', PLAT(JI), PLON(JI),ZX(JI),ZY(JI),' index : ',KINDEX (JI),'='
 !
@@ -133,9 +143,9 @@ DO JI=1,SIZE(PLON)
 !
          IF (KSSO/=0) THEN
            KISSOX(JI) = 1 + INT( FLOAT(KSSO) *             &
-                         (ZX(JI)-XXLIM(KINDEX(JI)))/XDX(KINDEX(JI)) )
+                           (ZX(JI)-XXLIM(KINDEX(JI)))/XDX(KINDEX(JI)) )  
            KISSOY(JI) = 1 + INT( FLOAT(KSSO) *             &
-                         (ZY(JI)-XYLIM(KINDEX(JI)))/XDY(KINDEX(JI)) )
+                           (ZY(JI)-XYLIM(KINDEX(JI)))/XDY(KINDEX(JI)) )  
          END IF
      CYCLE
   ENDIF
@@ -145,7 +155,7 @@ END DO
 !-------------------------------------------------------------------------------
 DEALLOCATE(ZX )
 DEALLOCATE(ZY )
+IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_IGN',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_MESH_INDEX_IGN

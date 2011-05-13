@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_WRITE_DIAG_MISC_FLAKE_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITE_DIAG_MISC_FLAKE_n(HPROGRAM)
@@ -14,8 +12,6 @@ END MODULE MODI_WRITE_DIAG_MISC_FLAKE_n
 !
 !     #################################
       SUBROUTINE WRITE_DIAG_MISC_FLAKE_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 !
 !!****  *WRITE_DIAG_MISC_FLAKE* - writes the FLAKE diagnostic fields
@@ -48,6 +44,9 @@ USE MODI_END_IO_SURF_n
 !USE MODD_FLAKE_n
 USE MODD_DIAG_MISC_FLAKE_n,ONLY : LWATER_PROFILE, XZW_PROFILE, XTW_PROFILE
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -62,13 +61,13 @@ INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 INTEGER           :: IZ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !         Initialisation for IO
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_MISC_FLAKE_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_MISC_FLAKE_N:WRITE_DIAG_MISC_FLAKE_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'WATER ','FLAKE   ','WRITE')
 !
 !-------------------------------------------------------------------------------
@@ -93,6 +92,6 @@ END IF
 !         End of IO
 !
 CALL END_IO_SURF_n(HPROGRAM)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_MISC_FLAKE_N:WRITE_DIAG_MISC_FLAKE_N',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_MISC_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_MISC_FLAKE_n

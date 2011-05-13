@@ -1,14 +1,12 @@
 !######################
 MODULE MODI_CH_DEP_TOWN
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   !######################
   !
   INTERFACE
      !
      !#############################################################
      SUBROUTINE CH_DEP_TOWN ( PRESA_TOWN,  PUSTAR_TOWN,PTA, PTRAD, PWALL_O_HOR, &
-                              PSV, HSV,  PDEP)
+                               PSV, HSV,  PDEP) 
      !#############################################################
        !
        !
@@ -32,9 +30,7 @@ END MODULE MODI_CH_DEP_TOWN
 !
   !###########################################################
      SUBROUTINE CH_DEP_TOWN ( PRESA_TOWN,  PUSTAR_TOWN,PTA, PTRAD, PWALL_O_HOR, &
-                              PSV, HSV,  PDEP)
-     USE PARKIND1, ONLY : JPRB
-     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                               PSV, HSV,  PDEP) 
   !###########################################################
   !
   !!                   
@@ -63,6 +59,9 @@ END MODULE MODI_CH_DEP_TOWN
   USE MODD_CH_SURF
   USE MODD_CSTS
   !
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  USE PARKIND1  ,ONLY : JPRB
+!
   IMPLICIT NONE
   !
   !*       0.1   Declarations of dummy arguments :
@@ -102,6 +101,7 @@ END MODULE MODI_CH_DEP_TOWN
   REAL, DIMENSION(SIZE(PTRAD,1))      :: ZTCOR
   REAL,DIMENSION(SIZE(PUSTAR_TOWN,1))      ::ZUSTAR_TOWN
   INTEGER :: JSV
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !
   !============================================================================
   !            Primilary
@@ -109,8 +109,7 @@ END MODULE MODI_CH_DEP_TOWN
 
   !Default values
   !--------------
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('CH_DEP_TOWN',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MODI_CH_DEP_TOWN:CH_DEP_TOWN',0,ZHOOK_HANDLE)
   ZTOWNRC(:,:) = 9999.
   ZRESTOWN(:,:)= 9999.0
   ZTOWNRB(:,:) = 9999.
@@ -134,7 +133,7 @@ END MODULE MODI_CH_DEP_TOWN
         !         ----------------------------------------------
         DO JSV=1,SIZE(HSV,1)
         ZDIFFMOLVAL(:,JSV) = 2.22E-05 + 1.46E-07 * (PTRAD(:) - 273.0) * &
-                                   SQRT(18. / XSREALMASSMOLVAL(JSV))
+                                    SQRT(18. / XSREALMASSMOLVAL(JSV)) 
         ZSCMDT(:,JSV)=0.15E-4 / ZDIFFMOLVAL(:,JSV)
         ENDDO
         !
@@ -143,7 +142,7 @@ END MODULE MODI_CH_DEP_TOWN
         !         --------
         DO JSV=1,SIZE(HSV,1)
            ZTOWNRB(:,JSV) =  ((ZSCMDT(:,JSV)/0.72)**(2./3.)) &
-                                        / (XKARMAN*ZUSTAR_TOWN(:))
+                                         / (XKARMAN*ZUSTAR_TOWN(:)) 
         ENDDO
   !
   !       3.  Surface resistance
@@ -159,7 +158,7 @@ END MODULE MODI_CH_DEP_TOWN
            
            DO JSV=1,SIZE(HSV,1)
            ZTOWNRC(:,JSV) = ZTCOR(:) + (1.E5*ZSTOWNRC_SO2)/ (XSREALHENRYVAL(JSV,1) * &
-                            EXP(XSREALHENRYVAL(JSV,2)* (1./298. - 1./PTA(:)))) 
+                             EXP(XSREALHENRYVAL(JSV,2)* (1./298. - 1./PTA(:))))  
            ENDDO
 
   ! 
@@ -168,7 +167,7 @@ END MODULE MODI_CH_DEP_TOWN
         !	
         DO JSV=1,SIZE(HSV,1) 
            ZRESTOWN(:,JSV) = PRESA_TOWN(:) + &
-                ZTOWNRB(:,JSV) + ZTOWNRC(:,JSV)
+                 ZTOWNRB(:,JSV) + ZTOWNRC(:,JSV) 
         ENDDO
            !
            ! Town fraction increased to consider the vertical surfaces of buildings
@@ -181,8 +180,8 @@ END MODULE MODI_CH_DEP_TOWN
         DO JSV=1,SIZE(HSV,1) 
           PDEP(:,JSV) = ZTOWN_MAX(:) / ZRESTOWN(:,JSV)
         ENDDO
+        IF (LHOOK) CALL DR_HOOK('MODI_CH_DEP_TOWN:CH_DEP_TOWN',1,ZHOOK_HANDLE)
 
    
   !
-IF (LHOOK) CALL DR_HOOK('CH_DEP_TOWN',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_DEP_TOWN

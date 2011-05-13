@@ -1,21 +1,21 @@
-SUBROUTINE INIT_SLT_n(HPROGRAM & ! Program calling unit
-     )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+SUBROUTINE INIT_SLT_n(HPROGRAM  &! Program calling unit
+      ) 
 
 USE MODD_SLT_n
 USE MODD_SLT_SURF
 USE MODI_DEFAULT_SLT_n
 USE MODD_ISBA_n, ONLY:          &
-     NSIZE_NATURE_P             & ! Number of nature points in a patch
-     ,NR_NATURE_P               & ! Mask from patch --> nature vectors
-     ,NPATCH                    & ! Maximum number of patches
-     ,XVEGTYPE_PATCH              ! fraction (in a nature point) of a vegtype for a patch
+      NSIZE_NATURE_P              &! Number of nature points in a patch
+      ,NR_NATURE_P                &! Mask from patch --> nature vectors
+      ,NPATCH                     &! Maximum number of patches
+      ,XVEGTYPE_PATCH              ! fraction (in a nature point) of a vegtype for a patch 
 USE MODI_READ_SLT_CONF_n          !module to read sea salt configuration from namelist
 USE MODD_DATA_COVER_PAR, ONLY: NVT_NO, NVT_ROCK
 USE MODD_SURF_ATM_n, ONLY: NSIZE_NATURE   ! Number of nature points
-USE MODE_MODELN_SURFEX_HANDLER
 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 
 !PASSED VARIABLES
@@ -29,25 +29,15 @@ INTEGER             :: JMODE                 ! Counter for sea salt modes
 INTEGER             :: JMODE_IDX             ! Index for sea salt modes
 INTEGER             :: ILUOUT
 INTEGER             :: IMI                   ! Current model
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !get output listing unit
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INIT_SLT_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 
 !Allocate memory for the real values which will be used by the model
 ALLOCATE(XEMISRADIUS_SLT(NSLTMDE))
 ALLOCATE(XEMISSIG_SLT(NSLTMDE))
-
-IMI =  GET_CURRENT_MODEL_INDEX_SURFEX()
-IF (IMI == 1) THEN
-!Get default values for sea salt module
-  CALL DEFAULT_SLT_n()
-!Read default values (again!!) from description file
-  CALL READ_DEFAULT_SLT_n(HPROGRAM)
-END IF
-!Get new default values if they are in namelist
-CALL READ_SLT_CONF_n(HPROGRAM)
 
 !Get initial size distributions. This is cut and pasted
 !from dead routine dstpsd.F90
@@ -68,11 +58,11 @@ DO JMODE=1,NSLTMDE
    XEMISSIG_SLT(JMODE)=XEMISSIG_INI_SLT(JMODE_IDX)
 IF (CRGUNITS=="MASS") THEN
    XEMISRADIUS_SLT(JMODE) =  XEMISRADIUS_INI_SLT(JMODE_IDX)  *&
-             EXP(-3.d0 * (LOG(XEMISSIG_INI_SLT(JMODE_IDX)))**2)
+              EXP(-3.d0 * (LOG(XEMISSIG_INI_SLT(JMODE_IDX)))**2) 
 ELSE
    XEMISRADIUS_SLT(JMODE) =  XEMISRADIUS_INI_SLT(JMODE_IDX)    
 ENDIF
 ENDDO
-
 IF (LHOOK) CALL DR_HOOK('INIT_SLT_N',1,ZHOOK_HANDLE)
+
 END SUBROUTINE INIT_SLT_n

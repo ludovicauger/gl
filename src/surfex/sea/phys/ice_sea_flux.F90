@@ -1,18 +1,16 @@
 MODULE MODI_ICE_SEA_FLUX
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
 INTERFACE
 !
 !
-      SUBROUTINE ICE_SEA_FLUX(PZ0SEA,                                       &
-                            PTA, PEXNA, PRHOA, PSST, PEXNS, PQA, PRR, PRS,  &
-                            PVMOD, PZREF, PUREF,                            &
-                            PPS, PQSAT,                                     &
-                            PSFTH, PSFTQ, PUSTAR,                           &
-                            PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             )
+      SUBROUTINE ICE_SEA_FLUX(PZ0ICE,                                       &
+                             PTA, PEXNA, PRHOA, PTICE, PEXNS, PQA, PRR, PRS, &
+                             PVMOD, PZREF, PUREF,                            &
+                             PPS, PQSAT,                                     &
+                             PSFTH, PSFTQ, PUSTAR,                           &
+                             PCD, PCDN, PCH, PRI, PRESA, PZ0HICE             ) 
 !
 !                                        
 REAL, DIMENSION(:), INTENT(IN)       :: PTA   ! air temperature at atm. level
@@ -22,13 +20,13 @@ REAL, DIMENSION(:), INTENT(IN)       :: PRHOA ! air density at atm. level
 REAL, DIMENSION(:), INTENT(IN)       :: PVMOD ! module of wind at atm. wind level
 REAL, DIMENSION(:), INTENT(IN)       :: PZREF ! atm. level for temp. and humidity
 REAL, DIMENSION(:), INTENT(IN)       :: PUREF ! atm. level for wind
-REAL, DIMENSION(:), INTENT(IN)       :: PSST  ! Sea Surface Temperature
+REAL, DIMENSION(:), INTENT(IN)       :: PTICE ! Sea-ice Surface Temperature
 REAL, DIMENSION(:), INTENT(IN)       :: PEXNS ! Exner function at sea surface
 REAL, DIMENSION(:), INTENT(IN)       :: PPS   ! air pressure at sea surface
 REAL, DIMENSION(:), INTENT(IN)       :: PRR   ! rain rate
 REAL, DIMENSION(:), INTENT(IN)       :: PRS   ! snow rate
 !
-REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0SEA! roughness length over the ocean
+REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0ICE! roughness length over the sea ice
 !                                         
 !                                         
 !  surface fluxes : latent heat, sensible heat, friction fluxes
@@ -43,7 +41,7 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PCDN  ! momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCH   ! neutral momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PRI   ! Richardson number
 REAL, DIMENSION(:), INTENT(OUT)      :: PRESA     ! aerodynamical resistance
-REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA   ! heat roughness length
+REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HICE    ! heat roughness length
 !
 !
 END SUBROUTINE ICE_SEA_FLUX
@@ -57,14 +55,12 @@ END MODULE MODI_ICE_SEA_FLUX
 !
 !
 !     #######################################################################
-      SUBROUTINE ICE_SEA_FLUX(PZ0SEA,                                       &
-                            PTA, PEXNA, PRHOA, PSST, PEXNS, PQA, PRR, PRS,  &
-                            PVMOD, PZREF, PUREF,                            &
-                            PPS, PQSAT,                                     &
-                            PSFTH, PSFTQ, PUSTAR,                           &
-                            PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE ICE_SEA_FLUX(PZ0ICE,                                       &
+                             PTA, PEXNA, PRHOA, PTICE, PEXNS, PQA, PRR, PRS, &
+                             PVMOD, PZREF, PUREF,                            &
+                             PPS, PQSAT,                                     &
+                             PSFTH, PSFTQ, PUSTAR,                           &
+                             PCD, PCDN, PCH, PRI, PRESA, PZ0HICE             ) 
 !     #######################################################################
 !
 !
@@ -103,23 +99,29 @@ END MODULE MODI_ICE_SEA_FLUX
 !!      (P. Tulet)    01/10/03  aerodynamical resistance output
 !!      (P. LeMoigne) 29/03/04  bug in the heat flux computation
 !!      (P. LeMoigne) 09/02/06  Z0H as output
+!!      B. Decharme    06/2009 limitation of Ri
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_CSTS,       ONLY : XTT, XG, XCPD
+USE MODD_CSTS,       ONLY : XG, XCPD
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_SURF_ATM,   ONLY : LDRAG_COEF_ARP, LRRGUST_ARP, XRRSCALE, XRRGAMMA, XUTILGUST   
+USE MODD_SURF_ATM,   ONLY : LDRAG_COEF_ARP, LRRGUST_ARP, XRRSCALE, &
+                             XRRGAMMA, XUTILGUST, XRIMAX    
 USE MODD_SNOW_PAR,   ONLY : XZ0SN, XZ0HSN
 !
 USE MODI_SURFACE_RI
 USE MODI_SURFACE_AERO_COND
 USE MODI_SURFACE_CD
 USE MODI_SURFACE_CDCH_1DARP
+USE MODI_WIND_THRESHOLD
 !
 USE MODE_THERMOS
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -133,13 +135,13 @@ REAL, DIMENSION(:), INTENT(IN)       :: PRHOA ! air density at atm. level
 REAL, DIMENSION(:), INTENT(IN)       :: PVMOD ! module of wind at atm. wind level
 REAL, DIMENSION(:), INTENT(IN)       :: PZREF ! atm. level for temp. and humidity
 REAL, DIMENSION(:), INTENT(IN)       :: PUREF ! atm. level for wind
-REAL, DIMENSION(:), INTENT(IN)       :: PSST  ! Sea Surface Temperature
+REAL, DIMENSION(:), INTENT(IN)       :: PTICE ! Sea ice Surface Temperature
 REAL, DIMENSION(:), INTENT(IN)       :: PEXNS ! Exner function at sea surface
 REAL, DIMENSION(:), INTENT(IN)       :: PPS   ! air pressure at sea surface
 REAL, DIMENSION(:), INTENT(IN)       :: PRR   ! rain rate
 REAL, DIMENSION(:), INTENT(IN)       :: PRS   ! snow rate
 !
-REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0SEA! roughness length over the ocean
+REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0ICE! roughness length over the sea ice
 !                                         
 !                                         
 !  surface fluxes : latent heat, sensible heat, friction fluxes
@@ -154,7 +156,7 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PCDN  ! momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCH   ! neutral momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PRI   ! Richardson number
 REAL, DIMENSION(:), INTENT(OUT)      :: PRESA     ! aerodynamical resistance
-REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA   ! heat roughness length
+REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HICE    ! heat roughness length
 !
 !
 !*      0.2    declarations of local variables
@@ -167,6 +169,7 @@ REAL, DIMENSION(SIZE(PTA)) :: ZRA       ! Aerodynamical resistance
 REAL, DIMENSION(SIZE(PTA)) :: ZDIRCOSZW ! orography slope cosine (=1 on water!)
 REAL, DIMENSION(SIZE(PTA)) :: ZFP       ! working variable
 REAL, DIMENSION(SIZE(PTA)) :: ZRRCOR    ! correction od CD, CH, CDN due to moist-gustiness
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
 !-------------------------------------------------------------------------------
@@ -174,8 +177,7 @@ REAL, DIMENSION(SIZE(PTA)) :: ZRRCOR    ! correction od CD, CH, CDN due to moist
 !       1.     Initializations
 !              ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ICE_SEA_FLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ICE_SEA_FLUX:ICE_SEA_FLUX',0,ZHOOK_HANDLE)
 ZDIRCOSZW=1.
 !
 PRI(:) = XUNDEF
@@ -192,7 +194,7 @@ PRESA(:)=XUNDEF
 !       1.1    Saturated specified humidity near the water surface
 !              ---------------------------------------------------
 !
-PQSAT(:) = QSAT(PSST(:),PPS(:))
+PQSAT(:) = QSAT(PTICE(:),PPS(:))
 !
 !-------------------------------------------------------------------------------
 !
@@ -203,74 +205,68 @@ PQSAT(:) = QSAT(PSST(:),PPS(:))
 !              -----------------
 !
 
-CALL SURFACE_RI(PSST,PQSAT,PEXNS,PEXNA,PTA,PQA,  &
-                PZREF, PUREF, ZDIRCOSZW,PVMOD,PRI)
+CALL SURFACE_RI(PTICE,PQSAT,PEXNS,PEXNA,PTA,PQA, &
+                 PZREF, PUREF, ZDIRCOSZW,PVMOD,PRI) 
+!
+PRI(:) = MIN(PRI(:),XRIMAX)
 !
 !       2.2    Z0 for  sea ice
 !              --------------------
 !
-PZ0HSEA(:) = XZ0HSN
+PZ0HICE(:) = XZ0HSN
 !
-PZ0SEA (:) = XZ0SN
+PZ0ICE (:) = XZ0SN
 !
 !       2.3    Drag coefficient
 !              ----------------
 !
+ZVMOD(:)=WIND_THRESHOLD(PVMOD(:),PUREF(:))
+!
 IF (LDRAG_COEF_ARP) THEN
 !
-   CALL SURFACE_CDCH_1DARP(PZREF, PZ0SEA, PZ0HSEA, PVMOD, PTA, PSST, &
-                           PQA, PQSAT, PCD, PCDN, PCH                )
-
-   IF (LRRGUST_ARP) THEN
-
-    ZFP(:)=MAX(0.0,PRR(:)+PRS(:))
-    ZRRCOR(:)=SQRT(1.0+((((ZFP(:)/(ZFP(:)+XRRSCALE))**XRRGAMMA)*XUTILGUST)**2) &
-     & /(PCD(:)*PVMOD(:)**2))
-
-    PCD  = PCD*ZRRCOR
-    PCH  = PCH*ZRRCOR
-    PCDN = PCDN*ZRRCOR
-
-   ENDIF
-
-
-   ZRA(:) = 1. / ( PCH(:) * PVMOD(:) )
+   CALL SURFACE_CDCH_1DARP(PZREF, PZ0ICE, PZ0HICE , ZVMOD, PTA, PTICE, &
+                            PQA, PQSAT, PCD, PCDN, PCH                 ) 
+!
+   ZRA(:) = 1. / ( PCH(:) * ZVMOD(:) )
 !
 ELSE
 
-   CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0SEA, PZ0HSEA, PCD, PCDN)
+   CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0ICE, PZ0HICE , PCD, PCDN)
 !
 !-------------------------------------------------------------------------------
 !
 !       3.     Drag coefficient for heat and aerodynamical resistance
 !              -------------------------------------------------------
 !
-   CALL SURFACE_AERO_COND(PRI, PZREF, PUREF, PVMOD, PZ0SEA, PZ0HSEA, ZAC, ZRA, PCH)
+   CALL SURFACE_AERO_COND(PRI, PZREF, PUREF, ZVMOD, PZ0ICE, PZ0HICE , ZAC, ZRA, PCH)
 !
+ENDIF
+!
+ZUSTAR2(:) = PCD(:)*ZVMOD(:)*ZVMOD(:)
+!
+PRESA(:) = ZRA(:)
+!
+IF (LRRGUST_ARP) THEN
+  ZFP(:)=MAX(0.0,PRR(:)+PRS(:))
+  ZRRCOR(:)=SQRT(1.0+((((ZFP(:)/(ZFP(:)+XRRSCALE))**XRRGAMMA)*XUTILGUST)**2) &
+     /(PCD(:)*ZVMOD(:)**2)) 
+
+  PCD  = PCD*ZRRCOR
+  PCH  = PCH*ZRRCOR
+  PCDN = PCDN*ZRRCOR
 ENDIF
 !
 !-------------------------------------------------------------------------------
 !
-!       4.     Calculate u* and the roughness length over the ocean
-!              ----------------------------------------------------
-!
-!                              According to Charnock's expression...
-!
-   ZUSTAR2(:) = PCD(:)*PVMOD(:)*PVMOD(:)
-!
-   PRESA(:) = ZRA(:)
-!
-!-------------------------------------------------------------------------------
-!
-!       5.     The fluxes
+!       4.     The fluxes
 !              ----------
 !
-PSFTH (:) =  XCPD * PRHOA(:) * PCH(:) * PVMOD(:) * ( PSST(:) -PTA(:) * PEXNS(:) / PEXNA(:) ) / PEXNS(:)
-PSFTQ (:) =  PRHOA(:) * PCH(:) * PVMOD(:) * ( PQSAT(:)-PQA(:) )
+PSFTH (:) =  XCPD * PRHOA(:) * PCH(:) * ZVMOD(:) * ( PTICE(:) -PTA(:) * PEXNS(:) / PEXNA(:) ) / PEXNS(:)
+PSFTQ (:) =  PRHOA(:) * PCH(:) * ZVMOD(:) * ( PQSAT(:)-PQA(:) )
 PUSTAR(:) = SQRT(ZUSTAR2(:))
+IF (LHOOK) CALL DR_HOOK('MODI_ICE_SEA_FLUX:ICE_SEA_FLUX',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ICE_SEA_FLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE ICE_SEA_FLUX

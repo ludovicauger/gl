@@ -1,12 +1,5 @@
-!-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source: /home/masson/mesonh/masdev47/compil/src/zoom_pgd_cover.f90,v $ $Revision: 1.1 $ $Date: 2006/05/24 07:55:05 $
-!-----------------------------------------------------------------
 !      ###################
 MODULE MODI_ZOOM_PGD_COVER
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ###################
 !
 INTERFACE
@@ -24,8 +17,6 @@ END MODULE MODI_ZOOM_PGD_COVER
 !
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_COVER(HPROGRAM,HINIFILE,HINIFILETYPE,OECOCLIMAP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 
 !!
@@ -64,10 +55,10 @@ END MODULE MODI_ZOOM_PGD_COVER
 USE MODD_DATA_COVER_PAR,   ONLY : JPCOVER
 USE MODD_SURF_ATM_GRID_n,  ONLY : XLAT, XLON, CGRID, XGRID_PAR
 USE MODD_SURF_ATM_n,       ONLY : XCOVER, LCOVER, XSEA, XWATER, XNATURE, XTOWN, &
-                                  NSIZE_NATURE, NSIZE_SEA, NR_NATURE, NR_SEA, &
-                                  NSIZE_TOWN, NSIZE_WATER,NR_TOWN,NR_WATER,NSIZE_FULL,&
-                                  NDIM_NATURE, NDIM_SEA,                  &
-                                  NDIM_TOWN,NDIM_WATER,NDIM_FULL
+                                   NSIZE_NATURE, NSIZE_SEA, NR_NATURE, NR_SEA, &
+                                   NSIZE_TOWN, NSIZE_WATER,NR_TOWN,NR_WATER,NSIZE_FULL,&
+                                   NDIM_NATURE, NDIM_SEA,                  &
+                                   NDIM_TOWN,NDIM_WATER,NDIM_FULL 
 USE MODD_PREP,             ONLY : CINGRID_TYPE, CINTERP_TYPE
 !
 USE MODI_OPEN_AUX_IO_SURF
@@ -77,6 +68,9 @@ USE MODI_PREP_GRID_EXTERN
 USE MODI_HOR_INTERPOL
 USE MODI_PREP_OUTPUT_GRID
 USE MODI_CONVERT_COVER_FRAC
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -100,9 +94,9 @@ INTEGER :: JCOVER  ! loop counter
 REAL, DIMENSION(:,:), POINTER     :: ZCOVER
 REAL, DIMENSION(:),   ALLOCATABLE :: ZSUM
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
-!------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_COVER',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_ZOOM_PGD_COVER:ZOOM_PGD_COVER',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*      1.     Preparation of IO for reading in the file
@@ -221,8 +215,8 @@ IF (NSIZE_SEA   >0)CALL GET_1D_MASK( NSIZE_SEA,    NSIZE_FULL, XSEA   , NR_SEA  
 IF (NSIZE_WATER >0)CALL GET_1D_MASK( NSIZE_WATER,  NSIZE_FULL, XWATER , NR_WATER )
 IF (NSIZE_TOWN  >0)CALL GET_1D_MASK( NSIZE_TOWN,   NSIZE_FULL, XTOWN  , NR_TOWN  )
 IF (NSIZE_NATURE>0)CALL GET_1D_MASK( NSIZE_NATURE, NSIZE_FULL, XNATURE, NR_NATURE)
+IF (LHOOK) CALL DR_HOOK('MODI_ZOOM_PGD_COVER:ZOOM_PGD_COVER',1,ZHOOK_HANDLE)
 
 !_______________________________________________________________________________
 !
-IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_COVER

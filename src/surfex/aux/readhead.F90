@@ -1,11 +1,9 @@
 !     ####################
       MODULE MODI_READHEAD
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################
 INTERFACE
       SUBROUTINE READHEAD(KGLB,PGLBLATMIN,PGLBLATMAX,PGLBLONMIN,PGLBLONMAX,&
-                         KNBLAT,KNBLON,PCUTVAL,PDLAT,PDLON,PLAT,PLON,KERR)
+                          KNBLAT,KNBLON,PCUTVAL,PDLAT,PDLON,PLAT,PLON,KERR) 
 !      
 INTEGER,           INTENT(IN)  :: KGLB        ! logical unit of the file
 REAL,              INTENT(OUT) :: PGLBLATMIN  ! min latitude  of the file.
@@ -28,9 +26,7 @@ END MODULE MODI_READHEAD
 !
 !     ################################################################
       SUBROUTINE READHEAD(KGLB,PGLBLATMIN,PGLBLATMAX,PGLBLONMIN,PGLBLONMAX,&
-                         KNBLAT,KNBLON,PCUTVAL,PDLAT,PDLON,PLAT,PLON,KERR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                          KNBLAT,KNBLON,PCUTVAL,PDLAT,PDLON,PLAT,PLON,KERR) 
 !     ################################################################
 !
 !!**** *READHEAD* writes the head a the local 'latlon' file.
@@ -78,6 +74,9 @@ END MODULE MODI_READHEAD
 !*    0.     DECLARATION
 !            -----------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -118,10 +117,10 @@ INTEGER                    :: IFRACLENGTH! length of the fractional part in stri
 CHARACTER(LEN=2)           :: YLENGTH    ! length of the string YVAL
 CHARACTER(LEN=2)           :: YFRACLENGTH! length of the fractional part in string YVAL
 CHARACTER(LEN=10)          :: YINTERNALFORMAT ! format to read YVAL in real ZVAL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READHEAD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READHEAD:READHEAD',0,ZHOOK_HANDLE)
 KERR=0
 !
 !*         1.    Line of comments
@@ -223,9 +222,9 @@ ALLOCATE(PLON(KNBLON))
 PLAT(:)=(/ (PGLBLATMAX-(JLAT-0.5)*PDLAT, JLAT=1,KNBLAT) /)
 PLON(:)=(/ (PGLBLONMIN+(JLON-0.5)*PDLON, JLON=1,KNBLON) /)
 !
-IF (LHOOK) CALL DR_HOOK('READHEAD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READHEAD:READHEAD',1,ZHOOK_HANDLE)
 RETURN
 99 KERR=-1
+      IF (LHOOK) CALL DR_HOOK('MODI_READHEAD:READHEAD',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READHEAD',1,ZHOOK_HANDLE)
 END SUBROUTINE READHEAD

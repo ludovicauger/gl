@@ -1,7 +1,5 @@
 !     ##########################
       SUBROUTINE WRITE_COVER_TEX_TEB
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* writes the TEB data arrays into a tex file
@@ -44,19 +42,22 @@ USE MODE_WRITE_COVER_TEX
 USE MODD_WRITE_COVER_TEX,ONLY : NTEX, CNAME, CLANG, NLINES
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_WALL_O_HOR,           &
-                                XDATA_ALB_ROOF, XDATA_EMIS_ROOF,        &
-                                XDATA_ALB_ROAD, XDATA_EMIS_ROAD,        &
-                                XDATA_ALB_WALL, XDATA_EMIS_WALL,        &
-                                XDATA_HC_ROOF, XDATA_TC_ROOF,           &
-                                XDATA_D_ROOF, XDATA_HC_ROAD,            &
-                                XDATA_TC_ROAD, XDATA_D_ROAD,            &
-                                XDATA_HC_WALL, XDATA_TC_WALL,           &
-                                XDATA_D_WALL, XDATA_CAN_HW_RATIO,       &
-                                XDATA_Z0_TOWN, XDATA_BLD,               &
-                                XDATA_BLD_HEIGHT
+                                 XDATA_ALB_ROOF, XDATA_EMIS_ROOF,        &
+                                 XDATA_ALB_ROAD, XDATA_EMIS_ROAD,        &
+                                 XDATA_ALB_WALL, XDATA_EMIS_WALL,        &
+                                 XDATA_HC_ROOF, XDATA_TC_ROOF,           &
+                                 XDATA_D_ROOF, XDATA_HC_ROAD,            &
+                                 XDATA_TC_ROAD, XDATA_D_ROAD,            &
+                                 XDATA_HC_WALL, XDATA_TC_WALL,           &
+                                 XDATA_D_WALL, XDATA_CAN_HW_RATIO,       &
+                                 XDATA_Z0_TOWN, XDATA_BLD,               &
+                                 XDATA_BLD_HEIGHT 
 
 
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -80,14 +81,12 @@ LOGICAL           :: GLINE ! flag to write an additional horizontal line
 !
 REAL, DIMENSION(JPCOVER) :: ZDATA_SVF_ROAD,ZDATA_SVF_WALL
 REAL, DIMENSION(SIZE(XDATA_HC_ROOF,1),SIZE(XDATA_HC_ROOF,2)) :: ZDATA_HC_ROOF,ZDATA_HC_ROAD,ZDATA_HC_WALL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_TEB',0,ZHOOK_HANDLE)
-IF (NTEX==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_TEB',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (NTEX==0 .AND. LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_TEB',1,ZHOOK_HANDLE)
+IF (NTEX==0) RETURN
 GLINE=.FALSE.
 !
 ZDATA_SVF_ROAD=XUNDEF
@@ -96,7 +95,7 @@ WHERE (XDATA_CAN_HW_RATIO.NE.XUNDEF)
   ZDATA_SVF_ROAD = SQRT(XDATA_CAN_HW_RATIO**2+1.) - XDATA_CAN_HW_RATIO
   WHERE (XDATA_CAN_HW_RATIO>0.)
     ZDATA_SVF_WALL = 0.5 * (XDATA_CAN_HW_RATIO + 1. - SQRT(XDATA_CAN_HW_RATIO**2+1.) ) &
-                       / XDATA_CAN_HW_RATIO
+                        / XDATA_CAN_HW_RATIO 
   ELSEWHERE
     ZDATA_SVF_WALL = 0.5
   END WHERE
@@ -122,17 +121,17 @@ DO
   IF (I==JPCOVER) EXIT
 
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\\bf town parameters (1)}\\'
+    WRITE(NTEX,*) '{\bf town parameters (1)}\'
   ELSE
-    WRITE(NTEX,*) '{\\bf param\`etres de ville (1)}\\'
+    WRITE(NTEX,*) '{\bf param\`etres de ville (1)}\'
   END IF
-  WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c|c||}'
+  WRITE(NTEX,*) '\medskip\'
+  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '&&$z_{0_{town}}$&bld frac.&$h$&h/L&{h/W} $^\star$&'
-  WRITE(NTEX,*) '$\\alpha_{_{roof}}$&'
-  WRITE(NTEX,*) '$\epsilon_{_{roof}}$\\\\'
+  WRITE(NTEX,*) '$\alpha_{_{roof}}$&'
+  WRITE(NTEX,*) '$\epsilon_{_{roof}}$\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   IP=0
@@ -162,10 +161,10 @@ DO
       YDATA_TOWN(7) = YSTRING6
 
       WRITE(NTEX, FMT=*)                                             &
-        I,' &',CNAME(I),' &', YDATA_TOWN(1),' &',YDATA_TOWN(2),' &', &
-          YDATA_TOWN(3),' &', YDATA_TOWN(4),' &',                    &
-          YDATA_TOWN(5),' &', YDATA_TOWN(6),' &',                    &
-          YDATA_TOWN(7),' \\\\'
+         I,' &',CNAME(I),' &', YDATA_TOWN(1),' &',YDATA_TOWN(2),' &', &
+           YDATA_TOWN(3),' &', YDATA_TOWN(4),' &',                    &
+           YDATA_TOWN(5),' &', YDATA_TOWN(6),' &',                    &
+           YDATA_TOWN(7),' \\' 
       GLINE=.TRUE.
       WRITE(NTEX,*) '\hline'
     END IF
@@ -174,7 +173,7 @@ DO
     END DO
     WRITE(NTEX,*) '\end{tabular}'
    WRITE(NTEX,*) ' '
-  WRITE(NTEX,*) '\\bigskip'
+  WRITE(NTEX,*) '\bigskip'
 
 ENDDO
 !
@@ -184,17 +183,17 @@ DO
   IF (I==JPCOVER) EXIT
 
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\\bf town parameters (2)}\\'
+    WRITE(NTEX,*) '{\bf town parameters (2)}\'
   ELSE
-    WRITE(NTEX,*) '{\\bf param\`etres de ville (2)}\\'
+    WRITE(NTEX,*) '{\bf param\`etres de ville (2)}\'
   END IF
-  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c||}'
+  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
-  WRITE(NTEX,*) '&&$\\alpha_{_{road}}$&'
+  WRITE(NTEX,*) '&&$\alpha_{_{road}}$&'
   WRITE(NTEX,*) '$\epsilon_{_{road}}$&$\psi_{s_{road}}$ $^\dagger$&'
-  WRITE(NTEX,*) '$\\alpha_{_{wall}}$&'
-  WRITE(NTEX,*) '$\epsilon_{_{wall}}$&$\psi_{s_{wall}}$ $^\ddagger$\\\\'
+  WRITE(NTEX,*) '$\alpha_{_{wall}}$&'
+  WRITE(NTEX,*) '$\epsilon_{_{wall}}$&$\psi_{s_{wall}}$ $^\ddagger$\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   IP=0
@@ -219,9 +218,9 @@ DO
       YDATA_TOWN(6) = YSTRING6
 
       WRITE(NTEX, FMT=*)                                             &
-        I,' &',CNAME(I),' &', YDATA_TOWN(1),' &',YDATA_TOWN(2),' &', &
-          YDATA_TOWN(3),' &', YDATA_TOWN(4),' &',                    &
-          YDATA_TOWN(5),' &', YDATA_TOWN(6),' \\\\'
+         I,' &',CNAME(I),' &', YDATA_TOWN(1),' &',YDATA_TOWN(2),' &', &
+           YDATA_TOWN(3),' &', YDATA_TOWN(4),' &',                    &
+           YDATA_TOWN(5),' &', YDATA_TOWN(6),' \\' 
       GLINE=.TRUE.
       WRITE(NTEX,*) '\hline'
     END IF
@@ -230,9 +229,9 @@ DO
   END DO
   WRITE(NTEX,*) '\end{tabular}'
   WRITE(NTEX,*) ' '
-  WRITE(NTEX,*) '\\bigskip'
+  WRITE(NTEX,*) '\bigskip'
   WRITE(NTEX,*) ' '
-  WRITE(NTEX,*) '\\bigskip'
+  WRITE(NTEX,*) '\bigskip'
   WRITE(NTEX,*) ' '
 ENDDO
 !
@@ -251,25 +250,25 @@ DO
     WRITE(NTEX,*) 'de la fraction de batiments dans la surface construite, et de h/L'
   END IF
   WRITE(NTEX,*) ' '
-  WRITE(NTEX,*) '$^\dagger$ $\psi_{s_{road}} = \sqrt{\\frac{h^2}{W^2}+1}-\\frac{h}{W}$ '
+  WRITE(NTEX,*) '$^\dagger$ $\psi_{s_{road}} = \sqrt{\frac{h^2}{W^2}+1}-\frac{h}{W}$ '
   WRITE(NTEX,*) ' '
-  WRITE(NTEX,*) '$^\ddagger$ $\psi_{s_{wall}} = \\frac{1}{2}\\frac{W}{h}\left(\\frac{h}{W}+1-\sqrt{\\frac{h^2}{W^2}+1}\\right)$'
+  WRITE(NTEX,*) '$^\ddagger$ $\psi_{s_{wall}} = \frac{1}{2}\frac{W}{h}\left(\frac{h}{W}+1-\sqrt{\frac{h^2}{W^2}+1}\right)$'
 
 
   WRITE(NTEX,*) ' '
-  WRITE(NTEX,*) '\\bigskip'
+  WRITE(NTEX,*) '\bigskip'
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\\bf roof thermal parameters }\\\\'
+    WRITE(NTEX,*) '{\bf roof thermal parameters }\\'
   ELSE
-    WRITE(NTEX,*) '{\\bf param\`etres thermiques des toits}\\\\'
+    WRITE(NTEX,*) '{\bf param\`etres thermiques des toits}\\'
   END IF
-  WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c||}'
+  WRITE(NTEX,*) '\medskip\'
+  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '&&$C_{_{roof}}^{(1)}$&$C_{_{roof}}^{(2)}$&$C_{_{roof}}^{(3)}$&'
   WRITE(NTEX,*) '$\lambda_{_{roof}}^{(1)}$&$\lambda_{_{roof}}^{(2)}$&$\lambda_{_{roof}}^{(3)}$&'
-  WRITE(NTEX,*) '$D_{_{roof}}^{(1)}$&$D_{_{roof}}^{(2)}$&$D_{_{roof}}^{(3)}$\\\\'
+  WRITE(NTEX,*) '$D_{_{roof}}^{(1)}$&$D_{_{roof}}^{(2)}$&$D_{_{roof}}^{(3)}$\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   IP=0
@@ -310,10 +309,10 @@ DO
 
 
       WRITE(NTEX, FMT=*)                                             &
-        I,' &',CNAME(I),' &', YDATA_MATE(1),' &',YDATA_MATE(2),' &', &
-          YDATA_MATE(3),' &', YDATA_MATE(4),' &',                    &
-          YDATA_MATE(5),' &', YDATA_MATE(6),' &',                    &
-          YDATA_MATE(7),' &', YDATA_MATE(8),' &',YDATA_MATE(9),' \\\\'
+         I,' &',CNAME(I),' &', YDATA_MATE(1),' &',YDATA_MATE(2),' &', &
+           YDATA_MATE(3),' &', YDATA_MATE(4),' &',                    &
+           YDATA_MATE(5),' &', YDATA_MATE(6),' &',                    &
+           YDATA_MATE(7),' &', YDATA_MATE(8),' &',YDATA_MATE(9),' \\' 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF
@@ -324,24 +323,24 @@ DO
 !
 !
   WRITE(NTEX,*) ' '
-  WRITE(NTEX,*) '\\bigskip'
+  WRITE(NTEX,*) '\bigskip'
 ENDDO
 
 I=0
 DO 
   IF (I==JPCOVER) EXIT
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\\bf road thermal parameters}\\\\'
+    WRITE(NTEX,*) '{\bf road thermal parameters}\\'
   ELSE
-    WRITE(NTEX,*) '{\\bf param\`etres thermiques des rues}\\\\'
+    WRITE(NTEX,*) '{\bf param\`etres thermiques des rues}\\'
   END IF
-  WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c||}'
+  WRITE(NTEX,*) '\medskip\'
+  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '&&$C_{_{road}}^{(1)}$&$C_{_{road}}^{(2)}$&$C_{_{road}}^{(3)}$&'
   WRITE(NTEX,*) '$\lambda_{_{road}}^{(1)}$&$\lambda_{_{road}}^{(2)}$&$\lambda_{_{road}}^{(3)}$&'
-  WRITE(NTEX,*) '$D_{_{road}}^{(1)}$&$D_{_{road}}^{(2)}$&$D_{_{road}}^{(3)}$\\\\'
+  WRITE(NTEX,*) '$D_{_{road}}^{(1)}$&$D_{_{road}}^{(2)}$&$D_{_{road}}^{(3)}$\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   IP=0
@@ -380,10 +379,10 @@ DO
 
 
       WRITE(NTEX, FMT=*)                                             &
-        I,' &',CNAME(I),' &', YDATA_MATE(1),' &',YDATA_MATE(2),' &', &
-          YDATA_MATE(3),' &', YDATA_MATE(4),' &',                    &
-          YDATA_MATE(5),' &', YDATA_MATE(6),' &',                    &
-          YDATA_MATE(7),' &', YDATA_MATE(8),' &',YDATA_MATE(9),' \\\\'
+         I,' &',CNAME(I),' &', YDATA_MATE(1),' &',YDATA_MATE(2),' &', &
+           YDATA_MATE(3),' &', YDATA_MATE(4),' &',                    &
+           YDATA_MATE(5),' &', YDATA_MATE(6),' &',                    &
+           YDATA_MATE(7),' &', YDATA_MATE(8),' &',YDATA_MATE(9),' \\' 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF
@@ -394,24 +393,24 @@ DO
 !
 !
   WRITE(NTEX,*) ' '
-  WRITE(NTEX,*) '\\bigskip'
+  WRITE(NTEX,*) '\bigskip'
 ENDDO
 
 I=0
 DO 
   IF (I==JPCOVER) EXIT
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\\bf wall thermal parameters}\\\\'
+    WRITE(NTEX,*) '{\bf wall thermal parameters}\\'
   ELSE
-    WRITE(NTEX,*) '{\\bf param\`etres thermiques des murs}\\\\'
+    WRITE(NTEX,*) '{\bf param\`etres thermiques des murs}\\'
   END IF
-  WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c||}'
+  WRITE(NTEX,*) '\medskip\'
+  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '&&$C_{_{wall}}^{(1)}$&$C_{_{wall}}^{(2)}$&$C_{_{wall}}^{(3)}$&'
   WRITE(NTEX,*) '$\lambda_{_{wall}}^{(1)}$&$\lambda_{_{wall}}^{(2)}$&$\lambda_{_{wall}}^{(3)}$&'
-  WRITE(NTEX,*) '$D_{_{wall}}^{(1)}$&$D_{_{wall}}^{(2)}$&$D_{_{wall}}^{(3)}$\\\\'
+  WRITE(NTEX,*) '$D_{_{wall}}^{(1)}$&$D_{_{wall}}^{(2)}$&$D_{_{wall}}^{(3)}$\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   IP=0
@@ -450,10 +449,10 @@ DO
 
 
       WRITE(NTEX, FMT=*)                                             &
-        I,' &',CNAME(I),' &', YDATA_MATE(1),' &',YDATA_MATE(2),' &', &
-          YDATA_MATE(3),' &', YDATA_MATE(4),' &',                    &
-          YDATA_MATE(5),' &', YDATA_MATE(6),' &',                    &
-          YDATA_MATE(7),' &', YDATA_MATE(8),' &',YDATA_MATE(9),' \\\\'
+         I,' &',CNAME(I),' &', YDATA_MATE(1),' &',YDATA_MATE(2),' &', &
+           YDATA_MATE(3),' &', YDATA_MATE(4),' &',                    &
+           YDATA_MATE(5),' &', YDATA_MATE(6),' &',                    &
+           YDATA_MATE(7),' &', YDATA_MATE(8),' &',YDATA_MATE(9),' \\' 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF
@@ -467,8 +466,8 @@ DO
   WRITE(NTEX,*) '\clearpage'
 !
 ENDDO
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_TEB',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_COVER_TEX_TEB

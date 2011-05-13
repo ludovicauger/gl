@@ -1,7 +1,9 @@
 !     #############################################################
       SUBROUTINE ABOR1_SFX(YTEXT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+      USE PARKIND1  ,ONLY : JPRB
+!
 !     #############################################################
 !
 !!****  *ABOR1_SFX* - abor1 subroutine
@@ -50,19 +52,23 @@ CHARACTER(LEN=*),  INTENT(IN)  :: YTEXT
 !
 CHARACTER(LEN=6)  :: YPROGRAM      
 INTEGER           :: ILUOUT         ! logical unit of output file      
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !* get output listing file logical unit
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ABOR1_SFX',0,ZHOOK_HANDLE)
 YPROGRAM = CPROGNAME
 !      
 CALL GET_LUOUT(YPROGRAM,ILUOUT)
 !
-IF (YPROGRAM=='ASCII ') THEN
-   WRITE(0,*)YTEXT
+IF (YPROGRAM=='ASCII ' .OR. YPROGRAM=='TEXTE ' .OR. YPROGRAM=='BINARY') THEN
+   WRITE(*,*)YTEXT
+   WRITE(*,*)'---------------------------------------------------------------------------'
+   WRITE(*,*) 'MORE DETAILS ABOUT THE CRASH IN THE OUTPUT LISTING: SEE THE FILE NAMED    '
+   WRITE(*,*) 'LISTING_[NAME OF THE RUNNING .EXE: PGD, PREP, OFFLINE].txt              '
+   WRITE(*,*)'---------------------------------------------------------------------------'
 ENDIF
 !
 WRITE(ILUOUT,*) '---------------------------------------------------------------------------'
@@ -79,6 +85,6 @@ CALL CLOSE_FILE(YPROGRAM,ILUOUT)
 !
 CALL ABORT
 STOP
-!
 IF (LHOOK) CALL DR_HOOK('ABOR1_SFX',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE ABOR1_SFX

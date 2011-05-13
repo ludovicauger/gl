@@ -1,12 +1,11 @@
 !     #############################
       MODULE MODI_DEFAULT_TRIP
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_TRIP(HGROUNDW,HVIT,OFLOODT,ODIAG_CPL,     &
-                              OTRIP_DIAG_MISC,ONCPRINT,OPRINT_TRIP,&
-                              PTSTEP_COUPLING,PTRIP_TSTEP)
+                               OTRIP_DIAG_MISC,ONCPRINT,OPRINT_TRIP,&
+                               PTSTEP_COUPLING,PTRIP_TSTEP,PTAUG,   &
+                               PVEL,PRATMED                         ) 
 !
 CHARACTER(LEN=3),  INTENT(OUT) :: HGROUNDW      !Use groundwater scheme
                                                 !'DEF' = No groundwater scheme
@@ -25,6 +24,9 @@ LOGICAL,  INTENT(OUT)          :: OPRINT_TRIP     !Water budget messages
 !
 REAL,     INTENT(OUT)          :: PTSTEP_COUPLING ! Coupling Time Step
 REAL,     INTENT(OUT)          :: PTRIP_TSTEP     ! TRIPTime Step
+REAL,     INTENT(OUT)          :: PTAUG           ! Constant transfert time value
+REAL,     INTENT(OUT)          :: PVEL            ! Constant velocity value
+REAL,     INTENT(OUT)          :: PRATMED         ! meandering ratio
 !
 END SUBROUTINE DEFAULT_TRIP
 !
@@ -32,11 +34,10 @@ END INTERFACE
 END MODULE MODI_DEFAULT_TRIP
 !
 !     ########################################################################
-      SUBROUTINE DEFAULT_TRIP(HGROUNDW,HVIT,OFLOODT,ODIAG_CPL,      &
-                              OTRIP_DIAG_MISC,ONCPRINT, OPRINT_TRIP,&
-                              PTSTEP_COUPLING,PTRIP_TSTEP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE DEFAULT_TRIP(HGROUNDW,HVIT,OFLOODT,ODIAG_CPL,     &
+                               OTRIP_DIAG_MISC,ONCPRINT,OPRINT_TRIP,&
+                               PTSTEP_COUPLING,PTRIP_TSTEP,PTAUG,   &
+                               PVEL,PRATMED                         )      
 !     ########################################################################
 !
 !!****  *DEFAULT_TRIP* - routine to set default values for the configuration for ISBA
@@ -70,6 +71,9 @@ END MODULE MODI_DEFAULT_TRIP
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -92,14 +96,17 @@ LOGICAL,  INTENT(OUT)          :: OPRINT_TRIP     !Water budget messages
 !
 REAL,     INTENT(OUT)          :: PTSTEP_COUPLING ! Coupling Time Step
 REAL,     INTENT(OUT)          :: PTRIP_TSTEP     ! TRIPTime Step
+REAL,     INTENT(OUT)          :: PTAUG           ! Constant transfert time value
+REAL,     INTENT(OUT)          :: PVEL            ! Constant velocity value
+REAL,     INTENT(OUT)          :: PRATMED         ! meandering ratio
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DEFAULT_TRIP',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_TRIP:DEFAULT_TRIP',0,ZHOOK_HANDLE)
 HGROUNDW        = 'DEF'
 HVIT            = 'DEF'   
 OFLOODT         = .FALSE.
@@ -111,7 +118,12 @@ OPRINT_TRIP     = .FALSE.
 PTSTEP_COUPLING = 86400.
 PTRIP_TSTEP     = 3600.
 !
+PTAUG           = 30.0
+PVEL            = 0.5
+!
+PRATMED         = 1.4
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_TRIP:DEFAULT_TRIP',1,ZHOOK_HANDLE)
+!
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DEFAULT_TRIP',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_TRIP

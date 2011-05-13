@@ -1,7 +1,5 @@
 !     ########################
       MODULE MODI_READ_NETCDF
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE READ_NETCDF(HPROGRAM,HSUBROUTINE,HFILENAME,HNCVARNAME)
@@ -20,8 +18,6 @@ END MODULE MODI_READ_NETCDF
 !
 !     ##############################################################
       SUBROUTINE READ_NETCDF(HPROGRAM,HSUBROUTINE,HFILENAME,HNCVARNAME)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *READ_NETCDF* reads a netcdf file and copy lat/lon/val then call treatment 
@@ -50,6 +46,9 @@ USE MODD_PGD_GRID,   ONLY : LLATLONMASK
 USE MODI_PT_BY_PT_TREATMENT
 USE MODE_READ_CDF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -76,11 +75,11 @@ REAL, DIMENSION(:),ALLOCATABLE :: ZLATI    ! array of values extract from netcdf
 INTEGER      :: ILUOUT                     ! output listing
 INTEGER      :: JLOOP                      ! loop indice
 INTEGER      :: JDIMENSION                 ! dimensions of ZVALU,ZLAT, 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
                                            ! and ZLON arrays
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_NETCDF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_NETCDF:READ_NETCDF',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !
@@ -121,17 +120,17 @@ DO JLOOP=1,SIZE(ZVALU)
 !            ----------------------------------------------------------
 ! 
   CALL PT_BY_PT_TREATMENT(ILUOUT,  (/ ZLAT /) , (/ ZLON /) , (/ ZVALUE /) , &
-                          HSUBROUTINE                                       )
+                           HSUBROUTINE                                       ) 
 !
 !-------------------------------------------------------------------------------
 ENDDO
 IF (ALLOCATED(ZVALU       ))  DEALLOCATE(ZVALU  )
 IF (ALLOCATED(ZLONG       ))  DEALLOCATE(ZLONG  )
 IF (ALLOCATED(ZLATI       ))  DEALLOCATE(ZLATI  )
+IF (LHOOK) CALL DR_HOOK('MODI_READ_NETCDF:READ_NETCDF',1,ZHOOK_HANDLE)
 !
 !----------------------------------------------------------------------------
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_NETCDF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NETCDF

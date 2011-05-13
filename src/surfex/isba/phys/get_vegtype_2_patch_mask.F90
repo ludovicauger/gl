@@ -1,17 +1,15 @@
 SUBROUTINE GET_VEGTYPE_2_PATCH_MASK(  &
-      KLUOUT                          &  ! output listing logical unit
-     ,KSIZE_VEG                       &  !I Size of a vegetation vector within a patch vector
-     ,KSIZE_PATCH                     &  !I Size of a patch within a nature vector
-     ,KSIZE_NAT                       &  !I Size of nature vector
-     ,KMASK_PATCH_NATURE              &  !I Mask to transform from patch vector to nature vector
-     ,PVEGTYPE_PATCH                  &  !I Fraction of a nature point #i with vegetation #j which is packed to patch #k
-     ,KMASK                           &  !O Mask from vegtype vector to patch vector
-     ,KPATCH_MAX                      &  !I Number of possible patches
-     ,KPATCH                          &  !I Index of patch in question
-     ,KVEGTYPE                        &  !I Index of vegtype in question
-     )    
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+       KLUOUT,                            &! output listing logical unit
+      KSIZE_VEG,                         &!I Size of a vegetation vector within a patch vector
+      KSIZE_PATCH,                       &!I Size of a patch within a nature vector
+      KSIZE_NAT,                         &!I Size of nature vector
+      KMASK_PATCH_NATURE,                &!I Mask to transform from patch vector to nature vector
+      PVEGTYPE_PATCH,                    &!I Fraction of a nature point #i with vegetation #j which is packed to patch #k
+      KMASK,                             &!O Mask from vegtype vector to patch vector
+      KPATCH_MAX,                        &!I Number of possible patches
+      KPATCH,                            &!I Index of patch in question
+      KVEGTYPE                          &!I Index of vegtype in question
+      )     
 !
 !
 !!    PURPOSE
@@ -28,6 +26,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!      Original    01/2005
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE  ! Number of possible vegtypes
 !!------------------------------------------------------------------
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !*      0.1    declarations of arguments
@@ -53,10 +54,10 @@ INTEGER, DIMENSION(KSIZE_VEG), INTENT(OUT)   :: KMASK     !vegetation type to pa
 INTEGER                                  :: KK       ! Counter for points in vegetation vector
 INTEGER                                  :: JJ       ! Counter for points in patch vector
 INTEGER                                  :: II       ! Point in nature vector corresponding to JJ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GET_VEGTYPE_2_PATCH_MASK',0,ZHOOK_HANDLE)
 KMASK(:)              = 0
 
@@ -76,6 +77,6 @@ IF(KK-1.ne.KSIZE_VEG) THEN
   WRITE(KLUOUT,*) "KSIZE_VEG=", KSIZE_VEG
   CALL ABOR1_SFX('GET_VEGTYPE_2_PATCH_MASK: WRONG NUMBER OF VEGETATION TYPES')
 END IF
-
 IF (LHOOK) CALL DR_HOOK('GET_VEGTYPE_2_PATCH_MASK',1,ZHOOK_HANDLE)
+
 END SUBROUTINE GET_VEGTYPE_2_PATCH_MASK

@@ -1,7 +1,5 @@
 !     #########################################################################
       SUBROUTINE LATLON_GRIDTYPE_CARTESIAN(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,PMESH_SIZE,PDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################################
 !
 !!****  *LATLON_GRIDTYPE_CARTESIAN* - routine to compute the horizontal geographic fields
@@ -40,6 +38,9 @@ USE MODD_CSTS,     ONLY : XPI
 USE MODE_GRIDTYPE_CARTESIAN
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -60,19 +61,19 @@ REAL                              :: ZLAT0    ! reference latitude
 REAL                              :: ZLON0    ! reference longitude
 REAL, DIMENSION(:),   ALLOCATABLE :: ZDX      ! size in X conformal coordinate
 REAL, DIMENSION(:),   ALLOCATABLE :: ZDY      ! size in Y conformal coordinate
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !---------------------------------------------------------------------------
 !
 !*       1.    Projection and 2D grid parameters
 !              ---------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LATLON_GRIDTYPE_CARTESIAN',0,ZHOOK_HANDLE)
 ALLOCATE(ZDX(SIZE(PLAT)))
 ALLOCATE(ZDY(SIZE(PLAT)))
 !
 CALL GET_GRIDTYPE_CARTESIAN(PGRID_PAR,ZLAT0,ZLON0, &
-                            PDX=ZDX,PDY=ZDY        )
+                             PDX=ZDX,PDY=ZDY        ) 
 !
 !---------------------------------------------------------------------------
 !
@@ -98,8 +99,8 @@ PDIR(:) = 0.
 !---------------------------------------------------------------------------
 DEALLOCATE(ZDX)
 DEALLOCATE(ZDY)
+IF (LHOOK) CALL DR_HOOK('LATLON_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('LATLON_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLON_GRIDTYPE_CARTESIAN
 

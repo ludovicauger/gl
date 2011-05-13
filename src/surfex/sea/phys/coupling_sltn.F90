@@ -1,11 +1,9 @@
 SUBROUTINE COUPLING_SLT_n(  &
-     KI                     &   !I [nbr] number of sea points 
-     ,KSLT                  &   !I [nbr] number of sea points 
-     ,PWIND                 &   !I Wind velocity
-     ,PSFSLT                &   !O [kg/m2/sec] flux of sea salt
-     )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      KI,                        &!I [nbr] number of sea points 
+      KSLT,                     &!I [nbr] number of sea points 
+      PWIND,                    &!I Wind velocity
+      PSFSLT                   &!O [kg/m2/sec] flux of sea salt
+      ) 
   
   !PURPOSE
   !-------
@@ -20,6 +18,10 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
 use mode_modeln_surfex_handler
+!
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  USE PARKIND1  ,ONLY : JPRB
+!
   IMPLICIT NONE
 
   !INPUT
@@ -37,63 +39,62 @@ use mode_modeln_surfex_handler
   REAL                :: ZCONVERTFACM6, ZCONVERTFACM3 
   INTEGER, DIMENSION(JPMODE_SLT) :: NM0, NM3, NM6
   REAL, DIMENSION(KI)   :: DZSPEED 
-  REAL, DIMENSION(40), SAVE   :: dnumb1, dnumb2, dnumb3
   INTEGER, DIMENSION(KI):: WCL
-  LOGICAL :: GSFIRSTCALL = .TRUE.
   REAL, PARAMETER :: mass1flux(0:40) = (/  &
-         0.000E+00, 2.483E-15, 2.591E-14, 1.022E-13, 2.707E-13, 5.761E-13, & 
-         1.068E-12, 1.800E-12, 2.829E-12, 4.215E-12, 6.023E-12, 8.317E-12, &
-         1.117E-11, 1.464E-11, 1.882E-11, 2.378E-11, 2.959E-11, 3.633E-11, &
-         4.409E-11, 5.296E-11, 6.301E-11, 7.433E-11, 8.693E-11, 1.012E-10, &
-         1.168E-10, 1.342E-10, 1.532E-10, 1.741E-10, 1.970E-10, 2.219E-10, &
-         2.489E-10, 2.781E-10, 3.097E-10, 3.437E-10, 3.803E-10, 4.195E-10, &
-         4.616E-10, 5.065E-10, 5.544E-10, 6.054E-10, 6.711E-10             /)
+          0.000E+00, 2.483E-15, 2.591E-14, 1.022E-13, 2.707E-13, 5.761E-13,  &
+          1.068E-12, 1.800E-12, 2.829E-12, 4.215E-12, 6.023E-12, 8.317E-12, &
+          1.117E-11, 1.464E-11, 1.882E-11, 2.378E-11, 2.959E-11, 3.633E-11, &
+          4.409E-11, 5.296E-11, 6.301E-11, 7.433E-11, 8.693E-11, 1.012E-10, &
+          1.168E-10, 1.342E-10, 1.532E-10, 1.741E-10, 1.970E-10, 2.219E-10, &
+          2.489E-10, 2.781E-10, 3.097E-10, 3.437E-10, 3.803E-10, 4.195E-10, &
+          4.616E-10, 5.065E-10, 5.544E-10, 6.054E-10, 6.711E-10             /) 
 
   REAL, PARAMETER :: mass2flux(0:40) = (/  &
-         0.000E+00, 2.319E-13, 2.411E-12, 9.481E-12, 2.505E-11, 5.321E-11,  &
-         9.850E-11, 1.658E-10, 2.602E-10, 3.874E-10, 5.529E-10, 7.628E-10,  &
-         1.023E-09, 1.341E-09, 1.722E-09, 2.175E-09, 2.704E-09, 3.319E-09,  &
-         4.026E-09, 4.832E-09, 5.746E-09, 6.776E-09, 7.925E-09, 9.214E-09,  &
-         1.064E-08, 1.221E-08, 1.394E-08, 1.584E-08, 1.791E-08, 2.016E-08,  &
-         2.261E-08, 2.526E-08, 2.812E-08, 3.120E-08, 3.451E-08, 3.806E-08,  &
-         4.186E-08, 4.592E-08, 5.025E-08, 5.486E-08, 6.014E-08             /)
+          0.000E+00, 2.319E-13, 2.411E-12, 9.481E-12, 2.505E-11, 5.321E-11,  &
+          9.850E-11, 1.658E-10, 2.602E-10, 3.874E-10, 5.529E-10, 7.628E-10,  &
+          1.023E-09, 1.341E-09, 1.722E-09, 2.175E-09, 2.704E-09, 3.319E-09,  &
+          4.026E-09, 4.832E-09, 5.746E-09, 6.776E-09, 7.925E-09, 9.214E-09,  &
+          1.064E-08, 1.221E-08, 1.394E-08, 1.584E-08, 1.791E-08, 2.016E-08,  &
+          2.261E-08, 2.526E-08, 2.812E-08, 3.120E-08, 3.451E-08, 3.806E-08,  &
+          4.186E-08, 4.592E-08, 5.025E-08, 5.486E-08, 6.014E-08             /) 
 
   REAL, PARAMETER :: mass3flux(0:40) = (/ 0.0, &
-       1.783E-12, 1.579E-11, 5.852E-11, 1.501E-10, 3.134E-10, 5.740E-10, &
-       9.597E-10, 1.500E-09, 2.227E-09, 3.175E-09, 4.378E-09, 5.872E-09, &
-       7.698E-09, 9.897E-09, 1.250E-08, 1.556E-08, 1.912E-08, 2.323E-08, &
-       2.792E-08, 3.325E-08, 3.927E-08, 4.608E-08, 5.356E-08, 6.194E-08, &
-       7.121E-08, 8.143E-08, 9.266E-08, 1.049E-07, 1.183E-07, 1.329E-07, &
-       1.487E-07, 1.658E-07, 1.843E-07, 2.041E-07, 2.255E-07, 2.484E-07, &
-       2.729E-07, 2.991E-07, 3.270E-07, 3.517E-07 /)
+        1.783E-12, 1.579E-11, 5.852E-11, 1.501E-10, 3.134E-10, 5.740E-10, &
+        9.597E-10, 1.500E-09, 2.227E-09, 3.175E-09, 4.378E-09, 5.872E-09, &
+        7.698E-09, 9.897E-09, 1.250E-08, 1.556E-08, 1.912E-08, 2.323E-08, &
+        2.792E-08, 3.325E-08, 3.927E-08, 4.608E-08, 5.356E-08, 6.194E-08, &
+        7.121E-08, 8.143E-08, 9.266E-08, 1.049E-07, 1.183E-07, 1.329E-07, &
+        1.487E-07, 1.658E-07, 1.843E-07, 2.041E-07, 2.255E-07, 2.484E-07, &
+        2.729E-07, 2.991E-07, 3.270E-07, 3.517E-07 /) 
 
 
   REAL, PARAMETER :: numb1flux(0:40) = (/ &
-        0.000E+00, 3.004E+01, 3.245E+02, 1.306E+03, 3.505E+03, 7.542E+03,  &
-         1.410E+04, 2.394E+04, 3.787E+04, 5.674E+04, 8.147E+04, 1.130E+05,  &
-         1.523E+05, 2.005E+05, 2.586E+05, 3.278E+05, 4.091E+05, 5.037E+05,  &
-         6.129E+05, 7.379E+05, 8.800E+05, 1.041E+06, 1.220E+06, 1.422E+06,  &
-         1.646E+06, 1.893E+06, 2.166E+06, 2.466E+06, 2.794E+06, 3.152E+06,  &
-         3.541E+06, 3.962E+06, 4.419E+06, 4.911E+06, 5.441E+06, 6.011E+06,  &
-         6.621E+06, 7.274E+06, 7.972E+06, 8.716E+06, 8.801E+06             /)
+         0.000E+00, 3.004E+01, 3.245E+02, 1.306E+03, 3.505E+03, 7.542E+03,  &
+          1.410E+04, 2.394E+04, 3.787E+04, 5.674E+04, 8.147E+04, 1.130E+05,  &
+          1.523E+05, 2.005E+05, 2.586E+05, 3.278E+05, 4.091E+05, 5.037E+05,  &
+          6.129E+05, 7.379E+05, 8.800E+05, 1.041E+06, 1.220E+06, 1.422E+06,  &
+          1.646E+06, 1.893E+06, 2.166E+06, 2.466E+06, 2.794E+06, 3.152E+06,  &
+          3.541E+06, 3.962E+06, 4.419E+06, 4.911E+06, 5.441E+06, 6.011E+06,  &
+          6.621E+06, 7.274E+06, 7.972E+06, 8.716E+06, 8.801E+06             /) 
 
   REAL, PARAMETER :: numb2flux(0:40) = (/  &
-         0.000E+00, 1.934E+01, 2.068E+02, 8.271E+02, 2.211E+03, 4.741E+03,  &
-         8.841E+03, 1.497E+04, 2.363E+04, 3.534E+04, 5.066E+04, 7.017E+04,  &
-         9.447E+04, 1.242E+05, 1.600E+05, 2.025E+05, 2.525E+05, 3.106E+05,  &
-         3.776E+05, 4.542E+05, 5.413E+05, 6.395E+05, 7.501E+05, 8.726E+05,  &
-         1.009E+06, 1.160E+06, 1.327E+06, 1.509E+06, 1.709E+06, 1.927E+06,  &
-         2.163E+06, 2.420E+06, 2.697E+06, 2.996E+06, 3.318E+06, 3.664E+06,  &
-         4.034E+06, 4.430E+06, 4.852E+06, 5.303E+06, 5.740E+06             /)
+          0.000E+00, 1.934E+01, 2.068E+02, 8.271E+02, 2.211E+03, 4.741E+03,  &
+          8.841E+03, 1.497E+04, 2.363E+04, 3.534E+04, 5.066E+04, 7.017E+04,  &
+          9.447E+04, 1.242E+05, 1.600E+05, 2.025E+05, 2.525E+05, 3.106E+05,  &
+          3.776E+05, 4.542E+05, 5.413E+05, 6.395E+05, 7.501E+05, 8.726E+05,  &
+          1.009E+06, 1.160E+06, 1.327E+06, 1.509E+06, 1.709E+06, 1.927E+06,  &
+          2.163E+06, 2.420E+06, 2.697E+06, 2.996E+06, 3.318E+06, 3.664E+06,  &
+          4.034E+06, 4.430E+06, 4.852E+06, 5.303E+06, 5.740E+06             /) 
 
    REAL, PARAMETER :: numb3flux(0:40) = (/ 0.0, &
-       4.340E-01, 5.217E+00, 2.241E+01, 6.301E+01, 1.404E+02, 2.703E+02, &
-       4.699E+02, 7.584E+02, 1.157E+03, 1.687E+03, 2.373E+03, 3.240E+03, &
-       4.314E+03, 5.625E+03, 7.197E+03, 9.063E+03, 1.126E+04, 1.380E+04, &
-       1.674E+04, 2.011E+04, 2.393E+04, 2.827E+04, 3.311E+04, 3.853E+04, &
-       4.457E+04, 5.126E+04, 5.864E+04, 6.675E+04, 7.564E+04, 8.535E+04, &
-       9.592E+04, 1.074E+05, 1.198E+05, 1.333E+05, 1.478E+05, 1.633E+05, &
-       1.801E+05, 1.980E+05, 2.172E+05, 2.353E+05 /)
+        4.340E-01, 5.217E+00, 2.241E+01, 6.301E+01, 1.404E+02, 2.703E+02, &
+        4.699E+02, 7.584E+02, 1.157E+03, 1.687E+03, 2.373E+03, 3.240E+03, &
+        4.314E+03, 5.625E+03, 7.197E+03, 9.063E+03, 1.126E+04, 1.380E+04, &
+        1.674E+04, 2.011E+04, 2.393E+04, 2.827E+04, 3.311E+04, 3.853E+04, &
+        4.457E+04, 5.126E+04, 5.864E+04, 6.675E+04, 7.564E+04, 8.535E+04, &
+        9.592E+04, 1.074E+05, 1.198E+05, 1.333E+05, 1.478E+05, 1.633E+05, &
+        1.801E+05, 1.980E+05, 2.172E+05, 2.353E+05 /) 
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 
@@ -111,7 +112,6 @@ use mode_modeln_surfex_handler
 
 
 !Initialize output which is total flux of sea salt (kg/m2/sec). 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('COUPLING_SLT_N',0,ZHOOK_HANDLE)
 PSFSLT(:,:)=0.d0
 !Factor which is needed so that all gains normal units when leaving ground paramn
@@ -142,15 +142,6 @@ ZSFSLT_MDE(:,2) = MAX(ZSFSLT_MDE(:,2) * 1E4, 1E-10)
 ZSFSLT_MDE(:,3) = MAX(ZSFSLT_MDE(:,3) * 1E4, 1E-10)  
 !
 ELSE ! Use Schultz et al., 2004
-      if (GSFIRSTCALL) then
-       ! dmass1(0:39) = mass1flux(1:40)-mass1flux(0:39) 
-       ! dmass2(0:39) = mass2flux(1:40)-mass2flux(0:39) 
-       ! dmass3(0:39) = mass3flux(1:40)-mass3flux(0:39) 
-        dnumb1(1:40) = numb1flux(1:40)-numb1flux(0:39) 
-        dnumb2(1:40) = numb2flux(1:40)-numb2flux(0:39) 
-        dnumb3(1:40) = numb3flux(1:40)-numb3flux(0:39) 
-        GSFIRSTCALL=.FALSE.
-      endif
  WCL(:) = INT(PWIND(:))
  WCL(:) = MAX (0, MIN(WCL(:), 39))
  
@@ -165,9 +156,9 @@ ELSE ! Use Schultz et al., 2004
  ZSFSLT_MDE(:,3) = numb3flux(WCL(:))
 
  !plm-gfortran
- ZSFSLT_MDE(:,1) = ZSFSLT_MDE(:,1) + dnumb1(WCL(:)+1)*DZSPEED(:)
- ZSFSLT_MDE(:,2) = ZSFSLT_MDE(:,2) + dnumb2(WCL(:)+1)*DZSPEED(:)
- ZSFSLT_MDE(:,3) = ZSFSLT_MDE(:,3) + dnumb3(WCL(:)+1)*DZSPEED(:)
+ ZSFSLT_MDE(:,1) = ZSFSLT_MDE(:,1) + (numb1flux(WCL(:)+1)-numb1flux(WCL(:)))*DZSPEED(:)
+ ZSFSLT_MDE(:,2) = ZSFSLT_MDE(:,2) + (numb2flux(WCL(:)+1)-numb2flux(WCL(:)))*DZSPEED(:)
+ ZSFSLT_MDE(:,3) = ZSFSLT_MDE(:,3) + (numb3flux(WCL(:)+1)-numb3flux(WCL(:)))*DZSPEED(:)
  !plm-gfortran
 
 END IF
@@ -176,9 +167,9 @@ DO JN=1,JPMODE_SLT
 IF (LVARSIG_SLT) THEN
 PSFSLT(:,1+(JN-1)*3) = ZSFSLT_MDE(:,JORDER_SLT(JN))
 PSFSLT(:,2+(JN-1)*3) = PSFSLT(:,1+(JN-1)*3) * &
-                    (XEMISRADIUS_SLT(JN)**3)*EXP(4.5 * LOG(XEMISSIG_SLT(JN))**2) 
+                     (XEMISRADIUS_SLT(JN)**3)*EXP(4.5 * LOG(XEMISSIG_SLT(JN))**2)  
 PSFSLT(:,3+(JN-1)*3) = PSFSLT(:,1+(JN-1)*3) * &
-                    (XEMISRADIUS_SLT(JN)**6)*EXP(18. * LOG(XEMISSIG_SLT(JN))**2) 
+                     (XEMISRADIUS_SLT(JN)**6)*EXP(18. * LOG(XEMISSIG_SLT(JN))**2)  
 
 ! Conversion into fluxes
 PSFSLT(:,1+(JN-1)*3) = PSFSLT(:,1+(JN-1)*3) * ZCONVERTFACM0
@@ -187,14 +178,14 @@ PSFSLT(:,3+(JN-1)*3) = PSFSLT(:,3+(JN-1)*3) * ZCONVERTFACM6
 
 ELSE IF (LRGFIX_SLT) THEN
 PSFSLT(:,JN) =  ZSFSLT_MDE(:,JORDER_SLT(JN)) * &
-                    (XEMISRADIUS_SLT(JN)**3)*EXP(4.5 * LOG(XEMISSIG_SLT(JN))**2)
+                     (XEMISRADIUS_SLT(JN)**3)*EXP(4.5 * LOG(XEMISSIG_SLT(JN))**2) 
 ! Conversion into fluxes
 PSFSLT(:,JN) = PSFSLT(:,JN) * ZCONVERTFACM3
 
 ELSE
 PSFSLT(:,1+(JN-1)*2) = ZSFSLT_MDE(:,JORDER_SLT(JN)) 
 PSFSLT(:,2+(JN-1)*2) = PSFSLT(:,1+(JN-1)*2) * &
-                    (XEMISRADIUS_SLT(JN)**3)*EXP(4.5 * LOG(XEMISSIG_SLT(JN))**2)
+                     (XEMISRADIUS_SLT(JN)**3)*EXP(4.5 * LOG(XEMISSIG_SLT(JN))**2) 
 
 ! Conversion into fluxes
 PSFSLT(:,1+(JN-1)*2) = PSFSLT(:,1+(JN-1)*2) * ZCONVERTFACM0

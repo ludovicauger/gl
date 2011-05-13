@@ -1,16 +1,14 @@
 !######################
 MODULE MODI_CH_DEP_ISBA 
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   !######################
   !
   INTERFACE
      !
      !#############################################################
      SUBROUTINE CH_DEP_ISBA        (PUSTAR, PHU, PPSN,           &
-                    PVEG, PLAI, PSAND, PCLAY, PRESA,             &
-                    PRS, PZ0,  PTA, PPA, PTRAD, PNO, PROCK,      &
-                    HSV, PSOILRC_SO2, PSOILRC_O3, PDEP           )
+                     PVEG, PLAI, PSAND, PCLAY, PRESA,             &
+                     PRS, PZ0,  PTA, PPA, PTRAD, PNO, PROCK,      &
+                     HSV, PSOILRC_SO2, PSOILRC_O3, PDEP           ) 
      !#############################################################
        !
        !
@@ -47,11 +45,9 @@ END MODULE MODI_CH_DEP_ISBA
 !
 !###########################################################
      SUBROUTINE CH_DEP_ISBA        (PUSTAR, PHU, PPSN,           &
-                    PVEG, PLAI, PSAND, PCLAY, PRESA,             &
-                    PRS, PZ0,  PTA, PPA, PTRAD, PNO, PROCK,      &
-                    HSV, PSOILRC_SO2, PSOILRC_O3, PDEP           )
-     USE PARKIND1, ONLY : JPRB
-     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                     PVEG, PLAI, PSAND, PCLAY, PRESA,             &
+                     PRS, PZ0,  PTA, PPA, PTRAD, PNO, PROCK,      &
+                     HSV, PSOILRC_SO2, PSOILRC_O3, PDEP           ) 
 !###########################################################
   !
   !!                   
@@ -86,12 +82,15 @@ END MODULE MODI_CH_DEP_ISBA
   USE MODD_DATA_COVER_PAR
   USE MODD_CSTS
   USE MODD_CH_ISBA,     ONLY : XRCCLAYSO2, XRCCLAYO3, XRCSANDSO2, XRCSANDO3, &
-                               XRCSNOWSO2, XRCSNOWO3, XLANDREXT
+                                XRCSNOWSO2, XRCSNOWO3, XLANDREXT 
   !
   USE MODD_CH_SURF
   USE MODD_SURF_PAR,   ONLY: XUNDEF
   USE MODI_VEGTYPE_TO_PATCH
   !
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  USE PARKIND1  ,ONLY : JPRB
+!
   IMPLICIT NONE
   !
   !*       0.1   Declarations of dummy arguments :
@@ -169,6 +168,7 @@ END MODULE MODI_CH_DEP_ISBA
 
   REAL,DIMENSION(SIZE(PUSTAR,1))      ::ZUSTAR
   INTEGER :: JSV, JI
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !
   !============================================================================
   !
@@ -176,8 +176,7 @@ END MODULE MODI_CH_DEP_ISBA
   !            ---------
   !Default values
   !--------------
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('CH_DEP_ISBA',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MODI_CH_DEP_ISBA:CH_DEP_ISBA',0,ZHOOK_HANDLE)
   ZEXTRC(:,:) = 9999. 
   ZINCRC(:) = 1E-4
   ZSOILRC(:,:) = 9999.
@@ -191,7 +190,7 @@ END MODULE MODI_CH_DEP_ISBA
   !
   DO JI=1,size(HSV,1)
       ZHENRYVALCOR(:,JI) = XSREALHENRYVAL(JI,1) * &
-                        EXP(XSREALHENRYVAL(JI,2)* (1./298. - 1./PTA(:)))
+                         EXP(XSREALHENRYVAL(JI,2)* (1./298. - 1./PTA(:))) 
   ENDDO
   !
   ! computed Rext from Wesely tabulations (89)
@@ -218,10 +217,10 @@ END MODULE MODI_CH_DEP_ISBA
   !         ----------------------------------------------
   DO JSV=1,size(HSV,1)
     ZDIFFMOLVAL(:,JSV) = 2.22E-05 + 1.46E-07 * (PTA(:) - 273.0) * &
-                               SQRT(18. / XSREALMASSMOLVAL(JSV))
+                                SQRT(18. / XSREALMASSMOLVAL(JSV)) 
     ZSCMDT(:,JSV)=0.15E-4 / ZDIFFMOLVAL(:,JSV)
     ZDIFFMOLH2O(:)  = 2.22E-05 + 1.46E-07 * (PTA(:) * &
-   (PPA(:)/XP00)**(XRD/XCPD) -273.)
+    (PPA(:)/XP00)**(XRD/XCPD) -273.) 
   ENDDO
   !
   !         computation of Rb for each cover type
@@ -229,10 +228,10 @@ END MODULE MODI_CH_DEP_ISBA
   DO JSV=1,size(HSV,1)
     WHERE (PLAI(:) /= XUNDEF) 
       ZNATRB(:,JSV) = 2.* ((ZSCMDT(:,JSV)/0.72)**(2./3.)) &
-                / (XKARMAN*ZUSTAR(:))   
+                 / (XKARMAN*ZUSTAR(:))    
     ELSEWHERE
       ZNATRB(:,JSV) = ((ZSCMDT(:,JSV)/0.72)**(2./3.)) &
-                / (XKARMAN*ZUSTAR(:))
+                 / (XKARMAN*ZUSTAR(:)) 
     END WHERE
   ENDDO
   ! 
@@ -253,7 +252,7 @@ END MODULE MODI_CH_DEP_ISBA
     ZVAR2(JSV) = XSREALREACTVAL(JSV)*100.
     WHERE(PRS(:) > 0.) 
       ZSTOMRC(:,JSV) = PRS(:)*ZDIFFMOLH2O(:)&
-                     / ZDIFFMOLVAL(:,JSV) 
+                      / ZDIFFMOLVAL(:,JSV)  
       !
       !        3.2.2 Mesophyl resistance
       !              -------------------
@@ -266,7 +265,7 @@ END MODULE MODI_CH_DEP_ISBA
       !
       !
       ZEXTRC(:,JSV) = ZLANDEXT(:) / &
-         (1E-5 * ZHENRYVALCOR(:,JSV) + XSREALREACTVAL(JSV))
+          (1E-5 * ZHENRYVALCOR(:,JSV) + XSREALREACTVAL(JSV)) 
     END WHERE
 
      WHERE(PHU(:) >= 1.) ! for dew-wetted surface
@@ -286,7 +285,7 @@ END MODULE MODI_CH_DEP_ISBA
     !         ----------------------
     WHERE(PTRAD(:) < 271.)
       ZEXTRC(:,JSV) = ZEXTRC(:,JSV) +&
-          1000 * EXP(-PTRAD(:) + 269.)
+           1000 * EXP(-PTRAD(:) + 269.) 
     END WHERE
   ENDDO
   !
@@ -302,8 +301,8 @@ END MODULE MODI_CH_DEP_ISBA
   ! 
   DO JSV=1,size(HSV,1)
     ZSOILRC(:,JSV) = 1. /  &
-      (ZHENRYVALCOR(:,JSV) / (1E5 * PSOILRC_SO2) + &
-      XSREALREACTVAL(JSV) / PSOILRC_O3)
+       (ZHENRYVALCOR(:,JSV) / (1E5 * PSOILRC_SO2) + &
+       XSREALREACTVAL(JSV) / PSOILRC_O3) 
     !
     WHERE((ZSTOMRC(:,JSV) > 0.).AND.(ZINCRC(:) > 0.).AND. (ZEXTRC(:,JSV) > 0.))
 
@@ -311,8 +310,8 @@ END MODULE MODI_CH_DEP_ISBA
       !                -----------------------------------------
       !
       ZNATRC(:,JSV) =1./ ( 1. /( ZSTOMRC(:,JSV) &
-         + ZMESORC(:,JSV)) + 1. /( ZINCRC(:) + ZSOILRC(:,JSV)) + &
-                             1. /( ZEXTRC(:,JSV)))
+          + ZMESORC(:,JSV)) + 1. /( ZINCRC(:) + ZSOILRC(:,JSV)) + &
+                              1. /( ZEXTRC(:,JSV))) 
     END WHERE
   ENDDO
 !
@@ -335,8 +334,8 @@ IF (XRCCLAYO3.NE.XUNDEF) ZTYPE2 = XRCCLAYO3
 !  
 DO JSV=1,size(HSV,1)
   ZCLAYRC(:,JSV) = (1.E5*ZTYPE1(:)*ZTYPE2)/&
-     ((ZHENRYVALCOR(:,JSV)*ZTYPE2) +&
-     (ZTYPE1(:) * 1.E5 * XSREALREACTVAL(JSV)))
+      ((ZHENRYVALCOR(:,JSV)*ZTYPE2) +&
+      (ZTYPE1(:) * 1.E5 * XSREALREACTVAL(JSV))) 
 ENDDO
 !
 !          3.3.2 Surface  resistance on sand
@@ -354,9 +353,9 @@ IF (XRCSANDO3.NE.XUNDEF) ZTYPE2 = XRCSANDO3
 !
 !  
 DO JSV=1,size(HSV,1)
-  ZSANDRC(:,JSV) = (1.E5*ZTYPE1(:)*ZTYPE2)/ & 
-                   (ZHENRYVALCOR(:,JSV)&
-                  * ZTYPE2 + ZTYPE1(:) * 1.E5 * XSREALREACTVAL(JSV))
+  ZSANDRC(:,JSV) = (1.E5*ZTYPE1(:)*ZTYPE2)/  &
+                    (ZHENRYVALCOR(:,JSV)&
+                   * ZTYPE2 + ZTYPE1(:) * 1.E5 * XSREALREACTVAL(JSV)) 
 ENDDO
 !
 !          3.3.3 Compute surface resistance on bare soil
@@ -364,8 +363,8 @@ ENDDO
 !
 DO JSV=1,size(HSV,1)
   ZBARERC(:,JSV) =      1./ (     PSAND(:,1)            /ZSANDRC(:,JSV)  +  &
-                                  PCLAY(:,1)            / ZCLAYRC(:,JSV) +  &
-                              (1.-PCLAY(:,1)-PSAND(:,1))/ZCLAYRC(:,JSV) )
+                                   PCLAY(:,1)            / ZCLAYRC(:,JSV) +  &
+                               (1.-PCLAY(:,1)-PSAND(:,1))/ZCLAYRC(:,JSV) ) 
 ENDDO
 !
 !          3.3.4 Surface temperature correction 
@@ -385,8 +384,8 @@ ENDDO
 !
 DO JSV=1,size(HSV,1)
   ZROCKRC(:,JSV) = (1.E5 * PSOILRC_SO2 * PSOILRC_O3(:)) /    &
-                   (ZHENRYVALCOR(:,JSV) * PSOILRC_O3(:)     +&
-                   PSOILRC_SO2 * 1.E5 * XSREALREACTVAL(JSV))
+                    (ZHENRYVALCOR(:,JSV) * PSOILRC_O3(:)     +&
+                    PSOILRC_SO2 * 1.E5 * XSREALREACTVAL(JSV)) 
 ENDDO
 !
 !          3.3.6 Surface temperature correction 
@@ -425,7 +424,7 @@ IF (XRCSNOWO3 /=XUNDEF) ZTYPE2 = XRCSNOWO3
 !
 DO JSV=1,size(HSV,1)
   ZSNOWRC(:,JSV) = (1.E5*ZTYPE1(:)*ZTYPE2)/(ZHENRYVALCOR(:,JSV)&
-                * ZTYPE2 + ZTYPE1(:) * 1.E5 * XSREALREACTVAL(JSV))
+                 * ZTYPE2 + ZTYPE1(:) * 1.E5 * XSREALREACTVAL(JSV)) 
 ENDDO
 !
 !          3.4.2 Surface temperature correction 
@@ -450,7 +449,7 @@ DO JSV=1,size(HSV,1)
   END WHERE
   ! computes resistance due to soil and vegetation
   ZNATRC(:,JSV) = 1./ (      PVEG(:)  / ZNATRC (:,JSV)   &
-                        +(1.-PVEG(:)) / ZBARERC(:,JSV)  )
+                         +(1.-PVEG(:)) / ZBARERC(:,JSV)  ) 
 ENDDO
 !
 !---------------------------------------------------------------------
@@ -463,10 +462,10 @@ DO JSV=1,size(HSV,1)
   ZRES_VEGTYPE(:,JSV)  =PRESA(:)+  ZNATRB(:,JSV) + ZNATRC(:,JSV)
   ZRES_SNOWTYPE(:,JSV) =PRESA(:)+  ZNATRB(:,JSV) + ZSNOWRC(:,JSV)
   PDEP(:,JSV)= (1-PPSN(:)) / ZRES_VEGTYPE(:,JSV)  + &
-                  PPSN(:) /  ZRES_SNOWTYPE(:,JSV)
+                   PPSN(:) /  ZRES_SNOWTYPE(:,JSV) 
 ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_CH_DEP_ISBA:CH_DEP_ISBA',1,ZHOOK_HANDLE)
 !							       	       
 !---------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('CH_DEP_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_DEP_ISBA

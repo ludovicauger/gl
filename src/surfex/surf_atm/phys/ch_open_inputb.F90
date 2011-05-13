@@ -1,7 +1,5 @@
 !!    ######################### 
       MODULE MODI_CH_OPEN_INPUTB
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ######################### 
 !!
 INTERFACE
@@ -19,8 +17,6 @@ END MODULE MODI_CH_OPEN_INPUTB
 !!
 !!    ######################################################################### 
       SUBROUTINE CH_OPEN_INPUTB(HKEYWORD,KCHANNEL,KLUOUT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #########################################################################
 !!
 !!*** *CH_OPEN_INPUTB*
@@ -67,6 +63,9 @@ END MODULE MODI_CH_OPEN_INPUTB
 !
 !*       0.     DECLARATIONS
 !               ------------
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -78,19 +77,19 @@ INTEGER,          INTENT(IN) :: KLUOUT           ! output listing logical unit
 !*      0.2    declarations of local variables
 !
 CHARACTER(LEN=79) :: YIN ! character string for line-by-line read
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !*       1.    READ INPUT DATA UNTIL KEYWORD IS FOUND
 !              --------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CH_OPEN_INPUTB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CH_OPEN_INPUTB:CH_OPEN_INPUTB',0,ZHOOK_HANDLE)
 REWIND(KCHANNEL)
 !
 ! open the input file
 WRITE(KLUOUT,*) "CH_OPEN_INPUTB: opened channel ", KCHANNEL, &
-                " for input chemistry file "
+                 " for input chemistry file " 
 !
 ! read general comment line and print it
 READ(KCHANNEL,"(A)") YIN
@@ -103,11 +102,11 @@ ENDDO search_key
 !
 ! read specific comment line and print it
 WRITE(KLUOUT,*) &
-   "Keyword ", HKEYWORD(1:8), " has been found, the specific comment is:"
+    "Keyword ", HKEYWORD(1:8), " has been found, the specific comment is:" 
 READ(KCHANNEL,"(A)") YIN
 WRITE(KLUOUT, *) YIN
 !
-IF (LHOOK) CALL DR_HOOK('CH_OPEN_INPUTB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CH_OPEN_INPUTB:CH_OPEN_INPUTB',1,ZHOOK_HANDLE)
 RETURN
 !
 !-------------------------------------------------------------------------------
@@ -118,6 +117,6 @@ RETURN
 100 CONTINUE
 WRITE(KLUOUT,*) "CH_OPEN_INPUTB-Error: Keyword ", HKEYWORD(1:8), " not found."
 CALL ABOR1_SFX('CH_OPEN_INPUTB: KEYWORD '//HKEYWORD(1:8)//' NOT FOUND')
+IF (LHOOK) CALL DR_HOOK('MODI_CH_OPEN_INPUTB:CH_OPEN_INPUTB',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('CH_OPEN_INPUTB',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_OPEN_INPUTB

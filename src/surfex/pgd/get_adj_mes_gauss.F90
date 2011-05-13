@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_GET_ADJ_MES_GAUSS
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -23,8 +21,6 @@ END MODULE MODI_GET_ADJ_MES_GAUSS
 !
 !     ##############################################################
       SUBROUTINE GET_ADJ_MES_GAUSS(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_ADJACENT_MESHES_GAUSS* get the near grid mesh indices
@@ -55,6 +51,9 @@ END MODULE MODI_GET_ADJ_MES_GAUSS
 !
 USE MODE_GRIDTYPE_GAUSS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -81,11 +80,11 @@ INTEGER, DIMENSION(:),ALLOCATABLE :: INLOPA ! number of pseudo-longitudes
 !                                           ! (starting from the rotated pole)
 !
 INTEGER :: JLAT, JLON, IL, JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_GAUSS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_GAUSS:GET_ADJ_MES_GAUSS',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL)
 !
 ALLOCATE(INLOPA(INLATI))
@@ -120,8 +119,8 @@ IF (IL==KL) THEN
 END IF
 !
 DEALLOCATE(INLOPA)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_GAUSS:GET_ADJ_MES_GAUSS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_ADJ_MES_GAUSS

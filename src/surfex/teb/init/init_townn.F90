@@ -1,14 +1,12 @@
 !     #############################################################
       SUBROUTINE INIT_TOWN_n    (HPROGRAM,HINIT,                            &
-                                 KI,KSV,KSW,                                &
-                                 HSV,PCO2,PRHOA,                            &
-                                 PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                                 PEMIS,PTSRAD,                              &
-                                 KYEAR, KMONTH,KDAY, PTIME,                 &
-                                 HATMFILE,HATMFILETYPE,                     &
-                                 HTEST                                      )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                  KI,KSV,KSW,                                &
+                                  HSV,PCO2,PRHOA,                            &
+                                  PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                                  PEMIS,PTSRAD,                              &
+                                  KYEAR, KMONTH,KDAY, PTIME,                 &
+                                  HATMFILE,HATMFILETYPE,                     &
+                                  HTEST                                      ) 
 !     #############################################################
 !
 !!****  *INIT_TOWN_n* - chooses initialization routine for towns
@@ -49,6 +47,9 @@ USE MODD_SURF_ATM_n, ONLY : CTOWN
 USE MODD_CSTS,       ONLY : XTT
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -79,6 +80,7 @@ REAL,                             INTENT(IN)  :: PTIME     ! current time since
 CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
 CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
 CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !
@@ -90,7 +92,6 @@ CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 
 !*       2.     Selection of surface scheme
 !               ---------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INIT_TOWN_N',0,ZHOOK_HANDLE)
 IF (CTOWN=='NONE  ') THEN
   PDIR_ALB=0.
@@ -99,16 +100,17 @@ IF (CTOWN=='NONE  ') THEN
   PTSRAD  =XTT
 ELSE IF (CTOWN=='FLUX  ') THEN
   CALL INIT_IDEAL_FLUX(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                         PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
-                         PEMIS,PTSRAD,'OK'                           )
+                          PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,  &
+                          PEMIS,PTSRAD,'OK'                           ) 
 ELSE IF (CTOWN=='TEB   ') THEN
-  CALL INIT_TEB_n(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                  PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
-                  PEMIS,PTSRAD,                                 &
-                  KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
-                  'OK'                                          )
+  CALL INIT_TEB_n(HPROGRAM,HINIT,                               &
+                   KI,KSV,KSW,HSV,PCO2,PRHOA,                    &
+                   PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
+                   PEMIS,PTSRAD,                                 &
+                   KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
+                   'OK'                                          ) 
 END IF
+IF (LHOOK) CALL DR_HOOK('INIT_TOWN_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INIT_TOWN_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_TOWN_n

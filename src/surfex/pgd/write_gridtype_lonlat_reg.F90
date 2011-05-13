@@ -1,7 +1,5 @@
 !     #################################################################
       SUBROUTINE WRITE_GRIDTYPE_LONLAT_REG(HPROGRAM,KLU,KGRID_PAR,PGRID_PAR,KRESP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !!****  *WRITE_GRIDTYPE_LONLAT_REG* - routine to write the horizontal grid
@@ -39,6 +37,9 @@ USE MODI_WRITE_SURF
 !
 USE MODE_GRIDTYPE_LONLAT_REG
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -64,15 +65,15 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZLON ! longitude of points
 REAL, DIMENSION(:), ALLOCATABLE :: ZLAT ! latitude  of points
 !
 CHARACTER(LEN=100)                :: YCOMMENT ! comment written in the file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
 !*       1.    Grid parameters
 !              ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX,    &
-                             ZLATMIN,ZLATMAX,ILON,ILAT,IL  )
+                              ZLATMIN,ZLATMAX,ILON,ILAT,IL  ) 
 !
 ALLOCATE(ZLON(IL))
 ALLOCATE(ZLAT(IL))
@@ -95,7 +96,7 @@ CALL WRITE_SURF(HPROGRAM,'REG_LAT',ZLAT,KRESP,YCOMMENT)
 !---------------------------------------------------------------------------
 DEALLOCATE(ZLON)
 DEALLOCATE(ZLAT)
+IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_LONLAT_REG',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_GRIDTYPE_LONLAT_REG

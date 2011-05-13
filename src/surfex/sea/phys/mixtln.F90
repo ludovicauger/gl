@@ -1,6 +1,4 @@
 MODULE MODI_MIXTL_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   INTERFACE 
     SUBROUTINE MIXTL_n(PFSOL,PFNSOL,PSFTEAU,PSFU,PSFV,PSEATEMP)
 !
@@ -17,8 +15,6 @@ REAL, DIMENSION(:)  ,INTENT(OUT)    :: PSEATEMP! sea surface temperature (K)
 END MODULE MODI_MIXTL_n
 !############################################################################
     SUBROUTINE MIXTL_n(PFSOL,PFNSOL,PSFTEAU,PSFU,PSFV,PSEATEMP)
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !!****  *MIXTLN (1D MODEL)*  
@@ -57,11 +53,15 @@ END MODULE MODI_MIXTL_n
 USE MODD_CSTS
 USE MODD_OCEAN_CSTS
 USE MODD_SEAFLUX_n, ONLY : XSEABATHY
+USE MODD_SEAFLUX_GRID_n, ONLY : XLAT
 USE MODD_OCEAN_n
 USE MODD_OCEAN_GRID_n
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -77,50 +77,51 @@ REAL, DIMENSION(:)  ,INTENT(IN)       :: PSFV    ! meridian stress (Pa)
 REAL, DIMENSION(:)  ,INTENT(OUT)    :: PSEATEMP! sea surface temperature (K)
 !*      0.2    declarations of local variables
 !
-INTEGER :: J,JJ,JPT,IN
-INTEGER :: IK1,IK2,IKK1
-INTEGER :: I,JLOOP
-!
-REAL    :: ZSEUIL,ZECLS,ZEMIN,ZEMAX,ZTEST
-INTEGER :: IKHML
-REAL, DIMENSION(SIZE(PFSOL),NOCKMIN:NOCKMAX) :: ADVT,ADVS !advection horiz. temperature and salinity
-REAL, DIMENSION(SIZE(PFSOL),NOCKMIN:NOCKMAX) :: ADVU,ADVV !advection horiz. of current
-REAL, DIMENSION(SIZE(PFSOL),NOCKMIN:NOCKMAX) :: ADVE      !advection of turbulent kinetic energy
-!
-!
-REAL, DIMENSION(SIZE(PFSOL),NOCKMIN:NOCKMAX) :: ZKMES,ZKMED,ZKMEWM,ZKMEWS
-REAL, DIMENSION(SIZE(PFSOL),NOCKMIN:NOCKMAX) :: ZA,ZB,ZC,ZY        !matrices pour resolution numérique
-COMPLEX, DIMENSION(SIZE(PFSOL),NOCKMIN:NOCKMAX) :: ZAV,ZBV,ZCV     !matrices pour resolution numérique
-COMPLEX, DIMENSION(SIZE(PFSOL),NOCKMIN:NOCKMAX) :: ZAC,ZBC,ZCC,ZYC !matrices pour resolution numérique
-COMPLEX, DIMENSION(SIZE(PFSOL),NOCKMIN:NOCKMAX,2) :: ZUC           ! vecteur vent en ecriture complexe
-REAL                         :: ZF,ZDTFG,ZDTF1G,ZDTIZCE
-REAL                         :: ZSSTENDMAX                     !maximum value for the SST tendance (K/s)
-REAL                         :: ZALG,ZALGDT
-REAL, DIMENSION(SIZE(PFSOL)) :: ZUSTAR2,ZEWS
-REAL                         :: ZEE,ZPOT,ZXLME,ZXLPE,ZXROD,ZAUX,ZXDL
-REAL                         :: ZDU,ZDV,ZRICH,ZDRHODZ
+REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ADVT,ADVS !advection horiz. temperature and salinity
+REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ADVU,ADVV !advection horiz. of current
+REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ADVE      !advection of turbulent kinetic energy
+REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ZSEAT,ZSEAS,ZSEAE,ZSEAV,ZSEAU
+REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ZLE,ZKMEL,ZKMELM
+REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ZKMES,ZKMED,ZKMEWM,ZKMEWS
+REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ZA, ZB, ZC, ZA2, ZB2, ZC2, ZYT, ZYS, ZYE        !matrices pour resolution numérique
 REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ZPTH,ZPDY
-REAL, DIMENSION(SIZE(PFSOL),NOCKMIN:NOCKMAX) :: ZPROTH,ZPRODY,ZTENDE,ZDIFFV
-!
-COMPLEX, DIMENSION(NOCKMIN:NOCKMAX) :: ZOMU,ZWU
-REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ZOME,ZWE !vector for matrix inversion
-REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ZOMS,ZWS,ZOMT,ZWT
+REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ZTENDE,ZDIFFV
+REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ZOMT, ZOMS, ZOME !vector for matrix inversion
+REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ZWT, ZWS, ZWE
 REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ZU,ZV,ZT,ZS,ZE
-REAL :: ZTRELAX
-REAL, DIMENSION(SIZE(PFSOL),NOCKMIN:NOCKMAX) :: ZZDRHO
+REAL, DIMENSION(NOCKMIN:NOCKMAX) :: ZZDRHO
+!
+COMPLEX, DIMENSION(NOCKMIN:NOCKMAX,2) :: ZUC           ! vecteur vent en ecriture complexe
+COMPLEX, DIMENSION(NOCKMIN:NOCKMAX)   :: ZAI,ZBI,ZCI     !matrices pour resolution numérique
+COMPLEX, DIMENSION(NOCKMIN:NOCKMAX)   :: ZAU,ZBU,ZCU,ZYU !matrices pour resolution numérique
+COMPLEX, DIMENSION(NOCKMIN:NOCKMAX)   :: ZOMU,ZWU
+!
+REAL :: ZSFU, ZSFV, ZFNSOL, ZFSOL, ZSFTEAU, ZLAT
+REAL :: ZSEAHMO, ZSEATEMP
+!
+REAL :: ZSEUIL,ZEMIN,ZEMAX,ZTEST
+REAL :: ZSSTENDMAX                     !maximum value for the SST tendance (K/s)
+!
+REAL :: ZF, ZEWS
+REAL :: ZALG
+REAL :: ZEE,ZPOT,ZXLME,ZXLPE,ZXROD,ZAUX,ZXDL
+REAL :: ZDU,ZDV,ZRICH,ZDRHODZ,ZTRELAX
 REAL :: ZT1, ZT2, ZT3, ZS1, ZS2
+!
+INTEGER :: BINF,BSUP
+INTEGER :: J,JJ,JPT,JIN,IKHML
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !       1.     Initializations
-!!__________________________________________________________________________
+!__________________________________________________________________________
 !Take account of an horizontale advection
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MIXTL_N',0,ZHOOK_HANDLE)
-ADVT(:,:)=0.
-ADVS(:,:)=0.
-ADVU(:,:)=0.
-ADVV(:,:)=0.
-ADVE(:,:)=0.
+IF (LHOOK) CALL DR_HOOK('MODI_MIXTL_N:MIXTL_N',0,ZHOOK_HANDLE)
+
 !-------------------------------------------------------------------------------
+!
+BINF=NOCKMIN+1
+BSUP=NOCKMAX
 !
 ZSSTENDMAX=1./(5.*60.) !maximum = 1°C/ 5mn
 !
@@ -129,720 +130,349 @@ ZTEST=0.
 IKHML=1
 ZEMIN=1.E-3
 ZEMAX=0.1
-IK1= NOCKMIN+1
-IK2= NOCKMIN+2
-IKK1=NOCKMAX-1
 !
-!
-ZU(:)=0.
-ZV(:)=0.
-ZT(:)=0.
-ZS(:)=0.
-ZE(:)=0.
-!
-!-------------------------------------------------------------------------------
-!precalculation of DRHO
 ZT1=13.5
 ZT2=-0.19494
 ZT3=-0.49038E-2
 ZS1=32.6
 ZS2=0.77475
-ZZDRHO(:,:)=(XSEAT(:,:)-ZT1)*(ZT2+ZT3*(XSEAT(:,:)-ZT1)) + ZS2*(XSEAS(:,:)-ZS1)
+!
+ZALG = XG / XRHOSW
+!
+!-------------------------------------------------------------------------------
 !
 !iterations on grid points
 DO JPT=1,SIZE(PFSOL)
-!!
-!!------------------------------------------------------------------------------
-!!
-!!       2.     Oceanic vertical mixing 
-!!              -----------------------
-!!
-!!       2.a    Mixing length and coefficient 
-!!              -----------------------------
 !
-  ZF=4.*XPI*SIN(45.*XPI/180.)/86400.
-  ZDTFG=XOCEAN_TSTEP*XGAMA*ZF
-  ZDTF1G=XOCEAN_TSTEP*(1.-XGAMA)*ZF
-  ZALG = XG / XRHOSW
-  ZALGDT = XOCEAN_TSTEP*ZALG
-  ZDTIZCE = XOCEAN_TSTEP/XZCE
-  XSEAHMO(JPT)=0.
-  DO J=IK1,NOCKMAX
-    IF (XSEAE(JPT,J)>=(ZEMIN*SQRT(2.))) THEN
-      XSEAHMO(JPT)=XSEAHMO(JPT)-XDZ1(J)
+  !simplified variables inside this loop
+  ZLAT=XLAT(JPT)
+  ZFSOL=PFSOL(JPT)
+  ZFNSOL=PFNSOL(JPT)
+  ZSFTEAU=PSFTEAU(JPT)
+  ZSFU=PSFU(JPT)
+  ZSFV=PSFV(JPT)
+  ZEWS=SQRT(ZSFU**2+ZSFV**2)/XRHOSW
+  ZF=4.*XPI*SIN(ZLAT*XPI/180.)/86400.
+
+  ZSEAHMO=0.
+  DO J=BINF,BSUP
+    ZSEAT(J)=XSEAT(JPT,J)
+    ZSEAS(J)=XSEAS(JPT,J)
+    ZSEAU(J)=XSEAU(JPT,J)
+    ZSEAV(J)=XSEAV(JPT,J)    
+    ZSEAE(J)=XSEAE(JPT,J)
+    IF (ZSEAE(J)>=(ZEMIN*SQRT(2.))) ZSEAHMO=ZSEAHMO-XDZ1(J)
+  ENDDO
+
+ !precalculation of DRHO
+  DO J=BINF,BSUP
+    ZU(J)=0.
+    ZV(J)=0.
+    ZT(J)=0.
+    ZS(J)=0.
+    ZE(J)=0.
+    ADVT(J)=0.
+    ADVS(J)=0.
+    ADVU(J)=0.
+    ADVV(J)=0.
+    ADVE(J)=0.
+    ZZDRHO(J)=(ZSEAT(J)-ZT1)*(ZT2+ZT3*(ZSEAT(J)-ZT1)) + ZS2*(ZSEAS(J)-ZS1)
+  ENDDO
+
+!------------------------------------------------------------------------------
+!
+!       2.     Oceanic vertical mixing 
+!              -----------------------
+!!
+!!       2.a    Diapycnal mixing
+!!              ----------------
+!!
+  DO J=BSUP-1,BINF,-1
+    ZKMES(J) =0.
+    ZKMEWM(J)=0.
+    ZKMEWS(J)=0.
+    ZKMED(J) =0.
+    IF ((ZTEST==0.).AND.(ZSEAE(J)>=ZSEUIL)) THEN
+      IKHML=J
+      ZTEST=1.
+      EXIT
     ENDIF
   ENDDO
-!!
-  ZUSTAR2(JPT)=SQRT(PSFU(JPT)*PSFU(JPT)+PSFV(JPT)*PSFV(JPT))/XRHOSW
-  ZEWS(JPT)=ZUSTAR2(JPT)
-!!
-  DO J=IK1,IKK1
-    ZEE=XSEAE(JPT,J)**2/ZALG
+  DO J=IKHML,BSUP-1
+    ZDRHODZ=(ZZDRHO(J)-ZZDRHO(J+1))/XDZ1(J)
+    ZDU=ZSEAU(J+1)-ZSEAU(J)
+    ZDV=ZSEAV(J+1)-ZSEAV(J)
+    ZRICH=-ZALG*ZDRHODZ / (ZDU**2+ZDV**2) / XK4(J)
+!coefficient de mélange aux ondes internes
+!    ZKMEWM(J)=1.E-3
+!    ZKMEWS(J)=1.E-4
+!coefficient de mélange du au cisaillement
+!    IF(ZRICH>7.) ZKMES(J) = 0.
+!    IF((ZRICH<=7.).AND.(ZRICH>=0.)) ZKMES(J) = &
+!       &5.E-3*(1.-(ZRICH/0.7)*(ZRICH/0.7))**3
+!    IF(ZRICH<0.) ZKMES(J) = 5.E-3
+  ENDDO
+!
+!       2.b    Mixing length and coefficient 
+!              -----------------------------
+!
+  DO J=BINF,BSUP-1
+
+    ZEE=ZSEAE(J)**2/ZALG
+    ZXROD=(ZZDRHO(J)+ ZZDRHO(J+1))*0.5   
+
     ZXLME=0.
     ZPOT=0.
-    ZXROD=(ZZDRHO(JPT,J)+ ZZDRHO(JPT,J+1))*0.5
-    IN=J
-    DO JJ=J+1,NOCKMAX
-      ZAUX=ZPOT+XDZ2(JJ)*(ZZDRHO(JPT,JJ)-ZXROD)
+    JIN=J
+    DO JJ=J+1,BSUP
+      ZAUX=ZPOT + XDZ2(JJ)*(ZZDRHO(JJ)-ZXROD)
       IF (ZAUX<ZEE) THEN
-        IN=JJ
-        ZPOT=ZPOT+XDZ2(JJ)*(ZZDRHO(JPT,JJ)-ZXROD)
+        JIN=JJ
+        ZPOT=ZAUX
         ZXLME=ZXLME+XDZ2(JJ)
       ENDIF
     ENDDO
-    IF (IN==J) THEN
-      ZXLME=2.*((XZ2(J)-XZHOC(J+1))/(ZZDRHO(JPT,J+1)-ZXROD))/ZALG
-      ZXLME=SQRT(ZXLME)*XSEAE(JPT,J)
+    IF (JIN==J) THEN
+      ZXLME=2.*(XZ2(J)-XZHOC(J+1))/(ZZDRHO(J+1)-ZXROD)/ZALG
+      ZXLME=SQRT(ZXLME)*ZSEAE(J)
     ELSE
-      IF (IN/=NOCKMAX) THEN
-        ZXDL=(ZEE-ZPOT)/(ZZDRHO(JPT,IN+1)-ZXROD)
+      IF (JIN/=BSUP) THEN
+        ZXDL=(ZEE-ZPOT)/(ZZDRHO(JIN+1)-ZXROD)
         ZXLME=ZXLME+ZXDL
       ENDIF
     ENDIF
+
     ZXLPE=0.
     ZPOT=0.
-    IN=J
+    JIN=J
     DO JJ=J-1,NOCKMIN,-1
-      ZAUX=ZPOT+XDZ2(JJ+1)*(ZXROD-ZZDRHO(JPT,JJ+1))
+      ZAUX=ZPOT + XDZ2(JJ+1)*(ZXROD-ZZDRHO(JJ+1))
       IF (ZAUX<ZEE) THEN
-        IN=JJ
-        ZPOT=ZPOT+XDZ2(JJ+1)*(ZXROD-ZZDRHO(JPT,JJ+1))
+        JIN=JJ
+        ZPOT=ZAUX
         ZXLPE=ZXLPE+XDZ2(JJ+1)
       ENDIF
     ENDDO
-    IF (IN==J) THEN
-      ZXLPE=2.*((XZHOC(J)-XZ2(J))/(ZXROD-ZZDRHO(JPT,J)))/ZALG
-      ZXLPE=SQRT(ZXLPE)*XSEAE(JPT,J)
+    IF (JIN==J) THEN
+      ZXLPE=2.*(XZ2(J)-XZHOC(J))/(ZZDRHO(J)-ZXROD)/ZALG
+      ZXLPE=SQRT(ZXLPE)*ZSEAE(J)
     ELSE 
-      IF (IN/=NOCKMIN) THEN
-        ZXDL=(ZEE-ZPOT)/(ZXROD-ZZDRHO(JPT,IN))
+      IF (JIN/=NOCKMIN) THEN
+        ZXDL=- (ZEE-ZPOT)/(ZZDRHO(JIN)-ZXROD)
         ZXLPE=ZXLPE+ZXDL
       ENDIF
     ENDIF
-    XLE(JPT,J)=SQRT(ZXLME*ZXLPE)
-    XLK(JPT,J)=XLE(JPT,J)
-    XKMEL(JPT,J)=XCKL*XLK(JPT,J)*XSEAE(JPT,J)
+
+    ZLE(J)=SQRT(ZXLME*ZXLPE)
+    ZKMEL(J)=XCKL*ZLE(J)*ZSEAE(J)
+  
   ENDDO
-!!
-  XLE(JPT,NOCKMAX)=XLE(JPT,IKK1)
-  XLK(JPT,NOCKMAX)=XLE(JPT,NOCKMAX)
-  XKMEL(JPT,NOCKMAX)=XCKL*XLK(JPT,NOCKMAX)*XSEAE(JPT,NOCKMAX)
-!!
-  XKMELM(JPT,IK1)=XKMEL(JPT,IK1)
-  DO J=IK2,NOCKMAX
-    XKMELM(JPT,J)= (XKMEL(JPT,J)+XKMEL(JPT,J-1))/2.
+
+  ZLE(BSUP)=ZLE(BSUP-1)
+  ZKMEL(BSUP)=XCKL*ZLE(BSUP)*ZSEAE(BSUP)
+
+  !first coef at all levels: because needed at j+1 further
+  ZKMELM(BINF)=ZKMEL(BINF)
+  DO J=BINF+1,BSUP
+    ZKMELM(J)= (ZKMEL(J)+ZKMEL(J-1))/2.
   ENDDO
-!!
-!!       2.b    Diapycnal mixing
-!!              ----------------
-!!
-  DO J=IKK1,IK1,-1
-    ZKMES(JPT,J) =0.
-    ZKMEWM(JPT,J)=0.
-    ZKMEWS(JPT,J)=0.
-    ZKMED(JPT,J) =0.
-    IF ((ZTEST==0.).AND.(XSEAE(JPT,J)>=ZSEUIL)) THEN
-      IKHML=J
-      ZTEST=1.
-    ENDIF
-  ENDDO
-  DO J=IKHML,IKK1
-    ZDRHODZ=(ZZDRHO(JPT,J)-ZZDRHO(JPT,J+1))/XDZ1(J)
-    ZDU=XSEAU(JPT,J+1)-XSEAU(JPT,J)
-    ZDV=XSEAV(JPT,J+1)-XSEAV(JPT,J)
-    ZRICH=-ZALG*ZDRHODZ / (ZDU**2+ZDV**2) / XK4(J)
-!!coefficient de mélange aux ondes internes
-!    ZKMEWM(JPT,J)=1.E-3
-!    ZKMEWS(JPT,J)=1.E-4
-!!coefficient de mélange du au cisaillement
-!    IF(ZRICH>7.) ZKMES(JPT,J) = 0.
-!    IF((ZRICH<=7.).AND.(ZRICH>=0.)) ZKMES(JPT,J) = &
-!       &5.E-3*(1.-(ZRICH/0.7)*(ZRICH/0.7))**3
-!    IF(ZRICH<0.) ZKMES(JPT,J) = 5.E-3
-  ENDDO
+
+!--------------------------------------------------------------------------------------------------------
 !
 !!       2.c    Numerical resolution of evolution equations
 !!              -------------------------------------------
 !
-  DO J=IK1,NOCKMAX
-    ZUC(JPT,J,1)=XSEAU(JPT,J)*(1.,0.)+XSEAV(JPT,J)*(0.,1.)
+!simple coef a, b, c at NOCKMIN+1 level
+  ZC(BINF)= XOCEAN_TSTEP*XK2(BINF)*(ZKMEL(BINF)+ZKMES(BINF)+ZKMEWS(BINF)+ZKMED(BINF))              
+  ZB(BINF)= 1.-ZC(BINF)
+!v coef a, b, c at NOCKMIN+1 level
+  ZCI(BINF)=XOCEAN_TSTEP*XK2(BINF)*(ZKMEL(BINF)+ZKMES(BINF)+ZKMEWM(BINF)+ZKMED(BINF))
+  ZBI(BINF)= 1.-ZCI(BINF)
+!c coef a, b, c at NOCKMIN+1 level
+  ZCU(BINF)=ZCI(BINF)*(1.,0.)
+  ZBU(BINF)=ZBI(BINF)*(1.,0.)+(0.,1.)*ZF*XGAMA * XOCEAN_TSTEP
+!omt (temperature), oms (salinity), omu from ZB and ZBC at NOCKMIN+1 level
+  ZOMT(BINF) = 1./ZB(BINF)
+  ZOMS(BINF) = 1./ZB(BINF)
+  ZOMU(BINF) = 1./ZBU(BINF)
+!coef yt, ys and yu at NOCKMIN+1 level
+  ZYT(BINF)=ZSEAT(BINF) + XOCEAN_TSTEP * ((ZFNSOL+XRAY(BINF)*ZFSOL) / XDZ2(BINF) + ADVT(BINF))  
+  ZYS(BINF)=ZSEAS(BINF) + XOCEAN_TSTEP * ( ZSEAS(BINF)*ZSFTEAU      / XDZ2(BINF) + ADVS(BINF)) 
+  ZUC(BINF,1)=ZSEAU(BINF)*(1.,0.)+ZSEAV(BINF)*(0.,1.)
+  ZYU(BINF)=ZUC(BINF,1) + XOCEAN_TSTEP * ( ZUC(BINF,1) * ZF*(1-XGAMA) * (0.,-1.) - &
+            (ZSFU*(1.,0.) + ZSFV*(0.,1.))/XDZ2(BINF)/XRHOSW + ADVU(BINF)*(1.,0.) + ADVV(BINF)*(0.,1.) )
+!wt, ws, wu from OMT, OMS, OMU, ZY
+  ZWT(BINF) = ZOMT(BINF)*ZYT(BINF)
+  ZWS(BINF) = ZOMS(BINF)*ZYS(BINF)
+  ZWU(BINF) = ZOMU(BINF)*ZYU(BINF)
+!*Evolution of the square root of TKE computation of density gradient
+  ZTRELAX     = XDZ1(BINF)**2/(MAX(1.E-10,ZKMEL(BINF)))
+  ZTRELAX     = MIN(XOCEAN_TSTEP,ZTRELAX) 
+  ZDRHODZ=(ZZDRHO(BINF)-ZZDRHO(BINF+1))/XDZ1(BINF)
+  ZDU=ZSEAU(BINF+1)-ZSEAU(BINF)
+  ZDV=ZSEAV(BINF+1)-ZSEAV(BINF)
+  ZPTH(BINF) = XCKL*ZLE(BINF) * ZALG*ZDRHODZ
+  ZPDY(BINF) = XCKL*ZLE(BINF) * XK4(BINF)*(ZDU**2+ZDV**2)
+!coef a2, b2, c2 at NOCKMIN and BSUP levels
+  ZC2(BINF)=XOCEAN_TSTEP*XK3(BINF)*ZKMELM(BINF+1)
+  ZB2(BINF)=1. - ZC2(BINF) + XOCEAN_TSTEP*ZSEAE(BINF) * (1./ZLE(BINF)/XZCE + 1./ZTRELAX)                                  
+!OME at NOCKMIN from B2 
+  ZOME(BINF) = 1./ZB2(BINF)
+!Y3 coef at NOCKMIN
+  ZYE(BINF)=ZSEAE(BINF) + XOCEAN_TSTEP * &
+            (0.5 * (ZSEAE(BINF)**2/ZLE(BINF)/XZCE + ZPTH(BINF) + ZPDY(BINF)) &
+            + ZEWS/XDZ1(BINF) + ADVE(BINF))
+!WE from OME and Y3
+  ZWE(BINF) = ZOME(BINF)*ZYE(BINF)
+
+!!
+!loop on levels
+  DO J=BINF+1,BSUP-1
+    ZC(J)     = XOCEAN_TSTEP * XK2(J) * (ZKMEL(J)   + ZKMES(J)   + ZKMEWS(J)   + ZKMED(J)) 
+    ZA(J)     = XOCEAN_TSTEP * XK1(J) * (ZKMEL(J-1) + ZKMES(J-1) + ZKMEWS(J-1) + ZKMED(J-1)) 
+    ZB(J)     = 1. - ZA(J) - ZC(J)
+
+    ZCI(J)    = XOCEAN_TSTEP * XK2(J) * (ZKMEL(J)   + ZKMES(J)   + ZKMEWM(J)   +ZKMED(J)) 
+    ZAI(J)    = XOCEAN_TSTEP * XK1(J) * (ZKMEL(J-1) + ZKMES(J-1) + ZKMEWM(J-1) + ZKMED(J-1)) 
+    ZBI(J)    = 1.-ZAI(J)-ZCI(J)
+
+    ZCU(J)    = ZCI(J)*(1.,0.)
+    ZAU(J)    = ZAI(J)*(1.,0.)    
+    ZBU(J)    = ZBI(J)*(1.,0.)+(0.,1.) * ZF*XGAMA * XOCEAN_TSTEP
+    
+    ZOMT(J)   = 1./(ZB(J)  - ZA(J)  * ZOMT(J-1) * ZC(J-1)) 
+    ZOMU(J)   = 1./(ZBU(J) - ZAU(J) * ZOMU(J-1) * ZCU(J-1)) 
+    ZOMS(J)   = 1./(ZB(J)  - ZA(J)  * ZOMS(J-1) * ZC(J-1)) 
+
+    ZYT(J)    = ZSEAT(J) + XOCEAN_TSTEP * ( XRAY(J)*ZFSOL/XDZ2(J) + ADVT(J))
+    ZYS(J)    = ZSEAS(J) + XOCEAN_TSTEP * (                         ADVS(J))
+    ZUC(J,1)  = ZSEAU(J)*(1.,0.) + ZSEAV(J)*(0.,1.)
+    ZYU(J)    = ZUC(J,1) + XOCEAN_TSTEP * (ZUC(J,1)*ZF*(1.-XGAMA)*(0.,-1.) + ADVU(J)*(1.,0.) + ADVV(J)*(0.,1.)) 
+
+    ZWT(J)    = ZOMT(J) * (ZYT(J)- ZA(J) *ZWT(J-1))
+    ZWS(J)    = ZOMS(J) * (ZYS(J)- ZA(J) *ZWS(J-1))
+    ZWU(J)    = ZOMU(J) * (ZYU(J)- ZAU(J)*ZWU(J-1))
+
+    ZTRELAX   = XDZ1(J)**2/(MAX(1.E-10,ZKMEL(J)))
+    ZTRELAX   = MIN(XOCEAN_TSTEP,ZTRELAX) 
+    ZDRHODZ   = (ZZDRHO(J)-ZZDRHO(J+1))/XDZ1(J)
+
+    ZDU       = ZSEAU(J+1)-ZSEAU(J)
+    ZDV       = ZSEAV(J+1)-ZSEAV(J)
+
+    ZPTH(J)   = XCKL*ZLE(J)*ZALG*ZDRHODZ
+    ZPDY(J)   = XCKL*ZLE(J)*XK4(J)*(ZDU**2+ZDV**2)
+
+    ZC2(J)    = XOCEAN_TSTEP*XK3(J)*ZKMELM(J+1)
+    ZA2(J)    = XOCEAN_TSTEP*XK2(J)*ZKMELM(J)
+    ZB2(J)    = 1. - ZA2(J) - ZC2(J) + XOCEAN_TSTEP * ZSEAE(J) * (1./ZLE(J)/XZCE + 1./ZTRELAX)
+
+    ZOME(J)   = 1. / (ZB2(J) - ZA2(J)*ZOME(J-1)*ZC2(J-1)) 
+    ZYE(J)    = ZSEAE(J) + XOCEAN_TSTEP * (0.5 * (ZSEAE(J)**2/ZLE(J)/XZCE + ZPTH(J) + ZPDY(J)) + ADVE(J))
+    ZWE(J)    = ZOME(J) * (ZYE(J) - ZA2(J)*ZWE(J-1))
   ENDDO
 !
-!*Current evolution
-  ZA(JPT,IK1)=0.
-  ZAC(JPT,IK1)=(0.,0.)
-  ZC(JPT,IK1)=XOCEAN_TSTEP*XK2(IK1)*(XKMEL(JPT,IK1)+ZKMES(JPT,IK1)+&
-     &ZKMEWS(JPT,IK1)+ZKMED(JPT,IK1))
-  ZCV(JPT,IK1)=XOCEAN_TSTEP*XK2(IK1)*(XKMEL(JPT,IK1)+ZKMES(JPT,IK1)+&
-     &ZKMEWM(JPT,IK1)+ZKMED(JPT,IK1))
-  ZCC(JPT,IK1)=ZCV(JPT,IK1)*(1.,0.)
-  ZB(JPT,IK1)=1.-ZC(JPT,IK1)
-  ZBV(JPT,IK1)=1.-ZCV(JPT,IK1)
-  ZBC(JPT,IK1)=ZBV(JPT,IK1)*(1.,0.)+(0.,1.)*ZDTFG
+!what leaves at BSUP level
+  ZA(BSUP)  = 0.
+  ZB(BSUP)  = 1.-ZA(BSUP)
+  ZAI(BSUP)= 0.
+  ZBI(BSUP)  = 1.-ZAI(BSUP)
+  ZAU(BSUP)  = ZAI(BSUP)*(1.,0.)
+  ZBU(BSUP)  = ZBI(BSUP)  *(1.,0.)+XOCEAN_TSTEP * ZF*XGAMA*(0.,1.)
+  ZOMT(BSUP)   = 1./(ZB(BSUP)-ZA(BSUP)*ZOMT(BSUP-1)*ZC(BSUP-1))
+  ZOMU(BSUP)=1./(ZBU(BSUP)-ZAU(BSUP)*ZOMU(BSUP-1)*ZCU(BSUP-1))
+  ZOMS(BSUP)=1./(ZB(BSUP)-ZA(BSUP)*ZOMS(BSUP-1)*ZC(BSUP-1))
+  ZYT(BSUP)=ZSEAT(BSUP) + XOCEAN_TSTEP * ( XRAY(BSUP)*ZFSOL/XDZ2(BSUP) + ADVT(BSUP) ) 
+  ZYS(BSUP)=ZSEAS(BSUP) + XOCEAN_TSTEP * ( ADVS(BSUP) )   
+  ZUC(BSUP,1)=ZSEAU(BSUP)*(1.,0.)+ZSEAV(BSUP)*(0.,1.)
+  ZYU(BSUP)=ZUC(BSUP,1) + XOCEAN_TSTEP * ( ZUC(BSUP,1) * ZF*(1.-XGAMA)*(0.,-1.) + ADVU(BSUP)*(1.,0.) + ADVV(BSUP)*(0.,1.) )
+  ZWT(BSUP)=ZOMT(BSUP)*(ZYT(BSUP)-ZA(BSUP)*ZWT(BSUP-1))
+  ZWS(BSUP)=ZOMS(BSUP)*(ZYS(BSUP)-ZA(BSUP)*ZWS(BSUP-1))
+  ZWU(BSUP)=ZOMU(BSUP)*(ZYU(BSUP)-ZAU(BSUP)*ZWU(BSUP-1))
+  ZPTH(BSUP)=ZPTH(BSUP-1)
+  ZPDY(BSUP)=ZPDY(BSUP-1)
+  ZA2(BSUP)= 0.
+  ZB2(BSUP)=1. - ZA2(BSUP) + XOCEAN_TSTEP * ZSEAE(BSUP)/ZLE(BSUP)/XZCE
+  ZOME(BSUP)=1./(ZB2(BSUP)-ZA2(BSUP)*ZOME(BSUP-1)*ZC2(BSUP-1))
+  ZYE(BSUP)    = ZSEAE(BSUP) + XOCEAN_TSTEP * (0.5 * (ZSEAE(BSUP)**2/ZLE(BSUP)/XZCE + ZPTH(BSUP)+ZPDY(BSUP)) + ADVE(BSUP)) 
+  ZWE(BSUP)=ZOME(BSUP)*(ZYE(BSUP)-ZA(BSUP)*ZWE(BSUP-1))
 !
-  ZYC(JPT,IK1)=ZUC(JPT,IK1,1)-(XOCEAN_TSTEP/XDZ2(IK1))*(-PSFU(JPT)*(-1.,0.)&
-       &/XRHOSW-PSFV(JPT)*(0.,-1.)/XRHOSW)-(0.,1.)*ZUC(JPT,IK1,1)*ZDTF1G+&
-       &XOCEAN_TSTEP*(ADVU(JPT,IK1)*(1.,0.)+ADVV(JPT,IK1)*(0.,1.))
+!---------------------------------------------------------------------------------------------------
 !
-  DO J=IK2,IKK1
-    ZA(JPT,J)      = XOCEAN_TSTEP*XK1(J)*(XKMEL(JPT,J-1)+ZKMES(JPT,J-1)&
-       &+ZKMEWS(JPT,J-1)+ZKMED(JPT,J-1))
-     ZAV(JPT,J)    = XOCEAN_TSTEP*XK1(J)*(XKMEL(JPT,J-1)+ZKMES(JPT,J-1)&
-        &+ZKMEWM(JPT,J-1)+ZKMED(JPT,J-1))
-     ZAC(JPT,J)    = ZAV(JPT,J)*(1.,0.)
-     ZC(JPT,J)     = XOCEAN_TSTEP*XK2(J)*(XKMEL(JPT,J)+ZKMES(JPT,J)&
-        &+ZKMEWS(JPT,J)+ZKMED(JPT,J))
-     ZCV(JPT,J)    = XOCEAN_TSTEP*XK2(J)*(XKMEL(JPT,J)+ZKMES(JPT,J)&
-        &+ZKMEWM(JPT,J)+ZKMED(JPT,J))
-     ZCC(JPT,J)    = ZCV(JPT,J)*(1.,0.)
-     ZB(JPT,J)     = 1.-ZA(JPT,J)-ZC(JPT,J)
-     ZBV(JPT,J)    = 1.-ZAV(JPT,J)-ZCV(JPT,J)
-     ZBC(JPT,J)    = ZBV(JPT,J)*(1.,0.)+(0.,1.)*ZDTFG
-     ZYC(JPT,J)    = ZUC(JPT,J,1)-ZUC(JPT,J,1)*(0.,1.)*ZDTF1G+&
-        &(ADVU(JPT,J)*(1.,0.)+ADVV(JPT,J)*(0.,1.))*XOCEAN_TSTEP
-  ENDDO
-! 
-  ZA(JPT,NOCKMAX)    = 0.
-  ZAV(JPT,NOCKMAX)   = 0.
-  ZAC(JPT,NOCKMAX)   = ZAV(JPT,NOCKMAX)*(1.,0.)
-  ZB(JPT,NOCKMAX)    = 1.-ZA(JPT,NOCKMAX)
-  ZBV(JPT,NOCKMAX)   = 1.-ZAV(JPT,NOCKMAX)
-  ZBC(JPT,NOCKMAX)   = ZBV(JPT,NOCKMAX)*(1.,0.)+(0.,1.)*ZDTFG
-  ZC(JPT,NOCKMAX)    = 0.
-  ZCC(JPT,NOCKMAX)   = (0.,0.)
-  ZYC(JPT,NOCKMAX)   = ZUC(JPT,NOCKMAX,1)-ZUC(JPT,NOCKMAX,1)*(0.,1.)*&
-       &ZDTF1G+(ADVU(JPT,NOCKMAX)*(1.,0.)&
-       &+ADVV(JPT,NOCKMAX)*(0.,1.))*XOCEAN_TSTEP
-!
-!
-!
-  ZOMU(IK1) = 1./ZBC(JPT,IK1)
-  DO JLOOP=IK2,NOCKMAX
-    ZOMU(JLOOP)=1./(ZBC(JPT,JLOOP)&
-         &-ZAC(JPT,JLOOP)*ZOMU(JLOOP-1)*ZCC(JPT,JLOOP-1))
-  ENDDO
-  ZWU(IK1) = ZOMU(IK1)*ZYC(JPT,IK1)
-  DO JLOOP=IK2,NOCKMAX
-    ZWU(JLOOP)=ZOMU(JLOOP)*(ZYC(JPT,JLOOP)-ZAC(JPT,JLOOP)*ZWU(JLOOP-1))
-  ENDDO
-!
-  ZUC(JPT,NOCKMAX,2)=ZWU(NOCKMAX)
-  DO JLOOP=IK1,IKK1
-    I=NOCKMAX-JLOOP
-    ZUC(JPT,I,2)=ZWU(I)-ZOMU(I)*ZCC(JPT,I)*ZUC(JPT,I+1,2)
-  ENDDO
-!
-  DO J=IK1,NOCKMAX
-    ZU(J)  = REAL(ZUC(JPT,J,2))
-    ZV(J)  = AIMAG(ZUC(JPT,J,2))
-  ENDDO
-!
-!*Temperature evolution
-  ZY(JPT,IK1)=XSEAT(JPT,IK1)+(XOCEAN_TSTEP/XDZ2(IK1))*(PFNSOL(JPT)&
-     &+XRAY(IK1)*PFSOL(JPT))+ADVT(JPT,IK1)*XOCEAN_TSTEP
-  DO J=IK2,NOCKMAX
-    ZY(JPT,J)=XSEAT(JPT,J)+(XOCEAN_TSTEP/XDZ2(J))&
-       &*XRAY(J)*PFSOL(JPT)+ADVT(JPT,J)*XOCEAN_TSTEP
+  ZUC(BSUP,2)=ZWU(BSUP)
+  ZT(BSUP)=ZWT(BSUP)
+  ZS(BSUP)=ZWS(BSUP)
+  ZE(BSUP)=ZWE(BSUP)
+  DO J=BSUP-1,BINF,-1
+    ZUC(J,2)=ZWU(J)-ZOMU(J)*ZCU(J)*ZUC(J+1,2)
+    ZT(J)=ZWT(J)-ZOMT(J)*ZC(J)*ZT(J+1)
+    ZS(J)=ZWS(J)-ZOMS(J)*ZC(J)*ZS(J+1)
+    ZE(J)=ZWE(J)-ZOME(J)*ZC2(J)*ZE(J+1)
   ENDDO
 !
 !
-!
-  ZOMT(IK1) = 1./ZB(JPT,IK1)
-  DO JLOOP=IK2,NOCKMAX
-    ZOMT(JLOOP)=1./(ZB(JPT,JLOOP)&
-         &-ZA(JPT,JLOOP)*ZOMT(JLOOP-1)*ZC(JPT,JLOOP-1))
-  ENDDO
-  ZWT(IK1) = ZOMT(IK1)*ZY(JPT,IK1)
-  DO JLOOP=IK2,NOCKMAX
-    ZWT(JLOOP)=ZOMT(JLOOP)*(ZY(JPT,JLOOP)-ZA(JPT,JLOOP)*ZWT(JLOOP-1))
-  ENDDO
-!
-  ZT(NOCKMAX)=ZWT(NOCKMAX)
-  DO JLOOP=IK1,IKK1
-    I=NOCKMAX-JLOOP
-    ZT(I)=ZWT(I)-ZOMT(I)*ZC(JPT,I)*ZT(I+1)
-  ENDDO
-!
-!*Salinity Evolution
-  ZY(JPT,IK1)=XSEAS(JPT,IK1)+(XOCEAN_TSTEP/XDZ2(IK1))&
-     &*PSFTEAU(JPT)*XSEAS(JPT,IK1)+ADVS(JPT,IK1)*XOCEAN_TSTEP
-  DO J=IK2,NOCKMAX
-    ZY(JPT,J)=XSEAS(JPT,J)+ADVS(JPT,J)*XOCEAN_TSTEP
-  ENDDO
-!
-!
-!
-  ZOMS(IK1) = 1./ZB(JPT,IK1)
-  DO JLOOP=IK2,NOCKMAX
-    ZOMS(JLOOP)=1./(ZB(JPT,JLOOP)&
-         &-ZA(JPT,JLOOP)*ZOMS(JLOOP-1)*ZC(JPT,JLOOP-1))
-  ENDDO
-  ZWS(IK1) = ZOMS(IK1)*ZY(JPT,IK1)
-  DO JLOOP=IK2,NOCKMAX
-    ZWS(JLOOP)=ZOMS(JLOOP)*(ZY(JPT,JLOOP)-ZA(JPT,JLOOP)*ZWS(JLOOP-1))
-  ENDDO
-!
-  ZS(NOCKMAX)=ZWS(NOCKMAX)
-  DO JLOOP=IK1,IKK1
-    I=NOCKMAX-JLOOP
-    ZS(I)=ZWS(I)-ZOMS(I)*ZC(JPT,I)*ZS(I+1)
-  ENDDO
-!
-!
-!*Evolution of the square root of TKE
-!computation of density gradient
- ZTRELAX     = XDZ1(IK1)**2/(MAX(1.E-10,XKMEL(JPT,IK1)))
- ZTRELAX     = MIN(XOCEAN_TSTEP,ZTRELAX) 
- ZDRHODZ=(ZZDRHO(JPT,IK1)-ZZDRHO(JPT,IK1+1))/XDZ1(IK1)
-  ZA(JPT,IK1)=0.
-  ZC(JPT,IK1)=XOCEAN_TSTEP*XK3(IK1)*XKMELM(JPT,IK1+1)
-  ZDU=XSEAU(JPT,IK1+1)-XSEAU(JPT,IK1)
-  ZDV=XSEAV(JPT,IK1+1)-XSEAV(JPT,IK1)
-  ZPTH(IK1)=0.5*XCKL*XLK(JPT,IK1)*ZALGDT*ZDRHODZ
-  ZPDY(IK1)=0.5*XCKL*XLK(JPT,IK1)*XOCEAN_TSTEP*XK4(IK1)*(ZDU**2+ZDV**2)
-  ZB(JPT,IK1)=1.-ZC(JPT,IK1)+ZDTIZCE*XSEAE(JPT,IK1)/XLE(JPT,IK1)&
-       &+XSEAE(JPT,IK1)/ZTRELAX*XOCEAN_TSTEP 
-  ZY(JPT,IK1)=XSEAE(JPT,IK1)*(1.+0.5*ZDTIZCE*XSEAE(JPT,IK1)/XLE(JPT,IK1))&
-       &+ZPTH(IK1)+ZPDY(IK1)+(XOCEAN_TSTEP/XDZ1(IK1))*ZEWS(JPT)&
-       &+ADVE(JPT,IK1)*XOCEAN_TSTEP
-!bilan TKE
-  ZPRODY(JPT,IK1)=XKMEL(JPT,IK1)*XK4(IK1)*(ZDU**2+ZDV**2)
-  ZPROTH(JPT,IK1)=XKMEL(JPT,IK1)*ZALG*ZDRHODZ
-!
-  DO J=IK2,IKK1
-    ZTRELAX     = XDZ1(J)**2/(MAX(1.E-10,XKMEL(JPT,J)))
-    ZTRELAX     = MIN(XOCEAN_TSTEP,ZTRELAX) 
-    ZDRHODZ   = (ZZDRHO(JPT,J)-ZZDRHO(JPT,J+1))/XDZ1(J)
-    ZC(JPT,J)     = XOCEAN_TSTEP*XK3(J)*XKMELM(JPT,J+1)
-    ZA(JPT,J)     = XOCEAN_TSTEP*XK2(J)*XKMELM(JPT,J)
-    ZDU       = XSEAU(JPT,J+1)-XSEAU(JPT,J)
-    ZDV       = XSEAV(JPT,J+1)-XSEAV(JPT,J)
-    ZPDY(J)   = 0.5*XCKL*XLK(JPT,J)*XOCEAN_TSTEP*XK4(J)*(ZDU**2+ZDV**2)
-    ZPTH(J)   = 0.5*XCKL*XLK(JPT,J)*ZALGDT*ZDRHODZ
-    ZB(JPT,J)     = 1.-ZA(JPT,J)-ZC(JPT,J)+ZDTIZCE*XSEAE(JPT,J)/XLE(JPT,J)&
-         &+XSEAE(JPT,J)/ZTRELAX*XOCEAN_TSTEP 
-    ZY(JPT,J)     = XSEAE(JPT,J)*(1.+0.5*ZDTIZCE*XSEAE(JPT,J)/XLE(JPT,J))&
-             &+ZPTH(J)+ZPDY(J)+ADVE(JPT,J)*XOCEAN_TSTEP
-!
-    ZPRODY(JPT,J) = XKMEL(JPT,J)*XK4(J)*(ZDU**2+ZDV**2)
-    ZPROTH(JPT,J) = XKMEL(JPT,J)*ZALG*ZDRHODZ
-  ENDDO
-!
-!Thermal and dynamical production is set to 0. at the water column's base. 
-!The dissipation is expressed at level NOCKMAX
-  ZPTH(NOCKMAX)=ZPTH(IKK1)
-  ZPDY(NOCKMAX)=ZPDY(IKK1)
-  ZA(JPT,NOCKMAX)    = 0.
-  ZC(JPT,NOCKMAX)    = 0.
-  ZB(JPT,NOCKMAX)    = 1.-ZA(JPT,NOCKMAX)+ZDTIZCE*XSEAE(JPT,NOCKMAX)&
-       &/XLE(JPT,NOCKMAX)
-  ZY(JPT,NOCKMAX)    = XSEAE(JPT,NOCKMAX)*(1.+0.5*ZDTIZCE*XSEAE(JPT,NOCKMAX)/&
-       &XLE(JPT,NOCKMAX))+ZPTH(NOCKMAX)+ZPDY(NOCKMAX)&
-       &+ADVE(JPT,NOCKMAX)*XOCEAN_TSTEP 
-  ZPRODY(JPT,NOCKMAX)= 0.
-  ZPROTH(JPT,NOCKMAX)= 0.
-!
-!
-!
-  ZOME(IK1) = 1./ZB(JPT,IK1)
-  DO JLOOP=IK2,NOCKMAX
-    ZOME(JLOOP)=1./(ZB(JPT,JLOOP)&
-         &-ZA(JPT,JLOOP)*ZOME(JLOOP-1)*ZC(JPT,JLOOP-1))
-  ENDDO
-  ZWE(IK1) = ZOME(IK1)*ZY(JPT,IK1)
-  DO JLOOP=IK2,NOCKMAX
-    ZWE(JLOOP)=ZOME(JLOOP)*(ZY(JPT,JLOOP)-ZA(JPT,JLOOP)*ZWE(JLOOP-1))
-  ENDDO
-!
-  ZE(NOCKMAX)=ZWE(NOCKMAX)
-  DO JLOOP=IK1,IKK1
-    I=NOCKMAX-JLOOP
-    ZE(I)=ZWE(I)-ZOME(I)*ZC(JPT,I)*ZE(I+1)
-  ENDDO
-!
-! Transformation to preserve E >EMIN
-  DO J=IK1,NOCKMAX
+  DO J=BINF,BSUP
+    ZU(J)  = REAL(ZUC(J,2))
+    ZV(J)  = AIMAG(ZUC(J,2))
     ZE(J)  = MAX(ZEMIN,ZE(J))
-! Transformation to preserve E <EMAX; secure if mixt crash
-!    ZE(J)  = MIN(ZE(J),ZEMAX)
-!bilan TKE
-    ZTENDE(JPT,J)=(ZE(J)*ZE(J)-XSEAE(JPT,J)*XSEAE(JPT,J))/XOCEAN_TSTEP
-    ZDIFFV(JPT,J)=ZTENDE(JPT,J)-ZPRODY(JPT,J)-ZPROTH(JPT,J)
+  ! Transformation to preserve E <EMAX; secure if mixt crash
+    ZE(J)  = MIN(ZE(J),ZEMAX)
+  !bilan TKE
+    ZTENDE(J)=(ZE(J)*ZE(J)-ZSEAE(J)**2)/XOCEAN_TSTEP
+    ZDIFFV(J)=ZTENDE(J) - ZSEAE(J)*(ZPDY(J) + ZPTH(J))
+    !
+    IF ((ABS(ZT(BINF)-ZSEAT(BINF))/XOCEAN_TSTEP)<=ZSSTENDMAX) THEN !secure if mixt crash
+      ZSEAU(J)  = ZU(J)
+      ZSEAV(J)  = ZV(J)
+      ZSEAT(J)  = ZT(J)
+      ZSEAS(J)  = ZS(J)
+      ZSEAE(J)  = ZE(J)
+    ENDIF
   ENDDO
+!
 !------------------------------------------------------------------------------
 !!       3.     New oceanic profiles
 !!              --------------------
 !!
-  IF ((ABS(ZT(IK1)-XSEAT(JPT,IK1))/XOCEAN_TSTEP)<=ZSSTENDMAX) THEN !secure if mixt crash
-    IF (LPROGSST) XSEATEND(JPT)=(ZT(IK1)-XSEAT(JPT,IK1))/XOCEAN_TSTEP
-    DO J=IK1,NOCKMAX
-      XSEAU(JPT,J)  = ZU(J)
-      XSEAV(JPT,J)  = ZV(J)
-      XSEAT(JPT,J)  = ZT(J)
-      XSEAS(JPT,J)  = ZS(J)
-      XSEAE(JPT,J)  = ZE(J)
-    ENDDO
-    XSEAU(JPT,NOCKMIN)  = ZU(IK1)
-    XSEAV(JPT,NOCKMIN)  = ZV(IK1)
-    XSEAT(JPT,NOCKMIN)  = ZT(IK1)
-    XSEAS(JPT,NOCKMIN)  = ZS(IK1)
-    XSEAE(JPT,NOCKMIN)  = ZE(IK1)
+  IF ((ABS(ZT(BINF)-ZSEAT(BINF))/XOCEAN_TSTEP)<=ZSSTENDMAX) THEN !secure if mixt crash
+    IF (LPROGSST) XSEATEND(JPT)=(ZT(BINF)-ZSEAT(BINF))/XOCEAN_TSTEP
+    ZSEAU(NOCKMIN)  = ZU(BINF)
+    ZSEAV(NOCKMIN)  = ZV(BINF)
+    ZSEAT(NOCKMIN)  = ZT(BINF)
+    ZSEAS(NOCKMIN)  = ZS(BINF)
+    ZSEAE(NOCKMIN)  = ZE(BINF)
   ENDIF
-!bathymetrie
-  DO J=IK1,NOCKMAX
+
+  !bathymetrie
+  DO J=BINF,BSUP
     IF (XSEABATH(JPT,J)==0.) THEN
-      XSEAU(JPT,J)  = XSEAU(JPT,J-1)
-      XSEAV(JPT,J)  = XSEAV(JPT,J-1)
-      XSEAT(JPT,J)  = XSEAT(JPT,J-1) 
-      XSEAS(JPT,J)  = XSEAS(JPT,J-1)
-      XSEAE(JPT,J)  = XSEAE(JPT,J-1)
+      ZSEAU(J)  = ZSEAU(J-1)
+      ZSEAV(J)  = ZSEAV(J-1)
+      ZSEAT(J)  = ZSEAT(J-1) 
+      ZSEAS(J)  = ZSEAS(J-1)
+      ZSEAE(J)  = ZSEAE(J-1)
     ENDIF
   ENDDO
-!!
 !
 !SST diagnosticed with 1D oceanic model
-  PSEATEMP(JPT)=XSEAT(JPT,IK1)+XTT
-!-------------------------------------------------------------------------------
+  ZSEATEMP=ZSEAT(BINF)+XTT
 !
-ENDDO !end of iterations on sea surfex grid points
-!!------------------------------------------------------------------------------
-!
-!
-IF (LHOOK) CALL DR_HOOK('MIXTL_N',1,ZHOOK_HANDLE)
-CONTAINS
-!-------------------------------------------------------------------------------
-!!           #########################################
-             FUNCTION C10(U) RESULT(C)
-!            ##########################################
-!
-!!****  *C1OFCT* 
-!!
-!!    PURPOSE
-!!    -------
-!!
-!!**  METHOD
-!!    ------
-!
-!!    EXTERNAL
-!!    --------
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!     
-!!    REFERENCE
-!!    ---------
-!!    
-!!     
-!!    AUTHOR
-!!    ------
-!!     C. Lebeaupin  *Meteo-France*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original     02/2008
-!!
-!-------------------------------------------------------------------------------
-!*       0.     DECLARATIONS
-!               ------------
-!*       0.1 declaration of arguments and results
-!
-REAL ::  C,U ! coefficient and wind module
-!
-!-------------------------------------------------------------------------------
-!
-!*       1.     COMPUTE C
-!               ---------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MIXTL_N:C10',0,ZHOOK_HANDLE)
-C = 0.001 * (0.8+0.065*U)
-!
-IF (LHOOK) CALL DR_HOOK('MIXTL_N:C10',1,ZHOOK_HANDLE)
-END FUNCTION C10
-!-------------------------------------------------------------------------------
-!
-!!           #########################################
-             FUNCTION RHO(T,S) RESULT(R)
-!            ##########################################
-!
-!!****  *RHO* 
-!!
-!!    PURPOSE
-!!    -------
-!!
-!!**  METHOD
-!!    ------
-!
-!!    EXTERNAL
-!!    --------
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!     
-!!    REFERENCE
-!!    ---------
-!!    
-!!     
-!!    AUTHOR
-!!    ------
-!!     C. Lebeaupin  *Meteo-France* 
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original     02/2008
-!!
-!-------------------------------------------------------------------------------
-!*       0.     DECLARATIONS
-!               ------------
-!*       0.1 declaration of arguments and results
-!
-REAL ::  T,S ! oceanic temperature and salinity
-REAL ::  R   ! density
-!
-!*       0.2 local variables
-!
-REAL :: DET,DES
-!-------------------------------------------------------------------------------
-!
-!*       1.     COMPUTE C
-!               ---------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MIXTL_N:RHO',0,ZHOOK_HANDLE)
-DET = T-13.5
-DES = S-32.6
-R = XRHOSWREF + DET*(-0.19494-0.49038E-2*DET) + 0.77475*DES
-!
-IF (LHOOK) CALL DR_HOOK('MIXTL_N:RHO',1,ZHOOK_HANDLE)
-END FUNCTION RHO
-!
-!-------------------------------------------------------------------------------
-!
-!!           #########################################
-             FUNCTION RHOP(T,TP,SP) RESULT(RP)
-!            ##########################################
-!
-!!****  *RHOP* 
-!!
-!!    PURPOSE
-!!    -------
-!!
-!!**  METHOD
-!!    ------
-!
-!!    EXTERNAL
-!!    --------
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!     
-!!    REFERENCE
-!!    ---------
-!!    
-!!     
-!!    AUTHOR
-!!    ------
-!!     C. Lebeaupin  *Meteo-France* 
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original     02/2008
-!!
-!-------------------------------------------------------------------------------
-!*       0.     DECLARATIONS
-!               ------------
-!*       0.1 declaration of arguments and results
-!
-REAL ::  T,TP,SP ! oceanic temperature and salinity
-REAL ::  RP   ! density
-!
-!*       0.2 local variables
-!
-REAL :: DET
-!-------------------------------------------------------------------------------
-!*       1.     COMPUTE RP
-!               ----------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MIXTL_N:RHOP',0,ZHOOK_HANDLE)
-DET = T-13.5
-RP = TP*(-0.19494-0.49038E-2*2.*DET) + 0.77475*SP
-!
-IF (LHOOK) CALL DR_HOOK('MIXTL_N:RHOP',1,ZHOOK_HANDLE)
-END FUNCTION RHOP
-!
-!-------------------------------------------------------------------------------
-!
-!!           #########################################
-             FUNCTION DRHODT(T) RESULT(R)
-!            ##########################################
-!
-!!****  *DRHODT* 
-!!
-!!    PURPOSE
-!!    -------
-!!    dérivée de la densité par rapport à T
-!!
-!!**  METHOD
-!!    ------
-!
-!!    EXTERNAL
-!!    --------
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!     
-!!    REFERENCE
-!!    ---------
-!!    
-!!     
-!!    AUTHOR
-!!    ------
-!!     C. Lebeaupin  *Meteo-France* 
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original     02/2008
-!!
-!-------------------------------------------------------------------------------
-!*       0.     DECLARATIONS
-!               ------------
-!*       0.1 declaration of arguments and results
-!
-REAL ::  T ! oceanic temperature
-REAL ::  R   ! density
-!
-!*       0.2 local variables
-!
-REAL :: DET
-!-------------------------------------------------------------------------------
-!*       1.     COMPUTE R
-!               ---------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MIXTL_N:DRHODT',0,ZHOOK_HANDLE)
-DET = T-13.5
-R = -0.19494-0.49038E-2*2.*DET
-!
-IF (LHOOK) CALL DR_HOOK('MIXTL_N:DRHODT',1,ZHOOK_HANDLE)
-END FUNCTION DRHODT
-!
-!-------------------------------------------------------------------------------
-!
-!!           #########################################
-             FUNCTION DRHO(T,S) RESULT(R)
-!            ##########################################
-!
-!!****  *DRHO* 
-!!
-!!    PURPOSE
-!!    -------
-!!
-!!**  METHOD
-!!    ------
-!
-!!    EXTERNAL
-!!    --------
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!     
-!!    REFERENCE
-!!    ---------
-!!    
-!!     
-!!    AUTHOR
-!!    ------
-!!     C. Lebeaupin  *Meteo-France*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original     02/2008
-!!
-!-------------------------------------------------------------------------------
-!*       0.     DECLARATIONS
-!               ------------
-!*       0.1 declaration of arguments and results
-!
-REAL ::  T,S ! oceanic temperature and salinity
-REAL ::  R   ! density
-!
-!*       0.2 local variables
-!
-REAL :: DET,DES
-!-------------------------------------------------------------------------------
-!*       1.     COMPUTE R
-!               ---------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MIXTL_N:DRHO',0,ZHOOK_HANDLE)
-DET = T-13.5
-DES = S-32.6
-R = DET*(-0.19494-0.49038E-2*DET)+0.77475*DES
-!
-IF (LHOOK) CALL DR_HOOK('MIXTL_N:DRHO',1,ZHOOK_HANDLE)
-END FUNCTION DRHO
-!
-!-------------------------------------------------------------------------------
-!
-!!           #########################################
-             FUNCTION PROSCA(U1,V1,O1,EC1,DZ1,U2,V2,O2,EC2,DZ2) RESULT(P)
-!            ##########################################
-!
-!!****  *PROSCA*
-!!
-!!    PURPOSE
-!!    -------
-!!
-!!**  METHOD
-!!    ------
-!
-!!    EXTERNAL
-!!    --------
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!     
-!!    REFERENCE
-!!    ---------
-!!    
-!!     
-!!    AUTHOR
-!!    ------
-!!     C. Lebeaupin  *Meteo-France* 
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original     02/2008
-!!
-!-------------------------------------------------------------------------------
-!*       0.     DECLARATIONS
-!               ------------
-!*       0.1 declaration of arguments and results
-!
-REAL,DIMENSION(:) ::  U1,V1,O1,EC1  
-REAL,DIMENSION(:)  ::  U2,V2,O2,EC2  
-REAL,DIMENSION(:)  ::  DZ1,DZ2
-REAL ::  P            ! produit scalaire
-!
-!*       0.2 local variables
-!
-INTEGER :: JLOOP
-!-------------------------------------------------------------------------------
-!*       1.     COMPUTE P
-!               ---------
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MIXTL_N:PROSCA',0,ZHOOK_HANDLE)
-P=0.
-DO JLOOP=1, SIZE(U1)
-  P = P + (U1(JLOOP)*U2(JLOOP)+V1(JLOOP)*V2(JLOOP)+&
-       &O1(JLOOP)*O2(JLOOP))*DZ2(JLOOP) + (EC1(JLOOP)*EC2(JLOOP)*DZ1(JLOOP))
+  XSEAHMO(JPT)=ZSEAHMO
+  PSEATEMP(JPT)=ZSEATEMP
+
+  DO J=BINF,BSUP
+    XLE(JPT,J)=ZLE(J)
+    XLK(JPT,J)=ZLE(J)
+    XKMEL(JPT,J)=ZKMEL(J)
+    XKMELM(JPT,J)=ZKMELM(J)
+  ENDDO
+
 ENDDO
 !
-IF (LHOOK) CALL DR_HOOK('MIXTL_N:PROSCA',1,ZHOOK_HANDLE)
-END FUNCTION PROSCA
+!!-------------------------------------------------------------------------------
+!!
+!ENDDO !end of iterations on sea surfex grid points
+IF (LHOOK) CALL DR_HOOK('MODI_MIXTL_N:MIXTL_N',1,ZHOOK_HANDLE)
+!!------------------------------------------------------------------------------
 !
-!-------------------------------------------------------------------------------
-
 END SUBROUTINE MIXTL_n

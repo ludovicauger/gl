@@ -1,7 +1,5 @@
 !######
 MODULE MODI_TRIP_SURFACE_WATER
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
@@ -9,9 +7,9 @@ INTERFACE
 !
 !
       SUBROUTINE TRIP_SURFACE_WATER (PTSTEP,KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX, &
-                                     PLEN,PRUNOFF,PGOUT,PSURF_STO,PSURF_STO2, &
-                                     PSIN,PSOUT,PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,&
-                                     PDRUN_ALL,PSOUT_ALL)
+                                      PLEN,PRUNOFF,PGOUT,PSURF_STO,PSURF_STO2, &
+                                      PSIN,PSOUT,PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,&
+                                      PDRUN_ALL,PSOUT_ALL) 
 !
 !
 !*      0.1    declarations of arguments
@@ -39,7 +37,7 @@ REAL,DIMENSION(:,:), INTENT(OUT)     :: PSIN  ! Inflow to the surface river rese
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PSOUT ! Outflow from the surface river reservoir [kg/s]
 !
 REAL,                INTENT(OUT)     :: PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,    &
-                                        PDRUN_ALL,PSOUT_ALL
+                                         PDRUN_ALL,PSOUT_ALL 
 !                                       Final budget variable
 !
 END SUBROUTINE TRIP_SURFACE_WATER
@@ -51,11 +49,9 @@ END INTERFACE
 END MODULE MODI_TRIP_SURFACE_WATER
 !     ######spl
       SUBROUTINE TRIP_SURFACE_WATER (PTSTEP,KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX, &
-                                     PLEN,PRUNOFF,PGOUT,PSURF_STO,PSURF_STO2, &
-                                     PSIN,PSOUT,PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,&
-                                     PDRUN_ALL,PSOUT_ALL)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                      PLEN,PRUNOFF,PGOUT,PSURF_STO,PSURF_STO2, &
+                                      PSIN,PSOUT,PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,&
+                                      PDRUN_ALL,PSOUT_ALL) 
 !     ################################################################
 !
 !!****  *TRIP_SURFACE_WATER*  
@@ -96,7 +92,11 @@ END MODULE MODI_TRIP_SURFACE_WATER
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_TRIP_PAR, ONLY : XRHOLW_T, XCVEL
+USE MODD_TRIP_n,   ONLY : XCVEL
+USE MODD_TRIP_PAR, ONLY : XRHOLW_T
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -125,7 +125,7 @@ REAL,DIMENSION(:,:), INTENT(OUT)     :: PSIN  ! Inflow to the surface river rese
 REAL,DIMENSION(:,:), INTENT(OUT)     :: PSOUT ! Outflow from the surface river reservoir [kg/s]
 !
 REAL,                INTENT(OUT)     :: PSSTO_ALL,PSSTO2_ALL,PSIN_ALL,    &
-                                        PDRUN_ALL,PSOUT_ALL
+                                         PDRUN_ALL,PSOUT_ALL 
 !                                       Final budget variable
 !
 !*      0.2    declarations of local variables
@@ -135,12 +135,12 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZQIN
 REAL    :: ZRC,ZQOUT,ZSTOMAX
 !
 INTEGER :: ILON, ILAT, I, J, ISEQ
-!
-!-------------------------------------------------------------------------------
-!-------------------------------------------------------------------------------
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('TRIP_SURFACE_WATER',0,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('MODI_TRIP_SURFACE_WATER:TRIP_SURFACE_WATER',0,ZHOOK_HANDLE)
 ILON = SIZE(PLEN,1)
 ILAT = SIZE(PLEN,2)
 !
@@ -186,7 +186,7 @@ DO ISEQ=1,KSEQMAX
 !            ------------------------------------------------------------------
 !            river channel storage calculation
              PSURF_STO2(I,J) = PSURF_STO(I,J) * EXP(-(ZRC*PTSTEP)) + &
-                               (1.0- EXP(-(ZRC*PTSTEP)))*ZQIN(I,J) / ZRC
+                                (1.0- EXP(-(ZRC*PTSTEP)))*ZQIN(I,J) / ZRC 
 !
 !            -------------------------------------------------------------------
 !            supress numerical artifacs
@@ -221,8 +221,8 @@ DO ISEQ=1,KSEQMAX
 ENDDO
 !
 DEALLOCATE(ZQIN)
+IF (LHOOK) CALL DR_HOOK('MODI_TRIP_SURFACE_WATER:TRIP_SURFACE_WATER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('TRIP_SURFACE_WATER',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIP_SURFACE_WATER

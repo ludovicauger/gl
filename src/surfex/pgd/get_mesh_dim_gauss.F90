@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_GET_MESH_DIM_GAUSS
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -22,8 +20,6 @@ END MODULE MODI_GET_MESH_DIM_GAUSS
 !
 !     ##############################################################
       SUBROUTINE GET_MESH_DIM_GAUSS(KGRID_PAR,KL,PGRID_PAR,PMESHSIZE,PDX,PDY)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_MESH_DIM_GAUSS* get the grid mesh dimensions
@@ -56,6 +52,9 @@ USE MODD_CSTS, ONLY : XPI, XRADIUS
 !
 USE MODE_GRIDTYPE_GAUSS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -84,14 +83,14 @@ REAL,  DIMENSION(KL) :: ZXSUP ! maximum pseudo longitude of the grid point (deg)
 REAL,  DIMENSION(KL) :: ZYINF ! minimum pseudo latitude  of the grid point (deg)
 REAL,  DIMENSION(KL) :: ZYSUP ! maximum pseudo latitude  of the grid point (deg)
 REAL,  DIMENSION(KL) :: ZMAP  ! map factor
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
 !
 !*       1.    Gets grid definition
 !              --------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_GAUSS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_GAUSS:GET_MESH_DIM_GAUSS',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI)
 !
 ALLOCATE(INLOPA(INLATI))
@@ -122,8 +121,8 @@ PDX(:) = PMESHSIZE(:) / PDY(:)
 !-------------------------------------------------------------------------------
 !
 DEALLOCATE(INLOPA)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_MESH_DIM_GAUSS:GET_MESH_DIM_GAUSS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_MESH_DIM_GAUSS

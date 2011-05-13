@@ -1,8 +1,6 @@
 !-----------------------------------------------------------------
 !     #############################
       MODULE MODI_DEFAULT_WRITE_SURF_ATM
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_WRITE_SURF_ATM(ONOWRITE_COVERS, ONOWRITE_CANOPY, ONOWRITE_TEXFILE)
@@ -19,8 +17,6 @@ END MODULE MODI_DEFAULT_WRITE_SURF_ATM
 !
 !     ########################################################################
       SUBROUTINE DEFAULT_WRITE_SURF_ATM(ONOWRITE_COVERS, ONOWRITE_CANOPY, ONOWRITE_TEXFILE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_WRITE_SURF_ATM* - routine to desactivate output writings
@@ -55,6 +51,9 @@ END MODULE MODI_DEFAULT_WRITE_SURF_ATM
 !              ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -64,17 +63,17 @@ IMPLICIT NONE
 LOGICAL,           INTENT(OUT) :: ONOWRITE_COVERS  ! flag to desactivate writing of covers fields
 LOGICAL,           INTENT(OUT) :: ONOWRITE_CANOPY  ! flag to desactivate writing of canopy fields
 LOGICAL,           INTENT(OUT) :: ONOWRITE_TEXFILE ! flag to desactivate writing of tex file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DEFAULT_WRITE_SURF_ATM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_WRITE_SURF_ATM:DEFAULT_WRITE_SURF_ATM',0,ZHOOK_HANDLE)
 ONOWRITE_COVERS  = .FALSE.
 ONOWRITE_CANOPY  = .FALSE.
 ONOWRITE_TEXFILE = .TRUE.
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_WRITE_SURF_ATM:DEFAULT_WRITE_SURF_ATM',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DEFAULT_WRITE_SURF_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_WRITE_SURF_ATM

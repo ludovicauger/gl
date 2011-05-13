@@ -1,7 +1,5 @@
 !     #####################################################
       SUBROUTINE GET_SURF_MASK_n(HTYPE,KDIM,KMASK,KLU,KLUOUT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################
 !
 !!****  *GET_SURF_MASK_n* - routine to define the masks between all surface 
@@ -34,6 +32,9 @@ USE MODD_SURf_PAR,   ONLY : NUNDEF
 !
 USE MODI_CONVERT_COVER_FRAC
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -56,12 +57,12 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZFULL  ! total cover
 REAL, DIMENSION(:),   ALLOCATABLE :: ZLAND  ! land cover
 !
 INTEGER           :: ILU    ! total horizontal size
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*       1.     Dimension initializations:
 !               -------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GET_SURF_MASK_N',0,ZHOOK_HANDLE)
 IF (.NOT. ASSOCIATED(XCOVER)) THEN
   ALLOCATE(ZFULL(KLU))
@@ -141,7 +142,7 @@ DEALLOCATE(ZTOWN  )
 DEALLOCATE(ZWATER )
 DEALLOCATE(ZFULL  )
 DEALLOCATE(ZLAND  )
+IF (LHOOK) CALL DR_HOOK('GET_SURF_MASK_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_SURF_MASK_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_SURF_MASK_n

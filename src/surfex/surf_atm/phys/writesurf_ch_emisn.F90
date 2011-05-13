@@ -1,7 +1,5 @@
 !     ###########################
       MODULE MODI_WRITESURF_CH_EMIS_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 INTERFACE
       SUBROUTINE WRITESURF_CH_EMIS_n(HPROGRAM)
@@ -14,8 +12,6 @@ END MODULE MODI_WRITESURF_CH_EMIS_n
 !
 !     ##########################################################
       SUBROUTINE WRITESURF_CH_EMIS_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################
 !
 !!****  *WRITESURF_CH_EMIS_n* - routine to write chemistry emission fields
@@ -36,8 +32,11 @@ END MODULE MODI_WRITESURF_CH_EMIS_n
 !              ------------
 !
 USE MODD_CH_EMIS_FIELD_n,ONLY : JPEMISMAX, NEMIS_NBR, CEMIS_AREA, CEMIS_NAME, &
-                                CEMIS_COMMENT, NEMIS_TIME, XEMIS_FIELDS
+                                 CEMIS_COMMENT, NEMIS_TIME, XEMIS_FIELDS 
 USE MODI_WRITE_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -67,14 +66,14 @@ INTEGER :: IEMISPEC_NBR
 INTEGER,DIMENSION(:),  ALLOCATABLE :: ITIME
 INTEGER,DIMENSION(:),  ALLOCATABLE :: IINDEX
 REAL,DIMENSION(:,:),   ALLOCATABLE :: ZWORK2D
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 !
 !*       1.     Chemical Emission fields :
 !               --------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITESURF_CH_EMIS_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_CH_EMIS_N:WRITESURF_CH_EMIS_N',0,ZHOOK_HANDLE)
 YRECFM='EMISFILE_NBR'
 YCOMMENT='Total number of 2D emission files.'
 CALL WRITE_SURF(HPROGRAM,YRECFM,NEMIS_NBR,IRESP,HCOMMENT=YCOMMENT)
@@ -175,8 +174,8 @@ END DO
 !
 DEALLOCATE(YEMISPEC_NAMES,INBTIMES,IFIRST,ILAST,INEXT)
 IF (ALLOCATED(ZWORK2D)) DEALLOCATE(ZWORK2D,ITIME,IINDEX)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_CH_EMIS_N:WRITESURF_CH_EMIS_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITESURF_CH_EMIS_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_CH_EMIS_n

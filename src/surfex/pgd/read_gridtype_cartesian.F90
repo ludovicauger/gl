@@ -1,7 +1,5 @@
 !     ################################################################
       SUBROUTINE READ_GRIDTYPE_CARTESIAN(HPROGRAM,KGRID_PAR,KLU,OREAD,KSIZE,PGRID_PAR,KRESP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *READ_GRIDTYPE_CARTESIAN* - routine to initialise the horizontal grid
@@ -40,6 +38,9 @@ USE MODI_GET_LUOUT
 !
 USE MODE_GRIDTYPE_CARTESIAN
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -69,9 +70,9 @@ REAL, DIMENSION(KLU)              :: ZDY      ! Y grid mesh size
 INTEGER                           :: ILUOUT
 !---------------------------------------------------------------------------
 REAL, DIMENSION(:),   POINTER     :: ZGRID_PAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_CARTESIAN',0,ZHOOK_HANDLE)
 CALL READ_SURF(HPROGRAM,'LAT0',ZLAT0,KRESP)
 CALL READ_SURF(HPROGRAM,'LON0',ZLON0,KRESP)
@@ -91,8 +92,8 @@ CALL READ_SURF(HPROGRAM,'DY',ZDY,KRESP)
 !              --------------------------------------------------
 !
 CALL PUT_GRIDTYPE_CARTESIAN(ZGRID_PAR,ZLAT0,ZLON0,           &
-                            IIMAX,IJMAX,                     &
-                            ZX,ZY,ZDX,ZDY                    )
+                             IIMAX,IJMAX,                     &
+                             ZX,ZY,ZDX,ZDY                    ) 
 !
 !---------------------------------------------------------------------------
 IF (OREAD) THEN
@@ -109,7 +110,7 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR)
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIDTYPE_CARTESIAN

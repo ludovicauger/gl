@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_ARPEGE_STRETCH_A
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE ARPEGE_STRETCH_A(KN,PLAP,PLOP,PCOEF,PLAR,PLOR,PLAC,PLOC)      
@@ -21,8 +19,6 @@ END MODULE MODI_ARPEGE_STRETCH_A
 !
 !     ##########################################################################
 SUBROUTINE ARPEGE_STRETCH_A(KN,PLAP,PLOP,PCOEF,PLAR,PLOR,PLAC,PLOC)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !!****  *ARPEGE_STRETCH_A* - Projection to Arpege stretched grid
 !!
@@ -76,6 +72,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
   USE MODD_CSTS,ONLY : XPI
 !
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  USE PARKIND1  ,ONLY : JPRB
+!
   IMPLICIT NONE
 !
 ! 0.1. Declaration of arguments
@@ -105,9 +104,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   REAL                             :: ZX,ZY         ! computations
 !  
   INTEGER                          :: JLOOP1        ! Dummy loop counter
-!
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('ARPEGE_STRETCH_A',0,ZHOOK_HANDLE)
+!
+  IF (LHOOK) CALL DR_HOOK('MODI_ARPEGE_STRETCH_A:ARPEGE_STRETCH_A',0,ZHOOK_HANDLE)
   ZSINSTRETCHLA = SIN(PLAP*XPI/180.)
   ZCOSSTRETCHLA = COS(PLAP*XPI/180.)
   ZSINSTRETCHLO = SIN(PLOP*XPI/180.)
@@ -161,6 +160,5 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   ENDDO
   PLOC(:) = PLOC(:) * 180. / XPI
   PLAC(:) = PLAC(:) * 180. / XPI
-  IF (LHOOK) CALL DR_HOOK('ARPEGE_STRETCH_A',1,ZHOOK_HANDLE)
-  RETURN
+  IF (LHOOK) CALL DR_HOOK('MODI_ARPEGE_STRETCH_A:ARPEGE_STRETCH_A',1,ZHOOK_HANDLE)
 END SUBROUTINE ARPEGE_STRETCH_A

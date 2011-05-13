@@ -1,7 +1,5 @@
 !      ###############
 MODULE MODI_LATLONMASK
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ###############
 
 INTERFACE
@@ -21,8 +19,6 @@ END MODULE MODI_LATLONMASK
 
 !     #####################
       SUBROUTINE LATLONMASK(HGRID,KGRID_PAR,PGRID_PAR,OLATLONMASK)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !
 !!**** *LATLONMASK* builds the latiude and longitude mask including the grid
@@ -45,6 +41,9 @@ END MODULE MODI_LATLONMASK
 !*    0.     DECLARATION
 !            -----------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -54,10 +53,10 @@ CHARACTER(LEN=10),           INTENT(IN)  :: HGRID       ! type of grid
 INTEGER                                  :: KGRID_PAR   ! size of PGRID_PAR
 REAL,    DIMENSION(:),       POINTER     :: PGRID_PAR   ! parameters defining this grid
 LOGICAL, DIMENSION(720,360), INTENT(OUT) :: OLATLONMASK ! mask where domain is
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !----------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LATLONMASK',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_LATLONMASK:LATLONMASK',0,ZHOOK_HANDLE)
 SELECT CASE (HGRID)
   CASE('CONF PROJ ')
     CALL LATLONMASK_CONF_PROJ(KGRID_PAR,PGRID_PAR,OLATLONMASK)
@@ -68,9 +67,12 @@ SELECT CASE (HGRID)
   CASE('IGN       ')
     CALL LATLONMASK_IGN(KGRID_PAR,PGRID_PAR,OLATLONMASK)
 
+  CASE('LONLATVAL ')
+    CALL LATLONMASK_LONLATVAL(KGRID_PAR,PGRID_PAR,OLATLONMASK)
+
   CASE DEFAULT
     OLATLONMASK(:,:) = .TRUE.
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_LATLONMASK:LATLONMASK',1,ZHOOK_HANDLE)
 !----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('LATLONMASK',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLONMASK

@@ -1,7 +1,5 @@
 !     #################################################################################
 SUBROUTINE DEALLOC_SURF_ATM_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *DEALLOC_SURF_ATM_n * - Deallocate all arrays
@@ -28,22 +26,25 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !
 USE MODD_SURF_ATM_n,          ONLY : XNATURE, XTOWN, XSEA, XWATER,                &
-                                     LCOVER, XCOVER, XZS,                         &
-                                     NR_NATURE, NR_SEA, NR_TOWN, NR_WATER,        &
-                                     NDIM_SEA, NDIM_WATER, NDIM_NATURE, NDIM_TOWN
+                                      LCOVER, XCOVER, XZS,                         &
+                                      NR_NATURE, NR_SEA, NR_TOWN, NR_WATER,        &
+                                      NDIM_SEA, NDIM_WATER, NDIM_NATURE, NDIM_TOWN 
 !
 USE MODD_SURF_ATM_GRID_n,     ONLY : XGRID_PAR, XLAT, XLON, XMESH_SIZE, XJPDIR
 USE MODD_SURF_ATM_SSO_n,      ONLY : XAOSIP, XAOSIM, XAOSJP, XAOSJM,      &
-                                     XHO2IP, XHO2IM, XHO2JP, XHO2JM,      &
-                                     XZ0REL, XSSO_SLOPE, XSSO_ANIS,       &
-                                     XSSO_DIR, XSSO_STDEV,                &
-                                     XAVG_ZS, XSIL_ZS, XMAX_ZS, XMIN_ZS
+                                      XHO2IP, XHO2IM, XHO2JP, XHO2JM,      &
+                                      XZ0REL, XSSO_SLOPE, XSSO_ANIS,       &
+                                      XSSO_DIR, XSSO_STDEV,                &
+                                      XAVG_ZS, XSIL_ZS, XMAX_ZS, XMIN_ZS 
 USE MODD_CH_EMIS_FIELD_n,     ONLY : CEMIS_NAME, CEMIS_AREA, NEMIS_TIME, &
-                                     TSEMISS, XEMIS_FIELDS, CEMIS_COMMENT
+                                      TSEMISS, XEMIS_FIELDS, CEMIS_COMMENT 
 USE MODD_DUMMY_SURF_FIELDS_n, ONLY : XDUMMY_FIELDS
 USE MODD_CH_SURF_n,           ONLY : CCH_NAMES
 USE MODD_SV_n,                ONLY : CSV
 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -54,6 +55,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('DEALLOC_SURF_ATM_N',0,ZHOOK_HANDLE)
 IF (ASSOCIATED(XNATURE)) DEALLOCATE(XNATURE)
 IF (ASSOCIATED(XTOWN  )) DEALLOCATE(XTOWN  )
@@ -128,8 +130,8 @@ IF (NDIM_SEA    >0) CALL DEALLOC_SEA_n
 IF (NDIM_WATER  >0) CALL DEALLOC_INLAND_WATER_n
 IF (NDIM_NATURE >0) CALL DEALLOC_NATURE_n
 IF (NDIM_TOWN   >0) CALL DEALLOC_TOWN_n
+IF (LHOOK) CALL DR_HOOK('DEALLOC_SURF_ATM_N',1,ZHOOK_HANDLE)
 !
 !--------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DEALLOC_SURF_ATM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLOC_SURF_ATM_n

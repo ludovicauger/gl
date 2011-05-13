@@ -1,16 +1,14 @@
 !      #########################
 MODULE MODI_DRY_WET_SOIL_ALBEDOS
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #########################
 !
 INTERFACE DRY_WET_SOIL_ALBEDOS
 !
 !
       SUBROUTINE DRY_WET_SOIL_ALBEDOS_1D(PSAND,PCLAY,                           &
-                                         PVEGTYPE,                              &
-                                         PALBNIR_DRY,PALBVIS_DRY,PALBUV_DRY,    &
-                                         PALBNIR_WET,PALBVIS_WET,PALBUV_WET     )
+                                          PVEGTYPE,                              &
+                                          PALBNIR_DRY,PALBVIS_DRY,PALBUV_DRY,    &
+                                          PALBNIR_WET,PALBVIS_WET,PALBUV_WET     ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -32,9 +30,9 @@ END SUBROUTINE DRY_WET_SOIL_ALBEDOS_1D
 !
 !
       SUBROUTINE DRY_WET_SOIL_ALBEDOS_2D(PSAND,PCLAY,                             &
-                                         PVEGTYPE,                                &
-                                         PALBNIR_DRY,PALBVIS_DRY,PALBUV_DRY,      &
-                                         PALBNIR_WET,PALBVIS_WET,PALBUV_WET       )
+                                          PVEGTYPE,                                &
+                                          PALBNIR_DRY,PALBVIS_DRY,PALBUV_DRY,      &
+                                          PALBNIR_WET,PALBVIS_WET,PALBUV_WET       ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -60,11 +58,9 @@ END MODULE MODI_DRY_WET_SOIL_ALBEDOS
 !
 !     ##################################################################
       SUBROUTINE DRY_WET_SOIL_ALBEDOS_1D(PSAND,PCLAY,                            &
-                                         PVEGTYPE,                               &
-                                         PALBNIR_DRY,PALBVIS_DRY,PALBUV_DRY,     &
-                                         PALBNIR_WET,PALBVIS_WET,PALBUV_WET      )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                          PVEGTYPE,                               &
+                                          PALBNIR_DRY,PALBVIS_DRY,PALBUV_DRY,     &
+                                          PALBNIR_WET,PALBVIS_WET,PALBUV_WET      ) 
 !     ##################################################################
 !
 !!****  *DRY_WET_SOIL_ALBEDOS*  
@@ -106,8 +102,11 @@ END MODULE MODI_DRY_WET_SOIL_ALBEDOS
 !               ------------
 !
 USE MODD_DATA_COVER_PAR, ONLY : NVT_C3, NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG, &
-                                NVT_PARK, NVT_EVER, NVT_CONI, NVT_TREE
+                                 NVT_PARK, NVT_EVER, NVT_CONI, NVT_TREE 
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -124,42 +123,40 @@ REAL, DIMENSION(:), INTENT(OUT) :: PALBUV_DRY  !
 REAL, DIMENSION(:), INTENT(OUT) :: PALBVIS_WET ! visible, near infra-red and UV
 REAL, DIMENSION(:), INTENT(OUT) :: PALBNIR_WET ! wet bare soil albedo
 REAL, DIMENSION(:), INTENT(OUT) :: PALBUV_WET  !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DRY_WET_SOIL_ALBEDOS_1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DRY_WET_SOIL_ALBEDOS:DRY_WET_SOIL_ALBEDOS_1D',0,ZHOOK_HANDLE)
 PALBVIS_DRY(:) = 0.05 +  (   0.05 + MAX(0.30 * PSAND(:), 0.10) )  &
-                       * ( 1. - 0.9 * ( PVEGTYPE(:,NVT_C3)        &
-                                      + PVEGTYPE(:,NVT_C4)        &
-                                      + PVEGTYPE(:,NVT_IRR)       &
-                                      + PVEGTYPE(:,NVT_GRAS)      &
-                                      + PVEGTYPE(:,NVT_TROG)      &
-                                      + PVEGTYPE(:,NVT_PARK)      &
-                                      + PVEGTYPE(:,NVT_EVER)      &
-                                      + PVEGTYPE(:,NVT_CONI)      &
-                                      + PVEGTYPE(:,NVT_TREE) )**2 )
+                        * ( 1. - 0.9 * ( PVEGTYPE(:,NVT_C3)        &
+                                       + PVEGTYPE(:,NVT_C4)        &
+                                       + PVEGTYPE(:,NVT_IRR)       &
+                                       + PVEGTYPE(:,NVT_GRAS)      &
+                                       + PVEGTYPE(:,NVT_TROG)      &
+                                       + PVEGTYPE(:,NVT_PARK)      &
+                                       + PVEGTYPE(:,NVT_EVER)      &
+                                       + PVEGTYPE(:,NVT_CONI)      &
+                                       + PVEGTYPE(:,NVT_TREE) )**2 ) 
 !
 PALBNIR_DRY(:) = PALBVIS_DRY(:) + 0.10
 !
-PALBUV_DRY (:) = 0.025 + 0.025 * PSAND(:)
+PALBUV_DRY (:) = 0.06 + 0.14 * PSAND(:)
 !
 PALBVIS_WET(:) = PALBVIS_DRY(:) / 2.
 PALBNIR_WET(:) = PALBNIR_DRY(:) / 2.
 PALBUV_WET (:) = PALBUV_DRY (:) / 2.
+IF (LHOOK) CALL DR_HOOK('MODI_DRY_WET_SOIL_ALBEDOS:DRY_WET_SOIL_ALBEDOS_1D',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DRY_WET_SOIL_ALBEDOS_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE DRY_WET_SOIL_ALBEDOS_1D
 !
 !     ##################################################################
       SUBROUTINE DRY_WET_SOIL_ALBEDOS_2D(PSAND,PCLAY,                             &
-                                         PVEGTYPE,                                &
-                                         PALBNIR_DRY,PALBVIS_DRY,PALBUV_DRY,      &
-                                         PALBNIR_WET,PALBVIS_WET,PALBUV_WET       )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                          PVEGTYPE,                                &
+                                          PALBNIR_DRY,PALBVIS_DRY,PALBUV_DRY,      &
+                                          PALBNIR_WET,PALBVIS_WET,PALBUV_WET       ) 
 !     ##################################################################
 !
 !!****  *DRY_WET_SOIL_ALBEDOS*  
@@ -201,7 +198,10 @@ END SUBROUTINE DRY_WET_SOIL_ALBEDOS_1D
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER_PAR, ONLY : NVT_C3, NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG, &
-                                NVT_PARK, NVT_EVER, NVT_CONI, NVT_TREE
+                                 NVT_PARK, NVT_EVER, NVT_CONI, NVT_TREE 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -218,10 +218,10 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PALBUV_DRY  !
 REAL, DIMENSION(:,:), INTENT(OUT) :: PALBVIS_WET ! visible, near infra-red and UV
 REAL, DIMENSION(:,:), INTENT(OUT) :: PALBNIR_WET ! wet bare soil albedo
 REAL, DIMENSION(:,:), INTENT(OUT) :: PALBUV_WET  !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DRY_WET_SOIL_ALBEDOS_2D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DRY_WET_SOIL_ALBEDOS:DRY_WET_SOIL_ALBEDOS_2D',0,ZHOOK_HANDLE)
 PALBVIS_DRY(:,:) = XUNDEF
 PALBNIR_DRY(:,:) = XUNDEF
 PALBUV_DRY (:,:) = XUNDEF
@@ -231,26 +231,27 @@ PALBUV_WET (:,:) = XUNDEF
 !
 WHERE (PSAND(:,:)/=XUNDEF)
   PALBVIS_DRY(:,:) = 0.05 +  (   0.05 + MAX( 0.30 * PSAND(:,:), 0.10) ) &
-                           * ( 1. - 0.9 * ( PVEGTYPE(:,:,NVT_C3)        &
-                                          + PVEGTYPE(:,:,NVT_C4)        &
-                                          + PVEGTYPE(:,:,NVT_IRR)       &
-                                          + PVEGTYPE(:,:,NVT_GRAS)      &
-                                          + PVEGTYPE(:,:,NVT_TROG)      &
-                                          + PVEGTYPE(:,:,NVT_PARK)      &
-                                          + PVEGTYPE(:,:,NVT_EVER)      &
-                                          + PVEGTYPE(:,:,NVT_CONI)      &
-                                          + PVEGTYPE(:,:,NVT_TREE) )**2 )
+                            * ( 1. - 0.9 * ( PVEGTYPE(:,:,NVT_C3)        &
+                                           + PVEGTYPE(:,:,NVT_C4)        &
+                                           + PVEGTYPE(:,:,NVT_IRR)       &
+                                           + PVEGTYPE(:,:,NVT_GRAS)      &
+                                           + PVEGTYPE(:,:,NVT_TROG)      &
+                                           + PVEGTYPE(:,:,NVT_PARK)      &
+                                           + PVEGTYPE(:,:,NVT_EVER)      &
+                                           + PVEGTYPE(:,:,NVT_CONI)      &
+                                           + PVEGTYPE(:,:,NVT_TREE) )**2 ) 
   !
   PALBNIR_DRY(:,:) = PALBVIS_DRY(:,:) + 0.10
   !
-  PALBUV_DRY (:,:) = 0.025 + 0.025 * PSAND(:,:)
+  PALBUV_DRY (:,:) = 0.06 + 0.14 * PSAND(:,:)
   !
   PALBVIS_WET(:,:) = PALBVIS_DRY(:,:) / 2.
   PALBNIR_WET(:,:) = PALBNIR_DRY(:,:) / 2.
   PALBUV_WET (:,:) = PALBUV_DRY (:,:) / 2.
 END WHERE
+IF (LHOOK) CALL DR_HOOK('MODI_DRY_WET_SOIL_ALBEDOS:DRY_WET_SOIL_ALBEDOS_2D',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DRY_WET_SOIL_ALBEDOS_2D',1,ZHOOK_HANDLE)
 END SUBROUTINE DRY_WET_SOIL_ALBEDOS_2D
+

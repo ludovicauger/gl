@@ -1,7 +1,5 @@
 !#############################
 SUBROUTINE AVERAGE_DIAG_EVAP_ISBA_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#############################
 !
 !
@@ -31,33 +29,40 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    11/03
-!!      B. Decharme 2008  New diag for the water budget
+!!      B. Decharme 2008     New diag for the water budget
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
-!
-USE MODD_ISBA_n,         ONLY : XPATCH
+USE MODD_ISBA_n,           ONLY : XPATCH, LGLACIER
 USE MODD_DIAG_EVAP_ISBA_n, ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                &
-                                XLEC, XAVG_LEC, XGFLUXC, XAVG_GFLUXC,          &
-                                XLEG, XLEGC, XAVG_LEG, XAVG_LEGC,              &
-                                XLEGI, XLEGIC, XAVG_LEGI, XAVG_LEGIC,          &
-                                XLEV, XLEVC, XAVG_LEV, XAVG_LEVC,              &
-                                XLES, XLESC, XAVG_LES, XAVG_LESC,              &
-                                XLER, XLERC, XAVG_LER, XAVG_LERC,              &
-                                XLETR, XLETRC, XAVG_LETR, XAVG_LETRC,          &
-                                XEVAP, XEVAPC, XAVG_EVAP, XAVG_EVAPC,          &
-                                XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,      &
-                                XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,  &
-                                XMELT, XMELTC, XAVG_MELT, XAVG_MELTC,          &
-                                LSURF_EVAP_BUDGET, LSURF_BUDGETC,              &
-                                XHORT, XHORTC, XAVG_HORT, XAVG_HORTC,          &
-                                XDRIP, XDRIPC, XAVG_DRIP, XAVG_DRIPC,          &
-                                XIFLOOD, XIFLOODC, XAVG_IFLOOD, XAVG_IFLOODC,  & 
-                                XPFLOOD, XPFLOODC, XAVG_PFLOOD, XAVG_PFLOODC,  &                                
-                                XLE_FLOOD, XLE_FLOODC, XAVG_LE_FLOOD,          &
-                                XAVG_LE_FLOODC
+                                 XLEC, XAVG_LEC, XGFLUXC, XAVG_GFLUXC,          &
+                                 XLEIC, XAVG_LEIC,                              &
+                                 XLEG, XLEGC, XAVG_LEG, XAVG_LEGC,              &
+                                 XLEGI, XLEGIC, XAVG_LEGI, XAVG_LEGIC,          &
+                                 XLEV, XLEVC, XAVG_LEV, XAVG_LEVC,              &
+                                 XLES, XLESC, XAVG_LES, XAVG_LESC,              &
+                                 XLER, XLERC, XAVG_LER, XAVG_LERC,              &
+                                 XLETR, XLETRC, XAVG_LETR, XAVG_LETRC,          &
+                                 XEVAP, XEVAPC, XAVG_EVAP, XAVG_EVAPC,          &
+                                 XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,      &
+                                 XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,  &
+                                 XMELT, XMELTC, XAVG_MELT, XAVG_MELTC,          &
+                                 LSURF_EVAP_BUDGET, LSURF_BUDGETC,              &
+                                 XHORT, XHORTC, XAVG_HORT, XAVG_HORTC,          &
+                                 XDRIP, XDRIPC, XAVG_DRIP, XAVG_DRIPC,          &
+                                 XIFLOOD, XIFLOODC, XAVG_IFLOOD, XAVG_IFLOODC,   &
+                                 XPFLOOD, XPFLOODC, XAVG_PFLOOD, XAVG_PFLOODC,                                  &
+                                 XLE_FLOOD, XLE_FLOODC, XAVG_LE_FLOOD,          &
+                                 XAVG_LE_FLOODC, XLEI_FLOOD, XLEI_FLOODC,       &
+                                 XAVG_LEI_FLOOD, XAVG_LEI_FLOODC,               &
+                                 XICEFLUXC, XAVG_ICEFLUXC,                      &
+                                 XRRVEG, XRRVEGC, XAVG_RRVEG, XAVG_RRVEGC 
+
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -68,14 +73,15 @@ IMPLICIT NONE
 !*      0.2    declarations of local variables
 !
 INTEGER :: JPATCH ! tile loop counter
+INTEGER :: JJ
 REAL, DIMENSION(:), ALLOCATABLE :: ZSUMPATCH
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !       0.     Initialization
 !              --------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AVERAGE_DIAG_EVAP_ISBA_N',0,ZHOOK_HANDLE)
 ALLOCATE(ZSUMPATCH(SIZE(XPATCH,1)))
 ZSUMPATCH(:) = 0.
@@ -98,76 +104,86 @@ IF (LSURF_EVAP_BUDGET) THEN
    XAVG_RUNOFF(:)= 0.
    XAVG_HORT(:)  = 0.
    XAVG_DRIP(:)  = 0.
+   XAVG_RRVEG(:) = 0.
    XAVG_MELT(:)  = 0.
    XAVG_IFLOOD(:)= 0.
    XAVG_PFLOOD(:)= 0.
    XAVG_LE_FLOOD(:)= 0.
+   XAVG_LEI_FLOOD(:)= 0.
 
   DO JPATCH=1,SIZE(XPATCH,2)
-    WHERE (ZSUMPATCH(:) > 0.)
+!cdir nodep
+    DO JJ=1,SIZE(ZSUMPATCH)
+      IF (ZSUMPATCH(JJ) > 0.) THEN
 !
 ! Latent heat of evaporation over the ground
 !
-      XAVG_LEG(:)  = XAVG_LEG(:) + XPATCH(:,JPATCH) * XLEG(:,JPATCH)
+        XAVG_LEG(JJ)  = XAVG_LEG(JJ) + XPATCH(JJ,JPATCH) * XLEG(JJ,JPATCH)
 !
 ! Surface soil ice sublimation
 !
-      XAVG_LEGI(:) = XAVG_LEGI(:) + XPATCH(:,JPATCH) * XLEGI(:,JPATCH)
+        XAVG_LEGI(JJ) = XAVG_LEGI(JJ) + XPATCH(JJ,JPATCH) * XLEGI(JJ,JPATCH)
 !
 ! Latent heat of evaporation over vegetation
 !
-      XAVG_LEV(:)  = XAVG_LEV(:) + XPATCH(:,JPATCH) * XLEV(:,JPATCH)
+        XAVG_LEV(JJ)  = XAVG_LEV(JJ) + XPATCH(JJ,JPATCH) * XLEV(JJ,JPATCH)
 !
 ! Latent heat of evaporation over snow
 !
-      XAVG_LES(:)  = XAVG_LES(:) + XPATCH(:,JPATCH) * XLES(:,JPATCH)
+        XAVG_LES(JJ)  = XAVG_LES(JJ) + XPATCH(JJ,JPATCH) * XLES(JJ,JPATCH)
 !
 ! Evaporation from canopy water interception
 !
-      XAVG_LER(:)  = XAVG_LER(:) + XPATCH(:,JPATCH) * XLER(:,JPATCH)
+        XAVG_LER(JJ)  = XAVG_LER(JJ) + XPATCH(JJ,JPATCH) * XLER(JJ,JPATCH)
 !
 ! Evapotranspiration of the vegetation
 !
-      XAVG_LETR(:)  = XAVG_LETR(:) + XPATCH(:,JPATCH) * XLETR(:,JPATCH)
+        XAVG_LETR(JJ)  = XAVG_LETR(JJ) + XPATCH(JJ,JPATCH) * XLETR(JJ,JPATCH)
 !
 ! Evapotranspiration
 !
-      XAVG_EVAP(:)  = XAVG_EVAP(:) + XPATCH(:,JPATCH) * XEVAP(:,JPATCH)
+        XAVG_EVAP(JJ)  = XAVG_EVAP(JJ) + XPATCH(JJ,JPATCH) * XEVAP(JJ,JPATCH)
 !
 ! Soil drainage flux
 !
-      XAVG_DRAIN(:)  = XAVG_DRAIN(:) + XPATCH(:,JPATCH) * XDRAIN(:,JPATCH)
+        XAVG_DRAIN(JJ)  = XAVG_DRAIN(JJ) + XPATCH(JJ,JPATCH) * XDRAIN(JJ,JPATCH)
 !
 ! Supersaturation runoff
 !
-      XAVG_RUNOFF(:) = XAVG_RUNOFF(:) + XPATCH(:,JPATCH) * XRUNOFF(:,JPATCH)
+        XAVG_RUNOFF(JJ) = XAVG_RUNOFF(JJ) + XPATCH(JJ,JPATCH) * XRUNOFF(JJ,JPATCH)
 !
 ! Horton runoff
 !
-      XAVG_HORT(:)  = XAVG_HORT(:) + XPATCH(:,JPATCH) * XHORT(:,JPATCH)
+        XAVG_HORT(JJ)  = XAVG_HORT(JJ) + XPATCH(JJ,JPATCH) * XHORT(JJ,JPATCH)
 !
 ! Vegetation dripping
 !
-      XAVG_DRIP(:)  = XAVG_DRIP(:) + XPATCH(:,JPATCH) * XDRIP(:,JPATCH)
+        XAVG_DRIP(JJ)  = XAVG_DRIP(JJ) + XPATCH(JJ,JPATCH) * XDRIP(JJ,JPATCH)
+!
+! Precipitation intercepted by the	vegetation
+!
+        XAVG_RRVEG(JJ)  = XAVG_RRVEG(JJ) + XPATCH(JJ,JPATCH) * XRRVEG(JJ,JPATCH)
 !      
 ! Snow melt
 !
-      XAVG_MELT(:)  = XAVG_MELT(:) + XPATCH(:,JPATCH) * XMELT(:,JPATCH)
+        XAVG_MELT(JJ)  = XAVG_MELT(JJ) + XPATCH(JJ,JPATCH) * XMELT(JJ,JPATCH)
 !      
 ! Flood infiltartion
 !
-     XAVG_IFLOOD(:) = XAVG_IFLOOD(:) + XPATCH(:,JPATCH) * XIFLOOD(:,JPATCH)
+        XAVG_IFLOOD(JJ) = XAVG_IFLOOD(JJ) + XPATCH(JJ,JPATCH) * XIFLOOD(JJ,JPATCH)
 !      
 ! Precipitation intercepted by the floodplains
 !     
-     XAVG_PFLOOD(:) = XAVG_PFLOOD(:) + XPATCH(:,JPATCH) * XPFLOOD(:,JPATCH)
+        XAVG_PFLOOD(JJ) = XAVG_PFLOOD(JJ) + XPATCH(JJ,JPATCH) * XPFLOOD(JJ,JPATCH)
 !      
 ! Floodplains evaporation
 !     
-     XAVG_LE_FLOOD(:) = XAVG_LE_FLOOD(:) + XPATCH(:,JPATCH) * XLE_FLOOD(:,JPATCH)
+        XAVG_LE_FLOOD (JJ) = XAVG_LE_FLOOD (JJ) + XPATCH(JJ,JPATCH) * XLE_FLOOD (JJ,JPATCH)
+        XAVG_LEI_FLOOD(JJ) = XAVG_LEI_FLOOD(JJ) + XPATCH(JJ,JPATCH) * XLEI_FLOOD(JJ,JPATCH)
 !
-    END WHERE
-  END DO
+      ENDIF
+    END DO
+  ENDDO
 END IF
 !
 !
@@ -179,6 +195,7 @@ IF (LSURF_BUDGETC) THEN
    XAVG_HC(:)      = 0.
    XAVG_LEC(:)     = 0.
    XAVG_GFLUXC(:)  = 0.
+   XAVG_LEIC(:)    = 0.
    XAVG_LEGC(:)    = 0.
    XAVG_LEGIC(:)   = 0.
    XAVG_LEVC(:)    = 0.
@@ -190,97 +207,121 @@ IF (LSURF_BUDGETC) THEN
    XAVG_RUNOFFC(:) = 0.
    XAVG_HORTC(:)   = 0.
    XAVG_DRIPC(:)   = 0.
+   XAVG_RRVEGC(:)  = 0.
    XAVG_MELTC(:)   = 0.  
    XAVG_IFLOODC(:) = 0.
    XAVG_PFLOODC(:) = 0.
    XAVG_LE_FLOODC(:)= 0.
+   XAVG_LEI_FLOODC(:)= 0.
 
   DO JPATCH=1,SIZE(XPATCH,2)
-    WHERE (ZSUMPATCH(:) > 0.)
+!cdir nodep
+    DO JJ=1,SIZE(ZSUMPATCH)
+      IF (ZSUMPATCH(JJ) > 0.) THEN
 !
 ! Net radiation
 !
-      XAVG_RNC(:)  = XAVG_RNC(:) + XPATCH(:,JPATCH) * XRNC(:,JPATCH)
+        XAVG_RNC(JJ)  = XAVG_RNC(JJ) + XPATCH(JJ,JPATCH) * XRNC(JJ,JPATCH)
 !
 ! Sensible heat flux
 !
-      XAVG_HC(:)  = XAVG_HC(:) + XPATCH(:,JPATCH) * XHC(:,JPATCH)
+        XAVG_HC(JJ)  = XAVG_HC(JJ) + XPATCH(JJ,JPATCH) * XHC(JJ,JPATCH)
 !
-! Latent heat flux
+! Total latent heat flux
 !
-      XAVG_LEC(:)  = XAVG_LEC(:) + XPATCH(:,JPATCH) * XLEC(:,JPATCH)
+        XAVG_LEC(JJ)  = XAVG_LEC(JJ) + XPATCH(JJ,JPATCH) * XLEC(JJ,JPATCH)
 !
 ! Storage flux
 !
-      XAVG_GFLUXC(:)  = XAVG_GFLUXC(:) + XPATCH(:,JPATCH) * XGFLUXC(:,JPATCH)
+        XAVG_GFLUXC(JJ)  = XAVG_GFLUXC(JJ) + XPATCH(JJ,JPATCH) * XGFLUXC(JJ,JPATCH)
+!
+! Total surface sublimation
+!
+        XAVG_LEIC(JJ)  = XAVG_LEIC(JJ) + XPATCH(JJ,JPATCH) * XLEIC(JJ,JPATCH)
 !
 ! Latent heat of evaporation over the ground
 !
-      XAVG_LEGC(:)  = XAVG_LEGC(:) + XPATCH(:,JPATCH) * XLEGC(:,JPATCH)
+        XAVG_LEGC(JJ)  = XAVG_LEGC(JJ) + XPATCH(JJ,JPATCH) * XLEGC(JJ,JPATCH)
 !
 ! Surface soil ice sublimation
 !
-      XAVG_LEGIC(:)  = XAVG_LEGIC(:) + XPATCH(:,JPATCH) * XLEGIC(:,JPATCH)
+        XAVG_LEGIC(JJ)  = XAVG_LEGIC(JJ) + XPATCH(JJ,JPATCH) * XLEGIC(JJ,JPATCH)
 !
 ! Latent heat of evaporation over vegetation
 !
-      XAVG_LEVC(:)  = XAVG_LEVC(:) + XPATCH(:,JPATCH) * XLEVC(:,JPATCH)
+        XAVG_LEVC(JJ)  = XAVG_LEVC(JJ) + XPATCH(JJ,JPATCH) * XLEVC(JJ,JPATCH)
 !
 ! Latent heat of evaporation over snow
 !
-      XAVG_LESC(:)  = XAVG_LESC(:) + XPATCH(:,JPATCH) * XLESC(:,JPATCH)
+        XAVG_LESC(JJ)  = XAVG_LESC(JJ) + XPATCH(JJ,JPATCH) * XLESC(JJ,JPATCH)
 !
 ! Evaporation from canopy water interception
 !
-      XAVG_LERC(:)  = XAVG_LERC(:) + XPATCH(:,JPATCH) * XLERC(:,JPATCH)
+        XAVG_LERC(JJ)  = XAVG_LERC(JJ) + XPATCH(JJ,JPATCH) * XLERC(JJ,JPATCH)
 !
 ! Evapotranspiration of the vegetation
 !
-      XAVG_LETRC(:)  = XAVG_LETRC(:) + XPATCH(:,JPATCH) * XLETRC(:,JPATCH)
+        XAVG_LETRC(JJ)  = XAVG_LETRC(JJ) + XPATCH(JJ,JPATCH) * XLETRC(JJ,JPATCH)
 !
 ! Evapotranspiration
 !
-      XAVG_EVAPC(:)  = XAVG_EVAPC(:) + XPATCH(:,JPATCH) * XEVAPC(:,JPATCH)
+        XAVG_EVAPC(JJ)  = XAVG_EVAPC(JJ) + XPATCH(JJ,JPATCH) * XEVAPC(JJ,JPATCH)
 !
 ! Soil drainage flux
 !
-      XAVG_DRAINC(:)  = XAVG_DRAINC(:) + XPATCH(:,JPATCH) * XDRAINC(:,JPATCH)
+        XAVG_DRAINC(JJ)  = XAVG_DRAINC(JJ) + XPATCH(JJ,JPATCH) * XDRAINC(JJ,JPATCH)
 !
 ! Supersaturation runoff
 !
-      XAVG_RUNOFFC(:)  = XAVG_RUNOFFC(:) + XPATCH(:,JPATCH) * XRUNOFFC(:,JPATCH)
+        XAVG_RUNOFFC(JJ)  = XAVG_RUNOFFC(JJ) + XPATCH(JJ,JPATCH) * XRUNOFFC(JJ,JPATCH)
 !
 ! Horton runoff
 !
-      XAVG_HORTC(:)  = XAVG_HORTC(:) + XPATCH(:,JPATCH) * XHORTC(:,JPATCH)
+        XAVG_HORTC(JJ)  = XAVG_HORTC(JJ) + XPATCH(JJ,JPATCH) * XHORTC(JJ,JPATCH)
 !
 ! Vegetation dripping
 !
-      XAVG_DRIPC(:)  = XAVG_DRIPC(:) + XPATCH(:,JPATCH) * XDRIPC(:,JPATCH)
+        XAVG_DRIPC(JJ)  = XAVG_DRIPC(JJ) + XPATCH(JJ,JPATCH) * XDRIPC(JJ,JPATCH)
+!
+! precipitation intercepted by the	vegetation
+!
+        XAVG_RRVEGC(JJ)  = XAVG_RRVEGC(JJ) + XPATCH(JJ,JPATCH) * XRRVEGC(JJ,JPATCH)
 !      
 ! Snow melt
 !
-      XAVG_MELTC(:)  = XAVG_MELTC(:) + XPATCH(:,JPATCH) * XMELTC(:,JPATCH)
+        XAVG_MELTC(JJ)  = XAVG_MELTC(JJ) + XPATCH(JJ,JPATCH) * XMELTC(JJ,JPATCH)
 !      
 ! Flood infiltartion
 !
-     XAVG_IFLOODC(:) = XAVG_IFLOODC(:) + XPATCH(:,JPATCH) * XIFLOODC(:,JPATCH)
+        XAVG_IFLOODC(JJ) = XAVG_IFLOODC(JJ) + XPATCH(JJ,JPATCH) * XIFLOODC(JJ,JPATCH)
 !      
 ! Precipitation intercepted by the floodplains
 !     
-     XAVG_PFLOODC(:) = XAVG_PFLOODC(:) + XPATCH(:,JPATCH) * XPFLOODC(:,JPATCH)
+        XAVG_PFLOODC(JJ) = XAVG_PFLOODC(JJ) + XPATCH(JJ,JPATCH) * XPFLOODC(JJ,JPATCH)
 !      
 ! Floodplains evaporation
 !     
-     XAVG_LE_FLOODC(:) = XAVG_LE_FLOODC(:) + XPATCH(:,JPATCH) * XLE_FLOODC(:,JPATCH)
+        XAVG_LE_FLOODC (JJ) = XAVG_LE_FLOODC (JJ) + XPATCH(JJ,JPATCH) * XLE_FLOODC (JJ,JPATCH)
+        XAVG_LEI_FLOODC(JJ) = XAVG_LEI_FLOODC(JJ) + XPATCH(JJ,JPATCH) * XLEI_FLOODC(JJ,JPATCH)
 !      
-    END WHERE
+      ENDIF
+    ENDDO
   END DO
 END IF
 !
+IF(LSURF_BUDGETC.AND.LGLACIER)THEN 
+  XAVG_ICEFLUXC(:)= 0.
+  DO JPATCH=1,SIZE(XPATCH,2)
+    WHERE (ZSUMPATCH(:) > 0.)
+      XAVG_ICEFLUXC(:) = XAVG_ICEFLUXC(:) + XPATCH(:,JPATCH) * XICEFLUXC(:,JPATCH)      
+    END WHERE
+  END DO
+END IF
+!        
+!
 DEALLOCATE(ZSUMPATCH)
+IF (LHOOK) CALL DR_HOOK('AVERAGE_DIAG_EVAP_ISBA_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('AVERAGE_DIAG_EVAP_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE_DIAG_EVAP_ISBA_n

@@ -1,7 +1,5 @@
 !     ########################
       MODULE MODI_PGD_DUMMY
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_DUMMY(HPROGRAM)
@@ -16,8 +14,6 @@ END MODULE MODI_PGD_DUMMY
 !
 !     ##############################################################
       SUBROUTINE PGD_DUMMY(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_DUMMY* monitor for averaging and interpolations of physiographic fields
@@ -62,6 +58,9 @@ USE MODI_GET_LUOUT
 USE MODI_PGD_FIELD
 USE MODI_READ_NAM_PGD_DUMMY
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -86,14 +85,14 @@ CHARACTER(LEN=3),  DIMENSION(1000)  :: CDUMMY_ATYPE    ! avg type for dummy pgd 
 !                                                      ! 'ARI' , 'INV'
 CHARACTER(LEN=28), DIMENSION(1000)  :: CDUMMY_FILE     ! data files
 CHARACTER(LEN=6),  DIMENSION(1000)  :: CDUMMY_FILETYPE ! type of these files
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PGD_DUMMY',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_DUMMY:PGD_DUMMY',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -102,7 +101,7 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !             -------------------
 !
 CALL READ_NAM_PGD_DUMMY(HPROGRAM, IDUMMY_NBR, YDUMMY_NAME, YDUMMY_AREA, &
-                        CDUMMY_ATYPE, CDUMMY_FILE, CDUMMY_FILETYPE      )
+                         CDUMMY_ATYPE, CDUMMY_FILE, CDUMMY_FILETYPE      ) 
 !
 NDUMMY_NBR     = IDUMMY_NBR
 CDUMMY_NAME(:) = YDUMMY_NAME(:)
@@ -123,11 +122,11 @@ ALLOCATE(XDUMMY_FIELDS(NL,NDUMMY_NBR))
 DO JNBR=1,NDUMMY_NBR
   CATYPE = CDUMMY_ATYPE(JNBR)
   CALL PGD_FIELD(HPROGRAM,CDUMMY_NAME(JNBR),CDUMMY_AREA(JNBR),CDUMMY_FILE(JNBR), &
-                 CDUMMY_FILETYPE(JNBR),XUNDEF,XDUMMY_FIELDS(:,JNBR)              )
+                  CDUMMY_FILETYPE(JNBR),XUNDEF,XDUMMY_FIELDS(:,JNBR)              ) 
   CATYPE = 'ARI'
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_DUMMY:PGD_DUMMY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PGD_DUMMY',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_DUMMY

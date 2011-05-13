@@ -1,7 +1,5 @@
 !     ###############################
       MODULE MODI_INTERPOL_SPLINES
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 INTERFACE
 
@@ -29,8 +27,6 @@ END MODULE MODI_INTERPOL_SPLINES
 !     #########################################################
 !     ######spl
       SUBROUTINE INTERPOL_SPLINES(KLUOUT,KCODE,PX,PY,PFIELD,KREP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!**** *INTERPOL_SPLINES* interpolates with spline f77 programs a 2D field
@@ -85,6 +81,9 @@ END MODULE MODI_INTERPOL_SPLINES
 !            -----------
 !
 USE MODD_SURF_PAR,    ONLY : XUNDEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -152,13 +151,13 @@ REAL,    DIMENSION(IDATAMAX+3*IMMAX)   :: ZWE       ! work array
 !
 REAL,    DIMENSION(5*IDATAMAX*IDATAMAX)   :: W
 INTEGER, DIMENSION(2,IM)   :: IW
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*    1.     Miscellaneous Initializations
 !            -----------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('INTERPOL_SPLINES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_SPLINES:INTERPOL_SPLINES',0,ZHOOK_HANDLE)
 IFIELD=SIZE(PFIELD,2)
 !
 W = 0.
@@ -220,11 +219,11 @@ subdomains: DO
   DO JSDI=1,ISDI
     DO JSDJ=1,ISDJ
       NDOMDATA(JSDI,JSDJ)= COUNT( (KCODE(:)>0) .AND.                                          &
-       (      ( PX(:) >= ZXDOM(1,1) + (JSDI-1-0.5/(IINTER-1))*(ZXDOM(2,1)-ZXDOM(1,1))/ISDI)   &
-       .AND.  ( PX(:) <= ZXDOM(1,1) + (JSDI  +0.5/(IINTER-1))*(ZXDOM(2,1)-ZXDOM(1,1))/ISDI)   &
-       .AND.  ( PY(:) >= ZXDOM(1,2) + (JSDJ-1-0.5/(IINTER-1))*(ZXDOM(2,2)-ZXDOM(1,2))/ISDJ)   &
-       .AND.  ( PY(:) <= ZXDOM(1,2) + (JSDJ  +0.5/(IINTER-1))*(ZXDOM(2,2)-ZXDOM(1,2))/ISDJ) ) &           
-                                                         )
+        (      ( PX(:) >= ZXDOM(1,1) + (JSDI-1-0.5/(IINTER-1))*(ZXDOM(2,1)-ZXDOM(1,1))/ISDI)   &
+        .AND.  ( PX(:) <= ZXDOM(1,1) + (JSDI  +0.5/(IINTER-1))*(ZXDOM(2,1)-ZXDOM(1,1))/ISDI)   &
+        .AND.  ( PY(:) >= ZXDOM(1,2) + (JSDJ-1-0.5/(IINTER-1))*(ZXDOM(2,2)-ZXDOM(1,2))/ISDJ)   &
+        .AND.  ( PY(:) <= ZXDOM(1,2) + (JSDJ  +0.5/(IINTER-1))*(ZXDOM(2,2)-ZXDOM(1,2))/ISDJ) )            &
+                                                          ) 
     END DO
   END DO
   IF ( (ISDI<ISDMAX) .AND. (ISDJ<ISDMAX) .AND. ANY(NDOMDATA(1:ISDI,1:ISDJ) > IDATAMAX/2) ) THEN
@@ -258,7 +257,7 @@ WRITE(KLUOUT,*) '----------------------------------'
     DO JSDI=1,ISDI
       DO JSDJ=1,ISDJ
         WRITE(KLUOUT,*) '  domain sdi=',JSDI,' sdj=',JSDJ,' : ',     &
-                         NDOMDATA(JSDI,JSDJ),' data points available'
+                          NDOMDATA(JSDI,JSDJ),' data points available' 
       END DO
     END DO
   END IF
@@ -303,7 +302,7 @@ WRITE(KLUOUT,*) '----------------------------------'
       ZP = 0.
 !
       CALL SPLB2C(IDATA,ZXDATA,ZG,ZDATA,0,0.,ZP,IORDER,IM,IOPT,ISDI,ISDJ,IINTER,ZXDOM, &
-                  ZC,KREP,IW,W)
+                   ZC,KREP,IW,W) 
 !
       IOPT=1
 !
@@ -315,7 +314,7 @@ WRITE(KLUOUT,*) '----------------------------------'
         IF (ALLOCATED(ZC))      DEALLOCATE(ZC)
         IF (ALLOCATED(ZVALOUT)) DEALLOCATE(ZVALOUT)
         IF (ALLOCATED(ZXOUT))   DEALLOCATE(ZXOUT)
-        IF (LHOOK) CALL DR_HOOK('INTERPOL_SPLINES',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_SPLINES:INTERPOL_SPLINES',1,ZHOOK_HANDLE)
         RETURN
       END IF
 !
@@ -357,8 +356,8 @@ IF (ALLOCATED(ZDATA))   DEALLOCATE(ZDATA)
 IF (ALLOCATED(ZC))      DEALLOCATE(ZC)
 IF (ALLOCATED(ZVALOUT)) DEALLOCATE(ZVALOUT)
 IF (ALLOCATED(ZXOUT))   DEALLOCATE(ZXOUT)
+IF (LHOOK) CALL DR_HOOK('MODI_INTERPOL_SPLINES:INTERPOL_SPLINES',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INTERPOL_SPLINES',1,ZHOOK_HANDLE)
 END SUBROUTINE INTERPOL_SPLINES

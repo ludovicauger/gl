@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_READ_PGD_FLAKE_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_PGD_FLAKE_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_PGD_FLAKE_n
 !
 !     #########################################
       SUBROUTINE READ_PGD_FLAKE_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_PGD_FLAKE_n* - read FLAKE physiographic fields
@@ -55,17 +51,17 @@ USE MODD_TYPE_DATE_SURF
 !
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_FLAKE_n,      ONLY : XCOVER, XZS,TTIME, LCOVER, &
-                          XWATER_DEPTH  , &
-                          XWATER_FETCH  , &
-                          XT_BS         , &
-                          XDEPTH_BS     , &
-                          XCOR          , &
-                          XALB_WATER    , &
-                          XALB_ICE      , &
-                          XALB_SNOW     , &
-                          XEXTCOEF_WATER, &
-                          XEXTCOEF_ICE  , &
-                          XEXTCOEF_SNOW 
+                           XWATER_DEPTH  , &
+                           XWATER_FETCH  , &
+                           XT_BS         , &
+                           XDEPTH_BS     , &
+                           XCOR          , &
+                           XALB_WATER    , &
+                           XALB_ICE      , &
+                           XALB_SNOW     , &
+                           XEXTCOEF_WATER, &
+                           XEXTCOEF_ICE  , &
+                           XEXTCOEF_SNOW  
 
 
 USE MODD_FLAKE_GRID_n, ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR, NDIM
@@ -73,6 +69,9 @@ USE MODD_FLAKE_GRID_n, ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR, NDIM
 USE MODI_READ_SURF
 USE MODI_READ_GRID
 USE MODI_READ_LCOVER
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -90,12 +89,12 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
 !
 INTEGER :: JCOVER  ! loop counter on cover types
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !* 1D physical dimension
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_PGD_FLAKE_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_FLAKE_N:READ_PGD_FLAKE_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_WATER'
 CALL GET_TYPE_DIM_n('WATER ',NDIM)
 !
@@ -164,8 +163,8 @@ ALLOCATE(XALB_ICE       (NDIM))
 ALLOCATE(XALB_SNOW      (NDIM))
 ALLOCATE(XEXTCOEF_ICE   (NDIM))
 ALLOCATE(XEXTCOEF_SNOW  (NDIM))
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PGD_FLAKE_N:READ_PGD_FLAKE_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_PGD_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PGD_FLAKE_n
 

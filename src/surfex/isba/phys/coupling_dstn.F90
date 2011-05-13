@@ -1,32 +1,29 @@
-!     ######spl
 SUBROUTINE COUPLING_DST_n(  &
-     HPROGRAM               &   !I [char] Type of ISBA version
-     ,KI                    &   !I [nbr] number of points in patch
-     ,KDST                  &   !I Number of dust emission variables
-     ,KPATCH                &   !I [nbr] number of patch in question
-     ,PCLAY                 &   !I [frc] mass fraction of clay
-     ,PPS                   &   !I [Pa] surface pressure
-     ,PQA                   &   !I [kg/kg] atmospheric specific humidity
-     ,PRA                   &   !I [s/m] atmospheric resistance
-     ,PRHOA                 &   !I [kg/m3] atmospheric density
-     ,PSAND                 &   !I [frc] mass fraction of sand
-     ,PSFDST                &   !O [kg/m2/sec] flux of dust
-     ,PSFTH                 &   !I [W/m2] surface heat flux
-     ,PSFTQ                 &   !I [kg/m2/s] surface vapor flux
-     ,PTA                   &   !I [K] Atmospheric temperature
-     ,PTG                   &   !I [K] Ground temperature
-     ,PU                    &   !I [m/s] zonal wind at atmospheric height 
-     ,PUREF                 &   !I [m] reference height of wind
-     ,PV                    &   !I [m/s] meridional wind at atmospheric height
-     ,PWG                   &   !I [m3/m3] ground volumetric water content
-     ,PWSAT                 &   !I [m3/m3] saturation volumetric water content
-     ,PZREF                 &   !I [m] reference height of wind
-     ,PCD                   &   !I [] Drag Coefficient
-     ,PRI                   &   !I [] Richardson number
-     ,PZ0H_WITH_SNOW        &   !I [frc] Z0 (heat) with snow
-     )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      HPROGRAM,                  &!I [char] Type of ISBA version
+      KI,                       &!I [nbr] number of points in patch
+      KDST,                     &!I Number of dust emission variables
+      KPATCH,                   &!I [nbr] number of patch in question
+      PCLAY,                    &!I [frc] mass fraction of clay
+      PPS,                      &!I [Pa] surface pressure
+      PQA,                      &!I [kg/kg] atmospheric specific humidity
+      PRA,                      &!I [s/m] atmospheric resistance
+      PRHOA,                    &!I [kg/m3] atmospheric density
+      PSAND,                    &!I [frc] mass fraction of sand
+      PSFDST,                   &!O [kg/m2/sec] flux of dust
+      PSFTH,                    &!I [W/m2] surface heat flux
+      PSFTQ,                    &!I [kg/m2/s] surface vapor flux
+      PTA,                      &!I [K] Atmospheric temperature
+      PTG,                      &!I [K] Ground temperature
+      PU,                       &!I [m/s] zonal wind at atmospheric height 
+      PUREF,                    &!I [m] reference height of wind
+      PV,                       &!I [m/s] meridional wind at atmospheric height
+      PWG,                      &!I [m3/m3] ground volumetric water content
+      PWSAT,                    &!I [m3/m3] saturation volumetric water content
+      PZREF,                    &!I [m] reference height of wind
+      PCD,                      &!I [] Drag Coefficient
+      PRI,                      &!I [] Richardson number
+      PZ0H_WITH_SNOW           &!I [frc] Z0 (heat) with snow
+      ) 
   
   !PURPOSE
   !-------
@@ -42,13 +39,13 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   ! Alfaro et al, 1998 (Geo. Res. Lett.)
 
   USE MODD_CSTS, ONLY :            &
-       XRD                    ![J/K/kg] The universal gas constant
+        XRD                    ![J/K/kg] The universal gas constant 
        
   USE MODD_PACK_ISBA, ONLY :       &
-       XP_VEGTYPE_PATCH       !Fraction of all vegtypes for all patches
+        XP_VEGTYPE_PATCH       !Fraction of all vegtypes for all patches 
 
   USE MODD_DST_n, ONLY :  NR_PATCH_DST, NVT_DST, &
-                          XMSS_FRC_SRC, Z0_EROD_DST, NSIZE_PATCH_DST
+                           XMSS_FRC_SRC, Z0_EROD_DST, NSIZE_PATCH_DST 
   USE MODD_DST_SURF
 
   USE MODI_SURFACE_CD
@@ -56,6 +53,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   USE MODE_DSTMBL   !Dust mobilization routines
 
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  USE PARKIND1  ,ONLY : JPRB
+!
   IMPLICIT NONE
 
   !INPUT
@@ -131,12 +131,12 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   INTEGER             :: JMODE            !Counter for dust modes
   REAL                :: ZPERC_FIN, ZPERC_ACCU !Percentage of mass within the
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
                                                !fin and accumulation modes
 
 
   !Initialize output which is total flux of dust (kg/m2/sec) from this patch
   !This number will get weighted by fraction of patch later on (in coupling_isban)
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N',0,ZHOOK_HANDLE)
   PSFDST(:,:)=0.d0
   !Initiate dust emissions for all points in patch
@@ -151,18 +151,18 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
      !Pack patch-vectors to dust emitter vectors
      !i.e. allocate memory for the packed (dust emitter) vectors
      CALL PACK_ISBA_DST(                 &
-          NSIZE_PATCH_DST(JVEG,KPATCH)   & !I[idx] number of dust emitter points in patch
-          ,NR_PATCH_DST(:,JVEG,KPATCH)   & !I[idx] index translator from patch to dustemitter
-          )
+           NSIZE_PATCH_DST(JVEG,KPATCH),    &!I[idx] number of dust emitter points in patch
+           NR_PATCH_DST(:,JVEG,KPATCH)    &!I[idx] index translator from patch to dustemitter
+           ) 
 
      !Manipulate some variables since we assume dust emission occurs over flat surface
      ZP_Z0_EROD(:)    = Z0_EROD_DST(JVEG)   !Set z0 to roughness of erodible surface
 
      !Get total wind speed
      ZP_VMOD(:)=sqrt(             &
-          ZP_U(:)*ZP_U(:)         &
-          + ZP_V(:)*ZP_V(:)         &
-          )
+           ZP_U(:)*ZP_U(:)         &
+           + ZP_V(:)*ZP_V(:)         &
+           ) 
 IF (CVERMOD=='CMDVER') THEN
   !Get wind friction speed over erodible surface
   ! We use the drag coefficient from isba
@@ -193,34 +193,34 @@ END IF
      !Get the 10m wind speed (needed for one operation in dust model)
      !And get the density at 2m to feed into erosion model
      CALL PARAM_CLS(                    &
-          ZP_TA                         & !I [K] atmospheric temperature
-          ,ZP_TG                        & !I [K] ground temperature 
-          ,ZP_QA                        & !I [kg_{H2O}/kg_{air} 
-          ,ZP_PS                        & !I [Pa] atmospheric pressure
-          ,ZP_RHOA                      & !I [kg/m3] atmospheric density
-          ,ZP_U                         & !I [m/s] zonal wind at atm. height
-          ,ZP_V                         & !I [m/s] meridional wind at atm. height
-          ,ZP_ZREF                      & !I [m] reference height for wind
-          ,ZP_UREF                      & !I [m] reference height for wind
-          ,ZP_SFTH                      & !I [W/m2] heat flux
-          ,ZP_SFTQ                      & !I [kg/m2/s] water vapor flux
-          ,ZP_SFZON                     & !I [??] Zonal friction
-          ,ZP_SFMER                     & !I [??] meridional friction
-          ,ZP_T2M                       & !O [K] 2M temperature
-          ,ZP_Q2M                       & !O [kg_{H2O}/kg_{air}] 2M specific humidity
-          ,ZP_HU2M                      & !O [-] 2M relative humidity
-          ,ZP_ZON10M                    & !O [m/s] zonal wind at 2M
-          ,ZP_MER10M                    & !O [m/s] meridional wind at 2M
-          )
+           ZP_TA,                          &!I [K] atmospheric temperature
+           ZP_TG,                         &!I [K] ground temperature 
+           ZP_QA,                         &!I [kg_{H2O}/kg_{air} 
+           ZP_PS,                         &!I [Pa] atmospheric pressure
+           ZP_RHOA,                       &!I [kg/m3] atmospheric density
+           ZP_U,                          &!I [m/s] zonal wind at atm. height
+           ZP_V,                          &!I [m/s] meridional wind at atm. height
+           ZP_ZREF,                       &!I [m] reference height for wind
+           ZP_UREF,                       &!I [m] reference height for wind
+           ZP_SFTH,                       &!I [W/m2] heat flux
+           ZP_SFTQ,                       &!I [kg/m2/s] water vapor flux
+           ZP_SFZON,                      &!I [??] Zonal friction
+           ZP_SFMER,                      &!I [??] meridional friction
+           ZP_T2M,                        &!O [K] 2M temperature
+           ZP_Q2M,                        &!O [kg_{H2O}/kg_{air}] 2M specific humidity
+           ZP_HU2M,                       &!O [-] 2M relative humidity
+           ZP_ZON10M,                     &!O [m/s] zonal wind at 2M
+           ZP_MER10M                     &!O [m/s] meridional wind at 2M
+           ) 
 
      !Get density at 2 meters rho=P/(RT)
      ZP_RHOA_2M(:)=ZP_PS(:)/(ZP_T2M(:)*XRD)
 
      !Get wind speed at 10m heigh
      ZP_WIND10M(:) = sqrt (                &
-          ZP_ZON10M(:)*ZP_ZON10M(:)        &
-          + ZP_MER10M(:)*ZP_MER10M(:)      &
-          )
+           ZP_ZON10M(:)*ZP_ZON10M(:)        &
+           + ZP_MER10M(:)*ZP_MER10M(:)      &
+           ) 
      
 
      !Use DEAD model (http://dust.ess.uci.edu/dead/) to predict dust fluxes for 
@@ -228,17 +228,17 @@ END IF
      ZP_WIND10M(:) = MAX(ZP_WIND10M(:), 1E-2)
 
      CALL dustflux_get(                         &
-          ZP_USTAR                        & !I [m/s] wind friction speed over erodible surface
-          ,ZP_RHOA_2M                     & !I [kg/m3] air density at surface
-          ,ZP_WG                          & !I [m3/m3] volumetric water content of ground
-          ,ZP_Z0_EROD                     & !I [m] roughness length of erodible surface
-          ,ZP_WSAT                        & !I [m3/m3] saturation water volumetric content
-          ,ZP_CLAY                        & !I [frc] mass fraction of clay
-          ,ZP_SAND                        & !I [frc] mass fraction of sand
-          ,ZP_WIND10M                     & !I [m/s] wind at 10m 
-          ,ZP_SFDST                       & !O [kg/m2/sec] flux of dust 
-          ,NSIZE_PATCH_DST(JVEG,KPATCH)   & !I [nbr] number of points for which we do calculation
-          )
+           ZP_USTAR,                         &!I [m/s] wind friction speed over erodible surface
+           ZP_RHOA_2M,                      &!I [kg/m3] air density at surface
+           ZP_WG,                           &!I [m3/m3] volumetric water content of ground
+           ZP_Z0_EROD,                      &!I [m] roughness length of erodible surface
+           ZP_WSAT,                         &!I [m3/m3] saturation water volumetric content
+           ZP_CLAY,                         &!I [frc] mass fraction of clay
+           ZP_SAND,                         &!I [frc] mass fraction of sand
+           ZP_WIND10M,                      &!I [m/s] wind at 10m 
+           ZP_SFDST,                        &!O [kg/m2/sec] flux of dust 
+           NSIZE_PATCH_DST(JVEG,KPATCH)    &!I [nbr] number of points for which we do calculation
+           ) 
       
 
   IF (CEMISPARAM == 'EXPLI') THEN
@@ -261,11 +261,11 @@ END IF
       !  63 % < mode 3 < 100 %
       WHERE ((ZP_USTAR(:) >= 35E-2).AND.(ZP_USTAR(:) < 42E-2))
           ZP_MSS_FRC_SRC(:,1)  = &
-          0.01 * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
+           0.01 * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2) 
           ZP_MSS_FRC_SRC(:,2)  = &
-          0.36 * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
+           0.36 * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2) 
           ZP_MSS_FRC_SRC(:,3)  = &
-          1. - (1. - 0.63) * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
+           1. - (1. - 0.63) * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2) 
       ENDWHERE
       ! Case of  42E-2 m/s < u* < 50E-2 m/s
       !  1 % < mode 1 < 8 %
@@ -273,11 +273,11 @@ END IF
       !  49 % < mode 3 < 63 %
       WHERE ((ZP_USTAR(:) >= 42E-2).AND.(ZP_USTAR(:) < 50E-2))
           ZP_MSS_FRC_SRC(:,1)  = &
-          0.01 + (0.08 - 0.01) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
+           0.01 + (0.08 - 0.01) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2) 
           ZP_MSS_FRC_SRC(:,2)  = &
-          0.36 + (0.43 - 0.36) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
+           0.36 + (0.43 - 0.36) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2) 
           ZP_MSS_FRC_SRC(:,3)  = &
-          0.63 - (0.63 - 0.49) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
+           0.63 - (0.63 - 0.49) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2) 
       ENDWHERE
       ! Case of  50E-2 m/s < u* < 66E-2 m/s
       !  8 % < mode 1 < 15 %
@@ -285,11 +285,11 @@ END IF
       !  9  % < mode 3 < 49 %
       WHERE ((ZP_USTAR(:) >= 50E-2).AND.(ZP_USTAR(:) < 66E-2))
           ZP_MSS_FRC_SRC(:,1)  = &
-          0.08 + (0.15 - 0.08) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
+           0.08 + (0.15 - 0.08) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2) 
           ZP_MSS_FRC_SRC(:,2)  = &
-          0.43 + (0.76 - 0.43) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
+           0.43 + (0.76 - 0.43) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2) 
           ZP_MSS_FRC_SRC(:,3)  = &
-          0.49 - (0.49 - 0.09) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
+           0.49 - (0.49 - 0.09) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2) 
       ENDWHERE
       ! Case of  u* > 66E-2 m/s 
       !   mode 1 = 15 %
@@ -303,8 +303,8 @@ END IF
 
      DO JMODE=1,NDSTMDE
        ! Explicit mass fraction from u*
-        ZP_SFDST_MDE(:,JMODE) = ZP_SFDST(:) & !Total mass flux of dust
-           *ZP_MSS_FRC_SRC(:,JORDER(JMODE))   !Fraction of dust going to each mode
+        ZP_SFDST_MDE(:,JMODE) = ZP_SFDST(:)  &!Total mass flux of dust
+            *ZP_MSS_FRC_SRC(:,JORDER(JMODE))   !Fraction of dust going to each mode 
      ENDDO
 
   ELSEIF (CEMISPARAM == 'AMMA') THEN
@@ -331,11 +331,11 @@ END IF
       !  98 % < mode 3 < 100 %
       WHERE ((ZP_USTAR(:) >= 30E-2).AND.(ZP_USTAR(:) < 35E-2))
           ZP_MSS_FRC_SRC(:,1)  = &
-          2.*ZPERC_FIN * (ZP_USTAR(:) - 30E-2) / (35E-2 - 30E-2)
+           2.*ZPERC_FIN * (ZP_USTAR(:) - 30E-2) / (35E-2 - 30E-2) 
           ZP_MSS_FRC_SRC(:,2)  = &
-          2.*ZPERC_ACCU * (ZP_USTAR(:) - 30E-2) / (35E-2 - 30E-2)
+           2.*ZPERC_ACCU * (ZP_USTAR(:) - 30E-2) / (35E-2 - 30E-2) 
           ZP_MSS_FRC_SRC(:,3)  = &
-          1. - (1. - 0.98) * (ZP_USTAR(:) - 30E-2) / (35E-2 - 30E-2)
+           1. - (1. - 0.98) * (ZP_USTAR(:) - 30E-2) / (35E-2 - 30E-2) 
       ENDWHERE
       ! Case of  35E-2 m/s < u* < 40E-2 m/s
       !  2 % < mode 1 < 5*ZPERC_FIN %
@@ -343,11 +343,11 @@ END IF
       !  95 % < mode 3 < 98%
       WHERE ((ZP_USTAR(:) >= 35E-2).AND.(ZP_USTAR(:) < 40E-2))
           ZP_MSS_FRC_SRC(:,1)  = &
-          2.*ZPERC_FIN+3.*ZPERC_FIN * (ZP_USTAR(:) - 35E-2) / (40E-2 - 35E-2)
+           2.*ZPERC_FIN+3.*ZPERC_FIN * (ZP_USTAR(:) - 35E-2) / (40E-2 - 35E-2) 
           ZP_MSS_FRC_SRC(:,2)  = &
-          2.*ZPERC_ACCU+ 3.*ZPERC_ACCU * (ZP_USTAR(:) - 35E-2) / (40E-2 - 35E-2)
+           2.*ZPERC_ACCU+ 3.*ZPERC_ACCU * (ZP_USTAR(:) - 35E-2) / (40E-2 - 35E-2) 
           ZP_MSS_FRC_SRC(:,3)  = &
-          0.98 - (0.98 - 0.95) * (ZP_USTAR(:) - 35E-2) / (40E-2 - 35E-2)
+           0.98 - (0.98 - 0.95) * (ZP_USTAR(:) - 35E-2) / (40E-2 - 35E-2) 
       ENDWHERE
       ! Case of  40E-2 m/s < u* < 55E-2 m/s
       !  5.*ZPERC_FIN % < mode 1 < 36.*ZPERC_FIN %
@@ -355,11 +355,11 @@ END IF
       !  64 % < mode 3 < 95 %
       WHERE ((ZP_USTAR(:) >= 40E-2).AND.(ZP_USTAR(:) < 55E-2))
           ZP_MSS_FRC_SRC(:,1)  = &
-          5.*ZPERC_FIN + 31.*ZPERC_FIN * (ZP_USTAR(:) - 40E-2) / (55E-2 - 40E-2)
+           5.*ZPERC_FIN + 31.*ZPERC_FIN * (ZP_USTAR(:) - 40E-2) / (55E-2 - 40E-2) 
           ZP_MSS_FRC_SRC(:,2)  = &
-          5.*ZPERC_ACCU + 31.*ZPERC_ACCU * (ZP_USTAR(:) - 40E-2) / (55E-2 - 40E-2)
+           5.*ZPERC_ACCU + 31.*ZPERC_ACCU * (ZP_USTAR(:) - 40E-2) / (55E-2 - 40E-2) 
           ZP_MSS_FRC_SRC(:,3)  = &
-          0.95 - (0.95 - 0.64) * (ZP_USTAR(:) - 40E-2) / (55E-2 - 40E-2)
+           0.95 - (0.95 - 0.64) * (ZP_USTAR(:) - 40E-2) / (55E-2 - 40E-2) 
       ENDWHERE
       ! Case of  55E-2 m/s < u* < 80E-2 m/s
       !  36.*ZPERC_FIN % < mode 1 < 56.*ZPERC_FIN %
@@ -367,11 +367,11 @@ END IF
       !  44  % < mode 3 < 64 %
       WHERE ((ZP_USTAR(:) >= 55E-2).AND.(ZP_USTAR(:) < 80E-2))
           ZP_MSS_FRC_SRC(:,1)  = &
-          36.*ZPERC_FIN + 20.*ZPERC_FIN * (ZP_USTAR(:) - 55E-2) / (80E-2 - 55E-2)
+           36.*ZPERC_FIN + 20.*ZPERC_FIN * (ZP_USTAR(:) - 55E-2) / (80E-2 - 55E-2) 
           ZP_MSS_FRC_SRC(:,2)  = &
-          36.*ZPERC_ACCU + 20.*ZPERC_ACCU * (ZP_USTAR(:) - 55E-2) / (80E-2 - 55E-2)
+           36.*ZPERC_ACCU + 20.*ZPERC_ACCU * (ZP_USTAR(:) - 55E-2) / (80E-2 - 55E-2) 
           ZP_MSS_FRC_SRC(:,3)  = &
-          0.64 - (0.64 - 0.44) * (ZP_USTAR(:) - 55E-2) / (80E-2 - 55E-2)
+           0.64 - (0.64 - 0.44) * (ZP_USTAR(:) - 55E-2) / (80E-2 - 55E-2) 
       ENDWHERE
       ! Case of  u* > 80E-2 m/s 
       !   mode 1 = 56.*ZPERC_FIN %
@@ -385,24 +385,24 @@ END IF
 
      ! Explicit mass fraction from u*
      DO JMODE=1,NDSTMDE
-        ZP_SFDST_MDE(:,JMODE) = ZP_SFDST(:) & !Total mass flux of dust
-           *ZP_MSS_FRC_SRC(:,JORDER(JMODE))   !Fraction of dust going to each mode
+        ZP_SFDST_MDE(:,JMODE) = ZP_SFDST(:)  &!Total mass flux of dust
+            *ZP_MSS_FRC_SRC(:,JORDER(JMODE))   !Fraction of dust going to each mode 
      ENDDO
 
  ELSE
        ! Alf parameterization
      DO JMODE=1,NDSTMDE
-        ZP_SFDST_MDE(:,JMODE) = ZP_SFDST(:) & !Total mass flux of dust
-           *XMSS_FRC_SRC(JMODE)               !Fraction of dust going to each mode
+        ZP_SFDST_MDE(:,JMODE) = ZP_SFDST(:)  &!Total mass flux of dust
+            *XMSS_FRC_SRC(JMODE)               !Fraction of dust going to each mode 
      ENDDO
  END IF
 
      !Transfer the fluxes to each tile
      CALL UNPACK_ISBA_DST(                   &
-          JVEG                               &!I Vegetation type in question 
-          ,NSIZE_PATCH_DST(JVEG,KPATCH)      &!I Size of dust emitter vector
-          ,NR_PATCH_DST(:,JVEG,KPATCH)    &!I Mask for vegetation vector to patch vector
-          )
+           JVEG,                               &!I Vegetation type in question 
+           NSIZE_PATCH_DST(JVEG,KPATCH),      &!I Size of dust emitter vector
+           NR_PATCH_DST(:,JVEG,KPATCH)    &!I Mask for vegetation vector to patch vector
+           ) 
      
   ENDDO  !Loop on dust emitter vegetation
   
@@ -411,10 +411,10 @@ END IF
   !Need to have this as kg/m2/sec from PATCH because
   !afterwards this is weighted by fraction of patch
   CALL AVG_FLUX_DST(NVEGNO_DST)
+  IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N',1,ZHOOK_HANDLE)
   
 
   !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-  IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N',1,ZHOOK_HANDLE)
   CONTAINS
     
     SUBROUTINE PACK_ISBA_DST(KSIZE,KMASK)
@@ -423,11 +423,11 @@ END IF
       INTEGER, INTENT(IN)    :: KMASK(KSIZE) !mask from patch vector to dust emitter vector
       
       INTEGER                 :: JJ          ! Counter in dust emitter vector
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
       !Purpose: Allocate memory for a dust emitter surface vector, and 
       !Pack the patch vector into a dust emitter surface vector
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
-      IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N:PACK_ISBA_DST',0,ZHOOK_HANDLE)
+      IF (LHOOK) CALL DR_HOOK('PACK_ISBA_DST',0,ZHOOK_HANDLE)
       ALLOCATE (ZP_CLAY(KSIZE))         ! [frc] fraction of clay
       ALLOCATE (ZP_MER10M(KSIZE))       ! [m/s] meridional wind at 2M
       ALLOCATE (ZP_PS(KSIZE))           ! [Pa] surface pressure
@@ -487,8 +487,8 @@ END IF
       ENDDO
       ZP_CD_DST     = 0.  ! output value from surface_cd
       ZP_CDN     = 0.  ! output value from surface_cd
+      IF (LHOOK) CALL DR_HOOK('PACK_ISBA_DST',1,ZHOOK_HANDLE)
 
-    IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N:PACK_ISBA_DST',1,ZHOOK_HANDLE)
     END SUBROUTINE PACK_ISBA_DST
 
     !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -501,12 +501,12 @@ END IF
 
       INTEGER               :: JJ            !Counter for vector points
       INTEGER               :: JMODE   
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
       !Unpack the flux of dust to a vector of full patch-length
       !and put it in the correct "tile". Here, "tile" corresponds to
       !dust emitter vegetation types
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
-      IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N:UNPACK_ISBA_DST',0,ZHOOK_HANDLE)
+      IF (LHOOK) CALL DR_HOOK('UNPACK_ISBA_DST',0,ZHOOK_HANDLE)
       DO JMODE=1,NDSTMDE
          DO JJ=1,KSIZE
             ZSFDST_TILE(KMASK(JJ),KTILE,JMODE)=ZP_SFDST_MDE(JJ,JMODE)
@@ -549,15 +549,15 @@ END IF
       DEALLOCATE (ZP_CDN)          ![-] drag coefficient neutral atm
       DEALLOCATE (ZP_RI )          !I [-] Richardson number
       DEALLOCATE (ZP_Z0H_WITH_SNOW)![frc] Z0 heat with snow
+      IF (LHOOK) CALL DR_HOOK('UNPACK_ISBA_DST',1,ZHOOK_HANDLE)
 
-    IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N:UNPACK_ISBA_DST',1,ZHOOK_HANDLE)
     END SUBROUTINE UNPACK_ISBA_DST
 
     !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
     SUBROUTINE AVG_FLUX_DST(   &
-         KTILE                 & ! Number of different dust emitter vegetations
-         )
+          KTILE                  &! Number of different dust emitter vegetations
+          ) 
 
       !Purpose: Average all fluxes from independent dust emitter surfaces (KTILE)
       !Remember: XP_VEGTYPE_PATCH is m^2_{emittersurface}/m^{nature}
@@ -573,12 +573,12 @@ END IF
       INTEGER                 :: JSV_IDX                  ! Index for scalar variable
       INTEGER                 :: NMOMENT                  ! Number of moments
       REAL                    :: VEGFRAC_IN_PATCH         ! fraction of total vegetation in this patch (m^2_{patch}/m^2_{nature})
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       !Remember: XP_VEGTYPE_PATCH is m^2_{emittersurface}/m^{nature}
       !The goal is to obtain PSFDST in kg_{dust}/m^2_{patch}
 
       !Start loop on modes
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
-      IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N:AVG_FLUX_DST',0,ZHOOK_HANDLE)
+      IF (LHOOK) CALL DR_HOOK('AVG_FLUX_DST',0,ZHOOK_HANDLE)
       NMOMENT = INT(SIZE(PSFDST,2) / NDSTMDE)
       DO JMODE=1,NDSTMDE
          !Make sure dust mass emission is put in index 2, 5, 8 etc if 3 moments per mode
@@ -600,18 +600,19 @@ END IF
                
                !Get production of flux by adding up the contribution 
                !from the different tiles (here, "tiles" are dust emitter surfaces)
-               PSFDST(II,JSV_IDX) = PSFDST(II,JSV_IDX)   &  ![kg/m^2_{patch}/sec] dust flux per patch 
-                    + (ZSFDST_TILE(II,JJ,JMODE)          &  ![kg/m^2_{emittersurface}/sec] Dust flux per surface area of dust emitter surface
-                    * XP_VEGTYPE_PATCH(II,NVT_DST(JJ))   &  ![frc] m^2_{emittersurface}/m^2_{nature}
-                    / VEGFRAC_IN_PATCH )                    ![frc] m^2_{patch}/m^2_{nature}
+               PSFDST(II,JSV_IDX) = PSFDST(II,JSV_IDX)     &![kg/m^2_{patch}/sec] dust flux per patch 
+                     + (ZSFDST_TILE(II,JJ,JMODE)            &![kg/m^2_{emittersurface}/sec] Dust flux per surface area of dust emitter surface
+                     * XP_VEGTYPE_PATCH(II,NVT_DST(JJ))     &![frc] m^2_{emittersurface}/m^2_{nature}
+                     / VEGFRAC_IN_PATCH )                    ![frc] m^2_{patch}/m^2_{nature} 
             ENDDO !loop on point in patch
          ENDDO    !loop on different dust emitter surfaces
          
 
       ENDDO !Loop on modes
+      IF (LHOOK) CALL DR_HOOK('AVG_FLUX_DST',1,ZHOOK_HANDLE)
       
-    IF (LHOOK) CALL DR_HOOK('COUPLING_DST_N:AVG_FLUX_DST',1,ZHOOK_HANDLE)
     END SUBROUTINE AVG_FLUX_DST
     
   
 END SUBROUTINE COUPLING_DST_n
+

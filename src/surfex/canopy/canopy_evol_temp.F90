@@ -1,12 +1,10 @@
 MODULE MODI_CANOPY_EVOL_TEMP
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
       SUBROUTINE CANOPY_EVOL_TEMP(KI,KLVL,PTSTEP,KIMPL,PTHA,PK,PDKDDVDZ,           &
-                                  PSFLUX_T,PFORC_T,PDFORC_TDT,PDZ,PDZF,PTH,PWTH,   &
-                                  PALFA,PBETA                                      )
+                                   PSFLUX_T,PFORC_T,PDFORC_TDT,PDZ,PDZF,PTH,PWTH,   &
+                                   PALFA,PBETA                                      ) 
 
 INTEGER,                  INTENT(IN)    :: KI        ! number of horizontal points
 INTEGER,                  INTENT(IN)    :: KLVL      ! number of levels in canopy
@@ -43,10 +41,8 @@ END MODULE MODI_CANOPY_EVOL_TEMP
 
 !     #########################################
       SUBROUTINE CANOPY_EVOL_TEMP(KI,KLVL,PTSTEP,KIMPL,PTHA,PK,PDKDDVDZ,           &
-                                  PSFLUX_T,PFORC_T,PDFORC_TDT,PDZ,PDZF,PTH,PWTH,   &
-                                  PALFA,PBETA                                      )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                   PSFLUX_T,PFORC_T,PDFORC_TDT,PDZ,PDZF,PTH,PWTH,   &
+                                   PALFA,PBETA                                      ) 
 !     #########################################
 !
 !!****  *CANOPY_EVOL_TEMP* - evolution of wind in canopy 
@@ -82,6 +78,9 @@ END MODULE MODI_CANOPY_EVOL_TEMP
 !              ------------
 !
 USE MODI_TRIDIAG_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -133,6 +132,7 @@ REAL, DIMENSION(KI,KLVL)   :: ZTH      ! work variable : pot. temp at futur inst
 !                                       ! (or past at the end of the routine) 
 REAL, DIMENSION(KI)         :: ZDTHADT  ! dTHa/dt   at forcing level
 REAL, DIMENSION(KI)         :: ZDWTHDZ  ! dw'Th'/dz at forcing level
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
@@ -142,8 +142,7 @@ REAL, DIMENSION(KI)         :: ZDWTHDZ  ! dw'Th'/dz at forcing level
 !
 !* external forces
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_TEMP',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CANOPY_EVOL_TEMP:CANOPY_EVOL_TEMP',0,ZHOOK_HANDLE)
 ZEXT = 0.
 ZDEXTDV = 0.
 !
@@ -170,6 +169,9 @@ ZF(:,:) = -999.
 !
 !* surface flux
 ZF(:,1) = PSFLUX_T(:)
+if (KIMPL==1) then
+else
+endif
 !
 !* flux at other levels
 DO JLAYER=2,KLVL
@@ -230,7 +232,7 @@ END DO
 !        ---------------------------------------------------
 !
 CALL TRIDIAG_SURF(PTH,ZF,ZDFDDVDZ,ZEXT,ZDEXTDV,PTSTEP, &
-                  PDZF,PDZ,ZTH,KIMPL==1,PALFA,PBETA    )
+                   PDZF,PDZ,ZTH,KIMPL==1,PALFA,PBETA    ) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -251,8 +253,8 @@ END DO
 !
 !
 PTH(:,:) = ZTH(:,:)
+IF (LHOOK) CALL DR_HOOK('MODI_CANOPY_EVOL_TEMP:CANOPY_EVOL_TEMP',1,ZHOOK_HANDLE)
 !
 !----------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_TEMP',1,ZHOOK_HANDLE)
 END SUBROUTINE CANOPY_EVOL_TEMP

@@ -1,7 +1,5 @@
 !     ################
       MODULE MODI_SOILSTRESS
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################
 !
 !
@@ -9,8 +7,8 @@ INTERFACE
 !
 !
 SUBROUTINE SOILSTRESS( HISBA, PF2,                                 &
-                PROOTFRAC, PWSAT, PWFC, PWWILT,                    &
-                PWG, PWGI, PF2WGHT                                 )
+                 PROOTFRAC, PWSAT, PWFC, PWWILT,                    &
+                 PWG, PWGI, PF2WGHT                                 ) 
 
 !
 !
@@ -23,7 +21,7 @@ CHARACTER(LEN=*),     INTENT(IN)   :: HISBA   ! type of soil (Force-Restore OR D
 !                                             ! 'DIF'   ISBA-DF
 !
 REAL, DIMENSION(:,:), INTENT(IN) :: PROOTFRAC, PWSAT, PWFC, PWWILT,       &
-                                    PWG, PWGI
+                                     PWG, PWGI 
 !                                     PROOTFRAC = cumulative root fraction (-)
 !                                     PWFC      = field capacity profile (m3/m3)
 !                                     PWWILT    = wilting point profile (m3/m3)
@@ -45,10 +43,8 @@ END MODULE MODI_SOILSTRESS
 !     ####################################################################
 
 SUBROUTINE SOILSTRESS( HISBA, PF2,                                 &
-                PROOTFRAC, PWSAT, PWFC, PWWILT,                    &
-                PWG, PWGI, PF2WGHT                                 )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                 PROOTFRAC, PWSAT, PWFC, PWWILT,                    &
+                 PWG, PWGI, PF2WGHT                                 ) 
 !     ####################################################################
 !
 !!****  *SOILSTRESS*  
@@ -97,6 +93,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !*       0.     DECLARATIONS
 !               ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -108,7 +107,7 @@ CHARACTER(LEN=*),     INTENT(IN)   :: HISBA   ! type of soil (Force-Restore OR D
 !                                             ! 'DIF'   ISBA-DF
 !
 REAL, DIMENSION(:,:), INTENT(IN) :: PROOTFRAC, PWSAT, PWFC, PWWILT,       &
-                                    PWG, PWGI
+                                     PWG, PWGI 
 !                                     PROOTFRAC = cumulative root fraction (-)
 !                                     PWFC      = field capacity profile (m3/m3)
 !                                     PWWILT    = wilting point profile (m3/m3)
@@ -143,14 +142,14 @@ REAL, DIMENSION(SIZE(PWG,1),SIZE(PWG,2)) :: ZWSAT, ZWFC, ZWWILT, ZROOTFRACN
 !*      0.3    declarations of local parameters:
 !
 REAL, PARAMETER                :: ZDENOM_MIN  = 1.E-6 ! minimum denominator: 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                                     ! numerical factor to prevent division by 0
 !-------------------------------------------------------------------------------
 !
 !*       0.     Initialization of variables:
 !               ----------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SOILSTRESS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SOILSTRESS:SOILSTRESS',0,ZHOOK_HANDLE)
 ZWSAT(:,:)      = 0.0
 ZWFC(:,:)       = 0.0
 ZWWILT(:,:)     = 0.0
@@ -237,8 +236,8 @@ ELSE
 !
 !
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_SOILSTRESS:SOILSTRESS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SOILSTRESS',1,ZHOOK_HANDLE)
 END SUBROUTINE SOILSTRESS

@@ -1,6 +1,4 @@
     MODULE MODI_URBAN_HYDRO
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -8,10 +6,10 @@ INTERFACE
 !
 !
     SUBROUTINE URBAN_HYDRO(PWS_ROOF_MAX,PWS_ROAD_MAX, PWS_ROOF, PWS_ROAD,  &
-                           PRR, PTSTEP, PBLD, PLE_ROOF, PLE_ROAD,          &
-                           PRUNOFF_ROOF,                                   &
-                           PRUNOFF_ROAD,                                   &
-                           PRUNOFF_TOWN                                    )
+                            PRR, PTSTEP, PBLD, PLE_ROOF, PLE_ROAD,          &
+                            PRUNOFF_ROOF,                                   &
+                            PRUNOFF_ROAD,                                   &
+                            PRUNOFF_TOWN                                    ) 
 !
 !*      0.1    declarations of arguments 
 !
@@ -44,12 +42,10 @@ END MODULE MODI_URBAN_HYDRO
 !
 !   ##########################################################################
     SUBROUTINE URBAN_HYDRO(PWS_ROOF_MAX,PWS_ROAD_MAX, PWS_ROOF, PWS_ROAD,  &
-                           PRR, PTSTEP, PBLD, PLE_ROOF, PLE_ROAD,          &
-                           PRUNOFF_ROOF,                                   &
-                           PRUNOFF_ROAD,                                   &
-                           PRUNOFF_TOWN                                    )
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                            PRR, PTSTEP, PBLD, PLE_ROOF, PLE_ROAD,          &
+                            PRUNOFF_ROOF,                                   &
+                            PRUNOFF_ROAD,                                   &
+                            PRUNOFF_TOWN                                    ) 
 !   ##########################################################################
 !
 !!****  *URBAN_HYDRO*  
@@ -102,6 +98,9 @@ END MODULE MODI_URBAN_HYDRO
 !
 USE MODD_CSTS,ONLY : XLVTT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -121,6 +120,7 @@ REAL, DIMENSION(:), INTENT(IN)    :: PLE_ROAD     ! latent heat flux over road
 REAL, DIMENSION(:), INTENT(OUT)   :: PRUNOFF_ROOF ! runoff (kg/m2/s)
 REAL, DIMENSION(:), INTENT(OUT)   :: PRUNOFF_ROAD ! runoff (kg/m2/s)
 REAL, DIMENSION(:), INTENT(OUT)   :: PRUNOFF_TOWN ! runoff (kg/m2/s)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*      0.2    declarations of local variables
 !
@@ -135,10 +135,9 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PRUNOFF_TOWN ! runoff (kg/m2/s)
 !                                           (if we don't consider the runoff)
 !                                           PRR in kg/m2/s therefore PWS in mm
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('URBAN_HYDRO',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_URBAN_HYDRO:URBAN_HYDRO',0,ZHOOK_HANDLE)
 PWS_ROOF(:) =  PWS_ROOF(:)                                   &
-             - PTSTEP * ( PLE_ROOF(:) / XLVTT - PRR(:) )
+              - PTSTEP * ( PLE_ROOF(:) / XLVTT - PRR(:) ) 
 !
 !                                           Ws_town must be positive
 !
@@ -162,7 +161,7 @@ PWS_ROOF(:) = MIN(PWS_ROOF(:), PWS_ROOF_MAX(:))
 !                                           PRR in kg/m2/s therefore PWS in mm
 !
 PWS_ROAD(:) =  PWS_ROAD(:)                                 &
-             - PTSTEP * ( PLE_ROAD(:) / XLVTT -  PRR(:) )
+              - PTSTEP * ( PLE_ROAD(:) / XLVTT -  PRR(:) ) 
 !
 !                                           Ws_town must be positive
 !
@@ -181,8 +180,8 @@ PWS_ROAD(:) = MIN(PWS_ROAD(:), PWS_ROAD_MAX(:))
 !              --------------------
 !
 PRUNOFF_TOWN(:) = PRUNOFF_ROAD(:) * (1.-PBLD(:)) + PRUNOFF_ROOF(:) * PBLD(:)
+IF (LHOOK) CALL DR_HOOK('MODI_URBAN_HYDRO:URBAN_HYDRO',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('URBAN_HYDRO',1,ZHOOK_HANDLE)
 END SUBROUTINE URBAN_HYDRO

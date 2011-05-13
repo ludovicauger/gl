@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_GET_GRID_DIM_GAUSS
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -20,8 +18,6 @@ END MODULE MODI_GET_GRID_DIM_GAUSS
 !
 !     ##############################################################
       SUBROUTINE GET_GRID_DIM_GAUSS(KGRID_PAR,PGRID_PAR,ORECT,KDIM1,KDIM2)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_GRID_DIM_GAUSS* get the grid mesh dimensions
@@ -52,6 +48,9 @@ END MODULE MODI_GET_GRID_DIM_GAUSS
 !
 USE MODE_GRIDTYPE_GAUSS
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -62,20 +61,20 @@ REAL,    DIMENSION(KGRID_PAR),   INTENT(IN)    :: PGRID_PAR ! grid parameters
 LOGICAL,                         INTENT(OUT)   :: ORECT     ! T if rectangular grid
 INTEGER,                         INTENT(OUT)   :: KDIM1     ! 1st dimension
 INTEGER,                         INTENT(OUT)   :: KDIM2     ! 2nd dimension
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*    0.2    Declaration of other local variables
 !            ------------------------------------
 !
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_GRID_DIM_GAUSS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_GRID_DIM_GAUSS:GET_GRID_DIM_GAUSS',0,ZHOOK_HANDLE)
 ORECT = .FALSE.
 KDIM2 = 1
 !
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,KL=KDIM1)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_GRID_DIM_GAUSS:GET_GRID_DIM_GAUSS',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_GRID_DIM_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRID_DIM_GAUSS

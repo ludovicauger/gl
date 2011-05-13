@@ -1,20 +1,18 @@
 !   ################################
     MODULE MODI_PREP_HOR_SNOW_FIELDS
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################
 !
 INTERFACE
 !
 SUBROUTINE PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,              &
-                                HFILE,HFILETYPE,KLUOUT,OUNIF,&
-                                KPATCH,                      &
-                                KL,TPSNOW,                   &
-                                PPATCH                       )
+                                 HFILE,HFILETYPE,KLUOUT,OUNIF,&
+                                 KPATCH,                      &
+                                 KL,TPSNOW,                   &
+                                 PUNIF_WSNOW, PUNIF_RSNOW,    &
+                                 PUNIF_TSNOW, PUNIF_ASNOW,    &
+                                 PPATCH                       ) 
 !
 USE MODD_TYPE_SNOW
-!
-!*      0.1    declarations of arguments
 !
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
@@ -24,11 +22,14 @@ INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 LOGICAL,            INTENT(IN)  :: OUNIF     ! flag for prescribed uniform field
 INTEGER,            INTENT(IN)  :: KPATCH    ! patch number for output scheme
 INTEGER,            INTENT(IN)  :: KL        ! number of points
-TYPE(SURF_SNOW),    INTENT(OUT) :: TPSNOW    ! snow fields
+TYPE(SURF_SNOW)                 :: TPSNOW    ! snow fields
+REAL,               INTENT(IN)  :: PUNIF_WSNOW ! prescribed snow content (kg/m2)
+REAL,               INTENT(IN)  :: PUNIF_RSNOW ! prescribed density (kg/m3)
+REAL,               INTENT(IN)  :: PUNIF_TSNOW ! prescribed temperature (K)
+REAL,               INTENT(IN)  :: PUNIF_ASNOW ! prescribed albedo (-)
 REAL,DIMENSION(:,:),INTENT(IN), OPTIONAL  :: PPATCH ! fraction of each patch
 !
 END SUBROUTINE PREP_HOR_SNOW_FIELDS
-!
 !
 END INTERFACE
 !
@@ -36,12 +37,12 @@ END INTERFACE
 END MODULE MODI_PREP_HOR_SNOW_FIELDS
 !     #######################################################
 SUBROUTINE PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,              &
-                                HFILE,HFILETYPE,KLUOUT,OUNIF,&
-                                KPATCH,                      &
-                                KL,TPSNOW,                   &
-                                PPATCH                       )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                 HFILE,HFILETYPE,KLUOUT,OUNIF,&
+                                 KPATCH,                      &
+                                 KL,TPSNOW,                   &
+                                 PUNIF_WSNOW, PUNIF_RSNOW,    &
+                                 PUNIF_TSNOW, PUNIF_ASNOW,    &
+                                 PPATCH                       ) 
 !     #######################################################
 !
 !
@@ -77,6 +78,9 @@ USE MODI_PREP_HOR_SNOW_FIELD
 USE MODE_SNOW3L
 USE MODI_GET_GRID_COORD
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -89,7 +93,11 @@ INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 LOGICAL,            INTENT(IN)  :: OUNIF     ! flag for prescribed uniform field
 INTEGER,            INTENT(IN)  :: KPATCH    ! patch number for output scheme
 INTEGER,            INTENT(IN)  :: KL        ! number of points
-TYPE(SURF_SNOW),    INTENT(OUT) :: TPSNOW    ! snow fields
+TYPE(SURF_SNOW)                 :: TPSNOW    ! snow fields
+REAL,               INTENT(IN)  :: PUNIF_WSNOW ! prescribed snow content (kg/m2)
+REAL,               INTENT(IN)  :: PUNIF_RSNOW ! prescribed density (kg/m3)
+REAL,               INTENT(IN)  :: PUNIF_TSNOW ! prescribed temperature (K)
+REAL,               INTENT(IN)  :: PUNIF_ASNOW ! prescribed albedo (-)
 REAL,DIMENSION(:,:),INTENT(IN), OPTIONAL  :: PPATCH ! fraction of each patch
 !
 !
@@ -104,10 +112,10 @@ REAL,DIMENSION(KL,KPATCH)           :: ZPATCH    ! fraction of each patch
 !
 INTEGER                             :: JPATCH    ! loop counter on patches
 INTEGER                             :: JLAYER    ! loop counter on layers
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELDS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_SNOW_FIELDS:PREP_HOR_SNOW_FIELDS',0,ZHOOK_HANDLE)
 IF (PRESENT(PPATCH)) THEN
    ZPATCH = PPATCH
 ELSE
@@ -126,7 +134,10 @@ ALLOCATE(ZW(KL,KPATCH))
 !
 YSNSURF='W'//HSURF
 CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,       &
-                         YSNSURF,KPATCH,KL,TPSNOW,PF=ZW,PPATCH=ZPATCH )
+                          YSNSURF,KPATCH,KL,TPSNOW,                    &
+                          PUNIF_WSNOW, PUNIF_RSNOW,                    &
+                          PUNIF_TSNOW, PUNIF_ASNOW,                    &
+                          PF=ZW,PPATCH=ZPATCH                          ) 
 !
 !
 !----------------------------------------------------------------------------
@@ -137,7 +148,10 @@ ALLOCATE(ZD(KL,KPATCH))
 !
 YSNSURF='D'//HSURF
 CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,       &
-                         YSNSURF,KPATCH,KL,TPSNOW,PF=ZD,PPATCH=ZPATCH)
+                          YSNSURF,KPATCH,KL,TPSNOW,                    &
+                          PUNIF_WSNOW, PUNIF_RSNOW,                    &
+                          PUNIF_TSNOW, PUNIF_ASNOW,                    &
+                          PF=ZD,PPATCH=ZPATCH                          ) 
 !
 !* snow layer thickness definition
 !
@@ -146,7 +160,7 @@ IF (TPSNOW%NLAYER==1) THEN
   DO JPATCH=1,KPATCH
     ZDEPTH(:,1,JPATCH) = ZD(:,JPATCH)
   END DO
-ELSE IF (TPSNOW%SCHEME=='3-L') THEN
+ELSE IF (TPSNOW%SCHEME=='3-L' .OR. TPSNOW%SCHEME=='CRO') THEN
   DO JPATCH=1,KPATCH
     CALL SNOW3LGRID(ZDEPTH(:,:,JPATCH),ZD(:,JPATCH))
   END DO
@@ -161,7 +175,10 @@ END IF
 !* density profile
 YSNSURF='R'//HSURF
 CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,       &
-                         YSNSURF,KPATCH,KL,TPSNOW,PDEPTH=ZDEPTH,PPATCH=ZPATCH)
+                          YSNSURF,KPATCH,KL,TPSNOW,                    &
+                          PUNIF_WSNOW, PUNIF_RSNOW,                    &
+                          PUNIF_TSNOW, PUNIF_ASNOW,                    &
+                          PDEPTH=ZDEPTH,PPATCH=ZPATCH                  ) 
 !
 !----------------------------------------------------------------------------
 !
@@ -214,12 +231,18 @@ DEALLOCATE(ZWRHO)
 !* albedo
 YSNSURF='A'//HSURF
 CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,       &
-                         YSNSURF,KPATCH,KL,TPSNOW,PDEPTH=ZDEPTH,PPATCH=ZPATCH)
+                          YSNSURF,KPATCH,KL,TPSNOW,                    &
+                          PUNIF_WSNOW, PUNIF_RSNOW,                    &
+                          PUNIF_TSNOW, PUNIF_ASNOW,                    &
+                          PDEPTH=ZDEPTH,PPATCH=ZPATCH                  ) 
 !
 !* heat in snowpack profile
 YSNSURF='H'//HSURF
 CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,       &
-                         YSNSURF,KPATCH,KL,TPSNOW,PDEPTH=ZDEPTH,PPATCH=ZPATCH)
+                          YSNSURF,KPATCH,KL,TPSNOW,                    &
+                          PUNIF_WSNOW, PUNIF_RSNOW,                    &
+                          PUNIF_TSNOW, PUNIF_ASNOW,                    &
+                          PDEPTH=ZDEPTH,PPATCH=ZPATCH                  ) 
 !
 !----------------------------------------------------------------------------
 !
@@ -228,8 +251,8 @@ CALL PREP_HOR_SNOW_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,       &
 DEALLOCATE(ZD      )
 DEALLOCATE(ZW      )
 DEALLOCATE(ZDEPTH  )
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_SNOW_FIELDS:PREP_HOR_SNOW_FIELDS',1,ZHOOK_HANDLE)
 !
 !----------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELDS',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_HOR_SNOW_FIELDS

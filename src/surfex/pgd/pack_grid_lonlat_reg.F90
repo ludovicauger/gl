@@ -1,7 +1,5 @@
 !     ##############################################################
       SUBROUTINE PACK_GRID_LONLAT_REG(KMASK_SIZE,KMASK,KGRID_PAR1,PGRID_PAR1,KGRID_PAR2,OPACK,PGRID_PAR2)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PACK_GRID_LONLAT_REG* packs the grid definition vector
@@ -33,6 +31,9 @@
 USE MODI_PACK_SAME_RANK
 USE MODE_GRIDTYPE_LONLAT_REG
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -63,15 +64,15 @@ REAL, DIMENSION(:), ALLOCATABLE    :: ZLON2     ! longitude of subset of grid po
 
 !
 REAL, DIMENSION(:), POINTER       :: ZGRID_PAR2 ! parameters of output grid
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
 !*    1.     Computes grid parameters
 !            ------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PACK_GRID_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR1,ZLONMIN,ZLONMAX,     &
-                             ZLATMIN,ZLATMAX,ILON,ILAT, IL   )
+                              ZLATMIN,ZLATMAX,ILON,ILAT, IL   ) 
 ALLOCATE(ZLAT1(IL))
 ALLOCATE(ZLON1(IL))
 !
@@ -97,7 +98,7 @@ DEALLOCATE(ZLON1)
 !            ------------------------------
 !
 CALL PUT_GRIDTYPE_LONLAT_REG(ZGRID_PAR2,ZLONMIN,ZLONMAX,                     &
-                             ZLATMIN,ZLATMAX,ILON,ILAT,KMASK_SIZE,ZLON2,ZLAT2)
+                              ZLATMIN,ZLATMAX,ILON,ILAT,KMASK_SIZE,ZLON2,ZLAT2) 
 
 DEALLOCATE(ZLAT2)
 DEALLOCATE(ZLON2)
@@ -110,7 +111,7 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR2)
+IF (LHOOK) CALL DR_HOOK('PACK_GRID_LONLAT_REG',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PACK_GRID_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_GRID_LONLAT_REG

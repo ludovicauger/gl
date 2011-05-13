@@ -1,7 +1,5 @@
 !     ######spl
     MODULE MODI_WRITE_DIAG_SEA_n
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END INTERFACE
 END MODULE MODI_WRITE_DIAG_SEA_n
 !     ###############################################################################
 SUBROUTINE WRITE_DIAG_SEA_n(HPROGRAM,HWRITE)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *WRITE_DIAG_SEA_n * - Chooses the surface schemes for sea diagnostics
@@ -55,12 +51,16 @@ USE MODD_SURF_ATM_n, ONLY : CSEA
 !
 USE MODI_WRITE_DIAG_SEAFLUX_n
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM ! program calling surf. schemes
 CHARACTER(LEN=3),   INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields are written
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                           ! 'ALL' : all fields are written
 !
 !
@@ -68,13 +68,12 @@ CHARACTER(LEN=3),   INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields 
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEA_N:WRITE_DIAG_SEA_N',0,ZHOOK_HANDLE)
 IF (CSEA=='SEAFLX') THEN
   CALL WRITE_DIAG_SEAFLUX_n(HPROGRAM,HWRITE)
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEA_N:WRITE_DIAG_SEA_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_SEA_n

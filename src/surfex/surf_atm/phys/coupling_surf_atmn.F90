@@ -1,16 +1,13 @@
 !     #################################################################################
 SUBROUTINE COUPLING_SURF_ATM_n(HPROGRAM, HCOUPLING,                                        &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
-               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-               PPEW_A_COEF, PPEW_B_COEF,                                                   &
-               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-               HTEST                                                                       )
-
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH,           &
+                PZENITH2,PAZIM,PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2,       &
+                HSV, PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,              &
+                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                HTEST                                                                       ) 
 !     #################################################################################
 !
 !!****  *COUPLING_INLAND_WATER_n * - Driver to call the schemes for the 
@@ -39,18 +36,16 @@ USE MODD_SURF_CONF,      ONLY : CPROGNAME
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_CSTS,           ONLY : XP00, XCPD, XRD
 USE MODD_SURF_ATM_n,     ONLY : NSIZE_SEA, NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
-                                NR_SEA,    NR_WATER,    NR_TOWN,    NR_NATURE,    &
-                                XSEA,      XWATER,      XTOWN,      XNATURE,      &
-                                TTIME
+                                 NR_SEA,    NR_WATER,    NR_TOWN,    NR_NATURE,    &
+                                 XSEA,      XWATER,      XTOWN,      XNATURE,      &
+                                 TTIME 
 USE MODD_SURF_ATM_SSO_n, ONLY : CROUGH
 USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
 USE MODD_SV_n,           ONLY : NBEQ,NSV_CHSBEG,NSV_CHSEND, &
-                                NDSTEQ,NSV_DSTBEG,NSV_DSTEND,&
-                                NAEREQ,NSV_AERBEG,NSV_AEREND
-                              
-
+                                 NDSTEQ,NSV_DSTBEG,NSV_DSTEND,&
+                                 NAEREQ,NSV_AERBEG,NSV_AEREND 
+!
 USE MODD_CH_SURF_n,      ONLY : LCH_SURF_EMIS
-
 !
 USE MODI_ADD_FORECAST_TO_DATE_SURF
 USE MODI_AVERAGE_FLUX
@@ -58,8 +53,11 @@ USE MODI_AVERAGE_RAD
 USE MODI_DIAG_INLINE_SURF_ATM_n
 USE MODI_CH_EMISSION_FLUX_n
 USE MODI_SSO_Z0_FRICTION_n
-
 !
+USE MODI_RW_PRECIP_n
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -95,7 +93,8 @@ REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on hori
 REAL, DIMENSION(KI,KSW),INTENT(IN) :: PSCA_SW ! diffuse solar radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
 REAL, DIMENSION(KSW),INTENT(IN)  :: PSW_BANDS ! mean wavelength of each shortwave band (m)
-REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH   ! zenithal angle       (radian from the vertical)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH   ! zenithal angle at t  (radian from the vertical)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH2  ! zenithal angle at t+1(radian from the vertical)
 REAL, DIMENSION(KI), INTENT(IN)  :: PAZIM     ! azimuthal angle      (radian from North, clockwise)
 REAL, DIMENSION(KI), INTENT(IN)  :: PLW       ! longwave radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
@@ -103,8 +102,8 @@ REAL, DIMENSION(KI), INTENT(IN)  :: PPS       ! pressure at atmospheric model su
 REAL, DIMENSION(KI), INTENT(IN)  :: PPA       ! pressure at forcing level             (Pa)
 REAL, DIMENSION(KI), INTENT(IN)  :: PZS       ! atmospheric model orography           (m)
 REAL, DIMENSION(KI), INTENT(IN)  :: PCO2      ! CO2 concentration in the air          (kg/m3)
-REAL, DIMENSION(KI), INTENT(IN)  :: PSNOW     ! snow precipitation                    (kg/m2/s)
-REAL, DIMENSION(KI), INTENT(IN)  :: PRAIN     ! liquid precipitation                  (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(INOUT) :: PSNOW     ! snow precipitation                    (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(INOUT) :: PRAIN     ! liquid precipitation                  (kg/m2/s)
 !
 !
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFTH     ! flux of heat                          (W/m2)
@@ -114,10 +113,10 @@ REAL, DIMENSION(KI), INTENT(OUT) :: PSFV      ! meridian momentum flux          
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFCO2    ! flux of CO2                           (kg/m2/s)
 REAL, DIMENSION(KI,KSV),INTENT(OUT):: PSFTS   ! flux of scalar var.                   (kg/m2/s)
 !
-REAL, DIMENSION(KI), INTENT(OUT) :: PTRAD     ! radiative temperature                 (K)
+REAL, DIMENSION(KI), INTENT(INOUT) :: PTRAD     ! radiative temperature                 (K)
 REAL, DIMENSION(KI,KSW),INTENT(OUT):: PDIR_ALB! direct albedo for each spectral band  (-)
 REAL, DIMENSION(KI,KSW),INTENT(OUT):: PSCA_ALB! diffuse albedo for each spectral band (-)
-REAL, DIMENSION(KI), INTENT(OUT) :: PEMIS     ! emissivity                            (-)
+REAL, DIMENSION(KI), INTENT(INOUT) :: PEMIS     ! emissivity                            (-)
 !
 REAL, DIMENSION(KI), INTENT(IN) :: PPEW_A_COEF! implicit coefficients
 REAL, DIMENSION(KI), INTENT(IN) :: PPEW_B_COEF! needed if HCOUPLING='I'
@@ -172,7 +171,8 @@ REAL, DIMENSION(:,:),ALLOCATABLE:: ZP_DIR_SW   ! direct  solar radiation (on hor
 !                                              !                                       (W/m2)
 REAL, DIMENSION(:,:),ALLOCATABLE:: ZP_SCA_SW   ! diffuse solar radiation (on horizontal surf.)
 !                                              !                                       (W/m2)
-REAL, DIMENSION(:), ALLOCATABLE :: ZP_ZENITH   ! zenithal angle       (radian from the vertical)
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_ZENITH   ! zenithal angle at t  (radian from the vertical)
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_ZENITH2  ! zenithal angle at t+1(radian from the vertical)
 REAL, DIMENSION(:), ALLOCATABLE :: ZP_AZIM     ! azimuthal angle      (radian from North, clockwise)
 REAL, DIMENSION(:), ALLOCATABLE :: ZP_LW       ! longwave radiation (on horizontal surf.)
 !                                              !                                       (W/m2)
@@ -204,10 +204,11 @@ REAL, DIMENSION(:), ALLOCATABLE:: ZP_PEQ_A_COEF
 REAL, DIMENSION(:), ALLOCATABLE:: ZP_PET_B_COEF
 REAL, DIMENSION(:), ALLOCATABLE:: ZP_PEQ_B_COEF
 INTEGER :: IINDEXEND
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N',0,ZHOOK_HANDLE)
+
 CPROGNAME=HPROGRAM
 !
 IF (HTEST/='OK') THEN
@@ -274,6 +275,12 @@ END IF
 
 !
 !--------------------------------------------------------------------------------------
+! Initialize/Save precip and zenith field for a ARPEGE/ALADIN run
+!--------------------------------------------------------------------------------------
+!
+CALL RW_PRECIP_n(HPROGRAM,PRAIN,PSNOW)
+!
+!--------------------------------------------------------------------------------------
 ! Call ALMA interfaces for sea, water, nature and town here...
 !--------------------------------------------------------------------------------------
 !
@@ -293,16 +300,16 @@ IF(GSEA)THEN
 !
 ! 
    CALL COUPLING_SEA_n(HPROGRAM, HCOUPLING,                                                   &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                            &
-               NSIZE_SEA, KSV, KSW,                                                           &
-               ZP_TSUN, ZP_ZENITH, ZP_AZIM,                                                   &
-               ZP_ZREF, ZP_UREF, ZP_ZS, ZP_U, ZP_V, ZP_QA, ZP_TA, ZP_RHOA, ZP_SV, ZP_CO2, HSV,&
-               ZP_RAIN, ZP_SNOW, ZP_LW, ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS, ZP_PS, ZP_PA,        &
-               ZP_SFTQ, ZP_SFTH, ZP_SFTS, ZP_SFCO2, ZP_SFU, ZP_SFV,                           &
-               ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS,                                      &
-               ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                  &
-               ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                    &
-               'OK'                                                                           )
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                            &
+                NSIZE_SEA, KSV, KSW,                                                           &
+                ZP_TSUN, ZP_ZENITH, ZP_ZENITH2,ZP_AZIM,                                        &
+                ZP_ZREF, ZP_UREF, ZP_ZS, ZP_U, ZP_V, ZP_QA, ZP_TA, ZP_RHOA, ZP_SV, ZP_CO2, HSV,&
+                ZP_RAIN, ZP_SNOW, ZP_LW, ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS, ZP_PS, ZP_PA,        &
+                ZP_SFTQ, ZP_SFTH, ZP_SFTS, ZP_SFCO2, ZP_SFU, ZP_SFV,                           &
+                ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS,                                      &
+                ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                  &
+                ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                    &
+                'OK'                                                                           ) 
 !
 !
    CALL UNPACK_SURF_ARG(JTILE,NSIZE_SEA,NR_SEA)  
@@ -322,16 +329,16 @@ IF(GWATER)THEN
    CALL PACK_SURF_ARG(NSIZE_WATER,NR_WATER)  
 ! 
    CALL COUPLING_INLAND_WATER_n(HPROGRAM, HCOUPLING,                                          &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                            &
-               NSIZE_WATER, KSV, KSW,                                                         &
-               ZP_TSUN, ZP_ZENITH, ZP_AZIM,                                                   &
-               ZP_ZREF, ZP_UREF, ZP_ZS, ZP_U, ZP_V, ZP_QA, ZP_TA, ZP_RHOA, ZP_SV, ZP_CO2, HSV,&
-               ZP_RAIN, ZP_SNOW, ZP_LW, ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS, ZP_PS, ZP_PA,        &
-               ZP_SFTQ, ZP_SFTH, ZP_SFTS, ZP_SFCO2, ZP_SFU, ZP_SFV,                           &
-               ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS,                                      &
-               ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                  &
-               ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                    &
-               'OK'                                                                           )
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                            &
+                NSIZE_WATER, KSV, KSW,                                                         &
+                ZP_TSUN, ZP_ZENITH, ZP_ZENITH2,ZP_AZIM,                                        &
+                ZP_ZREF, ZP_UREF, ZP_ZS, ZP_U, ZP_V, ZP_QA, ZP_TA, ZP_RHOA, ZP_SV, ZP_CO2, HSV,&
+                ZP_RAIN, ZP_SNOW, ZP_LW, ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS, ZP_PS, ZP_PA,        &
+                ZP_SFTQ, ZP_SFTH, ZP_SFTS, ZP_SFCO2, ZP_SFU, ZP_SFV,                           &
+                ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS,                                      &
+                ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                  &
+                ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                    &
+                'OK'                                                                           ) 
 !
 !
    CALL UNPACK_SURF_ARG(JTILE,NSIZE_WATER,NR_WATER)  
@@ -350,16 +357,16 @@ IF(GNATURE)THEN
    CALL PACK_SURF_ARG(NSIZE_NATURE,NR_NATURE)
 !
    CALL COUPLING_NATURE_n(HPROGRAM, HCOUPLING,                                                &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                            &
-               NSIZE_NATURE, KSV, KSW,                                                        &
-               ZP_TSUN, ZP_ZENITH, ZP_AZIM,                                                   &
-               ZP_ZREF, ZP_UREF, ZP_ZS, ZP_U, ZP_V, ZP_QA, ZP_TA, ZP_RHOA, ZP_SV, ZP_CO2, HSV,&
-               ZP_RAIN, ZP_SNOW, ZP_LW, ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS, ZP_PS, ZP_PA,        &
-               ZP_SFTQ, ZP_SFTH, ZP_SFTS, ZP_SFCO2, ZP_SFU, ZP_SFV,                           &
-               ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS,                                      &
-               ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                  &
-               ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                    &
-               'OK'                                                                           )
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                            &
+                NSIZE_NATURE, KSV, KSW,                                                        &
+                ZP_TSUN, ZP_ZENITH, ZP_ZENITH2,ZP_AZIM,                                        &
+                ZP_ZREF, ZP_UREF, ZP_ZS, ZP_U, ZP_V, ZP_QA, ZP_TA, ZP_RHOA, ZP_SV, ZP_CO2, HSV,&
+                ZP_RAIN, ZP_SNOW, ZP_LW, ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS, ZP_PS, ZP_PA,        &
+                ZP_SFTQ, ZP_SFTH, ZP_SFTS, ZP_SFCO2, ZP_SFU, ZP_SFV,                           &
+                ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS,                                      &
+                ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                  &
+                ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                    &
+                'OK'                                                                           ) 
 !
    CALL UNPACK_SURF_ARG(JTILE,NSIZE_NATURE,NR_NATURE)  
 ENDIF 
@@ -377,16 +384,16 @@ IF(GTOWN)THEN
    CALL PACK_SURF_ARG(NSIZE_TOWN,NR_TOWN)  
 ! 
    CALL COUPLING_TOWN_n(HPROGRAM, HCOUPLING,                                                  &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                            &
-               NSIZE_TOWN, KSV, KSW,                                                          &
-               ZP_TSUN, ZP_ZENITH, ZP_AZIM,                                                   &
-               ZP_ZREF, ZP_UREF, ZP_ZS, ZP_U, ZP_V, ZP_QA, ZP_TA, ZP_RHOA, ZP_SV, ZP_CO2, HSV,&
-               ZP_RAIN, ZP_SNOW, ZP_LW, ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS, ZP_PS, ZP_PA,        &
-               ZP_SFTQ, ZP_SFTH, ZP_SFTS, ZP_SFCO2, ZP_SFU, ZP_SFV,                           &
-               ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS,                                      &
-               ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                  &
-               ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                    &
-               'OK'                                                                           )
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                            &
+                NSIZE_TOWN, KSV, KSW,                                                          &
+                ZP_TSUN, ZP_ZENITH, ZP_AZIM,                                                   &
+                ZP_ZREF, ZP_UREF, ZP_ZS, ZP_U, ZP_V, ZP_QA, ZP_TA, ZP_RHOA, ZP_SV, ZP_CO2, HSV,&
+                ZP_RAIN, ZP_SNOW, ZP_LW, ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS, ZP_PS, ZP_PA,        &
+                ZP_SFTQ, ZP_SFTH, ZP_SFTS, ZP_SFCO2, ZP_SFU, ZP_SFV,                           &
+                ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS,                                      &
+                ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                  &
+                ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                    &
+                'OK'                                                                           ) 
 !
    CALL UNPACK_SURF_ARG(JTILE,NSIZE_TOWN,NR_TOWN)  
 !
@@ -432,10 +439,37 @@ END IF
 ! Inline diagnostics for full surface
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-CALL DIAG_INLINE_SURF_ATM_n(PUREF, PZREF, PPS, PRHOA, PSFU, PSFV)
+CALL DIAG_INLINE_SURF_ATM_n(PUREF, PZREF, PPS, PRHOA, PSFU, PSFV, PTRAD, PEMIS)
 !
+! - - - - -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+! Grid box average fluxes/properties:
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!
+CALL AVERAGE_FLUX(ZFRAC_TILE,                              &
+                   ZSFTH_TILE, ZSFTQ_TILE,                  &
+                   ZSFTS_TILE, ZSFCO2_TILE,                 &
+                   ZSFU_TILE, ZSFV_TILE,                    &
+                   PSFTH, PSFTQ, PSFTS, PSFCO2,             &
+                   PSFU, PSFV                               ) 
+!
+IF ((NBEQ > 0).AND.(LCH_SURF_EMIS)) THEN 
+  IF (NSV_AEREND < 0)  THEN
+   IINDEXEND = NSV_CHSEND ! case only gas chemistry
+  ELSE
+   IINDEXEND = NSV_AEREND ! case aerosol + gas chemistry
+  ENDIF
+  CALL CH_EMISSION_FLUX_n(HPROGRAM,PTIME,PSFTS(:,NSV_CHSBEG:IINDEXEND),PRHOA,PTSTEP)
+END IF
+!
+!
+CALL AVERAGE_RAD(ZFRAC_TILE,                                           &
+                  ZDIR_ALB_TILE, ZSCA_ALB_TILE, ZEMIS_TILE, ZTRAD_TILE, &
+                  PDIR_ALB,      PSCA_ALB,      PEMIS,      PTRAD       ) 
+
 
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N',1,ZHOOK_HANDLE)
+!
+!
 CONTAINS
 !=======================================================================================
 SUBROUTINE PACK_SURF_ARG(KSIZE,KMASK)
@@ -445,11 +479,11 @@ INTEGER, INTENT(IN)               :: KSIZE
 INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
 !
 INTEGER :: JJ, JI, JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! input arguments:
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N:PACK_SURF_ARG',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PACK_SURF_ARG',0,ZHOOK_HANDLE)
 ALLOCATE(ZP_TSUN       (KSIZE))
 ALLOCATE(ZP_ZREF       (KSIZE))
 ALLOCATE(ZP_UREF       (KSIZE))
@@ -461,6 +495,7 @@ ALLOCATE(ZP_RHOA       (KSIZE))
 ALLOCATE(ZP_CO2        (KSIZE))
 ALLOCATE(ZP_SV         (KSIZE,SIZE(PSV,2)))
 ALLOCATE(ZP_ZENITH     (KSIZE))
+ALLOCATE(ZP_ZENITH2    (KSIZE))
 ALLOCATE(ZP_AZIM       (KSIZE))
 ALLOCATE(ZP_PEW_A_COEF (KSIZE))
 ALLOCATE(ZP_PEW_B_COEF (KSIZE))
@@ -496,6 +531,7 @@ DO JJ=1,KSIZE
   JI = KMASK(JJ)
   ZP_TSUN(JJ)       = PTSUN       (JI)
   ZP_ZENITH(JJ)     = PZENITH     (JI)
+  ZP_ZENITH2(JJ)    = PZENITH2    (JI)
   ZP_AZIM  (JJ)     = PAZIM       (JI)
   ZP_ZREF(JJ)       = PZREF       (JI)
   ZP_UREF(JJ)       = PUREF       (JI)
@@ -538,12 +574,12 @@ IF (HCOUPLING=='I') THEN
 !cdir unroll=8
   DO JJ=1,KSIZE
     JI = KMASK(JJ)
-    ZP_PEW_A_COEF(JJ) = ZPEW_A_COEF (JI)
-    ZP_PEW_B_COEF(JJ) = ZPEW_B_COEF (JI)
-    ZP_PET_A_COEF(JJ) = ZPET_A_COEF (JI)
-    ZP_PET_B_COEF(JJ) = ZPET_B_COEF (JI)
-    ZP_PEQ_A_COEF(JJ) = ZPEQ_A_COEF (JI)
-    ZP_PEQ_B_COEF(JJ) = ZPEQ_B_COEF (JI)
+    ZP_PEW_A_COEF(JJ) = PPEW_A_COEF (JI)
+    ZP_PEW_B_COEF(JJ) = PPEW_B_COEF (JI)
+    ZP_PET_A_COEF(JJ) = PPET_A_COEF (JI)
+    ZP_PET_B_COEF(JJ) = PPET_B_COEF (JI)
+    ZP_PEQ_A_COEF(JJ) = PPEQ_A_COEF (JI)
+    ZP_PEQ_B_COEF(JJ) = PPEQ_B_COEF (JI)
   ENDDO
 ELSE
   ZP_PEW_A_COEF(:) = XUNDEF
@@ -553,9 +589,9 @@ ELSE
   ZP_PEQ_A_COEF(:) = XUNDEF
   ZP_PEQ_B_COEF(:) = XUNDEF
 END IF
+IF (LHOOK) CALL DR_HOOK('PACK_SURF_ARG',1,ZHOOK_HANDLE)
 !
 !
-IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N:PACK_SURF_ARG',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_SURF_ARG
 !=======================================================================================
 SUBROUTINE UNPACK_SURF_ARG(KTILE,KSIZE,KMASK)
@@ -565,10 +601,10 @@ INTEGER, INTENT(IN) :: KTILE, KSIZE
 INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
 !
 INTEGER :: JJ, JI   ! loop counter
-!
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N:UNPACK_SURF_ARG',0,ZHOOK_HANDLE)
+!
+!
+IF (LHOOK) CALL DR_HOOK('UNPACK_SURF_ARG',0,ZHOOK_HANDLE)
 !cdir nodep
 !cdir unroll=8
 DO JJ=1,KSIZE
@@ -602,6 +638,7 @@ ENDDO
 !
 DEALLOCATE(ZP_TSUN       )
 DEALLOCATE(ZP_ZENITH     )
+DEALLOCATE(ZP_ZENITH2    )
 DEALLOCATE(ZP_AZIM       )
 DEALLOCATE(ZP_ZREF       )
 DEALLOCATE(ZP_UREF       )
@@ -637,12 +674,13 @@ DEALLOCATE(ZP_TRAD       )
 DEALLOCATE(ZP_EMIS       )
 DEALLOCATE(ZP_DIR_ALB    )
 DEALLOCATE(ZP_SCA_ALB    )
+IF (LHOOK) CALL DR_HOOK('UNPACK_SURF_ARG',1,ZHOOK_HANDLE)
 !
+
+
 !
-IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N:UNPACK_SURF_ARG',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_SURF_ARG
 !=======================================================================================
-
 !
 !
 !

@@ -1,58 +1,38 @@
 !     ######spl
 MODULE MODI_NITRO_DECLINE
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##################!
 INTERFACE
 !
-SUBROUTINE NITRO_DECLINE(OMASK,PTSTEP,PCE_NITRO,PCF_NITRO,    &
-     PCNA_NITRO,PBSLAI_NITRO,PSEFOLD,PGMES,PANMAX,PLAT,PH_TREE,PLAIMIN,       &
-     PVEGTYPE,PTG,PANFM,PLAI,PZ0,PVEG,PRHOA,                                  &
-     PBIOMASSTR2_LAST,PRESPBSTR,PRESPBSTR2,PBIOMASS_LAST,PBIOMASS,            &
-     PBIOMASSTR_LAST)
+SUBROUTINE NITRO_DECLINE(OMASK,PTSTEP,PBSLAI_NITRO,PSEFOLD,PGMES,PANMAX,       &
+      PLAT,PLAIMIN,PTG,PANFM,PLAI,PBIOMASS,PRESP_BIOMASS,PBIOMASS_LEAF) 
 !
 !
-LOGICAL,DIMENSION(:),INTENT(IN):: OMASK    ! where solar time since midnight (s)
+LOGICAL,DIMENSION(:), INTENT(IN) :: OMASK            ! where solar time since midnight (s)
 !
-REAL,                 INTENT(IN) :: PTSTEP ! time step
+REAL,                 INTENT(IN) :: PTSTEP           ! time step
 !
-REAL,   DIMENSION(:), INTENT(IN) :: PCE_NITRO ! leaf aera ratio sensibility to nitrogen concentration (10**2 m2 kg-1)
-REAL,   DIMENSION(:), INTENT(IN) :: PCF_NITRO ! lethal minimum value of leaf aera ratio (m2 kg-1)
-REAL,   DIMENSION(:), INTENT(IN) :: PCNA_NITRO ! nitrogen concentration of active biomass (%)
-REAL,   DIMENSION(:), INTENT(IN) :: PBSLAI_NITRO ! ratio of biomass to LAI
-REAL,   DIMENSION(:), INTENT(IN) :: PSEFOLD ! e-folding time for senescence (days)
-REAL,   DIMENSION(:), INTENT(IN) :: PGMES ! mesophyll conductance (m s-1)
-REAL,   DIMENSION(:), INTENT(IN) :: PANMAX  ! maximum photosynthesis rate
-REAL,   DIMENSION(:), INTENT(IN) :: PLAT !latitude of each grid point
-REAL,   DIMENSION(:), INTENT(IN) :: PH_TREE ! height of trees
-REAL,   DIMENSION(:), INTENT(IN) :: PLAIMIN ! minimum LAI
-REAL, DIMENSION(:,:), INTENT(IN) :: PVEGTYPE ! fraction of each vegetation
-REAL, DIMENSION(:,:), INTENT(IN) :: PTG ! soil layer average temperatures (K)
-REAL,   DIMENSION(:), INTENT(INOUT) :: PANFM ! maximum leaf assimilation
-REAL,   DIMENSION(:), INTENT(INOUT) :: PLAI ! leaf area index (LAI) 
-REAL,   DIMENSION(:), INTENT(INOUT) :: PZ0 ! vegetation roughness length: momentum
-REAL,   DIMENSION(:), INTENT(INOUT) :: PVEG ! vegetation fraction
-REAL,DIMENSION(:),INTENT(IN):: PRHOA
-!                                           ! PRHOA = air density
-REAL,   DIMENSION(:), INTENT(INOUT) :: PBIOMASSTR2_LAST ! total dry below-ground structural biomass of day-1
-REAL,   DIMENSION(:), INTENT(INOUT) :: PRESPBSTR ! respiration of above-ground structural biomass
-REAL,   DIMENSION(:), INTENT(INOUT) :: PRESPBSTR2 ! respiration of deep structural biomass
-REAL,   DIMENSION(:), INTENT(INOUT) :: PBIOMASS_LAST ! biomass of day-1
-REAL,   DIMENSION(:), INTENT(OUT)   :: PBIOMASS ! active biomass
-REAL,   DIMENSION(:), INTENT(INOUT) :: PBIOMASSTR_LAST ! total dry above-ground structural biomass of day-1
+REAL,   DIMENSION(:), INTENT(IN) :: PBSLAI_NITRO     ! ratio of biomass to LAI
+REAL,   DIMENSION(:), INTENT(IN) :: PSEFOLD          ! e-folding time for senescence (s)
+REAL,   DIMENSION(:), INTENT(IN) :: PGMES            ! mesophyll conductance (m s-1)
+REAL,   DIMENSION(:), INTENT(IN) :: PANMAX           ! maximum photosynthesis rate
+REAL,   DIMENSION(:), INTENT(IN) :: PLAT             !latitude of each grid point
+REAL,   DIMENSION(:), INTENT(IN) :: PLAIMIN          ! minimum LAI
+REAL, DIMENSION(:,:), INTENT(IN) :: PTG              ! soil layer average temperatures (K)
+!
+REAL,   DIMENSION(:), INTENT(INOUT) :: PANFM         ! maximum leaf assimilation
+REAL,   DIMENSION(:), INTENT(INOUT) :: PLAI          ! leaf area index (LAI) 
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PBIOMASS      ! biomass reservoirs
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PRESP_BIOMASS ! cumulated daily biomass respiration
+!
+REAL,   DIMENSION(:), INTENT(OUT)   :: PBIOMASS_LEAF ! temporary leaf biomass
 !
 END SUBROUTINE NITRO_DECLINE
 END INTERFACE
 !
 END MODULE MODI_NITRO_DECLINE
 !
-SUBROUTINE NITRO_DECLINE(OMASK,PTSTEP,PCE_NITRO,PCF_NITRO,PCNA_NITRO, &
-     PBSLAI_NITRO,PSEFOLD,PGMES,PANMAX,PLAT,PH_TREE,PLAIMIN,                    &
-     PVEGTYPE,PTG,PANFM,PLAI,PZ0,PVEG,PRHOA,                                    &
-     PBIOMASSTR2_LAST,PRESPBSTR,PRESPBSTR2,PBIOMASS_LAST,PBIOMASS,              &
-     PBIOMASSTR_LAST) 
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+SUBROUTINE NITRO_DECLINE(OMASK,PTSTEP,PBSLAI_NITRO,PSEFOLD,PGMES,PANMAX,       &
+      PLAT,PLAIMIN,PTG,PANFM,PLAI,PBIOMASS,PRESP_BIOMASS,PBIOMASS_LEAF) 
 !
 !   ###############################################################
 !!**  NITRO_DECLINE 
@@ -62,7 +42,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!
 !!**  METHOD
 !!    ------
-!!     Calvet and Soussana  (2001)
+!!     Calvet and Soussana (2001) and Gibelin et al. (2006)
 !!
 !!    EXTERNAL
 !!    --------
@@ -92,257 +72,282 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!      Original    27/01/03 
 !!
 !!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
+!!      A.L. Gibelin 04/2009 : BIOMASS and RESP_BIOMASS arrays
+!!      A.L. Gibelin 04/2009 : Suppress unused arguments
+!!      A.L. Gibelin 04/2009 : Suppress unused modules and add ONLY
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_CO2V_PAR
-USE MODD_CSTS
+USE MODD_CSTS,           ONLY : XPI, XDAY, XTT
+USE MODD_CO2V_PAR,       ONLY : XCC_NIT, XCA_NIT, XRESPFACTOR_NIT
 !
-USE MODI_VEG_FROM_LAI
-USE MODI_Z0V_FROM_LAI
-
-
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-LOGICAL,DIMENSION(:),INTENT(IN):: OMASK    ! where solar time since midnight (s)
+LOGICAL,DIMENSION(:), INTENT(IN) :: OMASK            ! where solar time since midnight (s)
 !
-REAL,                 INTENT(IN) :: PTSTEP ! time step
+REAL,                 INTENT(IN) :: PTSTEP           ! time step
 !
-REAL,   DIMENSION(:), INTENT(IN) :: PCE_NITRO ! leaf aera ratio sensibility to nitrogen concentration (10**2 m2 kg-1)
-REAL,   DIMENSION(:), INTENT(IN) :: PCF_NITRO ! lethal minimum value of leaf aera ratio (m2 kg-1)
-REAL,   DIMENSION(:), INTENT(IN) :: PCNA_NITRO ! nitrogen concentration of active biomass (%)
-REAL,   DIMENSION(:), INTENT(IN) :: PBSLAI_NITRO ! ratio of biomass to LAI
-REAL,   DIMENSION(:), INTENT(IN) :: PSEFOLD ! e-folding time for senescence (days)
-REAL,   DIMENSION(:), INTENT(IN) :: PGMES ! mesophyll conductance (m s-1)
-REAL,   DIMENSION(:), INTENT(IN) :: PANMAX  ! maximum photosynthesis rate
-REAL,   DIMENSION(:), INTENT(IN) :: PLAT !latitude of each grid point
-REAL,   DIMENSION(:), INTENT(IN) :: PH_TREE ! height of trees
-REAL,   DIMENSION(:), INTENT(IN) :: PLAIMIN ! minimum LAI
-REAL, DIMENSION(:,:), INTENT(IN) :: PVEGTYPE ! fraction of each vegetation
-REAL, DIMENSION(:,:), INTENT(IN) :: PTG ! soil layer average temperatures (K)
+REAL,   DIMENSION(:), INTENT(IN) :: PBSLAI_NITRO     ! ratio of biomass to LAI
+REAL,   DIMENSION(:), INTENT(IN) :: PSEFOLD          ! e-folding time for senescence (s)
+REAL,   DIMENSION(:), INTENT(IN) :: PGMES            ! mesophyll conductance (m s-1)
+REAL,   DIMENSION(:), INTENT(IN) :: PANMAX           ! maximum photosynthesis rate
+REAL,   DIMENSION(:), INTENT(IN) :: PLAT             !latitude of each grid point
+REAL,   DIMENSION(:), INTENT(IN) :: PLAIMIN          ! minimum LAI
+REAL, DIMENSION(:,:), INTENT(IN) :: PTG              ! soil layer average temperatures (K)
 !
-REAL,   DIMENSION(:), INTENT(INOUT) :: PANFM ! maximum leaf assimilation
-REAL,   DIMENSION(:), INTENT(INOUT) :: PLAI ! leaf area index (LAI) 
-REAL,   DIMENSION(:), INTENT(INOUT) :: PZ0 ! vegetation roughness length: momentum
-REAL,   DIMENSION(:), INTENT(INOUT) :: PVEG ! vegetation fraction
-REAL,DIMENSION(:),INTENT(IN):: PRHOA
-!                                           ! PRHOA = air density
-REAL,   DIMENSION(:), INTENT(INOUT) :: PBIOMASSTR2_LAST ! total dry below-ground structural biomass of day-1
-REAL,   DIMENSION(:), INTENT(INOUT) :: PRESPBSTR ! respiration of above-ground structural biomass
-REAL,   DIMENSION(:), INTENT(INOUT) :: PRESPBSTR2 ! respiration of deep structural biomass
-REAL,   DIMENSION(:), INTENT(INOUT) :: PBIOMASS_LAST ! biomass of day-1
-REAL,   DIMENSION(:), INTENT(OUT)   :: PBIOMASS ! active biomass
-REAL,   DIMENSION(:), INTENT(INOUT) :: PBIOMASSTR_LAST ! total dry above-ground structural biomass of day-1
+REAL,   DIMENSION(:), INTENT(INOUT) :: PANFM         ! maximum leaf assimilation
+REAL,   DIMENSION(:), INTENT(INOUT) :: PLAI          ! leaf area index (LAI) 
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PBIOMASS      ! biomass reservoirs
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PRESP_BIOMASS ! cumulated daily biomass respiration
+!
+REAL,   DIMENSION(:), INTENT(OUT)   :: PBIOMASS_LEAF ! temporary leaf biomass
+!
+!
 !*      0.2    declarations of local variables
 !
-REAL,    DIMENSION(SIZE(PLAI))  :: ZXSEFOLD ! e-folding time for senescence corrected (days)
-REAL,    DIMENSION(SIZE(PLAI))  :: ZLAIB_NITRO ! LAI correction parameter used in sefold calculation
-REAL,    DIMENSION(SIZE(PLAI))  :: ZBIOMASSTOTLIM ! 
-REAL,    DIMENSION(SIZE(PLAI))  :: ZMORTBACT, ZMORTBSTR, ZMORTBSTR2 ! mortalities 
-REAL,    DIMENSION(SIZE(PLAI))  :: ZASSIM,ZXM,ZSTORAGE ! 
-REAL,    DIMENSION(SIZE(PLAI))  :: ZCC_NITRO, ZCA_NITRO ! 
-REAL,    DIMENSION(SIZE(PLAI))  :: ZBIOMASSTOT ! total dry canopy biomass
-REAL,    DIMENSION(SIZE(PLAI))  :: ZBIOMASSTR ! total dry above-ground structural biomass
-REAL,    DIMENSION(SIZE(PLAI))  :: ZBIOMASSTR2 ! total dry below-ground structural biomass
-
+REAL                            :: ZCC_NITRO         ! c coefficient for nitrogen dilution
+REAL                            :: ZBIOMASST_LIM     ! threshold value of ZBIOMASST 
+!                                                      in nitrogen dilution theory
 !
-!-----------------------------------------------------------------
-! Initialize:
+REAL,    DIMENSION(SIZE(PLAI))  :: ZXSEFOLD          ! e-folding time for senescence corrected (days)
+REAL,    DIMENSION(SIZE(PLAI))  :: ZLAIB_NITRO       ! LAI correction parameter used in sefold calculation
+REAL,    DIMENSION(SIZE(PLAI))  :: ZASSIM            ! assimilation
+REAL,    DIMENSION(SIZE(PLAI))  :: ZBIOMASST         ! leaf+structural dry above ground biomass
 !
+REAL,    DIMENSION(SIZE(PLAI),SIZE(PBIOMASS,2)) :: ZBIOMASS      ! temporary biomass reservoirs
+REAL,    DIMENSION(SIZE(PLAI),SIZE(PBIOMASS,2)) :: ZDECLINE      ! biomass decline (storage+mortality)
+REAL,    DIMENSION(SIZE(PLAI),SIZE(PBIOMASS,2)) :: ZSTORAGE      ! storage
+REAL,    DIMENSION(SIZE(PLAI))                  :: ZMORT_LEAF    ! leaf mortality
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('NITRO_DECLINE',0,ZHOOK_HANDLE)
+!
+! correspondance between indices of arrays and biomass compartments
+! LEAF = 1
+! STRUCT_ACT = 2
+! STRUCT_PAS = 3
+!
+!-------------------------------------------------------------------------------
+!
+! 1 - Initialisations
+! -------------------
+!
+IF (LHOOK) CALL DR_HOOK('MODI_NITRO_DECLINE:NITRO_DECLINE',0,ZHOOK_HANDLE)
+ZCC_NITRO           = 0.0
+ZBIOMASST_LIM       = 0.0
 ZXSEFOLD(:)         = 0.0
 ZLAIB_NITRO(:)      = 0.0
-ZBIOMASSTOTLIM(:)   = 0.0
-ZMORTBACT(:)        = 0.0
-ZMORTBSTR(:)        = 0.0
-ZMORTBSTR2(:)       = 0.0
+ZBIOMASST(:)        = 0.0
 ZASSIM(:)           = 0.0
-ZXM(:)              = 0.0
-ZSTORAGE(:)         = 0.0
-ZCC_NITRO(:)        = 0.0
-ZCA_NITRO(:)        = 0.0
-ZBIOMASSTOT(:)      = 0.0
-ZBIOMASSTR(:)       = 0.0
-ZBIOMASSTR2(:)      = 0.0
-!
-!-----------------------------------------------------------------
+ZBIOMASS(:,:)       = 0.0
+ZDECLINE(:,:)       = 0.0
+ZSTORAGE(:,:)       = 0.0
+ZMORT_LEAF(:)       = 0.0
 !
 ! current biomass value:
 !
-PBIOMASS(:)         = PLAI(:)*PBSLAI_NITRO(:)
+PBIOMASS_LEAF(:)         = PLAI(:)*PBSLAI_NITRO(:)
+!
+!-------------------------------------------------------------------------------
+!
+! Once a day (at midnight),repartition of net assimilation and mortality 
+! into different biomass compartments.
+!
+! 2 - Evolution of leaf biomass
+! -----------------------------
 
-!
-!
-!*****************************************************************
-!
-! Plant NITROGEN DECLINE THEORY
-! daily biomass and Nitrogen Budget:
-! Once a day (at midnight),repartition of
-! net assimilation and mortality in different 
-! biomass compartments:
-! ----------------------------------------
-!
-! compute time for signaling end of day:
-
-WHERE( OMASK(:) )
-
-!*****************************************************************
 ! coef c for biomass in kg/m2
 !
-  ZCC_NITRO(:) = XCC_NIT/10.**XCA_1x_CO2_NIT
+  ZCC_NITRO = XCC_NIT/10.**XCA_NIT
+!
+! threshold value for leaf biomass and total above ground biomass in nitrogen
+! dilution theory
+!
+  ZBIOMASST_LIM = ZCC_NITRO**(1.0/XCA_NIT)
+!
+WHERE( OMASK(:) )
 
-  ZCA_NITRO(:) = XCA_1x_CO2_NIT
 !
-!*****************************************************************
-! limited total biomass when structure biomass=0
-!
-  ZBIOMASSTOTLIM(:) = ZCC_NITRO(:)**(1.0/ZCA_NITRO(:))
-!
-! Deep structural biomass
-!
-  ZBIOMASSTR2(:) = PBIOMASSTR2_LAST(:)
-!
+! LAI correction for shadow effect
 !
   ZLAIB_NITRO(:) = MAX( 5.76-0.64*ATAN(ABS(PLAT(:))*XPI/180.),3.8 )
 !
-! senesence: avoid possible but unlikely division by zero:
+! leaf life expectancy
 !
-
-
   ZXSEFOLD(:) = PSEFOLD(:)*MIN(1.0, PANFM(:)/PANMAX(:))*   &
-       MAX(((PGMES(:)*1000.)**0.321)*PLAI(:)/ZLAIB_NITRO(:),1.)/XDAY
+        MAX(((PGMES(:)*1000.)**0.321)*PLAI(:)/ZLAIB_NITRO(:),1.)/XDAY 
 !
-  ZXSEFOLD(:) = SIGN(MAX(5.,ABS(ZXSEFOLD(:))), ZXSEFOLD(:))
+! avoid possible but unlikely division by zero
+!
+  ZXSEFOLD(:) = MAX(1.0E-8,ZXSEFOLD(:))
+!
+! limitation of leaf life expectancy
+!
+  ZXSEFOLD(:) = MAX(5.,ZXSEFOLD(:))
 !
 ! senesence of active biomass
 !
-  ZXM(:) = MIN(PBIOMASS(:)-PLAIMIN(:)*PBSLAI_NITRO(:), &
-           PBIOMASS(:)*(1.0-EXP(-1.0/ZXSEFOLD(:))))
+  ZDECLINE(:,1) = MIN(PBIOMASS_LEAF(:)-PLAIMIN(:)*PBSLAI_NITRO(:), &
+            PBIOMASS_LEAF(:)*(1.0-EXP(-1.0/ZXSEFOLD(:)))) 
 !
 ! avoid negative values due to computation precision
 !
-  ZXM(:) = MAX(ZXM(:),0.0)
+  ZDECLINE(:,1) = MAX(ZDECLINE(:,1),0.0)
 !
-! Daily active biomass assimilation
+! daily active biomass assimilation
 !
-  ZASSIM(:) = PBIOMASS(:) - PBIOMASS_LAST(:) 
+  ZASSIM(:) = PBIOMASS_LEAF(:) - PBIOMASS(:,1) 
 !
-  PBIOMASS(:) = PBIOMASS(:) - ZXM(:)
+! current leaf biomass with assimilation and senescence
+!
+  PBIOMASS_LEAF(:) = PBIOMASS_LEAF(:) - ZDECLINE(:,1)
 !
 ! senesence of deep-structural biomass
 !
-  ZMORTBSTR2(:) = ZBIOMASSTR2(:)*(1.0-EXP(-1.0/PSEFOLD(:)))
+  ZBIOMASS(:,3) = PBIOMASS(:,3)
+  ZDECLINE(:,3) = ZBIOMASS(:,3)*(1.0-EXP(-1.0*XDAY/PSEFOLD(:)))
 !
 END WHERE
 !
-WHERE( (OMASK(:)) .AND. (PBIOMASS(:) >= PBIOMASS_LAST(:)) )
+!
+!-------------------------------------------------------------------------------
+!
+! 3 - Evolution of structural biomass
+! -----------------------------------
+!
+! 3.1 - Growing phase : plant nitrogen decline theory
+!
+WHERE( OMASK(:) .AND. (PBIOMASS_LEAF(:) >= PBIOMASS(:,1)) )
 !
 ! the growth allometric law is applied
-! repartition of total biomass
 !
-   ZBIOMASSTOT(:) = MAX(PBIOMASS(:),(PBIOMASS(:)/ZCC_NITRO(:))**(1.0/(1.0-ZCA_NITRO(:))))
+   ZBIOMASST(:) = MAX(PBIOMASS_LEAF(:), &
+                         (PBIOMASS_LEAF(:)/ZCC_NITRO)**(1.0/(1.0-XCA_NIT))) 
 !
 ! above-ground structure biomass increment and storage
 !
-   ZBIOMASSTR(:)  = ZBIOMASSTOT(:)-PBIOMASS(:)
-   ZMORTBSTR(:)   = ZBIOMASSTR(:)*(1.0-EXP(-1.0/PSEFOLD(:)))
-   ZSTORAGE(:)    = ZBIOMASSTR(:)-PBIOMASSTR_LAST(:)+ZMORTBSTR(:)+PRESPBSTR(:)
+   ZBIOMASS(:,2) = ZBIOMASST(:)-PBIOMASS_LEAF(:)
+   ZDECLINE(:,2) = ZBIOMASS(:,2)*(1.0-EXP(-1.0*XDAY/PSEFOLD(:)))
+   ZSTORAGE(:,1) = ZBIOMASS(:,2)-PBIOMASS(:,2)+ZDECLINE(:,2)+PRESP_BIOMASS(:,2)
 !
 END WHERE
 !
-WHERE( (OMASK(:)) .AND. (PBIOMASS(:) < PBIOMASS_LAST(:)) )
+!
+! 3.2 - Senescence phase
+!
+WHERE( OMASK(:) .AND. (PBIOMASS_LEAF(:) < PBIOMASS(:,1)) )
 !
 ! the structural biomass dies exponetially at the lowest rate
 !
-   ZSTORAGE(:)    = 0.0
-   ZMORTBSTR(:)   = PBIOMASSTR_LAST(:)*(1.0-EXP(-1.0/PSEFOLD(:)))
-   ZBIOMASSTR(:)  = PBIOMASSTR_LAST(:)-ZMORTBSTR(:)-PRESPBSTR(:)
+   ZSTORAGE(:,1) = 0.0
+   ZDECLINE(:,2) = PBIOMASS(:,2)*(1.0-EXP(-1.0*XDAY/PSEFOLD(:)))
+   ZBIOMASS(:,2) = PBIOMASS(:,2)-ZDECLINE(:,2)-PRESP_BIOMASS(:,2)
 !
 !  Avoid negative values of biomass
-!  No test on ZMORTBSTR as it is not used after, or recalculated
-!  No test on PRESPBSTR as it should be smaller than PBIOMASSTR_LAST,
+!  No test on ZDECLINE(:,2) as it is not used after, or recalculated
+!  No test on PRESP_BIOMASS(:,2) as it should be smaller than PBIOMASS(:,2)
 !  otherwise there are irrealistic values of temperature 
 !
-   ZBIOMASSTR(:)  = MAX(ZBIOMASSTR(:),0.0)
+   ZBIOMASS(:,2) = MAX(ZBIOMASS(:,2),0.0)
 !
-   ZBIOMASSTOT(:) = PBIOMASS(:)+ZBIOMASSTR(:)
-!
-END WHERE
-!
-! flow to the deep structural biomass
-!
-WHERE(OMASK(:) )
-   ZBIOMASSTR2(:) = ZBIOMASSTR2(:)-MIN(ZSTORAGE(:),0.0)
-   ZSTORAGE(:)   = MAX(0.0,ZSTORAGE(:))
-END WHERE
-!
-! Alternative formulation of mortality
-! Active biomass mortality = structural storage
-!
-WHERE( ZSTORAGE(:) > ZXM(:) .AND. OMASK(:) )
-!
-   ZMORTBSTR(:)   = PBIOMASSTR_LAST(:)*(1.0 - EXP(-1.0/PSEFOLD(:)))
-   ZBIOMASSTOT(:) = PBIOMASS_LAST(:) + PBIOMASSTR_LAST(:) + ZASSIM(:) - ZMORTBSTR(:) - PRESPBSTR(:)
-   PBIOMASS(:)    = ZCC_NITRO(:)*(ZBIOMASSTOT(:)**(1.0-ZCA_NITRO(:)))
-   ZBIOMASSTR(:)  = ZBIOMASSTOT(:) - PBIOMASS(:)
-   ZXM(:)         = PBIOMASS_LAST(:) + ZASSIM(:) - PBIOMASS(:)
-   ZSTORAGE(:)    = ZBIOMASSTR(:) - PBIOMASSTR_LAST(:) + ZMORTBSTR(:) + PRESPBSTR(:)
+   ZBIOMASST(:) = PBIOMASS_LEAF(:)+ZBIOMASS(:,2)
 !
 END WHERE
 !
-WHERE(OMASK(:) )
-  ZMORTBACT(:)    = MAX(0.0, ZXM(:) - ZSTORAGE(:))
+!
+! 3.3 - Flow to the deep structural biomass
+!
+WHERE( OMASK(:) )
+!
+   ZBIOMASS(:,3) = ZBIOMASS(:,3)-MIN(ZSTORAGE(:,1),0.0)
+   ZSTORAGE(:,1) = MAX(0.0,ZSTORAGE(:,1))
+!
+END WHERE
+!
+!
+! 3.4 - Mass conservation : leaf biomass mortality <= structural storage
+!
+WHERE( ZSTORAGE(:,1) > ZDECLINE(:,1) .AND. OMASK(:) )
+!
+   ZDECLINE(:,2) = PBIOMASS(:,2)*(1.0 - EXP(-1.0*XDAY/PSEFOLD(:)))
+   ZBIOMASST(:) = PBIOMASS(:,1) + PBIOMASS(:,2) + ZASSIM(:) - ZDECLINE(:,2) - PRESP_BIOMASS(:,2)
+   PBIOMASS_LEAF(:) = ZCC_NITRO*(ZBIOMASST(:)**(1.0-XCA_NIT))
+   ZBIOMASS(:,2) = ZBIOMASST(:) - PBIOMASS_LEAF(:)
+   ZDECLINE(:,1) = PBIOMASS(:,1) + ZASSIM(:) - PBIOMASS_LEAF(:)
+   ZSTORAGE(:,1) = ZBIOMASS(:,2) - PBIOMASS(:,2) + ZDECLINE(:,2) + PRESP_BIOMASS(:,2)
+!
+END WHERE
+!
+!-------------------------------------------------------------------------------
+!
+! 4 - Evolution of other biomass pools and final calculations
+! -----------------------------------------------------------
+!
+!
+! mortality
+!
+WHERE( OMASK(:) )
+!
+  ZMORT_LEAF(:) = MAX(0.0, ZDECLINE(:,1) - ZSTORAGE(:,1))
+!
 END WHERE
 !
 ! emergency deep structural biomass
 !
-WHERE( (ZBIOMASSTOT(:) <= ZBIOMASSTOTLIM(:)) .AND. (ZXSEFOLD(:) > 1.0) &
-     .AND. (OMASK(:)) )
+WHERE( (ZBIOMASST(:) <= ZBIOMASST_LIM) .AND. (ZXSEFOLD(:) > 1.0) &
+      .AND. OMASK(:) ) 
 !
-  ZBIOMASSTR2(:)  = ZBIOMASSTR2(:) + ZMORTBACT(:)
+  ZBIOMASS(:,3) = ZBIOMASS(:,3) + ZMORT_LEAF(:)
 !
 END WHERE
 !
-WHERE(OMASK(:))
+WHERE( OMASK(:) )
 !
 ! Deep structural decline
 !
-  ZBIOMASSTR2(:) = ZBIOMASSTR2(:) - ZMORTBSTR2(:) - PRESPBSTR2(:)
+  ZBIOMASS(:,3) = ZBIOMASS(:,3) - ZDECLINE(:,3) - PRESP_BIOMASS(:,3)
 ! 
 ! Avoid negative values of biomass
-! No test on ZMORTBSTR2 as it is not used after
-! No test on PRESPBSTR2 as it should be smaller than PBIOMASSTR2_LAST,
+! No test on ZDECLINE(:,3) as it is not used after
+! No test on PRESP_BIOMASS(:,3) as it should be smaller than PBIOMASS(:,3)
 ! otherwise there are irrealistic values of temperature 
 !
-  ZBIOMASSTR2(:) = MAX(ZBIOMASSTR2(:),0.0)
+  ZBIOMASS(:,3) = MAX(ZBIOMASS(:,3),0.0)
 !
 ! re-initialisation of biomass compartments values: X(day) <-- X(day-1)
 !
-  PBIOMASS_LAST(:)    = PBIOMASS(:)
-  PBIOMASSTR_LAST(:)  = ZBIOMASSTR(:)
-  PBIOMASSTR2_LAST(:) = ZBIOMASSTR2(:)
+  PBIOMASS(:,1) = PBIOMASS_LEAF(:)
+  PBIOMASS(:,2) = ZBIOMASS(:,2)
+  PBIOMASS(:,3) = ZBIOMASS(:,3)
 !
 ! re-initialisation of respiration ,mortality and assimilation terms
 !
-  PRESPBSTR(:)  = 0.0
-  PRESPBSTR2(:) = 0.0
-  PANFM(:)      = 0.0
+  PRESP_BIOMASS(:,2) = 0.0
+  PRESP_BIOMASS(:,3) = 0.0
+  PANFM(:) = 0.0
 !
 END WHERE
 !
-! respiration of above-ground and deep structural biomass
+!-------------------------------------------------------------------------------
 !
-PRESPBSTR(:)  = PRESPBSTR(:)  + PBIOMASSTR_LAST(:) *XRESPFACTOR_NIT &
-     *2.0**((PTG(:,1)-XTT-25.)/10.0)*PTSTEP
-PRESPBSTR2(:) = PRESPBSTR2(:) + PBIOMASSTR2_LAST(:)*XRESPFACTOR_NIT &
-     *2.0**((PTG(:,2)-XTT-25.)/10.0)*PTSTEP
+! Other calculations at every time step.
+!
+! 5 - Respiration of structural biomass pools
+! -------------------------------------------
+!
+PRESP_BIOMASS(:,2) = PRESP_BIOMASS(:,2)  + PBIOMASS(:,2) *XRESPFACTOR_NIT &
+      *2.0**((PTG(:,1)-XTT-25.)/10.0)*PTSTEP 
+
+PRESP_BIOMASS(:,3) = PRESP_BIOMASS(:,3) + PBIOMASS(:,3)*XRESPFACTOR_NIT &
+      *2.0**((PTG(:,2)-XTT-25.)/10.0)*PTSTEP 
+IF (LHOOK) CALL DR_HOOK('MODI_NITRO_DECLINE:NITRO_DECLINE',1,ZHOOK_HANDLE)
 !
 !
-IF (LHOOK) CALL DR_HOOK('NITRO_DECLINE',1,ZHOOK_HANDLE)
 END SUBROUTINE NITRO_DECLINE

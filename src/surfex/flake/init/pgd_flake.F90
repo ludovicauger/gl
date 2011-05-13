@@ -1,7 +1,5 @@
 !     ########################
       MODULE MODI_PGD_FLAKE
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_FLAKE(HPROGRAM)
@@ -16,8 +14,6 @@ END MODULE MODI_PGD_FLAKE
 !
 !     ##############################################################
       SUBROUTINE PGD_FLAKE(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_FLAKE* monitor for averaging and interpolations of FLAKE physiographic fields
@@ -56,11 +52,11 @@ END MODULE MODI_PGD_FLAKE
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_FLAKE_n,        ONLY : XCOVER, LCOVER, XZS, &
-                                XWATER_DEPTH  , &
-                                XWATER_FETCH  , &
-                                XT_BS         , &
-                                XDEPTH_BS     , &
-                                XEXTCOEF_WATER  
+                                 XWATER_DEPTH  , &
+                                 XWATER_FETCH  , &
+                                 XT_BS         , &
+                                 XDEPTH_BS     , &
+                                 XEXTCOEF_WATER   
  
 USE MODD_FLAKE_GRID_n,  ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE, NDIM
 !
@@ -75,6 +71,9 @@ USE MODI_CLOSE_NAMELIST
 
 USE MODE_POS_SURF
 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -112,16 +111,16 @@ REAL                     :: XUNIF_WATER_FETCH
 REAL                     :: XUNIF_T_BS
 REAL                     :: XUNIF_DEPTH_BS
 REAL                     :: XUNIF_EXTCOEF_WATER
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_DATA_FLAKE/ YWATER_DEPTH, YWATER_DEPTHFILETYPE, XUNIF_WATER_DEPTH,     &
-                    YWATER_FETCH, YWATER_FETCHFILETYPE, XUNIF_WATER_FETCH,          &
-                    YT_BS, YT_BSFILETYPE, XUNIF_T_BS,                               &
-                    YDEPTH_BS, YDEPTH_BSFILETYPE, XUNIF_DEPTH_BS,                   &
-                    YEXTCOEF_WATER, YEXTCOEF_WATERFILETYPE, XUNIF_EXTCOEF_WATER
+                     YWATER_FETCH, YWATER_FETCHFILETYPE, XUNIF_WATER_FETCH,          &
+                     YT_BS, YT_BSFILETYPE, XUNIF_T_BS,                               &
+                     YDEPTH_BS, YDEPTH_BSFILETYPE, XUNIF_DEPTH_BS,                   &
+                     YEXTCOEF_WATER, YEXTCOEF_WATERFILETYPE, XUNIF_EXTCOEF_WATER 
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PGD_FLAKE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_FLAKE:PGD_FLAKE',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -153,7 +152,7 @@ YEXTCOEF_WATERFILETYPE = '      '
 !*    2.      Reading of namelist
 !             -------------------
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 CALL POSNAM(ILUNAM,'NAM_DATA_FLAKE',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_DATA_FLAKE)
@@ -180,9 +179,9 @@ ALLOCATE(XLON       (NDIM))
 ALLOCATE(XMESH_SIZE (NDIM))
 !
 CALL PACK_PGD(HPROGRAM, 'WATER ',                    &
-              CGRID,  XGRID_PAR,                     &
-              LCOVER, XCOVER, XZS,                   &
-              XLAT, XLON, XMESH_SIZE                 )
+               CGRID,  XGRID_PAR,                     &
+               LCOVER, XCOVER, XZS,                   &
+               XLAT, XLON, XMESH_SIZE                 ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -228,8 +227,8 @@ CALL PGD_FIELD(HPROGRAM,'depth of sediments layer','WAT',YDEPTH_BS,YDEPTH_BSFILE
 ALLOCATE(XEXTCOEF_WATER(NDIM)) 
 !
 CALL PGD_FIELD(HPROGRAM,'water extinction coefficient','WAT', &
-               YEXTCOEF_WATER,YEXTCOEF_WATERFILETYPE,XUNIF_EXTCOEF_WATER, &
-               XEXTCOEF_WATER(:))
+                YEXTCOEF_WATER,YEXTCOEF_WATERFILETYPE,XUNIF_EXTCOEF_WATER, &
+                XEXTCOEF_WATER(:)) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -237,7 +236,7 @@ CALL PGD_FIELD(HPROGRAM,'water extinction coefficient','WAT', &
 !            ----------------------------------------
 !
 CALL WRITE_COVER_TEX_WATER
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_FLAKE:PGD_FLAKE',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PGD_FLAKE',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_FLAKE

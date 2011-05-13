@@ -1,10 +1,11 @@
 !     #######################
       SUBROUTINE READ_LCLIM_LAI(HPROGRAM,OCLIM_LAI)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 !
 USE MODI_READ_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -23,11 +24,11 @@ INTEGER           :: IRESP      ! reading return code
 !
 INTEGER           :: IVERSION   ! surface version
 INTEGER           :: IBUGFIX    ! surface bugfix
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_LCLIM_LAI',0,ZHOOK_HANDLE)
 YRECFM='VERSION'
 CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
@@ -40,8 +41,8 @@ ELSE
   YRECFM='LCLIM_LAI'
   CALL READ_SURF(HPROGRAM,YRECFM,OCLIM_LAI,IRESP)
 END IF
+IF (LHOOK) CALL DR_HOOK('READ_LCLIM_LAI',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_LCLIM_LAI',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_LCLIM_LAI

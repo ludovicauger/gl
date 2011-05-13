@@ -1,7 +1,5 @@
 !!   ########################
 MODULE MODE_AER_SURF
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ########################
 !!
 !! MODULE DUST PSD (Particle Size Distribution)
@@ -10,20 +8,23 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   USE MODD_CHS_AEROSOL
 
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  USE PARKIND1  ,ONLY : JPRB
+!
   IMPLICIT NONE
 !!
 CONTAINS
 !!
 !!   ############################################################
   SUBROUTINE PPP2AERO_SURF(             &
-       PSVT                         & !I [ppp] input scalar variables (moment of distribution)
-       , PRHODREF                   & !I [kg/m3] density of air       
-       , PSIG1D                     & !O [-] standard deviation of aerosol distribution
-       , PRG1D                      & !O [um] number median diameter of aerosol distribution
-       , PN1D                       & !O [#/m3] number concentration of aerosols
-       , PCTOTA                     & !O [ug/m3] mass of each aerosol compounds
-       , PM1D                       & !moments 0, 3 and 6
-       )
+        PSVT,                          &!I [ppp] input scalar variables (moment of distribution)
+         PRHODREF,                    &!I [kg/m3] density of air       
+         PSIG1D,                      &!O [-] standard deviation of aerosol distribution
+         PRG1D,                       &!O [um] number median diameter of aerosol distribution
+         PN1D,                        &!O [#/m3] number concentration of aerosols
+         PCTOTA,                      &!O [ug/m3] mass of each aerosol compounds
+         PM1D                        &!moments 0, 3 and 6
+        ) 
 !!   ############################################################
 !
 !!
@@ -88,12 +89,12 @@ CONTAINS
     REAL,DIMENSION(NSP+NCARB+NSOA)       :: ZRHOI               ! aerosol density
     REAL                                 :: ZPI, ZDEN2MOL
     INTEGER                              :: JJ, JN              ! [idx] loop counters
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
 !-------------------------------------------------------------------------------
 !
 !        1.    initialisation 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_AER_SURF:PPP2AERO_SURF',0,ZHOOK_HANDLE)
 ZRHOI(:) = 1.8e3
 ZRHOI(JP_AER_H2O) = 1.0e3   ! water
@@ -209,7 +210,7 @@ ZCTOTA(:,:,:) = 0.
    ZM(:,1)=   MAX(ZSV(:,JP_CH_M0i) * 1E+6, 1.E-10) ! molec_{aer}/m3_{air}
    ZM(:,4)=   MAX(ZSV(:,JP_CH_M0j) * 1E+6, 1.E-10) ! molec_{aer}/m3_{air}
 WHERE ((ZM(:,1) .LT. ZMMIN(1)).OR.&
-       (ZM(:,2) .LT. ZMMIN(2)))
+        (ZM(:,2) .LT. ZMMIN(2))) 
    ZM(:,1)= ZMMIN(1)
    ZM(:,2)= ZMMIN(2)
 
@@ -223,7 +224,7 @@ WHERE ((ZM(:,1) .LT. ZMMIN(1)).OR.&
 END WHERE
 !
 WHERE ((ZM(:,4) .LT. ZMMIN(4)).OR.&
-       (ZM(:,5) .LT. ZMMIN(5)))
+        (ZM(:,5) .LT. ZMMIN(5))) 
    ZM(:,4)= ZMMIN(4)
    ZM(:,5)= ZMMIN(5)
 
@@ -248,17 +249,17 @@ IF (LVARSIGI) THEN ! set M6 variable standard deviation
  ZSIGMA(:)= LOG(ZSIGMA(:))
  ZSIGMA(:)= EXP(1./3.*SQRT(-ZSIGMA(:)))
  ZM(:,3) = ZM(:,1) &
-          * ( (ZM(:,2)/ZM(:,1))**(1./3.)  &
-          * exp(-(3./2.)*log(ZSIGMA(:))**2))**6 &
-          * exp(18.*log(ZSIGMA(:))**2)
+           * ( (ZM(:,2)/ZM(:,1))**(1./3.)  &
+           * exp(-(3./2.)*log(ZSIGMA(:))**2))**6 &
+           * exp(18.*log(ZSIGMA(:))**2) 
 
 IF(PRESENT(PSIG1D)) PSIG1D(:,1) = ZSIGMA(:)
 
 ELSE ! fixed standard deviation
  ZM(:,3) = ZM(:,1) &
-          * ( (ZM(:,2)/ZM(:,1))**(1./3.)  &
-          * exp(-(3./2.)*log(XEMISSIGI)**2))**6 &
-          * exp(18.*log(XEMISSIGI)**2)
+           * ( (ZM(:,2)/ZM(:,1))**(1./3.)  &
+           * exp(-(3./2.)*log(XEMISSIGI)**2))**6 &
+           * exp(18.*log(XEMISSIGI)**2) 
 
 IF(PRESENT(PSIG1D)) PSIG1D(:,1) = XEMISSIGI
 END IF
@@ -273,17 +274,17 @@ IF (LVARSIGJ) THEN ! set M6 variable standard deviation
  ZSIGMA(:)= EXP(1./3.*SQRT(-ZSIGMA(:)))
 
  ZM(:,6) = ZM(:,4) &
-          * ( (ZM(:,5)/ZM(:,4))**(1./3.)  &
-          * exp(-(3./2.)*log(ZSIGMA(:))**2))**6 &
-          * exp(18.*log(ZSIGMA(:))**2)
+           * ( (ZM(:,5)/ZM(:,4))**(1./3.)  &
+           * exp(-(3./2.)*log(ZSIGMA(:))**2))**6 &
+           * exp(18.*log(ZSIGMA(:))**2) 
 
 IF(PRESENT(PSIG1D)) PSIG1D(:,2) = ZSIGMA(:)
 
 ELSE ! fixed standard deviation
  ZM(:,6) = ZM(:,4) &
-          * ( (ZM(:,5)/ZM(:,4))**(1./3.)  &
-          * exp(-(3./2.)*log(XEMISSIGJ)**2))**6 &
-          * exp(18.*log(XEMISSIGJ)**2)
+           * ( (ZM(:,5)/ZM(:,4))**(1./3.)  &
+           * exp(-(3./2.)*log(XEMISSIGJ)**2))**6 &
+           * exp(18.*log(XEMISSIGJ)**2) 
 
 IF(PRESENT(PSIG1D)) PSIG1D(:,2) = XEMISSIGJ
 END IF
@@ -294,23 +295,23 @@ DO JN=1,JPMODE
 IF(PRESENT(PN1D)) PN1D(:,JN) = ZM(:,NM0(JN))
 
 IF(PRESENT(PRG1D)) PRG1D(:,JN)=(ZM(:,NM3(JN))**4. &
-            / (ZM(:,NM6(JN))*ZM(:,NM0(JN))**3.))**(1./6.)
+             / (ZM(:,NM6(JN))*ZM(:,NM0(JN))**3.))**(1./6.) 
 
 ENDDO
 
 IF(PRESENT(PCTOTA)) PCTOTA(:,:,:) = ZCTOTA(:,:,:)
 IF(PRESENT(PM1D)) PM1D(:,:) = ZM(:,:)
+IF (LHOOK) CALL DR_HOOK('MODE_AER_SURF:PPP2AERO_SURF',1,ZHOOK_HANDLE)
 
 !
-IF (LHOOK) CALL DR_HOOK('MODE_AER_SURF:PPP2AERO_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE PPP2AERO_SURF
 !!   ############################################################
   SUBROUTINE AERO2PPP_SURF(             &
-       PSVT                         & !IO [ppp] input scalar variables (moment of distribution)
-       , PRHODREF                   & !I [kg/m3] density of air       
-       , PSIG1D                     & !I [-] standard deviation of aerosol distribution
-       , PRG1D                      & !I [um] number median diameter of aerosol distribution
-       )
+        PSVT,                          &!IO [ppp] input scalar variables (moment of distribution)
+         PRHODREF,                    &!I [kg/m3] density of air       
+         PSIG1D,                      &!I [-] standard deviation of aerosol distribution
+         PRG1D                       &!I [um] number median diameter of aerosol distribution
+        ) 
 !!   ############################################################
 !
 !!
@@ -363,13 +364,13 @@ END SUBROUTINE PPP2AERO_SURF
     REAL,DIMENSION(NSP+NCARB+NSOA)       :: ZFAC                ! M3 / mass conversion factor
     INTEGER                              :: JJ                  ! [idx] loop counters
     REAL                                 :: ZPI, ZDEN2MOL
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !        1.    initialisation 
 
 
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('MODE_AER_SURF:AERO2PPP_SURF',0,ZHOOK_HANDLE)
     ALLOCATE (ZM(SIZE(PSVT,1), JPMODE*3))
     
@@ -483,17 +484,17 @@ ZCTOTA(:,:,:) = 0.
 !*       4    calculate moment 0 from dispersion and mean radius
 !
    ZM(:,1)= ZM(:,2)/ &
-              ( (PRG1D(:,1)**3)*EXP(4.5 * LOG(PSIG1D(:,1))**2) )
+               ( (PRG1D(:,1)**3)*EXP(4.5 * LOG(PSIG1D(:,1))**2) ) 
    ZM(:,4)= ZM(:,5)/ &
-              ( (PRG1D(:,2)**3)*EXP(4.5 * LOG(PSIG1D(:,2))**2) )
+               ( (PRG1D(:,2)**3)*EXP(4.5 * LOG(PSIG1D(:,2))**2) ) 
 !
 
 !*       5    calculate moment 6 from dispersion and mean radius
 !
  ZM(:,3) = ZM(:,1)*(PRG1D(:,1)**6) * &
-               EXP(18 *(LOG(PSIG1D(:,1)))**2)
+                EXP(18 *(LOG(PSIG1D(:,1)))**2) 
  ZM(:,6) = ZM(:,4)*(PRG1D(:,2)**6) * &
-               EXP(18 *(LOG(PSIG1D(:,2)))**2)
+                EXP(18 *(LOG(PSIG1D(:,2)))**2) 
 
 !*       6    return to ppp
 !
@@ -508,8 +509,8 @@ DO JJ=1,SIZE(PSVT,2)
 ENDDO
 
 DEALLOCATE(ZM)
-!
 IF (LHOOK) CALL DR_HOOK('MODE_AER_SURF:AERO2PPP_SURF',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE AERO2PPP_SURF
 
 END MODULE MODE_AER_SURF

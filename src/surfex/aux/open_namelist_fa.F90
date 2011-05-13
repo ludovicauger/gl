@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_OPEN_NAMELIST_FA
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE OPEN_NAMELIST_FA(HPROGRAM,KLUNAM,HFILE)
@@ -17,8 +15,6 @@ END MODULE MODI_OPEN_NAMELIST_FA
 !
 !     #######################################################
       SUBROUTINE OPEN_NAMELIST_FA(HPROGRAM,KLUNAM,HFILE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_NAMELIST_FA* - opens namelists files for surface (OFFLINE universe)
@@ -54,6 +50,9 @@ END MODULE MODI_OPEN_NAMELIST_FA
 !
 USE MODI_GET_LUOUT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -67,14 +66,14 @@ CHARACTER(LEN=28), INTENT(IN)  :: HFILE ! FAII file to open
 !              -------------------------------
 !
 CHARACTER(LEN=28) :: YNAM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !* reading of namelist
 !  -------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_OPEN_NAMELIST_FA:OPEN_NAMELIST_FA',0,ZHOOK_HANDLE)
 IF (LEN_TRIM(HFILE)>0) THEN
   YNAM = HFILE
 ELSE
@@ -83,7 +82,7 @@ END IF
 !
 KLUNAM=11
 OPEN(KLUNAM,FILE=YNAM,ACTION='READ',FORM="FORMATTED",POSITION="REWIND")
+IF (LHOOK) CALL DR_HOOK('MODI_OPEN_NAMELIST_FA:OPEN_NAMELIST_FA',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_NAMELIST_FA

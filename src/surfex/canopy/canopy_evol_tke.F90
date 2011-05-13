@@ -1,13 +1,11 @@
 MODULE MODI_CANOPY_EVOL_TKE
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
       SUBROUTINE CANOPY_EVOL_TKE(KI,KLVL,PTSTEP,PRHOA,             &
-                                 PZ,PZF,PDZ,PDZF,                  &
-                                 PFORC_E,PDFORC_EDE,               &
-                                 PU,PTH,PUW,PWTH,PWQ,PLEPS,PTKE    )
+                                  PZ,PZF,PDZ,PDZF,                  &
+                                  PFORC_E,PDFORC_EDE,               &
+                                  PU,PTH,PUW,PWTH,PWQ,PLEPS,PTKE    ) 
 
 INTEGER,                  INTENT(IN)    :: KI        ! number of horizontal points
 INTEGER,                  INTENT(IN)    :: KLVL      ! number of levels in canopy
@@ -39,11 +37,9 @@ END MODULE MODI_CANOPY_EVOL_TKE
 
 !     #########################################
       SUBROUTINE CANOPY_EVOL_TKE(KI,KLVL,PTSTEP,PRHOA,             &
-                                 PZ,PZF,PDZ,PDZF,                  &
-                                 PFORC_E,PDFORC_EDE,               &
-                                 PU,PTH,PUW,PWTH,PWQ,PLEPS,PTKE    )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                  PZ,PZF,PDZ,PDZF,                  &
+                                  PFORC_E,PDFORC_EDE,               &
+                                  PU,PTH,PUW,PWTH,PWQ,PLEPS,PTKE    ) 
 !     #########################################
 !
 !!****  *CANOPY_EVOL_TKE* - evolution of wind in canopy 
@@ -81,6 +77,9 @@ END MODULE MODI_CANOPY_EVOL_TKE
 USE MODI_TRIDIAG_SURF
 USE MODD_CANOPY_TURB, ONLY : XCED, XTKEMIN
 USE MODD_CSTS,        ONLY : XG, XRD, XRV
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -129,6 +128,7 @@ REAL, DIMENSION(KI,KLVL)   :: ZDEXTDV  ! derivative of external forcing as a
 !                                      ! function of vertical variable
 !                                      ! (at full levels)
 REAL, DIMENSION(KI,KLVL)   :: ZTKE     ! TKE     at canopy levels (work var.)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
@@ -138,8 +138,7 @@ REAL, DIMENSION(KI,KLVL)   :: ZTKE     ! TKE     at canopy levels (work var.)
 !
 !* external forces
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_TKE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CANOPY_EVOL_TKE:CANOPY_EVOL_TKE',0,ZHOOK_HANDLE)
 ZEXT = 0.
 ZDEXTDV = 0.
 !
@@ -170,7 +169,7 @@ ZDP(:,1) = - PUW(:,2) * ZDUDZ(:,2) * (PZF(:,2)/PZ(:,1))
 ! other levels
 DO JLAYER=2,KLVL-1
   ZDP(:,JLAYER) = - 0.5 * (PUW(:,JLAYER)   * ZDUDZ(:,JLAYER)  ) &
-                  - 0.5 * (PUW(:,JLAYER+1) * ZDUDZ(:,JLAYER+1))
+                   - 0.5 * (PUW(:,JLAYER+1) * ZDUDZ(:,JLAYER+1)) 
 END DO
 !
 !* upper level using an extrapolation using a 1/z law
@@ -190,7 +189,7 @@ ZTP(:,:) = -999.
 ! other levels
 DO JLAYER=1,KLVL-1
   ZTP(:,JLAYER) = XG/PTH(:,JLAYER) * 0.5 * ( (PWTH(:,JLAYER)+ PWTH(:,JLAYER+1))          &
-                                 + (XRV/XRD-1) * (PWQ(:,JLAYER) + PWQ(:,JLAYER)   )/PRHOA(:) )
+                                  + (XRV/XRD-1) * (PWQ(:,JLAYER) + PWQ(:,JLAYER)   )/PRHOA(:) ) 
 END DO
 !
 !* upper level
@@ -229,7 +228,7 @@ ZDEXTDV = ZDEXTDV + PDFORC_EDE(:,:)
 !* note that dissipation is implicited
 !
 CALL TRIDIAG_SURF(PTKE,ZF,ZDFDDVDZ,ZEXT,ZDEXTDV,PTSTEP, &
-                  PDZF,PDZ,ZTKE                         )
+                   PDZF,PDZ,ZTKE                         ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -244,8 +243,8 @@ PTKE(:,:) = ZTKE(:,:)
 !        ----------------------
 !
 PTKE(:,:) = MAX(PTKE,XTKEMIN)
+IF (LHOOK) CALL DR_HOOK('MODI_CANOPY_EVOL_TKE:CANOPY_EVOL_TKE',1,ZHOOK_HANDLE)
 !
 !----------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_TKE',1,ZHOOK_HANDLE)
 END SUBROUTINE CANOPY_EVOL_TKE

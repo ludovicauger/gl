@@ -1,6 +1,4 @@
     MODULE MODI_ROOF_LAYER_E_BUDGET
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -8,14 +6,14 @@ INTERFACE
 !
 !
     SUBROUTINE ROOF_LAYER_E_BUDGET(PT_ROOF, PQSAT_ROOF,                        &
-                             PTA, PQA, PPS,                                    &
-                             PLW, PTSTEP,                                      &
-                             PEMIS_ROOF, PHC_ROOF, PTC_ROOF, PD_ROOF,          &
-                             PTI_BLD, PTI_BLDWFR, PAC_BLD, PDELT_ROOF,         &
-                             PDELTSNOW_ROOF, PGSNOW_ROOF,                      &
-                             PRHOA, PAC_ROOF, PAC_ROOF_WAT,                    &
-                             PABS_SW_ROOF, PABS_LW_ROOF,                       &
-                             PDQS_ROOF, PQF_ROOF, PFLX_BLD_ROOF                )
+                              PTA, PQA, PPS,                                    &
+                              PLW, PTSTEP,                                      &
+                              PEMIS_ROOF, PHC_ROOF, PTC_ROOF, PD_ROOF,          &
+                              PTI_BLD, PTI_BLDWFR, PAC_BLD, PDELT_ROOF,         &
+                              PDELTSNOW_ROOF, PGSNOW_ROOF,                      &
+                              PRHOA, PAC_ROOF, PAC_ROOF_WAT,                    &
+                              PABS_SW_ROOF, PABS_LW_ROOF,                       &
+                              PDQS_ROOF, PQF_ROOF, PFLX_BLD_ROOF                ) 
 !
 !
 !*      0.1    declarations of arguments 
@@ -65,16 +63,14 @@ END MODULE MODI_ROOF_LAYER_E_BUDGET
 !
 !   ##########################################################################
     SUBROUTINE ROOF_LAYER_E_BUDGET(PT_ROOF, PQSAT_ROOF,                        &
-                             PTA, PQA, PPS,                                    &
-                             PLW, PTSTEP,                                      &
-                             PEMIS_ROOF, PHC_ROOF, PTC_ROOF, PD_ROOF,          &
-                             PTI_BLD, PTI_BLDWFR, PAC_BLD, PDELT_ROOF,         &
-                             PDELTSNOW_ROOF, PGSNOW_ROOF,                      &
-                             PRHOA, PAC_ROOF, PAC_ROOF_WAT,                    &
-                             PABS_SW_ROOF, PABS_LW_ROOF,                       &
-                             PDQS_ROOF, PQF_ROOF, PFLX_BLD_ROOF                )
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                              PTA, PQA, PPS,                                    &
+                              PLW, PTSTEP,                                      &
+                              PEMIS_ROOF, PHC_ROOF, PTC_ROOF, PD_ROOF,          &
+                              PTI_BLD, PTI_BLDWFR, PAC_BLD, PDELT_ROOF,         &
+                              PDELTSNOW_ROOF, PGSNOW_ROOF,                      &
+                              PRHOA, PAC_ROOF, PAC_ROOF_WAT,                    &
+                              PABS_SW_ROOF, PABS_LW_ROOF,                       &
+                              PDQS_ROOF, PQF_ROOF, PFLX_BLD_ROOF                ) 
 !   ##########################################################################
 !
 !!****  *ROOF_LAYER_E_BUDGET*  
@@ -155,6 +151,9 @@ USE MODE_THERMOS
 !
 USE MODI_TRIDIAG_GROUND
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -219,11 +218,10 @@ REAL, DIMENSION(SIZE(PTA)) :: ZFLX_BLD_ROOF_EQ ! heat flux between inside of the
 !
 INTEGER :: IROOF_LAYER           ! number of roof layers
 INTEGER :: JLAYER                ! loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ROOF_LAYER_E_BUDGET',0,ZHOOK_HANDLE)
-PABS_LW_ROOF(:) = 0.
+IF (LHOOK) CALL DR_HOOK('MODI_ROOF_LAYER_E_BUDGET:ROOF_LAYER_E_BUDGET',0,ZHOOK_HANDLE)
 ZDELTFREE_ROOF=0.
 !
 ZDELTFREE_ROOF=1.-PDELTSNOW_ROOF
@@ -237,17 +235,17 @@ ZHC_D_ROOF(:,:) = 0.
 !
 DO JLAYER=1,IROOF_LAYER-1
   ZMTC_O_D(:,JLAYER) = 2./(   PD_ROOF(:,JLAYER  )/PTC_ROOF(:,JLAYER  ) &
-                            + PD_ROOF(:,JLAYER+1)/PTC_ROOF(:,JLAYER+1) )
+                             + PD_ROOF(:,JLAYER+1)/PTC_ROOF(:,JLAYER+1) ) 
   ZHC_D_ROOF(:,JLAYER) = PHC_ROOF(:,JLAYER) * PD_ROOF(:,JLAYER)
 END DO
 !
 ZMTC_O_D(:,IROOF_LAYER) = 2. * PTC_ROOF(:,IROOF_LAYER) &
-                             / PD_ROOF (:,IROOF_LAYER)
+                              / PD_ROOF (:,IROOF_LAYER) 
 ZMTC_O_D(:,IROOF_LAYER) = 1./(  1./ZMTC_O_D(:,IROOF_LAYER)      &
-                              + 1./(XCPD*PRHOA(:)*PAC_BLD(:))   )
+                               + 1./(XCPD*PRHOA(:)*PAC_BLD(:))   ) 
 !
 ZHC_D_ROOF(:,IROOF_LAYER) = PHC_ROOF(:,IROOF_LAYER) &
-                          * PD_ROOF (:,IROOF_LAYER)
+                           * PD_ROOF (:,IROOF_LAYER) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -258,7 +256,7 @@ ZHC_D_ROOF(:,IROOF_LAYER) = PHC_ROOF(:,IROOF_LAYER) &
 ZEI_ROOF(:)=PHC_ROOF(:,1)*PD_ROOF(:,1)*PT_ROOF(:,1)
 DO JLAYER=2,IROOF_LAYER
         ZEI_ROOF(:)=ZEI_ROOF(:)+(PHC_ROOF(:,JLAYER)*PD_ROOF(:,JLAYER)* &
-                        PT_ROOF(:,JLAYER))
+                         PT_ROOF(:,JLAYER)) 
 END DO
 !*       storage current temperature of internal roof layer (modif G. Pigeon)
 ZTI_ROOF(:)=PT_ROOF(:,IROOF_LAYER)
@@ -284,39 +282,39 @@ ZDQSAT_ROOF(:) = DQSAT(ZTS_ROOF(:),PPS(:),PQSAT_ROOF(:))
 ZA(:,1) =   0.
 
 ZB(:,1) =   ZHC_D_ROOF(:,1)/PTSTEP                                           &
-  + ZIMPL * ( ZDELTFREE_ROOF(:) * (                                          &
-               4. * PEMIS_ROOF(:) * XSTEFAN * ZTS_ROOF(:)**3                 &
-             + ZRHO_AC_ROOF(:) * XCPD                                        &
-             + ZRHO_AC_ROOF_WAT(:) * XLVTT * PDELT_ROOF(:) * ZDQSAT_ROOF(:)  &
-                                  )                                          &
-             + ZMTC_O_D(:,1)                                                 &
-            )
+   + ZIMPL * ( ZDELTFREE_ROOF(:) * (                                          &
+                4. * PEMIS_ROOF(:) * XSTEFAN * ZTS_ROOF(:)**3                 &
+              + ZRHO_AC_ROOF(:) * XCPD                                        &
+              + ZRHO_AC_ROOF_WAT(:) * XLVTT * PDELT_ROOF(:) * ZDQSAT_ROOF(:)  &
+                                   )                                          &
+              + ZMTC_O_D(:,1)                                                 &
+             ) 
 
 ZC(:,1) =                                                                    &
-    ZIMPL * ( - ZMTC_O_D(:,1)                                                &
-            )
+     ZIMPL * ( - ZMTC_O_D(:,1)                                                &
+             ) 
 !
 ZY(:,1) =   ZHC_D_ROOF(:,1)/PTSTEP * PT_ROOF(:,1)                            &
-          + ZDELTFREE_ROOF(:) * (                                            &
-          + PABS_SW_ROOF(:) + PEMIS_ROOF(:)*PLW(:)                           &
-          + ZRHO_AC_ROOF(:) * XCPD * PTA(:)                                  &
-          - ZRHO_AC_ROOF_WAT(:) * XLVTT * PDELT_ROOF(:) * PQSAT_ROOF(:)      &
-          + ZRHO_AC_ROOF_WAT(:) * XLVTT * PDELT_ROOF(:) * PQA(:)             &
-                                )                                            &
-          + PDELTSNOW_ROOF(:) * PGSNOW_ROOF(:)                               &
-  + ZIMPL * (   ZDELTFREE_ROOF(:) * (                                        &
-                  3. * PEMIS_ROOF(:) * XSTEFAN * ZTS_ROOF(:)** 4             &
-                + ZRHO_AC_ROOF_WAT(:) * XLVTT * PDELT_ROOF(:)                &
-                                  * ZDQSAT_ROOF(:) * ZTS_ROOF(:)             &
-                                    )                                        &
-            )                                                                &
-  + ZEXPL * (   ZDELTFREE_ROOF(:) * (                                        &
-              - PEMIS_ROOF(:) * XSTEFAN * ZTS_ROOF(:)** 4                    &
-              - ZRHO_AC_ROOF(:) * XCPD * ZTS_ROOF(:)                         &
-                                    )                                        &
-              - ZMTC_O_D(:,1) * PT_ROOF(:,1)                                 &
-              + ZMTC_O_D(:,1) * PT_ROOF(:,2)                                 &
-            )
+           + ZDELTFREE_ROOF(:) * (                                            &
+           + PABS_SW_ROOF(:) + PEMIS_ROOF(:)*PLW(:)                           &
+           + ZRHO_AC_ROOF(:) * XCPD * PTA(:)                                  &
+           - ZRHO_AC_ROOF_WAT(:) * XLVTT * PDELT_ROOF(:) * PQSAT_ROOF(:)      &
+           + ZRHO_AC_ROOF_WAT(:) * XLVTT * PDELT_ROOF(:) * PQA(:)             &
+                                 )                                            &
+           + PDELTSNOW_ROOF(:) * PGSNOW_ROOF(:)                               &
+   + ZIMPL * (   ZDELTFREE_ROOF(:) * (                                        &
+                   3. * PEMIS_ROOF(:) * XSTEFAN * ZTS_ROOF(:)** 4             &
+                 + ZRHO_AC_ROOF_WAT(:) * XLVTT * PDELT_ROOF(:)                &
+                                   * ZDQSAT_ROOF(:) * ZTS_ROOF(:)             &
+                                     )                                        &
+             )                                                                &
+   + ZEXPL * (   ZDELTFREE_ROOF(:) * (                                        &
+               - PEMIS_ROOF(:) * XSTEFAN * ZTS_ROOF(:)** 4                    &
+               - ZRHO_AC_ROOF(:) * XCPD * ZTS_ROOF(:)                         &
+                                     )                                        &
+               - ZMTC_O_D(:,1) * PT_ROOF(:,1)                                 &
+               + ZMTC_O_D(:,1) * PT_ROOF(:,2)                                 &
+             ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -325,24 +323,24 @@ ZY(:,1) =   ZHC_D_ROOF(:,1)/PTSTEP * PT_ROOF(:,1)                            &
 !
 DO JLAYER=2,IROOF_LAYER-1
   ZA(:,JLAYER) =                                                       &
-         ZIMPL * ( - ZMTC_O_D(:,JLAYER-1)                              &
-                 )
+          ZIMPL * ( - ZMTC_O_D(:,JLAYER-1)                              &
+                  ) 
 
   ZB(:,JLAYER) =   ZHC_D_ROOF(:,JLAYER)/PTSTEP                         &
-       + ZIMPL * (   ZMTC_O_D(:,JLAYER-1)                              &
-                   + ZMTC_O_D(:,JLAYER  )                              &
-                 )
+        + ZIMPL * (   ZMTC_O_D(:,JLAYER-1)                              &
+                    + ZMTC_O_D(:,JLAYER  )                              &
+                  ) 
 
   ZC(:,JLAYER) =                                                       &
-         ZIMPL * ( - ZMTC_O_D(:,JLAYER  )                              &
-                   )
+          ZIMPL * ( - ZMTC_O_D(:,JLAYER  )                              &
+                    ) 
 !
   ZY(:,JLAYER) =   ZHC_D_ROOF(:,JLAYER)/PTSTEP * PT_ROOF(:,JLAYER)     &
-       + ZEXPL * (   ZMTC_O_D(:,JLAYER-1) * PT_ROOF(:,JLAYER-1)        &
-                   - ZMTC_O_D(:,JLAYER-1) * PT_ROOF(:,JLAYER  )        &
-                   - ZMTC_O_D(:,JLAYER  ) * PT_ROOF(:,JLAYER  )        &
-                   + ZMTC_O_D(:,JLAYER  ) * PT_ROOF(:,JLAYER+1)        &
-                 )
+        + ZEXPL * (   ZMTC_O_D(:,JLAYER-1) * PT_ROOF(:,JLAYER-1)        &
+                    - ZMTC_O_D(:,JLAYER-1) * PT_ROOF(:,JLAYER  )        &
+                    - ZMTC_O_D(:,JLAYER  ) * PT_ROOF(:,JLAYER  )        &
+                    + ZMTC_O_D(:,JLAYER  ) * PT_ROOF(:,JLAYER+1)        &
+                  ) 
 END DO
 !
 !-------------------------------------------------------------------------------
@@ -351,26 +349,26 @@ END DO
 !              -------------------------------------------
 !
 ZA(:,IROOF_LAYER) =                                                        &
-            ZIMPL * ( - ZMTC_O_D(:,IROOF_LAYER-1)                          &
-                    )
+             ZIMPL * ( - ZMTC_O_D(:,IROOF_LAYER-1)                          &
+                     ) 
 
 ZB(:,IROOF_LAYER) =   ZHC_D_ROOF(:,IROOF_LAYER) / PTSTEP                   &
-          + ZIMPL * (   ZMTC_O_D(:,IROOF_LAYER-1)                          &
-                      + ZMTC_O_D(:,IROOF_LAYER  )                          &
-                    )
+           + ZIMPL * (   ZMTC_O_D(:,IROOF_LAYER-1)                          &
+                       + ZMTC_O_D(:,IROOF_LAYER  )                          &
+                     ) 
 
 ZC(:,IROOF_LAYER) =   0.
 !
 ZY(:,IROOF_LAYER) =     ZHC_D_ROOF(:,IROOF_LAYER)/PTSTEP                   &
-                                                * PT_ROOF(:,IROOF_LAYER)   &
-                      + ZMTC_O_D(:,IROOF_LAYER) * PTI_BLDWFR(:)               &
-          + ZEXPL * (   ZMTC_O_D(:,IROOF_LAYER-1)                          &
-                       * PT_ROOF(:,IROOF_LAYER-1)                          &
-                      - ZMTC_O_D(:,IROOF_LAYER-1)                          &
-                       * PT_ROOF(:,IROOF_LAYER  )                          &
-                      - ZMTC_O_D(:,IROOF_LAYER  )                          &
-                       * PT_ROOF(:,IROOF_LAYER  )                          &
-                    )
+                                                 * PT_ROOF(:,IROOF_LAYER)   &
+                       + ZMTC_O_D(:,IROOF_LAYER) * PTI_BLDWFR(:)               &
+           + ZEXPL * (   ZMTC_O_D(:,IROOF_LAYER-1)                          &
+                        * PT_ROOF(:,IROOF_LAYER-1)                          &
+                       - ZMTC_O_D(:,IROOF_LAYER-1)                          &
+                        * PT_ROOF(:,IROOF_LAYER  )                          &
+                       - ZMTC_O_D(:,IROOF_LAYER  )                          &
+                        * PT_ROOF(:,IROOF_LAYER  )                          &
+                     ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -383,8 +381,8 @@ PT_ROOF(:,:) = ZX(:,:) ! calculé avec PTI_BLDWFR
 !* diagnostic: computation of flux between bld and internal roof layer in the
 !  case of no domestic heating i-e internal temperature not set to its min value
 ZFLX_BLD_ROOF_EQ(:)=ZMTC_O_D(:,IROOF_LAYER)*(PTI_BLDWFR(:) &
-                                        -ZIMPL*ZTI_ROOF(:) &
-                                        -ZEXPL*PT_ROOF(:,IROOF_LAYER))
+                                         -ZIMPL*ZTI_ROOF(:) &
+                                         -ZEXPL*PT_ROOF(:,IROOF_LAYER)) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -393,26 +391,26 @@ ZFLX_BLD_ROOF_EQ(:)=ZMTC_O_D(:,IROOF_LAYER)*(PTI_BLDWFR(:) &
 !              ----------------------------------------
 !
 ZA(:,IROOF_LAYER) =                                                        &
-            ZIMPL * ( - ZMTC_O_D(:,IROOF_LAYER-1)                          &
-                    )
+             ZIMPL * ( - ZMTC_O_D(:,IROOF_LAYER-1)                          &
+                     ) 
 
 ZB(:,IROOF_LAYER) =   ZHC_D_ROOF(:,IROOF_LAYER) / PTSTEP                   &
-          + ZIMPL * (   ZMTC_O_D(:,IROOF_LAYER-1)                          &
-                      + ZMTC_O_D(:,IROOF_LAYER  )                          &
-                    )
+           + ZIMPL * (   ZMTC_O_D(:,IROOF_LAYER-1)                          &
+                       + ZMTC_O_D(:,IROOF_LAYER  )                          &
+                     ) 
 
 ZC(:,IROOF_LAYER) =   0.
 !
 ZY(:,IROOF_LAYER) =     ZHC_D_ROOF(:,IROOF_LAYER)/PTSTEP                   &
-                                                * PT_ROOF(:,IROOF_LAYER)   &
-                      + ZMTC_O_D(:,IROOF_LAYER) * PTI_BLD(:)               &
-          + ZEXPL * (   ZMTC_O_D(:,IROOF_LAYER-1)                          &
-                       * PT_ROOF(:,IROOF_LAYER-1)                          &
-                      - ZMTC_O_D(:,IROOF_LAYER-1)                          &
-                       * PT_ROOF(:,IROOF_LAYER  )                          &
-                      - ZMTC_O_D(:,IROOF_LAYER  )                          &
-                       * PT_ROOF(:,IROOF_LAYER  )                          &
-                    )
+                                                 * PT_ROOF(:,IROOF_LAYER)   &
+                       + ZMTC_O_D(:,IROOF_LAYER) * PTI_BLD(:)               &
+           + ZEXPL * (   ZMTC_O_D(:,IROOF_LAYER-1)                          &
+                        * PT_ROOF(:,IROOF_LAYER-1)                          &
+                       - ZMTC_O_D(:,IROOF_LAYER-1)                          &
+                        * PT_ROOF(:,IROOF_LAYER  )                          &
+                       - ZMTC_O_D(:,IROOF_LAYER  )                          &
+                        * PT_ROOF(:,IROOF_LAYER  )                          &
+                     ) 
 !
 !
 !-------------------------------------------------------------------------------
@@ -426,8 +424,8 @@ PT_ROOF(:,:) = ZX(:,:)
 !
 !*     diagnostic: computation of total flux between bld and internal roof layer
 PFLX_BLD_ROOF(:)=ZMTC_O_D(:,IROOF_LAYER)*(PTI_BLD(:) &
-                                  -ZIMPL*ZTI_ROOF(:) &
-                                  -ZEXPL*PT_ROOF(:,IROOF_LAYER))
+                                   -ZIMPL*ZTI_ROOF(:) &
+                                   -ZEXPL*PT_ROOF(:,IROOF_LAYER)) 
 !*     diagnostic: computation of contribution of heating parametrisation
 PQF_ROOF(:)=PFLX_BLD_ROOF(:)-ZFLX_BLD_ROOF_EQ(:)
 !
@@ -436,7 +434,11 @@ PQF_ROOF(:)=PFLX_BLD_ROOF(:)-ZFLX_BLD_ROOF_EQ(:)
 !*      8.     Infra-red radiation absorbed by roofs
 !              -------------------------------------
 !
-PABS_LW_ROOF(:) = PEMIS_ROOF(:) * (PLW(:) - XSTEFAN * PT_ROOF(:,1)** 4)
+!* radiative surface temperature used during the enrgy balance (linearized at t+)
+ZTS_ROOF = (ZTS_ROOF(:)**4 + 4.*ZIMPL*ZTS_ROOF**3 * (PT_ROOF(:,1) - ZTS_ROOF))**0.25
+!
+!* absorbed LW
+PABS_LW_ROOF(:) = PEMIS_ROOF(:) * (PLW(:) - XSTEFAN * ZTS_ROOF(:)** 4)
 !
 !-------------------------------------------------------------------------------
 !
@@ -457,15 +459,15 @@ PQSAT_ROOF(:) =  QSAT(PT_ROOF(:,1),PPS(:))
 ZPEI_ROOF(:)=PHC_ROOF(:,1)*PD_ROOF(:,1)*PT_ROOF(:,1)
 DO JLAYER=2,IROOF_LAYER
         ZPEI_ROOF(:)=ZPEI_ROOF(:)+(PHC_ROOF(:,JLAYER)*PD_ROOF(:,JLAYER)* &
-                        PT_ROOF(:,JLAYER))
+                         PT_ROOF(:,JLAYER)) 
 END DO
 !
 !      10.2    heat storage flux inside roofs 
 !              ------------------------------
 !
 PDQS_ROOF(:)=(ZPEI_ROOF(:)-ZEI_ROOF(:))/PTSTEP
+IF (LHOOK) CALL DR_HOOK('MODI_ROOF_LAYER_E_BUDGET:ROOF_LAYER_E_BUDGET',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ROOF_LAYER_E_BUDGET',1,ZHOOK_HANDLE)
 END SUBROUTINE ROOF_LAYER_E_BUDGET

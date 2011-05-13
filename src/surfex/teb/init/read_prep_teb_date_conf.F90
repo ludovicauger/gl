@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_READ_PREP_TEB_DATE_CONF
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_PREP_TEB_DATE_CONF(HPROGRAM,KLUOUT,TPTIME)
@@ -19,8 +17,6 @@ END MODULE MODI_READ_PREP_TEB_DATE_CONF
 !
 !     #######################################################
       SUBROUTINE READ_PREP_TEB_DATE_CONF(HPROGRAM,KLUOUT,TPTIME)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_PREP_TEB_DATE_CONF* - routine to read the date in namelist
@@ -56,12 +52,10 @@ END MODULE MODI_READ_PREP_TEB_DATE_CONF
 !
 USE MODD_TYPE_DATE_SURF
 !
-USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
-USE MODE_POS_SURF
-USE MODI_OPEN_NAMELIST
-USE MODI_CLOSE_NAMELIST
-!
 USE MODN_PREP_TEB
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -78,39 +72,18 @@ TYPE (DATE_TIME),  INTENT(OUT) :: TPTIME      ! current date and time
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER           :: ILUNAM         ! Logical unit of namelist file
-!
-CHARACTER(LEN=28) :: YNAMELIST      ! namelist file
-!
-LOGICAL           :: GFOUND         ! Return code when searching namelist
-!-------------------------------------------------------------------------------
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_DATE_CONF',0,ZHOOK_HANDLE)
-NYEAR=NUNDEF
-NMONTH=NUNDEF
-NDAY=NUNDEF
-XTIME=XUNDEF
-!
 !-------------------------------------------------------------------------------
 !
-!* reading of namelist
-!  -------------------
-!
-CALL OPEN_NAMELIST(HPROGRAM,'TEB   ',ILUNAM)
-!
-CALL POSNAM(ILUNAM,'NAM_PREP_TEB',GFOUND,KLUOUT)
-IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_TEB)
-!
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_DATE_CONF:READ_PREP_TEB_DATE_CONF',0,ZHOOK_HANDLE)
 !
 TPTIME%TDATE%YEAR  = NYEAR
 TPTIME%TDATE%MONTH = NMONTH
 TPTIME%TDATE%DAY   = NDAY
 TPTIME%TIME       = XTIME
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_TEB_DATE_CONF:READ_PREP_TEB_DATE_CONF',1,ZHOOK_HANDLE)
 !
 !
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_PREP_TEB_DATE_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PREP_TEB_DATE_CONF

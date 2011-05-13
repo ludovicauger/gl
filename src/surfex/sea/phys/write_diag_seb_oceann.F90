@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_WRITE_DIAG_SEB_OCEAN_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITE_DIAG_SEB_OCEAN_n(HPROGRAM)
@@ -14,8 +12,6 @@ END MODULE MODI_WRITE_DIAG_SEB_OCEAN_n
 !
 !     #################################
       SUBROUTINE WRITE_DIAG_SEB_OCEAN_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 !
 !!****  *WRITE_DIAG_SEB_OCEAN_n* - write the oceanic diagnostic fields
@@ -51,6 +47,9 @@ USE MODI_WRITE_SURF
 !USE MODI_WRITE_ASCII_OCEAN_n
 USE MODI_END_IO_SURF_n
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -64,13 +63,13 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !         Initialisation for IO
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_OCEAN_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEB_OCEAN_N:WRITE_DIAG_SEB_OCEAN_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','WRITE')
 !
 !
@@ -106,7 +105,7 @@ CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','WRITE')
 !         End of IO
 !
 CALL END_IO_SURF_n(HPROGRAM)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_DIAG_SEB_OCEAN_N:WRITE_DIAG_SEB_OCEAN_N',1,ZHOOK_HANDLE)
 !
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_OCEAN_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_SEB_OCEAN_n

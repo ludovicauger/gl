@@ -1,11 +1,9 @@
 !     #############################
-      MODULE MODI_PREP_CTRL_TEB
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      MODULE MODI_PREP_CTRL_TEB 
 !     #############################
 INTERFACE
-      SUBROUTINE PREP_CTRL_TEB(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
-                               OSURF_MISC_BUDGET,OSURF_BUDGETC,KLUOUT)
+      SUBROUTINE PREP_CTRL_TEB (K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
+                                 OSURF_EVAP_BUDGET,OSURF_MISC_BUDGET,OSURF_BUDGETC,KLUOUT) 
 !
 !
 INTEGER,  INTENT(INOUT) :: K2M                ! flag for 2m parameters
@@ -14,23 +12,22 @@ LOGICAL,  INTENT(INOUT) :: O2M_MIN_ZS         ! flag for 2m parameters at min zs
 LOGICAL,  INTENT(INOUT) :: ORAD_BUDGET        ! flag for radiative budget
 LOGICAL,  INTENT(INOUT) :: OCOEF              ! flag for turbulent coefficients
 LOGICAL,  INTENT(INOUT) :: OSURF_VARS         ! flag for other surface variables
-LOGICAL,  INTENT(INOUT) :: OSURF_MISC_BUDGET  ! flag for surface miscellaneous budget
 LOGICAL,  INTENT(INOUT) :: OSURF_BUDGETC      ! flag for cumulated surface budget
-INTEGER,  INTENT(IN)    :: KLUOUT            ! unit number
+LOGICAL,  INTENT(INOUT) :: OSURF_EVAP_BUDGET  ! flag for surface evaporation budget
+LOGICAL,  INTENT(INOUT) :: OSURF_MISC_BUDGET  ! flag for surface miscellaneous budget
+INTEGER,  INTENT(IN)    :: KLUOUT             ! unit number
 !
-END SUBROUTINE PREP_CTRL_TEB
+END SUBROUTINE PREP_CTRL_TEB 
 !
 END INTERFACE
-END MODULE MODI_PREP_CTRL_TEB
+END MODULE MODI_PREP_CTRL_TEB 
 !
-!     ###########################################################################
-      SUBROUTINE PREP_CTRL_TEB(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
-                               OSURF_MISC_BUDGET,OSURF_BUDGETC,KLUOUT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-!     ###########################################################################
+!     #################################################################################################################
+      SUBROUTINE PREP_CTRL_TEB (K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
+                                 OSURF_EVAP_BUDGET,OSURF_MISC_BUDGET,OSURF_BUDGETC,KLUOUT) 
+!     #################################################################################################################
 !
-!!****  *PREP_CTRL_TEB* - routine to check that diagnostics are switched off
+!!****  *PREP_CTRL_TEB * - routine to check that diagnostics are switched off
 !!
 !!    PURPOSE
 !!    -------
@@ -63,6 +60,9 @@ END MODULE MODI_PREP_CTRL_TEB
 !
 USE MODI_TEST_NAM_VAR_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -75,18 +75,18 @@ LOGICAL,  INTENT(INOUT) :: O2M_MIN_ZS         ! flag for 2m parameters at min zs
 LOGICAL,  INTENT(INOUT) :: ORAD_BUDGET        ! flag for radiative budget
 LOGICAL,  INTENT(INOUT) :: OCOEF              ! flag for turbulent coefficients
 LOGICAL,  INTENT(INOUT) :: OSURF_VARS         ! flag for other surface variables
-LOGICAL,  INTENT(INOUT) :: OSURF_MISC_BUDGET ! flag for surface miscellaneous budget
 LOGICAL,  INTENT(INOUT) :: OSURF_BUDGETC      ! flag for cumulated surface budget
-INTEGER,  INTENT(IN)    :: KLUOUT            ! unit number
+LOGICAL,  INTENT(INOUT) :: OSURF_EVAP_BUDGET  ! flag for surface evaporation budget
+LOGICAL,  INTENT(INOUT) :: OSURF_MISC_BUDGET  ! flag for surface miscellaneous budget
+INTEGER,  INTENT(IN)    :: KLUOUT             ! unit number
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
 !
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_CTRL_TEB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_CTRL_TEB:PREP_CTRL_TEB',0,ZHOOK_HANDLE)
 K2M = 0
 !
 OSURF_BUDGET  = .FALSE.
@@ -95,12 +95,12 @@ ORAD_BUDGET   = .FALSE.
 OCOEF         = .FALSE.
 OSURF_VARS    = .FALSE.
 !
-OSURF_MISC_BUDGET = .FALSE.
 OSURF_BUDGETC     = .FALSE.
+OSURF_EVAP_BUDGET = .FALSE.
+OSURF_MISC_BUDGET = .FALSE.
 !
-WRITE(KLUOUT,*)'TEB DIAGNOSTICS DESACTIVATED'
-!
+WRITE(KLUOUT,*)'TEB  DIAGNOSTICS DESACTIVATED'
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_CTRL_TEB:PREP_CTRL_TEB',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_CTRL_TEB',1,ZHOOK_HANDLE)
-END SUBROUTINE PREP_CTRL_TEB
+END SUBROUTINE PREP_CTRL_TEB 

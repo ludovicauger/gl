@@ -1,7 +1,5 @@
 !     ###################
       MODULE MODI_INI_CSTS
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################
 !
 INTERFACE
@@ -17,8 +15,6 @@ END MODULE MODI_INI_CSTS
 !
 !     ##################
       SUBROUTINE INI_CSTS 
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################
 !
 !!****  *INI_CSTS * - routine to initialize the module MODD_CST
@@ -60,6 +56,7 @@ END MODULE MODI_INI_CSTS
 !!      V. Masson   05/10/98  add XRHOLI
 !!      C. Mari     31/10/00  add NDAYSEC
 !!      V. Masson   01/03/03  add XCONDI
+!!      A. Voldoire 01/12/09  add XTTSI, XICEC, XTTS for ESM
 !!
 !-------------------------------------------------------------------------------
 !
@@ -67,6 +64,9 @@ END MODULE MODI_INI_CSTS
 !              ------------
 !
 USE MODD_CSTS
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !  
@@ -76,7 +76,8 @@ IMPLICIT NONE
 !	        ---------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('INI_CSTS',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('MODI_INI_CSTS:INI_CSTS',0,ZHOOK_HANDLE)
 XPI         = 2.*ASIN(1.)
 XKARMAN     = 0.4
 XLIGHTSPEED = 299792458.
@@ -136,6 +137,9 @@ XCONDI = 2.22
 XCL    = 4.218E+3
 XCI    = 2.106E+3
 XTT    = 273.16
+XTTSI  = XTT - 1.8
+XICEC  = 0.5
+XTTS   = XTT*(1-XICEC) + XTTSI*XICEC
 XLVTT  = 2.5008E+6
 XLSTT  = 2.8345E+6
 XLMTT  = XLSTT - XLVTT
@@ -159,7 +163,13 @@ CALL INI_CTURBS
 !	        ---------------
 !
 CALL INI_OCEAN_CSTS
+!
+!*	 9.     SURFACE CONSTANTS
+!	        -----------------
+!
+CALL INI_SURF_CSTS
+IF (LHOOK) CALL DR_HOOK('MODI_INI_CSTS:INI_CSTS',1,ZHOOK_HANDLE)
+!
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INI_CSTS',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_CSTS 

@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_GET_ADJ_MES_CONF_PROJ
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -23,8 +21,6 @@ END MODULE MODI_GET_ADJ_MES_CONF_PROJ
 !
 !     ##############################################################
       SUBROUTINE GET_ADJ_MES_CONF_PROJ(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_ADJACENT_MESHES_CONF_PROJ* get the near grid mesh indices
@@ -55,6 +51,9 @@ END MODULE MODI_GET_ADJ_MES_CONF_PROJ
 !
 USE MODE_GRIDTYPE_CONF_PROJ
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -75,10 +74,10 @@ REAL, DIMENSION(KL) :: ZX, ZY
 INTEGER             :: IIMAX, IJMAX
 INTEGER             :: JI, JJ
 INTEGER             :: JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_CONF_PROJ',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_CONF_PROJ:GET_ADJ_MES_CONF_PROJ',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,KIMAX=IIMAX,KJMAX=IJMAX,PX=ZX,PY=ZY)
 !
 KLEFT  (:) = 0
@@ -97,8 +96,8 @@ IF (IIMAX*IJMAX==KL) THEN
     END DO
   END DO
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_GET_ADJ_MES_CONF_PROJ:GET_ADJ_MES_CONF_PROJ',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_ADJ_MES_CONF_PROJ

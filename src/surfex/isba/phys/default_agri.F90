@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_DEFAULT_AGRI
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_AGRI(OAGRIP)
@@ -16,8 +14,6 @@ END INTERFACE
 END MODULE MODI_DEFAULT_AGRI      
 !     ########################################################################
       SUBROUTINE DEFAULT_AGRI(OAGRIP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_ISBA* - routine to set default values for 
@@ -53,17 +49,20 @@ END MODULE MODI_DEFAULT_AGRI
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 LOGICAL, INTENT(OUT) :: OAGRIP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.1   Declarations of arguments
 !-------------------------------------------------------------------------------
 !
 ! General switch
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DEFAULT_AGRI',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_AGRI:DEFAULT_AGRI',0,ZHOOK_HANDLE)
 OAGRIP = .FALSE.
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_AGRI:DEFAULT_AGRI',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('DEFAULT_AGRI',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_AGRI

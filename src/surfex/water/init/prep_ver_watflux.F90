@@ -1,7 +1,5 @@
 !   ############################
     MODULE MODI_PREP_VER_WATFLUX
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -20,8 +18,6 @@ END INTERFACE
 END MODULE MODI_PREP_VER_WATFLUX
 !     #################################################################################
 SUBROUTINE PREP_VER_WATFLUX
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_VER_WATFLUX* - change in WATFLUX var. due to altitude change
@@ -51,6 +47,9 @@ USE MODD_WATFLUX_n,   ONLY : XZS, XTS
 USE MODD_PREP,       ONLY : XZS_LS, XT_CLIM_GRAD
 USE MODD_CSTS,       ONLY : XTT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -59,13 +58,13 @@ IMPLICIT NONE
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(:), ALLOCATABLE :: ZTS_LS ! large-scale water temperature
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Surface temperature of water
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_VER_WATFLUX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_VER_WATFLUX:PREP_VER_WATFLUX',0,ZHOOK_HANDLE)
 ALLOCATE(ZTS_LS(SIZE(XTS)))
 ZTS_LS = XTS
 !
@@ -94,8 +93,8 @@ WHERE (ZTS_LS > XTT .AND. XTS > XTT - 20.) XTS = MAX(XTS,XTT+4.)
 !*      3.     Deallocation of large-scale orography
 !
 DEALLOCATE(ZTS_LS)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_VER_WATFLUX:PREP_VER_WATFLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_VER_WATFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_VER_WATFLUX

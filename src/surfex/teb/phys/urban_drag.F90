@@ -1,25 +1,28 @@
     MODULE MODI_URBAN_DRAG
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
 INTERFACE
 !
 !
-    SUBROUTINE URBAN_DRAG(HZ0H, PTSTEP, PT_CANYON, PQ_CANYON, PU_CANYON,    &
-                          PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN,       &
-                          PTS_ROOF, PTS_ROAD, PTS_WALL, PDELT_SNOW_ROOF,    &
-                          PEXNS, PEXNA, PTA, PQA, PPS, PRHOA,               &
-                          PZREF, PUREF, PVMOD,                              &
-                          PZ0_TOWN, PBLD, PBLD_HEIGHT, PCAN_HW_RATIO,       &
-                          PWALL_O_ROAD,                                     &
-                          PWS_ROOF, PWS_ROAD,                               &
-                          PWS_ROOF_MAX, PWS_ROAD_MAX,                       &
-                          PQSAT_ROOF, PQSAT_ROAD, PDELT_ROOF, PDELT_ROAD,   &
-                          PCD, PCDN, PAC_ROOF, PAC_ROOF_WAT,                &
-                          PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,        &
-                          PRI                                               )
+    SUBROUTINE URBAN_DRAG(HZ0H,PTSTEP, PT_CANYON, PQ_CANYON, PU_CANYON,     &
+                           PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN,       &
+                           PTS_ROOF, PTS_ROAD, PTS_WALL, PTS_GARDEN,         &
+                           PDELT_SNOW_ROOF, PDELT_SNOW_ROAD,                 &
+                           PEXNS, PEXNA, PTA, PQA, PPS, PRHOA,               &
+                           PZREF, PUREF, PVMOD,                              &
+                           PZ0_TOWN,                                         &
+                           PBLD, PGARDEN, PROAD,                             &
+                           PBLD_HEIGHT, PCAN_HW_RATIO, PWALL_O_GRND,         &
+                           PWS_ROOF, PWS_ROAD,                               &
+                           PWS_ROOF_MAX, PWS_ROAD_MAX,                       &
+                           PPEW_A_COEF, PPEW_B_COEF,                         &
+                           PQSAT_ROOF, PQSAT_ROAD, PDELT_ROOF, PDELT_ROAD,   &
+                           PCD, PCDN, PAC_ROOF, PAC_ROOF_WAT,                &
+                           PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,        &
+                           PAC_GARDEN, PRI,                                  &
+                           PUW_ROAD, PUW_ROOF, PDUWDU_ROAD, PDUWDU_ROOF,     &
+                           PUSTAR_TOWN                                       )  
 !
 !*      0.1    declarations of arguments 
 !
@@ -36,7 +39,9 @@ REAL, DIMENSION(:), INTENT(IN)    :: PZ_LOWCAN     ! height of atm. var. near th
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROOF       ! surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROAD       ! surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_WALL       ! surface temperature
-REAL, DIMENSION(:), INTENT(IN)    :: PDELT_SNOW_ROOF! fraction of snow
+REAL, DIMENSION(:), INTENT(IN)    :: PTS_GARDEN     ! surface temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PDELT_SNOW_ROOF! fraction of snow on roof
+REAL, DIMENSION(:), INTENT(IN)    :: PDELT_SNOW_ROAD! fraction of snow on road
 REAL, DIMENSION(:), INTENT(IN)    :: PEXNS          ! surface exner function
 REAL, DIMENSION(:), INTENT(IN)    :: PTA            ! temperature at the lowest level
 REAL, DIMENSION(:), INTENT(IN)    :: PQA            ! specific humidity
@@ -52,14 +57,20 @@ REAL, DIMENSION(:), INTENT(IN)    :: PUREF          ! reference height of the fi
                                                     ! atmospheric level (wind)
 REAL, DIMENSION(:), INTENT(IN)    :: PZ0_TOWN       ! roughness length for momentum
 REAL, DIMENSION(:), INTENT(IN)    :: PBLD           ! fraction of buildings
+REAL, DIMENSION(:), INTENT(IN)    :: PROAD          ! fraction of roads
+REAL, DIMENSION(:), INTENT(IN)    :: PGARDEN        ! fraction of GARDEN areas
 REAL, DIMENSION(:), INTENT(IN)    :: PBLD_HEIGHT    ! h
 REAL, DIMENSION(:), INTENT(IN)    :: PCAN_HW_RATIO  ! h/W
-REAL, DIMENSION(:), INTENT(IN)    :: PWALL_O_ROAD   ! wall surf. / road surf.
+REAL, DIMENSION(:), INTENT(IN)    :: PWALL_O_GRND   ! wall surf. / (road+GARDEN area) surf.
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PWS_ROOF       ! roof water content (kg/m2)
 REAL, DIMENSION(:), INTENT(IN)    :: PWS_ROAD       ! road water content (kg/m2)
 REAL, DIMENSION(:), INTENT(IN)    :: PWS_ROOF_MAX   ! maximum deepness of roof
 REAL, DIMENSION(:), INTENT(IN)    :: PWS_ROAD_MAX   ! and water reservoirs (kg/m2)
+!
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF    ! implicit coefficients
+REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF    ! for wind coupling
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PQSAT_ROOF     ! qsat(Ts)
 REAL, DIMENSION(:), INTENT(OUT)   :: PQSAT_ROAD     ! qsat(Ts)
@@ -80,7 +91,15 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PAC_ROAD_WAT   ! aerodynamical conductance
 !                                                   ! road (for water)
 REAL, DIMENSION(:), INTENT(OUT)   :: PAC_TOP        ! aerodynamical conductance
 !                                                   ! between canyon top and atm.
+REAL, DIMENSION(:), INTENT(IN)    :: PAC_GARDEN     ! aerodynamical conductance
+!                                                   ! between canyon air and GARDEN areas
 REAL, DIMENSION(:), INTENT(OUT)   :: PRI            ! Town Richardson number
+!
+REAL, DIMENSION(:), INTENT(OUT)   :: PUW_ROAD       ! Momentum flux for roads
+REAL, DIMENSION(:), INTENT(OUT)   :: PUW_ROOF       ! Momentum flux for roofs
+REAL, DIMENSION(:), INTENT(OUT)   :: PDUWDU_ROAD    ! 
+REAL, DIMENSION(:), INTENT(OUT)   :: PDUWDU_ROOF    ! 
+REAL, DIMENSION(:), INTENT(OUT)   :: PUSTAR_TOWN    ! Fraction velocity for town
 !
 !
 END SUBROUTINE URBAN_DRAG
@@ -95,21 +114,25 @@ END MODULE MODI_URBAN_DRAG
 !
 !
 !   ##########################################################################
-    SUBROUTINE URBAN_DRAG(HZ0H, PTSTEP, PT_CANYON, PQ_CANYON, PU_CANYON,    &
-                          PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN,       &
-                          PTS_ROOF, PTS_ROAD, PTS_WALL, PDELT_SNOW_ROOF,    &
-                          PEXNS, PEXNA, PTA, PQA, PPS, PRHOA,               &
-                          PZREF, PUREF, PVMOD,                              &
-                          PZ0_TOWN, PBLD, PBLD_HEIGHT, PCAN_HW_RATIO,       &
-                          PWALL_O_ROAD,                                     &
-                          PWS_ROOF, PWS_ROAD,                               &
-                          PWS_ROOF_MAX, PWS_ROAD_MAX,                       &
-                          PQSAT_ROOF, PQSAT_ROAD, PDELT_ROOF, PDELT_ROAD,   &
-                          PCD, PCDN, PAC_ROOF, PAC_ROOF_WAT,                &
-                          PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,        &
-                          PRI                                               )
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+    SUBROUTINE URBAN_DRAG(HZ0H,PTSTEP, PT_CANYON, PQ_CANYON, PU_CANYON,     &
+                           PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN,       &
+                           PTS_ROOF, PTS_ROAD, PTS_WALL, PTS_GARDEN,         &
+                           PDELT_SNOW_ROOF, PDELT_SNOW_ROAD,                 &
+                           PEXNS, PEXNA, PTA, PQA, PPS, PRHOA,               &
+                           PZREF, PUREF, PVMOD,                              &
+                           PZ0_TOWN,                                         &
+                           PBLD, PGARDEN, PROAD,                             &
+                           PBLD_HEIGHT, PCAN_HW_RATIO,                       &
+                           PWALL_O_GRND,                                     &
+                           PWS_ROOF, PWS_ROAD,                               &
+                           PWS_ROOF_MAX, PWS_ROAD_MAX,                       &
+                           PPEW_A_COEF, PPEW_B_COEF,                         &
+                           PQSAT_ROOF, PQSAT_ROAD, PDELT_ROOF, PDELT_ROAD,   &
+                           PCD, PCDN, PAC_ROOF, PAC_ROOF_WAT,                &
+                           PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,        &
+                           PAC_GARDEN, PRI,                                  &
+                           PUW_ROAD, PUW_ROOF, PDUWDU_ROAD, PDUWDU_ROOF,     &
+                           PUSTAR_TOWN                                       )  
 !   ##########################################################################
 !
 !!****  *URBAN_DRAG*  
@@ -153,17 +176,21 @@ END MODULE MODI_URBAN_DRAG
 !             04 (A. Lemonsu) z0h=z0m for resistance canyon-atmosphere
 !          03/08 (S. Leroyer) debug PU_CAN (1. * H/3)
 !          12/08 (S. Leroyer) option (HZ0H) for z0h applied on roof, road and town
-!
+!! 
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
-USE MODD_CSTS,ONLY : XLVTT, XPI, XCPD, XG
+USE MODD_CSTS,ONLY : XLVTT, XPI, XCPD, XG, XKARMAN
 !
+!USE MODE_SBLS
 USE MODE_THERMOS
 USE MODI_URBAN_EXCH_COEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -182,7 +209,9 @@ REAL, DIMENSION(:), INTENT(IN)    :: PZ_LOWCAN     ! height of atm. var. near th
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROOF       ! surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROAD       ! surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_WALL       ! surface temperature
-REAL, DIMENSION(:), INTENT(IN)    :: PDELT_SNOW_ROOF! fraction of snow
+REAL, DIMENSION(:), INTENT(IN)    :: PTS_GARDEN     ! surface temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PDELT_SNOW_ROOF! fraction of snow on roof
+REAL, DIMENSION(:), INTENT(IN)    :: PDELT_SNOW_ROAD! fraction of snow on road
 REAL, DIMENSION(:), INTENT(IN)    :: PEXNS          ! surface exner function
 REAL, DIMENSION(:), INTENT(IN)    :: PTA            ! temperature at the lowest level
 REAL, DIMENSION(:), INTENT(IN)    :: PQA            ! specific humidity
@@ -198,14 +227,20 @@ REAL, DIMENSION(:), INTENT(IN)    :: PUREF          ! reference height of the fi
                                                     ! atmospheric level (wind)
 REAL, DIMENSION(:), INTENT(IN)    :: PZ0_TOWN       ! roughness length for momentum
 REAL, DIMENSION(:), INTENT(IN)    :: PBLD           ! fraction of buildings
+REAL, DIMENSION(:), INTENT(IN)    :: PROAD          ! fraction of roads
+REAL, DIMENSION(:), INTENT(IN)    :: PGARDEN        ! fraction of GARDEN areas
 REAL, DIMENSION(:), INTENT(IN)    :: PBLD_HEIGHT    ! h
 REAL, DIMENSION(:), INTENT(IN)    :: PCAN_HW_RATIO  ! h/W
-REAL, DIMENSION(:), INTENT(IN)    :: PWALL_O_ROAD   ! wall surf. / road surf.
+REAL, DIMENSION(:), INTENT(IN)    :: PWALL_O_GRND   ! wall surf. / (road+GARDEN area) surf.
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PWS_ROOF       ! roof water content (kg/m2)
 REAL, DIMENSION(:), INTENT(IN)    :: PWS_ROAD       ! road water content (kg/m2)
 REAL, DIMENSION(:), INTENT(IN)    :: PWS_ROOF_MAX   ! maximum deepness of roof
 REAL, DIMENSION(:), INTENT(IN)    :: PWS_ROAD_MAX   ! and water reservoirs (kg/m2)
+!
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF    ! implicit coefficients
+REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF    ! for wind coupling
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PQSAT_ROOF     ! qsat(Ts)
 REAL, DIMENSION(:), INTENT(OUT)   :: PQSAT_ROAD     ! qsat(Ts)
@@ -226,7 +261,15 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PAC_ROAD_WAT   ! aerodynamical conductance
 !                                                   ! road (for water)
 REAL, DIMENSION(:), INTENT(OUT)   :: PAC_TOP        ! aerodynamical conductance
 !                                                   ! between canyon top and atm.
+REAL, DIMENSION(:), INTENT(IN)    :: PAC_GARDEN     ! aerodynamical conductance
+!                                                   ! between canyon air and GARDEN areas
 REAL, DIMENSION(:), INTENT(OUT)   :: PRI            ! Town Richardson number
+!
+REAL, DIMENSION(:), INTENT(OUT)   :: PUW_ROAD       ! Momentum flux for roads
+REAL, DIMENSION(:), INTENT(OUT)   :: PUW_ROOF       ! Momentum flux for roofs
+REAL, DIMENSION(:), INTENT(OUT)   :: PDUWDU_ROAD    ! 
+REAL, DIMENSION(:), INTENT(OUT)   :: PDUWDU_ROOF    ! 
+REAL, DIMENSION(:), INTENT(OUT)   :: PUSTAR_TOWN    ! Fraction velocity for town
 !
 !*      0.2    declarations of local variables
 !
@@ -236,6 +279,8 @@ REAL, DIMENSION(SIZE(PTA)) :: ZQ_TOWN      ! town averaged hum.
 REAL, DIMENSION(SIZE(PTA)) :: ZAVDELT_ROOF ! averaged water frac.
 REAL, DIMENSION(SIZE(PTA)) :: ZQ_ROOF      ! roof spec. hum.
 REAL, DIMENSION(SIZE(PTA)) :: ZZ0_ROOF     ! roof roughness length
+REAL, DIMENSION(SIZE(PTA)) :: ZAVDELT_ROAD ! averaged water frac.
+REAL, DIMENSION(SIZE(PTA)) :: ZQ_ROAD      ! road spec. hum.
 REAL, DIMENSION(SIZE(PTA)) :: ZZ0_ROAD     ! road roughness length
 REAL, DIMENSION(SIZE(PTA)) :: ZW_CAN       ! ver. wind in canyon
 REAL, DIMENSION(SIZE(PTA)) :: ZRI          ! Richardson number
@@ -255,27 +300,38 @@ REAL, DIMENSION(SIZE(PTA)) :: ZCDN         ! any surf. neutral exch. coef.  (not
 !
 REAL, DIMENSION(SIZE(PTA)) :: ZU_STAR, ZW_STAR !! 
 REAL, DIMENSION(SIZE(PTA)) :: ZQ0              !! 
-INTEGER                    :: JLOOP            !! 
+!
+! for calculation of momentum fluxes
+REAL, DIMENSION(SIZE(PTA)) :: ZLMO         ! Monin-Obukhov length
+REAL, DIMENSION(SIZE(PTA)) :: ZUSTAR_ROAD  ! friction velocity for roads
+REAL, DIMENSION(SIZE(PTA)) :: ZUSTAR_ROOF  ! friction velocity for roofs
+REAL, DIMENSION(SIZE(PTA)) :: ZUSTAR_TOWN  !
+!
+INTEGER                   ::  JLOOP, JJ            !! 
 !
 REAL :: ZZ0_O_Z0H = 200.  ! z0/z0h ratio used in Mascart (1995) formulation.
 !                         ! It is set to the maximum value acceptable by
 !                         ! formulation. Observed values are often larger in cities.
 !
+REAL, DIMENSION(SIZE(PTA)) :: ZZ0_TOP      ! roughness length for zac_top calculation
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('URBAN_DRAG',0,ZHOOK_HANDLE)
+!
+IF (LHOOK) CALL DR_HOOK('MODI_URBAN_DRAG:URBAN_DRAG',0,ZHOOK_HANDLE)
 ZZ0_ROOF(:)    = 0.15                      ! z0 for roofs
-ZZ0_ROAD(:)    = MIN(0.05,0.01*PZ_LOWCAN)  ! z0 for roads
+ZZ0_ROAD(:)    = MIN(0.05,0.01*PZ_LOWCAN(:))  ! z0 for roads
+!
+ZZ0_TOP(:) = PZ0_TOWN(:)
 !
 !-------------------------------------------------------------------------------
 !
 !*      1.     roof and road saturation specific humidity
 !              ------------------------------------------
 !
-PQSAT_ROOF(:) =  QSAT(PTS_ROOF(:),PPS(:))
+PQSAT_ROOF(:) = QSAT (PTS_ROOF(:), PPS(:))
 !
-PQSAT_ROAD(:) =  QSAT(PTS_ROAD(:),PPS(:))
+PQSAT_ROAD(:) = QSAT (PTS_ROAD(:), PPS(:))
 !
 !-------------------------------------------------------------------------------
 !
@@ -317,26 +373,29 @@ END WHERE
 !              ---------------------------------------------------------------
 !
 !
+DO JJ=1,SIZE(PTA)
+!
 !*      4.1    Averaged temperature at roof level
 !              ----------------------------------
 !
-ZTS_TOWN(:) = PBLD(:) * PTS_ROOF(:) + (1.-PBLD(:)) * PT_CANYON(:)
+  ZTS_TOWN(JJ) = PBLD(JJ) * PTS_ROOF(JJ) + (1.-PBLD(JJ)) * PT_CANYON(JJ)
 !
 !*      4.2    Averaged water fraction on roofs
 !              -------------------------------
 !
-ZAVDELT_ROOF(:) = PDELT_ROOF(:) * PDELT_SNOW_ROOF(:)
+  ZAVDELT_ROOF(JJ) = PDELT_ROOF(JJ) * PDELT_SNOW_ROOF(JJ)
 !
 !*      4.3    Roof specific humidity
 !              ----------------------
 !
-ZQ_ROOF(:) = QSAT(PTS_ROOF(:),PPS(:)) * ZAVDELT_ROOF(:)
+  ZQ_ROOF(JJ) = PQSAT_ROOF(JJ) * ZAVDELT_ROOF(JJ)
 !
 !*      4.4    Averaged Saturation specific humidity
 !              -------------------------------------
 !
-ZQ_TOWN(:) =       PBLD(:)  * ZQ_ROOF(:) &
-             + (1.-PBLD(:)) * PQ_CANYON  (:)
+  ZQ_TOWN(JJ) =       PBLD(JJ) * ZQ_ROOF(JJ) + (1.-PBLD(JJ)) * PQ_CANYON(JJ)
+!
+ENDDO
 !
 !-------------------------------------------------------------------------------
 !
@@ -344,8 +403,8 @@ ZQ_TOWN(:) =       PBLD(:)  * ZQ_ROOF(:) &
 !              -------------------------
 !
 CALL URBAN_EXCH_COEF(HZ0H, ZZ0_O_Z0H, ZTS_TOWN, ZQ_TOWN, PEXNS, PEXNA, PTA, PQA, &
-                      PZREF+ PBLD_HEIGHT/3.,PUREF+PBLD_HEIGHT/3.,PVMOD,PZ0_TOWN, &
-                      PRI, PCD, PCDN, ZAC, ZRA, ZCH                              )
+                       PZREF+ PBLD_HEIGHT/3.,PUREF+PBLD_HEIGHT/3.,PVMOD,PZ0_TOWN, &
+                       PRI, PCD, PCDN, ZAC, ZRA, ZCH                              ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -353,21 +412,22 @@ CALL URBAN_EXCH_COEF(HZ0H, ZZ0_O_Z0H, ZTS_TOWN, ZQ_TOWN, PEXNS, PEXNA, PTA, PQA,
 !              -------------------------------------------------------------
 !
 CALL URBAN_EXCH_COEF(HZ0H, ZZ0_O_Z0H, PTS_ROOF, ZQ_ROOF, PEXNS, PEXNA, PTA, PQA, &
-                      PZREF, PUREF, PVMOD, ZZ0_ROOF,                             &
-                      ZRI, ZCD, ZCDN, PAC_ROOF, ZRA_ROOF, ZCH_ROOF               )
+                       PZREF, PUREF, PVMOD, ZZ0_ROOF,                             &
+                       ZRI, ZCD, ZCDN, PAC_ROOF, ZRA_ROOF, ZCH_ROOF               ) 
 !
 !
-ZLE_MAX(:)     = PWS_ROOF(:) / PTSTEP * XLVTT
-ZLE    (:)     =(PQSAT_ROOF(:) - PQA(:))                     &
-                 * PAC_ROOF(:) * PDELT_ROOF(:) * XLVTT * PRHOA(:)
+DO JJ=1,SIZE(PTA)
+  ZLE_MAX(JJ)     = PWS_ROOF(JJ) / PTSTEP * XLVTT
+  ZLE    (JJ)     =(PQSAT_ROOF(JJ) - PQA(JJ))                     &
+                    * PAC_ROOF(JJ) * PDELT_ROOF(JJ) * XLVTT * PRHOA(JJ) 
 !
-PAC_ROOF_WAT(:) = PAC_ROOF(:)
+  PAC_ROOF_WAT(JJ) = PAC_ROOF(JJ)
 !
-WHERE (PDELT_ROOF(:)==0.) &
-PAC_ROOF_WAT(:)=0.
+  IF (PDELT_ROOF(JJ)==0.) PAC_ROOF_WAT(JJ)=0.
 !
-WHERE (ZLE(:)>0.) &
-PAC_ROOF_WAT(:) = PAC_ROOF(:) * MIN ( 1. , ZLE_MAX(:)/ZLE(:) )
+  IF (ZLE(JJ)>0.) PAC_ROOF_WAT(JJ) = PAC_ROOF(JJ) * MIN ( 1. , ZLE_MAX(JJ)/ZLE(JJ) )
+!
+ENDDO
 !-------------------------------------------------------------------------------
 !
 !*      7.     Drag coefficient for heat fluxes between canyon and atmosphere
@@ -377,8 +437,9 @@ PAC_ROOF_WAT(:) = PAC_ROOF(:) * MIN ( 1. , ZLE_MAX(:)/ZLE(:) )
 !  equal to roughness length for momentum.
 !
 CALL URBAN_EXCH_COEF('MASC95', 1., PT_CANYON, PQ_CANYON, PEXNS, PEXNA, PTA, PQA, &
-                      PZREF+PBLD_HEIGHT/3.,PUREF+PBLD_HEIGHT/3., PVMOD, PZ0_TOWN,&
-                      ZRI, ZCD, ZCDN, PAC_TOP, ZRA_TOP, ZCH_TOP                  )
+                       PZREF+PBLD_HEIGHT-PZ_LOWCAN,PUREF+PBLD_HEIGHT-PZ_LOWCAN,   &
+                       PVMOD, ZZ0_TOP,                                            &
+                       ZRI, ZCD, ZCDN, PAC_TOP, ZRA_TOP, ZCH_TOP                  ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -386,56 +447,112 @@ CALL URBAN_EXCH_COEF('MASC95', 1., PT_CANYON, PQ_CANYON, PEXNS, PEXNA, PTA, PQA,
 !              ---------------------------------------------------------------
 !
 !
+!cdir expand(qsat,qsatw_0d)
+DO JJ=1,SIZE(PTA)
+!
 !*      8.2    Vertical wind speed in canyon = ustar
 !              -----------------------------
 !
-ZU_STAR(:) = SQRT (PCD(:)) * PVMOD(:)
+  ZU_STAR(JJ) = SQRT (PCD(JJ)) * PVMOD(JJ)
 !
 !*      8.3    aerodynamical conductance for roads or walls
 !              --------------------------------------------
 !
+  ZAVDELT_ROAD(JJ) = PDELT_ROAD(JJ) * PDELT_SNOW_ROAD(JJ)
+!
+  ZQ_ROAD(JJ) = PQSAT_ROAD(JJ) * ZAVDELT_ROAD(JJ)
+
+!
+ENDDO
+!
 ZW_STAR(:) = 0.
 ZQ0(:)     = 0.
+!
 !
 DO JLOOP=1,3
  !
   ZW_CAN(:)   = ZW_STAR(:) + ZU_STAR(:)
-  PAC_WALL(:) = ( 11.8 + 4.2 * SQRT(PU_CANYON(:)**2 + ZW_CAN(:)**2) ) &
-                  / XCPD / PRHOA(:)
+  !
   !
   CALL URBAN_EXCH_COEF(HZ0H, ZZ0_O_Z0H, PTS_ROAD, PQ_LOWCAN, PEXNS, PEXNA,  &
-                        PT_LOWCAN, PQ_LOWCAN,                               &
-                        PZ_LOWCAN, PZ_LOWCAN, PU_CANYON+ZW_CAN, ZZ0_ROAD,   &
-                        ZRI, ZCD, ZCDN, PAC_ROAD, ZRA_ROAD, ZCH_ROAD        )
+                         PT_LOWCAN, PQ_LOWCAN,                               &
+                         PZ_LOWCAN, PZ_LOWCAN, PU_CANYON+ZW_CAN, ZZ0_ROAD,   &
+                         ZRI, ZCD, ZCDN, PAC_ROAD, ZRA_ROAD, ZCH_ROAD        ) 
   !
-  ZQ0(:)     = (PTS_ROAD(:) - PT_LOWCAN(:)) * PAC_ROAD(:) &
-              +(PTS_WALL(:) - PT_CANYON(:)) * PAC_WALL(:) * PWALL_O_ROAD(:)
-  !
-  WHERE (ZQ0(:) >= 0.)
-    ZW_STAR(:) = ( (XG * PEXNA(:) / PTA(:)) * ZQ0(:) * PBLD_HEIGHT(:)) ** (1/3.)
-  ELSEWHERE
-    ZW_STAR(:) = 0.
-  ENDWHERE
-  !
+  DO JJ=1,SIZE(PTA)
+
+    PAC_WALL(JJ) = ( 11.8 + 4.2 * SQRT(PU_CANYON(JJ)**2 + ZW_CAN(JJ)**2) ) &
+                     / XCPD / PRHOA(JJ) 
+
+    ZQ0(JJ)     = (PTS_ROAD  (JJ) - PT_LOWCAN(JJ)) * PAC_ROAD  (JJ) * PROAD  (JJ)/(PROAD(JJ)+PGARDEN(JJ)) &
+                 +(PTS_GARDEN(JJ) - PT_LOWCAN(JJ)) * PAC_GARDEN(JJ) * PGARDEN(JJ)/(PROAD(JJ)+PGARDEN(JJ)) &
+                 +(PTS_WALL  (JJ) - PT_CANYON(JJ)) * PAC_WALL  (JJ) * PWALL_O_GRND(JJ) 
+    !
+    IF (ZQ0(JJ) >= 0.) THEN
+      ZW_STAR(JJ) = ( (XG * PEXNA(JJ) / PTA(JJ)) * ZQ0(JJ) * PBLD_HEIGHT(JJ)) ** (1/3.)
+    ELSE
+      ZW_STAR(JJ) = 0.      
+    ENDIF
+!
+  ENDDO
+!
 END DO
 !
 !
 !*      8.4    aerodynamical conductance for water limited by available water
 !              --------------------------------------------------------------
 !
-ZLE_MAX(:)     = PWS_ROAD(:) / PTSTEP * XLVTT
-ZLE    (:)     = ( PQSAT_ROAD(:) - PQ_LOWCAN(:) )                   &
-                 *   PAC_ROAD(:) * PDELT_ROAD(:) * XLVTT * PRHOA(:)
+DO JJ=1,SIZE(PTA)
 !
-PAC_ROAD_WAT(:) = PAC_ROAD(:)
+  ZLE_MAX(JJ)     = PWS_ROAD(JJ) / PTSTEP * XLVTT
+  ZLE    (JJ)     = ( PQSAT_ROAD(JJ) - PQ_LOWCAN(JJ) )                   &
+                    *   PAC_ROAD(JJ) * PDELT_ROAD(JJ) * XLVTT * PRHOA(JJ) 
 !
-WHERE (PDELT_ROAD(:)==0.) &
-PAC_ROAD_WAT(:) = 0.
+  PAC_ROAD_WAT(JJ) = PAC_ROAD(JJ)
 !
-WHERE (ZLE(:)>0.) &
-PAC_ROAD_WAT(:) = PAC_ROAD(:) * MIN ( 1. , ZLE_MAX(:)/ZLE(:) )
+  IF (PDELT_ROAD(JJ)==0.) PAC_ROAD_WAT(JJ) = 0.
 !
+  IF (ZLE(JJ)>0.) PAC_ROAD_WAT(JJ) = PAC_ROAD(JJ) * MIN ( 1. , ZLE_MAX(JJ)/ZLE(JJ) )
+!
+
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('URBAN_DRAG',1,ZHOOK_HANDLE)
+!*      9.     Momentum fluxes
+!              ---------------
+!
+!*      9.1    For roads
+!              ---------
+!
+!* road friction
+!* neutral case, as guess
+!
+  ZUSTAR_ROAD(JJ) = PZ_LOWCAN(JJ) * XKARMAN / LOG(PZ_LOWCAN(JJ)/ZZ0_ROAD(JJ))
+!
+  PUW_ROAD(JJ)    = - ZUSTAR_ROAD(JJ)**2
+  PDUWDU_ROAD(JJ) = 0.
+  IF (PZ_LOWCAN(JJ)/=0.) PDUWDU_ROAD(JJ) = 2. * PUW_ROAD(JJ) / PZ_LOWCAN(JJ)
+!
+!*      9.2    For roofs
+!              ---------
+!
+!* roof friction
+!* neutral case, as guess
+!
+!
+  ZUSTAR_ROOF(JJ) = PUREF(JJ) * XKARMAN / LOG(PZREF(JJ)/ZZ0_ROOF(JJ))
+!
+  PUW_ROOF(JJ)    = - ZUSTAR_ROOF(JJ)**2
+  PDUWDU_ROOF(JJ) = 0.
+  IF (PUREF(JJ)/=0.) PDUWDU_ROOF(JJ) = 2. * PUW_ROOF(JJ) / PUREF(JJ)
+!
+!*      9.3    For town
+!              --------
+!
+  PUSTAR_TOWN(JJ) = SQRT(  (PCD(JJ)*PVMOD(JJ)*PPEW_B_COEF(JJ))/                 &
+                         (1.0-PRHOA(JJ)*PCD(JJ)*PVMOD(JJ)*PPEW_A_COEF(JJ))     ) 
+!
+ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_URBAN_DRAG:URBAN_DRAG',1,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+!
 END SUBROUTINE URBAN_DRAG

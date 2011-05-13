@@ -1,7 +1,5 @@
 !     ########################
       MODULE MODI_SOILTEMP_ARP_PAR
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE SOILTEMP_ARP_PAR(HPROGRAM,OTEMP_ARP,KTEMPLAYER_ARP)
@@ -18,8 +16,6 @@ END MODULE MODI_SOILTEMP_ARP_PAR
 !
 !     ##############################################################
       SUBROUTINE SOILTEMP_ARP_PAR(HPROGRAM,OTEMP_ARP,KTEMPLAYER_ARP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *SOILTEMP_ARP_PAR* Impose special pseudo depth for "force-restore"
@@ -58,15 +54,20 @@ END MODULE MODI_SOILTEMP_ARP_PAR
 !            -----------
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
-USE MODD_CSTS,     ONLY : XPI
+USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 !
 USE MODD_ISBA_n,   ONLY : CISBA, XSODELX
+!
+USE MODN_SOILTEMP_ARP
 !
 USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 !
 USE MODE_POS_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -85,39 +86,38 @@ INTEGER               :: ILUNAM    ! namelist file  logical unit
 INTEGER               :: JLAYER    ! Loop index
 LOGICAL               :: GFOUND    ! true if namelist is found
 !
-INTEGER, PARAMETER    :: NMAX_LAYER=10
-!
 !*    0.3    Declaration of namelists
 !            ------------------------
 !
-LOGICAL                     :: LTEMP_ARP
-INTEGER                     :: NTEMPLAYER_ARP
-REAL, DIMENSION(NMAX_LAYER) :: SODELX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-NAMELIST/NAM_SOILTEMP_ARP/LTEMP_ARP, NTEMPLAYER_ARP, SODELX
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations
 !             ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SOILTEMP_ARP_PAR',0,ZHOOK_HANDLE)
-SODELX(:)      = XUNDEF
-LTEMP_ARP      = .FALSE.
-NTEMPLAYER_ARP = 4
+IF (LHOOK) CALL DR_HOOK('MODI_SOILTEMP_ARP_PAR:SOILTEMP_ARP_PAR',0,ZHOOK_HANDLE)
+
+IF (LNAM_READ) THEN
+
+ SODELX(:)      = XUNDEF
+ LTEMP_ARP      = .FALSE.
+ NTEMPLAYER_ARP = 4
+ !
+ !-------------------------------------------------------------------------------
+ !
+ !*    2.      Input value for SODELX variable
+ !             -------------------------------
+ !
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
+ !
+ CALL POSNAM(ILUNAM,'NAM_SOILTEMP_ARP',GFOUND,ILUOUT)
+ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_SOILTEMP_ARP)
+ !
+ CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
-!-------------------------------------------------------------------------------
-!
-!*    2.      Input value for SODELX variable
-!             -------------------------------
-!
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
-!
-CALL POSNAM(ILUNAM,'NAM_SOILTEMP_ARP',GFOUND,ILUOUT)
-IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_SOILTEMP_ARP)
-!
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -138,9 +138,9 @@ IF(LTEMP_ARP)THEN
     CALL ABOR1_SFX('NTEMPLAYER_ARP must be at least equal to 4')
   ENDIF
   IF(COUNT(SODELX(1:NTEMPLAYER_ARP)/=XUNDEF)>0.AND. &
-     COUNT(SODELX(1:NTEMPLAYER_ARP)/=XUNDEF)/=NTEMPLAYER_ARP)THEN
+      COUNT(SODELX(1:NTEMPLAYER_ARP)/=XUNDEF)/=NTEMPLAYER_ARP)THEN 
     WRITE(ILUOUT,*)'Number of SODELX imposed values =',COUNT(SODELX(1:NTEMPLAYER_ARP)/=XUNDEF),&
-                   ' /= NTEMPLAYER_ARP= ',NTEMPLAYER_ARP
+                    ' /= NTEMPLAYER_ARP= ',NTEMPLAYER_ARP 
     CALL ABOR1_SFX('SODELX imposed values /= NTEMPLAYER_ARP')
   ENDIF          
 ENDIF
@@ -156,10 +156,10 @@ IF(LTEMP_ARP)THEN
 !
   IF(ALL(SODELX(:)==XUNDEF))THEN
 !          
-    XSODELX(1)=1.0/SQRT(1.0+2.0*XPI)
-    DO JLAYER=2,NTEMPLAYER_ARP
-       XSODELX(JLAYER)=XSODELX(JLAYER-1)*2.0*XPI
-    ENDDO
+    XSODELX(1)=0.5
+    XSODELX(2)=1.5
+    XSODELX(3)=4.5
+    XSODELX(4)=13.5
     WRITE(ILUOUT,*)'SODELX default values : ',XSODELX(:)
 !    
   ELSE
@@ -177,8 +177,8 @@ ENDIF
 !
 OTEMP_ARP     =LTEMP_ARP
 KTEMPLAYER_ARP=NTEMPLAYER_ARP
+IF (LHOOK) CALL DR_HOOK('MODI_SOILTEMP_ARP_PAR:SOILTEMP_ARP_PAR',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SOILTEMP_ARP_PAR',1,ZHOOK_HANDLE)
 END SUBROUTINE SOILTEMP_ARP_PAR

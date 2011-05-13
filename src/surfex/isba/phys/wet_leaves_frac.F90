@@ -1,6 +1,4 @@
     MODULE MODI_WET_LEAVES_FRAC 
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -48,8 +46,6 @@ END MODULE MODI_WET_LEAVES_FRAC
 !
 !   ############################################################################
     SUBROUTINE WET_LEAVES_FRAC(PWRM, PVEG, PWRMAX_CF, PZ0, PLAI, PWRMAX, PDELTA)
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################################################################
 !
 !!****  *WET_LEAVES_FRAC*  
@@ -92,6 +88,9 @@ END MODULE MODI_WET_LEAVES_FRAC
 !
 USE MODD_SURF_ATM, ONLY : XDELTA_MAX
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -125,19 +124,19 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PDELTA
 !
 REAL, DIMENSION(SIZE(PVEG)) :: ZCOEF,          &
 !                                              ZCOEF = work array
-                               ZWR,            &
+                                ZWR,            &
 !                                              Interception reservoir limited by WRMAX
-                               ZDELTA_LOW,     &
+                                ZDELTA_LOW,     &
 !                                              ZDELTA_LOW = fraction of the foliage covered
 !                                              by intercepted water for low vegetation
-                               ZDELTA_HIGH
+                                ZDELTA_HIGH 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                              ZDELTA_HIGH = fraction of the foliage covered
 !                                              by intercepted water for high vegetation
 
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WET_LEAVES_FRAC',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WET_LEAVES_FRAC:WET_LEAVES_FRAC',0,ZHOOK_HANDLE)
 PDELTA(:) = 0.
 !
 !*       2.     FRACTION OF THE FOLIAGE COVERED BY INTERCEPTED WATER (DELTA)
@@ -187,8 +186,8 @@ WHERE (PVEG(:)>0. .AND. PWRMAX>0.)
 END WHERE
 !
 PDELTA(:) = MIN(XDELTA_MAX,PDELTA(:)) 
+IF (LHOOK) CALL DR_HOOK('MODI_WET_LEAVES_FRAC:WET_LEAVES_FRAC',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WET_LEAVES_FRAC',1,ZHOOK_HANDLE)
 END SUBROUTINE WET_LEAVES_FRAC

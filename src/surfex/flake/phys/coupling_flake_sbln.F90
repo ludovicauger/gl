@@ -1,15 +1,13 @@
 !     ###############################################################################
 SUBROUTINE COUPLING_FLAKE_SBL_n(HPROGRAM, HCOUPLING,                                     &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
-               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-               PPEW_A_COEF, PPEW_B_COEF,                                                   &
-               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-               HTEST                                                                       )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
+                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                HTEST                                                                       ) 
 !     ###############################################################################
 !
 !!****  *COUPLING_FLAKE_SBL_n * - Adds a SBL into FLAKE
@@ -31,23 +29,24 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    09/2007
+!!      V. Masson   05/2009 Implicitation of momentum fluxes
 !!      S. Riette   06/2009 Initialisation of XT, XQ, XU and XTKE on canopy levels
 !!      S. Riette   01/2010 Use of interpol_sbl to compute 10m wind diagnostic
 !----------------------------------------------------------------
 !
 USE MODE_THERMOS
 USE MODD_SURF_PAR,         ONLY : XUNDEF
-USE MODD_CSTS,             ONLY : XCPD, XRD, XP00, XLVTT, XG
+USE MODD_CSTS,             ONLY : XCPD, XRD, XP00, XLVTT
 USE MODD_SURF_ATM,         ONLY : XWINDMIN
 USE MODD_FLAKE_n,          ONLY : LSBL, XTS, XZ0
 USE MODD_FLAKE_SBL_n,      ONLY : XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XZF, XDZ, XDZF, XP
 USE MODD_DIAG_FLAKE_n,     ONLY : N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M
-USE MODD_CTURBS,           ONLY : XALPSBL
 ! 
-USE MODI_CLS_WIND
-USE MODI_CLS_TQ
-USE MODI_WATER_FLUX
+USE MODI_INIT_WATER_SBL
 USE MODI_INTERPOL_SBL
+! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -150,6 +149,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZFORC_Q   ! tendency due to drag force for 
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZDFORC_QDQ! formal derivative of
 !                                              ! tendency due to drag force for hum.
 REAL, DIMENSION(SIZE(PTA))     :: ZH           ! canopy height (m)
+REAL, DIMENSION(SIZE(PTA))     :: ZHMIN        ! height under which obstacles makes turbulence
+!                                              ! to becomes small (m)
 REAL, DIMENSION(SIZE(PTA))     :: ZUSTAR       ! Friction velocity (m/s)
 !
 REAL, DIMENSION(SIZE(PTA))     :: ZPET_A_COEF ! temperature implicit
@@ -164,33 +165,17 @@ REAL, DIMENSION(SIZE(PTA))   :: ZBETATH  ! Th+(1) = - alfa rho w'th'(1) + beta
 REAL, DIMENSION(SIZE(PTA))   :: ZALFAQ   ! Q+(1) = - alfa rho w'q'(1) + beta
 REAL, DIMENSION(SIZE(PTA))   :: ZBETAQ   ! Q+(1) = - alfa rho w'q'(1) + beta
 
-REAL, DIMENSION(SIZE(PTA))   :: ZEXNS
-REAL, DIMENSION(SIZE(PTA))   :: ZQSAT
-REAL, DIMENSION(SIZE(PTA))   :: ZCD
-REAL, DIMENSION(SIZE(PTA))   :: ZCDN
-REAL, DIMENSION(SIZE(PTA))   :: ZCH
-REAL, DIMENSION(SIZE(PTA))   :: ZRI
-REAL, DIMENSION(SIZE(PTA))   :: ZRESA_SEA
-REAL, DIMENSION(SIZE(PTA))   :: ZZ0H
-REAL, DIMENSION(SIZE(PTA))   :: ZCLS_WIND_ZON
-REAL, DIMENSION(SIZE(PTA))   :: ZCLS_WIND_MER
-REAL, DIMENSION(SIZE(PTA))   :: ZTNM
-REAL, DIMENSION(SIZE(PTA))   :: ZQNM
-REAL, DIMENSION(SIZE(PTA))   :: ZHUNM
-REAL, DIMENSION(SIZE(PTA))   :: ZHU
-INTEGER                      :: JLAYER
-
 INTEGER                      :: JJ
 REAL, DIMENSION(SIZE(PTA))   :: ZU10
 
 CHARACTER(LEN=1) :: GCOUPLING
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !
 !*      1.     Preliminary computations of the SBL scheme
 !              ------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_SBL_N',0,ZHOOK_HANDLE)
 IF (LSBL) THEN
 !
@@ -200,6 +185,7 @@ IF (LSBL) THEN
 !* determines where is the forcing level and modifies the upper levels of the canopy grid
 !
   ZH = 0.
+  ZHMIN = 0.
   CALL CANOPY_GRID_UPDATE(KI,NLVL,ZH,PUREF,XZ,XZF,XDZ,XDZF)
 !
 !
@@ -207,119 +193,14 @@ IF (LSBL) THEN
 !              ---------------------------------
 !
   IF(ANY(XT(:,:) == XUNDEF)) THEN
-    ZEXNA(:)=(PPA(:)/XP00)**(XRD/XCPD)
-    ZEXNS(:)=(PPS(:)/XP00)**(XRD/XCPD)
-    ZQA(:) = PQA(:) / PRHOA(:)
-    ZWIND = SQRT(PU**2+PV**2)
-    CALL WATER_FLUX(XZ0,                                            &
-                    PTA, ZEXNA, PRHOA, XTS, ZEXNS, ZQA, PRAIN,      &
-                    PSNOW,                                          &
-                    ZWIND, PZREF, PUREF,                            &
-                    PPS, ZQSAT,                                     &
-                    PSFTH, PSFTQ, ZUSTAR,                           &
-                    ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA, ZZ0H            )
-    !Initialisation of T, Q, Wind and TKE on all canopy levels
-    ZHU(:)=1.
-    DO JLAYER=1,NLVL
-      CALL CLS_TQ(PTA, ZQA, PPA, PPS, PZREF, ZCD, ZCH, ZRI, XTS, ZHU, ZZ0H, &
-                  XZ(:,JLAYER), ZTNM, ZQNM, ZHUNM                           )
-      XT(:,JLAYER)=ZTNM
-      XQ(:,JLAYER)=ZQNM
-      CALL CLS_WIND(PU, PV, PUREF, ZCD, ZCDN, ZRI, XZ(:,JLAYER), &
-                     ZCLS_WIND_ZON, ZCLS_WIND_MER                )
-      XU(:,JLAYER)=SQRT(ZCLS_WIND_ZON(:)**2+ZCLS_WIND_MER(:)**2)
-      XTKE(:,JLAYER)=XALPSBL * ZCD(:) * (PU(:)**2+PV(:)**2)
-      XP(:,JLAYER)=PPA(:) + XG * PRHOA(:) * (XZ(:,NLVL) - XZ(:,JLAYER))
-    ENDDO
+    CALL INIT_WATER_SBL(NLVL, PPA, PPS, PTA, PQA, PRHOA, PU, PV, PRAIN, PSNOW,     &
+                         PSFTH, PSFTQ, PZREF, PUREF, XTS, XZ0, XZ, 1,               &
+                         XT, XQ, XU, XTKE, XP) 
   ENDIF  
 !
 !
-!*     1.3     Goes from atmospheric forcing to canopy forcing height
-!              ------------------------------------------------------
-!
-  GCOUPLING ='E'
-  ZTA = XT(:,1)
-  ZQA = XQ(:,1)
-  ZU  = PU / MAX(SQRT(PU**2+PV**2),XWINDMIN) * XU(:,1)
-  ZV  = PV / MAX(SQRT(PU**2+PV**2),XWINDMIN) * XU(:,1)
-  ZZREF = XZ(:,1)
-  ZUREF = XZ(:,1)
-  ZPA   = XP(:,1)
-  ZEXNA(:)   = (XP(:,1)/XP00)**(XRD/XCPD)
-  WHERE (XP(:,1)==XUNDEF) !* security at first time-step
-    ZEXNA=(PPA/XP00)**(XRD/XCPD)
-    ZPA=PPA
-  END WHERE
-!* ALMA conventions for implicit coefficients:
-! U+  = - rho A u'w'  + B
-! Th+ = - rho A w'th' + B
-! q+  = - rho A w'q'  + B
-!
-  ZPEW_A_COEF = 0.
-  ZPEW_B_COEF = SQRT(ZU**2+ZV**2)
-  ZPET_A_COEF = 0.
-  ZPET_B_COEF = ZTA(:) / ZEXNA(:)
-  ZPEQ_A_COEF = 0.
-  ZPEQ_B_COEF = ZQA(:)
-!
-!-------------------------------------------------------------------------------------
-ELSE
-!-------------------------------------------------------------------------------------
-!
-!*      2.     If no SBL scheme is used, forcing is not modified
-!              -------------------------------------------------
-!
-  GCOUPLING = HCOUPLING
-  ZTA = PTA
-  ZQA = PQA
-  ZU  = PU
-  ZV  = PV
-  ZUREF=PUREF
-  ZZREF=PZREF
-  ZPA = PPA
-  ZPEQ_A_COEF(:) = PPEQ_A_COEF(:)
-  ZPEQ_B_COEF(:) = PPEQ_B_COEF(:)
-  ZPET_A_COEF(:) = PPET_A_COEF(:)
-  ZPET_B_COEF(:) = PPET_B_COEF(:)
-  ZPEW_A_COEF(:) = PPEW_A_COEF(:)
-  ZPEW_B_COEF(:) = PPEW_B_COEF(:)
-END IF
-!
-!-------------------------------------------------------------------------------------
-!
-!*      2.     Call of FLAKE
-!              ------------
-!
-CALL COUPLING_FLAKE_n(HPROGRAM, GCOUPLING,                                               &
-             PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                           &
-             KI, KSV, KSW,                                                                 &
-             PTSUN, PZENITH, PAZIM,                                                        &
-             ZZREF, ZUREF, PZS, ZU, ZV, ZQA, ZTA, PRHOA, PSV, PCO2, HSV,                   &
-             PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, ZPA,                     &
-             PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                      &
-             PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                             &
-             ZPEW_A_COEF, ZPEW_B_COEF,                                                     &
-             ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                           &
-             'OK'                                                                          )
-!
-!-------------------------------------------------------------------------------------
-!
-!*      3.     End if no SBL is used
-!              ---------------------
-!
-IF (.NOT. LSBL)  THEN 
-  IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_SBL_N',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
-!
-!-------------------------------------------------------------------------------------
-!
-!*      4.     Computes the impact of canopy and surfaces on air
-!              -------------------------------------------------
-!!
-!*      1.2    Allocations
+!*      1.3    Allocations
 !              -----------
-!
 !
 ALLOCATE(ZFORC_U   (SIZE(PTA),NLVL)) ! tendency due to drag force for wind
 ALLOCATE(ZDFORC_UDU(SIZE(PTA),NLVL)) ! formal derivative of
@@ -350,6 +231,107 @@ ZSFLUX_U = 0.
 ZSFLUX_T = 0.
 ZSFLUX_Q = 0.
 !
+!*      1.4   Computes coefficients for implicitation
+!             ---------------------------------------
+!
+  ZWIND = SQRT(PU**2+PV**2)
+  CALL CANOPY_EVOL(KI,NLVL,PTSTEP,1,ZWIND,PTA,PQA,PPA,PRHOA,                &
+                    ZSFLUX_U,ZSFLUX_T,ZSFLUX_Q,                              &
+                    ZFORC_U,ZDFORC_UDU,ZFORC_E,ZDFORC_EDE,                   &
+                    ZFORC_T,ZDFORC_TDT,ZFORC_Q,ZDFORC_QDQ,                   &
+                    XZ,XZF,XDZ,XDZF,XU,XTKE,XT,XQ,XLMO,XP,ZH,ZHMIN,ZUSTAR,   &
+                    ZALFAU,ZBETAU,ZALFATH,ZBETATH,ZALFAQ,ZBETAQ              ) 
+!
+!*     1.4     Goes from atmospheric forcing to canopy forcing height
+!              ------------------------------------------------------
+!
+  GCOUPLING ='E'
+  ZTA = XT(:,1)
+  ZQA = XQ(:,1)
+  ZU  = PU / MAX(SQRT(PU**2+PV**2),XWINDMIN) * XU(:,1)
+  ZV  = PV / MAX(SQRT(PU**2+PV**2),XWINDMIN) * XU(:,1)
+  ZZREF = XZ(:,1)
+  ZUREF = XZ(:,1)
+  ZPA   = XP(:,1)
+  ZEXNA(:)   = (XP(:,1)/XP00)**(XRD/XCPD)
+  WHERE (XP(:,1)==XUNDEF) !* security at first time-step
+    ZEXNA=(PPA/XP00)**(XRD/XCPD)
+    ZPA=PPA
+  END WHERE
+!* ALMA conventions for implicit coefficients:
+! U+  = - rho A u'w'  + B
+! Th+ = - rho A w'th' + B
+! q+  = - rho A w'q'  + B
+!
+  ZPEW_A_COEF = - ZALFAU / PRHOA
+  ZPEW_B_COEF = ZBETAU
+  ZPET_A_COEF = - ZALFATH / PRHOA
+  ZPET_B_COEF = ZBETATH
+  ZPEQ_A_COEF = - ZALFAQ / PRHOA
+  ZPEQ_B_COEF = ZBETAQ
+!
+!-------------------------------------------------------------------------------------
+ELSE
+!-------------------------------------------------------------------------------------
+!
+!*      2.     If no SBL scheme is used, forcing is not modified
+!              -------------------------------------------------
+!
+  GCOUPLING = HCOUPLING
+  ZTA = PTA
+  ZQA = PQA
+  ZU  = PU
+  ZV  = PV
+  ZUREF=PUREF
+  ZZREF=PZREF
+  ZPA = PPA
+  IF (HCOUPLING=='I') THEN
+    ZPEW_A_COEF = PPEW_A_COEF
+    ZPEW_B_COEF = PPEW_B_COEF
+    ZPET_A_COEF = PPET_A_COEF
+    ZPEQ_A_COEF = PPEQ_A_COEF
+    ZPET_B_COEF = PPET_B_COEF
+    ZPEQ_B_COEF = PPEQ_B_COEF
+  ELSE
+    ZPET_A_COEF =  0.
+    ZPET_B_COEF =  PTA / (PPS(:)/XP00)**(XRD/XCPD)
+    ZPEQ_A_COEF =  0.
+    ZPEQ_B_COEF =  PQA
+    ZPEW_A_COEF =  0.
+    ZPEW_B_COEF =  SQRT(PU**2+PV**2)
+  END IF
+END IF
+!
+!-------------------------------------------------------------------------------------
+!
+!*      2.     Call of FLAKE
+!              ------------
+!
+CALL COUPLING_FLAKE_n(HPROGRAM, GCOUPLING,                                               &
+              PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                           &
+              KI, KSV, KSW,                                                                 &
+              PTSUN, PZENITH, PAZIM,                                                        &
+              ZZREF, ZUREF, PZS, ZU, ZV, ZQA, ZTA, PRHOA, PSV, PCO2, HSV,                   &
+              PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, ZPA,                     &
+              PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                      &
+              PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                             &
+              ZPEW_A_COEF, ZPEW_B_COEF,                                                     &
+              ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                           &
+              'OK'                                                                          ) 
+!
+!-------------------------------------------------------------------------------------
+!
+!*      3.     End if no SBL is used
+!              ---------------------
+!
+IF (.NOT. LSBL .AND. LHOOK) CALL DR_HOOK('COUPLING_FLAKE_SBL_N',1,ZHOOK_HANDLE)
+IF (.NOT. LSBL) RETURN
+!
+!-------------------------------------------------------------------------------------
+!
+!*      4.     Computes the impact of canopy and surfaces on air
+!              -------------------------------------------------
+!
 !
 ZFORC_U    = 0.
 ZDFORC_UDU = 0.
@@ -370,13 +352,12 @@ ZSFLUX_Q(:) = PSFTQ(:) / PRHOA(:)
 !*      6.    Evolution of canopy air due to these impacts
 !             --------------------------------------------
 !
-ZWIND = SQRT(PU**2+PV**2)
 CALL CANOPY_EVOL(KI,NLVL,PTSTEP,2,ZWIND,PTA,PQA,PPA,PRHOA,                    &
-                 ZSFLUX_U,ZSFLUX_T,ZSFLUX_Q,                                  &
-                 ZFORC_U,ZDFORC_UDU,ZFORC_E,ZDFORC_EDE,                       &
-                 ZFORC_T,ZDFORC_TDT,ZFORC_Q,ZDFORC_QDQ,                       &
-                 XZ,XZF,XDZ,XDZF,XU,XTKE,XT,XQ,XLMO,XP,ZH,ZUSTAR,             & 
-                 ZALFAU,ZBETAU,ZALFATH,ZBETATH,ZALFAQ,ZBETAQ                  )
+                  ZSFLUX_U,ZSFLUX_T,ZSFLUX_Q,                                  &
+                  ZFORC_U,ZDFORC_UDU,ZFORC_E,ZDFORC_EDE,                       &
+                  ZFORC_T,ZDFORC_TDT,ZFORC_Q,ZDFORC_QDQ,                       &
+                  XZ,XZF,XDZ,XDZF,XU,XTKE,XT,XQ,XLMO,XP,ZH,ZHMIN,ZUSTAR,        &
+                  ZALFAU,ZBETAU,ZALFATH,ZBETATH,ZALFAQ,ZBETAQ                  ) 
 !
 DEALLOCATE(ZFORC_U   )
 DEALLOCATE(ZDFORC_UDU)
@@ -413,8 +394,8 @@ IF (LSBL .AND. N2M>=1) THEN
     END IF
   END DO
 END IF
+IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_SBL_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_SBL_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_FLAKE_SBL_n

@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_HOR_INTERPOL_CARTESIAN
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END INTERFACE
 END MODULE MODI_HOR_INTERPOL_CARTESIAN
 !     #################################################################################
 SUBROUTINE HOR_INTERPOL_CARTESIAN(KLUOUT,PFIELDIN,PFIELDOUT)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !
@@ -34,6 +30,9 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODE_GRIDTYPE_CARTESIAN
 USE MODI_BILIN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -53,13 +52,13 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZFIELDIN ! input field
 INTEGER                           :: JI       ! loop index
 INTEGER                           :: JJ       ! loop index
 INTEGER                           :: JL       ! loop index
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------------
 !
 !*      1.    Allocations
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_CARTESIAN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_CARTESIAN:HOR_INTERPOL_CARTESIAN',0,ZHOOK_HANDLE)
 INO = SIZE(XX_OUT)
 !
 ALLOCATE(ZX      (INO))
@@ -98,7 +97,7 @@ END DO
 DEALLOCATE(ZX)
 DEALLOCATE(ZY)
 DEALLOCATE(ZFIELDIN)
+IF (LHOOK) CALL DR_HOOK('MODI_HOR_INTERPOL_CARTESIAN:HOR_INTERPOL_CARTESIAN',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE HOR_INTERPOL_CARTESIAN

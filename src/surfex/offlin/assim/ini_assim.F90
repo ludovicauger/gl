@@ -1,7 +1,5 @@
 !     #####################
       MODULE MODI_INI_ASSIM
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !
 INTERFACE
@@ -17,8 +15,6 @@ END MODULE MODI_INI_ASSIM
 !
 !     ####################
       SUBROUTINE INI_ASSIM 
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################
 !
 !!****  *INI_ASSIM * - routine to initialize the module MODD_ASSIM
@@ -54,8 +50,12 @@ END MODULE MODI_INI_ASSIM
 USE MODD_ASSIM
 USE MODD_CSTS,       ONLY : XRHOLW, XPI 
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 INTEGER :: J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  
 !**-----------------------------------------------------------------------
 !**  - 1 - Initialisations, diagnostics.
@@ -65,8 +65,7 @@ INTEGER :: J
 !
 ! NECHGU : ECHEANCE DU GUESS EN HEURES (0 A 30).
 !
- REAL(KIND=JPRB) :: ZHOOK_HANDLE
- IF (LHOOK) CALL DR_HOOK('INI_ASSIM',0,ZHOOK_HANDLE)
+ IF (LHOOK) CALL DR_HOOK('MODI_INI_ASSIM:INI_ASSIM',0,ZHOOK_HANDLE)
  NECHGU = 6
 !
 ! SCALING OF SOIL MOISTURE INCREMENTS WHEN ASSIMILATION WINDOW 
@@ -236,8 +235,8 @@ INTEGER :: J
  LISSEW   = .FALSE.
  LOBSWG   = .TRUE.   ! assimilation of WG
  LOBS2M   = .FALSE.  ! assimilation of T2M + RH2M (with WG)
- LAROME   = .TRUE.   ! if AROME model
- LPRINT   = .TRUE.   ! for additional prints
+ LAROME   = .TRUE. !  if AROME model 
+ LPRINT   = .TRUE. !  for additional prints
  NLISSEW  = 0
  MINDJ    = 6
  NNEBUL   = 1
@@ -310,8 +309,8 @@ INTEGER :: J
  IDJ     = 12.0                    ! day duration
  RCDTR   = 24./360.
  ITRAD   = NECHGU*1800             ! half assimilation window in sec
+ IF (LHOOK) CALL DR_HOOK('MODI_INI_ASSIM:INI_ASSIM',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INI_ASSIM',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_ASSIM 

@@ -1,13 +1,11 @@
 !   #########################
     MODULE MODI_PREP_OCEAN_NETCDF
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
 !
 SUBROUTINE PREP_OCEAN_NETCDF(HPROGRAM,HSURF,HFILE,HFILETYPE,&
-     &                       KLUOUT,HNCVARNAME,PFIELD)
+                             KLUOUT,HNCVARNAME,PFIELD) 
 !
 !*      0.1    declarations of arguments
 !
@@ -28,9 +26,7 @@ END INTERFACE
 END MODULE MODI_PREP_OCEAN_NETCDF
 !     #################################################################################
 SUBROUTINE PREP_OCEAN_NETCDF(HPROGRAM,HSURF,HFILE,HFILETYPE,&
-     &                       KLUOUT,HNCVARNAME,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                             KLUOUT,HNCVARNAME,PFIELD) 
 !     #################################################################################
 !
 !!****  *PREP_OCEAN_NETCDF* - prepares oceanic fields from Mercator analysis
@@ -59,6 +55,9 @@ USE MODD_GRID_LATLONREGUL, ONLY : NILENGTH, NINDEPTH, XILONARRAY
 !
 USE MODE_READ_NETCDF_MERCATOR
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -76,13 +75,13 @@ REAL,DIMENSION(:), ALLOCATABLE :: ZLATI
 REAL,DIMENSION(:), ALLOCATABLE :: ZLONG
 REAL,DIMENSION(:), ALLOCATABLE :: ZDEPTH
 REAL,DIMENSION(:,:,:), ALLOCATABLE :: ZFIELD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !-------------------------------------------------------------------------------------
 !*      1.     Grid type
 !              ---------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_OCEAN_NETCDF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_OCEAN_NETCDF:PREP_OCEAN_NETCDF',0,ZHOOK_HANDLE)
 CINGRID_TYPE='LATLON'
 !
 !
@@ -112,7 +111,7 @@ IF (ALLOCATED(ZLONG       ))  DEALLOCATE(ZLONG  )
 IF (ALLOCATED(ZLATI       ))  DEALLOCATE(ZLATI  )
 IF (ALLOCATED(ZDEPTH      ))  DEALLOCATE(ZDEPTH )
 IF (ALLOCATED(ZFIELD      ))  DEALLOCATE(ZFIELD )
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_OCEAN_NETCDF:PREP_OCEAN_NETCDF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREP_OCEAN_NETCDF',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_OCEAN_NETCDF

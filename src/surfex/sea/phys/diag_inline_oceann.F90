@@ -1,7 +1,5 @@
 !####################
 MODULE MODI_DIAG_INLINE_OCEAN_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -15,8 +13,6 @@ END INTERFACE
 END MODULE MODI_DIAG_INLINE_OCEAN_n
 !     ###############################################################################
        SUBROUTINE DIAG_INLINE_OCEAN_n 
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_INLINE_SEAFLUX_n * - computes diagnostics during SEAFLUX time-step
@@ -49,6 +45,9 @@ USE MODD_DIAG_OCEAN_n, ONLY : LDIAG_OCEAN, XTOCMOY, XSOCMOY, XUOCMOY, XVOCMOY, X
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -62,11 +61,11 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZTMOY,ZSMOY,ZUMOY,ZVMOY,ZDMOY
 INTEGER, DIMENSION(:), ALLOCATABLE :: IHMOLEVEL
 INTEGER :: INBPTS, IK1, IK2
 INTEGER :: J,JPT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_OCEAN_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_INLINE_OCEAN_N:DIAG_INLINE_OCEAN_N',0,ZHOOK_HANDLE)
 IF (LDIAG_OCEAN) THEN
 !
    IK1=NOCKMIN+1
@@ -89,8 +88,8 @@ IF (LDIAG_OCEAN) THEN
 !
    ALLOCATE(ZSEADENS(INBPTS,NOCKMIN:NOCKMAX))
    ZSEADENS(:,:)=XRHOSWREF + &
-        &(XSEAT(:,:)-13.5)*(-0.19494-0.49038E-2*(XSEAT(:,:)-13.5))&
-        &+0.77475*(XSEAS(:,:)-32.6)
+         (XSEAT(:,:)-13.5)*(-0.19494-0.49038E-2*(XSEAT(:,:)-13.5))&
+         +0.77475*(XSEAS(:,:)-32.6) 
 !
    DO JPT=1,INBPTS
 !
@@ -164,9 +163,9 @@ IF (LDIAG_OCEAN) THEN
    IF (ALLOCATED(ZSEADENS))   DEALLOCATE(ZSEADENS)
 !
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_INLINE_OCEAN_N:DIAG_INLINE_OCEAN_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_OCEAN_N',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !
@@ -211,17 +210,17 @@ REAL ::  R   ! density
 !*       0.2 local variables
 !
 REAL :: DET,DES
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !*       1.     COMPUTE R
 !               ---------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_OCEAN_N:DRHOCOMPUTE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_INLINE_OCEAN_N:DRHOCOMPUTE',0,ZHOOK_HANDLE)
 DET = T-13.5
 DES = S-32.6
 R = DET*(-0.19494-0.49038E-2*DET)+0.77475*DES
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_INLINE_OCEAN_N:DRHOCOMPUTE',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_OCEAN_N:DRHOCOMPUTE',1,ZHOOK_HANDLE)
 END FUNCTION DRHOCOMPUTE
 !
 END SUBROUTINE DIAG_INLINE_OCEAN_n

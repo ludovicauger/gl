@@ -1,7 +1,5 @@
 !     #########################
       MODULE MODI_OPEN_FILE_OL
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE OPEN_FILE_OL(KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
@@ -20,8 +18,6 @@ END MODULE MODI_OPEN_FILE_OL
 !
 !     #######################################################
       SUBROUTINE OPEN_FILE_OL(KUNIT,HFILE,HFORM,HACTION,HACCESS,KRECL)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_FILE_OL* - routine to open a file
@@ -56,6 +52,9 @@ END MODULE MODI_OPEN_FILE_OL
 !              ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -67,33 +66,33 @@ CHARACTER(LEN=11), INTENT(IN) :: HFORM    ! type of file
 CHARACTER(LEN=9),  INTENT(IN) :: HACTION  ! action
 CHARACTER(LEN=6),  INTENT(IN) :: HACCESS  ! access type
 INTEGER,           INTENT(IN) :: KRECL    ! record length
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('OPEN_FILE_OL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_OPEN_FILE_OL:OPEN_FILE_OL',0,ZHOOK_HANDLE)
 KUNIT = 20
 !
 IF (HFORM=='FORMATTED') THEN
   OPEN(UNIT=KUNIT,FILE=HFILE,ACTION=HACTION,   &
-       FORM=HFORM, ERR=100                     )
+        FORM=HFORM, ERR=100                     ) 
 ELSE 
   IF (HACCESS=='DIRECT') THEN
     OPEN(UNIT=KUNIT,FILE=HFILE,ACTION=HACTION,                       &
-                 FORM=HFORM,ACCESS=HACCESS,RECL=KRECL, ERR=100       )
+                  FORM=HFORM,ACCESS=HACCESS,RECL=KRECL, ERR=100       ) 
   ELSE
     OPEN(UNIT=KUNIT,FILE=HFILE,ACTION=HACTION, &
-         FORM=HFORM, ERR=100           )
+          FORM=HFORM, ERR=100           ) 
   END IF
 END IF
 !
-IF (LHOOK) CALL DR_HOOK('OPEN_FILE_OL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_OPEN_FILE_OL:OPEN_FILE_OL',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ABOR1_SFX('OPEN_FILE_OL: ERROR WHEN OPENING FILE '//HFILE)
+      IF (LHOOK) CALL DR_HOOK('MODI_OPEN_FILE_OL:OPEN_FILE_OL',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('OPEN_FILE_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_FILE_OL

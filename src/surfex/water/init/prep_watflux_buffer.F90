@@ -1,7 +1,5 @@
 !     ######spl
     MODULE MODI_PREP_WATFLUX_BUFFER
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,14 +21,8 @@ END INTERFACE
 !
 END MODULE MODI_PREP_WATFLUX_BUFFER
 !-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source: /home/malardel/BIB_AROME/LIB_47/SURFEX_MYMODIF/PREP_SURFEX/NEW_FOR_SURFEX/prep_watflux_buffer.f90,v $ $Revision: 1.2 $ $Date: 2005/03/31 15:16:17 $
-!-----------------------------------------------------------------
 !     ######spl
 SUBROUTINE PREP_WATFLUX_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_WATFLUX_BUFFER* - prepares WATFLUX field from operational BUFFER
@@ -64,6 +56,9 @@ USE MODI_PREP_BUFFER_GRID
 USE MODD_PREP,       ONLY : CINTERP_TYPE
 USE MODD_GRID_BUFFER,  ONLY : NNI
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -78,14 +73,14 @@ REAL,DIMENSION(:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
 TYPE (DATE_TIME)                :: TZTIME_BUF    ! current date and time
 CHARACTER(LEN=6)              :: YINMODEL ! model from which BUFFER file originates
 REAL, DIMENSION(:), POINTER :: ZFIELD   ! field read
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Reading of grid
 !              ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_BUFFER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_WATFLUX_BUFFER:PREP_WATFLUX_BUFFER',0,ZHOOK_HANDLE)
 CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUF)
 
 !
@@ -127,8 +122,8 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='BUFFER'
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_WATFLUX_BUFFER:PREP_WATFLUX_BUFFER',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_BUFFER',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_WATFLUX_BUFFER

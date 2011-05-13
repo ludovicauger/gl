@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_DEFAULT_PREP_WATFLUX
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -21,8 +19,6 @@ END MODULE MODI_DEFAULT_PREP_WATFLUX
 
 !     ###########################
       SUBROUTINE DEFAULT_PREP_WATFLUX
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 !
 !!****  *DEFAULT_PREP_WATFLUX* - routine to set default values for the configuration for WATFLUX fields preparation
@@ -58,8 +54,12 @@ END MODULE MODI_DEFAULT_PREP_WATFLUX
 !
 USE MODD_PREP_WATFLUX,   ONLY : CFILE_WATFLX, CTYPE, XTS_WATER_UNIF
 
+USE MODN_PREP_WATFLUX,   ONLY : LWAT_SBL
 
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -74,12 +74,15 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_WATFLUX',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_PREP_WATFLUX:DEFAULT_PREP_WATFLUX',0,ZHOOK_HANDLE)
 CFILE_WATFLX = '                          '
 CTYPE        = 'GRIB  '
 !
 XTS_WATER_UNIF = XUNDEF
+!
+LWAT_SBL = .FALSE.
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_PREP_WATFLUX:DEFAULT_PREP_WATFLUX',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_WATFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_PREP_WATFLUX

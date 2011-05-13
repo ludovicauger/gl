@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_READ_SLT_CONF_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_SLT_CONF_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_SLT_CONF_n
 !
 !     #######################################################
       SUBROUTINE READ_SLT_CONF_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_SLT_CONF* - routine to read the configuration for SLT
@@ -60,6 +56,9 @@ USE MODI_CLOSE_NAMELIST
 USE MODN_SLT
 USE MODD_SLT_SURF,     ONLY : CEMISPARAM_SLT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -75,17 +74,17 @@ CHARACTER(LEN=6), INTENT(IN)  :: HPROGRAM ! program calling SLT
 LOGICAL           :: GFOUND         ! Return code when searching namelist
 INTEGER           :: ILUOUT         ! logical unit of output file
 INTEGER           :: INAM           ! logical unit of namelist file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !* get output listing file logical unit
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SLT_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SLT_CONF_N:READ_SLT_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !* open namelist file
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SLT   ',INAM)
+CALL OPEN_NAMELIST(HPROGRAM,INAM)
 !
 !* reading of namelist
 !  -------------------
@@ -96,8 +95,8 @@ IF (GFOUND) READ(UNIT=INAM,NML=NAM_SURF_SLT)
 !* close namelist file
 !
 CALL CLOSE_NAMELIST(HPROGRAM,INAM)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SLT_CONF_N:READ_SLT_CONF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_SLT_CONF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SLT_CONF_n

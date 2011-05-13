@@ -1,8 +1,8 @@
-!     ###############################
-      MODULE MODI_ISBA_SUBSCALE_Z0EFF
-!     ###############################
+!     ##########################
+      MODULE MODI_SUBSCALE_Z0EFF
+!     ##########################
 INTERFACE SUBSCALE_Z0EFF
-      SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D_NVEG(PAOSIP,PAOSIM,PAOSJP,PAOSJM,  &
+      SUBROUTINE SUBSCALE_Z0EFF_1D_NVEG(PAOSIP,PAOSIM,PAOSJP,PAOSJM,            &
                                 PHO2IP,PHO2IM,PHO2JP,PHO2JM,PZ0VEG,        &
                                 PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,       &
                                 PZ0REL,OMASK                               )
@@ -27,9 +27,9 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0REL  ! roughness length
 LOGICAL, DIMENSION(:), INTENT(IN), OPTIONAL :: OMASK ! mask where computations
                                                        ! are done
 !
-END SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D_NVEG
+END SUBROUTINE SUBSCALE_Z0EFF_1D_NVEG
 
-      SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D(PAOSIP,PAOSIM,PAOSJP,PAOSJM,       &
+      SUBROUTINE SUBSCALE_Z0EFF_1D(PAOSIP,PAOSIM,PAOSJP,PAOSJM,            &
                                 PHO2IP,PHO2IM,PHO2JP,PHO2JM,PZ0VEG,        &
                                 PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,       &
                                 PZ0REL,OMASK                               )
@@ -54,9 +54,9 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0REL  ! roughness length
 LOGICAL, DIMENSION(:), INTENT(IN), OPTIONAL :: OMASK ! mask where computations
                                                        ! are done
 !
-END SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D
+END SUBROUTINE SUBSCALE_Z0EFF_1D
 !
-SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D_PATCH(PAOSIP,PAOSIM,PAOSJP,PAOSJM,            &
+SUBROUTINE SUBSCALE_Z0EFF_1D_PATCH(PAOSIP,PAOSIM,PAOSJP,PAOSJM,            &
                                 PHO2IP,PHO2IM,PHO2JP,PHO2JM,PZ0VEG,        &
                                 PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,       &
                                 PZ0REL,OMASK                               )
@@ -81,16 +81,16 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0REL  ! roughness length
 LOGICAL, DIMENSION(:), INTENT(IN), OPTIONAL :: OMASK ! mask where computations
                                                        ! are done
 !
-END SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D_PATCH
+END SUBROUTINE SUBSCALE_Z0EFF_1D_PATCH
 
 END INTERFACE
 !
-END MODULE MODI_ISBA_SUBSCALE_Z0EFF
-!     ##################################
-      MODULE MODI_ISBA_SUBSCALE_Z0EFF_1D
-!     ##################################
+END MODULE MODI_SUBSCALE_Z0EFF
+!     ##########################
+      MODULE MODI_SUBSCALE_Z0EFF_1D
+!     ##########################
 INTERFACE SUBSCALE_Z0EFF_1D
-      SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D(PAOSIP,PAOSIM,PAOSJP,PAOSJM,       &
+      SUBROUTINE SUBSCALE_Z0EFF_1D(PAOSIP,PAOSIM,PAOSJP,PAOSJM,            &
                                 PHO2IP,PHO2IM,PHO2JP,PHO2JM,PZ0VEG,        &
                                 PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,       &
                                 PZ0REL,OMASK                               )
@@ -115,19 +115,16 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0REL  ! roughness length
 LOGICAL, DIMENSION(:), INTENT(IN), OPTIONAL :: OMASK ! mask where computations
                                                        ! are done
 !
-END SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D
+END SUBROUTINE SUBSCALE_Z0EFF_1D
 !
 END INTERFACE
 !
-END MODULE MODI_ISBA_SUBSCALE_Z0EFF_1D
+END MODULE MODI_SUBSCALE_Z0EFF_1D
 !     ######################################################################
-      SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D_NVEG(PAOSIP,PAOSIM,PAOSJP,PAOSJM,  &
+      SUBROUTINE SUBSCALE_Z0EFF_1D_NVEG(PAOSIP,PAOSIM,PAOSJP,PAOSJM,       &
                                 PHO2IP,PHO2IM,PHO2JP,PHO2JM,PZ0VEG,        &
                                 PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,       &
                                 PZ0REL,OMASK                               )
-
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !
 !!*SUBSCALE_Z0EFF  computes an effective roughness lenght deduced
@@ -166,7 +163,7 @@ END MODULE MODI_ISBA_SUBSCALE_Z0EFF_1D
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
 !
-USE MODI_ISBA_SUBSCALE_Z0EFF_1D
+USE MODI_SUBSCALE_Z0EFF_1D
 !
 IMPLICIT NONE
 !
@@ -197,9 +194,6 @@ REAL,    DIMENSION(SIZE(PZ0EFFIM)) :: ZZ0VEG
 REAL,    DIMENSION(SIZE(PZ0EFFIM)) :: ZZ0REL
 LOGICAL, DIMENSION(SIZE(PZ0EFFIM)) :: GMASK
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ISBA_SUBSCALE_Z0EFF_1D_NVEG',0,ZHOOK_HANDLE)
-!
 !-------------------------------------------------------------------------------
 IF (PRESENT(OMASK)) THEN
   GMASK=OMASK
@@ -215,20 +209,16 @@ CALL SUBSCALE_Z0EFF_1D(PAOSIP,PAOSIM,PAOSJP,PAOSJM,               &
                        ZZ0REL,GMASK                               )
 
 IF (PRESENT(PZ0REL)) PZ0REL = ZZ0REL
-IF (LHOOK) CALL DR_HOOK('ISBA_SUBSCALE_Z0EFF_1D_NVEG',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-END SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D_NVEG
+END SUBROUTINE SUBSCALE_Z0EFF_1D_NVEG
 !-------------------------------------------------------------------------------
 !
 !     ######################################################################
-      SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D(PAOSIP,PAOSIM,PAOSJP,PAOSJM,       &
+      SUBROUTINE SUBSCALE_Z0EFF_1D(PAOSIP,PAOSIM,PAOSJP,PAOSJM,            &
                                 PHO2IP,PHO2IM,PHO2JP,PHO2JM,PZ0VEG,        &
                                 PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,       &
                                 PZ0REL,OMASK                               )
-
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !
 !!*SUBSCALE_Z0EFF  computes an effective roughness lenght deduced
@@ -303,9 +293,6 @@ LOGICAL, DIMENSION(SIZE(PZ0EFFIM)) :: GMASK
 INTEGER         :: JJ
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ISBA_SUBSCALE_Z0EFF_1D',0,ZHOOK_HANDLE)
-!----------------------------------------------------------------------------
 IF (PRESENT(OMASK)) THEN
   GMASK=OMASK
 ELSE
@@ -394,17 +381,13 @@ IF (PRESENT(PZ0REL) ) THEN
 END IF
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ISBA_SUBSCALE_Z0EFF_1D',1,ZHOOK_HANDLE)
-END SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D
+END SUBROUTINE SUBSCALE_Z0EFF_1D
 !
 !     ######spl
-      SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D_PATCH(PAOSIP,PAOSIM,PAOSJP,PAOSJM, &
+      SUBROUTINE SUBSCALE_Z0EFF_1D_PATCH(PAOSIP,PAOSIM,PAOSJP,PAOSJM,      &
                                 PHO2IP,PHO2IM,PHO2JP,PHO2JM,PZ0VEG,        &
                                 PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,       &
                                 PZ0REL,OMASK                               )
-
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !
 !!*SUBSCALE_Z0EFF  computes an effective roughness lenght deduced
@@ -480,8 +463,6 @@ INTEGER :: IPATCH  ! number of patches
 INTEGER :: JPATCH  ! loop counter on number of patches
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ISBA_SUBSCALE_Z0EFF_1D_PATCH',0,ZHOOK_HANDLE)
 PZ0EFFIP = XUNDEF
 PZ0EFFIM = XUNDEF
 PZ0EFFJP = XUNDEF
@@ -561,5 +542,4 @@ IF (PRESENT(PZ0REL) ) THEN
 END IF
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('ISBA_SUBSCALE_Z0EFF_1D_PATCH',1,ZHOOK_HANDLE)
-END SUBROUTINE ISBA_SUBSCALE_Z0EFF_1D_PATCH
+END SUBROUTINE SUBSCALE_Z0EFF_1D_PATCH

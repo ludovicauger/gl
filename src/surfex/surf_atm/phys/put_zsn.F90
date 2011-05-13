@@ -1,7 +1,5 @@
 !     ########################################
       SUBROUTINE PUT_ZS_n(HPROGRAM,KI,PZS)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *PUT_ZS_n* - routine to modify surface oropgraphy of each tile using atmospheric
@@ -35,11 +33,14 @@
 !-------------------------------------------------------------------------------
 !      
 USE MODD_SURF_ATM_n, ONLY : NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
-                            NR_WATER,    NR_TOWN,    NR_NATURE, &
-                            CWATER, NSIZE_SEA, NR_SEA  
+                             NR_WATER,    NR_TOWN,    NR_NATURE, &
+                             CWATER, NSIZE_SEA, NR_SEA   
 !
 !*       0.    DECLARATIONS
 !              ------------
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -55,13 +56,13 @@ REAL, DIMENSION(KI), INTENT(IN)  :: PZS     ! orography
 !              -------------------------------
 !
 REAL, DIMENSION(:), ALLOCATABLE :: ZP_ZS    ! atmospheric model orography           (m)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !*       1. Full surface
 !           ------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PUT_ZS_N',0,ZHOOK_HANDLE)
 CALL PUT_ZS_SURF_ATM_n(HPROGRAM,KI,PZS)
 !
@@ -123,11 +124,11 @@ IF (NSIZE_SEA > 0) THEN
    DEALLOCATE(ZP_ZS)
 
 ENDIF
-!
-!
-!
-!
 IF (LHOOK) CALL DR_HOOK('PUT_ZS_N',1,ZHOOK_HANDLE)
+!
+!
+!
+!
 CONTAINS
 !=======================================================================================
 SUBROUTINE PACK_ZS(KSIZE,KMASK)
@@ -137,18 +138,18 @@ INTEGER, INTENT(IN)               :: KSIZE
 INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
 !
 INTEGER JJ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! input arguments:
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PUT_ZS_N:PACK_ZS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PACK_ZS',0,ZHOOK_HANDLE)
 ALLOCATE(ZP_ZS       (KSIZE))
 !
 DO JJ=1,KSIZE
   ZP_ZS(JJ)         = PZS         (KMASK(JJ))
 ENDDO
+IF (LHOOK) CALL DR_HOOK('PACK_ZS',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('PUT_ZS_N:PACK_ZS',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_ZS
 !=======================================================================================
 !

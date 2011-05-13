@@ -1,7 +1,5 @@
 !   ############################
     MODULE MODI_PREP_HOR_WATFLUX_FIELD
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -24,8 +22,6 @@ END INTERFACE
 END MODULE MODI_PREP_HOR_WATFLUX_FIELD
 !     #################################################################################
 SUBROUTINE PREP_HOR_WATFLUX_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_HOR_WATFLUX_FIELD* - Reads, interpolates and prepares a water field
@@ -53,7 +49,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 USE MODD_PREP,          ONLY : CINGRID_TYPE, CINTERP_TYPE, XZS_LS, XLAT_OUT, XLON_OUT, &
-                               XX_OUT, XY_OUT, CMASK
+                                XX_OUT, XY_OUT, CMASK 
 USE MODD_WATFLUX_n,      ONLY : XTS
 USE MODD_WATFLUX_GRID_n, ONLY : XLAT, XLON
 !
@@ -65,6 +61,9 @@ USE MODI_HOR_INTERPOL
 USE MODI_GET_LUOUT
 USE MODI_PREP_WATFLUX_EXTERN
 USE MODI_GET_GRID_COORD
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -85,22 +84,22 @@ REAL, ALLOCATABLE, DIMENSION(:,:) :: ZFIELDOUT ! field interpolated   horizontal
 INTEGER                       :: ILUOUT    ! output listing logical unit
 !
 LOGICAL                       :: GUNIF     ! flag for prescribed uniform field
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !
 !*      1.     Reading of input file name and type
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_WATFLUX_FIELD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_WATFLUX_FIELD:PREP_HOR_WATFLUX_FIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL READ_PREP_WATFLUX_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,ILUOUT,GUNIF)
 !
 CMASK = 'WATER'
 !
-IF (YFILETYPE/='GRIB  ' .AND. YFILETYPE/='MESONH' .AND. YFILETYPE/='BUFFER') THEN
+IF (YFILETYPE/='GRIB  ' .AND. YFILETYPE/='MESONH' .AND. YFILETYPE/='BUFFER' .AND. YFILETYPE/='LFI   ') THEN
   IF (HSURF(1:2)/='ZS') WRITE(ILUOUT,*) 'NO FILE FOR FIELD ',HSURF, &
-                                        ': UNIFORM DEFAULT FIELD IS PRESCRIBED'
+                                         ': UNIFORM DEFAULT FIELD IS PRESCRIBED' 
   GUNIF = .TRUE.
 END IF
 !
@@ -142,8 +141,8 @@ END SELECT
 !
 DEALLOCATE(ZFIELDIN )
 DEALLOCATE(ZFIELDOUT)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_HOR_WATFLUX_FIELD:PREP_HOR_WATFLUX_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_HOR_WATFLUX_FIELD',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_HOR_WATFLUX_FIELD

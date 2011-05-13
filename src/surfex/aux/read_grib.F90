@@ -1,12 +1,10 @@
 !#################################
 MODULE MODI_READ_GRIB
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#################################
   INTERFACE
     SUBROUTINE READ_GRIB(HGRIB,KLUOUT,KPARAM,KRET,          &
-                         KSEC1,KSEC2,PSEC2,KNI,PDOUT,       &
-                         KLTYPE,KLEV1,KLEV2                 )
+                          KSEC1,KSEC2,PSEC2,KNI,PDOUT,       &
+                          KLTYPE,KLEV1,KLEV2                 ) 
  CHARACTER(LEN=*),                   INTENT(IN)    :: HGRIB  ! Grib file name
  INTEGER,                            INTENT(IN)    :: KLUOUT ! logical unit of output listing
  INTEGER,                            INTENT(IN)    :: KPARAM ! Parameter to read
@@ -25,10 +23,8 @@ END MODULE MODI_READ_GRIB
 !
 !     ##########################################################################
     SUBROUTINE READ_GRIB(HGRIB,KLUOUT,KPARAM,KRET,          &
-                         KSEC1,KSEC2,PSEC2,KNI,PDOUT,       &
-                         KLTYPE,KLEV1,KLEV2                 )
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                          KSEC1,KSEC2,PSEC2,KNI,PDOUT,       &
+                          KLTYPE,KLEV1,KLEV2                 ) 
 !     ##########################################################################
 !!****  *READ_GRIB* - Read a grib field & performs interpolation (optional)
 !!
@@ -88,6 +84,9 @@ END MODULE MODI_READ_GRIB
 ! ---------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 ! 0.1. Declaration of arguments
@@ -128,6 +127,7 @@ INTEGER                            :: IFOUND    ! Number of correct parameters
 INTEGER                            :: IINLA     ! Number of points along a meridian
 INTEGER, DIMENSION(:), ALLOCATABLE :: IINLO     ! Number of points along a parallel
 INTEGER                            :: JLOOP1    ! Dummy counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-----------------------------------------------------------------------------------
 !
@@ -138,8 +138,7 @@ INTEGER                            :: JLOOP1    ! Dummy counter
 !
 ! 1.1 Open the file
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_GRIB',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_GRIB:READ_GRIB',0,ZHOOK_HANDLE)
 CALL PBOPEN(IUNIT,HGRIB,'R',IRET)
 IF (IRET /= 0) THEN
   CALL ABOR1_SFX('READ_GRIB: ERROR WHEN OPENING THE GRIB FILE '//HGRIB)
@@ -171,7 +170,7 @@ DO WHILE (IFOUND < 4)
    END IF
     ! GRIBEX library function - decode grib header
     CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4, &
-                ZSEC4,JPACK*4,IBUFFER,JPACK,IDUMMY,'I',IRET)
+                 ZSEC4,JPACK*4,IBUFFER,JPACK,IDUMMY,'I',IRET) 
     IF (IRET >   0) THEN
       WRITE (KLUOUT,'(A)')' | Error encountered in the Grib file, skipping field'
    ELSE IF (IRET == -6) THEN
@@ -223,7 +222,7 @@ IF (PRESENT(KNI) .AND. PRESENT(PDOUT)) THEN
 !
 ! GRIBEX library function - decode field
     CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4, &
-                ZSEC4,JPACK*4,IBUFFER,JPACK,IDUMMY,'D',IRET)
+                 ZSEC4,JPACK*4,IBUFFER,JPACK,IDUMMY,'D',IRET) 
 
 ! Stores datas
     ALLOCATE (PDOUT(KNI))
@@ -245,10 +244,10 @@ END IF
 CALL PBCLOSE(IUNIT,IRET)
 IF (IRET /= 0) THEN
   WRITE (KLUOUT,'(3A,I10)') ' -> Error closing the grib file ',HGRIB, &
-                             ', error code ', IRET
+                              ', error code ', IRET 
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_GRIB:READ_GRIB',1,ZHOOK_HANDLE)
 !
 !-----------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB

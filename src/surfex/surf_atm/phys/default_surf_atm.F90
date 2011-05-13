@@ -1,16 +1,14 @@
 !     ######
       MODULE MODI_DEFAULT_SURF_ATM
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_SURF_ATM(POUT_TSTEP, PCISMIN, PVMODMIN, OALDTHRES,           &
-                                  ODRAG_COEF_ARP, OALDZ0H,ONOSOF,                     &
-                                  PEDB, PEDC, PEDD, PEDK, PUSURIC, PUSURID, PUSURICL, &
-                                  PVCHRNK, PVZ0CM, PRIMAX, PDELTA_MAX, PWINDMIN,      &
-                                  OVZIUSTAR0_ARP, PRZHZ0M,                            &
-                                  PVZIUSTAR0, ORRGUST_ARP, PRRSCALE, PRRGAMMA,        &
-                                  PUTILGUST, OCPL_ARP, OQVNPLUS    )
+                                   ODRAG_COEF_ARP, OALDZ0H, ONOSOF, ORW_PRECIP,        &
+                                   PEDB, PEDC, PEDD, PEDK, PUSURIC, PUSURID, PUSURICL, &
+                                   PVCHRNK, PVZ0CM, PRIMAX, PDELTA_MAX, PWINDMIN,      &
+                                   OVZIUSTAR0_ARP, PRZHZ0M,                            &
+                                   PVZIUSTAR0, ORRGUST_ARP, PRRSCALE, PRRGAMMA,        &
+                                   PUTILGUST, OCPL_ARP, OQVNPLUS, OVERTSHIFT    ) 
 !
 !
 REAL,              INTENT(OUT) :: POUT_TSTEP! time step for writing
@@ -20,6 +18,7 @@ LOGICAL,           INTENT(OUT) :: OALDTHRES ! flag to activate aladin formulatio
 LOGICAL,           INTENT(OUT) :: ODRAG_COEF_ARP ! flag to activate aladin formulation for Cd and Ch
 LOGICAL,           INTENT(OUT) :: OALDZ0H
 LOGICAL,           INTENT(OUT) :: ONOSOF ! flag to deactivate the Subgrid Orography effects on Forcing
+LOGICAL,           INTENT(OUT) :: OVERTSHIFT ! flag to deactivate the vertical shift between atmospheric and model orography
 REAL,              INTENT(OUT) :: PEDB
 REAL,              INTENT(OUT) :: PEDC
 REAL,              INTENT(OUT) :: PEDD
@@ -41,7 +40,9 @@ REAL,              INTENT(OUT) :: PRRGAMMA
 REAL,              INTENT(OUT) :: PUTILGUST
 LOGICAL,           INTENT(OUT) :: OCPL_ARP
 LOGICAL,           INTENT(OUT) :: OQVNPLUS
-
+LOGICAL,           INTENT(OUT) :: ORW_PRECIP       ! flag used to Read/Write precipitation forcing 
+!                                                    from/into the restart file for ARPEGE/ALADIN run  
+!
 !
 END SUBROUTINE DEFAULT_SURF_ATM
 !
@@ -50,14 +51,12 @@ END MODULE MODI_DEFAULT_SURF_ATM
 
 !-----------------------------------------------------------------
       SUBROUTINE DEFAULT_SURF_ATM(POUT_TSTEP, PCISMIN, PVMODMIN, OALDTHRES,           &
-                                  ODRAG_COEF_ARP, OALDZ0H,ONOSOF,                     &
-                                  PEDB, PEDC, PEDD, PEDK, PUSURIC, PUSURID, PUSURICL, &
-                                  PVCHRNK, PVZ0CM, PRIMAX, PDELTA_MAX, PWINDMIN,      &
-                                  OVZIUSTAR0_ARP, PRZHZ0M,                            &
-                                  PVZIUSTAR0, ORRGUST_ARP, PRRSCALE, PRRGAMMA,        &
-                                  PUTILGUST, OCPL_ARP, OQVNPLUS    )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                   ODRAG_COEF_ARP, OALDZ0H, ONOSOF, ORW_PRECIP,        &
+                                   PEDB, PEDC, PEDD, PEDK, PUSURIC, PUSURID, PUSURICL, &
+                                   PVCHRNK, PVZ0CM, PRIMAX, PDELTA_MAX, PWINDMIN,      &
+                                   OVZIUSTAR0_ARP, PRZHZ0M,                            &
+                                   PVZIUSTAR0, ORRGUST_ARP, PRRSCALE, PRRGAMMA,        &
+                                   PUTILGUST, OCPL_ARP, OQVNPLUS, OVERTSHIFT    ) 
 !     ########################################################################
 !
 !!****  *DEFAULT_SURF_ATM* - routine to set default values for the choice of surface schemes
@@ -93,6 +92,9 @@ END MODULE MODI_DEFAULT_SURF_ATM
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -106,6 +108,7 @@ LOGICAL,           INTENT(OUT) :: OALDTHRES ! flag to activate aladin formulatio
 LOGICAL,           INTENT(OUT) :: ODRAG_COEF_ARP ! flag to activate aladin formulation for Cd and Ch
 LOGICAL,           INTENT(OUT) :: OALDZ0H
 LOGICAL,           INTENT(OUT) :: ONOSOF ! flag to deactivate the Subgrid Orography effects on Forcing
+LOGICAL,           INTENT(OUT) :: OVERTSHIFT ! flag to deactivate the vertical shift between atmospheric and model orography
 REAL,              INTENT(OUT) :: PEDB
 REAL,              INTENT(OUT) :: PEDC
 REAL,              INTENT(OUT) :: PEDD
@@ -127,13 +130,16 @@ REAL,              INTENT(OUT) :: PRRGAMMA
 REAL,              INTENT(OUT) :: PUTILGUST
 LOGICAL,           INTENT(OUT) :: OCPL_ARP
 LOGICAL,           INTENT(OUT) :: OQVNPLUS
+LOGICAL,           INTENT(OUT) :: ORW_PRECIP       ! flag used to Read/Write precipitation forcing 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!                                                    from/into the restart file for ARPEGE/ALADIN run  
+!
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DEFAULT_SURF_ATM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_SURF_ATM:DEFAULT_SURF_ATM',0,ZHOOK_HANDLE)
 POUT_TSTEP = XUNDEF
 !
 PCISMIN   = 6.7E-5
@@ -143,6 +149,8 @@ OALDTHRES = .FALSE.
 ODRAG_COEF_ARP = .FALSE.
 OALDZ0H = .FALSE.
 ONOSOF = .FALSE.
+OVERTSHIFT = .TRUE.
+ORW_PRECIP = .FALSE.
 PEDB = 5.0
 PEDC = 5.0
 PEDD = 5.0
@@ -168,7 +176,7 @@ PRRGAMMA = 0.8
 PUTILGUST = 0.125
 OCPL_ARP=.FALSE.
 OQVNPLUS=.FALSE.
+IF (LHOOK) CALL DR_HOOK('MODI_DEFAULT_SURF_ATM:DEFAULT_SURF_ATM',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DEFAULT_SURF_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_SURF_ATM

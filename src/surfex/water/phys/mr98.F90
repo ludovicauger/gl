@@ -1,6 +1,4 @@
 MODULE MODI_MR98
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -8,11 +6,12 @@ INTERFACE
 !
 !
       SUBROUTINE MR98      (PZ0SEA,                                         &
-                            PTA, PEXNA, PRHOA, PSST, PEXNS, PQA,            &
-                            PVMOD, PZREF, PUREF,                            &
-                            PPS, PQSAT,                                     &
-                            PSFTH, PSFTQ, PUSTAR,                           &
-                            PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             )
+                             PTA, PEXNA, PRHOA, PSST, PEXNS, PQA,            &
+                             PTT,                                            &
+                             PVMOD, PZREF, PUREF,                            &
+                             PPS, PQSAT,                                     &
+                             PSFTH, PSFTQ, PUSTAR,                           &
+                             PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             ) 
 !
 !                                        
 REAL, DIMENSION(:), INTENT(IN)       :: PTA   ! air temperature at atm. level
@@ -25,6 +24,7 @@ REAL, DIMENSION(:), INTENT(IN)       :: PUREF ! atm. level for wind
 REAL, DIMENSION(:), INTENT(IN)       :: PSST  ! Sea Surface Temperature
 REAL, DIMENSION(:), INTENT(IN)       :: PEXNS ! Exner function at sea surface
 REAL, DIMENSION(:), INTENT(IN)       :: PPS   ! air pressure at sea surface
+REAL,               INTENT(IN)       :: PTT   ! temperature of freezing point
 !
 REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0SEA! roughness length over the ocean
 !                                         
@@ -56,13 +56,12 @@ END MODULE MODI_MR98
 !
 !     #######################################################################
       SUBROUTINE MR98      (PZ0SEA,                                         &
-                            PTA, PEXNA, PRHOA, PSST, PEXNS, PQA,            &
-                            PVMOD, PZREF, PUREF,                            &
-                            PPS, PQSAT,                                     &
-                            PSFTH, PSFTQ, PUSTAR,                           &
-                            PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                             PTA, PEXNA, PRHOA, PSST, PEXNS, PQA,            &
+                             PTT,                                            &
+                             PVMOD, PZREF, PUREF,                            &
+                             PPS, PQSAT,                                     &
+                             PSFTH, PSFTQ, PUSTAR,                           &
+                             PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             ) 
 !     #######################################################################
 !
 !
@@ -100,11 +99,14 @@ END MODULE MODI_MR98
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_CSTS,     ONLY : XPI, XCPD, XG, XKARMAN, XTT
+USE MODD_CSTS,     ONLY : XPI, XCPD, XG, XKARMAN
 USE MODD_SURF_PAR, ONLY : XUNDEF
 !
 USE MODE_THERMOS
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -121,6 +123,7 @@ REAL, DIMENSION(:), INTENT(IN)       :: PUREF ! atm. level for wind
 REAL, DIMENSION(:), INTENT(IN)       :: PSST  ! Sea Surface Temperature
 REAL, DIMENSION(:), INTENT(IN)       :: PEXNS ! Exner function at sea surface
 REAL, DIMENSION(:), INTENT(IN)       :: PPS   ! air pressure at sea surface
+REAL,               INTENT(IN)       :: PTT   ! temperature of freezing point
 !
 REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0SEA! roughness length over the ocean
 !                                         
@@ -144,9 +147,9 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA   ! roughness length for heat
 !*      0.2    declarations of local variables
 !
 !
-REAL, DIMENSION(SIZE(PTA)) :: ZZ0SEAH,   &     !roughness length heat
-                              ZZ0SEAQ,   &     !roughness length moisture
-                              ZTHVI
+REAL, DIMENSION(SIZE(PTA)) :: ZZ0SEAH,        &!roughness length heat
+                               ZZ0SEAQ,        &!roughness length moisture
+                               ZTHVI 
 !
 REAL, DIMENSION(SIZE(PTA)) :: ZQSA, ZTHA, ZDU, ZDT, ZDQ, ZNU, ZWG
 !                             ZQSA = specific humidity at the
@@ -161,12 +164,12 @@ REAL, DIMENSION(SIZE(PTA)) :: ZQSA, ZTHA, ZDU, ZDT, ZDQ, ZNU, ZWG
 !                             ZWG = wind subgrid "gustiness" effects
 REAL, DIMENSION(SIZE(PTA)) :: ZTSTAR, ZQSTAR, ZTVSTAR,          &
 !                             T*, Q*, Tv* usefull in fluxes computation 
-                              ZBUFLX
+                               ZBUFLX 
 !                             ZBUFLX = surface buoyancy flux
 !
 REAL, DIMENSION(SIZE(PTA)) :: ZLMON, ZZETA, ZPSIM, ZPSIH, ZPSIQ,  &
-                              ZKHI, ZKHIC, ZPSIC, ZF,             &
-                              ZPSIHSTAND,ZPSIMSTAND,ZZETAST
+                               ZKHI, ZKHIC, ZPSIC, ZF,             &
+                               ZPSIHSTAND,ZPSIMSTAND,ZZETAST 
 !                             ZLMON = Monin Obukhov length
 !                             ZZETA = Monin Obukhov Stability
 !                                     parameter : Zeta=Zref/Lmon 
@@ -200,12 +203,12 @@ INTEGER                   ::  JITER
 !                                     iterations
 !
 INTEGER, PARAMETER        ::  IITERMAX = 10
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                             IITERMAX = number of iterations
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('MR98',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_MR98:MR98',0,ZHOOK_HANDLE)
 PRI(:) = XUNDEF
 PCH(:) = XUNDEF
 PCD(:) = XUNDEF
@@ -264,7 +267,7 @@ ZBETA = 0.6
   ZQSTAR(:)  = 0.04 * ZDQ(:)
   ZTVSTAR(:) = ZTSTAR(:)*(1+0.61*PQA(:)) + 0.61*ZQSTAR(:)*ZTHA(:)
 !
-  ZNU(:) =  1.318E-5 + 9.282E-8 * (PTA(:) - XTT)
+  ZNU(:) =  1.318E-5 + 9.282E-8 * (PTA(:) - PTT)
 !
 !
 !
@@ -295,24 +298,24 @@ ZBETA = 0.6
     ELSEWHERE
       ZKHI(:) = (1 - 16 * ZZETA(:))**0.25
       ZPSIM(:) =  2*LOG((1+ZKHI(:))/2)                            &
-                  + LOG((1+ZKHI(:)*ZKHI(:))/2)                    &
-                  - 2*ATAN(ZKHI(:))                               &
-                  + XPI/2
+                   + LOG((1+ZKHI(:)*ZKHI(:))/2)                    &
+                   - 2*ATAN(ZKHI(:))                               &
+                   + XPI/2 
       ZPSIH(:) = 2 * LOG((1+ZKHI(:)*ZKHI(:))/2) 
 !
       ZKHI(:)  = (1 - 16 * ZZETAST(:))**0.25
       ZPSIHSTAND(:) =  2 * LOG((1+ZKHI(:)*ZKHI(:))/2) 
       ZPSIMSTAND(:) =   2*LOG((1+ZKHI(:))/2)                                   &
-                      + LOG((1+ZKHI(:)*ZKHI(:))/2)                             &
-                      - 2*ATAN(ZKHI(:))                                        &
-                      + XPI/2
+                       + LOG((1+ZKHI(:)*ZKHI(:))/2)                             &
+                       - 2*ATAN(ZKHI(:))                                        &
+                       + XPI/2 
 !
 ! to match very unstable conditions
 !
       ZKHIC(:) = (1 - 12.87 * ZZETA(:))**0.33
       ZPSIC(:) =  1.5 * LOG ((1+ZKHIC(:)+ZKHIC(:)*ZKHIC(:))/3)                 &
-                  - (3**0.5)*ATAN((2*ZKHIC(:)+1)/(3**0.5))                     &
-                  + XPI/(3**0.5)
+                   - (3**0.5)*ATAN((2*ZKHIC(:)+1)/(3**0.5))                     &
+                   + XPI/(3**0.5) 
 !
       ZF(:) = 1 / (1+ ZZETA(:)*ZZETA(:)) 
       ZPSIM(:) =  ZPSIM(:)*ZF(:) + ZPSIC(:)*(1-ZF(:))
@@ -321,8 +324,8 @@ ZBETA = 0.6
 !
       ZKHIC(:) = (1 - 12.87 * ZZETAST(:))**0.33
       ZPSIC(:) =  1.5 * LOG ((1+ZKHIC(:)+ZKHIC(:)*ZKHIC(:))/3)                 &
-                  - (3**0.5)*ATAN((2*ZKHIC(:)+1)/(3**0.5))                     &
-                  + XPI/(3**0.5)
+                   - (3**0.5)*ATAN((2*ZKHIC(:)+1)/(3**0.5))                     &
+                   + XPI/(3**0.5) 
 !
       ZF(:) = 1 / (1+ ZZETAST(:)*ZZETAST(:)) 
       ZPSIMSTAND(:) =  ZPSIMSTAND(:)*ZF(:) + ZPSIC(:)*(1-ZF(:))
@@ -334,7 +337,7 @@ ZBETA = 0.6
 !           ----------------------------------------------
 !
     PZ0SEA(:) = 0.011*PUSTAR(:)*PUSTAR(:)/XG                                 &
-                 +0.11*ZNU(:)/(PUSTAR(:))
+                  +0.11*ZNU(:)/(PUSTAR(:)) 
 !
 !
     WHERE(PUSTAR(:) > 0.23)
@@ -342,9 +345,9 @@ ZBETA = 0.6
       ZZ0SEAQ(:) = 0.20*ZNU(:)/(PUSTAR(:)-0.2) + 9E-6
     ELSEWHERE
       ZZ0SEAH(:) = 0.015*PUSTAR(:)*PUSTAR(:)/XG                             &
-                    + 0.18*ZNU(:)/(PUSTAR(:))
+                     + 0.18*ZNU(:)/(PUSTAR(:)) 
       ZZ0SEAQ(:) = 0.0205*PUSTAR(:)*PUSTAR(:)/XG                            &
-                    + 0.294*ZNU(:)/(PUSTAR(:))
+                     + 0.294*ZNU(:)/(PUSTAR(:)) 
     END WHERE
 !
 !
@@ -352,8 +355,8 @@ ZBETA = 0.6
 !          ---------------------------------------------------
 !
     PUSTAR(:) = MAX(                                                         &
-                  ZDU(:)*XKARMAN / (LOG(PZREF(:)/PZ0SEA(:)) - ZPSIM(:))       &
-                  , 5E-3 )
+                   ZDU(:)*XKARMAN / (LOG(PZREF(:)/PZ0SEA(:)) - ZPSIM(:))       &
+                   , 5E-3 ) 
 !
     ZTSTAR(:) = ZDT(:)*XKARMAN / (LOG(PZREF(:)/ZZ0SEAH(:)) - ZPSIH(:))
 !
@@ -385,8 +388,8 @@ PZ0HSEA = ZZ0SEAH
 !
   PSFTH(:)  = - PRHOA(:)  * XCPD  * PUSTAR(:) * ZTSTAR(:)
   PSFTQ(:)  = - PRHOA(:)  *         PUSTAR(:) * ZQSTAR(:)
+  IF (LHOOK) CALL DR_HOOK('MODI_MR98:MR98',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('MR98',1,ZHOOK_HANDLE)
 END SUBROUTINE MR98

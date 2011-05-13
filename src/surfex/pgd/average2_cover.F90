@@ -1,7 +1,5 @@
 !     #########################
       SUBROUTINE AVERAGE2_COVER
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *AVERAGE2_COVER* computes the cover fractions
@@ -39,6 +37,9 @@
 USE MODD_PGDWORK,   ONLY : NSIZE, XSUMCOVER
 USE MODD_SURF_ATM_n, ONLY : XCOVER
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -51,12 +52,12 @@ IMPLICIT NONE
 REAL, DIMENSION(:), ALLOCATABLE :: ZUNITY
 !
 INTEGER :: JCOVER ! loop counter on cover classes
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
 !*    1.     Average values
 !            --------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AVERAGE2_COVER',0,ZHOOK_HANDLE)
 ALLOCATE(ZUNITY(SIZE(NSIZE)))
 ZUNITY (:) = 0.
@@ -76,7 +77,7 @@ END DO
 !
 !-------------------------------------------------------------------------------
 DEALLOCATE(ZUNITY)
+IF (LHOOK) CALL DR_HOOK('AVERAGE2_COVER',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('AVERAGE2_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE2_COVER

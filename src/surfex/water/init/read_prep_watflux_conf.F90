@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_READ_PREP_WATFLUX_CONF
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_PREP_WATFLUX_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
@@ -22,8 +20,6 @@ END MODULE MODI_READ_PREP_WATFLUX_CONF
 !
 !     #######################################################
       SUBROUTINE READ_PREP_WATFLUX_CONF(HPROGRAM,HVAR,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT,OUNIF)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_PREP_WATFLUX_CONF* - routine to read the configuration for
@@ -59,16 +55,15 @@ END MODULE MODI_READ_PREP_WATFLUX_CONF
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODE_POS_SURF
-USE MODI_TEST_NAM_VAR_SURF
-USE MODI_OPEN_NAMELIST
-USE MODI_CLOSE_NAMELIST
 USE MODI_READ_PREP_SURF_ATM_CONF
 !
 USE MODN_PREP_WATFLUX
 USE MODD_PREP_WATFLUX, ONLY : CFILE_WATFLX, CTYPE, XTS_WATER_UNIF
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -95,29 +90,16 @@ INTEGER           :: ILUNAM         ! Logical unit of namelist file
 CHARACTER(LEN=28) :: YNAMELIST      ! namelist file
 !
 LOGICAL           :: GFOUND         ! Return code when searching namelist
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_PREP_WATFLUX_CONF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_WATFLUX_CONF:READ_PREP_WATFLUX_CONF',0,ZHOOK_HANDLE)
 HFILE = '                         '
 HFILETYPE = '      '
 !
 OUNIF     = .FALSE.
 !
-!-------------------------------------------------------------------------------
-!
-!* reading of namelist
-!  -------------------
-!
-CALL OPEN_NAMELIST(HPROGRAM,'WATFLUX',ILUNAM)
-!
-CALL POSNAM(ILUNAM,'NAM_PREP_WATFLUX',GFOUND,KLUOUT)
-IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_WATFLUX)
-!
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
-!
-CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE',   CTYPE,   '      ','GRIB  ','MESONH','ASCII ')
 !-------------------------------------------------------------------------------
 !
 !* choice of input file
@@ -148,17 +130,16 @@ END IF
 !* If no file and no uniform field is prescribed: error
 !  ---------------------------------------------
 !
-IF (HVAR=='DATE   ' .OR. HVAR=='ZS     ')  THEN 
-  IF (LHOOK) CALL DR_HOOK('READ_PREP_WATFLUX_CONF',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (HVAR=='DATE   ' .OR. HVAR=='ZS     ' .AND. LHOOK) &
+        CALL DR_HOOK('MODI_READ_PREP_WATFLUX_CONF:READ_PREP_WATFLUX_CONF',1,ZHOOK_HANDLE)
+IF (HVAR=='DATE   ' .OR. HVAR=='ZS     ') RETURN
 !
 IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
    CALL ABOR1_SFX('READ_PREP_WATFLUX_CONF: AN INPUT VALUE IS REQUIRED FOR '//HVAR)
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_PREP_WATFLUX_CONF:READ_PREP_WATFLUX_CONF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_PREP_WATFLUX_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PREP_WATFLUX_CONF
 

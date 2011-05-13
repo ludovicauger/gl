@@ -1,7 +1,5 @@
 !     ########################
       MODULE MODI_PGD_OROGRAPHY
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_OROGRAPHY(HPROGRAM,PSEA,PWATER,HFILE,HFILETYPE,OZS)
@@ -21,8 +19,6 @@ END MODULE MODI_PGD_OROGRAPHY
 !
 !     ##############################################################
       SUBROUTINE PGD_OROGRAPHY(HPROGRAM,PSEA,PWATER,HFILE,HFILETYPE,OZS)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_OROGRAPHY* monitor for averaging and interpolations of cover fractions
@@ -63,16 +59,15 @@ USE MODD_PGD_GRID,       ONLY : NL, CGRID, XGRID_PAR
 USE MODD_PGDWORK,        ONLY : XSUMVAL, XSUMVAL2, NSIZE, XSSQO, LSSQO, NSSO
 USE MODD_SURF_ATM_n,     ONLY : XZS
 USE MODD_SURF_ATM_SSO_n, ONLY : XSSO_STDEV, XAVG_ZS, XSIL_ZS, XMIN_ZS, XMAX_ZS,&
-                                XSSO_ANIS, XSSO_DIR, XSSO_SLOPE,               &
-                                XAOSIP, XAOSIM, XAOSJP, XAOSJM,                &
-                                XHO2IP, XHO2IM, XHO2JP, XHO2JM
+                                 XSSO_ANIS, XSSO_DIR, XSSO_SLOPE,               &
+                                 XAOSIP, XAOSIM, XAOSJP, XAOSJM,                &
+                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM 
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 !
 USE MODI_GET_LUOUT
-USE MODI_OPEN_NAMELIST
-USE MODI_CLOSE_NAMELIST
 USE MODI_OPEN_AUX_IO_SURF
 USE MODI_CLOSE_AUX_IO_SURF
+USE MODI_READ_NAM_PGD_OROGRAPHY
 USE MODI_READ_SURF
 USE MODI_TREAT_FIELD
 USE MODI_INTERPOL_FIELD
@@ -82,7 +77,14 @@ USE MODI_SUBSCALE_AOS
 USE MODI_OROGRAPHY_FILTER
 USE MODI_GET_SIZE_FULL_n
 !
-USE MODE_POS_SURF
+USE MODI_READ_SSO_n
+USE MODI_INIT_IO_SURF_n
+USE MODI_END_IO_SURF_n
+USE MODD_IO_SURF_ASC, ONLY : CFILEIN
+USE MODD_IO_SURF_FA,  ONLY : CFILEIN_TXT, CFILEIN_FA
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -101,14 +103,16 @@ LOGICAL,              INTENT(IN)  :: OZS      ! .true. if orography is imposed b
 !            ------------------------------
 !
 INTEGER :: ILUOUT    ! output listing logical unit
-INTEGER :: ILUNAM    ! namelist file  logical unit
-LOGICAL :: GFOUND    ! true if namelist is found
 !
 LOGICAL, DIMENSION(NL)   :: GSSO        ! mask where SSO are computed
 LOGICAL, DIMENSION(NL)   :: GSSO_ANIS   ! mask where SSO anisotropy is computed
 LOGICAL, DIMENSION(NL)   :: GZ0EFFI     ! mask where z0  is  computed in subgrid direction x
 LOGICAL, DIMENSION(NL)   :: GZ0EFFJ     ! mask where z0  is  computed in subgrid direction y
 INTEGER, DIMENSION(NL)   :: IFLAG       ! flag for SSO and z0 fields interpolations
+INTEGER                  :: IRESP       ! error code
+REAL                     :: ZEPS = 1.E-4! a small number
+INTEGER                  :: IDIM_FULL   ! total size of orographic array in atmospheric file
+INTEGER                  :: IZS         ! size of orographic array in atmospheric file
 !
 !*    0.3    Declaration of namelists
 !            ------------------------
@@ -123,41 +127,24 @@ CHARACTER(LEN=3)         :: COROGTYPE   ! orogpraphy type
 REAL                     :: XENV        ! parameter for enveloppe orography:
 !                                       ! zs = avg_zs + XENV * SSO_STEDV
 INTEGER                  :: NZSFILTER   ! number of orographic spatial filter iterations
-INTEGER                  :: IDIM_FULL   ! total size of orographic array in atmospheric file
-INTEGER                  :: IZS         ! size of orographic array in atmospheric file
-INTEGER                  :: IRESP       ! error code
-REAL                     :: ZEPS = 1.E-4! a small number
+LOGICAL                  :: LIMP_ZS     ! Imposed orography from another PGD file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-NAMELIST/NAM_ZS/        YZS,     YFILETYPE, XUNIF_ZS, &
-                        COROGTYPE, XENV, NZSFILTER
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations
 !             ---------------
 !
-!* namelist default
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_OROGRAPHY:PGD_OROGRAPHY',0,ZHOOK_HANDLE)
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',0,ZHOOK_HANDLE)
-XUNIF_ZS       = XUNDEF
-YZS            = '                          '
-YFILETYPE      = '      '
-!
-COROGTYPE      = 'ENV'
-XENV           = 0.
-NZSFILTER      = 1
 !-------------------------------------------------------------------------------
 !
 !*    2.      Reading of namelist
 !             -------------------
 !
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
-!
-CALL POSNAM(ILUNAM,'NAM_ZS',GFOUND,ILUOUT)
-IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_ZS)
-!
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+CALL READ_NAM_PGD_OROGRAPHY(HPROGRAM, YZS, YFILETYPE, XUNIF_ZS, &
+                             COROGTYPE, XENV, NZSFILTER, LIMP_ZS ) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -268,7 +255,7 @@ IF (OZS) THEN
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
 
-  IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MODI_PGD_OROGRAPHY:PGD_OROGRAPHY',1,ZHOOK_HANDLE)
   RETURN
 
 !
@@ -299,7 +286,7 @@ ELSE IF (XUNIF_ZS/=XUNDEF) THEN
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
 
-  IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MODI_PGD_OROGRAPHY:PGD_OROGRAPHY',1,ZHOOK_HANDLE)
   RETURN
 !
 !*    5.3     No data
@@ -313,6 +300,30 @@ ELSEIF (LEN_TRIM(YZS)==0) THEN
   WRITE(ILUOUT,*) '***********************************************************'
   WRITE(ILUOUT,*) ' '
   CALL ABOR1_SFX('PGD_OROGRAPHY: NO PRESCRIBED OROGRAPHY NOR INPUT FILE')
+!  
+ELSEIF(LIMP_ZS)THEN !LIMP_ZS (impose topo from input file at the same resolution)
+!
+  IF(YFILETYPE=='NETCDF')THEN
+     CALL ABOR1_SFX('Use another format than netcdf for topo input file with LIMP_ZS')
+  ELSE
+     CFILEIN     = ADJUSTL(ADJUSTR(YZS)//'.txt')
+     CFILEIN_TXT = ADJUSTL(ADJUSTR(YZS)//'.txt')
+     CFILEIN_FA  = ADJUSTL(ADJUSTR(YZS)//'.fa')
+     CALL INIT_IO_SURF_n(YFILETYPE,'FULL  ','SURF  ','READ ')
+  ENDIF     
+!   
+  CALL READ_SURF(YFILETYPE,'ZS',XZS(:),IRESP) 
+  CALL READ_SSO_n(YFILETYPE)
+!
+  CALL END_IO_SURF_n(YFILETYPE)
+!
+  DEALLOCATE(NSIZE    )
+  DEALLOCATE(XSUMVAL  )
+  DEALLOCATE(XSUMVAL2 )
+!
+  IF (LHOOK) CALL DR_HOOK('MODI_PGD_OROGRAPHY:PGD_OROGRAPHY',1,ZHOOK_HANDLE)
+  RETURN
+!
 END IF
 !
 !-------------------------------------------------------------------------------
@@ -322,7 +333,7 @@ END IF
 !             ------------------
 !
 CALL TREAT_FIELD(HPROGRAM,'SURF  ',YFILETYPE,'A_OROG',YZS,  &
-                 'ZS                  '                     )
+                  'ZS                  '                     ) 
 !
 DEALLOCATE(XSUMVAL  )
 DEALLOCATE(XSUMVAL2 )
@@ -486,8 +497,8 @@ WHERE (PWATER(:)==1.)
 END WHERE
 !-------------------------------------------------------------------------------
 DEALLOCATE(NSIZE    )
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_OROGRAPHY:PGD_OROGRAPHY',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_OROGRAPHY
 

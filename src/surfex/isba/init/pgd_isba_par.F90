@@ -1,7 +1,5 @@
 !     ########################
       MODULE MODI_PGD_ISBA_PAR
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_ISBA_PAR(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_PGD_ISBA_PAR
 !
 !     ##############################################################
       SUBROUTINE PGD_ISBA_PAR(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_ISBA_PAR* monitor for averaging and interpolations of cover fractions
@@ -58,17 +54,17 @@ USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_ISBA_GRID_n,    ONLY : NDIM
 USE MODD_ISBA_n,         ONLY : LECOCLIMAP,                         &
-                                CISBA, CPHOTO,                      &
-                                NPATCH, NGROUND_LAYER
+                                 CISBA, CPHOTO,                      &
+                                 NPATCH, NGROUND_LAYER 
 USE MODD_DATA_ISBA_n,    ONLY : XDATA_VEG, XDATA_LAI,XDATA_RSMIN,XDATA_GAMMA,XDATA_WRMAX_CF, &
-                                XDATA_RGL,XDATA_CV,XDATA_DG,XDATA_Z0,XDATA_Z0_O_Z0H,         &
-                                XDATA_ALBNIR_VEG,XDATA_ALBVIS_VEG, XDATA_ALBUV_VEG,          &
-                                XDATA_ALBNIR_SOIL,XDATA_ALBVIS_SOIL, XDATA_ALBUV_SOIL,       &
-                                XDATA_EMIS,                                                  &
-                                XDATA_VEGTYPE,XDATA_ROOTFRAC,                                &
-                                XDATA_GMES,XDATA_BSLAI,XDATA_LAIMIN,XDATA_SEFOLD,XDATA_GC,   &
-                                XDATA_DMAX, XDATA_F2I, LDATA_STRESS, XDATA_H_TREE,XDATA_RE25,&
-                                XDATA_CE_NITRO,XDATA_CF_NITRO,XDATA_CNA_NITRO
+                                 XDATA_RGL,XDATA_CV,XDATA_DG,XDATA_Z0,XDATA_Z0_O_Z0H,         &
+                                 XDATA_ALBNIR_VEG,XDATA_ALBVIS_VEG, XDATA_ALBUV_VEG,          &
+                                 XDATA_ALBNIR_SOIL,XDATA_ALBVIS_SOIL, XDATA_ALBUV_SOIL,       &
+                                 XDATA_EMIS,                                                  &
+                                 XDATA_VEGTYPE,XDATA_ROOTFRAC,                                &
+                                 XDATA_GMES,XDATA_BSLAI,XDATA_LAIMIN,XDATA_SEFOLD,XDATA_GC,   &
+                                 XDATA_DMAX, XDATA_F2I, LDATA_STRESS, XDATA_H_TREE,XDATA_RE25,&
+                                 XDATA_CE_NITRO,XDATA_CF_NITRO,XDATA_CNA_NITRO 
 !
 USE MODD_PGDWORK,       ONLY : CATYPE
 !
@@ -78,6 +74,9 @@ USE MODI_CLOSE_NAMELIST
 USE MODI_PGD_FIELD
 !
 USE MODE_POS_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -220,34 +219,35 @@ CHARACTER(LEN=6), DIMENSION(NPATCH_MAX)             :: CFTYP_RE25       ! soil r
 CHARACTER(LEN=6), DIMENSION(NPATCH_MAX)             :: CFTYP_CE_NITRO   ! CE for nitrogen
 CHARACTER(LEN=6), DIMENSION(NPATCH_MAX)             :: CFTYP_CF_NITRO   ! CF for nitrogen
 CHARACTER(LEN=6), DIMENSION(NPATCH_MAX)             :: CFTYP_CNA_NITRO  ! CNA for nitrogen
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_DATA_ISBA/NTIME, XUNIF_VEGTYPE, XUNIF_DG, XUNIF_ROOTFRAC,                            &
-                       XUNIF_LAI, XUNIF_VEG, XUNIF_Z0, XUNIF_EMIS,                                &
-                       XUNIF_RSMIN, XUNIF_GAMMA, XUNIF_WRMAX_CF, XUNIF_RGL,                       &
-                       XUNIF_CV, XUNIF_Z0_O_Z0H,                                                  &
-                       XUNIF_ALBNIR_VEG, XUNIF_ALBVIS_VEG, XUNIF_ALBUV_VEG,                       &
-                       XUNIF_ALBNIR_SOIL, XUNIF_ALBVIS_SOIL, XUNIF_ALBUV_SOIL,                    &
-                       XUNIF_GMES, XUNIF_BSLAI, XUNIF_LAIMIN, XUNIF_SEFOLD,                       &
-                       XUNIF_GC, XUNIF_DMAX, XUNIF_F2I, LUNIF_STRESS, XUNIF_H_TREE, XUNIF_RE25,   &
-                       XUNIF_CE_NITRO, XUNIF_CF_NITRO, XUNIF_CNA_NITRO,                           &
-                       CFNAM_VEG,CFNAM_LAI,CFNAM_RSMIN,CFNAM_GAMMA,CFNAM_WRMAX_CF,                &
-                       CFNAM_RGL,CFNAM_CV,CFNAM_DG,CFNAM_Z0,CFNAM_Z0_O_Z0H,                       &
-                       CFNAM_ALBNIR_VEG,CFNAM_ALBVIS_VEG,CFNAM_ALBUV_VEG,                         &
-                       CFNAM_ALBNIR_SOIL,CFNAM_ALBVIS_SOIL,CFNAM_ALBUV_SOIL,                      &
-                       CFNAM_EMIS,                                                                &
-                       CFNAM_VEGTYPE,CFNAM_ROOTFRAC,                                              &
-                       CFNAM_GMES,CFNAM_BSLAI,CFNAM_LAIMIN,CFNAM_SEFOLD,CFNAM_GC,                 &
-                       CFNAM_DMAX,CFNAM_F2I, CFNAM_H_TREE,CFNAM_RE25,                             &
-                       CFNAM_CE_NITRO,CFNAM_CF_NITRO,CFNAM_CNA_NITRO,                             &
-                       CFTYP_VEG,CFTYP_LAI,CFTYP_RSMIN,CFTYP_GAMMA,CFTYP_WRMAX_CF,                &
-                       CFTYP_RGL,CFTYP_CV,CFTYP_DG,CFTYP_Z0,CFTYP_Z0_O_Z0H,                       &
-                       CFTYP_ALBNIR_VEG,CFTYP_ALBVIS_VEG,CFTYP_ALBUV_VEG,                         &
-                       CFTYP_ALBNIR_SOIL,CFTYP_ALBVIS_SOIL,CFTYP_ALBUV_SOIL,                      &
-                       CFTYP_EMIS,                                                                &
-                       CFTYP_VEGTYPE,CFTYP_ROOTFRAC,                                              &
-                       CFTYP_GMES,CFTYP_BSLAI,CFTYP_LAIMIN,CFTYP_SEFOLD,CFTYP_GC,                 &
-                       CFTYP_DMAX,CFTYP_F2I, CFTYP_H_TREE,CFTYP_RE25,                             &
-                       CFTYP_CE_NITRO,CFTYP_CF_NITRO,CFTYP_CNA_NITRO
+                        XUNIF_LAI, XUNIF_VEG, XUNIF_Z0, XUNIF_EMIS,                                &
+                        XUNIF_RSMIN, XUNIF_GAMMA, XUNIF_WRMAX_CF, XUNIF_RGL,                       &
+                        XUNIF_CV, XUNIF_Z0_O_Z0H,                                                  &
+                        XUNIF_ALBNIR_VEG, XUNIF_ALBVIS_VEG, XUNIF_ALBUV_VEG,                       &
+                        XUNIF_ALBNIR_SOIL, XUNIF_ALBVIS_SOIL, XUNIF_ALBUV_SOIL,                    &
+                        XUNIF_GMES, XUNIF_BSLAI, XUNIF_LAIMIN, XUNIF_SEFOLD,                       &
+                        XUNIF_GC, XUNIF_DMAX, XUNIF_F2I, LUNIF_STRESS, XUNIF_H_TREE, XUNIF_RE25,   &
+                        XUNIF_CE_NITRO, XUNIF_CF_NITRO, XUNIF_CNA_NITRO,                           &
+                        CFNAM_VEG,CFNAM_LAI,CFNAM_RSMIN,CFNAM_GAMMA,CFNAM_WRMAX_CF,                &
+                        CFNAM_RGL,CFNAM_CV,CFNAM_DG,CFNAM_Z0,CFNAM_Z0_O_Z0H,                       &
+                        CFNAM_ALBNIR_VEG,CFNAM_ALBVIS_VEG,CFNAM_ALBUV_VEG,                         &
+                        CFNAM_ALBNIR_SOIL,CFNAM_ALBVIS_SOIL,CFNAM_ALBUV_SOIL,                      &
+                        CFNAM_EMIS,                                                                &
+                        CFNAM_VEGTYPE,CFNAM_ROOTFRAC,                                              &
+                        CFNAM_GMES,CFNAM_BSLAI,CFNAM_LAIMIN,CFNAM_SEFOLD,CFNAM_GC,                 &
+                        CFNAM_DMAX,CFNAM_F2I, CFNAM_H_TREE,CFNAM_RE25,                             &
+                        CFNAM_CE_NITRO,CFNAM_CF_NITRO,CFNAM_CNA_NITRO,                             &
+                        CFTYP_VEG,CFTYP_LAI,CFTYP_RSMIN,CFTYP_GAMMA,CFTYP_WRMAX_CF,                &
+                        CFTYP_RGL,CFTYP_CV,CFTYP_DG,CFTYP_Z0,CFTYP_Z0_O_Z0H,                       &
+                        CFTYP_ALBNIR_VEG,CFTYP_ALBVIS_VEG,CFTYP_ALBUV_VEG,                         &
+                        CFTYP_ALBNIR_SOIL,CFTYP_ALBVIS_SOIL,CFTYP_ALBUV_SOIL,                      &
+                        CFTYP_EMIS,                                                                &
+                        CFTYP_VEGTYPE,CFTYP_ROOTFRAC,                                              &
+                        CFTYP_GMES,CFTYP_BSLAI,CFTYP_LAIMIN,CFTYP_SEFOLD,CFTYP_GC,                 &
+                        CFTYP_DMAX,CFTYP_F2I, CFTYP_H_TREE,CFTYP_RE25,                             &
+                        CFTYP_CE_NITRO,CFTYP_CF_NITRO,CFTYP_CNA_NITRO 
 
 DATA XSTRESS /1.,1.,1.,0.,1.,0.,1.,0.,1.,0.,0.,0./
 !-------------------------------------------------------------------------------
@@ -255,8 +255,7 @@ DATA XSTRESS /1.,1.,1.,0.,1.,0.,1.,0.,1.,0.,0.,0./
 !*    1.      Initializations
 !             ---------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PGD_ISBA_PAR',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_ISBA_PAR:PGD_ISBA_PAR',0,ZHOOK_HANDLE)
 NTIME                 = 36
 XUNIF_VEG             = XUNDEF ! vegetation fraction
 XUNIF_LAI             = XUNDEF ! LAI
@@ -367,7 +366,7 @@ CFTYP_CNA_NITRO   (:) = '      '
 !             --------------------------
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 CALL POSNAM(ILUNAM,'NAM_DATA_ISBA',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_DATA_ISBA)
@@ -439,7 +438,7 @@ CATYPE = 'ARI'
 !
 DO JVEGTYPE=1,NVEGTYPE
   CALL PGD_FIELD(HPROGRAM,'VEGTYPE: vegetation type','NAT',CFNAM_VEGTYPE(JVEGTYPE),   &
-                 CFTYP_VEGTYPE(JVEGTYPE),XUNIF_VEGTYPE(JVEGTYPE),XDATA_VEGTYPE(:,JVEGTYPE))
+                  CFTYP_VEGTYPE(JVEGTYPE),XUNIF_VEGTYPE(JVEGTYPE),XDATA_VEGTYPE(:,JVEGTYPE)) 
 END DO
 !
 IF ( ABS(MAXVAL(SUM(XDATA_VEGTYPE,2))-1.)>1.E-6) THEN
@@ -457,76 +456,76 @@ ENDIF
 DO JPATCH=1,NPATCH
   DO JTIME=1,NTIME
     CALL PGD_FIELD(HPROGRAM,'VEG: vegetation fraction','NAT',CFNAM_VEG(JPATCH,JTIME),   &
-                   CFTYP_VEG(JPATCH,JTIME),XUNIF_VEG(JPATCH,JTIME),XDATA_VEG(:,JPATCH,JTIME))
+                    CFTYP_VEG(JPATCH,JTIME),XUNIF_VEG(JPATCH,JTIME),XDATA_VEG(:,JPATCH,JTIME)) 
     CALL PGD_FIELD(HPROGRAM,'LAI: leaf area index','NAT',CFNAM_LAI(JPATCH,JTIME),   &
-                   CFTYP_LAI(JPATCH,JTIME),XUNIF_LAI(JPATCH,JTIME),XDATA_LAI(:,JPATCH,JTIME))
+                    CFTYP_LAI(JPATCH,JTIME),XUNIF_LAI(JPATCH,JTIME),XDATA_LAI(:,JPATCH,JTIME)) 
     CATYPE = 'CDN'
     CALL PGD_FIELD(HPROGRAM,'Z0: roughness length','NAT',CFNAM_Z0(JPATCH,JTIME),   &
-                   CFTYP_Z0(JPATCH,JTIME),XUNIF_Z0(JPATCH,JTIME),XDATA_Z0(:,JPATCH,JTIME))
+                    CFTYP_Z0(JPATCH,JTIME),XUNIF_Z0(JPATCH,JTIME),XDATA_Z0(:,JPATCH,JTIME)) 
     CATYPE = 'ARI'
     CALL PGD_FIELD(HPROGRAM,'EMIS: emissivity','NAT',CFNAM_EMIS(JPATCH,JTIME),   &
-                   CFTYP_EMIS(JPATCH,JTIME),XUNIF_EMIS(JPATCH,JTIME),XDATA_EMIS(:,JPATCH,JTIME))
+                    CFTYP_EMIS(JPATCH,JTIME),XUNIF_EMIS(JPATCH,JTIME),XDATA_EMIS(:,JPATCH,JTIME)) 
   END DO
   DO JLAYER=1,NGROUND_LAYER
     CALL PGD_FIELD(HPROGRAM,'DG: ground depth','NAT',CFNAM_DG(JPATCH,JLAYER),   &
-                   CFTYP_DG(JPATCH,JLAYER),XUNIF_DG(JPATCH,JLAYER),XDATA_DG(:,JLAYER,JPATCH))
+                    CFTYP_DG(JPATCH,JLAYER),XUNIF_DG(JPATCH,JLAYER),XDATA_DG(:,JLAYER,JPATCH)) 
     CALL PGD_FIELD(HPROGRAM,'ROOTFRAC: root fraction','NAT',CFNAM_ROOTFRAC(JPATCH,JLAYER),   &
-                   CFTYP_ROOTFRAC(JPATCH,JLAYER),XUNIF_ROOTFRAC(JPATCH,JLAYER),XDATA_ROOTFRAC(:,JLAYER,JPATCH))
+                    CFTYP_ROOTFRAC(JPATCH,JLAYER),XUNIF_ROOTFRAC(JPATCH,JLAYER),XDATA_ROOTFRAC(:,JLAYER,JPATCH)) 
   END DO
   CATYPE = 'INV'
   CALL PGD_FIELD(HPROGRAM,'RSMIN: minimal stomatal resistance','NAT',CFNAM_RSMIN(JPATCH),   &
-                 CFTYP_RSMIN(JPATCH),XUNIF_RSMIN(JPATCH),XDATA_RSMIN(:,JPATCH))
+                  CFTYP_RSMIN(JPATCH),XUNIF_RSMIN(JPATCH),XDATA_RSMIN(:,JPATCH)) 
   CATYPE = 'ARI'
   CALL PGD_FIELD(HPROGRAM,'GAMMA: gamma coefficient','NAT',CFNAM_GAMMA(JPATCH),   &
-                 CFTYP_GAMMA(JPATCH),XUNIF_GAMMA(JPATCH),XDATA_GAMMA(:,JPATCH))
+                  CFTYP_GAMMA(JPATCH),XUNIF_GAMMA(JPATCH),XDATA_GAMMA(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'WRMAX_CF: coeff. for max WR','NAT',CFNAM_WRMAX_CF(JPATCH),   &
-                 CFTYP_WRMAX_CF(JPATCH),XUNIF_WRMAX_CF(JPATCH),XDATA_WRMAX_CF(:,JPATCH))
+                  CFTYP_WRMAX_CF(JPATCH),XUNIF_WRMAX_CF(JPATCH),XDATA_WRMAX_CF(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'RGL: max SW rad. for photosynthesis','NAT',CFNAM_RGL(JPATCH),   &
-                 CFTYP_RGL(JPATCH),XUNIF_RGL(JPATCH),XDATA_RGL(:,JPATCH))
+                  CFTYP_RGL(JPATCH),XUNIF_RGL(JPATCH),XDATA_RGL(:,JPATCH)) 
   CATYPE = 'INV'
   CALL PGD_FIELD(HPROGRAM,'CV: thermal inertia for vegetation','NAT',CFNAM_CV(JPATCH),   &
-                 CFTYP_CV(JPATCH),XUNIF_CV(JPATCH),XDATA_CV(:,JPATCH))
+                  CFTYP_CV(JPATCH),XUNIF_CV(JPATCH),XDATA_CV(:,JPATCH)) 
   CATYPE = 'ARI'
   CALL PGD_FIELD(HPROGRAM,'Z0_O_Z0H: ratio of roughness lengths','NAT',CFNAM_Z0_O_Z0H(JPATCH),   &
-                 CFTYP_Z0_O_Z0H(JPATCH),XUNIF_Z0_O_Z0H(JPATCH),XDATA_Z0_O_Z0H(:,JPATCH))
+                  CFTYP_Z0_O_Z0H(JPATCH),XUNIF_Z0_O_Z0H(JPATCH),XDATA_Z0_O_Z0H(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'ALBNIR_VEG: NIR albedo of vegetation','NAT',CFNAM_ALBNIR_VEG(JPATCH),   &
-                 CFTYP_ALBNIR_VEG(JPATCH),XUNIF_ALBNIR_VEG(JPATCH),XDATA_ALBNIR_VEG(:,JPATCH))
+                  CFTYP_ALBNIR_VEG(JPATCH),XUNIF_ALBNIR_VEG(JPATCH),XDATA_ALBNIR_VEG(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'ALBVIS_VEG: VIS albedo of vegetation','NAT',CFNAM_ALBVIS_VEG(JPATCH),   &
-                 CFTYP_ALBVIS_VEG(JPATCH),XUNIF_ALBVIS_VEG(JPATCH),XDATA_ALBVIS_VEG(:,JPATCH))
+                  CFTYP_ALBVIS_VEG(JPATCH),XUNIF_ALBVIS_VEG(JPATCH),XDATA_ALBVIS_VEG(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'ALBUV_VEG: UV albedo of vegetation','NAT',CFNAM_ALBUV_VEG(JPATCH),   &
-                 CFTYP_ALBUV_VEG(JPATCH),XUNIF_ALBUV_VEG(JPATCH),XDATA_ALBUV_VEG(:,JPATCH))
+                  CFTYP_ALBUV_VEG(JPATCH),XUNIF_ALBUV_VEG(JPATCH),XDATA_ALBUV_VEG(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'ALBNIR_SOIL: NIR albedo of SOIL','NAT',CFNAM_ALBNIR_SOIL(JPATCH),   &
-                 CFTYP_ALBNIR_SOIL(JPATCH),XUNIF_ALBNIR_SOIL(JPATCH),XDATA_ALBNIR_SOIL(:,JPATCH))
+                  CFTYP_ALBNIR_SOIL(JPATCH),XUNIF_ALBNIR_SOIL(JPATCH),XDATA_ALBNIR_SOIL(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'ALBVIS_SOIL: VIS albedo of SOIL','NAT',CFNAM_ALBVIS_SOIL(JPATCH),   &
-                 CFTYP_ALBVIS_SOIL(JPATCH),XUNIF_ALBVIS_SOIL(JPATCH),XDATA_ALBVIS_SOIL(:,JPATCH))
+                  CFTYP_ALBVIS_SOIL(JPATCH),XUNIF_ALBVIS_SOIL(JPATCH),XDATA_ALBVIS_SOIL(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'ALBUV_SOIL: UV albedo of SOIL','NAT',CFNAM_ALBUV_SOIL(JPATCH),   &
-                 CFTYP_ALBUV_SOIL(JPATCH),XUNIF_ALBUV_SOIL(JPATCH),XDATA_ALBUV_SOIL(:,JPATCH))
+                  CFTYP_ALBUV_SOIL(JPATCH),XUNIF_ALBUV_SOIL(JPATCH),XDATA_ALBUV_SOIL(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'GMES: mesophyl conductance','NAT',CFNAM_GMES(JPATCH),   &
-                 CFTYP_GMES(JPATCH),XUNIF_GMES(JPATCH),XDATA_GMES(:,JPATCH))
+                  CFTYP_GMES(JPATCH),XUNIF_GMES(JPATCH),XDATA_GMES(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'RE25: ecosystem respiration','NAT',CFNAM_RE25(JPATCH),   &
-                 CFTYP_RE25(JPATCH),XUNIF_RE25(JPATCH),XDATA_RE25(:,JPATCH))
+                  CFTYP_RE25(JPATCH),XUNIF_RE25(JPATCH),XDATA_RE25(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'BSLAI: biomass over LAI','NAT',CFNAM_BSLAI(JPATCH),   &
-                 CFTYP_BSLAI(JPATCH),XUNIF_BSLAI(JPATCH),XDATA_BSLAI(:,JPATCH))
+                  CFTYP_BSLAI(JPATCH),XUNIF_BSLAI(JPATCH),XDATA_BSLAI(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'LAIMIN: minimum LAI','NAT',CFNAM_LAIMIN(JPATCH),   &
-                 CFTYP_LAIMIN(JPATCH),XUNIF_LAIMIN(JPATCH),XDATA_LAIMIN(:,JPATCH))
+                  CFTYP_LAIMIN(JPATCH),XUNIF_LAIMIN(JPATCH),XDATA_LAIMIN(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'SEFOLD: e-folding time for senescence','NAT',CFNAM_SEFOLD(JPATCH),   &
-                 CFTYP_SEFOLD(JPATCH),XUNIF_SEFOLD(JPATCH),XDATA_SEFOLD(:,JPATCH))
+                  CFTYP_SEFOLD(JPATCH),XUNIF_SEFOLD(JPATCH),XDATA_SEFOLD(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'GC: cuticular conductance','NAT',CFNAM_GC(JPATCH),   &
-                 CFTYP_GC(JPATCH),XUNIF_GC(JPATCH),XDATA_GC(:,JPATCH))
+                  CFTYP_GC(JPATCH),XUNIF_GC(JPATCH),XDATA_GC(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'DMAX: maximum air saturation deficit','NAT',CFNAM_DMAX(JPATCH),   &
-                 CFTYP_DMAX(JPATCH),XUNIF_DMAX(JPATCH),XDATA_DMAX(:,JPATCH))
+                  CFTYP_DMAX(JPATCH),XUNIF_DMAX(JPATCH),XDATA_DMAX(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'F2I: critical normalized soil water content (stress)','NAT',CFNAM_F2I(JPATCH),   &
-                 CFTYP_F2I(JPATCH),XUNIF_F2I(JPATCH),XDATA_F2I(:,JPATCH))
+                  CFTYP_F2I(JPATCH),XUNIF_F2I(JPATCH),XDATA_F2I(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'H_TREE: height of trees','NAT',CFNAM_H_TREE(JPATCH),   &
-                 CFTYP_H_TREE(JPATCH),XUNIF_H_TREE(JPATCH),XDATA_H_TREE(:,JPATCH))
+                  CFTYP_H_TREE(JPATCH),XUNIF_H_TREE(JPATCH),XDATA_H_TREE(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'CE_NITRO: leaf area ratio sensitivity to nitrogen ccion','NAT',CFNAM_CE_NITRO(JPATCH),   &
-                 CFTYP_CE_NITRO(JPATCH),XUNIF_CE_NITRO(JPATCH),XDATA_CE_NITRO(:,JPATCH))
+                  CFTYP_CE_NITRO(JPATCH),XUNIF_CE_NITRO(JPATCH),XDATA_CE_NITRO(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'CF_NITRO: lethal minimum value of leaf area ratio','NAT',CFNAM_CF_NITRO(JPATCH),   &
-                 CFTYP_CF_NITRO(JPATCH),XUNIF_CF_NITRO(JPATCH),XDATA_CF_NITRO(:,JPATCH))
+                  CFTYP_CF_NITRO(JPATCH),XUNIF_CF_NITRO(JPATCH),XDATA_CF_NITRO(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'CNA_NITRO: nitrogen ccion of active biomass','NAT',CFNAM_CNA_NITRO(JPATCH),   &
-                 CFTYP_CNA_NITRO(JPATCH),XUNIF_CNA_NITRO(JPATCH),XDATA_CNA_NITRO(:,JPATCH))
+                  CFTYP_CNA_NITRO(JPATCH),XUNIF_CNA_NITRO(JPATCH),XDATA_CNA_NITRO(:,JPATCH)) 
   CALL PGD_FIELD(HPROGRAM,'CNA_NITRO: nitrogen ccion of active biomass','NAT',CFNAM_CNA_NITRO(JPATCH),   &
-                 CFTYP_CNA_NITRO(JPATCH),XUNIF_CNA_NITRO(JPATCH),XDATA_CNA_NITRO(:,JPATCH))
+                  CFTYP_CNA_NITRO(JPATCH),XUNIF_CNA_NITRO(JPATCH),XDATA_CNA_NITRO(:,JPATCH)) 
   LDATA_STRESS(:,JPATCH) = LUNIF_STRESS(JPATCH)
 END DO
 !
@@ -535,8 +534,8 @@ DO JPATCH=1,NPATCH
       LDATA_STRESS(:,JPATCH) = .FALSE.
    ENDIF
 ENDDO
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_ISBA_PAR:PGD_ISBA_PAR',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PGD_ISBA_PAR',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_ISBA_PAR

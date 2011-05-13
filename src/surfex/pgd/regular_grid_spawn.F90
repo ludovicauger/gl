@@ -1,11 +1,9 @@
 !     ################################################################
       SUBROUTINE REGULAR_GRID_SPAWN(KLUOUT,                               &
-                                    KL1, KIMAX1,KJMAX1,PX1,PY1,PDX1,PDY1, &
-                                    KXOR, KYOR, KDXRATIO, KDYRATIO,       &
-                                    KXSIZE, KYSIZE,                       &
-                                    KL2, KIMAX2,KJMAX2,PX2,PY2,PDX2,PDY2  )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                     KL1, KIMAX1,KJMAX1,PX1,PY1,PDX1,PDY1, &
+                                     KXOR, KYOR, KDXRATIO, KDYRATIO,       &
+                                     KXSIZE, KYSIZE,                       &
+                                     KL2, KIMAX2,KJMAX2,PX2,PY2,PDX2,PDY2  ) 
 !     ################################################################
 !
 !!****  *REGULAR_GRID_SPAWN* - routine to read in namelist the horizontal grid
@@ -40,6 +38,9 @@
 !              ------------
 !
 USE MODD_SURF_PAR, ONLY : NUNDEF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -89,6 +90,7 @@ INTEGER     :: JL            ! loop counter
 INTEGER     :: JI,JJ         ! loop controls relatively to modified grid
 INTEGER     :: JIBOX,JJBOX   ! grid mesh relatively to initial grid
 REAL        :: ZCOEF         ! ponderation coefficient for linear interpolation
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
 !
@@ -97,18 +99,17 @@ REAL        :: ZCOEF         ! ponderation coefficient for linear interpolation
 !
 !* tests
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('REGULAR_GRID_SPAWN',0,ZHOOK_HANDLE)
 IF ( KXOR+KXSIZE-1 > KIMAX1 ) THEN
   WRITE(KLUOUT,*) 'spawned domain is not contained in the input domain'
   WRITE(KLUOUT,*) 'IXOR = ', KXOR, ' IXSIZE = ', KXSIZE,&
-                  ' with NIMAX(file) = ', KIMAX1
+                   ' with NIMAX(file) = ', KIMAX1 
   CALL ABOR1_SFX('REGULAR_GRID_SPAWN: (1) SPAWNED DOMAIN NOT CONTAINED IN INPUT DOMAIN')
 END IF
 IF ( KYOR+KYSIZE-1 > KJMAX1 ) THEN
   WRITE(KLUOUT,*) 'spawned domain is not contained in the input domain'
   WRITE(KLUOUT,*) 'IYOR = ', KYOR, ' IYSIZE = ', KYSIZE,&
-                  ' with NJMAX(file) = ', KJMAX1
+                   ' with NJMAX(file) = ', KJMAX1 
   CALL ABOR1_SFX('REGULAR_GRID_SPAWN: (2) SPAWNED DOMAIN NOT CONTAINED IN INPUT DOMAIN')
 END IF
 !
@@ -211,7 +212,7 @@ END DO
 !---------------------------------------------------------------------------
 DEALLOCATE(ZXHAT2)
 DEALLOCATE(ZYHAT2)
+IF (LHOOK) CALL DR_HOOK('REGULAR_GRID_SPAWN',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('REGULAR_GRID_SPAWN',1,ZHOOK_HANDLE)
 END SUBROUTINE REGULAR_GRID_SPAWN

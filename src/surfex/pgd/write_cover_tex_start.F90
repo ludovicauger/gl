@@ -1,7 +1,5 @@
 !     #################################
       MODULE MODI_WRITE_COVER_TEX_START
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 INTERFACE
 !
@@ -17,8 +15,6 @@ END MODULE MODI_WRITE_COVER_TEX_START
 
 !     ##########################
       SUBROUTINE WRITE_COVER_TEX_START(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* opens the output tex file containing cover data
@@ -58,23 +54,26 @@ END MODULE MODI_WRITE_COVER_TEX_START
 USE MODD_WRITE_COVER_TEX,ONLY : NTEX
 USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_TEXFILE
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
 CHARACTER(LEN=6),                INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_START',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_START:WRITE_COVER_TEX_START',0,ZHOOK_HANDLE)
 IF (LNOWRITE_TEXFILE) THEN
    NTEX=0
-   IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_START',1,ZHOOK_HANDLE)
+   IF (LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_START:WRITE_COVER_TEX_START',1,ZHOOK_HANDLE)
    RETURN
 ENDIF   
 !
@@ -97,24 +96,22 @@ IF (HPROGRAM=='AROME ') THEN
    CALL AROOPEN_WRITE_COVER_TEX(NTEX)
 END IF
 !
-IF (NTEX==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_START',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (NTEX==0 .AND. LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_START:WRITE_COVER_TEX_START',1,ZHOOK_HANDLE)
+IF (NTEX==0) RETURN
 !
 !* writing in the file
 !
-WRITE(NTEX,*) '\\documentstyle[11pt]{report}'
-WRITE(NTEX,*) '\\setlength{\\textwidth}{18.0cm}'
-WRITE(NTEX,*) '\\setlength{\\textheight}{24.cm}'
-WRITE(NTEX,*) '\\hoffset=-3.5cm'
-WRITE(NTEX,*) '\\voffset=-3.cm'
+WRITE(NTEX,*) '\documentstyle[11pt]{report}'
+WRITE(NTEX,*) '\setlength{\textwidth}{18.0cm}'
+WRITE(NTEX,*) '\setlength{\textheight}{24.cm}'
+WRITE(NTEX,*) '\hoffset=-3.5cm'
+WRITE(NTEX,*) '\voffset=-3.cm'
 WRITE(NTEX,*) '%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%'
-WRITE(NTEX,*) '\\begin{document}'
-WRITE(NTEX,*) '{\\footnotesize{'
+WRITE(NTEX,*) '\begin{document}'
+WRITE(NTEX,*) '{\footnotesize{'
+IF (LHOOK) CALL DR_HOOK('MODI_WRITE_COVER_TEX_START:WRITE_COVER_TEX_START',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_START',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_COVER_TEX_START

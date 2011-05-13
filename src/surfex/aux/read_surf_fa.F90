@@ -2,8 +2,6 @@
 !#########################################################################
 !#########################################################################
 MODULE MODI_ERROR_READ_SURF_FA
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -21,8 +19,6 @@ END MODULE MODI_ERROR_READ_SURF_FA
 !
 !     #############################################################
       SUBROUTINE READ_SURFX0_FA(HREC,PFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX0* - routine to read a real scalar
@@ -67,6 +63,9 @@ USE MODI_ERROR_READ_SURF_FA
 !
 USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, NLUOUT, CMASK
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -82,10 +81,10 @@ LOGICAL :: GFOUND
 CHARACTER(LEN=50):: YCOMMENT
 CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFX0_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFX0_FA',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -99,18 +98,16 @@ READ(NUNIT_TXT,FMT='(A50)') YCOMMENT
 READ(NUNIT_TXT,FMT=*,ERR=100) PFIELD
 
 HCOMMENT = YCOMMENT
-IF (LHOOK) CALL DR_HOOK('READ_SURFX0_FA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFX0_FA',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_FA(HREC,KRESP)
+      IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFX0_FA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFX0_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX0_FA
 !
 !     #############################################################
       SUBROUTINE READ_SURFX1_FA(HREC,KL,PFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX1* - routine to fill a real 1D array for the externalised surface 
@@ -154,7 +151,10 @@ USE MODI_ERROR_READ_SURF_FA
 USE MODI_PACK_SAME_RANK
 !
 USE MODD_IO_SURF_FA,        ONLY : NUNIT_FA, NLUOUT, NMASK, NFULL, NFULL_EXT, &
-                                   NDGL, NDLON, NDGUX, NDLUX
+                                    NDGL, NDLON, NDGUX, NDLUX 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -180,11 +180,11 @@ CHARACTER(LEN=13) :: CDSUFF
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWORK   ! work array read in the file
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWORK2
 INTEGER ::  I,J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 !
- REAL(KIND=JPRB) :: ZHOOK_HANDLE
- IF (LHOOK) CALL DR_HOOK('READ_SURFX1_FA',0,ZHOOK_HANDLE)
+ IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFX1_FA',0,ZHOOK_HANDLE)
  KRESP=0
 !
  ALLOCATE(ZWORK(NFULL))
@@ -210,17 +210,15 @@ INTEGER ::  I,J
 !  
  DEALLOCATE(ZWORK)
  DEALLOCATE(ZWORK2)
- IF (LHOOK) CALL DR_HOOK('READ_SURFX1_FA',1,ZHOOK_HANDLE)
+ IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFX1_FA',1,ZHOOK_HANDLE)
  RETURN
 100 CALL ERROR_READ_SURF_FA(HREC,KRESP)
+      IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFX1_FA',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFX1_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX1_FA
 !
 !     #############################################################
       SUBROUTINE READ_SURFX2_FA(HREC,KL1,KL2,PFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX2* - routine to fill a real 2D array for the externalised surface 
@@ -266,6 +264,9 @@ USE MODI_PACK_SAME_RANK
 !
 USE MODD_IO_SURF_FA,        ONLY : NUNIT_FA, NLUOUT, NMASK, NFULL
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -290,10 +291,10 @@ CHARACTER(LEN=4)  :: YSUFFIX
 CHARACTER(LEN=2)  :: YPATCH
 
 INTEGER :: JL ! loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFX2_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFX2_FA',0,ZHOOK_HANDLE)
 KRESP=0
 !
 ALLOCATE(ZWORK(NFULL,SIZE(PFIELD,2)))
@@ -308,18 +309,16 @@ HCOMMENT = '   '
 CALL PACK_SAME_RANK(NMASK,ZWORK(:,:),PFIELD)
 !  
 DEALLOCATE(ZWORK)
-IF (LHOOK) CALL DR_HOOK('READ_SURFX2_FA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFX2_FA',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_FA(HREC,KRESP)
+      IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFX2_FA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFX2_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX2_FA
 !
 !     #############################################################
       SUBROUTINE READ_SURFN0_FA(HREC,KFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -366,6 +365,9 @@ USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, NLUOUT, NMASK, CMASK
 !
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -382,10 +384,10 @@ CHARACTER(LEN=50):: YCOMMENT
 
 CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFN0_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFN0_FA',0,ZHOOK_HANDLE)
 KRESP=0
 !
 !
@@ -402,17 +404,15 @@ READ(NUNIT_TXT,FMT='(A50)') YCOMMENT
 READ(NUNIT_TXT,FMT=*,ERR=100) KFIELD
 
 HCOMMENT = YCOMMENT
-IF (LHOOK) CALL DR_HOOK('READ_SURFN0_FA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFN0_FA',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_FA(HREC,KRESP)
+      IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFN0_FA',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFN0_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN0_FA
 !
 !     #############################################################
       SUBROUTINE READ_SURFN1_FA(HREC,KL,KFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -458,6 +458,9 @@ USE MODI_PACK_SAME_RANK
 !
 USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, NLUOUT, NMASK, NFULL, CMASK
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -479,10 +482,10 @@ CHARACTER(LEN=50):: YCOMMENT
 INTEGER, DIMENSION(:), ALLOCATABLE :: IWORK  ! work array read in the file
 CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFN1_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFN1_FA',0,ZHOOK_HANDLE)
 KRESP = 0
 !
 YMASK=CMASK
@@ -511,17 +514,15 @@ ELSE
   DEALLOCATE(IWORK)
 ENDIF
 HCOMMENT = YCOMMENT
-IF (LHOOK) CALL DR_HOOK('READ_SURFN1_FA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFN1_FA',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_FA(HREC,KRESP)
+      IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFN1_FA',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFN1_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN1_FA
 !
 !     #############################################################
       SUBROUTINE READ_SURFC0_FA(HREC,HFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READC0* - routine to read a character
@@ -566,6 +567,9 @@ USE MODI_ERROR_READ_SURF_FA
 !
 USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, NLUOUT, CMASK
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -581,10 +585,10 @@ LOGICAL           :: GFOUND
 CHARACTER(LEN=50):: YCOMMENT
 CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFC0_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFC0_FA',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -600,18 +604,16 @@ READ(NUNIT_TXT,FMT='(A40)',ERR=100) HFIELD
 
 HCOMMENT = YCOMMENT
 !
-IF (LHOOK) CALL DR_HOOK('READ_SURFC0_FA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFC0_FA',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_FA(HREC,KRESP)
+      IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFC0_FA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFC0_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFC0_FA
 !
 !     #############################################################
       SUBROUTINE READ_SURFL1_FA(HREC,KL,OFIELD,KRESP,HCOMMENT,HDIR)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL1* - routine to read a logical array
@@ -656,6 +658,9 @@ USE MODI_ERROR_READ_SURF_FA
 !
 USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, NLUOUT, CMASK
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -676,10 +681,10 @@ LOGICAL           :: GFOUND
 CHARACTER(LEN=50):: YCOMMENT
 CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFL1_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFL1_FA',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -694,19 +699,17 @@ READ(NUNIT_TXT,FMT='(A50)') YCOMMENT
 READ(NUNIT_TXT,FMT=*,ERR=100) OFIELD
 
 HCOMMENT = YCOMMENT
-IF (LHOOK) CALL DR_HOOK('READ_SURFL1_FA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFL1_FA',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_FA(HREC,KRESP)
+      IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFL1_FA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFL1_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL1_FA
 !
 !
 !     #############################################################
       SUBROUTINE READ_SURFL0_FA(HREC,OFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL0* - routine to read a logical
@@ -750,6 +753,9 @@ USE MODI_ERROR_READ_SURF_FA
 !
 USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, NLUOUT, CMASK
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -765,10 +771,10 @@ LOGICAL           :: GFOUND
 CHARACTER(LEN=50):: YCOMMENT
 CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFL0_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFL0_FA',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -783,18 +789,16 @@ READ(NUNIT_TXT,FMT='(A50)') YCOMMENT
 READ(NUNIT_TXT,FMT=*,ERR=100) OFIELD
 
 HCOMMENT = YCOMMENT
-IF (LHOOK) CALL DR_HOOK('READ_SURFL0_FA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFL0_FA',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_FA(HREC,KRESP)
+      IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFL0_FA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_SURFL0_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL0_FA
 !
 !     #############################################################
       SUBROUTINE READ_SURFT0_FA(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT0* - routine to read a date
@@ -840,6 +844,9 @@ USE MODI_ERROR_READ_SURF_FA
 USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, NLUOUT, CMASK
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -860,10 +867,10 @@ INTEGER, DIMENSION(3) :: ITDATE
 !
 CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFT0_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFT0_FA',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -893,19 +900,17 @@ READ(NUNIT_TXT,FMT=*,ERR=100) PTIME
 !-------------------------------------------------------------------------------
 !
 HCOMMENT = YCOMMENT
-IF (LHOOK) CALL DR_HOOK('READ_SURFT0_FA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFT0_FA',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_FA(HREC,KRESP)
+      IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFT0_FA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_SURFT0_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFT0_FA
 !
 !     #############################################################
       SUBROUTINE READ_SURFT2_FA(HREC,KL1,KL2,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT2* - routine to read a date
@@ -951,6 +956,9 @@ USE MODI_ERROR_READ_SURF_FA
 USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, NLUOUT, CMASK
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
@@ -971,10 +979,10 @@ CHARACTER(LEN=50):: YCOMMENT
 INTEGER, DIMENSION(3,KL1,KL2) :: ITDATE
 CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SURFT2_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFT2_FA',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -1004,29 +1012,25 @@ READ(NUNIT_TXT,FMT=*,ERR=100) PTIME
 !-------------------------------------------------------------------------------
 !
 HCOMMENT = YCOMMENT
-IF (LHOOK) CALL DR_HOOK('READ_SURFT2_FA',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFT2_FA',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_FA(HREC,KRESP)
+      IF (LHOOK) CALL DR_HOOK('MODI_ERROR_READ_SURF_FA:READ_SURFT2_FA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_SURFT2_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFT2_FA
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !
 SUBROUTINE ERROR_READ_SURF_FA(HREC,KRESP)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODD_IO_SURF_FA, ONLY : NLUOUT
 !
 CHARACTER(LEN=*), INTENT(IN) :: HREC
 INTEGER,          INTENT(OUT):: KRESP
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ERROR_READ_SURF_FA',0,ZHOOK_HANDLE)
 KRESP = -1
 !
 WRITE(NLUOUT,*) ' '
@@ -1034,10 +1038,9 @@ WRITE(NLUOUT,*) 'WARNING'
 WRITE(NLUOUT,*) '-------'
 WRITE(NLUOUT,*) ' '
 WRITE(NLUOUT,*) 'error when reading article', HREC
-WRITE(NLUOUT,*) 'default value may be used, who knows???'
+WRITE(NLUOUT,*) 'default value may be used, who knows ?'
 WRITE(NLUOUT,*) ' '
 
 CALL ABOR1_SFX('READ_SURF_FA: ERROR WHEN READING ARTICLE '//HREC)
 
-IF (LHOOK) CALL DR_HOOK('ERROR_READ_SURF_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE ERROR_READ_SURF_FA

@@ -1,12 +1,10 @@
 MODULE MODI_URBAN_EXCH_COEF
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
 SUBROUTINE URBAN_EXCH_COEF(HZ0H, PZ0_O_Z0H, PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
-                           PZREF, PUREF, PVMOD, PZ0,                            &
-                           PRI, PCD, PCDN, PAC, PRA, PCH                        )
+                            PZREF, PUREF, PVMOD, PZ0,                            &
+                            PRI, PCD, PCDN, PAC, PRA, PCH                        ) 
 !
 CHARACTER(LEN=6)                  :: HZ0H     ! TEB option for z0h roof & road
 REAL,               INTENT(IN)    :: PZ0_O_Z0H! z0/z0h ratio used in Mascart (1995)
@@ -43,10 +41,8 @@ END MODULE MODI_URBAN_EXCH_COEF
 !
 !          #######################################################################
 SUBROUTINE URBAN_EXCH_COEF(HZ0H, PZ0_O_Z0H, PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
-                           PZREF, PUREF, PVMOD, PZ0,                            &
-                           PRI, PCD, PCDN, PAC, PRA, PCH                        )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                            PZREF, PUREF, PVMOD, PZ0,                            &
+                            PRI, PCD, PCDN, PAC, PRA, PCH                        ) 
 !          #######################################################################
 !
 !!****  *URBAN_DRAG*  
@@ -85,6 +81,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    -------------
 !!      Original    01/2009    from urban_drag.f90 (modified by S.  Leroyer at CMC)
 !         01/2009 (S. Leroyer) option (HZ0H) for z0h applied on roof, road and town
+!!      B. Decharme    06/2009 limitation of Ri
 !
 !-------------------------------------------------------------------------------
 
@@ -93,7 +90,12 @@ USE MODI_SURFACE_CD
 USE MODI_SURFACE_AERO_COND
 USE MODI_WIND_THRESHOLD
 !
+USE MODD_SURF_ATM,   ONLY : XRIMAX
+!
 USE MODD_CSTS, ONLY : XKARMAN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -137,20 +139,22 @@ INTEGER N
 !
 !* MASC95 case
 REAL,DIMENSION(SIZE(PTA)) :: ZDIRCOSZW     ! orography slope cosine
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*      1.     Mascart 1995 exchange coefficients
 !              ----------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('URBAN_EXCH_COEF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_URBAN_EXCH_COEF:URBAN_EXCH_COEF',0,ZHOOK_HANDLE)
 IF (HZ0H=='MASC95') THEN
 ! 
   ZZ0H = PZ0 / PZ0_O_Z0H ! fixed ratio for MASC95
   ZDIRCOSZW=1.           ! no orography slope effect taken into account in TEB
 !
   CALL SURFACE_RI(PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
-                  PZREF, PUREF, ZDIRCOSZW, PVMOD, PRI )
+                   PZREF, PUREF, ZDIRCOSZW, PVMOD, PRI ) 
+!
+  PRI(:) = MIN(PRI(:),XRIMAX)
 !
   CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0, ZZ0H, PCD, PCDN)
 !
@@ -180,10 +184,10 @@ ELSEIF(HZ0H=='BRUT82' .OR. HZ0H=='KAND07')THEN
 
 
   CALL FLXSURF3BX( cmu, ctu, PRI,ftemp,fvap,ilmo,    &
-                 ue, fcor, PTA/PEXNA, PQA,           &
-                 PUREF, PZREF, ZVMOD, PTG/PEXNS, PQS,&
-                 hBL, PZ0,ZZ0H,                      &
-                 lzz0, lzz0t, fm, fh,N               )
+                  ue, fcor, PTA/PEXNA, PQA,           &
+                  PUREF, PZREF, ZVMOD, PTG/PEXNS, PQS,&
+                  hBL, PZ0,ZZ0H,                      &
+                  lzz0, lzz0t, fm, fh,N               ) 
 !
   PCD(:) = (cmu(:)/ue(:))**2  
   PCDN(:) = (XKARMAN/LOG(PUREF(:)/PZ0(:)))**2
@@ -192,6 +196,6 @@ ELSEIF(HZ0H=='BRUT82' .OR. HZ0H=='KAND07')THEN
   PCH(:) = 1. / (PRA(:) * ZVMOD(:))
 !
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_URBAN_EXCH_COEF:URBAN_EXCH_COEF',1,ZHOOK_HANDLE)
 
-IF (LHOOK) CALL DR_HOOK('URBAN_EXCH_COEF',1,ZHOOK_HANDLE)
 END SUBROUTINE URBAN_EXCH_COEF

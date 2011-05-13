@@ -1,7 +1,5 @@
 !     ######################
       MODULE MODI_HYDRO_SGH
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !
@@ -10,10 +8,11 @@ INTERFACE
 !
 !
       SUBROUTINE HYDRO_SGH  (HISBA,HRUNOFF,HRAIN,HHORT,PTSTEP,         &
-                             PD_G,PDZG,PWSAT,PWWILT,PWG,PWGI,PPG,      &
-                             PPG_MELT,PMUF,PKSAT,PBCOEF,PMPOTSAT,      &
-                             PKSAT_ICE,PD_ICE,PFSAT,PHORTON,PDUNNE,    &
-                             PFFLOOD,PIFLOOD,PPFLOOD,PRUNOFFB, PRUNOFFD)
+                              PD_G,PDZG,PWSAT,PWWILT,PWG,PWGI,PPG,      &
+                              PPG_MELT,PMUF,PKSAT,PBCOEF,PMPOTSAT,      &
+                              PKSAT_ICE,PD_ICE,PFSAT,PHORTON,PDUNNE,    &
+                              PFFLOOD,PPIFLOOD,PIFLOOD,PPFLOOD,         &
+                              PRUNOFFB,PRUNOFFD                         ) 
 !
 !
 !*       DECLARATIONS
@@ -72,6 +71,7 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PDUNNE, PHORTON
 !                                   PHORTON = Horton runoff
 !
 REAL, DIMENSION(:), INTENT(IN   ) :: PFFLOOD
+REAL, DIMENSION(:), INTENT(IN   ) :: PPIFLOOD
 REAL, DIMENSION(:), INTENT(INOUT) :: PIFLOOD, PPFLOOD
 !                                    PIFLOOD = Floodplain infiltration     [kg/m²/s]
 !                                    PPFLOOD = Floodplain interception     [kg/m²/s]
@@ -93,12 +93,11 @@ END MODULE MODI_HYDRO_SGH
 !
 !     ######spl
       SUBROUTINE HYDRO_SGH  (HISBA,HRUNOFF,HRAIN,HHORT,PTSTEP,         &
-                             PD_G,PDZG,PWSAT,PWWILT,PWG,PWGI,PPG,      &
-                             PPG_MELT,PMUF,PKSAT,PBCOEF,PMPOTSAT,      &
-                             PKSAT_ICE,PD_ICE,PFSAT,PHORTON,PDUNNE,    &
-                             PFFLOOD,PIFLOOD,PPFLOOD,PRUNOFFB, PRUNOFFD)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                              PD_G,PDZG,PWSAT,PWWILT,PWG,PWGI,PPG,      &
+                              PPG_MELT,PMUF,PKSAT,PBCOEF,PMPOTSAT,      &
+                              PKSAT_ICE,PD_ICE,PFSAT,PHORTON,PDUNNE,    &
+                              PFFLOOD,PPIFLOOD,PIFLOOD,PPFLOOD,         &
+                              PRUNOFFB,PRUNOFFD                         ) 
 !
 !     #####################################################################
 !
@@ -124,6 +123,9 @@ USE MODD_CSTS,      ONLY : XRHOLW, XDAY
 USE MODD_ISBA_PAR,  ONLY : XWGMIN
 !
 USE MODI_HYDRO_DT92
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -184,6 +186,7 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PDUNNE, PHORTON
 !                                   PHORTON = Horton runoff
 !
 REAL, DIMENSION(:), INTENT(IN   ) :: PFFLOOD
+REAL, DIMENSION(:), INTENT(IN   ) :: PPIFLOOD
 REAL, DIMENSION(:), INTENT(INOUT) :: PIFLOOD, PPFLOOD
 !                                    PIFLOOD = Floodplain infiltration     [kg/m²/s]
 !                                    PPFLOOD = Floodplain interception     [kg/m²/s]
@@ -195,9 +198,9 @@ REAL, DIMENSION(:), INTENT(IN)    :: PRUNOFFD
 !*      0.2    declarations of local variables
 !
 !
-REAL, DIMENSION(:), ALLOCATABLE            :: ZPG_INI, ZPG_WORK, ZFSAT, ZINFPOT,      &
-                                              ZFRZ, ZFROZEN, ZWSAT, ZIMAX, ZIMAX_ICE, &
-                                              ZHORT_R, ZHORT_M, ZS, ZD_H, ZIF_MAX
+REAL, DIMENSION(:), ALLOCATABLE            :: ZPG_INI, ZPG_WORK, ZFSAT, ZSOILMAX,     &
+                                               ZFRZ, ZFROZEN, ZWSAT, ZIMAX, ZIMAX_ICE, &
+                                               ZHORT_R, ZHORT_M, ZS, ZD_H, ZIF_MAX 
 !                                             ZFRZ     = diffusion impedance factor
 !                                             ZFROZEN  = frozen soil fraction
 !                                             ZIMAX     = maximum infiltration rate for unfrozen soil
@@ -214,13 +217,13 @@ REAL, DIMENSION(:), ALLOCATABLE            :: ZWG2_AVG, ZWGI2_AVG, ZWSAT_AVG, ZW
 !                                             values over the soil depth D2 (for calculating surface runoff)
 !
 INTEGER                                    :: JWRK, INLVLD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !allocate
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('HYDRO_SGH',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_SGH:HYDRO_SGH',0,ZHOOK_HANDLE)
 ALLOCATE(ZPG_INI   (SIZE(PPG)))
 ALLOCATE(ZPG_WORK  (SIZE(PPG)))
 ALLOCATE(ZFSAT     (SIZE(PPG)))
@@ -229,7 +232,7 @@ ALLOCATE(ZFROZEN   (SIZE(PPG)))
 ALLOCATE(ZWSAT     (SIZE(PPG)))
 ALLOCATE(ZIMAX     (SIZE(PPG)))
 ALLOCATE(ZIMAX_ICE (SIZE(PPG)))
-ALLOCATE(ZINFPOT   (SIZE(PPG)))
+ALLOCATE(ZSOILMAX  (SIZE(PPG)))
 ALLOCATE(ZHORT_R   (SIZE(PPG)))
 ALLOCATE(ZHORT_M   (SIZE(PPG)))
 ALLOCATE(ZS        (SIZE(PPG)))
@@ -376,21 +379,21 @@ IF(HHORT=='SGH')THEN
   IF(HRAIN=='SGH')THEN
 !
     WHERE(PPG(:)>0.)
-       ZHORT_R(:) = (1.- ZFROZEN(:))* PPG(:)/((ZIMAX    (:)*XRHOLW*PMUF(:)/PPG(:)) + 1.) & !unfrozen soil
-                  +      ZFROZEN(:) * PPG(:)/((ZIMAX_ICE(:)*XRHOLW*PMUF(:)/PPG(:)) + 1.)   !frozen soil
+       ZHORT_R(:) = (1.- ZFROZEN(:))* PPG(:)/((ZIMAX    (:)*XRHOLW*PMUF(:)/PPG(:)) + 1.)  &!unfrozen soil
+                   +      ZFROZEN(:) * PPG(:)/((ZIMAX_ICE(:)*XRHOLW*PMUF(:)/PPG(:)) + 1.)   !frozen soil 
     END WHERE        
 !
   ELSE
 !
-    ZHORT_R(:) = (1.- ZFROZEN(:))* MAX(0.,PPG(:)-ZIMAX    (:)*XRHOLW)          & !unfrozen soil
-               +      ZFROZEN(:) * MAX(0.,PPG(:)-ZIMAX_ICE(:)*XRHOLW)            !frozen soil
+    ZHORT_R(:) = (1.- ZFROZEN(:))* MAX(0.,PPG(:)-ZIMAX    (:)*XRHOLW)           &!unfrozen soil
+                +      ZFROZEN(:) * MAX(0.,PPG(:)-ZIMAX_ICE(:)*XRHOLW)            !frozen soil 
 !
   ENDIF
 !
 ! calculate the Horton runoff generated by the snow melt
 !        
-  ZHORT_M(:) = (1.- ZFROZEN(:))* MAX(0.,PPG_MELT(:)-ZIMAX    (:)*XRHOLW)          & !unfrozen soil
-             +      ZFROZEN(:) * MAX(0.,PPG_MELT(:)-ZIMAX_ICE(:)*XRHOLW)            !frozen soil
+  ZHORT_M(:) = (1.- ZFROZEN(:))* MAX(0.,PPG_MELT(:)-ZIMAX    (:)*XRHOLW)           &!unfrozen soil
+              +      ZFROZEN(:) * MAX(0.,PPG_MELT(:)-ZIMAX_ICE(:)*XRHOLW)            !frozen soil 
 !
 ! calculate the  total Horton runoff 
 !
@@ -437,10 +440,10 @@ ELSEIF (HRUNOFF=='DT92')THEN
   ENDWHERE
 !
    CALL HYDRO_DT92(PTSTEP,                                &
-                  PRUNOFFB, ZWWILT_AVG,                   &
-                  PRUNOFFD, ZWSAT_AVG,                    &
-                  ZWG2_AVG, ZWGI2_AVG,                    &
-                  ZPG_WORK, ZRUISDT                       )
+                   PRUNOFFB, ZWWILT_AVG,                   &
+                   PRUNOFFD, ZWSAT_AVG,                    &
+                   ZWG2_AVG, ZWGI2_AVG,                    &
+                   ZPG_WORK, ZRUISDT                       ) 
 !
    PDUNNE(:) = ZRUISDT(:)*PRUNOFFD(:)*XRHOLW/PTSTEP
 !
@@ -474,14 +477,14 @@ ENDWHERE
 !
 ! calculate the maximum flood infiltration
 !
-ZWSAT(:) = MAX(XWGMIN, PWSAT(:,1)-PWGI(:,1)) 
+ZIF_MAX(:) = (1.- ZFROZEN(:))* ZIMAX    (:)*XRHOLW    &!unfrozen soil
+            +      ZFROZEN(:) * ZIMAX_ICE(:)*XRHOLW     !frozen soil 
 !
-ZINFPOT(:) = MAX(0.0,ZWSAT(:)-PWG(:,1))*PD_G(:,1)*XRHOLW/PTSTEP
+PIFLOOD(:)=MAX(0.0,(PFFLOOD(:)-ZFSAT(:)))*MIN(PPIFLOOD(:),ZIF_MAX(:))
 !
-ZIF_MAX(:) = (1.- ZFROZEN(:))* MIN(ZINFPOT(:),ZIMAX    (:)*XRHOLW) &   !unfrozen soil
-           +      ZFROZEN(:) * MIN(ZINFPOT(:),ZIMAX_ICE(:)*XRHOLW)     !frozen soil
+ZSOILMAX(:) = MAX(0.0,ZWSAT(:)-PWG(:,2))*PD_G(:,2)*XRHOLW/PTSTEP
 !
-PIFLOOD(:)=MAX(0.0,(PFFLOOD(:)-ZFSAT(:))*ZIF_MAX(:))
+PIFLOOD(:)=MIN(PIFLOOD(:),ZSOILMAX(:))
 !
 !calculate the infiltration rate from floodplains
 !
@@ -499,7 +502,7 @@ DEALLOCATE(ZFROZEN   )
 DEALLOCATE(ZWSAT     )
 DEALLOCATE(ZIMAX     )
 DEALLOCATE(ZIMAX_ICE )
-DEALLOCATE(ZINFPOT   )
+DEALLOCATE(ZSOILMAX  )
 DEALLOCATE(ZHORT_R   )
 DEALLOCATE(ZHORT_M   )
 DEALLOCATE(ZS        )
@@ -512,6 +515,6 @@ DEALLOCATE(ZWSAT_AVG )
 DEALLOCATE(ZWWILT_AVG)
 DEALLOCATE(ZRUISDT   )
 DEALLOCATE(ZSOILWGHT )
+IF (LHOOK) CALL DR_HOOK('MODI_HYDRO_SGH:HYDRO_SGH',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('HYDRO_SGH',1,ZHOOK_HANDLE)
 END SUBROUTINE HYDRO_SGH

@@ -1,7 +1,5 @@
 !##########################
 MODULE MODI_SST_UPDATE
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##########################
 !
 INTERFACE
@@ -22,8 +20,6 @@ END INTERFACE
 END MODULE MODI_SST_UPDATE
 !   ###############################################################
     SUBROUTINE SST_UPDATE(PSST,TTIME)
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###############################################################
 !!****  *SST_UPDATE*
 !!
@@ -63,10 +59,13 @@ END MODULE MODI_SST_UPDATE
 !               ------------
 !
 USE MODD_TYPE_DATE_SURF
-USE MODD_SEAFLUX_n, ONLY : XSST_INI
+USE MODD_SEAFLUX_n, ONLY : XSST_INI, TZTIME, LTZTIME_DONE, JSX
 USE MODD_DATA_SEAFLUX_n, ONLY : NTIME, XDATA_SST, TDATA_SST
 USE MODI_TEMPORAL_DISTS
 USE MODI_TEMPORAL_LTS
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -78,22 +77,19 @@ REAL,   DIMENSION(:), INTENT(INOUT) :: PSST    ! sst
 !
 !*      0.2    declarations of local variables
 !
-TYPE(DATE_TIME), SAVE                    :: TZTIME   ! initial UTC time
 INTEGER                                  :: IDECADE  ! decade of simulation
 INTEGER                                  :: JTIME    ! decade of simulation
-INTEGER, SAVE                            :: JSX 
 INTEGER                                  :: JXP
 REAL, DIMENSION(SIZE(PSST))              :: ZSST, ZSST0
-REAL, SAVE                               :: ZSDTJX
+REAL                                     :: ZSDTJX
 REAL                                     :: ZDT, ZALPHA
-LOGICAL, SAVE                            :: GFIRSTCALL=.TRUE.
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------
 !
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SST_UPDATE',0,ZHOOK_HANDLE)
-IF (GFIRSTCALL) THEN
-   GFIRSTCALL = .FALSE.
+IF (LHOOK) CALL DR_HOOK('MODI_SST_UPDATE:SST_UPDATE',0,ZHOOK_HANDLE)
+IF (.NOT.LTZTIME_DONE) THEN
+   LTZTIME_DONE = .TRUE.
    JSX = 0
    TZTIME%TDATE%YEAR  = TTIME%TDATE%YEAR
    TZTIME%TDATE%MONTH = TTIME%TDATE%MONTH
@@ -106,16 +102,16 @@ ZSST0(:) = XSST_INI(:)
 IF ( TEMPORAL_LTS ( TTIME, TDATA_SST(1) ) ) THEN
 
    CALL TEMPORAL_DISTS ( TDATA_SST(1)%TDATE%YEAR,TDATA_SST(1)%TDATE%MONTH,   &
-                         TDATA_SST(1)%TDATE%DAY ,TDATA_SST(1)%TIME,          &
-                         TZTIME%TDATE%YEAR   ,TZTIME%TDATE%MONTH,            &
-                         TZTIME%TDATE%DAY    ,TZTIME%TIME,                   &
-                         ZSDTJX                                              )
+                          TDATA_SST(1)%TDATE%DAY ,TDATA_SST(1)%TIME,          &
+                          TZTIME%TDATE%YEAR   ,TZTIME%TDATE%MONTH,            &
+                          TZTIME%TDATE%DAY    ,TZTIME%TIME,                   &
+                          ZSDTJX                                              ) 
 
    CALL TEMPORAL_DISTS ( TTIME%TDATE%YEAR   ,TTIME%TDATE%MONTH,              &
-                         TTIME%TDATE%DAY    ,TTIME%TIME,                     &
-                         TZTIME%TDATE%YEAR   ,TZTIME%TDATE%MONTH,            &
-                         TZTIME%TDATE%DAY    ,TZTIME%TIME,                   &
-                         ZDT                                                 )
+                          TTIME%TDATE%DAY    ,TTIME%TIME,                     &
+                          TZTIME%TDATE%YEAR   ,TZTIME%TDATE%MONTH,            &
+                          TZTIME%TDATE%DAY    ,TZTIME%TIME,                   &
+                          ZDT                                                 ) 
 !
     ZALPHA = ZDT / ZSDTJX
 !
@@ -131,17 +127,17 @@ ELSE
     !WRITE(*,FMT='(" SST INTERPOLATED " ,&
     !& " BETWEEN SST_DATA ",I2," AND ",I2)') JSX,JXP
     CALL TEMPORAL_DISTS ( TDATA_SST(JXP)%TDATE%YEAR,TDATA_SST(JXP)%TDATE%MONTH,   &
-                          TDATA_SST(JXP)%TDATE%DAY ,TDATA_SST(JXP)%TIME,          &
-                          TDATA_SST(JSX)%TDATE%YEAR ,TDATA_SST(JSX)%TDATE%MONTH,  &
-                          TDATA_SST(JSX)%TDATE%DAY  ,TDATA_SST(JSX)%TIME,         &
-                          ZSDTJX                                            )
+                           TDATA_SST(JXP)%TDATE%DAY ,TDATA_SST(JXP)%TIME,          &
+                           TDATA_SST(JSX)%TDATE%YEAR ,TDATA_SST(JSX)%TDATE%MONTH,  &
+                           TDATA_SST(JSX)%TDATE%DAY  ,TDATA_SST(JSX)%TIME,         &
+                           ZSDTJX                                            ) 
     END IF
 !
     CALL TEMPORAL_DISTS ( TTIME%TDATE%YEAR   ,TTIME%TDATE%MONTH,                  &
-                          TTIME%TDATE%DAY    ,TTIME%TIME,                         &
-                          TDATA_SST(JSX)%TDATE%YEAR,TDATA_SST(JSX)%TDATE%MONTH,   &
-                          TDATA_SST(JSX)%TDATE%DAY ,TDATA_SST(JSX)%TIME,          &
-                          ZDT                                             )
+                           TTIME%TDATE%DAY    ,TTIME%TIME,                         &
+                           TDATA_SST(JSX)%TDATE%YEAR,TDATA_SST(JSX)%TDATE%MONTH,   &
+                           TDATA_SST(JSX)%TDATE%DAY ,TDATA_SST(JSX)%TIME,          &
+                           ZDT                                             ) 
 !
     ZALPHA = ZDT / ZSDTJX
 
@@ -151,8 +147,8 @@ ELSE
 END IF
 
 PSST(:) = ZSST(:)
+IF (LHOOK) CALL DR_HOOK('MODI_SST_UPDATE:SST_UPDATE',1,ZHOOK_HANDLE)
 !
 !-----------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SST_UPDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE SST_UPDATE

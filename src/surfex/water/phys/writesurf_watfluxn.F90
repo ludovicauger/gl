@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_WRITESURF_WATFLUX_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_WATFLUX_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_WRITESURF_WATFLUX_n
 !
 !     ########################################
       SUBROUTINE WRITESURF_WATFLUX_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *WRITESURF_WATFLUX_n* - writes WATFLUX fields
@@ -50,9 +46,13 @@ END MODULE MODI_WRITESURF_WATFLUX_n
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_WATFLUX_n,      ONLY : XTS, XZ0, TTIME
+USE MODD_WATFLUX_n,      ONLY : XTS, XZ0, TTIME,  &
+                                 LINTERPOL_TS, XTS_MTH 
 !
 USE MODI_WRITE_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -65,9 +65,13 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
+INTEGER          :: JMTH,INMTH
+CHARACTER(LEN=2) :: YMTH
+!
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
@@ -77,8 +81,20 @@ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !
 !* water temperature
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITESURF_WATFLUX_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_WATFLUX_N:WRITESURF_WATFLUX_N',0,ZHOOK_HANDLE)
+IF(LINTERPOL_TS)THEN
+!
+  INMTH=SIZE(XTS_MTH,2)
+!
+  DO JMTH=1,INMTH
+     WRITE(YMTH,'(I2)') (JMTH-1)
+     YRECFM='TS_WATER'//ADJUSTL(YMTH(:LEN_TRIM(YMTH)))
+     YCOMMENT='TS_WATER month t'//ADJUSTL(YMTH(:LEN_TRIM(YMTH)))
+     CALL WRITE_SURF(HPROGRAM,YRECFM,XTS_MTH(:,JMTH),IRESP,HCOMMENT=YCOMMENT)
+  ENDDO
+!
+ENDIF
+!
 YRECFM='TS_WATER'
 YCOMMENT='TS_WATER (K)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XTS(:),IRESP,HCOMMENT=YCOMMENT)
@@ -103,9 +119,9 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP,HCOMMENT=YCOMMENT)
 YRECFM='DTCUR'
 YCOMMENT='s'
 CALL WRITE_SURF(HPROGRAM,YRECFM,TTIME,IRESP,HCOMMENT=YCOMMENT)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_WATFLUX_N:WRITESURF_WATFLUX_N',1,ZHOOK_HANDLE)
 !
 
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITESURF_WATFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_WATFLUX_n

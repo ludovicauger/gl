@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_READ_WATFLUX_CONF_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_WATFLUX_CONF_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_WATFLUX_CONF_n
 !
 !     #############################################################
       SUBROUTINE READ_WATFLUX_CONF_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READ_WATFLUX_CONF* - reads the configuration for WATFLUX
@@ -51,6 +47,8 @@ END MODULE MODI_READ_WATFLUX_CONF_n
 !              ------------
 !
 !
+USE MODE_MODELN_SURFEX_HANDLER
+!
 USE MODE_POS_SURF
 !
 USE MODI_TEST_NAM_VAR_SURF
@@ -60,8 +58,11 @@ USE MODI_CLOSE_NAMELIST
 !
 USE MODN_WATFLUX_n
 !
+USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_WATFLUX_n,  ONLY : XTSTEP
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -77,45 +78,62 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
 LOGICAL           :: GFOUND         ! Return code when searching namelist
 INTEGER           :: ILUOUT         ! logical unit of output file
 INTEGER           :: INAM           ! logical unit of namelist file
+INTEGER           :: IMI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !* get output listing file logical unit
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_WATFLUX_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_WATFLUX_CONF_N:READ_WATFLUX_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-!* open namelist file
+IMI=GET_CURRENT_MODEL_INDEX_SURFEX()
 !
-CALL OPEN_NAMELIST(HPROGRAM,'WATFLX',INAM)
+IF (IMI.NE.-1 .AND. LNAM_READ) THEN
+ CALL INIT_NAM_WATFLUXn
+ CALL INIT_NAM_DIAG_SURFn
+ CALL INIT_NAM_CH_WATFLUXn
+ENDIF
 !
-!* reading of namelist
-!  -------------------
+IF (LNAM_READ) THEN
+ !
+ !* open namelist file
+ !
+ CALL OPEN_NAMELIST(HPROGRAM,INAM)
+ !
+ !* reading of namelist
+ !  -------------------
+ !
+ CALL POSNAM(INAM,'NAM_WATFLUXN',GFOUND,ILUOUT)
+ IF (GFOUND) READ(UNIT=INAM,NML=NAM_WATFLUXn)
+ CALL POSNAM(INAM,'NAM_DIAG_SURFN',GFOUND,ILUOUT)
+ IF (GFOUND) READ(UNIT=INAM,NML=NAM_DIAG_SURFn)
+ CALL POSNAM(INAM,'NAM_CH_WATFLUXN',GFOUND,ILUOUT)
+ IF (GFOUND) READ(UNIT=INAM,NML=NAM_CH_WATFLUXn)
+ !
+ CALL TEST_NAM_VAR_SURF(ILUOUT,'CWAT_ALB',CWAT_ALB,'UNIF','TA96')
+ CALL TEST_NAM_VAR_SURF(ILUOUT,'CCH_DRY_DEP',CCH_DRY_DEP,'      ','WES89 ','NONE  ')
+ CALL TEST_NAM_VAR_SURF(ILUOUT,'CINTERPOL_TS',CINTERPOL_TS,'ANNUAL','MONTH ','NONE  ')!
+ !
+ !* close namelist file
+ !
+ CALL CLOSE_NAMELIST(HPROGRAM,INAM)
+ !
+ENDIF
 !
-CALL INIT_NAM_DIAG_SURFn
-CALL INIT_NAM_CH_WATFLUXn
-!
-CALL POSNAM(INAM,'NAM_DIAG_SURFN',GFOUND,ILUOUT)
-IF (GFOUND) READ(UNIT=INAM,NML=NAM_DIAG_SURFn)
-CALL POSNAM(INAM,'NAM_CH_WATFLUXN',GFOUND,ILUOUT)
-IF (GFOUND) READ(UNIT=INAM,NML=NAM_CH_WATFLUXn)
-!
-CALL TEST_NAM_VAR_SURF(ILUOUT,'CCH_DRY_DEP',CCH_DRY_DEP,'      ','WES89 ','NONE  ')
-!
-CALL UPDATE_NAM_DIAG_SURFn
-CALL UPDATE_NAM_CH_WATFLUXn
-!
-!* close namelist file
-!
-CALL CLOSE_NAMELIST(HPROGRAM,INAM)
+IF (IMI.NE.-1) THEN
+ CALL UPDATE_NAM_WATFLUXn
+ CALL UPDATE_NAM_DIAG_SURFn
+ CALL UPDATE_NAM_CH_WATFLUXn
+ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
 !* surface time-step forced by the atmosphere
 !
 XTSTEP = XUNDEF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_WATFLUX_CONF_N:READ_WATFLUX_CONF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_WATFLUX_CONF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_WATFLUX_CONF_n

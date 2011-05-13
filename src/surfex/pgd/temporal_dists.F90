@@ -1,12 +1,10 @@
 !     #########################
       MODULE MODI_TEMPORAL_DISTS
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE TEMPORAL_DISTS(KYEARF, KMONTHF, KDAYF, PSECF,     &
-                               KYEARI, KMONTHI, KDAYI, PSECI,     &
-                               PDIST                              )
+                                KYEARI, KMONTHI, KDAYI, PSECI,     &
+                                PDIST                              ) 
 !
 INTEGER, INTENT(IN) :: KYEARF  ! year of Final date
 INTEGER, INTENT(IN) :: KMONTHF ! month of Final date
@@ -29,10 +27,8 @@ END MODULE MODI_TEMPORAL_DISTS
 !
 !     #############################################################
       SUBROUTINE TEMPORAL_DISTS(KYEARF, KMONTHF, KDAYF, PSECF,     &
-                               KYEARI, KMONTHI, KDAYI, PSECI,     &
-                               PDIST                              )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                KYEARI, KMONTHI, KDAYI, PSECI,     &
+                                PDIST                              ) 
 !     #############################################################
 !
 !!****  *TEMPORAL_DISTS* - finds the number of secunds between 2 dates
@@ -81,6 +77,9 @@ END MODULE MODI_TEMPORAL_DISTS
 !
 USE MODD_SURF_PAR
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declaration of arguments
@@ -103,14 +102,14 @@ REAL,    INTENT(OUT):: PDIST   ! temporal distance in secunds between the final
 !
 INTEGER :: IDAYS  ! number of days between the two dates
 INTEGER :: JMONTH,JYEAR ! loop index on months or years 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !*       1.    SAME YEARS AND SAME MONTHS
 !              --------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('TEMPORAL_DISTS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_TEMPORAL_DISTS:TEMPORAL_DISTS',0,ZHOOK_HANDLE)
 IF ( (KYEARF==KYEARI) .AND. (KMONTHF==KMONTHI) ) THEN
   PDIST = ( KDAYF-KDAYI) * 86400. + PSECF - PSECI
   ! check chronological order
@@ -126,7 +125,7 @@ IF ( (KYEARF==KYEARI) .AND. (KMONTHF/=KMONTHI) ) THEN
   ! check chronological order
   IF ( KMONTHF < KMONTHI ) THEN
     PDIST=XUNDEF
-    IF (LHOOK) CALL DR_HOOK('TEMPORAL_DISTS',1,ZHOOK_HANDLE)
+    IF (LHOOK) CALL DR_HOOK('MODI_TEMPORAL_DISTS:TEMPORAL_DISTS',1,ZHOOK_HANDLE)
     RETURN
   END IF
   !
@@ -162,7 +161,7 @@ IF ( (KYEARF/=KYEARI) .AND. (KMONTHF/=KMONTHI) ) THEN
   ! check chronological order
   IF ( KYEARF < KYEARI ) THEN
     PDIST=XUNDEF
-    IF (LHOOK) CALL DR_HOOK('TEMPORAL_DISTS',1,ZHOOK_HANDLE)
+    IF (LHOOK) CALL DR_HOOK('MODI_TEMPORAL_DISTS:TEMPORAL_DISTS',1,ZHOOK_HANDLE)
     RETURN
   END IF
   !
@@ -218,7 +217,7 @@ IF ( (KYEARF/=KYEARI) .AND. (KMONTHF==KMONTHI) ) THEN
   ! check chronological order
   IF ( KYEARF < KYEARI ) THEN
     PDIST=XUNDEF
-    IF (LHOOK) CALL DR_HOOK('TEMPORAL_DISTS',1,ZHOOK_HANDLE)
+    IF (LHOOK) CALL DR_HOOK('MODI_TEMPORAL_DISTS:TEMPORAL_DISTS',1,ZHOOK_HANDLE)
     RETURN
   END IF
   !
@@ -238,7 +237,7 @@ IF ( (KYEARF/=KYEARI) .AND. (KMONTHF==KMONTHI) ) THEN
   PDIST = ( IDAYS + KDAYF - KDAYI) * 86400. + PSECF - PSECI
   !
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_TEMPORAL_DISTS:TEMPORAL_DISTS',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('TEMPORAL_DISTS',1,ZHOOK_HANDLE)
 END SUBROUTINE TEMPORAL_DISTS

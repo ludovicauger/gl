@@ -1,22 +1,21 @@
-!     ######spl
-SUBROUTINE INIT_DST_n(HPROGRAM & ! Program calling unit
-     )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+SUBROUTINE INIT_DST_n(HPROGRAM  &! Program calling unit
+      ) 
 
 USE MODD_DST_n
 USE MODD_DST_SURF
 USE MODI_DEFAULT_DST_n
 USE MODD_ISBA_n, ONLY:          &
-     NSIZE_NATURE_P             & ! Number of nature points in a patch
-     ,NR_NATURE_P               & ! Mask from patch --> nature vectors
-     ,NPATCH                    & ! Maximum number of patches
-     ,XVEGTYPE_PATCH              ! fraction (in a nature point) of a vegtype for a patch
+      NSIZE_NATURE_P              &! Number of nature points in a patch
+      ,NR_NATURE_P                &! Mask from patch --> nature vectors
+      ,NPATCH                     &! Maximum number of patches
+      ,XVEGTYPE_PATCH              ! fraction (in a nature point) of a vegtype for a patch 
 USE MODI_READ_DST_CONF_n          !module to read dust configuration from namelist
 USE MODD_DATA_COVER_PAR, ONLY: NVT_NO, NVT_ROCK
 USE MODD_SURF_ATM_n, ONLY: NSIZE_NATURE   ! Number of nature points
-USE MODE_MODELN_SURFEX_HANDLER
 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 
 !PASSED VARIABLES
@@ -30,9 +29,9 @@ INTEGER             :: JMODE                 ! Counter for dust modes
 INTEGER             :: JMODE_IDX             ! Index for dust modes
 INTEGER             :: ILUOUT
 INTEGER             :: IMI                   ! Current model
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !get output listing unit
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INIT_DST_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 
@@ -40,16 +39,6 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 ALLOCATE(XMSS_FRC_SRC(NDSTMDE))
 ALLOCATE(XEMISRADIUS(NDSTMDE))
 ALLOCATE(XEMISSIG(NDSTMDE))
-
-IMI =  GET_CURRENT_MODEL_INDEX_SURFEX()
-IF (IMI == 1) THEN
-!Get default values for dust module
-  CALL DEFAULT_DST_n
-!Read default values (again!!) from description file
-  CALL READ_DEFAULT_DST_n(HPROGRAM)
-END IF
-!Get new default values if they are in namelist
-CALL READ_DST_CONF_n(HPROGRAM)
 
 !Get initial size distributions. This is cut and pasted
 !from dead routine dstpsd.F90
@@ -98,8 +87,8 @@ DO JMODE=1,NDSTMDE
    !Get emisradius, and at the same time convert to number median radius
    IF (CRGUNITD=='MASS') THEN
    XEMISRADIUS(JMODE) =              &
-        XEMISRADIUS_INI(JMODE_IDX)   & 
-        * EXP(-3.d0 * (LOG(XEMISSIG_INI(JMODE_IDX)))**2)
+         XEMISRADIUS_INI(JMODE_IDX)    &
+         * EXP(-3.d0 * (LOG(XEMISSIG_INI(JMODE_IDX)))**2) 
    ELSE
    XEMISRADIUS(JMODE) = XEMISRADIUS_INI(JMODE_IDX)
    ENDIF
@@ -159,19 +148,20 @@ NR_PATCH_DST(:,:,:)=0
 DO JPATCH=1,NPATCH
    DO JVEG=1,NVEGNO_DST
       JVEG_IN = NVT_DST(JVEG)          ! Get the real vegtype index
-      CALL GET_VEGTYPE_2_PATCH_MASK(ILUOUT          &
-           ,NSIZE_PATCH_DST(JVEG,JPATCH)            & !I Size of dust emitter vector
-           ,NSIZE_NATURE_P(JPATCH)                  & !I Size of patch vector
-           ,NSIZE_NATURE                            & !I Size of nature vector
-           ,NR_NATURE_P                             & !I Mask from patch to nature
-           ,XVEGTYPE_PATCH                          & !I Fraction of vegtype of nature point within jpatch 
-           ,NR_PATCH_DST(:NSIZE_PATCH_DST(JVEG,JPATCH),JVEG,JPATCH) & !O Part of mask array to fill with values
-           ,NPATCH                                  & !I Number of possible patches
-           ,JPATCH                                  & !I Index of patch in question
-           ,JVEG_IN                                 & !I Index of vegtype in question
-           )
+      CALL GET_VEGTYPE_2_PATCH_MASK(ILUOUT,&
+            NSIZE_PATCH_DST(JVEG,JPATCH),             &!I Size of dust emitter vector
+            NSIZE_NATURE_P(JPATCH),                   &!I Size of patch vector
+            NSIZE_NATURE,                             &!I Size of nature vector
+            NR_NATURE_P,                              &!I Mask from patch to nature
+            XVEGTYPE_PATCH,                           &!I Fraction of vegtype of nature point within jpatch 
+            NR_PATCH_DST(:NSIZE_PATCH_DST(JVEG,JPATCH),JVEG,JPATCH),  &!O Part of mask array to fill with values
+            NPATCH,                                   &!I Number of possible patches
+            JPATCH,                                   &!I Index of patch in question
+            JVEG_IN                                  &!I Index of vegtype in question
+            ) 
    ENDDO !Loop on patches
 ENDDO    !Loop on veg-types
-
 IF (LHOOK) CALL DR_HOOK('INIT_DST_N',1,ZHOOK_HANDLE)
+
 END SUBROUTINE INIT_DST_n
+

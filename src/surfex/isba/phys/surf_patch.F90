@@ -1,7 +1,5 @@
 !#####################
 MODULE MODI_SURF_PATCH
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#####################
 !
 INTERFACE SURF_PATCH
@@ -28,8 +26,6 @@ END MODULE MODI_SURF_PATCH
 !
 !     #############################################
       SUBROUTINE SURF_PATCH_2D(KPATCH,PVEGTYPE,PPATCH)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################
 !
 !!****  *SURF_PATCH * - subroutine to compute the patch fractions in each grid
@@ -77,6 +73,9 @@ USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE MODI_VEGTYPE_TO_PATCH
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -91,10 +90,10 @@ REAL, DIMENSION(:,:,:), INTENT(OUT) :: PPATCH   ! patch weight in nature fractio
 !
 !
 INTEGER                              ::JVEG, JPATCH  ! loop on patches
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SURF_PATCH_2D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SURF_PATCH:SURF_PATCH_2D',0,ZHOOK_HANDLE)
 PPATCH (:,:,:)=0.
 DO JVEG=1,NVEGTYPE
   JPATCH=VEGTYPE_TO_PATCH (JVEG, KPATCH)
@@ -102,18 +101,16 @@ DO JVEG=1,NVEGTYPE
     PPATCH (:,:,JPATCH)=   PPATCH (:,:,JPATCH) +   PVEGTYPE (:,:,JVEG)
   END WHERE
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_SURF_PATCH:SURF_PATCH_2D',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SURF_PATCH_2D',1,ZHOOK_HANDLE)
 END SUBROUTINE SURF_PATCH_2D
 !-------------------------------------------------------------------------------
 !
 !     #############################################
       SUBROUTINE SURF_PATCH_1D(KPATCH,PVEGTYPE,PPATCH,PVEGTYPE_PATCH)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################
 !
 !!****  *SURF_PATCH * - subroutine to compute the patch fractions in each grid
@@ -161,6 +158,9 @@ USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE MODI_VEGTYPE_TO_PATCH
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -177,10 +177,10 @@ REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT) :: PVEGTYPE_PATCH  ! vegtype fract
 !
 !
 INTEGER                              ::JVEG, JPATCH  ! loop on patches
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SURF_PATCH_1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SURF_PATCH:SURF_PATCH_1D',0,ZHOOK_HANDLE)
 PPATCH         (:,:)  =0.
 IF (PRESENT(PVEGTYPE_PATCH)) PVEGTYPE_PATCH (:,:,:)=0.
 DO JVEG=1,NVEGTYPE
@@ -203,9 +203,9 @@ IF (PRESENT(PVEGTYPE_PATCH)) THEN
     END DO
   END DO
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_SURF_PATCH:SURF_PATCH_1D',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SURF_PATCH_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE SURF_PATCH_1D

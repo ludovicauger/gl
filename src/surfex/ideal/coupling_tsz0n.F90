@@ -1,15 +1,13 @@
 !     ###############################################################################
 SUBROUTINE COUPLING_TSZ0_n(HPROGRAM, HCOUPLING,                                            &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
-               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-               PPEW_A_COEF, PPEW_B_COEF,                                                   &
-               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
-               HTEST                                                                       )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PZENITH2, &
+                PAZIM, PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,          &
+                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                PPEW_A_COEF, PPEW_B_COEF,                                                   &
+                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                HTEST                                                                       ) 
 !     ###############################################################################
 !
 !!****  *COUPLING_TSZ0_n * - Call of fluxes from vegetation scheme ISBA but 
@@ -39,6 +37,9 @@ USE MODD_ISBA_n, ONLY : XTG, XWG, XWGI, XWR, XRESA, TSNOW, NPATCH, NGROUND_LAYER
 !
 USE MODI_TSZ0
 ! 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -73,7 +74,8 @@ REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on hori
 REAL, DIMENSION(KI,KSW),INTENT(IN) :: PSCA_SW ! diffuse solar radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
 REAL, DIMENSION(KSW),INTENT(IN)  :: PSW_BANDS ! mean wavelength of each shortwave band (m)
-REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH   ! zenithal angle       (radian from the vertical)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH   ! zenithal angle at t      (radian from the vertical)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH2  ! zenithal angle at t+1    (radian from the vertical)
 REAL, DIMENSION(KI), INTENT(IN)  :: PAZIM     ! azimuthal angle      (radian from North, clockwise)
 REAL, DIMENSION(KI), INTENT(IN)  :: PLW       ! longwave radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
@@ -126,9 +128,9 @@ REAL, DIMENSION(SIZE(PTA))     :: ZPET_A_COEF
 REAL, DIMENSION(SIZE(PTA))     :: ZPEQ_A_COEF
 REAL, DIMENSION(SIZE(PTA))     :: ZPET_B_COEF
 REAL, DIMENSION(SIZE(PTA))     :: ZPEQ_B_COEF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('COUPLING_TSZ0_N',0,ZHOOK_HANDLE)
 ALLOCATE(ZTG(SIZE(PTA),NGROUND_LAYER,NPATCH) )
 ALLOCATE(ZWG(SIZE(PTA),NGROUND_LAYER,NPATCH) )
@@ -156,7 +158,7 @@ ZRESA(:,:)   = XRESA      (:,:)
 ZWSNOW(:,:,:)= TSNOW%WSNOW(:,:,:)
 ZRHOSN(:,:,:)= TSNOW%RHO  (:,:,:)
 ZALBSN(:,:)  = TSNOW%ALB  (:,:)
-IF (TSNOW%SCHEME=='3-L') THEN
+IF (TSNOW%SCHEME=='3-L' .OR. TSNOW%SCHEME=='CRO') THEN
   ZHEASN(:,:,:)= TSNOW%HEAT (:,:,:)
   ZEMISN(:,:)  = TSNOW%EMIS (:,:)
 END IF
@@ -176,16 +178,16 @@ ZPEW_B_COEF =  SQRT(PU**2+PV**2)
 !              ----------------------
 !
 CALL COUPLING_ISBA_OROGRAPHY_n(HPROGRAM, 'E',                                              &
-               0.001, KYEAR, KMONTH, KDAY, PTIME,                                          &
-               KI, KSV, KSW,                                                               &
-               PTSUN, PZENITH, PAZIM,                                                      &
-               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
-               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
-               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
-               ZPEW_A_COEF, ZPEW_B_COEF,                                                   &
-               ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                         &
-               'OK'                                                                        )
+                0.001, KYEAR, KMONTH, KDAY, PTIME,                                          &
+                KI, KSV, KSW,                                                               &
+                PTSUN, PZENITH, PZENITH2, PAZIM,                                            &
+                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+                PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+                ZPEW_A_COEF, ZPEW_B_COEF,                                                   &
+                ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                         &
+                'OK'                                                                        ) 
 !
 !
 !*      5.     Removes temporal evolution of ISBA variables
@@ -200,7 +202,7 @@ XRESA(:,:)   = ZRESA
 TSNOW%WSNOW(:,:,:) = ZWSNOW
 TSNOW%RHO  (:,:,:) = ZRHOSN
 TSNOW%ALB  (:,:)   = ZALBSN
-IF (TSNOW%SCHEME=='3-L') THEN
+IF (TSNOW%SCHEME=='3-L' .OR. TSNOW%SCHEME=='CRO') THEN
   TSNOW%HEAT (:,:,:) = ZHEASN
   TSNOW%EMIS (:,:)   = ZEMISN
 END IF
@@ -213,8 +215,8 @@ DEALLOCATE(ZWSNOW)
 DEALLOCATE(ZRHOSN)
 DEALLOCATE(ZHEASN)
 DEALLOCATE(ZALBSN)
+IF (LHOOK) CALL DR_HOOK('COUPLING_TSZ0_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('COUPLING_TSZ0_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_TSZ0_n

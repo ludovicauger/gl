@@ -1,7 +1,5 @@
 !     #################################################################################
 SUBROUTINE DEALLOC_FLAKE_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *DEALLOC_FLAKE_n * - Deallocate all arrays
@@ -28,34 +26,37 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !
 USE MODD_FLAKE_n,      ONLY : LCOVER, XCOVER, XZS, &
-                              XEMIS         , &
-                              XWATER_DEPTH  , &
-                              XWATER_FETCH  , &
-                              XT_BS         , &
-                              XDEPTH_BS     , &
-                              XCOR          , &
-                              XALB_WATER    , &
-                              XALB_ICE      , &
-                              XALB_SNOW     , &
-                              XEXTCOEF_WATER, &
-                              XEXTCOEF_ICE  , &
-                              XEXTCOEF_SNOW , &
-                              XT_SNOW       , &
-                              XT_ICE        , &
-                              XT_MNW        , &
-                              XT_WML        , &
-                              XT_BOT        , &
-                              XT_B1         , &
-                              XCT           , &
-                              XH_SNOW       , &
-                              XH_ICE        , &
-                              XH_ML         , &
-                              XH_B1         , &
-                              XTS           
+                               XEMIS         , &
+                               XWATER_DEPTH  , &
+                               XWATER_FETCH  , &
+                               XT_BS         , &
+                               XDEPTH_BS     , &
+                               XCOR          , &
+                               XALB_WATER    , &
+                               XALB_ICE      , &
+                               XALB_SNOW     , &
+                               XEXTCOEF_WATER, &
+                               XEXTCOEF_ICE  , &
+                               XEXTCOEF_SNOW , &
+                               XT_SNOW       , &
+                               XT_ICE        , &
+                               XT_MNW        , &
+                               XT_WML        , &
+                               XT_BOT        , &
+                               XT_B1         , &
+                               XCT           , &
+                               XH_SNOW       , &
+                               XH_ICE        , &
+                               XH_ML         , &
+                               XH_B1         , &
+                               XTS            
 USE MODD_FLAKE_GRID_n, ONLY : XGRID_PAR, XLAT, XLON, XMESH_SIZE
 USE MODD_CH_WATFLUX_n,   ONLY : XDEP, CCH_NAMES, CSV
 
 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -66,6 +67,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('DEALLOC_FLAKE_N',0,ZHOOK_HANDLE)
 IF (ASSOCIATED(LCOVER ))  DEALLOCATE(LCOVER )
 IF (ASSOCIATED(XCOVER ))  DEALLOCATE(XCOVER )
@@ -107,10 +109,10 @@ IF (ASSOCIATED(XMESH_SIZE)) DEALLOCATE(XMESH_SIZE)
 IF(ASSOCIATED(XDEP))      DEALLOCATE(XDEP)
 IF(ASSOCIATED(CCH_NAMES)) DEALLOCATE(CCH_NAMES)
 IF(ASSOCIATED(CSV))       DEALLOCATE(CSV)
+IF (LHOOK) CALL DR_HOOK('DEALLOC_FLAKE_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DEALLOC_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLOC_FLAKE_n
 
 

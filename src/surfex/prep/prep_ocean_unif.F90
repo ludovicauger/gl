@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_PREP_OCEAN_UNIF
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -23,8 +21,6 @@ END INTERFACE
 END MODULE MODI_PREP_OCEAN_UNIF
 !     #################################################################################
 SUBROUTINE PREP_OCEAN_UNIF(KLUOUT,HSURF,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_OCEAN_UNIF* - prepares oceanic field from prescribed values
@@ -54,6 +50,9 @@ USE MODD_PREP,       ONLY : CINTERP_TYPE
 USE MODD_PREP_SEAFLUX,   ONLY : XSST_UNIF
 USE MODD_OCEAN_GRID_n
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -66,12 +65,12 @@ REAL, POINTER, DIMENSION(:,:,:)   :: PFIELD    ! field to interpolate horizontal
 REAL :: ZSSS_UNIF=37.6
 REAL :: ZGRADT,ZGRADS
 INTEGER :: JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_OCEAN_UNIF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_OCEAN_UNIF:PREP_OCEAN_UNIF',0,ZHOOK_HANDLE)
 SELECT CASE(HSURF)
 !
 !*      3.1    oceanic temperature
@@ -108,8 +107,8 @@ END SELECT
 !              --------------------
 !
 CINTERP_TYPE='UNIF  '
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_OCEAN_UNIF:PREP_OCEAN_UNIF',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREP_OCEAN_UNIF',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_OCEAN_UNIF

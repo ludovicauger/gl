@@ -1,7 +1,5 @@
 !!    ################################ 
       MODULE MODI_CH_INIT_DEP_ISBA_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ################################ 
 !!
 INTERFACE
@@ -22,8 +20,6 @@ END MODULE MODI_CH_INIT_DEP_ISBA_n
 !!
 !!    ################################################## 
       SUBROUTINE CH_INIT_DEP_ISBA_n(KCH,KLUOUT,HSV,KLU)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ##################################################
 !!
 !!*** *CH_INIT_DEP_ISBA_n*
@@ -85,7 +81,7 @@ USE MODI_CONVERT_COVER_CH_ISBA
 !
 USE MODD_CH_ISBA_n,      ONLY: NBEQ, CCH_DRY_DEP, XDEP, XSOILRC_SO2, XSOILRC_O3
 USE MODD_CH_ISBA,        ONLY: XRCCLAYSO2, XRCCLAYO3, XRCSANDSO2, XRCSANDO3, &
-                               XRCSNOWSO2, XRCSNOWO3, XLANDREXT
+                                XRCSNOWSO2, XRCSNOWO3, XLANDREXT 
 USE MODD_ISBA_n,         ONLY: XCOVER, NPATCH
 USE MODD_CH_SURF
 USE MODD_SURF_PAR,       ONLY : XUNDEF
@@ -96,6 +92,9 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 !*       0.     DECLARATIONS
 !               ------------
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -116,14 +115,14 @@ REAL             , DIMENSION(:), ALLOCATABLE :: ZRESISVAL
 ! chemical reactivity factor value
 !
 INTEGER :: JI, JNREAL ! loop control variables
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !=============================================================================
 !
   !
   !        1. Default values
   !        
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('CH_INIT_DEP_ISBA_N',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MODI_CH_INIT_DEP_ISBA_N:CH_INIT_DEP_ISBA_N',0,ZHOOK_HANDLE)
   XRCCLAYSO2 = XUNDEF
   XRCCLAYO3  = XUNDEF
   XRCSANDSO2 = XUNDEF
@@ -153,7 +152,7 @@ INTEGER :: JI, JNREAL ! loop control variables
 
     ! open input file
     WRITE(KLUOUT,*) &
-         "CH_INIT_DEP_ISBA_n: reading  reactivity factor "
+          "CH_INIT_DEP_ISBA_n: reading  reactivity factor " 
     CALL CH_OPEN_INPUTB("SURF_RES", KCH, KLUOUT)
     !
     ! read number of input surface resistance IRESIS
@@ -202,8 +201,8 @@ INTEGER :: JI, JNREAL ! loop control variables
   ELSE
     ALLOCATE(XDEP(0,0,0))
   END IF
+  IF (LHOOK) CALL DR_HOOK('MODI_CH_INIT_DEP_ISBA_N:CH_INIT_DEP_ISBA_N',1,ZHOOK_HANDLE)
   !
   !=============================================================================
   !
-IF (LHOOK) CALL DR_HOOK('CH_INIT_DEP_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_INIT_DEP_ISBA_n

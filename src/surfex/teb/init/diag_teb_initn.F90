@@ -1,7 +1,5 @@
 !     #######################
       MODULE MODI_DIAG_TEB_INIT_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
 !
@@ -18,8 +16,6 @@ END MODULE MODI_DIAG_TEB_INIT_n
 !
 !     #####################
       SUBROUTINE DIAG_TEB_INIT_n(HPROGRAM,KLU,KSW)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !
 !!****  *DIAG_TEB_INIT_n* - routine to initialize TEB diagnostic variables
@@ -54,27 +50,40 @@ END MODULE MODI_DIAG_TEB_INIT_n
 !              ------------
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_TEB_n,         ONLY : TTIME
 USE MODD_TYPE_DATE_SURF
 USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS, &
-                            XRN, XH, XLE, XGFLUX, XRI,            &
-                            XCD, XCH, XCE, XZ0, XZ0H,             &
-                            XT2M, XQ2M, XHU2M,                    &
-                            XZON10M, XMER10M, XQS,                &
-                            XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, &
-                            XFMU, XFMV
+                             XRN, XH, XLE, XGFLUX, XRI,            &
+                             XCD, XCH, XCE, XZ0, XZ0H,             &
+                             XT2M, XQ2M, XHU2M,                    &
+                             XZON10M, XMER10M, XQS,                &
+                             XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, &
+                             XFMU, XFMV 
 !
+USE MODD_DIAG_SURF_ATM_n,   ONLY : LREAD_BUDGETC
 USE MODD_DIAG_MISC_TEB_n,   ONLY : LSURF_MISC_BUDGET,LSURF_BUDGETC,         &
-                                   LRESET_BUDGETC, TIME_BUDGETC,            &
-                                   XQF_BLD, XQF_TOWN, XDQS_TOWN,            &
-                                   XFLX_BLD,XTI_BLD_EQ,XQF_BLDWFR,          &
-                                   XTI_BLDWFR,                              &
-                                   XRN_ROAD, XH_ROAD, XLE_ROAD, XGFLUX_ROAD,&
-                                   XRN_WALL, XH_WALL, XGFLUX_WALL,          &
-                                   XRN_ROOF, XH_ROOF, XLE_ROOF, XGFLUX_ROOF,&
-                                   XRUNOFF, XRUNOFFC
+                                    LRESET_BUDGETC,                          &
+                                    XQF_BLD, XQF_TOWN, XDQS_TOWN,            &
+                                    XFLX_BLD,XTI_BLD_EQ,XQF_BLDWFR,          &
+                                    XTI_BLDWFR,                              &
+                                    XRN_ROAD, XH_ROAD, XLE_ROAD, XGFLUX_ROAD,&
+                                    XRN_WALL, XH_WALL, XGFLUX_WALL,          &
+                                    XRN_ROOF, XH_ROOF, XLE_ROOF, XGFLUX_ROOF,&
+                                    XRUNOFF, XRUNOFFC,                       &
+                                    XRN_GARDEN,XH_GARDEN,XLE_GARDEN,         &
+                                    XGFLUX_GARDEN,                           &
+                                    XRN_BLT,XH_BLT,XLE_BLT,XGFLUX_BLT,       &
+                                    XABS_SW_ROOF ,XABS_SW_SNOW_ROOF,         &
+                                    XABS_LW_ROOF ,XABS_LW_SNOW_ROOF,         &
+                                    XABS_SW_ROAD ,XABS_SW_SNOW_ROAD,         &
+                                    XABS_LW_ROAD ,XABS_LW_SNOW_ROAD,         &
+                                    XABS_SW_WALL ,                           &
+                                    XABS_LW_WALL ,                           &
+                                    XABS_SW_GARDEN,XABS_LW_GARDEN 
 !
 USE MODI_READ_SURF
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -88,17 +97,15 @@ CHARACTER(LEN=6), INTENT(IN):: HPROGRAM  ! program calling
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER           :: KRESP          ! KRESP  : return-code if a problem appears
+INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YREC           ! Name of the article to be read
-
-LOGICAL           :: GSURF_BUDGETC  ! T if cumulative budgets are present in the file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !* surface energy budget
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DIAG_TEB_INIT_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_TEB_INIT_N:DIAG_TEB_INIT_N',0,ZHOOK_HANDLE)
 IF (LSURF_BUDGET) THEN
   ALLOCATE(XRN     (KLU))
   ALLOCATE(XH      (KLU))
@@ -167,6 +174,27 @@ IF (LSURF_MISC_BUDGET) THEN
   ALLOCATE(XLE_ROOF     (KLU))
   ALLOCATE(XGFLUX_ROOF  (KLU))
   ALLOCATE(XRUNOFF  (KLU))
+  ALLOCATE(XRN_GARDEN   (KLU))
+  ALLOCATE(XH_GARDEN    (KLU))
+  ALLOCATE(XLE_GARDEN   (KLU))
+  ALLOCATE(XGFLUX_GARDEN(KLU))
+  ALLOCATE(XRN_BLT      (KLU))
+  ALLOCATE(XH_BLT       (KLU))
+  ALLOCATE(XLE_BLT      (KLU))
+  ALLOCATE(XGFLUX_BLT   (KLU))
+  !
+  ALLOCATE(XABS_SW_ROOF      (KLU))
+  ALLOCATE(XABS_SW_SNOW_ROOF (KLU))
+  ALLOCATE(XABS_LW_ROOF      (KLU))
+  ALLOCATE(XABS_LW_SNOW_ROOF (KLU))
+  ALLOCATE(XABS_SW_ROAD      (KLU))
+  ALLOCATE(XABS_SW_SNOW_ROAD (KLU))
+  ALLOCATE(XABS_LW_ROAD      (KLU))
+  ALLOCATE(XABS_LW_SNOW_ROAD (KLU))
+  ALLOCATE(XABS_SW_WALL      (KLU))
+  ALLOCATE(XABS_LW_WALL      (KLU))
+  ALLOCATE(XABS_SW_GARDEN    (KLU))
+  ALLOCATE(XABS_LW_GARDEN    (KLU))
   !
   XQF_BLD     = XUNDEF
   XQF_BLDWFR  = XUNDEF
@@ -187,6 +215,27 @@ IF (LSURF_MISC_BUDGET) THEN
   XLE_ROOF      = XUNDEF
   XGFLUX_ROOF   = XUNDEF 
   XRUNOFF   = XUNDEF 
+  XRN_GARDEN    = XUNDEF
+  XH_GARDEN     = XUNDEF
+  XLE_GARDEN    = XUNDEF
+  XGFLUX_GARDEN = XUNDEF  
+  XRN_BLT       = XUNDEF
+  XH_BLT        = XUNDEF
+  XLE_BLT       = XUNDEF
+  XGFLUX_BLT    = XUNDEF  
+!
+  XABS_SW_ROOF       = XUNDEF  
+  XABS_SW_SNOW_ROOF  = XUNDEF  
+  XABS_LW_ROOF       = XUNDEF  
+  XABS_LW_SNOW_ROOF  = XUNDEF  
+  XABS_SW_ROAD       = XUNDEF  
+  XABS_SW_SNOW_ROAD  = XUNDEF  
+  XABS_LW_ROAD       = XUNDEF  
+  XABS_LW_SNOW_ROAD  = XUNDEF  
+  XABS_SW_WALL       = XUNDEF  
+  XABS_LW_WALL       = XUNDEF  
+  XABS_SW_GARDEN     = XUNDEF  
+  XABS_LW_GARDEN     = XUNDEF  
 ENDIF
 !
 !* transfer coefficients
@@ -219,25 +268,17 @@ END IF
 IF (LSURF_BUDGETC) THEN
   ALLOCATE(XRUNOFFC     (KLU))
   !
-  YREC='BUDC_TWN'
-  CALL READ_SURF(HPROGRAM,YREC,GSURF_BUDGETC,KRESP)
-  !
-  IF (.NOT. GSURF_BUDGETC) THEN
+  IF (.NOT. LREAD_BUDGETC) THEN
         XRUNOFFC = 0.
-        TIME_BUDGETC = TTIME
-  ELSEIF (GSURF_BUDGETC.AND.LRESET_BUDGETC) THEN
+  ELSEIF (LREAD_BUDGETC.AND.LRESET_BUDGETC) THEN
         XRUNOFFC = 0.
-        TIME_BUDGETC = TTIME
   ELSE
-        YREC='TIME_BUDCTWN'
-        CALL READ_SURF(HPROGRAM,YREC,TIME_BUDGETC,KRESP)
-
         YREC='RUNOFFC_TWN'
-        CALL READ_SURF(HPROGRAM,YREC,XRUNOFFC    ,KRESP)
+        CALL READ_SURF(HPROGRAM,YREC,XRUNOFFC,IRESP)
   ENDIF
 ENDIF    
+IF (LHOOK) CALL DR_HOOK('MODI_DIAG_TEB_INIT_N:DIAG_TEB_INIT_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('DIAG_TEB_INIT_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_TEB_INIT_n

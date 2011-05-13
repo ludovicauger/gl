@@ -1,7 +1,5 @@
 !     #######################################################
       SUBROUTINE IO_BUFF_CLEAN_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *IO_BUFF_CLEAN_n* - routine to clean the I/O buffer
@@ -37,6 +35,9 @@
 !
 USE MODD_IO_BUFF_n, ONLY : CREC, NREC
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -48,11 +49,12 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('IO_BUFF_CLEAN_N',0,ZHOOK_HANDLE)
 CREC='                '
 NREC=0
+IF (LHOOK) CALL DR_HOOK('IO_BUFF_CLEAN_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('IO_BUFF_CLEAN_N',1,ZHOOK_HANDLE)
 END SUBROUTINE IO_BUFF_CLEAN_n

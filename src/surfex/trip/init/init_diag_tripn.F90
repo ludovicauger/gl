@@ -1,21 +1,16 @@
 !     ######spl
       MODULE MODI_INIT_DIAG_TRIP_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !
 INTERFACE
 !
 !
-      SUBROUTINE INIT_DIAG_TRIP_n (KLUOUT,HFILE,KLON,KLAT,PLONMIN,PLONMAX,&
-                                   PLATMIN,PLATMAX,HTITLE,HTIMEUNIT,OTIME)
+      SUBROUTINE INIT_DIAG_TRIP_n (KLUOUT,HFILE,KLON,KLAT,HTITLE,HTIMEUNIT,OTIME)
 !
 CHARACTER(LEN=*), INTENT(IN) :: HFILE, HTITLE, HTIMEUNIT
 !
 INTEGER, INTENT(IN)          :: KLUOUT, KLON, KLAT
-!
-REAL, INTENT(IN)             :: PLONMIN, PLONMAX, PLATMIN, PLATMAX
 !
 LOGICAL, INTENT(IN)          :: OTIME
 !
@@ -27,10 +22,7 @@ END INTERFACE
 !
 END MODULE MODI_INIT_DIAG_TRIP_n
 !     ######spl
-      SUBROUTINE INIT_DIAG_TRIP_n (KLUOUT,HFILE,KLON,KLAT,PLONMIN,PLONMAX,&
-                                   PLATMIN,PLATMAX,HTITLE,HTIMEUNIT,OTIME)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE INIT_DIAG_TRIP_n (KLUOUT,HFILE,KLON,KLAT,HTITLE,HTIMEUNIT,OTIME)
 !     #######################################################################
 !
 !!****  *INIT_DIAG_TRIP_n*  
@@ -62,6 +54,9 @@ USE MODD_TRIP_PAR, ONLY : XTRIP_UNDEF
 !
 USE MODD_DIAG_TRIP_n
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 include 'netcdf.inc'
@@ -72,8 +67,6 @@ include 'netcdf.inc'
 CHARACTER(LEN=*), INTENT(IN) :: HFILE, HTITLE, HTIMEUNIT
 !
 INTEGER, INTENT(IN)          :: KLUOUT, KLON, KLAT
-!
-REAL, INTENT(IN)             :: PLONMIN, PLONMAX, PLATMIN, PLATMAX
 !
 LOGICAL, INTENT(IN)          :: OTIME
 !
@@ -88,17 +81,15 @@ CHARACTER(LEN=nf_max_name) :: YFILE,YTITLE,YTIMEUNIT
 REAL, DIMENSION(:), ALLOCATABLE ::  ZLON
 REAL, DIMENSION(:), ALLOCATABLE ::  ZLAT
 !
-REAL    :: ZRES, ZWORK
-!
-INTEGER :: I, INDIAG, INCID, INUM
+INTEGER :: INDIAG, INCID, INUM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
 ! * Number of output variable
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('INIT_DIAG_TRIP_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_INIT_DIAG_TRIP_N:INIT_DIAG_TRIP_N',0,ZHOOK_HANDLE)
 INUM   = 0
 INDIAG = 2
 IF(LTRIP_DIAG_MISC) INDIAG = INDIAG + 1
@@ -106,7 +97,7 @@ IF(CGROUNDW/='DEF') INDIAG = INDIAG + 2
 IF(CVIT=='VAR')     INDIAG = INDIAG + 2
 IF(LFLOODT)THEN
   INDIAG = INDIAG + 3
-  IF(LTRIP_DIAG_MISC) INDIAG = INDIAG + 10
+  IF(LTRIP_DIAG_MISC) INDIAG = INDIAG + 8
 ENDIF
 !
 ! * Allocate netcdf file attributs
@@ -195,11 +186,6 @@ IF(LFLOODT)THEN
     YUNIT  (INUM)= 'm s-1                     '
 !
     INUM = INUM + 1
-    YVNAME (INUM)= 'MEX                       '
-    YVLNAME(INUM)= 'River mass excess         '
-    YUNIT  (INUM)= 'kg m-2                    '
-!
-    INUM = INUM + 1
     YVNAME (INUM)= 'QRF                       '
     YVLNAME(INUM)= 'River flow to floodplain  '
     YUNIT  (INUM)= 'm3 s-1                    '
@@ -208,11 +194,6 @@ IF(LFLOODT)THEN
     YVNAME (INUM)= 'VFOUT                     '
     YVLNAME(INUM)= 'Flood to river velocity   '
     YUNIT  (INUM)= 'm s-1                     '
-!
-    INUM = INUM + 1
-    YVNAME (INUM)= 'MDEF                      '
-    YVLNAME(INUM)= 'River mass deficit        '
-    YUNIT  (INUM)= 'kg m-2                    '
 !
     INUM = INUM + 1
     YVNAME (INUM)= 'QFR                       '
@@ -284,8 +265,6 @@ IF(LFLOODT)THEN
     ALLOCATE(XDIAG_QRF   (KLON,KLAT))
     ALLOCATE(XDIAG_VFIN  (KLON,KLAT))
     ALLOCATE(XDIAG_VFOUT (KLON,KLAT))
-    ALLOCATE(XDIAG_MDEF  (KLON,KLAT))
-    ALLOCATE(XDIAG_MEX   (KLON,KLAT))
     ALLOCATE(XDIAG_WF    (KLON,KLAT))
     ALLOCATE(XDIAG_LF    (KLON,KLAT))
     ALLOCATE(XDIAG_HSF   (KLON,KLAT))
@@ -294,8 +273,6 @@ IF(LFLOODT)THEN
     XDIAG_QRF   (:,:) = 0.0
     XDIAG_VFIN  (:,:) = 0.0
     XDIAG_VFOUT (:,:) = 0.0
-    XDIAG_MDEF  (:,:) = 0.0
-    XDIAG_MEX   (:,:) = 0.0
     XDIAG_WF    (:,:) = 0.0
     XDIAG_LF    (:,:) = 0.0
     XDIAG_HSF   (:,:) = 0.0
@@ -305,8 +282,6 @@ IF(LFLOODT)THEN
     ALLOCATE(XDIAG_QRF   (0,0))
     ALLOCATE(XDIAG_VFIN  (0,0))
     ALLOCATE(XDIAG_VFOUT (0,0))
-    ALLOCATE(XDIAG_MDEF  (0,0))
-    ALLOCATE(XDIAG_MEX   (0,0))
     ALLOCATE(XDIAG_WF    (0,0))
     ALLOCATE(XDIAG_LF    (0,0))
     ALLOCATE(XDIAG_HSF   (0,0))
@@ -320,8 +295,6 @@ ELSE
   ALLOCATE(XDIAG_QRF       (0,0))
   ALLOCATE(XDIAG_VFIN      (0,0))
   ALLOCATE(XDIAG_VFOUT     (0,0))
-  ALLOCATE(XDIAG_MDEF      (0,0))
-  ALLOCATE(XDIAG_MEX       (0,0))
   ALLOCATE(XDIAG_WF        (0,0))
   ALLOCATE(XDIAG_LF        (0,0))
   ALLOCATE(XDIAG_HSF       (0,0))
@@ -334,19 +307,7 @@ YFILE     = HFILE(1:LEN_TRIM(HFILE))
 YTITLE    = HTITLE(1:LEN_TRIM(HTITLE))
 YTIMEUNIT = HTIMEUNIT(1:LEN_TRIM(HTIMEUNIT))
 !
-ZRES  = (PLONMAX-PLONMIN)/KLON
-ZWORK = PLONMIN-(ZRES/2.)
-DO I=1,KLON
-   ZWORK   = ZWORK + ZRES
-   ZLON(I) = ZWORK
-ENDDO
-!
-ZRES = (PLATMAX-PLATMIN)/KLAT
-ZWORK =PLATMIN-(ZRES/2.)
-DO I=1,KLAT
-   ZWORK   = ZWORK + ZRES
-   ZLAT(I) = ZWORK
-ENDDO
+CALL GET_LONLAT_TRIP(KLON,KLAT,ZLON,ZLAT)
 !
 CALL NCCREATE(KLUOUT,YFILE,YTITLE,YTIMEUNIT,YVNAME,YVLNAME,YUNIT,ZLON,ZLAT,XTRIP_UNDEF,LNCPRINT,INCID,OTIME)
 !
@@ -359,10 +320,10 @@ DEALLOCATE(YVLNAME )
 DEALLOCATE(YUNIT   )
 DEALLOCATE(ZLON    )
 DEALLOCATE(ZLAT    )
+IF (LHOOK) CALL DR_HOOK('MODI_INIT_DIAG_TRIP_N:INIT_DIAG_TRIP_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INIT_DIAG_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_DIAG_TRIP_n
 
 

@@ -1,7 +1,5 @@
 !      ######################
 MODULE MODI_PGD_GRID_IO_INIT
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -18,8 +16,6 @@ END MODULE MODI_PGD_GRID_IO_INIT
 !
 !     ######################################
       SUBROUTINE PGD_GRID_IO_INIT(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################
 !!
 !!    PURPOSE
@@ -54,12 +50,16 @@ END MODULE MODI_PGD_GRID_IO_INIT
 !*    0.     DECLARATION
 !            -----------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
 !            ------------------------------
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling READ_PGD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 !*    0.2    Declaration of local variables
@@ -67,13 +67,12 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling READ_PGD
 !
 !------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PGD_GRID_IO_INIT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_GRID_IO_INIT:PGD_GRID_IO_INIT',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
   CALL PGD_GRID_IO_INIT_MNH
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_PGD_GRID_IO_INIT:PGD_GRID_IO_INIT',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PGD_GRID_IO_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_GRID_IO_INIT

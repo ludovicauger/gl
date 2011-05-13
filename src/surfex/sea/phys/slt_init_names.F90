@@ -1,8 +1,6 @@
 
 !!    ################################ 
       MODULE MODI_SLT_INIT_NAMES
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ################################ 
 !!
 INTERFACE
@@ -30,8 +28,6 @@ END MODULE MODI_SLT_INIT_NAMES
 !!
 !!    ###########################################
 SUBROUTINE SLT_INIT_NAMES (KLUOUT,HSV,KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG,ORGFIX,HSLTYN)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ###########################################
 !!
 !!*** *SLT_INIT_NAMES*
@@ -63,6 +59,10 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !*       0.     DECLARATIONS
 !               ------------
 USE MODD_SLT_SURF, ONLY : JPMODE_SLT
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -82,12 +82,12 @@ CHARACTER(LEN=*), INTENT(OUT), OPTIONAL      :: HSLTYN      ! sea salt or not
 INTEGER :: JSV  !! loop on scalar variables
 CHARACTER(LEN=4) :: YRC1
 CHARACTER(LEN=2) :: YRC2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 
 !Initialize output variables
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SLT_INIT_NAMES',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SLT_INIT_NAMES:SLT_INIT_NAMES',0,ZHOOK_HANDLE)
 KSLTEQ = 0
 KSV_SLTBEG=0
 KSV_SLTEND=0
@@ -126,7 +126,7 @@ ELSE IF (ORGFIX) THEN
 ELSE
  JPMODE_SLT = INT((KSV_SLTEND - KSV_SLTBEG +1) / 2.)
 END IF
+IF (LHOOK) CALL DR_HOOK('MODI_SLT_INIT_NAMES:SLT_INIT_NAMES',1,ZHOOK_HANDLE)
 
 
-IF (LHOOK) CALL DR_HOOK('SLT_INIT_NAMES',1,ZHOOK_HANDLE)
 END SUBROUTINE SLT_INIT_NAMES

@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_PREP_VER_SNOW
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -28,8 +26,6 @@ END INTERFACE
 END MODULE MODI_PREP_VER_SNOW
 !          ###########################################
 SUBROUTINE PREP_VER_SNOW(TPSNOW,PZS_LS,PZS,PTG_LS,PTG,KDEEP_SOIL)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !          ###########################################
 !
 !
@@ -65,6 +61,9 @@ USE MODI_SNOW_HEAT_TO_T_WLIQ
 USE MODI_SNOW_T_WLIQ_TO_HEAT
 USE MODI_MKFLAG_SNOW
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -89,11 +88,11 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWSNOW2   ! snow content     on final   o
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZTSNOW2   ! snow temperature on final   orography
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWLIQ     ! snow liquid water content
 REAL, DIMENSION(:,:),   ALLOCATABLE :: ZZSFREEZE ! altitude where deep soil freezes
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_VER_SNOW',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_VER_SNOW:PREP_VER_SNOW',0,ZHOOK_HANDLE)
 IPATCH = SIZE(TPSNOW%WSNOW,3)
 !
 !*       1.    Snow reservoir on initial orography
@@ -119,7 +118,7 @@ SELECT CASE(TPSNOW%SCHEME)
     END IF
   CASE ('1-L')
     ZTSNOW_LS(:,:,:) =  TPSNOW%T(:,:,:)
-  CASE ('3-L')
+  CASE ('3-L','CRO')
     CALL SNOW_HEAT_TO_T_WLIQ(TPSNOW%HEAT(:,:,:),TPSNOW%RHO(:,:,:),ZTSNOW_LS(:,:,:))
 END SELECT
 !
@@ -132,7 +131,7 @@ ALLOCATE(ZTSNOW(SIZE(TPSNOW%WSNOW,1),SIZE(TPSNOW%WSNOW,2),IPATCH))
 DO JPATCH=1,IPATCH
   DO JLAYER=1,TPSNOW%NLAYER
     ZTSNOW(:,JLAYER,JPATCH) = ZTSNOW_LS(:,JLAYER,JPATCH)           &
-                            + XT_CLIM_GRAD  * (PZS(:) - PZS_LS(:))
+                             + XT_CLIM_GRAD  * (PZS(:) - PZS_LS(:)) 
   END DO
 END DO
 !
@@ -152,7 +151,7 @@ DO JPATCH=1,IPATCH
   DO JLAYER=1,TPSNOW%NLAYER
     WHERE(ZWSNOW_LS(:,JLAYER,JPATCH)>0.)
       ZWSNOW(:,JLAYER,JPATCH) = ZWSNOW_LS(:,JLAYER,JPATCH)              &
-                              + XWSNOW_CLIM_GRAD  * (PZS(:) - PZS_LS(:))
+                               + XWSNOW_CLIM_GRAD  * (PZS(:) - PZS_LS(:)) 
       ZWSNOW(:,JLAYER,JPATCH) = MAX(ZWSNOW(:,JLAYER,JPATCH),0.)
     END WHERE
   END DO
@@ -203,7 +202,7 @@ IF (PRESENT(PTG)) THEN
   DO JPATCH=1,IPATCH
     DO JLAYER=1,TPSNOW%NLAYER
       WHERE(TPSNOW%WSNOW(:,JLAYER,JPATCH)/=XUNDEF .AND. ZWSNOW_LS(:,JLAYER,JPATCH)==0. &
-                                                  .AND. (PZS(:)-PZS_LS(:))>1000. )
+                                                   .AND. (PZS(:)-PZS_LS(:))>1000. ) 
         TPSNOW%WSNOW(:,JLAYER,JPATCH) = ZWSNOW2(:,JLAYER,JPATCH)
         ZTSNOW      (:,JLAYER,JPATCH) = ZTSNOW2(:,JLAYER,JPATCH)
       END WHERE
@@ -238,7 +237,7 @@ SELECT CASE(TPSNOW%SCHEME)
   CASE('1-L')
     !* snow temperature cannot be larger than 0 C
     TPSNOW%T (:,:,:) = MIN ( ZTSNOW(:,:,:), XTT ) 
-  CASE('3-L')
+  CASE('3-L','CRO')
     ALLOCATE(ZWLIQ(SIZE(TPSNOW%WSNOW,1),SIZE(TPSNOW%WSNOW,2),IPATCH))
     CALL SNOW_T_WLIQ_TO_HEAT(TPSNOW%HEAT,TPSNOW%RHO,ZTSNOW)
     CALL SNOW_HEAT_TO_T_WLIQ(TPSNOW%HEAT,TPSNOW%RHO,ZTSNOW,ZWLIQ)
@@ -258,7 +257,7 @@ DEALLOCATE(ZWSNOW_LS)
 DEALLOCATE(ZTSNOW_LS)
 DEALLOCATE(ZWSNOW   )
 DEALLOCATE(ZTSNOW   )
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_VER_SNOW:PREP_VER_SNOW',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_VER_SNOW',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_VER_SNOW

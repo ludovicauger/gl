@@ -1,13 +1,11 @@
 !==================================================================
 MODULE MODI_OL_READ_ATM_CONF_NETCDF
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 INTERFACE
 SUBROUTINE OL_READ_ATM_CONF_NETCDF(HSURF_FILETYPE,              &
-                                   PDURATION, PTSTEP_FORC, KNI, &
-                                   KYEAR, KMONTH, KDAY, PTIME,  &
-                                   PLAT, PLON, PZS,             &
-                                   PZREF, PUREF                 )
+                                    PDURATION, PTSTEP_FORC, KNI, &
+                                    KYEAR, KMONTH, KDAY, PTIME,  &
+                                    PLAT, PLON, PZS,             &
+                                    PZREF, PUREF                 ) 
 CHARACTER(LEN=6), INTENT(IN)  :: HSURF_FILETYPE
 INTEGER,          INTENT(OUT) :: KNI
 INTEGER,          INTENT(OUT) :: KYEAR, KMONTH, KDAY
@@ -21,12 +19,10 @@ END INTERFACE
 END MODULE MODI_OL_READ_ATM_CONF_NETCDF
 !==================================================================
 SUBROUTINE OL_READ_ATM_CONF_NETCDF(HSURF_FILETYPE,              &
-                                   PDURATION, PTSTEP_FORC, KNI, &
-                                   KYEAR, KMONTH, KDAY, PTIME,  &
-                                   PLAT, PLON, PZS,             &
-                                   PZREF, PUREF                 )
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                    PDURATION, PTSTEP_FORC, KNI, &
+                                    KYEAR, KMONTH, KDAY, PTIME,  &
+                                    PLAT, PLON, PZS,             &
+                                    PZREF, PUREF                 ) 
 !
 !==================================================================
 !!****  *OL_READ_ATM_CONF* - Initialization routine
@@ -63,6 +59,9 @@ USE MODI_READ_SURF
 USE MODI_GET_LUOUT
 USE MODD_TYPE_DATE_SURF
 !==================================================================
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 CHARACTER(LEN=6), INTENT(IN)  :: HSURF_FILETYPE
@@ -80,13 +79,13 @@ INTEGER                       :: IRET, INB_FORC
 INTEGER                       :: INI
 INTEGER                       :: ILUOUT
 TYPE (DATE_TIME)              :: TTIME
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !==================================================================
 !
 !*      0.    IO initialization
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('OL_READ_ATM_CONF_NETCDF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_OL_READ_ATM_CONF_NETCDF:OL_READ_ATM_CONF_NETCDF',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HSURF_FILETYPE,ILUOUT)
 !
 !*      1.    Read parameters from netcdf forcing file
@@ -157,10 +156,10 @@ IF ( PTIME /= ZTIME ) THEN
    WRITE(ILUOUT,*)' TIME INCONSISTANCY: ',PTIME,'/',ZTIME
    CALL ABOR1_SFX('OL_READ_ATM_CONF_NETCDF: TIME INCONSISTENCY')
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_OL_READ_ATM_CONF_NETCDF:OL_READ_ATM_CONF_NETCDF',1,ZHOOK_HANDLE)
 !
 !
 !==================================================================
 !
-IF (LHOOK) CALL DR_HOOK('OL_READ_ATM_CONF_NETCDF',1,ZHOOK_HANDLE)
 END SUBROUTINE OL_READ_ATM_CONF_NETCDF
 

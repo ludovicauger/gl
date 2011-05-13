@@ -1,16 +1,15 @@
 !     ########################
       MODULE MODI_READ_DIRECT
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE READ_DIRECT
 !
-      SUBROUTINE READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
+      SUBROUTINE READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
 !
 CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
 CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
 CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
 CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
+CHARACTER(LEN=20), INTENT(IN) :: HFIELD        ! Name of the field.
 !
 !
 END SUBROUTINE READ_DIRECT
@@ -20,9 +19,7 @@ END MODULE MODI_READ_DIRECT
 !
 !
 !     #########################################################
-      SUBROUTINE READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
 !     #########################################################
 !
 !!**** *READ_DIRECT1* reads a latlon file and call treatment subroutine
@@ -52,6 +49,7 @@ END MODULE MODI_READ_DIRECT
 !!
 !!    Original    11/09/95
 !!
+!! V. Masson, March 2010     Optimization of some lat/lon boundaries computations
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -71,6 +69,9 @@ USE MODI_INI_SSOWORK
 USE MODI_PT_BY_PT_TREATMENT
 USE MODE_CHAR2REAL
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
@@ -80,6 +81,7 @@ CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
 CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
 CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
 CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
+CHARACTER(LEN=20), INTENT(IN) :: HFIELD        ! Name of the field.
 !
 !*    0.2    Declaration of local variables read in the data file head
 !            ---------------------------------------------------------
@@ -128,6 +130,7 @@ REAL    :: ZLONMAX                    ! maximum longitude of mask mesh
 REAL    :: ZLATMIN                    ! minimum latitude of mask mesh
 REAL    :: ZLATMAX                    ! maximum latitude of mask mesh
 REAL    :: ZSHIFT                     ! shift on longitudes
+REAL    :: ZFACT                      ! Factor integer to real
 !
 CHARACTER,        DIMENSION(:), ALLOCATABLE :: IVALUE8 ! value of a data point
 CHARACTER(LEN=2), DIMENSION(:), ALLOCATABLE :: IVALUE16 ! value of a data point
@@ -147,10 +150,10 @@ LOGICAL                           :: GSWAP              ! T: swap has been done
 !
 INTEGER          :: IRECLENGTH        ! record length
 INTEGER          :: IREC              ! record number
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_DIRECT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_DIRECT:READ_DIRECT',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.     Openning of global field
@@ -165,7 +168,7 @@ YFILEHDR =ADJUSTL(ADJUSTR(HFILENAME)//'.hdr')
 !*    1.2    Openning of header
 !            ------------------
 !
-CALL OPEN_NAMELIST(HPROGRAM,HSCHEME,IGLBHDR,YFILEHDR)
+CALL OPEN_NAMELIST(HPROGRAM,IGLBHDR,YFILEHDR)
 !
 !*    1.3    Reading in header of direct access characteristics
 !            --------------------------------------------------
@@ -196,6 +199,15 @@ IF (IINDEX/=0) IBITS=32
 IINDEX=INDEX(YSTRING1,'4')
 IF (IINDEX/=0) IBITS=64
 !
+IF(YTYPE=='INTEGER')THEN
+  IF(HFIELD=='CTI'.OR.HFIELD=='sand fraction'.OR.HFIELD=='clay fraction')THEN
+    ZFACT=100.0
+  ELSE
+    ZFACT=1.0
+  ENDIF
+ELSE
+  ZFACT=1.0
+ENDIF
 !
 !----------------------------------------------------------------------------
 !
@@ -206,9 +218,8 @@ IF (IINDEX/=0) IBITS=64
 !            -----------------
 !
 CALL READHEAD(IGLBHDR,ZGLBLATMIN,ZGLBLATMAX,ZGLBLONMIN,ZGLBLONMAX, &
-              INBLINE,INBCOL,ZNODATA,ZDLAT,ZDLON,ZLAT,ZLON,IERR)
+               INBLINE,INBCOL,ZNODATA,ZDLAT,ZDLON,ZLAT,ZLON,IERR) 
 IF (IERR/=0) CALL ABOR1_SFX('READ_DIRECT1: PB IN FILE HEADER')
-
 !
 !*    2.2    Closing of header
 !            -----------------
@@ -250,7 +261,7 @@ ALLOCATE (ZVALUE64(INBCOL))
 !            ------------------------------
 !
 CALL OPEN_FILE(HPROGRAM,IGLB,YFILENAME,'UNFORMATTED',           &
-               HACTION='READ',HACCESS='DIRECT',KRECL=IRECLENGTH )
+                HACTION='READ',HACCESS='DIRECT',KRECL=IRECLENGTH ) 
 !
 !----------------------------------------------------------------------------
 !
@@ -271,8 +282,8 @@ DO JLAT=1,360
 !*    5.     index limits on latitude
 !            ------------------------
 !
-  ILINE1=COUNT(ZLAT(:)> ZLATMAX)+1
-  ILINE2=COUNT(ZLAT(:)>=ZLATMIN)
+  ILINE1=MAX(MIN(INT((ZGLBLATMAX-ZDLAT/2.-ZLATMAX)/ZDLAT+1.),INBLINE),0)+1
+  ILINE2=MAX(MIN(INT((ZGLBLATMAX-ZDLAT/2.-ZLATMIN)/ZDLAT+1.),INBLINE),0)
   IF ( .NOT. ANY(ZLAT(:)<ZLATMAX .AND. ZLAT(:)>=ZLATMIN) ) CYCLE
 !
 !----------------------------------------------------------------------------
@@ -312,7 +323,7 @@ DO JLAT=1,360
         GSWAP = .TRUE.
         WRITE(ILUOUT,*) '*******************************************************************'
         WRITE(ILUOUT,*) 'Architecture of the machine needs to swap LITTLE_ENDIAN_ARCH to ', &
-                         LITTLE_ENDIAN_ARCH
+                          LITTLE_ENDIAN_ARCH 
         WRITE(ILUOUT,*) '*******************************************************************'
         JLINE = ILINE1
         CALL REFRESH_PGDWORK
@@ -332,13 +343,13 @@ DO JLAT=1,360
       READ(IGLB,REC=IREC) ZVALUE64(:)
       ZVALUE(:)=ZVALUE64(:)
       IF (      ANY(ABS(ZVALUE)>0. .AND. ABS(ZVALUE)<1.E-50) &
-           .OR. ANY(ABS(ZVALUE)>1.E20)                       ) THEN
+            .OR. ANY(ABS(ZVALUE)>1.E20)                       ) THEN 
         IF (GSWAP) CALL ABOR1_SFX('READ_DIRECT: SWAP ALREADY DONE, CANNOT BE REDONE')
         LITTLE_ENDIAN_ARCH = .NOT. LITTLE_ENDIAN_ARCH
         GSWAP = .TRUE.
         WRITE(ILUOUT,*) '*******************************************************************'
         WRITE(ILUOUT,*) 'Architecture of the machine needs to swap LITTLE_ENDIAN_ARCH to ', &
-                         LITTLE_ENDIAN_ARCH
+                          LITTLE_ENDIAN_ARCH 
         WRITE(ILUOUT,*) '*******************************************************************'
         JLINE = ILINE1
         CALL REFRESH_PGDWORK
@@ -347,6 +358,12 @@ DO JLAT=1,360
     ELSE
       CALL ABOR1_SFX('READ_DIRECT1: DATA TYPE NOT SUPPORTED')
     END IF
+!
+    IF(HFIELD=='CTI')THEN
+      WHERE(ZVALUE(:)<0.0)ZVALUE(:)=ZNODATA
+    ENDIF
+!
+    WHERE(ZVALUE(:)/=ZNODATA)ZVALUE(:)=ZVALUE(:)/ZFACT
 !
 !----------------------------------------------------------------------------
 !
@@ -375,21 +392,19 @@ DO JLAT=1,360
       ZGLBLONMAX = ZGLBLONMAX + ZSHIFT
 
 !
-      ZLON(:)    = ZLON(:)    + ZSHIFT
-
 !
 !*    5.2    index limits on longitude
 !            -------------------------
 !
-      ICOL1(1)=COUNT(ZLON(:)< ZLONMIN )+1
-      ICOL2(1)=COUNT(ZLON(:)<=ZLONMAX)
+      ICOL1(1)=MAX(MIN(INT((ZLONMIN-ZGLBLONMIN-ZDLON/2.)/ZDLON+1.),INBCOL),0)+1
+      ICOL2(1)=MAX(MIN(INT((ZLONMAX-ZGLBLONMIN-ZDLON/2.)/ZDLON+1.),INBCOL),0)
 !
 !* Does right domain border goes outside the global field longitude range?
 !* Does it then goes into the global field domain by the other side?
 !* Then a second part of the global field domain must be considered
 !
       ICOL1(2)=1
-      ICOL2(2)=COUNT(ZLON(:)+360.<=ZLONMAX)
+      ICOL2(2)=MAX(MIN(INT((ZLONMAX-ZGLBLONMIN-ZDLON/2.-360.)/ZDLON+1.),INBCOL),0)
 !
 !----------------------------------------------------------------------------
 !
@@ -430,7 +445,6 @@ DO JLAT=1,360
           ZLAT_WORK  (IWORK) = ZLAT  (JLINE)
           ZLON_WORK  (IWORK) = ZLON  (ICOLINDEX)
           ZVALUE_WORK(IWORK) = ZVALUE(ICOLINDEX)
-
 ! 
         END DO
 !
@@ -440,9 +454,9 @@ DO JLAT=1,360
 !            ----------------------------------------------------------
 !
           IF (IWORK>0) &
-          CALL PT_BY_PT_TREATMENT(ILUOUT, ZLAT_WORK(1:IWORK),ZLON_WORK(1:IWORK), &
-                                  ZVALUE_WORK(1:IWORK),                          &
-                                  HSUBROUTINE                                    )
+           CALL PT_BY_PT_TREATMENT(ILUOUT, ZLAT_WORK(1:IWORK),ZLON_WORK(1:IWORK), &
+                                   ZVALUE_WORK(1:IWORK),                          &
+                                   HSUBROUTINE                                    ) 
 !
 !-------------------------------------------------------------------------------
       END DO
@@ -474,8 +488,8 @@ DEALLOCATE (ZVALUE32)
 DEALLOCATE (ZVALUE64)
 !
 CALL CLOSE_FILE(HPROGRAM,IGLB)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_DIRECT:READ_DIRECT',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_DIRECT',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_DIRECT

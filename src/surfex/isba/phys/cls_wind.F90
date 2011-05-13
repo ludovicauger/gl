@@ -1,14 +1,12 @@
 !#######################
 MODULE MODI_CLS_WIND
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#######################
 !
 INTERFACE
 !
        SUBROUTINE CLS_WIND( PZONA, PMERA, PHW,                 &
-                            PCD, PCDN, PRI, PHV,               &
-                            PZON10M, PMER10M                   )
+                             PCD, PCDN, PRI, PHV,               &
+                             PZON10M, PMER10M                   ) 
 
 REAL, DIMENSION(:), INTENT(IN)       :: PZONA  ! zonal wind component
 REAL, DIMENSION(:), INTENT(IN)       :: PMERA  ! meridian wind component
@@ -29,10 +27,8 @@ END MODULE MODI_CLS_WIND
 !
 !     ###############################################################
        SUBROUTINE CLS_WIND( PZONA, PMERA, PHW,                 &
-                            PCD, PCDN, PRI, PHV,               &
-                            PZON10M, PMER10M                   )
-       USE PARKIND1, ONLY : JPRB
-       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                             PCD, PCDN, PRI, PHV,               &
+                             PZON10M, PMER10M                   ) 
 !     ###############################################################
 !
 !!****  *PARAMCLS*  
@@ -80,6 +76,9 @@ END MODULE MODI_CLS_WIND
 USE MODD_CSTS,     ONLY : XKARMAN
 USE MODD_SURF_PAR, ONLY : XUNDEF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -101,11 +100,11 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PMER10M! meridian wind at 10 meters
 !
 REAL, DIMENSION(SIZE(PHW)) :: ZBN,ZBD,ZRU
 REAL, DIMENSION(SIZE(PHW)) :: ZLOGU,ZCORU,ZIV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CLS_WIND',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CLS_WIND:CLS_WIND',0,ZHOOK_HANDLE)
 PZON10M(:) = XUNDEF
 PMER10M(:) = XUNDEF
 !
@@ -147,9 +146,9 @@ WHERE(PHV(:)<=PHW(:))
   PZON10M(:)=PZONA(:)*ZIV(:)
   PMER10M(:)=PMERA(:)*ZIV(:)
 END WHERE
+IF (LHOOK) CALL DR_HOOK('MODI_CLS_WIND:CLS_WIND',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('CLS_WIND',1,ZHOOK_HANDLE)
 END SUBROUTINE CLS_WIND
 

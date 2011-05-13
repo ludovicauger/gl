@@ -1,7 +1,5 @@
 !     ######spl
 MODULE MODE_DSTMBL
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   !PURPOSE: 
   !Take input from ISBA land surface model and
@@ -19,23 +17,27 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   !Alf Grini <alf.grini@cnrm.meteo.fr>
 
     USE MODD_DST_SURF, ONLY :  CVERMOD, XFLX_MSS_FDG_FCT
+!
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  USE PARKIND1  ,ONLY : JPRB
+!
   implicit none
   public
 
 contains
 
   subroutine dustflux_get(          &
-       PUSTAR                   &  !I [m/s] Wind friction speed 
-       ,PRHOA                   &  !I [kg/m3] air density at 2m height 
-       ,PWG                     &  !I [m3/m3] volumetric water content 
-       ,PZ0                     &  !I [m] roughness length of surface
-       ,PWSAT                   &  !I [m3 m-3] saturation liquid water content
-       ,PCLAY                   &  !I [frc] mass fraction clay
-       ,PSAND                   &  !I [frc] mass fraction sand
-       ,PWIND10M                &  !I [m/s] wind at 10m altitude
-       ,PSFDST                  &  !O [kg/m2/sec] Vertical dust flux
-       ,KSIZE                   &  !I [nbr] number of points for calculation
-       )
+        PUSTAR,                     &!I [m/s] Wind friction speed 
+        PRHOA,                     &!I [kg/m3] air density at 2m height 
+        PWG,                       &!I [m3/m3] volumetric water content 
+        PZ0,                       &!I [m] roughness length of surface
+        PWSAT,                     &!I [m3 m-3] saturation liquid water content
+        PCLAY,                     &!I [frc] mass fraction clay
+        PSAND,                     &!I [frc] mass fraction sand
+        PWIND10M,                  &!I [m/s] wind at 10m altitude
+        PSFDST,                    &!O [kg/m2/sec] Vertical dust flux
+        KSIZE                     &!I [nbr] number of points for calculation
+        ) 
 
     USE MODE_DSTMBLUTL                     !Dust mobilization subroutines
     USE MODD_DST_SURF, ONLY :  CVERMOD, XFLX_MSS_FDG_FCT
@@ -94,9 +96,9 @@ contains
     real, allocatable   :: ZWPRM(:)                       !threshold soil wetness
 
     integer             :: i                   !Counter for number of points (used in loops)
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     
     !Allocate the local variables
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('MODE_DSTMBL:DUSTFLUX_GET',0,ZHOOK_HANDLE)
     allocate (flg_mbl(KSIZE))
     allocate (frc_thr_ncr_drg(KSIZE))
@@ -133,20 +135,20 @@ contains
     ! Factor by which surface roughness increases threshold friction velocity 
     !++grini: fxm: USE WHOLE ARRAY OF Z0 INSTEAD OF ONLY RGH_MMN_MBL AS IN OLD CODE
     call frc_thr_ncr_drg_get( &
-         frc_thr_ncr_drg, & ! O [frc] Factor by which surface roughness increases threshold friction velocity
-         PZ0,             &! I [m] Roughness length momentum for this (erodible) surface
-         rgh_mmn_smt, &  !I [m] Smooth roughness length
-         KSIZE, &         !I [nbr] loop size
-         KSIZE )         !I [nbr] dimension size
+          frc_thr_ncr_drg,  &! O [frc] Factor by which surface roughness increases threshold friction velocity
+          PZ0,             &! I [m] Roughness length momentum for this (erodible) surface
+          rgh_mmn_smt,   &!I [m] Smooth roughness length
+          KSIZE,          &!I [nbr] loop size
+          KSIZE )         !I [nbr] dimension size 
 
     ! Convert volumetric water content to gravimetric water content
     call vwc2gwc( &
-         flg_mbl, & ! I [flg] Mobilization candidate flag
-         gwc_sfc, & ! O [kg kg-1] Gravimetric water content
-         PWSAT, &   ! I [m3 m-3] Saturated volumetric water content (sand-dependent)
-         PWG,   &   ! I [m3 m-3] Volumetric water content
-         KSIZE, &   ! I [nbr] loop size
-         KSIZE)     ! I [nbr] array dimension
+          flg_mbl,  &! I [flg] Mobilization candidate flag
+          gwc_sfc,  &! O [kg kg-1] Gravimetric water content
+          PWSAT,    &! I [m3 m-3] Saturated volumetric water content (sand-dependent)
+          PWG,      &! I [m3 m-3] Volumetric water content
+          KSIZE,    &! I [nbr] loop size
+          KSIZE)     ! I [nbr] array dimension 
          
 !
   if (CVERMOD=='CMDVER') then    
@@ -321,24 +323,24 @@ frc_thr_ncr_wtr(:) = 1.
        if (flg_mbl(i)) then
           ! Adjust threshold velocity for inhibition by moisture
           if (gwc_sfc(i) > ZWPRM(i)) &
-               frc_thr_ncr_wtr(i)=sqrt(1.0d0+1.21d0*(100.0d0*(gwc_sfc(i)-ZWPRM(i)))**0.68d0) ! [frc] FMB99 p. 155 (15)
+                frc_thr_ncr_wtr(i)=sqrt(1.0d0+1.21d0*(100.0d0*(gwc_sfc(i)-ZWPRM(i)))**0.68d0) ! [frc] FMB99 p. 155 (15) 
        endif ! endif flg_mbl
     end do   ! end loop over lon
 
 !
     ! fxm: Use surface density not midlayer density
-    call wnd_frc_thr_slt_get( &                     !++grini: Removed variables which were not used
-         PRHOA, &   ! I [kg m-3] Midlayer density
-         wnd_frc_thr_slt, &     ! O [m s-1] Threshold friction velocity for saltation
-         KSIZE,           &     ! I [nbr] loop dimension
-         KSIZE )                ! I [nbr] Array dimension 
+    call wnd_frc_thr_slt_get(                      &!++grini: Removed variables which were not used
+          PRHOA,    &! I [kg m-3] Midlayer density
+          wnd_frc_thr_slt,      &! O [m s-1] Threshold friction velocity for saltation
+          KSIZE,                &! I [nbr] loop dimension
+          KSIZE )                ! I [nbr] Array dimension  
 
 
     do i=1,KSIZE
-       wnd_frc_thr_slt(i)= &         ! [m s-1] Threshold friction velocity for saltation
-            wnd_frc_thr_slt(i)* &    ! [m s-1] Threshold for dry, flat ground
-            frc_thr_ncr_wtr(i)  * &  ! [frc] Adjustment for moisture
-            frc_thr_ncr_drg(i)       ! [frc] Adjustment for roughness            ! proposed
+       wnd_frc_thr_slt(i)=          &! [m s-1] Threshold friction velocity for saltation
+             wnd_frc_thr_slt(i)*     &! [m s-1] Threshold for dry, flat ground
+             frc_thr_ncr_wtr(i)  *   &! [frc] Adjustment for moisture
+             frc_thr_ncr_drg(i)       ! [frc] Adjustment for roughness            ! proposed 
     end do                           ! end loop over elements
 
 !
@@ -346,8 +348,8 @@ frc_thr_ncr_wtr(:) = 1.
     !Needed for the saltation feedback roughening effect
     do i=1,KSIZE
        if (flg_mbl(i)) then
-          wnd_rfr_thr_slt(i)= & ! [m s-1] Threshold 10 m wind speed for saltation
-               wnd_rfr(i)*wnd_frc_thr_slt(i)/PUSTAR(i) !++alfgr 
+          wnd_rfr_thr_slt(i)=  &! [m s-1] Threshold 10 m wind speed for saltation
+                wnd_rfr(i)*wnd_frc_thr_slt(i)/PUSTAR(i) !++alfgr  
        endif                  ! endif flg_mbl
     end do                    ! end loop over lon
 
@@ -356,71 +358,71 @@ frc_thr_ncr_wtr(:) = 1.
     !NEEDS 10M WIND SPEED WHICH IS MAYBE KNOWN MAYBE NOT !
     ! Saltation increases friction speed by roughening surface
     call wnd_frc_slt_get( &
-        flg_mbl,          & ! I [flg] Mobilization candidate flag
-         PUSTAR,          & ! I [m s-1] Surface friction velocity
-         wnd_frc_slt,     & ! O [m s-1] Saltating friction velocity
-         wnd_rfr,         & ! I [m s-1] Wind speed at reference height
-         wnd_rfr_thr_slt, & ! I [m s-1] Threshold 10 m wind speed for saltation
-         KSIZE,           & !I [nbr] loop size
-         KSIZE )            !I [nbr] array dimension size
+         flg_mbl,           &! I [flg] Mobilization candidate flag
+          PUSTAR,           &! I [m s-1] Surface friction velocity
+          wnd_frc_slt,      &! O [m s-1] Saltating friction velocity
+          wnd_rfr,          &! I [m s-1] Wind speed at reference height
+          wnd_rfr_thr_slt,  &! I [m s-1] Threshold 10 m wind speed for saltation
+          KSIZE,            &!I [nbr] loop size
+          KSIZE )            !I [nbr] array dimension size 
 
     ! Horizontal streamwise mass flux for old "bulk" formulation
     call flx_mss_hrz_slt_ttl_Whi79_get( &
-         PRHOA, & ! I [kg m-3] Midlayer density
-         flg_mbl, & ! I [flg] Mobilization candidate flag
-         flx_mss_hrz_slt_ttl_wbn, & ! O [kg m-1 s-1] Vertically integrated streamwise mass flux in wind bin
-         wnd_frc_slt, & ! I [m s-1] Saltating friction velocity
-         wnd_frc_thr_slt, & ! I [m s-1] Threshold friction speed for saltation
-         KSIZE, &           ! I [nbr] loop size
-         KSIZE )            ! I [nbr] array dimension size
+          PRHOA,  &! I [kg m-3] Midlayer density
+          flg_mbl,  &! I [flg] Mobilization candidate flag
+          flx_mss_hrz_slt_ttl_wbn,  &! O [kg m-1 s-1] Vertically integrated streamwise mass flux in wind bin
+          wnd_frc_slt,  &! I [m s-1] Saltating friction velocity
+          wnd_frc_thr_slt,  &! I [m s-1] Threshold friction speed for saltation
+          KSIZE,            &! I [nbr] loop size
+          KSIZE )            ! I [nbr] array dimension size 
 
 
     ! Apply land surface and vegetation limitations and global tuning factor
     do i=1,KSIZE
        ! Vertically integrated streamwise mass flux in wind bin
-       flx_mss_hrz_slt_ttl_wbn(i)=flx_mss_hrz_slt_ttl_wbn(i) & ! [kg m-2 s-1]
+       flx_mss_hrz_slt_ttl_wbn(i)=flx_mss_hrz_slt_ttl_wbn(i)  &! [kg m-2 s-1]
             !*lnd_frc_mbl(i) & ! [frc] Bare ground fraction
-            *mbl_bsn_fct(i) &  ! [frc] Erodibility factor
-            *flx_mss_fdg_fctm  ! [frc] Global mass flux tuning factor (empirical)
+             *mbl_bsn_fct(i)   &! [frc] Erodibility factor
+             *flx_mss_fdg_fctm  ! [frc] Global mass flux tuning factor (empirical) 
     end do ! end loop over lon
 
     ! Vertical dust mass flux
     call flx_mss_vrt_dst_ttl_Aust_get( &
-         dst_slt_flx_rat_ttl, & ! O [m-1] Ratio of vertical dust flux to streamwise mass flux
-         flg_mbl, & ! I [flg] Mobilization candidate flag
-         flx_mss_hrz_slt_ttl_wbn, & ! I [kg m-1 s-1] Vertically integrated streamwise mass flux
-         flx_mss_vrt_dst_ttl_wbn, & ! O [kg m-2 s-1] Total vertical mass flux of dust
-         PRHOA,& ! I                      ! proposed
-         wnd_frc_thr_slt, & ! I [m s-1] Threshold friction speed for saltation
-         KSIZE, &  !I [nbr] loop size
-         KSIZE )   !I [nbr] array dimension size
+          dst_slt_flx_rat_ttl,  &! O [m-1] Ratio of vertical dust flux to streamwise mass flux
+          flg_mbl,  &! I [flg] Mobilization candidate flag
+          flx_mss_hrz_slt_ttl_wbn,  &! I [kg m-1 s-1] Vertically integrated streamwise mass flux
+          flx_mss_vrt_dst_ttl_wbn,  &! O [kg m-2 s-1] Total vertical mass flux of dust
+          PRHOA, &! I                      ! proposed
+          wnd_frc_thr_slt,  &! I [m s-1] Threshold friction speed for saltation
+          KSIZE,   &!I [nbr] loop size
+          KSIZE )   !I [nbr] array dimension size 
   else
 !
 
     ! Factor by which soil moisture increases threshold friction velocity 
     call frc_thr_ncr_wtr_get( &
-         flg_mbl, & ! I [flg] Mobilization candidate flag
-         frc_thr_ncr_wtr, & ! O [frc] Factor by which moisture increases threshold friction velocity
-         PCLAY, & ! I [kg kg-1] Mass fraction of clay
-         gwc_sfc,& ! I [kg kg-1] Gravimetric water content
-         KSIZE , & !I [nbr] loop size
-         KSIZE )   !I [nbr] dimension size
+          flg_mbl,  &! I [flg] Mobilization candidate flag
+          frc_thr_ncr_wtr,  &! O [frc] Factor by which moisture increases threshold friction velocity
+          PCLAY,  &! I [kg kg-1] Mass fraction of clay
+          gwc_sfc, &! I [kg kg-1] Gravimetric water content
+          KSIZE ,  &!I [nbr] loop size
+          KSIZE )   !I [nbr] dimension size 
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     ! fxm: Use surface density not midlayer density
-    call wnd_frc_thr_slt_get( &                     !++grini: Removed variables which were not used
-         PRHOA, &   ! I [kg m-3] Midlayer density
-         wnd_frc_thr_slt, &     ! O [m s-1] Threshold friction velocity for saltation
-         KSIZE,           &     ! I [nbr] loop dimension
-         KSIZE )                ! I [nbr] Array dimension
+    call wnd_frc_thr_slt_get(                      &!++grini: Removed variables which were not used
+          PRHOA,    &! I [kg m-3] Midlayer density
+          wnd_frc_thr_slt,      &! O [m s-1] Threshold friction velocity for saltation
+          KSIZE,                &! I [nbr] loop dimension
+          KSIZE )                ! I [nbr] Array dimension 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
     do i=1,KSIZE
-       wnd_frc_thr_slt(i)= & ! [m s-1] Threshold friction velocity for saltation
-            wnd_frc_thr_slt(i)* & ! [m s-1] Threshold for dry, flat ground
-            frc_thr_ncr_wtr(i)  !* & ! [frc] Adjustment for moisture
+       wnd_frc_thr_slt(i)=  &! [m s-1] Threshold friction velocity for saltation
+             wnd_frc_thr_slt(i)*  &! [m s-1] Threshold for dry, flat ground
+             frc_thr_ncr_wtr(i)  !*  ! [frc] Adjustment for moisture
        !frc_thr_ncr_drg(i) ! [frc] Adjustment for roughness
-    end do                    ! end loop over elements
+     end do                    ! end loop over elements 
 
     ! Threshold saltation wind speed
     !Needed for the saltation feedback roughening effect
@@ -449,33 +451,33 @@ frc_thr_ncr_wtr(:) = 1.
 
     ! Horizontal streamwise mass flux for old "bulk" formulation
     call flx_mss_hrz_slt_ttl_Whi79_get( &
-         PRHOA, & ! I [kg m-3] Midlayer density
-         flg_mbl, & ! I [flg] Mobilization candidate flag
-         flx_mss_hrz_slt_ttl_wbn, & ! O [kg m-1 s-1] Vertically integrated streamwise mass flux in wind bin
-         wnd_frc_slt, & ! I [m s-1] Saltating friction velocity
-         wnd_frc_thr_slt, & ! I [m s-1] Threshold friction speed for saltation
-         KSIZE, &           ! I [nbr] loop size
-         KSIZE )            ! I [nbr] array dimension size
+          PRHOA,  &! I [kg m-3] Midlayer density
+          flg_mbl,  &! I [flg] Mobilization candidate flag
+          flx_mss_hrz_slt_ttl_wbn,  &! O [kg m-1 s-1] Vertically integrated streamwise mass flux in wind bin
+          wnd_frc_slt,  &! I [m s-1] Saltating friction velocity
+          wnd_frc_thr_slt,  &! I [m s-1] Threshold friction speed for saltation
+          KSIZE,            &! I [nbr] loop size
+          KSIZE )            ! I [nbr] array dimension size 
 
 
     ! Apply land surface and vegetation limitations and global tuning factor
     do i=1,KSIZE
        ! Vertically integrated streamwise mass flux in wind bin
-       flx_mss_hrz_slt_ttl_wbn(i)=flx_mss_hrz_slt_ttl_wbn(i) & ! [kg m-2 s-1]
+       flx_mss_hrz_slt_ttl_wbn(i)=flx_mss_hrz_slt_ttl_wbn(i)  &! [kg m-2 s-1]
             !*lnd_frc_mbl(i) & ! [frc] Bare ground fraction
-            *mbl_bsn_fct(i) & ! [frc] Erodibility factor
-            *XFLX_MSS_FDG_FCT  ! [frc] Global mass flux tuning factor (empirical)
+             *mbl_bsn_fct(i)  &! [frc] Erodibility factor
+             *XFLX_MSS_FDG_FCT  ! [frc] Global mass flux tuning factor (empirical) 
     end do ! end loop over lon
     
     ! Vertical dust mass flux
     call flx_mss_vrt_dst_ttl_MaB95_get( &
-         dst_slt_flx_rat_ttl, & ! O [m-1] Ratio of vertical dust flux to streamwise mass flux
-         flg_mbl, & ! I [flg] Mobilization candidate flag
-         flx_mss_hrz_slt_ttl_wbn, & ! I [kg m-1 s-1] Vertically integrated streamwise mass flux
-         flx_mss_vrt_dst_ttl_wbn, & ! O [kg m-2 s-1] Total vertical mass flux of dust
-         ZCLAY,& ! I [kg kg-1] Mass fraction clay
-         KSIZE, &  !I [nbr] loop size
-         KSIZE )   !I [nbr] array dimension size
+          dst_slt_flx_rat_ttl,  &! O [m-1] Ratio of vertical dust flux to streamwise mass flux
+          flg_mbl,  &! I [flg] Mobilization candidate flag
+          flx_mss_hrz_slt_ttl_wbn,  &! I [kg m-1 s-1] Vertically integrated streamwise mass flux
+          flx_mss_vrt_dst_ttl_wbn,  &! O [kg m-2 s-1] Total vertical mass flux of dust
+          ZCLAY, &! I [kg kg-1] Mass fraction clay
+          KSIZE,   &!I [nbr] loop size
+          KSIZE )   !I [nbr] array dimension size 
 !
   endif
 
@@ -501,8 +503,8 @@ frc_thr_ncr_wtr(:) = 1.
     deallocate (ZSILT)
     deallocate (ZWPRM)
     deallocate (ZTEXT)
+    IF (LHOOK) CALL DR_HOOK('MODE_DSTMBL:DUSTFLUX_GET',1,ZHOOK_HANDLE)
 
-  IF (LHOOK) CALL DR_HOOK('MODE_DSTMBL:DUSTFLUX_GET',1,ZHOOK_HANDLE)
   end subroutine dustflux_get
 
 END MODULE MODE_DSTMBL

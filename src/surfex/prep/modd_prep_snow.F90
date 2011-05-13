@@ -42,6 +42,14 @@ IMPLICIT NONE
 REAL, PARAMETER  :: XWSNOW_CLIM_GRAD = - 0.08 * 300.     * (-0.0065)
 !
 !--------------------------------------------------------------------------
+! Parameter for snow field uniforn initialization
+!
+REAL              :: XWSNOW         ! Snow reservoir
+REAL              :: XRSNOW         ! snow density
+REAL              :: XTSNOW         ! snow temperature
+REAL              :: XASNOW         ! snow albedo
+!
+!--------------------------------------------------------------------------
 !
 !* normalized dimensions for interpolation grids for soil
 INTEGER, PARAMETER           :: NGRID_LEVEL = 6

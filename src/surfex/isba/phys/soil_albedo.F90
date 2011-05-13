@@ -1,17 +1,15 @@
 !      ###########
 MODULE MODI_SOIL_ALBEDO
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ###########
 !
 INTERFACE SOIL_ALBEDO
 !
 !
       SUBROUTINE SOIL_ALBEDO_1D(HALBEDO,                             &
-                           PWSAT,PWG1,                               &
-                           PALBVIS_DRY,PALBNIR_DRY,PALBUV_DRY,       &
-                           PALBVIS_WET,PALBNIR_WET,PALBUV_WET,       &
-                           PALBVIS_SOIL, PALBNIR_SOIL,PALBUV_SOIL    )
+                            PWSAT,PWG1,                               &
+                            PALBVIS_DRY,PALBNIR_DRY,PALBUV_DRY,       &
+                            PALBVIS_WET,PALBNIR_WET,PALBUV_WET,       &
+                            PALBVIS_SOIL, PALBNIR_SOIL,PALBUV_SOIL    ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -40,10 +38,10 @@ REAL, DIMENSION(:), INTENT(OUT) :: PALBUV_SOIL !
 END SUBROUTINE SOIL_ALBEDO_1D
 !
       SUBROUTINE SOIL_ALBEDO_1D_PATCH(HALBEDO,                       &
-                           PWSAT,PWG1,                               &
-                           PALBVIS_DRY,PALBNIR_DRY,PALBUV_DRY,       &
-                           PALBVIS_WET,PALBNIR_WET,PALBUV_WET,       &
-                           PALBVIS_SOIL, PALBNIR_SOIL,PALBUV_SOIL    )
+                            PWSAT,PWG1,                               &
+                            PALBVIS_DRY,PALBNIR_DRY,PALBUV_DRY,       &
+                            PALBVIS_WET,PALBNIR_WET,PALBUV_WET,       &
+                            PALBVIS_SOIL, PALBNIR_SOIL,PALBUV_SOIL    ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -78,12 +76,10 @@ END MODULE MODI_SOIL_ALBEDO
 !
 !     ####################################################################
       SUBROUTINE SOIL_ALBEDO_1D(HALBEDO,                             &
-                           PWSAT,PWG1,                               &
-                           PALBVIS_DRY,PALBNIR_DRY,PALBUV_DRY,       &
-                           PALBVIS_WET,PALBNIR_WET,PALBUV_WET,       &
-                           PALBVIS_SOIL, PALBNIR_SOIL,PALBUV_SOIL    )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                            PWSAT,PWG1,                               &
+                            PALBVIS_DRY,PALBNIR_DRY,PALBUV_DRY,       &
+                            PALBVIS_WET,PALBNIR_WET,PALBUV_WET,       &
+                            PALBVIS_SOIL, PALBNIR_SOIL,PALBUV_SOIL    ) 
 !     ####################################################################
 !
 !!****  *SOIL_ALBEDO*  
@@ -122,6 +118,9 @@ END MODULE MODI_SOIL_ALBEDO
 !*       0.     DECLARATIONS
 !               ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -151,15 +150,13 @@ REAL, DIMENSION(:), INTENT(OUT) :: PALBUV_SOIL !
 !              -------------------------------
 !
 REAL, DIMENSION(SIZE(PWSAT)) :: ZX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SOIL_ALBEDO_1D',0,ZHOOK_HANDLE)
-IF (HALBEDO=='USER')  THEN 
-  IF (LHOOK) CALL DR_HOOK('SOIL_ALBEDO_1D',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_SOIL_ALBEDO:SOIL_ALBEDO_1D',0,ZHOOK_HANDLE)
+IF (HALBEDO=='USER' .AND. LHOOK) CALL DR_HOOK('MODI_SOIL_ALBEDO:SOIL_ALBEDO_1D',1,ZHOOK_HANDLE)
+IF (HALBEDO=='USER') RETURN
 !
 SELECT CASE ( HALBEDO )
   CASE ('EVOL')
@@ -172,20 +169,20 @@ SELECT CASE ( HALBEDO )
 !      ZALBUV_SOIL (:) = PALBUV_DRY (:) + ZX(:)*(PALBUV_WET (:)-PALBUV_DRY (:))
 !* quadratic formula
       PALBVIS_SOIL(:) = PALBVIS_WET(:)                                    &
-                      + (0.25*PALBVIS_DRY(:)-PALBVIS_WET(:))              &
-                       * (1. - ZX(:))                                     &
-                       * ( ZX(:) + (     PALBVIS_DRY(:)-PALBVIS_WET(:))   &
-                                  /(0.25*PALBVIS_DRY(:)-PALBVIS_WET(:)) )
+                       + (0.25*PALBVIS_DRY(:)-PALBVIS_WET(:))              &
+                        * (1. - ZX(:))                                     &
+                        * ( ZX(:) + (     PALBVIS_DRY(:)-PALBVIS_WET(:))   &
+                                   /(0.25*PALBVIS_DRY(:)-PALBVIS_WET(:)) ) 
       PALBNIR_SOIL(:) = PALBNIR_WET(:)                                    &
-                      + (0.25*PALBNIR_DRY(:)-PALBNIR_WET(:))              &
-                       * (1. - ZX(:))                                     &
-                       * ( ZX(:) + (     PALBNIR_DRY(:)-PALBNIR_WET(:))   &
-                                  /(0.25*PALBNIR_DRY(:)-PALBNIR_WET(:)) )
+                       + (0.25*PALBNIR_DRY(:)-PALBNIR_WET(:))              &
+                        * (1. - ZX(:))                                     &
+                        * ( ZX(:) + (     PALBNIR_DRY(:)-PALBNIR_WET(:))   &
+                                   /(0.25*PALBNIR_DRY(:)-PALBNIR_WET(:)) ) 
       PALBUV_SOIL (:) = PALBUV_WET(:)                                     &
-                      + (0.25*PALBUV_DRY (:)-PALBUV_WET (:))              &
-                       * (1. - ZX(:))                                     &
-                       * ( ZX(:) + (     PALBUV_DRY (:)-PALBUV_WET (:))   &
-                                  /(0.25*PALBUV_DRY (:)-PALBUV_WET (:)) )
+                       + (0.25*PALBUV_DRY (:)-PALBUV_WET (:))              &
+                        * (1. - ZX(:))                                     &
+                        * ( ZX(:) + (     PALBUV_DRY (:)-PALBUV_WET (:))   &
+                                   /(0.25*PALBUV_DRY (:)-PALBUV_WET (:)) ) 
 !
   CASE ('DRY ')
       PALBVIS_SOIL(:) = PALBVIS_DRY(:)
@@ -200,22 +197,20 @@ SELECT CASE ( HALBEDO )
       PALBNIR_SOIL(:) = 0.5 * ( PALBNIR_DRY(:) + PALBNIR_WET(:) )
       PALBUV_SOIL (:) = 0.5 * ( PALBUV_DRY (:) + PALBUV_WET (:) )
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_SOIL_ALBEDO:SOIL_ALBEDO_1D',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SOIL_ALBEDO_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE SOIL_ALBEDO_1D
 !
 !-------------------------------------------------------------------------------
 !
 !     ####################################################################
       SUBROUTINE SOIL_ALBEDO_1D_PATCH(HALBEDO,                       &
-                           PWSAT,PWG1,                               &
-                           PALBVIS_DRY,PALBNIR_DRY,PALBUV_DRY,       &
-                           PALBVIS_WET,PALBNIR_WET,PALBUV_WET,       &
-                           PALBVIS_SOIL, PALBNIR_SOIL,PALBUV_SOIL    )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                            PWSAT,PWG1,                               &
+                            PALBVIS_DRY,PALBNIR_DRY,PALBUV_DRY,       &
+                            PALBVIS_WET,PALBNIR_WET,PALBUV_WET,       &
+                            PALBVIS_SOIL, PALBNIR_SOIL,PALBUV_SOIL    ) 
 !     ####################################################################
 !
 !!****  *SOIL_ALBEDO*  
@@ -259,6 +254,9 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE MODI_SURF_PATCH
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -291,14 +289,12 @@ REAL,    DIMENSION(SIZE(PWSAT)) :: ZX
 !
 INTEGER :: IPATCH     ! number of patches
 INTEGER :: JPATCH     !loop index for patches
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SOIL_ALBEDO_1D_PATCH',0,ZHOOK_HANDLE)
-IF (HALBEDO=='USER')  THEN 
-  IF (LHOOK) CALL DR_HOOK('SOIL_ALBEDO_1D_PATCH',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_SOIL_ALBEDO:SOIL_ALBEDO_1D_PATCH',0,ZHOOK_HANDLE)
+IF (HALBEDO=='USER' .AND. LHOOK) CALL DR_HOOK('MODI_SOIL_ALBEDO:SOIL_ALBEDO_1D_PATCH',1,ZHOOK_HANDLE)
+IF (HALBEDO=='USER') RETURN
 !
 IPATCH = SIZE(PWG1,2)
 
@@ -320,20 +316,20 @@ CASE ('EVOL')
       !      ZALBUV_SOIL (:) = PALBUV_DRY (:) + ZX(:)*(PALBUV_WET (:)-PALBUV_DRY (:))
       !* quadratic formula
       PALBVIS_SOIL(:,JPATCH) = PALBVIS_WET(:)               &
-           + (0.25*PALBVIS_DRY(:)-PALBVIS_WET(:))           &
-           * (1. - ZX(:))                                   &
-           * ( ZX(:) + (     PALBVIS_DRY(:)-PALBVIS_WET(:)) &
-           /(0.25*PALBVIS_DRY(:)-PALBVIS_WET(:)) )
+            + (0.25*PALBVIS_DRY(:)-PALBVIS_WET(:))           &
+            * (1. - ZX(:))                                   &
+            * ( ZX(:) + (     PALBVIS_DRY(:)-PALBVIS_WET(:)) &
+            /(0.25*PALBVIS_DRY(:)-PALBVIS_WET(:)) ) 
       PALBNIR_SOIL(:,JPATCH) = PALBNIR_WET(:)               &
-           + (0.25*PALBNIR_DRY(:)-PALBNIR_WET(:))           &
-           * (1. - ZX(:))                                   &
-           * ( ZX(:) + (     PALBNIR_DRY(:)-PALBNIR_WET(:)) &
-           /(0.25*PALBNIR_DRY(:)-PALBNIR_WET(:)) )
+            + (0.25*PALBNIR_DRY(:)-PALBNIR_WET(:))           &
+            * (1. - ZX(:))                                   &
+            * ( ZX(:) + (     PALBNIR_DRY(:)-PALBNIR_WET(:)) &
+            /(0.25*PALBNIR_DRY(:)-PALBNIR_WET(:)) ) 
       PALBUV_SOIL (:,JPATCH) = PALBUV_WET (:)               &
-           + (0.25*PALBUV_DRY (:)-PALBUV_WET (:))           &
-           * (1. - ZX(:))                                   &
-           * ( ZX(:) + (     PALBUV_DRY (:)-PALBUV_WET (:)) &
-           /(0.25*PALBUV_DRY (:)-PALBUV_WET (:)) )
+            + (0.25*PALBUV_DRY (:)-PALBUV_WET (:))           &
+            * (1. - ZX(:))                                   &
+            * ( ZX(:) + (     PALBUV_DRY (:)-PALBUV_WET (:)) &
+            /(0.25*PALBUV_DRY (:)-PALBUV_WET (:)) ) 
 
     END WHERE
   END DO
@@ -354,8 +350,8 @@ CASE ('MEAN')
   PALBUV_SOIL (:,:) = 0.5 * ( SPREAD(PALBUV_DRY (:),2,IPATCH) + SPREAD(PALBUV_WET (:),2,IPATCH) )
 
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_SOIL_ALBEDO:SOIL_ALBEDO_1D_PATCH',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SOIL_ALBEDO_1D_PATCH',1,ZHOOK_HANDLE)
 END SUBROUTINE SOIL_ALBEDO_1D_PATCH

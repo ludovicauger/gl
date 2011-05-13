@@ -1,7 +1,5 @@
 !      ######################
 MODULE MODI_GRID_FROM_FILE
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -25,8 +23,6 @@ END MODULE MODI_GRID_FROM_FILE
 !
 !     ##########################################################
       SUBROUTINE GRID_FROM_FILE(HPROGRAM,HFILE,HFILETYPE,OGRID,HGRID,KGRID_PAR,PGRID_PAR,KL)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################
 !!
 !!    PURPOSE
@@ -71,6 +67,9 @@ USE MODI_GRID_MODIF
 !
 USE MODI_GET_SIZE_FULL_n
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
@@ -93,6 +92,7 @@ INTEGER           :: ILUOUT ! listing  file  logical unit
 INTEGER           :: ILUNAM ! namelist file  logical unit
 INTEGER           :: IRESP  ! return code
 INTEGER           :: IDIM_FULL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*    0.3    Declaration of namelists
 !            ------------------------
@@ -102,8 +102,7 @@ INTEGER           :: IDIM_FULL
 !*       1.    Defaults
 !              --------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GRID_FROM_FILE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_GRID_FROM_FILE:GRID_FROM_FILE',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !---------------------------------------------------------------------------
@@ -150,7 +149,7 @@ CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
 !*       7.    Open namelist
 !              -------------
 !
-CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
 !------------------------------------------------------------------------------
 !
@@ -165,8 +164,8 @@ IF (.NOT. OGRID) CALL GRID_MODIF(ILUOUT,ILUNAM,HGRID,KGRID_PAR,PGRID_PAR,KL)
 !              --------------
 !
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+IF (LHOOK) CALL DR_HOOK('MODI_GRID_FROM_FILE:GRID_FROM_FILE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('GRID_FROM_FILE',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_FROM_FILE

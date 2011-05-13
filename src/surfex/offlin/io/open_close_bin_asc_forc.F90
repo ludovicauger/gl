@@ -1,7 +1,5 @@
 !     ################################################################
       SUBROUTINE OPEN_CLOSE_BIN_ASC_FORC(HACTION,HFORCING,KNI,HACTION2)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *OPEN_CLOSE_BIN_ASC_FORC* - routine to open and close atmospheric forcing files
@@ -36,6 +34,9 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -46,6 +47,7 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HFORCING ! forcing file type
 INTEGER,           INTENT(IN)  :: KNI      ! number of points
 CHARACTER(LEN=1),  INTENT(IN)  :: HACTION2 ! 'R': read, 'W': write
 CHARACTER(LEN=7)               :: YSTATUS  ! file status (OLD/NEW)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !
 !*       0.2   Declarations of local variables
@@ -53,7 +55,6 @@ CHARACTER(LEN=7)               :: YSTATUS  ! file status (OLD/NEW)
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OPEN_CLOSE_BIN_ASC_FORC',0,ZHOOK_HANDLE)
 IF (HACTION2=='R') THEN
    YSTATUS='UNKNOWN'
@@ -111,7 +112,7 @@ IF (HACTION=='CLOSE') THEN
   CLOSE(260)
   CLOSE(261)
 END IF
+IF (LHOOK) CALL DR_HOOK('OPEN_CLOSE_BIN_ASC_FORC',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('OPEN_CLOSE_BIN_ASC_FORC',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_CLOSE_BIN_ASC_FORC

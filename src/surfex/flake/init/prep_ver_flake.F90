@@ -1,7 +1,5 @@
 !   ############################
     MODULE MODI_PREP_VER_FLAKE
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -20,8 +18,6 @@ END INTERFACE
 END MODULE MODI_PREP_VER_FLAKE
 !     #################################################################################
 SUBROUTINE PREP_VER_FLAKE
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_VER_FLAKE* - change in FLAKE var. due to altitude change
@@ -48,12 +44,15 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !
 USE MODD_FLAKE_n,    ONLY : XZS, XTS, XT_SNOW, XT_ICE, XT_MNW, XT_WML, &
-                            XT_BOT, XT_B1, &  
-                            XCT, XH_SNOW, XH_ICE, XH_ML, XH_B1
+                             XT_BOT, XT_B1,   &
+                             XCT, XH_SNOW, XH_ICE, XH_ML, XH_B1 
 !
 USE MODD_PREP,       ONLY : XZS_LS, XT_CLIM_GRAD
 USE MODD_CSTS,       ONLY : XTT
 USE MODD_PREP_SNOW,  ONLY : XWSNOW_CLIM_GRAD
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -63,14 +62,14 @@ IMPLICIT NONE
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(:), ALLOCATABLE :: ZTS_LS ! large-scale water temperature
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Surface temperature of water
 !
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_VER_FLAKE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_VER_FLAKE:PREP_VER_FLAKE',0,ZHOOK_HANDLE)
 ALLOCATE(ZTS_LS(SIZE(XTS)))
 ZTS_LS = XTS
 !
@@ -121,8 +120,8 @@ XT_B1(:)  = MAX(XT_B1  + XT_CLIM_GRAD * (XZS - XZS_LS),XTT+4)
 !*      4.     Deallocation of large-scale orography
 !
 DEALLOCATE(ZTS_LS)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_VER_FLAKE:PREP_VER_FLAKE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_VER_FLAKE',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_VER_FLAKE

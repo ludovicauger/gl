@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_READ_ISBA_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_ISBA_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_ISBA_n
 !
 !     ##################################
       SUBROUTINE READ_ISBA_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !!****  *READ_ISBA_n* - routine to initialise ISBA variables
@@ -50,6 +46,10 @@ END MODULE MODI_READ_ISBA_n
 !!      READ_SURF for general reading : 08/2003 (S.Malardel)
 !!      B. Decharme  2008    : Floodplains
 !!      B. Decharme  01/2009 : Optional Arpege deep soil temperature read
+!!      A.L. Gibelin   03/09 : modifications for CENTURY model 
+!!      A.L. Gibelin    04/2009 : BIOMASS and RESP_BIOMASS arrays 
+!!      A.L. Gibelin    06/2009 : Soil carbon variables for CNT option
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -57,14 +57,15 @@ END MODULE MODI_READ_ISBA_n
 !
 !
 USE MODD_CO2V_PAR,       ONLY : XANFMINIT, XCONDCTMIN
-USE MODD_ISBA_n,         ONLY : NGROUND_LAYER, NPATCH, CPHOTO,CISBA,&
-                                XTG, XWG, XWGI, XWR, XLAI, TSNOW,   &
-                                XRESA, XANFM, XAN, XLE, XANDAY,     &
-                                XRESPBSTR, XRESPBSTR2,              &
-                                XBIOMASSTR2_LAST,XBIOMASSTR2,       &
-                                XBIOMASS_LAST,XBIOMASSTR_LAST,      &
-                                LFLOOD, XZ0_FLOOD, LTEMP_ARP,       &
-                                NTEMPLAYER_ARP
+USE MODD_ISBA_n,         ONLY : NGROUND_LAYER, NPATCH, NNBIOMASS,   &
+                                 NNLITTER, NNLITTLEVS, NNSOILCARB,   &
+                                 CPHOTO, CISBA, CRESPSL, XTSRAD_NAT, &
+                                 XTG, XWG, XWGI, XWR, XLAI, TSNOW,   &
+                                 XRESA, XANFM, XAN, XLE, XANDAY,     &
+                                 XBSLAI, XBIOMASS, XRESP_BIOMASS,    &
+                                 XLITTER, XSOILCARB, XLIGNIN_STRUC,  &
+                                 LFLOOD, XZ0_FLOOD, LTEMP_ARP,       &
+                                 NTEMPLAYER_ARP, LGLACIER, XICE_STO 
 !                                
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_SNOW_PAR,       ONLY : XZ0SN
@@ -74,6 +75,9 @@ USE MODI_READ_SURF
 USE MODI_READ_GR_SNOW
 !
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -88,6 +92,8 @@ INTEGER           :: ILU          ! 1D physical dimension
 !
 INTEGER           :: IRESP          ! Error code after redding
 !
+INTEGER           :: IVERSION       ! surface version
+!
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
 CHARACTER(LEN=4)  :: YLVL
@@ -96,15 +102,15 @@ REAL, DIMENSION(:,:),ALLOCATABLE  :: ZWORK      ! 2D array to write data in file
 !
 INTEGER :: IWORK   ! Work integer
 !
-INTEGER :: JLAYER  ! loop counter on layers
+INTEGER :: JLAYER, JNBIOMASS, JNLITTER, JNSOILCARB, JNLITTLEVS, JPATCH  ! loop counter on layers
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !
 !* 1D physical dimension
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_ISBA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_ISBA_N:READ_ISBA_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_NATURE'
 CALL GET_TYPE_DIM_n('NATURE',ILU)
 !
@@ -153,8 +159,6 @@ DO JLAYER=1,NGROUND_LAYER
   XWGI(:,JLAYER,:)=ZWORK
 END DO
 !
-DEALLOCATE(ZWORK)
-!
 !* water intercepted on leaves
 !
 ALLOCATE(XWR(ILU,NPATCH))
@@ -172,14 +176,21 @@ ENDIF
 !
 !* Leaf Area Index
 !
-IF (CPHOTO=='LAI' .OR. CPHOTO=='LST' .OR. CPHOTO=='NIT') THEN
+IF (CPHOTO=='LAI' .OR. CPHOTO=='LST' .OR. CPHOTO=='NIT' .OR. CPHOTO=='NCB') THEN
   YRECFM = 'LAI'
-CALL READ_SURF(HPROGRAM,YRECFM,XLAI(:,:),IRESP)
+  CALL READ_SURF(HPROGRAM,YRECFM,XLAI(:,:),IRESP)
 END IF
 !
 !* snow mantel
 !
 CALL READ_GR_SNOW(HPROGRAM,'VEG',ILU,NPATCH,TSNOW  )
+!
+!
+IF(LGLACIER)THEN
+  ALLOCATE(XICE_STO(ILU,NPATCH))
+  YRECFM = 'ICE_STO'
+  CALL READ_SURF(HPROGRAM,YRECFM,XICE_STO(:,:),IRESP)
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -194,13 +205,9 @@ IF (CPHOTO/='NON') THEN
   ALLOCATE(XANDAY (ILU,NPATCH))
 END IF
 !
-IF(CPHOTO=='NIT') THEN
-  ALLOCATE(XRESPBSTR        (ILU,NPATCH))
-  ALLOCATE(XRESPBSTR2       (ILU,NPATCH))
-  ALLOCATE(XBIOMASSTR2_LAST (ILU,NPATCH))
-  ALLOCATE(XBIOMASSTR2      (ILU,NPATCH))
-  ALLOCATE(XBIOMASS_LAST    (ILU,NPATCH))
-  ALLOCATE(XBIOMASSTR_LAST  (ILU,NPATCH))
+IF(CPHOTO/='NON') THEN
+  ALLOCATE(XBIOMASS         (ILU,NNBIOMASS,NPATCH))
+  ALLOCATE(XRESP_BIOMASS    (ILU,NNBIOMASS,NPATCH))
 END IF
 !
 !
@@ -211,9 +218,26 @@ YRECFM = 'RESA'
 XRESA(:,:) = 100.
 CALL READ_SURF(HPROGRAM,YRECFM,XRESA(:,:),IRESP)
 !
+!* patch averaged radiative temperature (K)
+!
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+!
+ALLOCATE(XTSRAD_NAT(ILU))
+IF (IVERSION<6) THEN
+  XTSRAD_NAT(:)=0.
+  DO JPATCH=1,NPATCH
+    XTSRAD_NAT(:)=XTSRAD_NAT(:)+XTG(:,1,JPATCH)
+  ENDDO
+  XTSRAD_NAT(:)=XTSRAD_NAT(:)/NPATCH
+ELSE
+  YRECFM='TSRAD_NAT'
+  CALL READ_SURF(HPROGRAM,YRECFM,XTSRAD_NAT(:),IRESP)
+ENDIF
+!
 XLE(:,:) = XUNDEF
 !
-!* ISBA-AGS variables
+!*       5. ISBA-AGS variables
 !
 IF (CPHOTO/='NON') THEN
   YRECFM = 'AN'
@@ -233,36 +257,97 @@ IF (CPHOTO/='NON') THEN
   CALL READ_SURF(HPROGRAM,YRECFM,XLE(:,:),IRESP)
 END IF
 !
-IF (CPHOTO=='NIT') THEN
+IF (CPHOTO=='AGS' .OR. CPHOTO=='AST') THEN
   !
-  YRECFM = 'RESPBSTR'
-  XRESPBSTR(:,:) = 0.
-  CALL READ_SURF(HPROGRAM,YRECFM,XRESPBSTR(:,:),IRESP)
+  XBIOMASS(:,:,:) = 0.
+  XRESP_BIOMASS(:,:,:) = 0.
+
+ELSEIF (CPHOTO=='LAI' .OR. CPHOTO=='LST') THEN
   !
-  YRECFM = 'RESPBSTR2'
-  XRESPBSTR2(:,:) = 0.
-  CALL READ_SURF(HPROGRAM,YRECFM,XRESPBSTR2(:,:),IRESP)
+  XBIOMASS(:,1,:) = XBSLAI(:,:) * XLAI(:,:)
+  XRESP_BIOMASS(:,:,:) = 0.
+
+ELSEIF (CPHOTO=='NIT') THEN
   !
-  YRECFM = 'BIOMASSTR2'
-  XBIOMASSTR2(:,:) = 0.
-  CALL READ_SURF(HPROGRAM,YRECFM,XBIOMASSTR2(:,:),IRESP)
+  XBIOMASS(:,:,:) = 0.
+  DO JNBIOMASS=1,NNBIOMASS
+    WRITE(YLVL,'(I4)') JNBIOMASS
+    YRECFM='BIOMASS'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
+    XBIOMASS(:,JNBIOMASS,:)=ZWORK
+  END DO
+
+  XRESP_BIOMASS(:,:,:) = 0.
+  DO JNBIOMASS=2,NNBIOMASS
+    WRITE(YLVL,'(I4)') JNBIOMASS
+    YRECFM='RESP_BIOM'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
+    XRESP_BIOMASS(:,JNBIOMASS,:)=ZWORK
+  END DO
+
+ELSEIF (CPHOTO=='NCB') THEN
   !
-  YRECFM = 'BIOMASSTR2_L'
-  XBIOMASSTR2_LAST(:,:) = 0.
-  CALL READ_SURF(HPROGRAM,YRECFM,XBIOMASSTR2_LAST(:,:),IRESP)
-  !
-  YRECFM = 'BIOMASS_LAST'
-  XBIOMASS_LAST(:,:) = 0.
-  CALL READ_SURF(HPROGRAM,YRECFM,XBIOMASS_LAST(:,:),IRESP)
-  !
-  YRECFM = 'BIOMASSTR_L'
-  XBIOMASSTR_LAST(:,:) = 0.
-  CALL READ_SURF(HPROGRAM,YRECFM,XBIOMASSTR_LAST(:,:),IRESP)
+  XBIOMASS(:,:,:) = 0.
+  DO JNBIOMASS=1,NNBIOMASS
+    WRITE(YLVL,'(I4)') JNBIOMASS
+    YRECFM='BIOMASS'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
+    XBIOMASS(:,JNBIOMASS,:)=ZWORK
+  END DO
+
+  XRESP_BIOMASS(:,:,:) = 0.
+  DO JNBIOMASS=2,NNBIOMASS-2
+    WRITE(YLVL,'(I4)') JNBIOMASS
+    YRECFM='RESP_BIOM'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
+    XRESP_BIOMASS(:,JNBIOMASS,:)=ZWORK
+  END DO
   !
 ENDIF
+!
+!*       6. Soil carbon
+!
+!
+IF (CRESPSL=='CNT') THEN
+  ALLOCATE(XLITTER          (ILU,NNLITTER,NNLITTLEVS,NPATCH))
+  ALLOCATE(XSOILCARB        (ILU,NNSOILCARB,NPATCH))
+  ALLOCATE(XLIGNIN_STRUC    (ILU,NNLITTLEVS,NPATCH))
+END IF
+!
+IF (CRESPSL=='CNT') THEN
+  !
+  XLITTER(:,:,:,:) = 0.
+  DO JNLITTER=1,NNLITTER
+    DO JNLITTLEVS=1,NNLITTLEVS
+      WRITE(YLVL,'(I1,A1,I1)') JNLITTER,'_',JNLITTLEVS
+      YRECFM='LITTER'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+      CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
+      XLITTER(:,JNLITTER,JNLITTLEVS,:)=ZWORK
+    END DO
+  END DO
+
+  XSOILCARB(:,:,:) = 0.
+  DO JNSOILCARB=1,NNSOILCARB
+    WRITE(YLVL,'(I4)') JNSOILCARB
+    YRECFM='SOILCARB'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
+    XSOILCARB(:,JNSOILCARB,:)=ZWORK
+  END DO
+!
+  XLIGNIN_STRUC(:,:,:) = 0.
+  DO JNLITTLEVS=1,NNLITTLEVS
+    WRITE(YLVL,'(I4)') JNLITTLEVS
+    YRECFM='LIGNIN_STR'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
+    XLIGNIN_STRUC(:,JNLITTLEVS,:)=ZWORK
+  END DO
+!
+ENDIF
+!
+!
+DEALLOCATE(ZWORK)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_ISBA_N:READ_ISBA_N',1,ZHOOK_HANDLE)
+!
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_ISBA_n
-
-

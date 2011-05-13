@@ -28,9 +28,7 @@ IMPLICIT NONE
 !
 INTEGER, SAVE :: NTRIPTAB
 !
-REAL, SAVE    :: XRATMED
 REAL, SAVE    :: XM_EXP
-REAL, SAVE    :: XCVEL
 !
 REAL, SAVE    :: XTRIP_UNDEF
 REAL, SAVE    :: XRHOLW_T
@@ -40,8 +38,6 @@ REAL, SAVE    :: XYEAR_T
 !
 REAL, SAVE    :: XRAD_T
 REAL, SAVE    :: XPI_T 
-!
-REAL, SAVE    :: XLV_T 
 !
 !--------------------------------------------------------------------------------
 !

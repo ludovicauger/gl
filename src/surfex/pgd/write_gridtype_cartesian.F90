@@ -1,7 +1,5 @@
 !     #################################################################
       SUBROUTINE WRITE_GRIDTYPE_CARTESIAN(HPROGRAM,KLU,KGRID_PAR,PGRID_PAR,KRESP)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !!****  *WRITE_GRIDTYPE_CARTESIAN* - routine to write the horizontal grid
@@ -39,6 +37,9 @@ USE MODI_WRITE_SURF
 !
 USE MODE_GRIDTYPE_CARTESIAN
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -63,12 +64,12 @@ REAL, DIMENSION(:), ALLOCATABLE   :: ZDX      ! X grid mesh size (dim IIMAX)
 REAL, DIMENSION(:), ALLOCATABLE   :: ZDY      ! Y grid mesh size (dim IJMAX)
 !
 CHARACTER(LEN=100)                :: YCOMMENT ! comment written in the file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 !
 !*       1.    Projection and 2D grid parameters
 !              ---------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_CARTESIAN',0,ZHOOK_HANDLE)
 ALLOCATE(ZX (KLU))
 ALLOCATE(ZY (KLU))
@@ -76,7 +77,7 @@ ALLOCATE(ZDX(KLU))
 ALLOCATE(ZDY(KLU))
 !
 CALL GET_GRIDTYPE_CARTESIAN(PGRID_PAR,ZLAT0,ZLON0,           &
-                            IIMAX,IJMAX,ZX,ZY,ZDX,ZDY        )
+                             IIMAX,IJMAX,ZX,ZY,ZDX,ZDY        ) 
 !
 !---------------------------------------------------------------------------
 !
@@ -98,7 +99,7 @@ DEALLOCATE(ZX)
 DEALLOCATE(ZY)
 DEALLOCATE(ZDX)
 DEALLOCATE(ZDY)
+IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_GRIDTYPE_CARTESIAN

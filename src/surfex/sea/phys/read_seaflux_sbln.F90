@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_READ_SEAFLUX_SBL_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_SEAFLUX_SBL_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_SEAFLUX_SBL_n
 !
 !     #########################################
       SUBROUTINE READ_SEAFLUX_SBL_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_SEAFLUX_SBL_n* - reads SEAFLUX fields
@@ -57,6 +53,9 @@ USE MODD_SEAFLUX_SBL_n,   ONLY : NLVL, XZ, XU, XT, XQ, XTKE, XLMO, XDZ, XZF, XDZ
 USE MODI_READ_SURF
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -75,13 +74,13 @@ INTEGER           :: IRESP          ! Error code after redding
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
 INTEGER :: JLAYER  ! loop counter on layers
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !* 1D physical dimension
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_SBL_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SEAFLUX_SBL_N:READ_SEAFLUX_SBL_N',0,ZHOOK_HANDLE)
 CALL GET_TYPE_DIM_n('SEA   ',ILU)
 !
 !
@@ -90,10 +89,8 @@ CALL GET_TYPE_DIM_n('SEA   ',ILU)
 YRECFM='SEA_SBL'
 CALL READ_SURF(HPROGRAM,YRECFM,LSBL,IRESP)
 !
-IF (.NOT. LSBL)  THEN 
-  IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_SBL_N',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (.NOT. LSBL .AND. LHOOK) CALL DR_HOOK('MODI_READ_SEAFLUX_SBL_N:READ_SEAFLUX_SBL_N',1,ZHOOK_HANDLE)
+IF (.NOT. LSBL) RETURN
 !
 !* number of vertical levels
 !
@@ -186,8 +183,8 @@ DO JLAYER=1,NLVL
   WRITE(YRECFM,'(A9,I2.2,A4)') 'SEA_SBL_P',JLAYER,'    '
   CALL READ_SURF(HPROGRAM,YRECFM,XP(:,JLAYER),IRESP)
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_READ_SEAFLUX_SBL_N:READ_SEAFLUX_SBL_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_SBL_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SEAFLUX_SBL_n

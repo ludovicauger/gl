@@ -1,7 +1,5 @@
 !   #########################
     MODULE MODI_PREP_TEB_EXTERN
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -26,8 +24,6 @@ END INTERFACE
 END MODULE MODI_PREP_TEB_EXTERN
 !     #################################################################################
 SUBROUTINE PREP_TEB_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 USE MODD_TYPE_DATE_SURF
@@ -38,10 +34,15 @@ USE MODI_CONVERT_COVER_TEB
 USE MODI_INTERP_GRID
 USE MODI_OPEN_AUX_IO_SURF
 USE MODI_CLOSE_AUX_IO_SURF
+USE MODI_TOWN_PRESENCE
 !
 USE MODD_PREP,       ONLY : CINGRID_TYPE, CINTERP_TYPE
-USE MODD_PREP_TEB,   ONLY : XGRID_ROAD, XGRID_WALL, XGRID_ROOF
+USE MODD_PREP_TEB,   ONLY : XGRID_ROAD, XGRID_WALL, XGRID_ROOF, &
+                             XTI_BLD, XWS_ROOF, XWS_ROAD 
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -72,6 +73,9 @@ INTEGER           :: INI            ! total 1D dimension
 LOGICAL, DIMENSION(JPCOVER)          :: GCOVER ! flag to read the covers
 REAL,    DIMENSION(:,:), ALLOCATABLE :: ZCOVER ! cover fractions
 INTEGER                              :: JCOVER ! loop on covers
+LOGICAL                              :: GTEB      ! flag if TEB fields are present
+INTEGER                              :: IPATCH    ! number of soil temperature patches
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Preparation of IO for reading in the file
@@ -81,8 +85,7 @@ INTEGER                              :: JCOVER ! loop on covers
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PREP_TEB_EXTERN',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_EXTERN:PREP_TEB_EXTERN',0,ZHOOK_HANDLE)
 CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
 !
 !-------------------------------------------------------------------------------------
@@ -90,24 +93,36 @@ CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
 !*      2.     Reading of grid
 !              ---------------
 !
+!* reads the grid
 CALL PREP_GRID_EXTERN(HFILETYPE,KLUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
 !
 !
-!---------------------------------------------------------------------------------------
-SELECT CASE(HSURF)
+!* reads if TEB fields exist in the input file
+CALL TOWN_PRESENCE(HFILETYPE,GTEB)
+!
 !---------------------------------------------------------------------------------------
 !
 !*     3.      Orography
 !              ---------
 !
-  CASE('ZS     ')
-    ALLOCATE(PFIELD(INI,1))
-    YRECFM='ZS'
-    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
+IF (HSURF=='ZS     ') THEN
+  ALLOCATE(PFIELD(INI,1))
+  YRECFM='ZS'
+  CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
 !
 !---------------------------------------------------------------------------------------
+ELSE
+!---------------------------------------------------------------------------------------
 !
-!*     4.     Profile of temperatures in roads, roofs or walls
+!*     4.     TEB fields are read
+!             -------------------
+!
+ IF (GTEB) THEN
+!---------------------------------------------------------------------------------------
+  SELECT CASE(HSURF)
+!---------------------------------------------------------------------------------------
+!
+!*     4.1    Profile of temperatures in roads, roofs or walls
 !             ------------------------------------------------
 !
   CASE('T_ROAD','T_ROOF','T_WALL')
@@ -182,7 +197,7 @@ SELECT CASE(HSURF)
 !
 !---------------------------------------------------------------------------------------
 !
-!*      5.     Other variables
+!*      4.2    Other variables
 !              ---------------
 !
   CASE DEFAULT
@@ -193,15 +208,71 @@ SELECT CASE(HSURF)
     CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
 !
 !---------------------------------------------------------------------------------------
-END SELECT
+  END SELECT
+!---------------------------------------------------------------------------------------
+!
+!*     5.     Subtitutes if TEB fields do not exist
+!             -------------------------------------
+!
+ ELSE
+
+  SELECT CASE(HSURF)
+
+   !* temperature profiles
+   CASE('T_ROAD','T_ROOF','T_WALL')
+    !* reading of the soil surface temperature
+    CALL READ_SURF(HFILETYPE,'PATCH_NUMBER',IPATCH,IRESP)
+    ALLOCATE(ZFIELD(INI,IPATCH))
+    CALL READ_SURF(HFILETYPE,'TG1',ZFIELD(:,:),IRESP,HDIR='A')
+    !* fills the whole temperature profile by this soil temperature
+    IF (HSURF=='T_ROAD') ILAYER=SIZE(XGRID_ROAD)
+    IF (HSURF=='T_ROOF') ILAYER=SIZE(XGRID_ROOF)
+    IF (HSURF=='T_WALL') ILAYER=SIZE(XGRID_WALL)
+    ALLOCATE(PFIELD(INI,ILAYER))
+    DO JLAYER=1,ILAYER
+      PFIELD(:,JLAYER) = ZFIELD(:,1)
+    END DO
+    DEALLOCATE(ZFIELD)
+
+   !* water reservoirs
+   CASE('WS_ROOF','WS_ROAD')
+    ALLOCATE(PFIELD(INI,1))
+    IF (HSURF=='WS_ROOF') PFIELD = XWS_ROOF
+    IF (HSURF=='WS_ROAD') PFIELD = XWS_ROAD
+
+   !* canyon or deep road temperature
+   CASE('T_CAN','TI_ROAD')
+    !* reading of the deep soil surface temperature
+    CALL READ_SURF(HFILETYPE,'PATCH_NUMBER',IPATCH,IRESP)
+    ALLOCATE(ZFIELD(INI,IPATCH))
+    CALL READ_SURF(HFILETYPE,'TG2',ZFIELD(:,:),IRESP,HDIR='A')
+    !* sets the temperature equal to this deep soil temperature
+    ALLOCATE(PFIELD(INI,1))
+    PFIELD(:,1) = ZFIELD(:,1)
+    DEALLOCATE(ZFIELD)
+
+   !* building temperature
+   CASE('TI_BLD')
+    ALLOCATE(PFIELD(INI,1))
+    PFIELD = XTI_BLD
+
+   !* other fields
+   CASE DEFAULT
+    ALLOCATE(PFIELD(INI,1))
+    PFIELD = 0.
+
+  END SELECT
+ END IF
+!-------------------------------------------------------------------------------------
+END IF
 !-------------------------------------------------------------------------------------
 !
 !*      6.     End of IO
 !              ---------
 !
 CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+IF (LHOOK) CALL DR_HOOK('MODI_PREP_TEB_EXTERN:PREP_TEB_EXTERN',1,ZHOOK_HANDLE)
 !
 !---------------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('PREP_TEB_EXTERN',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_TEB_EXTERN

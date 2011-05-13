@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_READ_LCOVER
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_LCOVER(HPROGRAM,OCOVER)
@@ -17,8 +15,6 @@ END MODULE MODI_READ_LCOVER
 !
 !     ################################
       SUBROUTINE READ_LCOVER(HPROGRAM,OCOVER)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################
 !
 !!****  *READ_LCOVER* - routine to read a file for
@@ -62,6 +58,9 @@ USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODI_READ_SURF
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -83,12 +82,12 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
 INTEGER           :: IVERSION       ! version of surfex file being read
 LOGICAL, DIMENSION(:), ALLOCATABLE :: GCOVER ! cover list in the file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !
 !* ascendant compatibility
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_LCOVER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_LCOVER:READ_LCOVER',0,ZHOOK_HANDLE)
 YRECFM='VERSION'
 CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
 IF (IVERSION<=3) THEN
@@ -102,9 +101,9 @@ CALL READ_SURF(HPROGRAM,YRECFM,GCOVER(:),IRESP,HDIR='-')
 OCOVER=.FALSE.
 OCOVER(:SIZE(GCOVER))=GCOVER(:)
 DEALLOCATE(GCOVER)
+IF (LHOOK) CALL DR_HOOK('MODI_READ_LCOVER:READ_LCOVER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('READ_LCOVER',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_LCOVER
 

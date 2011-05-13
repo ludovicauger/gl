@@ -1,7 +1,5 @@
 !#################################
 MODULE MODI_AVERAGE_DIAG_ISBA_n
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#################################
 !
 INTERFACE
@@ -19,8 +17,6 @@ END MODULE MODI_AVERAGE_DIAG_ISBA_n
       
 !     #######################################
       SUBROUTINE AVERAGE_DIAG_ISBA_n(PHW,PHT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################
 !
 !
@@ -54,6 +50,7 @@ END MODULE MODI_AVERAGE_DIAG_ISBA_n
 !!                            of TS
 !!      (J.Stein)   27/03/96 use only H and LE in the soil scheme
 !!      A. Boone    27/11/02 revised to output ALMA variables, and general applications
+!!      B. Decharme 17/08/09 cumulative radiatif budget
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -62,20 +59,29 @@ END MODULE MODI_AVERAGE_DIAG_ISBA_n
 !
 USE MODD_SURF_PAR,    ONLY : XUNDEF
 USE MODD_ISBA_n,      ONLY : XPATCH, NPATCH, XLE
+USE MODD_DIAG_EVAP_ISBA_n, ONLY : LSURF_BUDGETC                            
 USE MODD_DIAG_ISBA_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,          &
-                             XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX, XAVG_RI, &
-                             XAVG_CD, XAVG_CH, XAVG_CE,                     &
-                             XAVG_T2M, XAVG_Q2M, XAVG_HU2M,                 &
-                             XAVG_ZON10M, XAVG_MER10M,                      &
-                             XAVG_Z0, XAVG_Z0H, XAVG_Z0EFF, XAVG_QS,        &
-                             XAVG_SWBD, XAVG_SWBU, XAVG_SWD, XAVG_SWU,      &
-                             XAVG_LWD, XAVG_LWU, XAVG_FMU, XAVG_FMV,        &
-                             XRN, XH, XGFLUX, XRI, XCD, XCH, XCE,           &
-                             XT2M, XQ2M, XHU2M, XZON10M, XMER10M,           &
-                             XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,    &
-                             XSWBD, XSWBU, XSWD, XSWU, XLWD, XLWU,          &
-                             XFMU, XFMV
+                              XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX, XAVG_RI, &
+                              XAVG_CD, XAVG_CH, XAVG_CE, XAVG_T2M, XAVG_Q2M, &
+                              XAVG_HU2M, XAVG_T2M_MIN, XAVG_T2M_MAX,         &
+                              XAVG_ZON10M, XAVG_MER10M, XAVG_LEI,            &
+                              XAVG_Z0, XAVG_Z0H, XAVG_Z0EFF, XAVG_QS,        &
+                              XAVG_SWBD, XAVG_SWBU, XAVG_SWD, XAVG_SWU,      &
+                              XAVG_LWD, XAVG_LWU, XAVG_FMU, XAVG_FMV,        &
+                              XRN, XH, XGFLUX, XLEI, XRI, XCD, XCH, XCE,     &
+                              XT2M, XQ2M, XHU2M, XZON10M, XMER10M,           &
+                              XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,    &
+                              XSWBD, XSWBU, XSWD, XSWU, XLWD, XLWU,          &
+                              XFMU, XFMV, XSWDC, XSWUC, XLWDC, XLWUC,        &
+                              XFMUC, XFMVC, XAVG_SWDC, XAVG_SWUC, XAVG_LWDC, &
+                              XAVG_LWUC, XAVG_FMUC, XAVG_FMVC, XTS, XAVG_TS, &
+                              XTSRAD, XAVG_TSRAD,                            &
+                              XAVG_HU2M_MIN, XAVG_HU2M_MAX, XAVG_WIND10M,    &
+                              XAVG_WIND10M_MAX, XWIND10M 
 !
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -92,14 +98,14 @@ INTEGER                              :: JPATCH ! tile loop counter
 INTEGER                              :: JSWB   ! band loop counter
 REAL, DIMENSION(:),   ALLOCATABLE    :: ZSUMPATCH
 REAL, DIMENSION(:,:), ALLOCATABLE    :: ZWORK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !       0.     Initialization
 !              --------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('AVERAGE_DIAG_ISBA_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE_DIAG_ISBA_N:AVERAGE_DIAG_ISBA_N',0,ZHOOK_HANDLE)
 ALLOCATE(ZSUMPATCH(SIZE(XPATCH,1)))
 ZSUMPATCH(:) = 0.
 DO JPATCH=1,SIZE(XPATCH,2)
@@ -113,6 +119,7 @@ IF (LSURF_BUDGET) THEN
   XAVG_RN(:)     = 0.
   XAVG_H (:)     = 0.
   XAVG_LE(:)     = 0.
+  XAVG_LEI(:)    = 0.
   XAVG_GFLUX(:)  = 0.
   XAVG_SWD(:)    = 0.
   XAVG_SWU(:)    = 0.
@@ -134,9 +141,13 @@ IF (LSURF_BUDGET) THEN
 !
       XAVG_H (:)  = XAVG_H (:) +XPATCH(:,JPATCH) * XH (:,JPATCH)
 !
-! Latent heat flux
+! Total latent heat flux
 !
       XAVG_LE(:)  = XAVG_LE(:) +XPATCH(:,JPATCH) * XLE(:,JPATCH)
+!
+! Sublimation latent heat flux
+!
+      XAVG_LEI(:) = XAVG_LEI(:) +XPATCH(:,JPATCH) * XLEI(:,JPATCH)
 !
 ! Storage flux
 !
@@ -186,9 +197,61 @@ IF (LSURF_BUDGET) THEN
   END DO
 END IF
 !
+IF (LSURF_BUDGETC) THEN
+   XAVG_SWDC(:) = 0.
+   XAVG_SWUC(:) = 0.
+   XAVG_LWDC(:) = 0.
+   XAVG_LWUC(:) = 0.
+   XAVG_FMUC(:) = 0.
+   XAVG_FMVC(:) = 0.
+   DO JPATCH=1,SIZE(XPATCH,2)
+      WHERE (ZSUMPATCH(:) > 0.)
 !
-!       2.     2 meters parameters
-!              -------------------
+!        Downwards SW radiation
+!
+         XAVG_SWDC(:) = XAVG_SWDC(:) + XPATCH(:,JPATCH) * XSWDC(:,JPATCH)
+!
+!        Upwards SW radiation
+!
+         XAVG_SWUC(:) = XAVG_SWUC(:) + XPATCH(:,JPATCH) * XSWUC(:,JPATCH)
+!
+!        Downwards LW radiation
+!
+         XAVG_LWDC(:) = XAVG_LWDC(:) + XPATCH(:,JPATCH) * XLWDC(:,JPATCH)
+!
+!        Upwards LW radiation
+!
+         XAVG_LWUC(:) = XAVG_LWUC(:) + XPATCH(:,JPATCH) * XLWUC(:,JPATCH)
+!
+!        Zonal wind stress
+!
+         XAVG_FMUC(:) = XAVG_FMUC(:) + XPATCH(:,JPATCH) * XFMUC(:,JPATCH)
+!
+!        Meridian wind stress
+!
+         XAVG_FMVC(:) = XAVG_FMVC(:) + XPATCH(:,JPATCH) * XFMVC(:,JPATCH)
+!
+    END WHERE
+  END DO
+ENDIF    
+!
+!
+!       2.     surface temperature and 2 meters parameters
+!              -------------------------------------------
+!
+XAVG_TS(:) = 0.0
+DO JPATCH=1,SIZE(XPATCH,2)
+    WHERE (ZSUMPATCH(:) > 0.)
+       XAVG_TS(:)  = XAVG_TS(:) + XPATCH(:,JPATCH) * XTS(:,JPATCH)
+    END WHERE
+END DO
+XAVG_TSRAD(:) = 0.0
+DO JPATCH=1,SIZE(XPATCH,2)
+    WHERE (ZSUMPATCH(:) > 0.)
+       XAVG_TSRAD(:)  = XAVG_TSRAD(:) + XPATCH(:,JPATCH) * XTSRAD(:,JPATCH)
+    END WHERE
+END DO
+
 !
 IF (N2M>=1) THEN
   XAVG_T2M(:)  = 0.
@@ -196,6 +259,7 @@ IF (N2M>=1) THEN
   XAVG_HU2M(:)  = 0.
   XAVG_ZON10M(:)  = 0.
   XAVG_MER10M(:)  = 0.
+  XAVG_WIND10M(:)  = 0.
   XAVG_RI(:)  = 0.
   !
   DO JPATCH=1,SIZE(XPATCH,2)
@@ -215,8 +279,9 @@ IF (N2M>=1) THEN
 !
 ! 10 meters wind
 !
-      XAVG_ZON10M(:)  = XAVG_ZON10M(:) + XPATCH(:,JPATCH) * XZON10M(:,JPATCH)
-      XAVG_MER10M(:)  = XAVG_MER10M(:) + XPATCH(:,JPATCH) * XMER10M(:,JPATCH)
+      XAVG_ZON10M(:)  = XAVG_ZON10M (:) + XPATCH(:,JPATCH) * XZON10M (:,JPATCH)
+      XAVG_MER10M(:)  = XAVG_MER10M (:) + XPATCH(:,JPATCH) * XMER10M (:,JPATCH)
+      XAVG_WIND10M(:) = XAVG_WIND10M(:) + XPATCH(:,JPATCH) * XWIND10M(:,JPATCH)
 !
 ! Richardson number
 !
@@ -224,6 +289,15 @@ IF (N2M>=1) THEN
 !
     END WHERE
   END DO
+!
+  XAVG_T2M_MIN(:) = MIN(XAVG_T2M_MIN(:),XAVG_T2M(:))
+  XAVG_T2M_MAX(:) = MAX(XAVG_T2M_MAX(:),XAVG_T2M(:))
+!
+  XAVG_HU2M_MIN(:) = MIN(XAVG_HU2M_MIN(:),XAVG_HU2M(:))
+  XAVG_HU2M_MAX(:) = MAX(XAVG_HU2M_MAX(:),XAVG_HU2M(:))
+!
+  XAVG_WIND10M_MAX(:) = MAX(XAVG_WIND10M_MAX(:),XAVG_WIND10M(:))
+!
 END IF
 !
 !
@@ -285,7 +359,7 @@ IF (LSURF_VARS) THEN
 END IF
 !
 DEALLOCATE(ZSUMPATCH)
+IF (LHOOK) CALL DR_HOOK('MODI_AVERAGE_DIAG_ISBA_N:AVERAGE_DIAG_ISBA_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('AVERAGE_DIAG_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE_DIAG_ISBA_n

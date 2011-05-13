@@ -1,14 +1,12 @@
 !######################
 MODULE MODI_SLT_DEP 
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   !######################
   !
   INTERFACE
      !
      !#############################################################
-     SUBROUTINE SLT_DEP (PSVT, PFSVT,  PUSTAR,& 
-                    PRESA, PTA, PRHODREF)
+     SUBROUTINE SLT_DEP (PSVT, PFSVT,  PUSTAR, &
+                     PRESA, PTA, PRHODREF) 
      !#############################################################
        !
        !
@@ -29,10 +27,8 @@ END MODULE MODI_SLT_DEP
 !
 !
 !###########################################################
-     SUBROUTINE SLT_DEP (PSVT, PFSVT,  PUSTAR,& 
-                    PRESA, PTA, PRHODREF)
-     USE PARKIND1, ONLY : JPRB
-     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+     SUBROUTINE SLT_DEP (PSVT, PFSVT,  PUSTAR, &
+                     PRESA, PTA, PRHODREF) 
 !###########################################################
   !
   !!                   
@@ -59,6 +55,9 @@ END MODULE MODI_SLT_DEP
   USE MODE_SLT_SURF
   USE MODI_SLT_VELGRAV1D
   !
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  USE PARKIND1  ,ONLY : JPRB
+!
   IMPLICIT NONE
   !
   !*       0.1   Declarations of dummy arguments :
@@ -89,6 +88,7 @@ END MODULE MODI_SLT_DEP
   INTEGER :: JJ, JSV, JN
   REAL :: ZDEN2MOL, ZG, ZMD, ZAVOGADRO,ZMI, ZFAC, ZPI, ZRHOP
   INTEGER, DIMENSION(JPMODE_SLT*3) :: NM0, NM3, NM6
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
   !
@@ -99,8 +99,7 @@ END MODULE MODI_SLT_DEP
   !Default values
   !--------------
 ! Cf Ackermann (all to black carbon except water)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SLT_DEP',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SLT_DEP:SLT_DEP',0,ZHOOK_HANDLE)
 ZRHOP = XDENSITY_SALT
 ZPI   = 2.*ASIN(1.)
 ZFAC  = (4./3.)*ZPI*ZRHOP*1.e-9
@@ -168,7 +167,7 @@ Stn(:,:) =0.
 
    !Get nominator of equation 19.18 Seinfeld & Pandis==> 1/rd
    ZRD(:,JN) = ZUSTAR(:) * (Sc(:,JN)**(-2./3.)+ &
-        10**(-3./Stn(:,JN))) 
+         10**(-3./Stn(:,JN)))  
    !Limit to reasonable values
    !ZRD(:,JN) = MAX(ZRD(:,JN),1.E-10)
 
@@ -178,7 +177,7 @@ Stn(:,:) =0.
    !Get ra + rd + ra*rd*vg which is equal to 
    !getting nominator of equation 19.7 Seinfeld & Pandis 
    ZWORK(:,JN)= ZRESA(:) + ZRD(:,JN) +&
-     ZRESA(:)*ZRD(:,JN)*zvs(:,JN)
+      ZRESA(:)*ZRD(:,JN)*zvs(:,JN) 
 
    !Limit to reasonable values
    ZWORK(:,JN)= MAX(ZWORK(:,JN), 1.E-10)
@@ -198,10 +197,10 @@ Stn(:,:) =0.
   DO JSV=1,JPMODE_SLT
      PFSVT(:,NM3(JSV)) =  PFSVT(:,NM3(JSV)) - PSVT(:,NM3(JSV))  * ZVD(:,2+(JSV-1)*3)
   ENDDO
+  IF (LHOOK) CALL DR_HOOK('MODI_SLT_DEP:SLT_DEP',1,ZHOOK_HANDLE)
 
 !
 !							       	       
 !---------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SLT_DEP',1,ZHOOK_HANDLE)
 END SUBROUTINE SLT_DEP

@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_OPEN_NAMELIST_ASC
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE OPEN_NAMELIST_ASC(HPROGRAM,KLUNAM,HFILE)
@@ -17,8 +15,6 @@ END MODULE MODI_OPEN_NAMELIST_ASC
 !
 !     #######################################################
       SUBROUTINE OPEN_NAMELIST_ASC(HPROGRAM,KLUNAM,HFILE)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_NAMELIST_ASC* - opens namelists files for surface (OFFLINE universe)
@@ -54,6 +50,9 @@ END MODULE MODI_OPEN_NAMELIST_ASC
 !
 USE MODI_GET_LUOUT
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -67,14 +66,15 @@ CHARACTER(LEN=28), INTENT(IN)  :: HFILE ! ASCII file to open
 !              -------------------------------
 !
 CHARACTER(LEN=28) :: YNAM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+LOGICAL :: LLEXIST
 !
 !-------------------------------------------------------------------------------
 !
 !* reading of namelist
 !  -------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST_ASC',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_OPEN_NAMELIST_ASC:OPEN_NAMELIST_ASC',0,ZHOOK_HANDLE)
 IF (LEN_TRIM(HFILE)>0) THEN
   YNAM = HFILE
 ELSE
@@ -82,8 +82,11 @@ ELSE
 END IF
 !
 KLUNAM=11
-OPEN(KLUNAM,FILE=YNAM,ACTION='READ',FORM="FORMATTED",POSITION="REWIND")
+INQUIRE(FILE=YNAM,EXIST=LLEXIST)
+IF (LLEXIST) THEN
+  OPEN(KLUNAM,FILE=YNAM,ACTION='READ',FORM="FORMATTED",POSITION="REWIND")
+ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_OPEN_NAMELIST_ASC:OPEN_NAMELIST_ASC',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_NAMELIST_ASC

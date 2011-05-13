@@ -1,7 +1,5 @@
 !####################
 MODULE MODI_HEATCAPZ
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -21,8 +19,6 @@ END INTERFACE
 END MODULE MODI_HEATCAPZ
 !   ###############################################################
     SUBROUTINE HEATCAPZ(PSANDZ,PWSATZ,PHCAPSOIL)
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###############################################################
 !!****  *HEATCAPZ*  
 !!
@@ -75,6 +71,9 @@ END MODULE MODI_HEATCAPZ
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_ISBA_PAR,   ONLY : XDRYWGHT, XSPHSOIL
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -87,11 +86,11 @@ REAL,   DIMENSION(:,:), INTENT(OUT):: PHCAPSOIL ! soil heat capacity (J K-1 m-3)
 !*      0.2    declarations of local variables
 !
 REAL,    DIMENSION(SIZE(PSANDZ,1),SIZE(PSANDZ,2)) :: ZQUARTZ, ZGAMMAD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-----------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('HEATCAPZ',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_HEATCAPZ:HEATCAPZ',0,ZHOOK_HANDLE)
 ZQUARTZ(:,:)   = XUNDEF
 ZGAMMAD(:,:)   = XUNDEF
 PHCAPSOIL(:,:) = XUNDEF
@@ -111,6 +110,6 @@ WHERE(PSANDZ(:,:)/=XUNDEF)
    PHCAPSOIL(:,:) = XSPHSOIL*ZGAMMAD(:,:)
 !
 END WHERE
+IF (LHOOK) CALL DR_HOOK('MODI_HEATCAPZ:HEATCAPZ',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('HEATCAPZ',1,ZHOOK_HANDLE)
 END SUBROUTINE HEATCAPZ

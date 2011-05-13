@@ -1,6 +1,4 @@
     MODULE MODI_SURFACE_RI
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -8,7 +6,7 @@ INTERFACE SURFACE_RI
 !
 !
     SUBROUTINE SURFACE_RI_1D(PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
-                             PZREF, PUREF, PDIRCOSZW, PVMOD, PRI )
+                              PZREF, PUREF, PDIRCOSZW, PVMOD, PRI ) 
 !
 !
 !*      0.1    declarations of arguments 
@@ -47,9 +45,7 @@ END MODULE MODI_SURFACE_RI
 !   ######################################################################
 
     SUBROUTINE SURFACE_RI_1D(PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
-                             PZREF, PUREF, PDIRCOSZW, PVMOD, PRI )
-    USE PARKIND1, ONLY : JPRB
-    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                              PZREF, PUREF, PDIRCOSZW, PVMOD, PRI ) 
 !   ######################################################################
 !
 !!****  *SURFACE_RI*  
@@ -97,6 +93,9 @@ END MODULE MODI_SURFACE_RI
 USE MODD_CSTS,ONLY : XRV, XRD, XG
 USE MODI_WIND_THRESHOLD
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -129,6 +128,7 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PRI      ! Richardson number
 !
 REAL, DIMENSION(SIZE(PTG))   :: ZTHVA, ZTHVS
 REAL, DIMENSION(SIZE(PVMOD)) :: ZVMOD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !       1.     Richardson number
@@ -139,8 +139,7 @@ REAL, DIMENSION(SIZE(PVMOD)) :: ZVMOD
 !                                                 first atmospheric level and
 !                                                 at the surface
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SURFACE_RI_1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_SURFACE_RI:SURFACE_RI_1D',0,ZHOOK_HANDLE)
 ZTHVA(:)=PTA(:)/PEXNA(:)*( 1.+(XRV/XRD-1.)*PQA(:) )   
 ZTHVS(:)=PTG(:)/PEXNS(:)*( 1.+(XRV/XRD-1.)*PQS(:) )
 !                                                 
@@ -148,11 +147,11 @@ ZVMOD(:) = WIND_THRESHOLD(PVMOD(:),PUREF(:))
 !
                                                 ! Richardson's number
 PRI(:) = XG * PDIRCOSZW(:) * PUREF(:) * PUREF(:)              &
-        * (ZTHVA(:)-ZTHVS(:)) / (0.5 * (ZTHVA(:)+ZTHVS(:)) )  &
-        / (ZVMOD(:)*ZVMOD(:)) /PZREF(:)
+         * (ZTHVA(:)-ZTHVS(:)) / (0.5 * (ZTHVA(:)+ZTHVS(:)) )  &
+         / (ZVMOD(:)*ZVMOD(:)) /PZREF(:) 
+IF (LHOOK) CALL DR_HOOK('MODI_SURFACE_RI:SURFACE_RI_1D',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('SURFACE_RI_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE SURFACE_RI_1D
 
 

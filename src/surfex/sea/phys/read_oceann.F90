@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_READ_OCEAN_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_OCEAN_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_READ_OCEAN_n
 !
 !     #########################################
       SUBROUTINE READ_OCEAN_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_OCEAN_n* - read oceanic variables
@@ -60,6 +56,9 @@ USE MODD_OCEAN_GRID_n, ONLY : NOCKMIN,NOCKMAX
 USE MODI_READ_SURF
 USE MODI_OCEAN_MERCATORVERGRID
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -83,22 +82,27 @@ REAL, DIMENSION(:),ALLOCATABLE  :: ZWORK      ! 1D array to write data in file
 INTEGER :: JLEVEL ! loop counter on oceanic levels
 INTEGER :: J      ! loop counter on sea grid points
 !
-!-------------------------------------------------------------------------------
+INTEGER           :: IVERSION       ! surface version
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('READ_OCEAN_N',0,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_READ_OCEAN_N:READ_OCEAN_N',0,ZHOOK_HANDLE)
 NOCTCOUNT=0
+!
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
 !
 !* flag to use or not Ocean model
 !
-YRECFM='SEA_OCEAN'
-!CALL READ_SURF(HPROGRAM,YRECFM,LMERCATOR,IRESP)
-IF (LHOOK) CALL DR_HOOK('READ_OCEAN_N',1,ZHOOK_HANDLE)
-RETURN
+IF (IVERSION<=3) THEN
+   LMERCATOR=.FALSE.
+ELSE
+   YRECFM='SEA_OCEAN'
+   CALL READ_SURF(HPROGRAM,YRECFM,LMERCATOR,IRESP)
+ENDIF
 !
-!IF (.NOT. LMERCATOR)  THEN 
-!  IF (LHOOK) CALL DR_HOOK('READ_OCEAN_N',1,ZHOOK_HANDLE)
-!  RETURN
-!ENDIF
+IF (.NOT. LMERCATOR .AND. LHOOK) CALL DR_HOOK('MODI_READ_OCEAN_N:READ_OCEAN_N',1,ZHOOK_HANDLE)
+IF (.NOT. LMERCATOR) RETURN
 !
 !-------------------------------------------------------------------------------
 CALL OCEAN_MERCATORVERGRID
@@ -222,7 +226,7 @@ XKMELM(:,:) =XUNDEF
 !
 ALLOCATE(XSEATEND   (SIZE(XSEAT,1)))
 XSEATEND(:) =XUNDEF
+IF (LHOOK) CALL DR_HOOK('MODI_READ_OCEAN_N:READ_OCEAN_N',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('READ_OCEAN_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_OCEAN_n

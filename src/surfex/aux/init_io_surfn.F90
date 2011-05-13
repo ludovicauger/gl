@@ -1,7 +1,5 @@
 !     #########################
       MODULE MODI_INIT_IO_SURF_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE INIT_IO_SURF_n(HPROGRAM,HMASK,HSCHEME,HACTION)
@@ -18,8 +16,6 @@ END MODULE MODI_INIT_IO_SURF_n
 !
 !     #######################################################
       SUBROUTINE INIT_IO_SURF_n(HPROGRAM,HMASK,HSCHEME,HACTION)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !
@@ -57,6 +53,9 @@ END MODULE MODI_INIT_IO_SURF_n
 !              ------------
 !
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -66,14 +65,14 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 CHARACTER(LEN=6),  INTENT(IN)  :: HMASK
 CHARACTER(LEN=6),  INTENT(IN)  :: HSCHEME  ! scheme used
 CHARACTER(LEN=5),  INTENT(IN)  :: HACTION  ! action performed ('READ ','WRITE')
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_INIT_IO_SURF_N:INIT_IO_SURF_N',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
   CALL MNHINIT_IO_SURF_n(HPROGRAM,HMASK,HACTION)
 END IF
@@ -99,15 +98,14 @@ IF (HPROGRAM=='AROME ' ) THEN
 ENDIF
 !
 IF (HPROGRAM=='FA    ' ) THEN
-!  CALL INIT_IO_SURF_FA_n(HPROGRAM,HMASK,HACTION)
-  CALL INIT_IO_SURF_FA_n(HMASK,HACTION)
+  CALL INIT_IO_SURF_FA_n(HPROGRAM,HMASK,HACTION)
 ENDIF
 !
 IF (HPROGRAM=='LFI   ' ) THEN
   CALL INIT_IO_SURF_LFI_n(HMASK,HACTION)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MODI_INIT_IO_SURF_N:INIT_IO_SURF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_IO_SURF_n

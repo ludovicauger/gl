@@ -1,32 +1,33 @@
 !     #######################
       SUBROUTINE COVER301_573
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 !
 USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER, &
-                                XDATA_VEGTYPE, XDATA_H_TREE,                      &
-                                XDATA_GROUND_DEPTH, XDATA_ROOT_DEPTH,             &
-                                XDATA_Z0_TOWN, XDATA_Z0H_TOWN, XDATA_ALB_ROOF,    &
-                                XDATA_EMIS_ROOF, XDATA_HC_ROOF, XDATA_TC_ROOF,    &
-                                XDATA_D_ROOF, XDATA_ALB_ROAD, XDATA_EMIS_ROAD,    &
-                                XDATA_HC_ROAD, XDATA_TC_ROAD, XDATA_D_ROAD,       &
-                                XDATA_ALB_WALL, XDATA_EMIS_WALL, XDATA_HC_WALL,   &
-                                XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,    &
-                                XDATA_WALL_O_HOR, XDATA_BLD, XDATA_CAN_HW_RATIO,  &
-                                XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,                &
-                                XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY,              &
-                                TDATA_SEED, TDATA_REAP, XDATA_WATSUP, XDATA_IRRIG,&
-                                XDATA_LAI_ALL_YEARS, LDATA_IRRIG
+                                 XDATA_VEGTYPE, XDATA_H_TREE,                      &
+                                 XDATA_GROUND_DEPTH, XDATA_ROOT_DEPTH,             &
+                                 XDATA_Z0_TOWN, XDATA_Z0H_TOWN, XDATA_ALB_ROOF,    &
+                                 XDATA_EMIS_ROOF, XDATA_HC_ROOF, XDATA_TC_ROOF,    &
+                                 XDATA_D_ROOF, XDATA_ALB_ROAD, XDATA_EMIS_ROAD,    &
+                                 XDATA_HC_ROAD, XDATA_TC_ROAD, XDATA_D_ROAD,       &
+                                 XDATA_ALB_WALL, XDATA_EMIS_WALL, XDATA_HC_WALL,   &
+                                 XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,    &
+                                 XDATA_WALL_O_HOR, XDATA_BLD, XDATA_CAN_HW_RATIO,  &
+                                 XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,                &
+                                 XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY,              &
+                                 TDATA_SEED, TDATA_REAP, XDATA_WATSUP, XDATA_IRRIG,&
+                                 XDATA_LAI_ALL_YEARS, LDATA_IRRIG 
 
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW, NVT_PARK, &
-                                NVT_TREE, NVT_CONI, NVT_EVER, NVT_C3, &
-                                NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG,  &
-                                JPCOVER
+                                 NVT_TREE, NVT_CONI, NVT_EVER, NVT_C3, &
+                                 NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG,  &
+                                 JPCOVER 
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF, NUNDEF
 !
 USE MODE_COVER_301_573
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -41,6 +42,7 @@ IMPLICIT NONE
 !------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('COVER301_573',0,ZHOOK_HANDLE)
 LDATA_IRRIG = .FALSE.
 !
@@ -596,9 +598,9 @@ DO ICOVER=301,JPCOVER
   XDATA_LE_INDUSTRY(ICOVER) = 0.
 !
 END DO
+IF (LHOOK) CALL DR_HOOK('COVER301_573',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('COVER301_573',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER301_573

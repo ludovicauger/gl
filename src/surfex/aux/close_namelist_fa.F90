@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_CLOSE_NAMELIST_FA
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE CLOSE_NAMELIST_FA(HPROGRAM,KLUNAM)
@@ -16,8 +14,6 @@ END MODULE MODI_CLOSE_NAMELIST_FA
 !
 !     #######################################################
       SUBROUTINE CLOSE_NAMELIST_FA(HPROGRAM,KLUNAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *CLOSE_NAMELIST_FA* - closes namelists read by surface in MESOHN
@@ -51,6 +47,9 @@ END MODULE MODI_CLOSE_NAMELIST_FA
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -58,6 +57,7 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 INTEGER,           INTENT(IN)  :: KLUNAM   ! logical unit of namelist
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -67,11 +67,10 @@ INTEGER,           INTENT(IN)  :: KLUNAM   ! logical unit of namelist
 !* closes the namelist
 !  -------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST_FA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_NAMELIST_FA:CLOSE_NAMELIST_FA',0,ZHOOK_HANDLE)
 CLOSE(KLUNAM)
+IF (LHOOK) CALL DR_HOOK('MODI_CLOSE_NAMELIST_FA:CLOSE_NAMELIST_FA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOSE_NAMELIST_FA

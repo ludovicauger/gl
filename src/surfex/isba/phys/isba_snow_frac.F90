@@ -1,149 +1,162 @@
+!     ####################
       MODULE MODI_ISBA_SNOW_FRAC
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!     ####################
 !
 !
 !
 INTERFACE
 !
 !
-      SUBROUTINE ISBA_SNOW_FRAC(PSNOWSWE, PSNOWRHO, SNOW_SCHEME,        &
-                                PSNOWALB, PLAI, PZ0, PVEG,              &
-                                PPSNG, PPSNV, PPSNV_A, PPSN             )
+!
+      SUBROUTINE ISBA_SNOW_FRAC(HSNOW,                          &
+                                   PWSNOW, PRSNOW, PASNOW,                &
+                                   PVEG, PLAI, PZ0,                       &
+                                   PPSN, PPSNV_A, PPSNG, PPSNV            ) 
 !
 !
-!* Declaration of arguments
-REAL, DIMENSION(:,:), INTENT(IN)   :: PSNOWSWE, PSNOWRHO
-!                                      PSNOWSWE = snow (& liq. water) content (kg/m2)
-!                                      PSNOWRHO = density (kg m-3)
-!
-REAL, DIMENSION(:), INTENT(IN)     :: PSNOWALB
-!                                      PSNOWALB = albedo
-!
-REAL, DIMENSION(:), INTENT(IN)     :: PLAI, PZ0, PVEG
-!                                      PLAI = Leaf Area Index
-!                                      PZ0  = roughness length for momentum
-!                                      PVEG = vegetation fraction
-!
-CHARACTER(LEN=*),     INTENT(IN)   :: SNOW_SCHEME
-!                                      SNOW_SCHEME = scheme type/option
-!
-REAL, DIMENSION(:), INTENT(OUT)    :: PPSNG, PPSNV, PPSNV_A, PPSN
-!                                      PPSNG   = fraction of the bare ground covered by snow
-!                                      PPSNV   = fraction of the vegetation covered by snow
-!                                      PPSNV_A = snow free albedo of vegetation for EBA
-!                                      PPSN    = fraction of the grid covered by snow
+!*      0.1    declarations of arguments
 !
 !
+CHARACTER(LEN=*)    , INTENT(IN)   :: HSNOW      ! ISBA snow scheme
+!
+REAL, DIMENSION(:,:), INTENT(IN)   :: PWSNOW     ! snow reservoir
+REAL, DIMENSION(:,:), INTENT(IN)   :: PRSNOW     ! snow density
+REAL, DIMENSION(:)  , INTENT(IN)   :: PASNOW     ! snow albedo
+REAL, DIMENSION(:)  , INTENT(IN)   :: PVEG
+REAL, DIMENSION(:)  , INTENT(IN)   :: PLAI
+REAL, DIMENSION(:)  , INTENT(IN)   :: PZ0
+REAL, DIMENSION(:)  , INTENT(INOUT):: PPSN
+REAL, DIMENSION(:)  , INTENT(INOUT):: PPSNV_A
+REAL, DIMENSION(:)  , INTENT(INOUT):: PPSNG
+REAL, DIMENSION(:)  , INTENT(INOUT):: PPSNV
+!                                     PVEG = fraction of vegetation
+!                                     PLAI = leaf area index
+!                                     PZ0  = roughness length for momentum
+!                                     PPSN = grid fraction covered by snow
+!                                     PPSNG = fraction of the ground covered by snow 
+!                                     PPSNV = fraction of the veg covered by snow 
 END SUBROUTINE ISBA_SNOW_FRAC
 !
 !
-! 
+!
 END INTERFACE
 !
 !
-!
+! 
 END MODULE MODI_ISBA_SNOW_FRAC
 !
+!     ##########################################################################
+      SUBROUTINE ISBA_SNOW_FRAC(HSNOW,                          &
+                                   PWSNOW, PRSNOW, PASNOW,                &
+                                   PVEG, PLAI, PZ0,                       &
+                                   PPSN, PPSNV_A, PPSNG, PPSNV            ) 
+!     ##########################################################################
 !
-!   ############################################################################
-      SUBROUTINE ISBA_SNOW_FRAC(PSNOWSWE, PSNOWRHO, SNOW_SCHEME,        &
-                                PSNOWALB, PLAI, PZ0, PVEG,              &
-                                PPSNG, PPSNV, PPSNV_A, PPSN             )
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-!   ############################################################################
-!
-!!**** *ISBA_SNOW_FRAC*
+!!****  *ISBA_SNOW_FRAC*  
 !!
-!!**  PURPOSE
+!!    PURPOSE
 !!    -------
 !
-!     Calculates snow fractions
-!
+!     Calculates grid-averaged albedo and emissivity (according to snow scheme)
+!         
+!!    EXTERNAL
+!!    --------
 !!
-!!**  METHOD
+!!    none
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------ 
+!!      
+!!    AUTHOR
 !!    ------
-!
-!     1) Calculate total SWE (kg m-2) and snowpack average density (kg m-3)
-!
-!     2) Snow fractions
-!
 !!
-!!**  AUTHOR
-!!    ------
-!     S. Riette (from coupling_isban.f90)
+!!	S. Belair           * Meteo-France *
+!-------------------------------------------------------------------------------
 !
-!!
-!!    MODIFICATIONS
-!!    -------------
-!     Original     06/2009
-!!-------------------------------------------------------------------
+!*       0.     DECLARATIONS
+!               ------------
 !
-USE MODD_SNOW_PAR,    ONLY: XSNOWDMIN, XRHOSMAX_ES, XRHOSMIN_ES
+USE MODD_SNOW_PAR   , ONLY : XEMISSN, XEMCRIN, XSNOWDMIN, &
+                              XRHOSMAX_ES, XRHOSMIN_ES 
+!
 USE MODE_SURF_SNOW_FRAC
-! 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
-!* Declaration of arguments
-REAL, DIMENSION(:,:), INTENT(IN)   :: PSNOWSWE, PSNOWRHO
-!                                      PSNOWSWE = snow (& liq. water) content (kg/m2)
-!                                      PSNOWRHO = density (kg m-3)
+!*      0.1    declarations of arguments
 !
-REAL, DIMENSION(:), INTENT(IN)     :: PSNOWALB
-!                                      PSNOWALB = albedo
+CHARACTER(LEN=*)    , INTENT(IN)   :: HSNOW      ! ISBA snow scheme
 !
-REAL, DIMENSION(:), INTENT(IN)     :: PLAI, PZ0, PVEG
-!                                      PLAI = Leaf Area Index
-!                                      PZ0  = roughness length for momentum
-!                                      PVEG = vegetation fraction
+REAL, DIMENSION(:,:), INTENT(IN)   :: PWSNOW     ! snow reservoir
+REAL, DIMENSION(:,:), INTENT(IN)   :: PRSNOW     ! snow density
+REAL, DIMENSION(:)  , INTENT(IN)   :: PASNOW     ! snow albedo
+REAL, DIMENSION(:)  , INTENT(IN)   :: PVEG
+REAL, DIMENSION(:)  , INTENT(IN)   :: PLAI
+REAL, DIMENSION(:)  , INTENT(IN)   :: PZ0
+REAL, DIMENSION(:)  , INTENT(INOUT):: PPSN
+REAL, DIMENSION(:)  , INTENT(INOUT):: PPSNV_A
+REAL, DIMENSION(:)  , INTENT(INOUT):: PPSNG
+REAL, DIMENSION(:)  , INTENT(INOUT):: PPSNV
+!                                     PVEG = fraction of vegetation
+!                                     PLAI = leaf area index
+!                                     PZ0  = roughness length for momentum
+!                                     PPSN = grid fraction covered by snow
+!                                     PPSNG = fraction of the ground covered by snow 
+!                                     PPSNV = fraction of the veg covered by snow 
 !
-CHARACTER(LEN=*),     INTENT(IN)   :: SNOW_SCHEME
-!                                      SNOW_SCHEME = scheme type/option
+!-------------------------------------------------------------------------------
 !
-REAL, DIMENSION(:), INTENT(OUT)    :: PPSNG, PPSNV, PPSNV_A, PPSN
-!                                      PPSNG   = fraction of the bare ground covered by snow
-!                                      PPSNV   = fraction of the vegetation covered by snow
-!                                      PPSNV_A = snow free albedo of vegetation for EBA
-!                                      PPSN    = fraction of the grid covered by snow
+!*      0.     Local variables
+!              ---------------
 !
-!* Declaration of local variables
-!
-REAL, DIMENSION(SIZE(PSNOWSWE,1)) :: ZP_SNOWSWE
-REAL, DIMENSION(SIZE(PSNOWSWE,1)) :: ZP_SNOWD
-REAL, DIMENSION(SIZE(PSNOWSWE,1)) :: ZP_SNOWRHO
-INTEGER :: JLAYER
-!
-!* total SWE (kg m-2) and snowpack average density (kg m-3)
-!
+INTEGER                          :: JLAYER
+REAL, DIMENSION(SIZE(PVEG))      :: ZSNOWSWE
+REAL, DIMENSION(SIZE(PVEG))      :: ZSNOWD
+REAL, DIMENSION(SIZE(PVEG))      :: ZSNOWRHO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ISBA_SNOW_FRAC',0,ZHOOK_HANDLE)
-ZP_SNOWSWE(:) = 0.
-DO JLAYER=1,SIZE(PSNOWSWE,2)
-  ZP_SNOWSWE(:) = ZP_SNOWSWE(:) + PSNOWSWE(:,JLAYER)
+!
+!-------------------------------------------------------------------------------
+!
+!*      1.     Compute snow fractions
+!              ----------------------
+!
+!       1.a    Total SWE (kg m-2) and snowpack average density (kg m-3)
+!
+IF (LHOOK) CALL DR_HOOK('MODI_ISBA_SNOW_FRAC:ISBA_SNOW_FRAC',0,ZHOOK_HANDLE)
+ZSNOWSWE(:) = 0.
+!
+DO JLAYER=1,SIZE(PWSNOW,2)
+  ZSNOWSWE(:) = ZSNOWSWE(:) + PWSNOW(:,JLAYER)
 END DO
-IF (SNOW_SCHEME == '3-L') THEN                  
-  ZP_SNOWD  (:) = 0.
-  DO JLAYER=1,SIZE(PSNOWSWE,2)
-    ZP_SNOWD  (:) = ZP_SNOWD  (:) + PSNOWSWE(:,JLAYER) / PSNOWRHO(:,JLAYER)
-  END DO
-  ZP_SNOWRHO(:) = ZP_SNOWSWE(:)/MAX(XSNOWDMIN,ZP_SNOWD(:))
-  ZP_SNOWRHO(:) = MAX(XRHOSMIN_ES,MIN(XRHOSMAX_ES,ZP_SNOWRHO(:)))
+!
+IF (HSNOW == '3-L' .OR. HSNOW == 'CRO') THEN                  
+   ZSNOWD  (:) = 0.
+   DO JLAYER=1,SIZE(PWSNOW,2)
+     ZSNOWD  (:) = ZSNOWD(:) + PWSNOW(:,JLAYER) / PRSNOW(:,JLAYER)
+   END DO
+   ZSNOWRHO(:) = ZSNOWSWE(:)/MAX(XSNOWDMIN,ZSNOWD(:))
+   ZSNOWRHO(:) = MAX(XRHOSMIN_ES,MIN(XRHOSMAX_ES,ZSNOWRHO(:)))
 ELSE
-  ZP_SNOWRHO(:) = PSNOWRHO(:,1)
+   ZSNOWRHO(:) = PRSNOW(:,1)
 END IF
 !
-!* Snow fractions
+!       1.b    Snow fractions
 !
-PPSNG(:) = SNOW_FRAC_GROUND(ZP_SNOWSWE)
-IF (SNOW_SCHEME=='EBA ' ) THEN
-  PPSNV_A(:) = SNOW_FRAC_VEG_A (PPSNG,PLAI,PSNOWALB)
-  PPSNV  (:) = PPSNV_A(:)
+PPSNG(:) = SNOW_FRAC_GROUND(ZSNOWSWE)
+!
+IF (HSNOW == 'EBA ' ) THEN
+   PPSNV_A(:) = SNOW_FRAC_VEG_A (PPSNG,PLAI,PASNOW)
+   PPSNV  (:) = PPSNV_A(:)
 ELSE
-  PPSNV  (:) = SNOW_FRAC_VEG   (PPSNG,ZP_SNOWSWE,PZ0,ZP_SNOWRHO)
+   PPSNV  (:) = SNOW_FRAC_VEG   (PPSNG,ZSNOWSWE,PZ0,ZSNOWRHO)
 ENDIF
 !
-PPSN(:)      = SNOW_FRAC_NAT(ZP_SNOWSWE,PPSNG,PPSNV,PVEG)
+PPSN(:)       = SNOW_FRAC_NAT(ZSNOWSWE,PPSNG,PPSNV,PVEG)
+IF (LHOOK) CALL DR_HOOK('MODI_ISBA_SNOW_FRAC:ISBA_SNOW_FRAC',1,ZHOOK_HANDLE)
 !
-IF (LHOOK) CALL DR_HOOK('ISBA_SNOW_FRAC',1,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+!
 END SUBROUTINE ISBA_SNOW_FRAC

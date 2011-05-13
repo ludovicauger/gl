@@ -1,7 +1,5 @@
 !     #############################
       MODULE MODI_WRITESURF_FLAKE_CONF_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE WRITESURF_FLAKE_CONF_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_WRITESURF_FLAKE_CONF_n
 !
 !     ######################################################
       SUBROUTINE WRITESURF_FLAKE_CONF_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################
 !
 !!****  *WRITESURF_FLAKE_CONF* - routine to read the configuration for FLAKE
@@ -54,6 +50,9 @@ USE MODN_FLAKE_n
 !
 USE MODI_GET_DEFAULT_NAM_n
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -66,18 +65,16 @@ CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM ! program calling FLAKE
 !              -------------------------------
 !
 INTEGER :: ILUDES
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !NAMELIST/NAM_DIAG_FLAKEn/LWATER_PROFILE,XZW_PROFILE
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_CONF_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_FLAKE_CONF_N:WRITESURF_FLAKE_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_DEFAULT_NAM_n(HPROGRAM,'WRITE',ILUDES)
 !
-IF (ILUDES==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_CONF_N',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (ILUDES==0 .AND. LHOOK) CALL DR_HOOK('MODI_WRITESURF_FLAKE_CONF_N:WRITESURF_FLAKE_CONF_N',1,ZHOOK_HANDLE)
+IF (ILUDES==0) RETURN
 !
 !-------------------------------------------------------------------------------
 !
@@ -90,8 +87,8 @@ WRITE(UNIT=ILUDES,NML=NAM_CH_WATFLUXn)
 CALL INIT_NAM_DIAG_FLAKEn
 !
 WRITE(UNIT=ILUDES,NML=NAM_DIAG_FLAKEn)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_FLAKE_CONF_N:WRITESURF_FLAKE_CONF_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_CONF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_FLAKE_CONF_n

@@ -1,7 +1,5 @@
 !     ##########################
       MODULE MODI_WRITESURF_FLAKE_SBL_n
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_FLAKE_SBL_n(HPROGRAM)
@@ -15,8 +13,6 @@ END MODULE MODI_WRITESURF_FLAKE_SBL_n
 !
 !     ####################################
       SUBROUTINE WRITESURF_FLAKE_SBL_n(HPROGRAM)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################
 !
 !!****  *WRITE_FLAKE_n* - writes FLAKE fields
@@ -57,6 +53,9 @@ USE MODD_FLAKE_SBL_n,   ONLY : NLVL, XZ, XU, XT, XQ, XTKE, XLMO, XP
 !
 USE MODI_WRITE_SURF
 !
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -73,6 +72,7 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !
 INTEGER :: JLAYER  ! loop counter on layers
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 !*       1.     Prognostic fields:
@@ -80,16 +80,13 @@ INTEGER :: JLAYER  ! loop counter on layers
 !
 !* flag to define if SBL is computed
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_SBL_N',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_FLAKE_SBL_N:WRITESURF_FLAKE_SBL_N',0,ZHOOK_HANDLE)
 YRECFM='WAT_SBL'
 YCOMMENT='flag to use SBL levels'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LSBL,IRESP,HCOMMENT=YCOMMENT)
 !
-IF (.NOT. LSBL)  THEN 
-  IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_SBL_N',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+IF (.NOT. LSBL .AND. LHOOK) CALL DR_HOOK('MODI_WRITESURF_FLAKE_SBL_N:WRITESURF_FLAKE_SBL_N',1,ZHOOK_HANDLE)
+IF (.NOT. LSBL) RETURN
 !
 !* number of levels
 !
@@ -149,9 +146,9 @@ DO JLAYER=1,NLVL
   YCOMMENT='Pressure at SBL levels (Pa)'
   CALL WRITE_SURF(HPROGRAM,YRECFM,XP(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_WRITESURF_FLAKE_SBL_N:WRITESURF_FLAKE_SBL_N',1,ZHOOK_HANDLE)
 !
 !
 !-------------------------------------------------------------------------------
 !
-IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_SBL_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_FLAKE_SBL_n
