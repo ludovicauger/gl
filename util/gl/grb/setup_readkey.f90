@@ -289,6 +289,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
                 readkey(k)%ppp == 017 .OR.      &
                 readkey(k)%ppp == 052 .OR.      &
               ( readkey(k)%ppp == 001 .AND.     &  
+                readkey(k)%ttt == 109 ).OR.     &
+              ( readkey(k)%ppp == 001 .AND.     &  
                 readkey(k)%lll == 000 .AND.     &  
                 readkey(k)%ttt == 103 ).OR.     &
                 readkey(k)%ttt == 100  .AND.    &

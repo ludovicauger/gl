@@ -67,7 +67,8 @@ SUBROUTINE any2any(infile,outfile)
             ikey,u_ind,v_ind,           &
             uv_rot_cnt
 
- INTEGER(KIND=jpim), ALLOCATABLE :: uv_rot_ind(:)
+ INTEGER(KIND=jpim), ALLOCATABLE :: uv_rot_lll(:), &
+                                    uv_rot_ttt(:)
 
  REAL(KIND=jprb)    :: insize,outsize
 
@@ -441,17 +442,22 @@ SUBROUTINE any2any(infile,outfile)
  IF (rot_diff .AND. keep_rotate ) THEN
 
     
+    !
     ! Make sure the rotation book keeping 
-    ! can store the possible input levels
+    ! can store all possible input levels
+    !
 
-    i = MAX(ingeo%nlev,outgeo%nlev)
-    i = MAX(10,i)
-    
+    i = 0
+    DO j=1,nreadkey
+       IF ( readkey(j)%ppp == 033 ) i=i+1
+    ENDDO
+
     ALLOCATE(uout(outgeo%nlon,outgeo%nlat),    &
              vout(outgeo%nlon,outgeo%nlat),    &
-             uv_rot_ind(i))
+             uv_rot_lll(i),uv_rot_ttt(i))
 
-    uv_rot_ind = -1
+    uv_rot_lll = -1
+    uv_rot_ttt = -1
     uv_rot_cnt = 0
     
  
@@ -478,17 +484,18 @@ SUBROUTINE any2any(infile,outfile)
        u_ind = 0
        v_ind = 0
 
-       DO jj=1,outgeo%nlev
+       DO jj=1,i
 
           ! Nothing found, go ahead and rotate
-          IF ( uv_rot_ind(jj) == -1 ) EXIT
+          IF ( uv_rot_lll(jj) == -1 ) EXIT
 
           ! This is already done, go for next pair
-          IF ( uv_rot_ind(jj) == readkey(j)%lll ) CYCLE J_LOOP
+          IF ( uv_rot_lll(jj) == readkey(j)%lll .AND. &
+               uv_rot_ttt(jj) == readkey(j)%ttt       ) CYCLE J_LOOP
 
        ENDDO
 
-       CALL print_gribkey('Checking',readkey(j))
+       IF ( printlev > 1 ) CALL print_gribkey('Checking',readkey(j))
 
        IF ( readkey(j)%ppp == 33 ) THEN
             u_ind = j
@@ -499,7 +506,8 @@ SUBROUTINE any2any(infile,outfile)
 
                     v_ind = jj
                     uv_rot_cnt = uv_rot_cnt + 1
-                    uv_rot_ind(uv_rot_cnt) = readkey(jj)%lll
+                    uv_rot_lll(uv_rot_cnt) = readkey(jj)%lll
+                    uv_rot_ttt(uv_rot_cnt) = readkey(jj)%ttt
                     EXIT 
 
                ENDIF
@@ -516,7 +524,8 @@ SUBROUTINE any2any(infile,outfile)
 
                     u_ind = jj
                     uv_rot_cnt = uv_rot_cnt + 1
-                    uv_rot_ind(uv_rot_cnt) = readkey(jj)%lll
+                    uv_rot_lll(uv_rot_cnt) = readkey(jj)%lll
+                    uv_rot_ttt(uv_rot_cnt) = readkey(jj)%ttt
                     EXIT
 
                ENDIF
@@ -552,7 +561,7 @@ SUBROUTINE any2any(infile,outfile)
 
     ENDDO J_LOOP
 
-    DEALLOCATE(uout,vout,uv_rot_ind)
+    DEALLOCATE(uout,vout,uv_rot_lll,uv_rot_ttt)
 
  ENDIF
 
