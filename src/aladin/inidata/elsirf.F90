@@ -28,33 +28,21 @@ SUBROUTINE ELSIRF(KFIC,LDFIRST)
 
 !   Author.
 !   ------
-!        V. Ivanovici
+!    V. Ivanovici
+!    Original : 92-06-30
 
 !   Modifications.
 !   -------------
-!        Original : 92-06-30
-!        Modified : V. Ducrocq 92-07-16 (some little bugs)
-!        Modified : R. Bubnova 95-02-14 (if LBC, do not read surface
-!                                       variables: they are not coupled)
-!        Checked  : 95-06-04  F90-LD
-!        Modified : R. ElKhatib 95-09-12 (read fluxes if needed)
-!        Modified : R. ElKhatib 96-01-08 (dirty tempo trick LFPART2)
-!ms      Modified : M. Siroka 97-05-?? (incremental DFI => special LBC)
-!        Modified : P. LeMoigne 98-04-16 (call to sugridf with KFIC)
-!        Modified : R. ElKhatib 98-04-01 (Remove useless communications)
-!        Modified : P. Neytchev 98-06-26 (add Ozone in call to SUSPEC)
-!        Modified : R. ElKhatib 98-12-16 (emulate SUGRIDU)
-!        Modified : anonymous   99-02-11 (for canari, do not read 3D fields)
-!        Modified : R. ElKhatib 99-07-29 IFILE for SUSPEC etc
-!        Modified : P. Smolikova 02-09-30 (interface to SUSPEC for d4 in NH)
-!        R. El Khatib : 02-02-19 SPECFITA rewritten
-!        Modified : G. Hello 03-09-19 call to gnhpdvdconv with LNHDYN
-!        Modified : G. Radnoti 03-10-02 LGPUA replaced by YGFL%NUMGPFLDS>0 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        A.Bogatchev   21-Feb-2006 Changed call to SUSPEC
-!        A.Bogatchev   20-Oct-2006 replaced NGP wtih  NSURFL
-!        Modified : A. Alias  07-03 Mass correction in ALADIN
-!        R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOP, cleanings, LBCINC
+!    Modified : P. Smolikova 02-09-30 (interface to SUSPEC for d4 in NH)
+!    R. El Khatib : 02-02-19 SPECFITA rewritten
+!    Modified : G. Hello 03-09-19 call to gnhpdvdconv with LNHDYN
+!    Modified : G. Radnoti 03-10-02 LGPUA replaced by YGFL%NUMGPFLDS>0 
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    A.Bogatchev   21-Feb-2006 Changed call to SUSPEC
+!    A.Bogatchev   20-Oct-2006 replaced NGP wtih  NSURFL
+!    Modified : A. Alias  07-03 Mass correction in ALADIN
+!    R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOP, cleanings, LBCINC
+!    K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,7 +59,7 @@ USE YOMDIM   , ONLY : LNOEXTZ
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE SURFACE_FIELDS_MIX   , ONLY : NSURFL
 USE YOM_YGFL , ONLY : YGFL
-USE YEMDYN   , ONLY : TEFRCL
+USE ELBC0B_MOD,ONLY : TEFRCL
 
 !----------------------------------------------------------------------
 
