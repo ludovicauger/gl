@@ -164,7 +164,6 @@ ENDIF
  CALL AROINI_NSV(NSV_CHEMBEG, NSV_CHEMEND, NSV_AERBEG, NSV_AEREND,    &
    &             NSV_DSTBEG, NSV_DSTEND, NSV_DSTDEPBEG, NSV_DSTDEPEND,&
    &             NSV_CO2)
-
    WRITE(UNIT=KULOUT,FMT='('' NSV_CHEMBEG = '',I3, &
  & '' NSV_CHEMEND = '',I3,'' NSV_AERBEG = '',I3,'' NSV_AEREND = '',I3, &
  & ''NSV_DSTBEG = '',I3,''NSV_DSTEND = '',I3,                          &

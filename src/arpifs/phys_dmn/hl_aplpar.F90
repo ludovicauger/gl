@@ -1142,7 +1142,6 @@ IF (LHOOK) CALL DR_HOOK('HL_APLPAR',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-
 ! SURFEX  and passive scalar
 IF (ALLOCATED(ZSVM)) DEALLOCATE(ZSVM)
 IF (ALLOCATED(ZSFSV)) DEALLOCATE(ZSFSV)
@@ -1857,6 +1856,8 @@ IF(LMPHYS) THEN
        & ZBUDTH(KIDIA:KFDIA), ZBUDSO(KIDIA:KFDIA),  &
        & ZFCLL(KIDIA:KFDIA))
 
+
+ 
       DO JLON=KIDIA,KFDIA
         PGPAR(JLON,MGZ0)   = PGZ0 (JLON)
         PGPAR(JLON,MGZ0H)  = PGZ0H(JLON)

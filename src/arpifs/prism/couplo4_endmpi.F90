@@ -36,7 +36,6 @@ SUBROUTINE COUPLO4_ENDMPI
 !     -----------------------------------------------------------
 
 USE PRISM_DUMMY_MOD
-USE YOMMP, ONLY     : MYPROC
 USE YOMCT0, ONLY    : LCOUPLO4_ENV
 USE YOMMP,     ONLY : MYPROC
 USE PARKIND1  ,ONLY : JPIM,JPRB   
@@ -48,7 +47,6 @@ INTEGER(KIND=JPIM) :: IERR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('COUPLO4_ENDMPI',0,ZHOOK_HANDLE)
-IF (MYPROC == 1) WRITE(*,'(A)')'Finalizing OASIS4'
 IF (LCOUPLO4_ENV) THEN
    WRITE(*,'(A)')'Finalizing OASIS4'
    CALL PRISM_TERMINATE(IERR)

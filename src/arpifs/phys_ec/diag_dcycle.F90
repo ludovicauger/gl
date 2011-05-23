@@ -78,8 +78,6 @@ INTEGER(KIND=JPIM) :: JL, JK, JK1, JK2, JK3, ID, IH
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('DIAG_DCYCLE',0,ZHOOK_HANDLE)
-
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIAG_DCYCLE',0,ZHOOK_HANDLE)
 !----------------------------------------------------------------------

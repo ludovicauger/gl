@@ -19,7 +19,6 @@ SUBROUTINE ADD5TO3
 !        O.Riviere:  Nov 2010 Sum on SPGFL done only if pointer allocated
 !     ------------------------------------------------------------------
 
-!        O.Riviere  25-Nov-2010 add 'if' condition to use SPGFL only if existing
 USE PARKIND1  ,ONLY : JPRB, JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFD2D,  NFLEVG, NPROMA, NGPBLKS,NS3D
