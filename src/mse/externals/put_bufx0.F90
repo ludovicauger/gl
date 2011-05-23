@@ -4,7 +4,7 @@
 ! $Source: /home/malardel/BIB_AROME/LIB_47/SURFEX_MYMODIF/PREP_SURFEX/LIB_BUFFER/put_bufx0.f90,v $ $Revision: 1.2 $ $Date: 2005/03/31 14:55:40 $
 !-----------------------------------------------------------------
       SUBROUTINE PUT_BUFX0(HNAME,PFIELD,KRET)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
@@ -48,8 +48,8 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6),             INTENT(IN)   :: HNAME        ! name of field
-REAL,                         INTENT(IN)   :: PFIELD       ! data 
-INTEGER,                      INTENT(OUT)  :: KRET      !  error code
+REAL(KIND=JPRB),              INTENT(IN)   :: PFIELD       ! data 
+INTEGER(KIND=JPIM),           INTENT(OUT)  :: KRET      !  error code
 !
 !
 !*       0.2   Declarations of local variables

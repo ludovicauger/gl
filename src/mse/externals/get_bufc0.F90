@@ -4,7 +4,7 @@
 ! $Source: /home/malardel/BIB_AROME/LIB_47/SURFEX_MYMODIF/PREP_SURFEX/LIB_BUFFER/get_bufc0.f90,v $ $Revision: 1.2 $ $Date: 2005/03/31 14:50:16 $
 !-----------------------------------------------------------------
       SUBROUTINE GET_BUFC0(HNAME,HFIELD,KLEN,KRET)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
@@ -49,8 +49,8 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=6),             INTENT(IN)   :: HNAME     ! name of field
 CHARACTER(LEN=KLEN),          INTENT(OUT)  :: HFIELD    ! data
-INTEGER,                      INTENT(IN)   :: KLEN      ! length of HFIELD
-INTEGER,                      INTENT(OUT)  :: KRET      ! error code
+INTEGER(KIND=JPIM),           INTENT(IN)   :: KLEN      ! length of HFIELD
+INTEGER(KIND=JPIM),           INTENT(OUT)  :: KRET      ! error code
 !
 !
 !*       0.2   Declarations of local variables

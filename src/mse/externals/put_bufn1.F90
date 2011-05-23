@@ -49,7 +49,7 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=6),             INTENT(IN)   :: HNAME        ! name of field
 INTEGER,                      INTENT(IN)   :: KDIM      !  number of points
-REAL, DIMENSION(KDIM),        INTENT(IN)   :: KFIELD ! array containing the data field
+INTEGER, DIMENSION(KDIM),     INTENT(IN)   :: KFIELD ! array containing the data field
 INTEGER,                      INTENT(OUT)  :: KRET      !  error code
 !
 !
