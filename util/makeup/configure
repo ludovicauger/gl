@@ -435,11 +435,11 @@ PROJ=${PROJ:="xrd xla tfl tal sur arp ald bla mpa mse surfex bip sat uti odb odb
 [[ $monitor -eq 0  ]] || PROJ="$PROJ utilmonitor"
 [[ $oulan -eq 0  ]] || PROJ="$PROJ utiloulan"
 INCLPROJ="$PROJ"
-INCL="module include interface common namelist function ddh lfi fa fi_pthread"
+INCL="module include interface common namelist function ddh lfi fa mt fi_pthread"
 [[ $utilgl -eq 0 ]] || INCL="$INCL mod inc"
 [[ $monitor -eq 0 ]] || INCL="$INCL mod"
 
-surfex_moddirs="ideal aux pgd canopy prep phys init io assim isba internals io_serv"
+surfex_moddirs="ideal aux pgd canopy prep phys init io assim isba internals io_serv new offlin trip"
 INCL="$INCL $surfex_moddirs"
 surfex_mods=$(echo "$surfex_moddirs" | perl -pe 's/(\S+)/-o -name \1/g')
 

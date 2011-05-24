@@ -135,3 +135,8 @@ ifeq ($(PROJ),surfex)
 FCFLAGS += $(ESCAPE)
 endif
 
+# This main program does not have KIND declarations
+driver_off_omp.o:   FCFLAGS += $(AUTODBL)
+ekf_main.o:         FCFLAGS += $(AUTODBL)
+oi_main.o:          FCFLAGS += $(AUTODBL)
+
