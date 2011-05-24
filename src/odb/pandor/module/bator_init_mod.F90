@@ -19,7 +19,8 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
                        & ncitla, ncitlo, ncizon, ncippp, nciprl, ncivar, nciflg, ref_stat, &
                        & jpxrads, naeolus_hdrperbrc, idx_aeolus_hdr, idx_aeolus_hdr_cal, &
                        & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, naeolus_variable, &
-                       & naeolus_spectrometer, naeolus_tripod_corr
+                       & naeolus_spectrometer, naeolus_tripod_corr, &
+                       & LMFBUFR
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, &
                        & NSCAT2SQ, NSCAT3SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &

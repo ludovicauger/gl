@@ -2,7 +2,8 @@
       SUBROUTINE  ARO_ADJUST(KLON,KLEV,  KRR, KTCOUNT,  &
                                   OSUBG_COND, OSIGMAS, &
                                   CMF_UPDRAFT, LHGT_CLDVAR, &
-                                  PTSTEP, PZZF, PRHODJ, PEXNREF,&
+                                  PTSTEP, PSIGQSAT,&
+                                  PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PMFCONV, PRC_MF, PCF_MF, &
                                   PTHS, PRS,  PSRCS, PCLDFR)
@@ -322,7 +323,8 @@ END SELECT
         & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
         & OCLOSE_OUT=OCLOSE_OUT, OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
         & CMF_UPDRAFT=CMF_UPDRAFT, LHGT_CLDVAR=LHGT_CLDVAR, &
-        & PTSTEP=2*PTSTEP,PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
+        & PTSTEP=2*PTSTEP, PSIGQSAT=PSIGQSAT, &
+        & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PCF_MF=PCF_MF,PRC_MF=PRC_MF, &          
         & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &
@@ -335,7 +337,8 @@ END SELECT
         & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
         & OCLOSE_OUT=OCLOSE_OUT, OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
         & CMF_UPDRAFT=CMF_UPDRAFT, LHGT_CLDVAR=LHGT_CLDVAR, &
-        & PTSTEP=2*PTSTEP,PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
+        & PTSTEP=2*PTSTEP, PSIGQSAT=PSIGQSAT, &
+        & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PCF_MF=PCF_MF,PRC_MF=PRC_MF, &          
         & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &
