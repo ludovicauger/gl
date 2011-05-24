@@ -18,9 +18,9 @@ USE YOMCST   , ONLY : RG, RD, RV, RPI, RCPD, RLVTT, RALPD, RALPS, RALPW, &
  &          RBETD, RBETS, RBETW, RCPV, RCS, RCW, RETV, RGAMD, RGAMS, RGAMW, &
  &          RLSTT, RTT
 USE YOMPHY0   ,ONLY : VKARMN
-USE MODE_SBLS
-USE MODD_CSTS
-USE MODD_SURF_PAR,  ONLY : XUNDEF
+!USE MODE_SBLS
+!USE MODD_CSTS
+!USE MODD_SURF_PAR,  ONLY : XUNDEF
 
 !     ------------------------------------------------------------------
 
@@ -128,19 +128,22 @@ ZQ0(:) = PSFTH(:) / RCPD / PRHOA(:)
 ZE0(:) = PSFTQ(:)        / PRHOA(:) / ZLH(:)
 
 ! Connection with meso-nh constants
-ZLMO(:) = XUNDEF
-XKARMAN = VKARMN
-XPI     = RPI
-XRV     = RV
-XRD     = RD
-XG      = RG
+!remove comments on the following lines (+ use modules) to run 1d model properly
+ZLMO(:) = 0._JPRB
+ZUSTAR(:) = 0._JPRB
+!ZLMO(:) = XUNDEF
+!XKARMAN = VKARMN
+!XPI     = RPI
+!XRV     = RV
+!XRD     = RD
+!XG      = RG
 
-ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
-ZUSTAR(:) = MAX ( ZUSTAR(:), 0.01_JPRB )
-DO JITER=1,10
-  ZLMO  (:) = LMO  (ZUSTAR(:),PTHETAS(:),ZRS(:),ZQ0(:),ZE0(:))
-  ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
-ENDDO
+!ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
+!ZUSTAR(:) = MAX ( ZUSTAR(:), 0.01_JPRB )
+!DO JITER=1,10
+!  ZLMO  (:) = LMO  (ZUSTAR(:),PTHETAS(:),ZRS(:),ZQ0(:),ZE0(:))
+!  ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
+!ENDDO
 
 ! Some conversion ...
 
