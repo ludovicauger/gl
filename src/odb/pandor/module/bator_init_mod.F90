@@ -5,13 +5,22 @@ USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
                        & TS_AMSUB, TS_HIRS, TS_AIRS, SATOBSSEL, nmxsat, &
                        & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND, &
-                       & inbobs, zdataloc, inbpool, nciotp, abor1,&
+                       & inbobs, zdataloc, inbpool, nciotp, NSAMPL_RADAR, &
+                       & abor1,&
                        & INbTypeObs, tconfig, &
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
                        & batnam, batout, it_date_slot, inbslot, ndate, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
-                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq
-USE BATOR_IMPR_MOD
+                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,&
+                       & llprint, nbsaut, ectero, nfreq_sev, nlon_grib, nlat_grib, &
+                       & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
+                       & rdtdz, ncisid, ncilon, ncilat, ncirln, ncilbo, ncilet, nabso, rabso, &
+                       & radians, rcoef, ratmst, ratmsp, prpaob, ncialt, ncirfl, ncistd, &
+                       & ncitla, ncitlo, ncizon, ncippp, nciprl, ncivar, nciflg, ref_stat, &
+                       & jpxrads, naeolus_hdrperbrc, idx_aeolus_hdr, idx_aeolus_hdr_cal, &
+                       & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, naeolus_variable, &
+                       & naeolus_spectrometer, naeolus_tripod_corr
+USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, &
                        & NSCAT2SQ, NSCAT3SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
                        & NROCSH,NSCATT
@@ -25,7 +34,6 @@ USE YOMLUN, ONLY       : NULNAM, NULOUT
 USE YOMDYNCORE, ONLY   : RCORIOI
                          
 IMPLICIT NONE
-
 !------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    05/2004
 !-------------------------------------------------------------
@@ -68,6 +76,13 @@ SUBROUTINE bator_initloc
   INTEGER(KIND=JPIM)  :: xx, iretalloc
 
 #include "bator_namelist.h"
+
+#include "posnam.intfb.h"
+#include "sucmoctp.intfb.h"
+#include "sucmad1.intfb.h"
+#include "suvnmb.intfb.h"
+#include "sudyncore.intfb.h"
+#include "sucst.intfb.h"
 
 ! - 0 -  declarations et initialisations
 !--------------------------------------------
@@ -328,6 +343,7 @@ SUBROUTINE bator_initloc
   NFREQ_SEV=5
   NLON_GRIB=1150
   NLAT_GRIB=700
+  NSAMPL_RADAR=5
 
   LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
   ASCAT_RESOL=25000._JPRB
@@ -435,17 +451,17 @@ SUBROUTINE bator_initloc
     TS_SSMIS(xx)%t_satsid%ModSid = -1
   ENDDO
 
-! ----->> actual (35t2) default values for IASI selection structure
+! ----->> actual (36t1) default values for IASI selection structure
   TS_IASI(4)%t_select%ChannelsList(:) = -1
   TS_IASI(4)%t_select%TabFov(1:15) = (/ 1,9,17,25,33,41,49,57,65,73,81,89,97,105,113 /)
   TS_IASI(4)%t_select%TabFovInterlace(1:15) = (/ 5,13,21,29,37,45,53,61,69,77,85,93,101,109,117 /)
 
-! ----->> actual (35t2) default values for AIRS selection structure
+! ----->> actual (36t1) default values for AIRS selection structure
   TS_AIRS(784)%t_select%ChannelsList(:) = -1
   TS_AIRS(784)%t_select%TabFov(1:35) = (/ 13,14,15,19,20,21,25,26,27,31,32,33,37,38,39,43,44,45,&
                                         & 49,50,51,55,56,57,61,62,63,67,68,69,73,74,75,79,80 /)
 
-! ----->> actual (35t2) default values for GEOWIND selection structure
+! ----->> actual (36t1) default values for GEOWIND selection structure
   TS_GEOWIND(54)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
   TS_GEOWIND(54)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
   DO xx=55,56
@@ -501,21 +517,99 @@ SUBROUTINE bator_initloc
   CLOSE(BATNAM)
 
 ! Modification des sigmaos par le coefficient SIGMAO_COEF
-  ECTERO(NSYNOP,2,41:42,1)    = ECTERO(NSYNOP,2,41:42,1) * SIGMAO_COEF
-  ECTERO(NAIREP,1,2:4,1:19)   = ECTERO(NAIREP,1,2:4,1:19) * SIGMAO_COEF
-  ECTERO(NSATOB,:,3:4,1:19)   = ECTERO(NSATOB,:,3:4,1:19) * SIGMAO_COEF
-  ECTERO(NDRIBU,1,1,1)        = ECTERO(NDRIBU,1,1,1) * SIGMAO_COEF
-  ECTERO(NDRIBU,1,41:42,1)    = ECTERO(NDRIBU,1,41:42,1) * SIGMAO_COEF
-  ECTERO(NTEMP,1,2:4,1:19)    = ECTERO(NTEMP,1,2:4,1:19) * SIGMAO_COEF
-  ECTERO(NTEMP,1,41:42,1:19)  = ECTERO(NTEMP,1,41:42,1:19) * SIGMAO_COEF
-  ECTERO(NPILOT,1,2:4,1:19)   = ECTERO(NPILOT,1,2:4,1:19) * SIGMAO_COEF
-  ECTERO(NPILOT,1,41:42,1:19) = ECTERO(NPILOT,1,41:42,1:19) * SIGMAO_COEF
+  ECTERO(NSYNOP,2,41:42,1)    = ECTERO(NSYNOP,2,41:42,1) * SIGMAO_COEF(NSYNOP)
+  ECTERO(NAIREP,1,2:4,1:19)   = ECTERO(NAIREP,1,2:4,1:19) * SIGMAO_COEF(NAIREP)
+  ECTERO(NSATOB,:,3:4,1:19)   = ECTERO(NSATOB,:,3:4,1:19) * SIGMAO_COEF(NSATOB)
+  ECTERO(NDRIBU,1,1,1)        = ECTERO(NDRIBU,1,1,1) * SIGMAO_COEF(NDRIBU)
+  ECTERO(NDRIBU,1,41:42,1)    = ECTERO(NDRIBU,1,41:42,1) * SIGMAO_COEF(NDRIBU)
+  ECTERO(NTEMP,1,2:4,1:19)    = ECTERO(NTEMP,1,2:4,1:19) * SIGMAO_COEF(NTEMP)
+  ECTERO(NTEMP,1,41:42,1:19)  = ECTERO(NTEMP,1,41:42,1:19) * SIGMAO_COEF(NTEMP)
+  ECTERO(NPILOT,1,2:4,1:19)   = ECTERO(NPILOT,1,2:4,1:19) * SIGMAO_COEF(NPILOT)
+  ECTERO(NPILOT,1,41:42,1:19) = ECTERO(NPILOT,1,41:42,1:19) * SIGMAO_COEF(NPILOT)
 
   ALLOCATE(tconfig(INbTypeObs),STAT=iretalloc)
   IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate tconfig(:)")
 
+! Initialization of idx_aeolus* pointers
+! aeolus_hdr pointers
+  idx_aeolus_hdr%l_hdrflag = 0
+  idx_aeolus_hdr%l_productname_1   = idx_aeolus_hdr%l_hdrflag         + 1
+  idx_aeolus_hdr%l_geoid_seprtn    = idx_aeolus_hdr%l_productname_1   + 8
+  idx_aeolus_hdr%l_mie_gwdhls      = idx_aeolus_hdr%l_geoid_seprtn    + 1
+  idx_aeolus_hdr%l_mie_gwdhlswt    = idx_aeolus_hdr%l_mie_gwdhls      + 1
+  idx_aeolus_hdr%l_ray_gwdhls      = idx_aeolus_hdr%l_mie_gwdhlswt    + 1
+  idx_aeolus_hdr%l_ray_gwdhlswt    = idx_aeolus_hdr%l_ray_gwdhls      + 1
+  idx_aeolus_hdr%l_laser_wavlen    = idx_aeolus_hdr%l_ray_gwdhlswt    + 1
+  idx_aeolus_hdr%l_mie_error_quantifier_1  = idx_aeolus_hdr%l_laser_wavlen    + 1
+  idx_aeolus_hdr%l_ray_error_quantifier_1  = idx_aeolus_hdr%l_mie_error_quantifier_1  + 3
+  idx_aeolus_hdr%l_tripod_correction_1  = idx_aeolus_hdr%l_ray_error_quantifier_1  + 4
+  idx_aeolus_hdr%l_mie_calib_valid = idx_aeolus_hdr%l_tripod_correction_1 + naeolus_tripod_corr
+  idx_aeolus_hdr%l_mie_meas_mean_sensitivity    = idx_aeolus_hdr%l_mie_calib_valid + 1
+  idx_aeolus_hdr%l_mie_meas_zero_frequency    = idx_aeolus_hdr%l_mie_meas_mean_sensitivity    + 1
+  idx_aeolus_hdr%l_mie_meas_response_err_stdev    = idx_aeolus_hdr%l_mie_meas_zero_frequency    + 1
+  idx_aeolus_hdr%l_mie_ref_pulse_mean_sensitiv    = idx_aeolus_hdr%l_mie_meas_response_err_stdev    + 1
+  idx_aeolus_hdr%l_ray_calib_valid = idx_aeolus_hdr%l_mie_ref_pulse_mean_sensitiv    + 1
+  idx_aeolus_hdr%l_ray_meas_mean_sensitivity    = idx_aeolus_hdr%l_ray_calib_valid + 1
+  idx_aeolus_hdr%l_ray_meas_zero_frequency    = idx_aeolus_hdr%l_ray_meas_mean_sensitivity    + 1
+  idx_aeolus_hdr%l_ray_meas_response_err_stdev    = idx_aeolus_hdr%l_ray_meas_zero_frequency    + 1
+  idx_aeolus_hdr%l_ray_ref_pulse_mean_sensitiv    = idx_aeolus_hdr%l_ray_meas_response_err_stdev    + 1
+  idx_aeolus_hdr%l_dem_int_lat     = idx_aeolus_hdr%l_ray_ref_pulse_mean_sensitiv    + 1
+  idx_aeolus_hdr%l_dem_int_lon     = idx_aeolus_hdr%l_dem_int_lat     + 1
+  idx_aeolus_hdr%l_dem_int_alt     = idx_aeolus_hdr%l_dem_int_lon     + 1
+    ! --> aeolus_hdr_cal
+  idx_aeolus_hdr%l_aeolus_hdr_cal  = idx_aeolus_hdr%l_dem_int_alt     + 1
+    ! --> aeolus_1b
+  idx_aeolus_hdr%l_aeolus_1b       = idx_aeolus_hdr%l_aeolus_hdr_cal  + 2
+    ! --> aeolus_auxmet
+  idx_aeolus_hdr%l_aeolus_auxmet   = idx_aeolus_hdr%l_aeolus_1b       + 2
+      ! --> aeolus_2b
+  idx_aeolus_hdr%l_aeolus_2b       = idx_aeolus_hdr%l_aeolus_auxmet   + 2
+ 
+  ! aeolus_hdr_cal pointers
+  idx_aeolus_hdr_cal%l_calib_stepno = 0
+  idx_aeolus_hdr_cal%l_mie_frequency_offset   = idx_aeolus_hdr_cal%l_calib_stepno               + 1
+  idx_aeolus_hdr_cal%l_mie_meas_response      = idx_aeolus_hdr_cal%l_mie_frequency_offset       + 1
+  idx_aeolus_hdr_cal%l_mie_meas_response_err  = idx_aeolus_hdr_cal%l_mie_meas_response          + 1
+  idx_aeolus_hdr_cal%l_mie_ref_pulse_response = idx_aeolus_hdr_cal%l_mie_meas_response_err      + 1
+  idx_aeolus_hdr_cal%l_mie_ref_pulse_response_err = idx_aeolus_hdr_cal%l_mie_ref_pulse_response + 1
+  idx_aeolus_hdr_cal%l_ray_frequency_offset   = idx_aeolus_hdr_cal%l_mie_ref_pulse_response_err + 1
+  idx_aeolus_hdr_cal%l_ray_meas_response      = idx_aeolus_hdr_cal%l_ray_frequency_offset       + 1
+  idx_aeolus_hdr_cal%l_ray_ref_pulse_response_err = idx_aeolus_hdr_cal%l_ray_meas_response      + 1
+
+  ! aeolus_1b pointers
+  idx_aeolus_1b%m_azimuth           = 0
+  idx_aeolus_1b%m_channel           = idx_aeolus_1b%m_azimuth + 1
+  idx_aeolus_1b%m_aeolus_meas       = idx_aeolus_1b%m_channel + 1
+  idx_aeolus_1b%m_aeolus_bin1b      = idx_aeolus_1b%m_aeolus_meas + 1
+  idx_aeolus_1b%m_lat               = idx_aeolus_1b%m_aeolus_bin1b + 1
+  idx_aeolus_1b%m_lon               = idx_aeolus_1b%m_lon + 1
+  idx_aeolus_1b%m_altitude          = idx_aeolus_1b%m_lon + 1
+  idx_aeolus_1b%m_aocs_los_velocity = idx_aeolus_1b%m_altitude + 1
+  idx_aeolus_1b%m_scattering_ratio  = idx_aeolus_1b%m_aocs_los_velocity + 1
+  idx_aeolus_1b%m_mie_ref_pulse_1   = idx_aeolus_1b%m_scattering_ratio + 1
+  idx_aeolus_1b%m_ray_a_ref_pulse   = idx_aeolus_1b%m_mie_ref_pulse_1 + naeolus_spectrometer
+  idx_aeolus_1b%m_ray_b_ref_pulse   = idx_aeolus_1b%m_ray_a_ref_pulse + 1
+  idx_aeolus_1b%m_mie_meas_data_1   = idx_aeolus_1b%m_ray_b_ref_pulse + 1
+  idx_aeolus_1b%m_mie_useful_signal = idx_aeolus_1b%m_mie_meas_data_1 + naeolus_spectrometer
+  idx_aeolus_1b%m_ray_a_useful_signal  = idx_aeolus_1b%m_mie_useful_signal + 1
+  idx_aeolus_1b%m_ray_b_useful_signal  = idx_aeolus_1b%m_ray_a_useful_signal + 1
+
+  ! aeolus_auxmet pointers
+  idx_aeolus_auxmet%m_lat = 0
+  idx_aeolus_auxmet%m_lon = idx_aeolus_auxmet%m_lat + 1
+  idx_aeolus_auxmet%m_lev = idx_aeolus_auxmet%m_lon + 1
+
+  ! aeolus_2b pointers
+  idx_aeolus_2b%m_channel = 0
+  idx_aeolus_2b%m_bin2b   = idx_aeolus_2b%m_channel + 1
+  idx_aeolus_2b%m_hlos_method = idx_aeolus_2b%m_bin2b + 1
+
+! End initialization idx_aeolus* pointers
+
   IF (LLPRINT) CALL bator_imprinit
   LLPRINT=.FALSE.
+
+  WRITE(BATOUT,'(''NSAMPL_RADAR = '',I3)') NSAMPL_RADAR
 
   IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',1,ZHOOK_HANDLE)
   RETURN
@@ -559,7 +653,8 @@ SUBROUTINE bator_initgene
   IF (iretalloc /= 0) CALL Abor1('** ERROR :  bator_initgene() cannot allocate memory for ZDATALOC(:,:)')
   ZDATALOC(:,:) = 0
 
-  inbp0 = (INBOBS/INBPOOL)+1
+  inbp0 = (INBOBS-1)/INBPOOL + 1 !CP fix when (inbobs/inbpool)*inbpool==inbobs
+  !inbp0 = ((INBOBS-1)/(INBPOOL*naeolus_hdrperbrc) + 1) * naeolus_hdrperbrc !CP fix for decoding aeolus only (temporary)
 
   jwagon = 0
   DO jobs=1,INBOBS
@@ -586,7 +681,7 @@ SUBROUTINE bator_initgene
     LL_FLAG60SEC(jobs)=.FALSE.
 
 ! determination du pool
-    ipool = (jobs/inbp0)+1  ! numero de pool
+    ipool = (jobs-1)/inbp0 + 1  ! numero de pool !CP fix "(jobs-1)" as above
     ZDATALOC(jobs,6) = ipool
     ITNBOPO(ipool) = ITNBOPO(ipool)+1
     INBOTP(iotp) = INBOTP(iotp)+1
@@ -712,13 +807,19 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('amsub')
         knbw   =  5
         kilsup = 10
-      CASE ('ascat')
+      CASE ('ascat') ! Scatts together because same writtings
         knbw   =  9
         kilw   = 16
         kilsup =  5
       CASE ('ersuwi')
         knbw   = 11
         kilw   = 11
+        kilsup =  5
+      CASE ('qscat')
+        knbw   = 16
+        kilsup =  5
+      CASE ('oscat')
+        knbw   = 16
         kilsup =  5
       CASE ('hirs')
         knbw   = 19
@@ -729,9 +830,6 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('sev')
         knbw   = 8
         kilsup = 9
-      CASE ('qscat')
-        knbw   = 16
-        kilsup =  5
       CASE ('gpsro') ! Allow for a maximum of 300 levels per profile.
         knbw   =   1
         kilw   =   9
@@ -752,8 +850,9 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw   =  TS_IASI(-1)%t_select%nbchannels 
         kilsup =  12
       CASE ('aeolus') !TOCH
-        knbw   = 1
-        kilsup = 1
+        kcoobs = naeolus_hdrperbrc
+        knbw   = naeolus_variable !* kcoobs !TOCH
+        kilsup = 3
       CASE ('synop')
         knbw = 1
         kilsup = 1
@@ -774,3 +873,5 @@ END SUBROUTINE bator_initlong
 
 END MODULE BATOR_INIT_MOD
 !=============================================================
+
+
