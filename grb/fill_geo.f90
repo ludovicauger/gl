@@ -191,5 +191,15 @@
 
     glist%geo%do_geo = .FALSE.
 
+   ! Make sure we are inside [-180,180]
+   IF ( glist%geo%west < -180._jprb ) glist%geo%west = glist%geo%west + &
+                   360._jprb
+   IF ( glist%geo%west >  180._jprb ) glist%geo%west = glist%geo%west - &
+                   360._jprb
+   IF ( glist%geo%east < -180._jprb ) glist%geo%east = glist%geo%east + &
+                   360._jprb
+   IF ( glist%geo%east >  180._jprb ) glist%geo%east = glist%geo%east - &
+                   360._jprb
+
     RETURN
  END SUBROUTINE fill_geo
