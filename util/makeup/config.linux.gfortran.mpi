@@ -38,7 +38,7 @@ LDFLAGS=-Wl,-M -Wl,-export-dynamic
 
 MPIDIR=/usr/lib/openmpi
 
-SYSLIBS=$(GRIB_API_LIB) -L$(HOME)/netcdf/lib -lnetcdf -llapack -lblas -lmpi_f90 -lmpi_f77 -lmpi
+SYSLIBS=$(GRIB_API_LIB) -L$(HOME)/netcdf/lib -lnetcdf -llapack -lblas -lmpi_f90 -lmpi_f77 -lmpi -lpthread
 
 INCLDIRS=$(GRIB_API_INCLUDE) -I$(HOME)/netcdf/include
 
