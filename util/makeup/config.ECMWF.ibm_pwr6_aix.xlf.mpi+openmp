@@ -32,11 +32,10 @@ AUTODBL=-qautodbl=dbl4 -qdpc=e
 
 LD=mpxlf90_r -g -q64 -b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp
 LDSERIAL:=$(subst mpxlf,xlf,$(LD))
-#LDFLAGS=-bloadmap -bmap
+#LDFLAGS=-bloadmap:pnurmi -bmap:pnurmi
 LDFLAGS=
 LIBHPM=-L/usr/pmapi/lib -lpmapi
-#SYSLIBS=-L /usr/lib/mass -lmass -lmassvp6 -lemos -lessl -lnag -llapack -lblas $(LIBHPM)
-SYSLIBS=-L/usr/lib -lmass -lmassvp6 -lessl -L/usr/local/lib/lapack -llapack64_ -lblas $(LIBHPM) $(GRIB_API_LIB) -L/usr/local/apps/netcdf4/4.0.1/LP64/lib -lnetcdf
+SYSLIBS=-L/usr/lib -lessl -lmass -lmassvp6 -L/usr/local/lib/nag/q64/default/f77/mk21 -lnag $(LIBHPM) $(GRIB_API_LIB) -L/usr/local/apps/netcdf4/4.0.1/LP64/lib -lnetcdf
 
 RANLIB=ls -l
 
