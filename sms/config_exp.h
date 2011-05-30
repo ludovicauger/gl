@@ -489,6 +489,18 @@ case $DOMAIN in
       BDNLON=770                              # Number of points in intermediate area (x)
       BDNLAT=740                              # Number of points in intermediate area (y)
    ;;
+   GLAMEPS_v0)
+      TSTEP=400                               # Time step
+      NLON=512                                # Number of points (x)
+      NLAT=432                                # Number of points (y)
+      LONC=-4.5                               # Longitude of domain centre (degrees)
+      LATC=52.3                               # Latitude of domain center (degrees)
+      LON0=35.0                              # Reference longitude of the projection (degrees)
+      LAT0=45.0                               # Reference latitude of the projection (degrees)
+      GSIZE=11000.                            # Grid size in meters (x,y)
+      BDNLON=288                              # Number of points in intermediate area (x)
+      BDNLAT=300                              # Number of points in intermediate area (y)
+   ;;
    NORWAY)
       TSTEP=300                               # Time step
       NLON=270                                # Number of points (x)
