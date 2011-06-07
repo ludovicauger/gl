@@ -103,7 +103,7 @@ if [ $SURFACE = "surfex" ] ; then
 cat << EOF > EXSEG1.nam     
 &NAM_SEAFLUXn
   CSEA_FLUX='ECUME'
-  LPWG=.TRUE.,
+  LPWG=.FALSE.,
   LPRECIP=.FALSE.,
   LPWEBB=.FALSE.,
 /

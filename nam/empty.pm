@@ -308,4 +308,8 @@ CLOUD_DETECT_COEFFS=>{
 },
  NEMELBC0B=>{
 },
+ NAMVARBC_AIREP=>{
+},
+ NAMPHMSE=>{
+},
 );
