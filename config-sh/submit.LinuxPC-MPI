@@ -32,9 +32,9 @@ sub get_job
 
    %par_job = (
      'ZNPROC'        => 'export NPROC='.$nproc ,
-     'ZNPROCX'       => 'export NPROCX='.$nprox ,
+     'ZNPROCX'       => 'export NPROCX='.$nprocx ,
      'ZNPROCY'       => 'export NPROCY='.$nprocy ,
-     'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np "'.$nproc.'"',
+     'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np '.$nproc.'"',
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
 

@@ -1,12 +1,11 @@
-# File: config.CSC.hp_cluster.gfortran44.mpich2_only
+# File: config.linux.gfortran.mpi
 #
-# gfortran (4.4) on CSC's HP cluster (6-core Istanbul) with MPICH2 on slurm
+# gfortran on a standard Linux-PC
 #
-# Before config & compile
-#  make sure that gfortran & gcc commands in $HOME/bin point to
-#  gfortran44 & gcc44 executables and that $HOME/bin is in the front
-#  of PATH definition. This way the wrappers mpif90 & mpicc that use
-#  gfortran & gcc (rather than gfortran44 & gcc44) access version 4.4
+# Before config & compile make sure:
+#  openMPI is installed (MPIDIR=/usr/lib/openmpi)
+#  netcdf installation or dummies are found in $HOME/netcdf
+#  grib_api is installed and GRIB_API_LIB and GRIB_API_INCLUDE are set
 #
 
 NPES=4
@@ -19,7 +18,7 @@ FOPT=-O3 -fbacktrace -fno-second-underscore
 
 COPT=-O3 -rdynamic
 
-DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES
+DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES -D_RTTOV_DO_DISTRIBCOEF
 
 CC=gcc -g
 CCFLAGS=$(COPT) $(DEFS)

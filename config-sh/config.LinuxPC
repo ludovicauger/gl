@@ -77,4 +77,3 @@ export MAKE_OWN_PRECOMPILED=no
 
 # Configuration identifier for gmkpack and util config files
 export HARMONIE_CONFIG=linuxgfortran
-[ "$MAKEUP" = yes ] && HARMONIE_CONFIG=linux.gfortran
