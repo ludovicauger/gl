@@ -26,6 +26,7 @@ Subroutine rttov_tl(    &
       & radiancedata_tl,   &! inout 
       & temp,              &! inout
       & temp_tl )   
+!DEC$ OPTIMIZE: 1
   !
   ! Description:
   ! Tangent Linear of rttov_direct
@@ -524,7 +525,7 @@ Subroutine rttov_tl(    &
       Return
     End If
 
-    profiles_coef_ref = temp0%profiles_coef
+    profiles_coef_ref = temp0%profiles_coef(1:nprofiles)
 
   End If
 

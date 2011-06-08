@@ -138,8 +138,6 @@ SAVE
 !     REDNMC_Q       .T. Inflation factor at the lowest model level
 !     LSBQ_STRATOLOW .T. Set stratospheric values to 1.E-8
 
-!     LFIX105L Fix sujbcor.F90 failure with 105L (MF benchmark 2010)
-
 LOGICAL :: LREDNMCQ
 LOGICAL :: LSBQ_STRATOLOW
 LOGICAL :: L3DBGERR
@@ -258,8 +256,6 @@ INTEGER(KIND=JPIM) :: NMSMAX_JB
 
 INTEGER(KIND=JPIM) :: NAEROCV
 INTEGER(KIND=JPIM), PARAMETER :: JPAEROCV=1
-
-LOGICAL :: LFIX105L
 !     ------------------------------------------------------------------
 
 END MODULE YOMJG

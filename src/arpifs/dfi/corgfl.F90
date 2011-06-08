@@ -1,5 +1,31 @@
 SUBROUTINE CORGFL(YGFL,PGFL)
+!     PURPOSE :  Update a specific GFL field with PGFL buffer 
+!     GFL=GFL+PGFL
+!     -------
 
+!     INTERFACE :
+!     ---------
+!       *CALL* *CORGFL(YGFL,PGFL)
+
+!    Explicit arguments :
+!       ------------------
+!         PGFL :  input GFL array
+!         YGFL :  pointer to the specific target GFL structure
+
+
+!      
+
+!     EXTERNALS : None
+!     ----------
+ 
+!     REFERENCE : ARPEGE/ALADIN documentation
+!     ---------
+
+!     AUTHOR : L. Auger  *CNRM/GMAP*
+!     ------
+ 
+!     MODIFICATIONS :
+!     L Auger 15 may 2011 : original
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

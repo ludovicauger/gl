@@ -12,6 +12,7 @@ USE SAMIO_MOD
 IMPLICIT NONE
 
 ! P. Marguinaud : 01-Jan-2001 : Support for IO server
+! R. El Khatib  : 22-Mar-2011 : conditional support for IBM high perf monitoring
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: I
@@ -60,7 +61,16 @@ ELSE
   
   CALL OML_INIT_LOCK(MAB_LOCK(1))
   
+#ifdef IBM_HPM
+  CALL HPM_BEGT(99)
+#endif
+
   CALL CNT0
+  
+#ifdef IBM_HPM
+  CALL HPM_ENDT(99)
+  CALL HPM_PRNT(99)
+#endif
   
   IF (LHOOK) CALL DR_HOOK('MASTER',1,ZHOOK_HANDLE)
 

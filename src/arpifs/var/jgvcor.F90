@@ -40,6 +40,7 @@ SUBROUTINE JGVCOR(PSP3DG,PSP2DG,KSPSTA,KSPEND,LDIR)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      B.Chapnik 03-Mar-2006 Phasing w/ 30R2, merging w/ ejgvcor
 !      NEC         11-Dec-2007 Optimizations
+!      R. El Khatib 23-May-2011 Scalar Optimizations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -112,7 +113,6 @@ ENDDO
 ! 2945/5/60
 
  IF (.NOT. LSYNCSTATS) CALL GSTATS(1097,0)
-!!OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JNM,IN,I,J,JLEV,JFIELD,IPTJB)
 
 DO JNM=KSPSTA,KSPEND
   IN=NVALUE(JNM-1+NPTRSV(MYSETV))
@@ -152,11 +152,18 @@ ENDDO
       ENDDO
 
       ZSPG3(:,:)=0.0_JPRB
+#ifdef NECSX
       DO J=1,NFLEVG+1
 !CDIR NOLOOPCHG
         DO I=1,NFLEVG+1
-           DO JNM=KSPSTA,KSPEND
-            III=III_E(JNM)
+          DO JNM=KSPSTA,KSPEND
+          III=III_E(JNM)
+#else
+      DO JNM=KSPSTA,KSPEND
+        III=III_E(JNM)
+        DO I=1,NFLEVG+1
+          DO J=1,NFLEVG+1
+#endif
             ZSPG3(I,JNM)=ZSPG3(I,JNM)+VCORS(JFIELD)%EVECS(J,I,III)*ZSPG2(J,JNM)
            ENDDO
         ENDDO
@@ -178,11 +185,18 @@ ENDDO
         ZSPG2(JLEV,JNM)=0.0_JPRB
         ENDDO
       ENDDO
+#ifdef NECSX
       DO J=1,NFLEVG+1
 !CDIR NOLOOPCHG
         DO I=1,NFLEVG+1
           DO JNM=KSPSTA,KSPEND
           III=III_E(JNM)
+#else
+      DO JNM=KSPSTA,KSPEND
+        III=III_E(JNM)
+        DO I=1,NFLEVG+1
+          DO J=1,NFLEVG+1
+#endif
           ZSPG2(I,JNM)=ZSPG2(I,JNM)+VCORS(JFIELD)%EVECS(I,J,III)*ZSPG3(J,JNM)
           ENDDO
         ENDDO
@@ -203,11 +217,18 @@ ENDDO
       
       ZSPG = 0.0_JPRB
 
+#ifdef NECSX
       DO J=1,NFLEVG
 !CDIR NOLOOPCHG
         DO I=1,NFLEVG
           DO JNM=KSPSTA,KSPEND
           III=III_E(JNM)
+#else
+      DO JNM=KSPSTA,KSPEND
+        III=III_E(JNM)
+        DO I=1,NFLEVG
+          DO J=1,NFLEVG
+#endif
           ZSPG(I,JNM)= &
              & ZSPG(I,JNM)+VCORS(JFIELD)%EVECS(J,I,III)*Z_PSP3DG_SECTION(J,JNM)
           ENDDO
@@ -228,11 +249,18 @@ ENDDO
         ENDIF
         Z_PSP3DG_SECTION(JLEV,:)=0.0_JPRB
       ENDDO
+#ifdef NECSX
       DO J=1,NFLEVG
 !CDIR NOLOOPCHG
         DO I=1,NFLEVG
           DO JNM=KSPSTA,KSPEND
           III=III_E(JNM)
+#else
+      DO JNM=KSPSTA,KSPEND
+        III=III_E(JNM)
+        DO I=1,NFLEVG
+          DO J=1,NFLEVG
+#endif
           Z_PSP3DG_SECTION(I,JNM)= &
              & Z_PSP3DG_SECTION(I,JNM)+VCORS(JFIELD)%EVECS(I,J,III)*ZSPG(J,JNM)
           ENDDO
@@ -258,8 +286,7 @@ ENDDO
     ENDIF
     PSP3DG(1:NFLEVG,KSPSTA:KSPEND,IPTJB)=Z_PSP3DG_SECTION(1:NFLEVG,KSPSTA:KSPEND)
   ENDDO
-!ENDDO
-!!OMP END PARALLEL DO
+
   
 
 ! Clear memory

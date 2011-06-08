@@ -120,7 +120,7 @@ INTEGER(KIND=JPIM) :: I, IAVE, IBSET, IENDL, IGL, III, IIMX, IITER, &
  & IPLAT1, IPLAT2, &
  & ISPEC2REM, ISTAL, JA, JB, JBSET, JGL, &
  & JJ, JL, JLEV, JLT, JMLOC, JNMODE, &
- & IGPBLKSMX, IMX, IPR, IPROMABEG, IPROMAEND, &
+ & IGPBLKSMX, IMX, IPR, IPROMABEG, IPROMAEND, IPROMAREF, &
  & ISTLAT, IENDLAT, ISTLON, IENDLON  
 
 INTEGER(KIND=JPIM),ALLOCATABLE :: IGLOBAL(:,:)
@@ -466,7 +466,7 @@ IF (LOPTPROMA) THEN
          NPROMA=1800
          IPLAT1=0
       ELSE
-        IPLAT1=MIN(NPROMA-1800,IPLAT1)
+        IPLAT1=MIN((NPROMA-1800)/NPROMA,IPLAT1)
       ENDIF
     ENDIF
 
@@ -488,16 +488,19 @@ IF (LOPTPROMA) THEN
         ENDIF
       ENDDO
     ELSE
-      !   Optimise NPROMA to ballance the OMP threads
+      !   Optimise NPROMA to better balance the OMP threads
       IPROMABEG=MAX(1,NPROMA*(100-IPLAT1)/100)
       IPROMAEND=NPROMA*(100+IPLAT2)/100
+      IPROMAREF=NPROMA
       NPROMA=(NGPTOT-1)/ITHRMAX+1
       I=1
       DO WHILE( NPROMA > IPROMAEND )
         I=I+1
         NPROMA=(NGPTOT-1)/(ITHRMAX*I)+1
       ENDDO
-      IF (NPROMA < IPROMABEG) NPROMA=IPROMAEND
+      !In case, there's no space for optimization within the given
+      !  interval, keep the original value.
+      IF (NPROMA < IPROMABEG) NPROMA=IPROMAREF
     ENDIF
     IPROMABEG=NPROMA
 

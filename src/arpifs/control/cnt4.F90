@@ -351,7 +351,6 @@ IF (LXFU.AND.(NCONF == 1.OR.NCONF == 302).AND.NSTOP > 0 .AND. LNF) THEN
   XFUBUF%GPBUF(:)=0.0_JPRB ! at least to fill the extension zone
                            ! (specific to aladin)
   XFUBUF%LFILLED=.TRUE.
-  LCALLSFX=.FALSE.   !  Diagnostic step ==> no call to surfex
   CALL STEPO(CLCONF)
   CALL RDSPEC(LFPOS)
 ! Make sure Physics will be called at least once for NSTEP=0 (SURFEX)

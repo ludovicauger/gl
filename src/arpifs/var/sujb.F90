@@ -43,14 +43,12 @@ SUBROUTINE SUJB
 !      E. Holm        07-12-12   Introduce LJB_SUPSAT for humidity
 !                                control variable setting including 
 !                                supersaturation and q-T balance
-!      R. El Ouaraini 11-Feb-2008: add REDQGLOLAM
 !      L. Berre      06-Mar-2008 Remplace LDLATLONG by LSBLATLONG
 !      Y.Tremolet    27-Nov-2008 Option for no balance in stratosphere
 !      D. Dee        10-Oct-2008 generalise VarBC
 !      K. Yessad (Jan 2010): remove useless variables.
 !      A. Fouilloux  09-09-09 remove any observation calls (LOBS) and varbc_setup...
 !        L. Berre      01-Jun-2010 add LREDNMCQ, REDNMC_Q and LSBQ_STRATOLOW
-!        P.Marguinad   22-Nov-2010 Add LFIX105L for MF benchmark
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,7 +75,7 @@ USE YOMJG    , ONLY : L3DBGERR ,LCFCE    , LSUBBG, LCTLFG   ,&
  & LBALSTRATO, NLEVBAL0, NLEVBAL1, &
  & ELC, LJB_OMEGA_BALANCE_RELAX, LJB_NONLINEAR_BALANCE_RELAX, &
  & LFLTBGVARENS, LFLTBGCALC, LOBJTRUNC, NSMAXT, NFLEVTR, &
- & LINFLATCALC, LENSMEAN_CALC, LFIX105L
+ & LINFLATCALC, LENSMEAN_CALC
 USE YOMCVA   , ONLY : NVA3SP, NVA3D, NVA2D, NVA1D, NGRBVAR
 USE YOMCOSJB, ONLY: LJBZERO, LJPZERO, LJLZERO, LJTZERO
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODF   ,NVMODF1  ,&
@@ -244,8 +242,6 @@ ELSE
   LCORCOSU= .FALSE.
 ENDIF
 LCORCOSU_VCOR= .FALSE.
-
-LFIX105L = .FALSE.
 
 !      -----------------------------------------------------------
 

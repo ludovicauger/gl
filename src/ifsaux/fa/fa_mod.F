@@ -419,7 +419,7 @@ C
       FA%JPLDAT=11 
       FA%JPNIIL=-999 
       FA%JPUILA=3 
-      FA%JPTNIV=10 
+      FA%JPTNIV=12 
       FA%JPXAU1=(1+FA%JPXLAT)/2 
       FA%JPXLON=2*FA%JPXLAT 
       FA%JPXAU2=(2*FA%JPXTRO)+4 

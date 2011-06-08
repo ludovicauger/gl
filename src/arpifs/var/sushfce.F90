@@ -39,11 +39,14 @@ SUBROUTINE SUSHFCE(KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
 
 !     MODIFICATIONS.
 !     --------------
+!      L.Berre       01-Jun-2010 If LRDQERR.AND.LREDNMCQ, then inflation and
+!                                  set low stratospheric values
 !      R. El Khatib : 01-08-07 Pruning options
 !      E. Holm   03-04-14 - New humidity analysis, removal of humidity
 !                           error manipulations if LJB_NONLINEAR_CVHUM
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,7 +63,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMGEM   , ONLY : VBH      ,VAH
 USE YOMJG    , ONLY : LRDQERR  ,LJB_NONLINEAR_CVHUM,NOFCEF, &
-                    & N_SPJB_VARS, SPJB_VARS_INFO
+                    & N_SPJB_VARS, SPJB_VARS_INFO, &
+                    & LREDNMCQ, REDNMC_Q, LSBQ_STRATOLOW
 USE YOMFCEB  , ONLY : FCEBUF
 USE SURFACE_FIELDS_MIX, ONLY : SD_VF, YSD_VF
 USE YOMGRB   , ONLY : NGRBQ
@@ -115,7 +119,7 @@ IBLK = (KSTGLO-1)/NPROMA+1
 
 CALL SC2RDG (FCEBUF,KSTGLO,ISTC,IENDC,ZFCE)
 
-NULLIFY(ZFCEQ)
+IF (.NOT.LRDQERR) NULLIFY(ZFCEQ)
 
 DO JFIELD=1,N_SPJB_VARS
   IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE == NGRBQ) THEN
@@ -127,6 +131,20 @@ ENDDO
 
 IF (.NOT.ASSOCIATED(ZFCEQ)) THEN
   CALL ABOR1('FAILED TO ASSOCIATE ZFCEQ')
+ENDIF
+
+!*    0.4   IF LRDQERR.AND.LREDNMCQ, INFLATE Q BKG ERRORS
+!*          THE INFLATION FACTOR VARIES BETWEEN 1. AT THE TOP
+!*          AND REDNMCQ NEAR THE SURFACE
+!           --------------------------------------------------
+
+IF (LRDQERR.AND.LREDNMCQ) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=IST,IEND
+      ZFCEQ(JROF,JLEV) = ZFCEQ(JROF,JLEV) &
+       & *(1._JPRB+(REDNMC_Q-1._JPRB)*JLEV/REAL(NFLEVG))
+    ENDDO
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -153,6 +171,9 @@ CALL GPPRE(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRSHO,ZPRSFO)
 IF(LJB_NONLINEAR_CVHUM) THEN
   ZFCEQ(:,:)=1.0_JPRB
 ELSE
+
+ IF(.NOT.(LRDQERR)) THEN
+
   IF(LECMWF) THEN
     DO JLEV=1,NFLEVG
       DO JROF=IST,IEND
@@ -189,7 +210,6 @@ ELSE
   !     NOTE IF Q = 0 KG/KG or NEG THEN ZERO ERROR 
   !     IS RESET TO 2.5E-06
   
-  IF (.NOT.(LRDQERR)) THEN
     DO JLEV=1,NFLEVG
       DO JROF=IST,IEND
         ZQT0 = MAX(0.0_JPRB, PQT0(JROF,JLEV))
@@ -200,13 +220,16 @@ ELSE
         ZFCEQ(JROF,JLEV) = MAX(ZFCEQ(JROF,JLEV),2.5E-06_JPRB)
       ENDDO
     ENDDO
-  ENDIF
+
+ ENDIF
 
   !     REDUCE THE ERRORS IN THE STRATOSPHERE TO TAKE INTO ACCOUNT
   !     TRAPPING OF WATER VAPOUR BY THE TROPOPAUSE.
   !     CHOSE A VERY LOW VALUE TO INHIBIT DRIFT
 
   !     USE LAPSE_RATE DEFINITION TO DETERMINE TROPOPAUSE
+
+ IF (.NOT.(LRDQERR).OR.LSBQ_STRATOLOW) THEN
   
   ILEVM2=NFLEVG-2
   DO JROF=IST,IEND
@@ -238,8 +261,11 @@ ELSE
     ENDDO
   ENDDO
 
+ ENDIF
+
   !     REDUCE ERRORS AT LOW LEVELS OVER SEA
 
+ IF(.NOT.(LRDQERR)) THEN
   ZA=0.5_JPRB
   ZB=125.E02_JPRB
   ZC=2.0_JPRB
@@ -254,6 +280,7 @@ ELSE
       ENDIF
     ENDDO
   ENDDO
+ ENDIF
 
 ENDIF
 

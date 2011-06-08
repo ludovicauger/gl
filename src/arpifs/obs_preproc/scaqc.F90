@@ -41,9 +41,9 @@ SUBROUTINE SCAQC(KLEN,CD_MODE)
 !     2007-06 C.Payan : changes in Quality Flags. Check of L2 Ascat data from
 !                        KNMI added
 !     2009-09 H.Hersbach : Add Oceansat-2
-!
 !     2010-05 H.Hersbach : Add QC for celno out of range
-!     2011-03 C.Payan : KNMI Oscat product handling
+!     2011-03 C.Payan : KNMI Oscat/Oceansat-2 product handling, base cy37_t1.03
+!                          USE GOMS_MIX removed, no longer used
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,7 +60,6 @@ USE YOMCOCTP , ONLY : NSCATT   ,NSCAT2   ,NSCAT3   ,NSCAT4   ,NSCAT5,  NSCAT6,&
 USE YOMNMEV  , ONLY : NR2EVENT ,ND1EVENT,NR1EVENT
 USE YOMSCC   , ONLY : NTHINSCA ,NSCAT5_RQC, LQSCATAZI,LOSCATAZI,NSCAWSOLMAX
 USE YOMVNMB  , ONLY : NVNUMB
-USE GOMS_MIX , ONLY : YGOMEC ,YGOMS
 USE MPL_MODULE
 USE LOCAL_TRAFOS
 
@@ -85,7 +84,7 @@ LOGICAL :: LLREJ,LL_TYPE(KLEN),LLQSCAT,LLOSCAT
 REAL(KIND=JPRB) :: ZAVD, ZDISTF, ZDIR(2) ,ZDIF,ZU,ZV
 INTEGER(KIND=JPIM), ALLOCATABLE :: IGLNUM(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGLDIS(:), ZLIMIT(:)
-REAL(KIND=JPRB) :: ZCI,ZRCIMIN,ZRTMELTSICE
+REAL(KIND=JPRB) :: ZRCIMIN,ZRTMELTSICE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"
@@ -306,9 +305,9 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 
 ! CHECK QUALITY FLAG from KNMI (according to SeaWinds Product User Manual,
 ! Eumetsat Sea-Ice SAF, Version 1.9, August 2009) 
-! /12,11,10,9,8,7/=/Monitoring Flag, Monitoring Value, rain, Var QC, land, ice/
+! /12,11,10,9,8,7/=/Monitoring Flag, Monitoring Value, KNMI QC (rain), Var QC, land, ice/
     IF ( IPRODCD == IPROD_KNMI ) &
-      & LLREJ=(BTEST(IWVC_QC,12).AND.BTEST(IWVC_QC,11)).OR. &
+      & LLREJ=(.NOT.BTEST(IWVC_QC,12).AND.BTEST(IWVC_QC,11)).OR. &
              & BTEST(IWVC_QC,10).OR. BTEST(IWVC_QC, 9) .OR. &
              & BTEST(IWVC_QC, 8).OR. BTEST(IWVC_QC, 7)
 

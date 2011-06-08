@@ -56,20 +56,22 @@ SUBROUTINE DFI2(KDFITYP,LDIAB,LDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 !      M.Hamrud      01-Dec-2005 Generalized IO scheme
 !      R. El Khatib  26-Nov-2008  Cleaning
 !      K. Yessad: Sep 2010 : organigramme simplification.
+!      L Auger Mai 2011 key LFIX_DFI2 should be yes on to be removed later, false allow to reproduce the bug present in
+!      cycles before cy37
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RDAY
 USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D, NFLEVG
-USE YOMCT0   , ONLY : NSTOP    ,LELAM    ,LOBSC1
+USE YOMCT0   , ONLY : NSTOP    ,LELAM    ,LOBSC1   ,LSPRT
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMDYN   , ONLY : TSTEP
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMSP    , ONLY : SPA3     ,SPA2  ,SPOR ,SPD2D
 USE YOMPHY   , ONLY : LMPHYS   ,LREASUR
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMINI   , ONLY : LBIAS    ,LINCR    ,LSCRINI
+USE YOMINI   , ONLY : LBIAS    ,LINCR    ,LSCRINI, LFIX_DFI2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NGPTOT
 USE YOM_YGFL , ONLY : YQ
@@ -120,6 +122,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suspec.intfb.h"
 #include "copgfl.intfb.h"
 #include "corgfl.intfb.h"
+#include "especrt.intfb.h"
+#include "specrt.intfb.h"
+
 
 #include "fcttim.h"
 
@@ -288,37 +293,63 @@ IF ((LDCOR.AND.LDIAB) .OR. (LBIAS.AND.IDFI == 999)) THEN
   IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
 ELSEIF (LBIAS) THEN
   CALL SUSPEC(SPA3,SPA2,ZSPA1,KFILE=8)
+  IF (LFIX_DFI2) THEN
+     IF (LSPRT) THEN
+        IF (LELAM) THEN
+           CALL ESPECRT(0)
+        ELSE
+           CALL SPECRT(0)
+        ENDIF
+     ENDIF
+  ENDIF
   IF (LELAM) THEN
-    DO JL=1,NFLEVL
-      ZUVAVG(JL,1)=ZSPUB(JL)
-      ZUVAVG(JL,2)=ZSPVB(JL)
-    ENDDO
+     DO JL=1,NFLEVL
+        ZUVAVG(JL,1)=ZSPUB(JL)
+        ZUVAVG(JL,2)=ZSPVB(JL)
+     ENDDO
   ENDIF
   CALL CORSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
   CALL CORGFL(YQ,ZDGFLGPQ)
   IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
 ELSEIF (LINCR) THEN
-  CALL SUSPEC(SPA3,SPA2,ZSPA1,KFILE=3)
-  IF (LELAM) THEN
-    DO JL=1,NFLEVL
-      ZUVAVG(JL,1)=ZSPUB(JL)
-      ZUVAVG(JL,2)=ZSPVB(JL)
-    ENDDO
-  ENDIF
-  CALL CORSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
-  IF (YQ%LGP) THEN
-   CALL COPGFL(YQ,ZDGFLGPQ)
-  ENDIF
-  IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
+   CALL SUSPEC(SPA3,SPA2,ZSPA1,KFILE=3)
+   IF (LFIX_DFI2) THEN
+      IF (LSPRT) THEN
+         IF (LELAM) THEN
+            CALL ESPECRT(0)
+         ELSE
+            CALL SPECRT(0)
+         ENDIF
+      ENDIF
+   ENDIF
+   IF (LELAM) THEN
+      DO JL=1,NFLEVL
+         ZUVAVG(JL,1)=ZSPUB(JL)
+         ZUVAVG(JL,2)=ZSPVB(JL)
+      ENDDO
+   ENDIF
+   CALL CORSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
+   IF (YQ%LGP) THEN
+      CALL COPGFL(YQ,ZDGFLGPQ)
+   ENDIF
+   IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
 ELSE
-  CALL COPSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
-  IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
+   CALL COPSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
+   IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
 ENDIF
-
+IF (.NOT. LFIX_DFI2) THEN
+   IF (LSPRT) THEN
+      IF (LELAM) THEN
+         CALL ESPECRT(0)
+      ELSE
+         CALL SPECRT(0)
+      ENDIF
+   ENDIF
+ENDIF
 IF (LBIAS .OR. IDFI /= 999) THEN
-  NSTOP =0
-  NSTOP2=0
-  NSTAR2=0
+   NSTOP =0
+   NSTOP2=0
+   NSTAR2=0
 ENDIF
 
 !     ------------------------------------------------------------------

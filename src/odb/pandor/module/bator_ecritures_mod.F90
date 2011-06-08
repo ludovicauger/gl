@@ -479,6 +479,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     CALL getdb('BATOR_HDR',5,iret,info,0,zinfo,0,-1,-1,kpool,-1,-1,-1)
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr NRADAR : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
     josat   = 0
+    inlv    = 0
     boucle_obs_radar : DO j=1,ITNBOPO(kpool)
       jobs = iobs0+j
       iotp = INT(ZENT(jobs,NCIOTP))

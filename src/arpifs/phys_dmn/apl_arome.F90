@@ -1555,35 +1555,38 @@ IF (LRAYFM) THEN
     IF((NAER /= 0).AND.(YSD_VAD%NUMFLDS < 4)) THEN
         CALL ABOR1('APL_AROME: PB AEROSOLS!')
     ENDIF
-    IF(YSD_VAD%NUMFLDS >= 4) THEN
-      DO JLON = KIDIA,KFDIA
-        ZAESEA(JLON) = PAESEA(JLON)
-        ZAELAN(JLON) = PAELAN(JLON)
-        ZAESOO(JLON) = PAESOO(JLON)
-        ZAEDES(JLON) = PAEDES(JLON)
-      ENDDO
-    ELSE
-      DO JLON = KIDIA,KFDIA
-        ZAESEA(JLON) = 0.0_JPRB
-        ZAELAN(JLON) = 0.0_JPRB
-        ZAESOO(JLON) = 0.0_JPRB
-        ZAEDES(JLON) = 0.0_JPRB
-      ENDDO
-      ZDUM=1._JPRB
-      CALL  RADACT (KIDIA, KFDIA, KLON, KLEV,&
-       & 1 , NGPTOT , NGPTOT+2  ,0 , 1,&
-       & PAPRSM , PGELAM, PGEMU , PCLON , PSLON, ZCHTIX,&
-       & ZDUM   , ZDUM  , ZDUM  ,&
-       & ZRAER , ZROZ  )  
-   
-      DO JJ=1,6
-        DO JK=1,KLEV
-          DO JL=KIDIA,KFDIA
-            ZAER(JL,JK,JJ)=ZRAER(JL,JJ,JK)
+    DO JLON = KIDIA,KFDIA
+       ZAESEA(JLON) = 0.0_JPRB
+      ZAELAN(JLON) = 0.0_JPRB
+      ZAESOO(JLON) = 0.0_JPRB
+      ZAEDES(JLON) = 0.0_JPRB
+    ENDDO
+
+    IF (NAER >= 1 ) THEN
+      IF(YSD_VAD%NUMFLDS >= 4) THEN
+        DO JLON = KIDIA,KFDIA
+          ZAESEA(JLON) = PAESEA(JLON)
+          ZAELAN(JLON) = PAELAN(JLON)
+          ZAESOO(JLON) = PAESOO(JLON)
+          ZAEDES(JLON) = PAEDES(JLON)
+        ENDDO
+      ELSE
+        ZDUM=1._JPRB
+        CALL  RADACT (KIDIA, KFDIA, KLON, KLEV,&
+         & 1 , NGPTOT , NGPTOT+2  ,0 , 1,&
+         & PAPRSM , PGELAM, PGEMU , PCLON , PSLON, ZCHTIX,&
+         & ZDUM   , ZDUM  , ZDUM  ,&
+         & ZRAER , ZROZ  )
+        DO JJ=1,6
+          DO JK=1,KLEV
+            DO JL=KIDIA,KFDIA
+              ZAER(JL,JK,JJ)=ZRAER(JL,JJ,JK)
+            ENDDO
           ENDDO
         ENDDO
-      ENDDO
+      ENDIF
     ENDIF
+
     IF(LAEROSUL) THEN
       DO JLON = KIDIA,KFDIA
         ZAESUL(JLON) = PAESUL(JLON)

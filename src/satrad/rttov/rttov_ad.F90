@@ -27,6 +27,7 @@ Subroutine rttov_ad( &
        & radiancedata_ad, &! inout  adjoint input  (output if converstion Bt -> rad)  
        & temp,            &
        & temp_ad ) 
+!DEC$ OPTIMIZE: 1
   !
   ! Description:
   ! Adjoint of rttov_direct
@@ -528,7 +529,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       Return
     End If
 
-    profiles_coef_ref = temp0%profiles_coef
+    profiles_coef_ref = temp0%profiles_coef(1:nprofiles)
 
   End If
   Do i = 1, nprofiles

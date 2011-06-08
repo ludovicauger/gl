@@ -55,7 +55,10 @@
 !       R. El Khatib 06/10 Resources savings
 !       P.Marguinaud 08/10 OpenMP + cleaning
 !       F. Bouyssel 05/10 Bug correction and use of PINDX, PINDY
-!       B. Decharme 12/10 bugfix Qair <0.0 and PMU0N added                                      
+!       B. Decharme 12/10 bugfix Qair <0.0 and PMU0N added
+!       F. Bouyssel 05/11 Initialization of ZCFAQ
+
+
 !-------------------------------------------------------------------------------
 
 !*       0.     DECLARATIONS
@@ -199,6 +202,7 @@ REAL, DIMENSION(KLON)    :: ZSFTH   ! Turbulent flux of heat
 REAL, DIMENSION(KLON)    :: ZSFTQ   ! Turbulent flux of water
 REAL, DIMENSION(KLON)    :: ZSFCO2  ! Turbulent flux of CO2
 REAL, DIMENSION(KLON,KSV):: ZSFTS   ! Turbulent flux of scalar
+REAL, DIMENSION(KLON)    :: ZCFAQ
 REAL, DIMENSION(KLON)    :: ZCFBQ
 REAL, DIMENSION(KLON)    :: ZCFBUV
 REAL, DIMENSION(KLON)    :: ZZ1
@@ -445,9 +449,11 @@ ENDIF
 IF(.NOT.LD_MPA) THEN
   ZCFBUV(KST:KEND) = SQRT( PCFBU(KST:KEND)**2 + PCFBV(KST:KEND)**2 )
   ZCFBQ (KST:KEND) = PCFBQ(KST:KEND) * ZRHOA(KST:KEND)
+  ZCFAQ (KST:KEND) = PCFAQ(KST:KEND) * ZRHOA(KST:KEND)
 ELSE
   ZCFBUV(KST:KEND) = 0._JPRB
   ZCFBQ (KST:KEND) = 0._JPRB
+  ZCFAQ (KST:KEND) = PCFAQ(KST:KEND)
 ENDIF
 
 
@@ -475,7 +481,7 @@ ILEN=KEND-KST+1
      PTSRAD(KST:KEND), PDIR_ALB(KST:KEND,:),&
      PSCA_ALB(KST:KEND,:) , PEMIS(KST:KEND),&
      PCFAU(KST:KEND), ZCFBUV(KST:KEND),&
-     PCFATH(KST:KEND), PCFAQ(KST:KEND),&
+     PCFATH(KST:KEND), ZCFAQ(KST:KEND),&
      PCFBTH(KST:KEND), ZCFBQ(KST:KEND),&
      'OK'                                                                           )
 

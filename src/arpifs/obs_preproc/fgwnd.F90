@@ -78,6 +78,7 @@ SUBROUTINE FGWND(KSET,KCURRPO,KCURLPO)
 !                           by NICESEAMASK integer key
 !      R. El Kathib   28 Aug 2009  : optimization (Inlining of NFLGDSE:  )
 !      2010-04 C.Payan : 36t2 ice-sea QC now handled in blacklist
+!      2011-05 C.Payan : ZCI, ZSST, ZLS, USE GOMS_MIX removed, base cy37_t1.03
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,7 +107,6 @@ USE YOMOBSET_THSAFE
 USE OML_MOD, ONLY : OML_MY_THREAD
 USE YOMSCREE , ONLY : NDFLMX, NDFLMN
 USE YOMCMBDY , ONLY : NCMAGFOC, NCMAGFBP
-USE GOMS_MIX     , ONLY : YGOMEC, YGOMS
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
@@ -119,9 +119,9 @@ INTEGER(KIND=JPIM) :: JFLAG, IGRP, ITID
 
 LOGICAL :: LLFAIL, LLPRINT
 
-REAL(KIND=JPRB) :: ZANGFO, ZBARWN, ZCOSAG, ZLEFT, ZLS, ZOBLAT,&
+REAL(KIND=JPRB) :: ZANGFO, ZBARWN, ZCOSAG, ZLEFT, ZOBLAT,&
  & ZOBLON, ZPPP, ZREJLAT, ZREJMOD, ZRHSIDE, ZRIGHT, &
- & ZCI, ZSST, ZU, ZUDEP, ZUFG, ZUFGE, ZUFOE, ZV, ZVDEP, &
+ & ZU, ZUDEP, ZUFG, ZUFGE, ZUFOE, ZV, ZVDEP, &
  & ZVFG, ZVFGE, ZVFOE, ZWDIFF, ZWNDFG, ZWNDFG2, &
  & ZWNDOB, ZWNDOB2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -148,8 +148,6 @@ IGRP    = MOD(OBSET(ITID)%MTYPOB(KSET)/100,100)
                                                                                 
 !*          1.2  LOCAL VARIABLES INITIALISATION
                                                                                 
-ZCI     = 0.0_JPRB
-ZSST    = 300._JPRB
                                                                                 
 !*
 !     ------------------------------------------------------------------
@@ -198,8 +196,6 @@ IOBTYP     = ROBHDR(KCURRPO,MDBOTP)
 ICDTYP     = ROBHDR(KCURRPO,MDB_CODETYPE_AT_HDR)
 ZOBLAT     = ROBHDR(KCURRPO,MDBLAT)*RDEGREES
 ZOBLON     = ROBHDR(KCURRPO,MDBLON)*RDEGREES
-ZLS        = YGOMEC(IPOSM)%ECLSMA
-ZSST       = YGOMS(IPOSM)%TS
 !*
 !              2.3.2   U-COMPONENT
 
@@ -480,8 +476,8 @@ IF(LSCDPR .AND. LLPRINT) &
    &WRITE(NULOUT,'('' - WIND F.G. FLAG '',I1,'' FOR OBSTYP'',I2,&
    &'' AT LAT '',F6.2,'' LON '',F7.2,'' OBS '',&
    &(I3),''/'',(I3,1X),2(F7.2,1X),&
-   &'' F.G. U/V '',2(F7.2,1X),'' ICE-SEA MASK '',(F6.2,1X))')&
-   &IFLAG,IOBTYP,ZOBLAT,ZOBLON,IVARU,IVARV,ZU,ZV,ZUFG,ZVFG,ZCI
+   &'' F.G. U/V '',2(F7.2,1X))')&
+   &IFLAG,IOBTYP,ZOBLAT,ZOBLON,IVARU,IVARV,ZU,ZV,ZUFG,ZVFG
 !*
 !     ------------------------------------------------------------------
 

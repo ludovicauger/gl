@@ -2,6 +2,7 @@
 @PROCESS NOCHECK
 #endif
 MODULE GOMS_MIX
+!DEC$ OPTIMIZE: 1
 
 !     Purpose.
 !     --------

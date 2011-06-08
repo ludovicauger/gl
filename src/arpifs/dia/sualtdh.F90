@@ -47,6 +47,7 @@ SUBROUTINE SUALTDH
 !        T.Kovacic    : 16-Mar-2007 Allocation of APFT  
 !        T.Kovacic    : 01-May-2007 INIAPFT_BP002
 !        O.Riviere: 01-oct-2008 removal of iniapft_bp002
+!        R.Brozkova   : 19-May-2011 temporary fix of ddh for ALARO
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,6 +61,7 @@ USE OML_MOD, ONLY : OML_MAX_THREADS
 USE YOMDIM,    ONLY : NPROMA, NFLEVG
 USE YOMPHY   , ONLY : L3MT, LSTRAPRO
 USE YOMARPHY , ONLY : LMPA
+USE YOMPHFT,   ONLY : NAPHFT, APFT
 
 IMPLICIT NONE
 
@@ -68,6 +70,7 @@ INTEGER(KIND=JPIM) :: IU,ITHRMAX
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "iniapft_bp002.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUALTDH',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
@@ -97,6 +100,8 @@ IF(NDHCS*NDHIDH >= 1) THEN
   ALLOCATE(HDCS1(NDHCS,NDHIDH,ITHRMAX))
   IF(LLP)WRITE(IU,9) 'HDCS1   ',SIZE(HDCS1),SHAPE(HDCS1)
 ENDIF
+
+IF (.NOT.LMPA.AND.( L3MT.OR.LSTRAPRO) ) CALL INIAPFT_BP002(NULOUT)
 
 !*    INITIALISATION DES TABLEAUX DE CUMULS
 !     -------------------------------------

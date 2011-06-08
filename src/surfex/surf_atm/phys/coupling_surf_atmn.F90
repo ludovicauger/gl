@@ -441,31 +441,6 @@ END IF
 !
 CALL DIAG_INLINE_SURF_ATM_n(PUREF, PZREF, PPS, PRHOA, PSFU, PSFV, PTRAD, PEMIS)
 !
-! - - - - -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
-! Grid box average fluxes/properties:
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
-!
-CALL AVERAGE_FLUX(ZFRAC_TILE,                              &
-                   ZSFTH_TILE, ZSFTQ_TILE,                  &
-                   ZSFTS_TILE, ZSFCO2_TILE,                 &
-                   ZSFU_TILE, ZSFV_TILE,                    &
-                   PSFTH, PSFTQ, PSFTS, PSFCO2,             &
-                   PSFU, PSFV                               ) 
-!
-IF ((NBEQ > 0).AND.(LCH_SURF_EMIS)) THEN 
-  IF (NSV_AEREND < 0)  THEN
-   IINDEXEND = NSV_CHSEND ! case only gas chemistry
-  ELSE
-   IINDEXEND = NSV_AEREND ! case aerosol + gas chemistry
-  ENDIF
-  CALL CH_EMISSION_FLUX_n(HPROGRAM,PTIME,PSFTS(:,NSV_CHSBEG:IINDEXEND),PRHOA,PTSTEP)
-END IF
-!
-!
-CALL AVERAGE_RAD(ZFRAC_TILE,                                           &
-                  ZDIR_ALB_TILE, ZSCA_ALB_TILE, ZEMIS_TILE, ZTRAD_TILE, &
-                  PDIR_ALB,      PSCA_ALB,      PEMIS,      PTRAD       ) 
-
 
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N',1,ZHOOK_HANDLE)
 !

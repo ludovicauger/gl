@@ -1,4 +1,30 @@
 SUBROUTINE COPGFL(YGFL,PGFL)
+!     PURPOSE :  Copy a specific PGFL field into gloabl GFL field
+!     -------
+
+!     INTERFACE :
+!     ---------
+!       *CALL* *COPGFL(YGFL,PGFL)
+
+!    Explicit arguments :
+!       ------------------
+!         PGFL :  input GFL array
+!         YGFL :  pointer to the specific target GFL structure
+
+
+!       ------------------
+
+!     EXTERNALS : None
+!     ----------
+ 
+!     REFERENCE : ARPEGE/ALADIN documentation
+!     ---------
+
+!     AUTHOR : L. Auger  *CNRM/GMAP*
+!     ------
+ 
+!     MODIFICATIONS :
+!     L Auger 15 may 2011 : original
 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

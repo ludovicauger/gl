@@ -997,13 +997,6 @@ IF (LCOEFKTKE.AND.(.NOT.LPTKE)) THEN
   WRITE(KULOUT,'(1X,A)') &
    & ' SU0PHY: LCOEFKTKE=.T. has only meaning when LPTKE=.T.'
 ENDIF
-IF (LCOEFK_QNSE.AND.(.NOT.LCOEFKTKE)) THEN
-  ! * QNSE is only implemented as alternative to RANS under eTKE
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,'(1X,A)') &
-   & ' SU0PHY: LCOEFK_QNSE=.T. has only meaning when LCOEFKTKE=.T.'
-ENDIF
 IF (LCOEFK_TOMS.AND.(.NOT.LCOEFKTKE)) THEN
   ! * TOM terms can be computed only with full TKE scheme
   IERR=IERR+1

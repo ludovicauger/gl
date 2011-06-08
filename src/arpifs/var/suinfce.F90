@@ -39,6 +39,7 @@ SUBROUTINE SUINFCE
 !      B. Strajnar: 06-05-2008 Add Aladin transforms (bi-Fourier), introduce LDLATLONG
 !      L. Berre      06-Mar-2008 Use LSBLATLONG from YOMJG
 !      S.Martinez    25-Nov-2009 Fix norms violations
+!      L. Berre      01-Jun-2010 Use of sushfce to adjust Q B.E. if LRDQERR
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -655,16 +656,24 @@ DEALLOCATE (ZPRSFO)
 DEALLOCATE (ZPRSHO)
 
 !*    7.     Generate Q forecast errors
+!*           or adjust them (if LRDQERR: inflation and low stratospheric values)
 
-IF (IFCEBQ/=HUGE(IVARQ) .AND. .NOT.(LLQ.AND.LRDQERR)) THEN
-  IF (LRDQERR) THEN
-    WRITE(NULOUT,&
-     & '(/'' WARNING: LRDQERR=.TRUE. BUT FC ERROR FILE DOES NOT '//&
-     & 'CONTAIN Q ERRORS''/'//&
-     & '''          BACKGROUND ERRORS FOR Q WILL BE '//&
-     & 'CALCULATED FROM Q FIELD''/)')  
-    LRDQERR = .FALSE.
+IF (IFCEBQ/=HUGE(IVARQ)) THEN
+
+  IF (.NOT.(LLQ.AND.LRDQERR)) THEN
+    IF (LRDQERR) THEN
+      WRITE(NULOUT,&
+       & '(/'' WARNING: LRDQERR=.TRUE. BUT FC ERROR FILE DOES NOT '//&
+       & 'CONTAIN Q ERRORS''/'//&
+       & '''          BACKGROUND ERRORS FOR Q WILL BE '//&
+       & 'CALCULATED FROM Q FIELD''/)')  
+      LRDQERR = .FALSE.
+    ENDIF
   ENDIF
+
+! SUSHFCE is now also used if LRDQERR=.TRUE. for possible inflation and
+! for imposing low stratospheric values
+
   NSTEP=-999
   LLCLWC=YL%LACTIVE
   LLCIWC=YI%LACTIVE

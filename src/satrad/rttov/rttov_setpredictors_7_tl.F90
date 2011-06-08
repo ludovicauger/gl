@@ -10,6 +10,7 @@ Subroutine rttov_setpredictors_7_tl( &
       & predictors_tl, &! inout
       & raytracing,   &
       & raytracing_tl ) ! inout  
+!DEC$ OPTIMIZE: 1
   ! 
   ! Description
   ! RTTOV-7 Model

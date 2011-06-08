@@ -480,7 +480,7 @@ Nullify( temp0_k )
       Return
     End If
 
-    profiles_coef_ref = temp0%profiles_COEF
+    profiles_coef_ref = temp0%profiles_COEF(1:nprofiles)
 
   End If
 

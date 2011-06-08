@@ -44,6 +44,7 @@ MODULE MPL_INIT_MOD
 !        R. El Khatib  14-May-2007 Do not propagate environment if NECSX
 !        S. Saarinen 04-Oct-2009 Reduced output & redefined MPL_COMM_OML(1)
 !        P. Marguinaud 01-Jan-2011 Add LDENV argument
+!        R. El Khatib  24-May-2011 Make MPI2 the default expectation.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -144,14 +145,14 @@ IF (.NOT.LLINIT) THEN
   endif
 #endif
 
-#ifdef MPI2
+#ifndef MPI1
   IREQUIRED = MPI_THREAD_MULTIPLE
   IPROVIDED = MPI_THREAD_SINGLE
   CALL MPI_INIT_THREAD(IREQUIRED,IPROVIDED,IERROR)
   LTHSAFEMPI = (IPROVIDED >= IREQUIRED)
 #else
   CALL MPI_INIT(IERROR)
-  LTHSAFEMPI = .TRUE.
+  LTHSAFEMPI = .FALSE.
 #endif
 
 #ifdef RS6K

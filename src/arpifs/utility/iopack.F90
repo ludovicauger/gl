@@ -57,7 +57,7 @@ USE YOMFPC   , ONLY : CFPFMT
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVAR   , ONLY : LTRREF
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NFLEVL
 USE YOMSP    , ONLY : SPA1
 
 !     ------------------------------------------------------------------
@@ -163,7 +163,7 @@ IF(LLV) THEN
         CALL ECOPTRA(CDCONF)
         CALL ADD3TO5
         CALL SUSPE0
-        SPA1(1:NFLEVG,1:2)=0.0_JPRB
+        SPA1(1:NFLEVL,1:2)=0.0_JPRB
       ENDIF
     ELSE
       CALL RD801
