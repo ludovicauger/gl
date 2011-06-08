@@ -36,7 +36,7 @@ ODB_EXES=$(LIBDISK)/ODBTOOLS $(LIBDISK)/BATOR $(LIBDISK)/MANDALAY
 
 ODB_C_EXES=$(LIBDISK)/ioassign
 
-GL_EXES=$(LIBDISK)/domain_prop $(LIBDISK)/fldextr $(LIBDISK)/gl $(LIBDISK)/obsextr $(LIBDISK)/xtool
+GL_EXES=$(LIBDISK)/domain_prop $(LIBDISK)/fldextr $(LIBDISK)/gl $(LIBDISK)/obsextr $(LIBDISK)/xtool $(LIBDISK)/create_forcing
 
 MON_EXES=$(LIBDISK)/verobs $(LIBDISK)/odbstat $(LIBDISK)/rejstat
 
