@@ -2598,7 +2598,6 @@ IMPLICIT NONE
 
   IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RG',1,ZHOOK_HANDLE)
 !
-    IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RG',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_FAST_RG
 !
 !-------------------------------------------------------------------------------
