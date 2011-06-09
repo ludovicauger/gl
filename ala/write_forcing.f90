@@ -7,9 +7,7 @@ SUBROUTINE WRITE_FORCING(YFORCING_FILETYPE,YEAR,MONTH,DAY,TIME,NPOINTS,NTIMES,ZT
 !!
 !!    PURPOSE
 !!    -------
-!!   This subroutine writes the input files for offline run:
-!!   ie a file named PARAMS.nc containing information for the run
-!!   and FORCING.nc which contains meteorological forcing      
+!!   This subroutine writes the input files for offline run
 !!
 !!    METHOD
 !!    ------
@@ -236,7 +234,7 @@ ELSE IF (YFORCING_FILETYPE == 'ASCII ') THEN
   !----------------------------------------------------------------------------
   !
 ELSE IF (YFORCING_FILETYPE == 'NETCDF') THEN
-
+#ifdef SFX_NETCDF
   !      
   !*    4.     Writing of PARAMS.nc file
   !            -------------------------
@@ -400,10 +398,13 @@ ELSE IF (YFORCING_FILETYPE == 'NETCDF') THEN
   !                  ------------
   !
   IRET=NF_CLOSE(IFILE_ID)
-  
+#else
+  WRITE(*,*) 'NETCDF interface is not compiled. You must compile with -DSFX_NETCDF to enable this.'
+  STOP
+#endif
 ELSE
-        PRINT*,' ABORT: CHECK YFORCING_FILETYPE '
-        STOP
+  WRITE(*,*) ' ABORT: CHECK YFORCING_FILETYPE '
+  STOP
 ENDIF
 
 DEALLOCATE(ZTSUN)
