@@ -137,8 +137,8 @@ PROGRAM create_forcing
  IF ( (nfiles < 1 ) .or. ( .not.found_model )) THEN
 
    if (.not.found_model) then
+     write(*,*)
      write(*,*) 'You must specify a model!'
-     call abort
    endif
 
    ! Print help
@@ -148,7 +148,7 @@ PROGRAM create_forcing
    WRITE(6,*) 'In case two files are valid for the same time, the program assumes that from that file'
    WRITE(6,*) 'forcasts come from a newer cycle'
    WRITE(6,*)
-   WRITE(6,*)'-f    : Input file(s) is FA/lfi file'
+   WRITE(6,*)'-f    : Input file(s) is/are FA/lfi file(s)'
    WRITE(6,*)'-s    : silent mode'
    WRITE(6,*)'-igd  : Set lignore_duplicates=F                               '
    WRITE(6,*)'To override default option use a namelist with correct values'

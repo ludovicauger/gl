@@ -1,7 +1,7 @@
 !****************************************************************************
 MODULE MODI_WRITE_NETCDF
 
-#ifdef ALADIN
+#if defined(ALADIN) && defined(SFX_NETCDF)
 !
 !****************************************************************************
 ! Purpose: set of sebroutine to read and write subroutine.
@@ -141,7 +141,7 @@ END INTERFACE !WRITE_NETCDF
 #endif
 END MODULE MODI_WRITE_NETCDF
 
-#ifdef ALADIN
+#if defined(ALADIN) && defined(SFX_NETCDF)
 
 !****************************************************************************
 !
