@@ -313,9 +313,10 @@ if ( $dry eq 0 ) {
 #
 sub ECMWF {
 
- # Check the quota on ms_dir
+ # Check the quota on perm
  my $limit = 0.8;
- $quota = ` rsh c1a /usr/local/bin/quota | grep ms_dir `;
+ print " Checking disc quota...\n";
+ $quota = `rsh c1a /usr/local/bin/quota | grep perm `;
  @tmp = split(' ',$quota)  ;
  if ( $tmp[4] > 0 ) {
    $q = $tmp[3]/$tmp[4] ;
@@ -324,7 +325,7 @@ sub ECMWF {
  }
  if ( $q > $limit ) {
    $quotf = ` rsh c1a /usr/local/bin/quota `;
-   $error .= " Clean logfiles from/c1a/ms_dir/ms/$ENV{GROUP}/$ENV{USER}/HARMONIE: ($q/$limit) \n $quotf \n";
+   $error .= " Clean logfiles from $ENV{JOBOUTDIR}: ($q/$limit) \n $quotf \n";
  } ;
- 
+
 }

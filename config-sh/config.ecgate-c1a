@@ -105,8 +105,10 @@ fi
 
 export PERLTKDIR		# the directory of the Perl-Tk toolkit
 PERLTKDIR=
+
+# JOBOUTDIR, as known on ecgate
 export JOBOUTDIR		# directory of job stdout/stderr files
-JOBOUTDIR=$HM_DATA
+JOBOUTDIR=`echo $HOME | sed "s/home/$hostc\/perm/"`/HARMONIE
 
 # 6.6 GRIB API
 
@@ -133,9 +135,6 @@ export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables
 
 export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
-
-# JOBOUTDIR, as known on ecgate
-JOBOUTDIR=`echo $HOME | sed "s/home/$hostc\/ms_dir/"`/HARMONIE
 
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
