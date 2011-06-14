@@ -165,14 +165,18 @@ MODULE fa_and_grib
         WRITE(6,*)'Could not identify ',full_name
      ENDIF
      
-     ! Handle short names like the ones from a PGD.fa file
+     !
+     ! No translation found, make a split with arbitrary spaces in 
+     ! the second part
+     !
+
      i=LEN(TRIM(full_name))
-     IF ( i <= 8 ) THEN
-        j = i/2
-        t = trans(TRIM(full_name),TRIM(full_name(1:j)),TRIM(full_name(j+1:i)),0,0,00,00,000,'Unknown')
-     ELSE
-        t = trans(TRIM(full_name),TRIM(full_name(1:8)),TRIM(full_name(9:)),0,0,00,00,000,'Unknown')
-     ENDIF
+     DO j=i,1,-1
+        IF ( full_name(j:j) == ' ' ) EXIT
+     ENDDO
+     IF ( j <= 1 ) j = i/2 
+     t = trans(TRIM(full_name),full_name(1:j-1),full_name(j:i),0,0,00,00,000,'Unknown')
+
   ENDIF
 
   RETURN
