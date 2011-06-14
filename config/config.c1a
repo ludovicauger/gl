@@ -88,7 +88,7 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/main/surfex/aux \
                                 -I$(NETCDF)/include
 
-FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -lsurfex.local -lmse.local -lmpa.local -L/c1a/ms_perm/hirlam/harmonie/lib -lmpidummy -L$(NETCDF)/lib -lnetcdf
+FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -lsurfex.local -lmse.local -lmpa.local -L/c1a/ms_perm/hirlam/harmonie/lib -lmpidummy -L$(NETCDF)/lib -lnetcdf /usr/local/apps/hdf5/1.8.6/LP64/lib/libhdf5.a /usr/local/apps/hdf5/1.8.6/LP64/lib/libhdf5_hl.a /usr/local/apps/szip/2.1/LP64/lib/libsz.a -lz
 
 endif
 
