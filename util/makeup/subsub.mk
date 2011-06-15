@@ -139,4 +139,6 @@ endif
 driver_off_omp.o:   FCFLAGS += $(AUTODBL)
 ekf_main.o:         FCFLAGS += $(AUTODBL)
 oi_main.o:          FCFLAGS += $(AUTODBL)
+ncpost.o:           FCFLAGS += $(AUTODBL)
+offline.o:          FCFLAGS += $(AUTODBL)
 
