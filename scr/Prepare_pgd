@@ -57,39 +57,9 @@ ln -s $HM_CLDATA/PGD/clay_fao* .
 ln -s $HM_CLDATA/PGD/sand_fao* .
 
 # Create a namelist needed for PGD generation.
-
-cat << EOF > OPTIONS.nam
-&NAM_IO_OFFLINE CSURF_FILETYPE = '$CSURF_FILETYPE' /
-&NAM_PGDFILE CPGDFILE='$CPGDFILE' /
-&NAM_PGD_GRID CGRID='CONF PROJ' /
-&NAM_CONF_PROJ XLAT0=$LAT0, XLON0=$LON0, XRPK=$SINLAT0, XBETA=0.0 /
-&NAM_CONF_PROJ_GRID XLATCEN=$LATC,  XLONCEN=$LONC,
-              NIMAX=$NDLUXG, NJMAX=$NDGUXG, XDX=$GSIZE, XDY=$GSIZE /
-&NAM_COVER    YCOVER='ecoclimats_v2', YFILETYPE='DIRECT' /
-&NAM_ZS       YZS='gtopo30',    YFILETYPE='DIRECT' /
-&NAM_ISBA     YCLAY='clay_fao', YCLAYFILETYPE='DIRECT' ,
-              YSAND='sand_fao', YSANDFILETYPE='DIRECT' / 
-EOF
-
-if [ $PHYSICS = arome ] ; then
-
-cat << EOF >> OPTIONS.nam
-&NAM_SEABATHY XUNIF_SEABATHY=0., /
-&NAM_PGD_SCHEMES CNATURE='ISBA ', CSEA='SEAFLX', CWATER='WATFLX', CTOWN='TEB ' /
-EOF
-
-else
-
-# These settings should match what is expected in OI_MAIN and VARASSIM
-# This is settings for 3L ISBA
-
-cat << EOF >> OPTIONS.nam
-&NAM_PGD_ARRANGE_COVER LTOWN_TO_ROCK=T /
-/
-EOF
-
-
-fi
+sed -e "s/CSURF_FILETYPE=CSURF_FILETYPE/CSURF_FILETYPE=\"$CSURF_FILETYPE\"/" \
+    -e "s/CPGDFILE=CPGDFILE/CPGDFILE=\"$CPGDFILE\"/" \
+    $HM_LIB/nam/namelist_sfx_pgd > OPTIONS.nam
 
 export DR_HOOK_NOT_MPI=1
 $BINDIR/PGD || exit

@@ -98,69 +98,15 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
     $NAMELIST > fort.4
 
+#
+# Setup SURFEX files if applicable
+#
 if [ $SURFACE = "surfex" ] ; then
-
-cat << EOF > EXSEG1.nam     
-&NAM_SEAFLUXn
-  CSEA_FLUX='ECUME'
-  LPWG=.FALSE.,
-  LPRECIP=.FALSE.,
-  LPWEBB=.FALSE.,
-/
-EOF
-
-if [ $PHYSICS = "arome" ] ; then
-cat << EOF >> EXSEG1.nam
-&NAM_DIAG_ISBAn
-  LSURF_MISC_BUDGET=.TRUE.,
-  LPGD=.TRUE.,
-/
-&NAM_SURF_ATMn
- XRIMAX=0.2,
-/
-&NAM_DIAG_SURFn
- LSURF_BUDGET=.TRUE.,
- N2M=1,
-/
-&NAM_ISBAn
-  LCANOPY_DRAG=.TRUE.,
-/
-EOF
-else
-
-# ALADIN or ALARO
-cat << EOF >> EXSEG1.nam
-&NAM_DIAG_ISBAn
-  LSURF_EVAP_BUDGET=.TRUE.,
-  LSURF_MISC_BUDGET=.TRUE.,
-  LPGD=.TRUE.,
-/
-&NAM_DIAG_SURFn
-  N2M=2,
-  LSURF_BUDGET=.TRUE.,
-  LCOEF=.TRUE.,
-  LSURF_VARS=.TRUE.,
-/
-&NAM_ISBAn
-  LCANOPY_DRAG=.TRUE.,
-/   
-EOF
-
-
-fi
-
-   if [ $SURFEXOUTPUT = "small" ] ; then
-cat << EOF >> EXSEG1.nam     
-&NAM_WRITE_SURF_ATM
-  LNOWRITE_COVERS=.TRUE.,
-  LNOWRITE_CANOPY=.TRUE.,
-/
-EOF
-   fi
+   # Copy namelist
+   cp $HM_LIB/nam/namelist_sfx_forecast EXSEG1.nam
 
    # Link surfex file
    ln -sf $WRK/fc_start_sfx TEST.lfi
-
 fi
 
 #

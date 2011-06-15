@@ -42,7 +42,6 @@ cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
       { echo "No ISBA file to run CANARI!" ; exit 1 ; }
 
 # Get namelist
-CISBA='3-L'
 if [ $PHYSICS = "arome" ] ; then
    LAROME=.TRUE.
 else
@@ -56,7 +55,7 @@ sed -e "s/=LAROME/=$LAROME/" \
     -e "s/=CISBA/=\"${CISBA}\"/" \
     -e "s/=LECSST/=$LECSST/" \
     -e "s/=LAESNM/=$LAESNM/" \
-    $HM_LIB/nam/OI_MAIN.nam > OPTIONS.nam
+    $HM_LIB/nam/namelist_sfx_oi_main > OPTIONS.nam
 
 #
 # Run OI_MAIN

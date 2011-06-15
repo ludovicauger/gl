@@ -7,7 +7,16 @@ default.sms:  the default SMS container
 
 EKF_PERT=`echo $SMSPARENT | awk '{print substr($1,16,17)}'`
 
-EKF_SURFEX_perturbed $EKF_PERT
+EKF_PERT=$(( $EKF_PERT - 1 ))
+active=`perl -e 'split ",", shift; print $_[shift]' $INCV $EKF_PERT`
+EKF_PERT=$(( $EKF_PERT + 1 ))
+
+if [ "$active" -eq "1" ]; then
+  echo "EKF_PERT $EKF_PERT is active"    
+  EKF_SURFEX_perturbed $EKF_PERT
+else
+  echo "Control variable $EKF_PERT is not active"
+fi
 
 %include <end.h>
 

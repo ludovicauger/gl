@@ -8,22 +8,23 @@
 # The result is dependent on the order of the arguments
 #
 
-require "empty.pm" or die " Could not find the empty list \n";
-require "harmonie_namelists.pm" or die " Could not find harmonie_namelist.pm \n";
-
-
 # Init
 $default = "empty";
 $mode    = "add";
 
-( @ARGV ) or die "Usage gen_namelist.pl [-a] config(s) [-r] namelists(s) \n";
+( @ARGV ) or die "Usage gen_namelist.pl -n namelist-module [-a] config(s) [-r namelists(s)] \n";
 
 LOOP : foreach ( @ARGV ) {
 
  $testop  = $_ ;
 
- if ( $testop eq '-r' ) { $mode = 'remove' ; next LOOP ; } ;
- if ( $testop eq '-a' ) { $mode = 'add'    ; next LOOP ; } ;
+ if ( $testop eq '-r' ) { $mode = 'remove'   ; next LOOP ; } ;
+ if ( $testop eq '-a' ) { $mode = 'add'      ; next LOOP ; } ;
+ if ( $testop eq '-n' ) { $mode = 'namelist' ; next LOOP ; } ;
+
+ if ( $mode eq 'namelist' ) {
+   require $testop or die " Could not find ".$testop." \n";
+ }
 
  if ( $mode eq 'add' ) {
 
@@ -45,7 +46,10 @@ LOOP : foreach ( @ARGV ) {
 
  } ;
 
-
+ # Set default mode to be add
+ if ( $mode eq 'namelist' ) {
+  $mode='add';
+ }
 } ;
 
 # Print the final list

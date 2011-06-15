@@ -81,19 +81,16 @@ cp -f $WRK/MDSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT MDSIMU_REFR_$YY2D$MM${DD}H${FC
 #
 
 # Get and modify the namelist
-cp $HM_LIB/nam/OPTIONS.nam_VARASSIM OPTIONS.nam
-sed "s/IVAR         = VV/IVAR         = 1/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
-sed "s/NVAR         = NV/NVAR         = $EKF_NPERT/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
-sed "s/LBEV        =  F/LBEV        =  T/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
-pert=1
-while [ "$pert" -le "$EKF_NPERT" ]; do
-  sed "s/                       INCV($pert)      = 0/                       INCV($pert)      = 1/" OPTIONS.nam > OPTIONS.nam_
-  mv -f OPTIONS.nam_ OPTIONS.nam
-  pert=$(( $pert + 1 ))
-done
+sed -e "s/IVAR=VV/IVAR=1/" \
+    -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
+    -e "s/LSIM=LSIM/LSIM=.FALSE./" \
+    -e "s/LPRT=LPRT/LPRT=.FALSE./" \
+    -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
+    -e "s/LBEV=LBEV/LBEV=.TRUE./" \
+    -e "s/INCV=INCV/INCV=$INCV/" \
+    -e "s/INCO=INCO/INCO=$INCO/" \
+$HM_LIB/nam/namelist_sfx_ekf_main > OPTIONS.nam
+
 
 $BINDIR/EKF_MAIN || exit
 
@@ -106,17 +103,15 @@ mv LTM_delWG2_delWG2 $WRK/LTM_delWG2_delWG2_$YY$MM$DD$HH.DAT
 #
 
 # Get and modify the namelist
-cp $HM_LIB/nam/OPTIONS.nam_VARASSIM OPTIONS.nam
-sed "s/IVAR         = VV/IVAR         = 1/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
-sed "s/NVAR         = NV/NVAR         = $EKF_NPERT/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
-pert=1
-while [ "$pert" -le "$EKF_NPERT" ]; do
-  sed "s/                       INCV($pert)      = 0/                       INCV($pert)      = 1/" OPTIONS.nam > OPTIONS.nam_
-  mv -f OPTIONS.nam_ OPTIONS.nam
-  pert=$(( $pert + 1 ))
-done
+sed -e "s/IVAR=VV/IVAR=1/" \
+    -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
+    -e "s/LSIM=LSIM/LSIM=.FALSE./" \
+    -e "s/LPRT=LPRT/LPRT=.FALSE./" \
+    -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
+    -e "s/LBEV=LBEV/LBEV=.FALSE./" \
+    -e "s/INCV=INCV/INCV=$INCV/" \
+    -e "s/INCO=INCO/INCO=$INCO/" \
+$HM_LIB/nam/namelist_sfx_ekf_main > OPTIONS.nam
 
 # Copy the perturbed and reference observations needed for H 
 pert=1

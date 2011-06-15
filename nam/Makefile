@@ -37,7 +37,20 @@ ifeq ($(DYNAMICS),h)
 endif
 endif
 
-default : forecast e927 postpp canari minimization screening screening_coldstart climate e927_surfex dfi minim4d screen4d traj4d e401 e501 oulan
+ifeq ($(SURFEXOUTPUT),small)
+ EXTRA_SFX_OPTIONS := sfx_output_small
+else
+ EXTRA_SFX_OPTIONS := 
+endif
+
+ifeq ($(CISBA),2-L)
+ ISBA_TYPE := 2L
+endif
+ifeq ($(CISBA),3-L)
+ ISBA_TYPE := 3L
+endif
+
+default : forecast e927 postpp canari minimization screening screening_coldstart climate e927_surfex dfi minim4d screen4d traj4d e401 e501 oulan sfx_pgd sfx_prep sfx_dfi sfx_forecast sfx_oi_main sfx_ekf_main
 
 
 # Task rules
@@ -58,57 +71,81 @@ screen4d         : namelist_screen4d
 traj4d           : namelist_traj4d
 e501             : namelist_e501
 e401             : namelist_e401
+sfx_pgd          : namelist_sfx_pgd
+sfx_prep         : namelist_sfx_prep
+sfx_dfi          : namelist_sfx_dfi
+sfx_forecast     : namelist_sfx_forecast
+sfx_oi_main      : namelist_sfx_oi_main
+sfx_ekf_main     : namelist_sfx_ekf_main
 
 # Namelist rules
 # The order of aruments is important!
 
 namelist_dfi : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) dfi > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) dfi > $@
 
 namelist_forecast : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_e927 : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file fullpos e927 $(E927_DYNAMICS) e927_${PHYSICS} > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file fullpos e927 $(E927_DYNAMICS) e927_${PHYSICS} > $@
 
 namelist_e401 : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file TLAD_tests e401 > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file TLAD_tests e401 > $@
 
 namelist_e501 : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file TLAD_tests > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file TLAD_tests > $@
 
 namelist_pp : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp fullpos pp_default $(PP_DYNAMICS) $(PP_SURFACE) pp_$(PHYSICS) -r NAMFPC > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp fullpos pp_default $(PP_DYNAMICS) $(PP_SURFACE) pp_$(PHYSICS) -r NAMFPC > $@
 
 namelist_e927_surfex : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file fullpos e927 $(E927_DYNAMICS) e927_surfex > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file fullpos e927 $(E927_DYNAMICS) e927_surfex > $@
 
 namelist_oulan : harmonie_namelists.pm
-	./gen_namelist.pl oulan > $@
+	./gen_namelist.pl -n harmonie_namelists.pm oulan > $@
 
 namelist_canari : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file canari $(PHYSICS)_canari $(EXTRA_FORECAST_OPTIONS) > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file canari $(PHYSICS)_canari $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_screening : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file screening varbc $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file screening varbc $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_screening_coldstart : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file screening varbc_coldstart  $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) > $@ 
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file screening varbc_coldstart  $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) > $@ 
 
 namelist_minimization : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file varbc minimization $(PHYSICS)_minimization $(EXTRA_FORECAST_OPTIONS) > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file varbc minimization $(PHYSICS)_minimization $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_climate : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp climate > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp climate > $@
 
 namelist_screen4d : empty.pm harmonie_namelists.pm 
-	./gen_namelist.pl global host_specific mpp file varbc screening dynamics $(DYNAMICS) $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) screen4d > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file varbc screening dynamics $(DYNAMICS) $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) screen4d > $@
 
 namelist_minim4d : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file varbc minimization dynamics $(DYNAMICS) $(PHYSICS)_minimization $(EXTRA_FORECAST_OPTIONS) minim4d > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file varbc minimization dynamics $(DYNAMICS) $(PHYSICS)_minimization $(EXTRA_FORECAST_OPTIONS) minim4d > $@
 
 namelist_traj4d : empty.pm harmonie_namelists.pm   
-	./gen_namelist.pl global host_specific mpp file varbc dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) traj4d > $@  
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file varbc dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) traj4d > $@  
+
+namelist_sfx_pgd : surfex_namelists.pm
+	./gen_namelist.pl -n surfex_namelists.pm isba_$(ISBA_TYPE) isba_pgd pgd $(PHYSICS)_pgd > $@
+
+namelist_sfx_prep : surfex_namelists.pm
+	./gen_namelist.pl -n surfex_namelists.pm isba_prep prep $(PHYSICS)_prep > $@
+
+namelist_sfx_dfi : surfex_namelists.pm
+	./gen_namelist.pl -n surfex_namelists.pm isba_forecast forecast $(PHYSICS)_forecast $(EXTRA_SFX_OPTIONS) > $@
+
+namelist_sfx_forecast : surfex_namelists.pm
+	./gen_namelist.pl -n surfex_namelists.pm isba_forecast forecast $(PHYSICS)_forecast $(EXTRA_SFX_OPTIONS) > $@
+
+namelist_sfx_oi_main : surfex_namelists.pm
+	./gen_namelist.pl -n surfex_namelists.pm oi_main > $@
+
+namelist_sfx_ekf_main : surfex_namelists.pm
+	./gen_namelist.pl -n surfex_namelists.pm isba isba_$(ISBA_TYPE) isba_forecast forecast ekf_main > $@
 
 # Cleaning
 
@@ -128,4 +165,10 @@ clean :
 	-rm -f namelist_minim4d 
 	-rm -f namelist_traj4d
 	-rm -f namelist_e401
-	-rm -f namelist_e501 
+	-rm -f namelist_e501
+	-rm -f namelist_sfx_pgd
+	-rm -f namelist_sfx_prep
+	-rm -f namelist_sfx_dfi
+	-rm -f namelist_sfx_forecast
+	-rm -f namelist_sfx_ekf_main
+	-rm -f namelist_sfx_oi_main

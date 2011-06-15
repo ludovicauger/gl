@@ -77,18 +77,17 @@ export DR_HOOK_NOT_MPI=1
 
 cp -f $WRK/PREP_REF.lfi PREP.lfi
 
-# Get and modify the namelist
-cp $HM_LIB/nam/OPTIONS.nam_VARASSIM OPTIONS.nam
-sed "s/IVAR         = VV/IVAR         = 1/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
-sed "s/NVAR         = NV/NVAR         = $EKF_NPERT/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
-pert=1
-while [ "$pert" -le "$EKF_NPERT" ]; do
-  sed "s/                       INCV($pert)      = 0/                       INCV($pert)      = 1/" OPTIONS.nam > OPTIONS.nam_
-  mv -f OPTIONS.nam_ OPTIONS.nam
-  pert=$(( $pert + 1 ))
-done
+# Get and modify the namelist. This is a normal offline reference SURFEX run.
+sed -e "s/IVAR=VV/IVAR=1/" \
+    -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
+    -e "s/LSIM=LSIM/LSIM=.FALSE./" \
+    -e "s/LPRT=LPRT/LPRT=.FALSE./" \
+    -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
+    -e "s/LBEV=LBEV/LBEV=.FALSE./" \
+    -e "s/INCV=INCV/INCV=$INCV/" \
+    -e "s/INCO=INCO/INCO=$INCO/" \
+$HM_LIB/nam/namelist_sfx_ekf_main > OPTIONS.nam
+
 echo 'SURFEX run with reference vars...'
 $BINDIR/SURFEX || exit
 cp SURFOUT.lfi PREP.lfi
@@ -97,8 +96,17 @@ cp SURFOUT.lfi PREP.lfi
 # VARASSIM - storage of reference simulated observations
 #
 
-sed "s/LSIM        =  F/LSIM        =  T/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
+# Get and modify the namelist
+sed -e "s/IVAR=VV/IVAR=1/" \
+    -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
+    -e "s/LSIM=LSIM/LSIM=.TRUE./" \
+    -e "s/LPRT=LPRT/LPRT=.FALSE./" \
+    -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
+    -e "s/LBEV=LBEV/LBEV=.FALSE./" \
+    -e "s/INCV=INCV/INCV=$INCV/" \
+    -e "s/INCO=INCO/INCO=$INCO/" \
+$HM_LIB/nam/namelist_sfx_ekf_main > OPTIONS.nam
+
 echo 'Store references vars'
 $BINDIR/EKF_MAIN || exit
 

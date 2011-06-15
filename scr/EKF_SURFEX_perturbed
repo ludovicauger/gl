@@ -88,24 +88,18 @@ export DR_HOOK_NOT_MPI=1
 #
 
 cp -f $WRK/PREP_REF.lfi PREP.lfi
-cp $HM_LIB/nam/OPTIONS.nam_VARASSIM OPTIONS.nam
-sed "s/LPRT        =  F/LPRT        =  T/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
 
-#
-# Reset variable name to be read/perturbed/written
-#
+# Get and modify the namelist
+sed -e "s/IVAR=VV/IVAR=$EKF_PERT/" \
+    -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
+    -e "s/LSIM=LSIM/LSIM=.FALSE./" \
+    -e "s/LPRT=LPRT/LPRT=.TRUE./" \
+    -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
+    -e "s/LBEV=LBEV/LBEV=.FALSE./" \
+    -e "s/INCV=INCV/INCV=$INCV/" \
+    -e "s/INCO=INCO/INCO=$INCO/" \
+$HM_LIB/nam/namelist_sfx_ekf_main > OPTIONS.nam
 
-sed "s/IVAR         = VV/IVAR         = $EKF_PERT/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
-sed "s/NVAR         = NV/NVAR         = $EKF_NPERT/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
-pert=1
-while [ "$pert" -le "$EKF_NPERT" ]; do
-  sed "s/                       INCV($pert)      = 0/                       INCV($pert)      = 1/" OPTIONS.nam > OPTIONS.nam_
-  mv -f OPTIONS.nam_ OPTIONS.nam
-  pert=$(( $pert + 1 ))
-done
 echo 'define perturbation' $EKF_PERT
 $BINDIR/EKF_MAIN || exit
 rm -f fort.10   
@@ -120,20 +114,18 @@ mv SURFOUT.lfi PREP.lfi
 
 #
 # VARASSIM - storage of perturbed simulated observations
-# 
-cp $HM_LIB/nam/OPTIONS.nam_VARASSIM OPTIONS.nam
-sed "s/IVAR         = VV/IVAR         = $EKF_PERT/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
-sed "s/NVAR         = NV/NVAR         = $EKF_NPERT/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
-sed "s/LSIM        =  F/LSIM        =  T/" OPTIONS.nam > OPTIONS.nam_
-mv -f OPTIONS.nam_ OPTIONS.nam
-pert=1
-while [ "$pert" -le "$EKF_NPERT" ]; do
-  sed "s/                       INCV($pert)      = 0/                       INCV($pert)      = 1/" OPTIONS.nam > OPTIONS.nam_
-  mv -f OPTIONS.nam_ OPTIONS.nam
-  pert=$(( $pert + 1 ))
-done
+#
+# Get and modify the namelist
+sed -e "s/IVAR=VV/IVAR=$EKF_PERT/" \
+    -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
+    -e "s/LSIM=LSIM/LSIM=.TRUE./" \
+    -e "s/LPRT=LPRT/LPRT=.FALSE./" \
+    -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
+    -e "s/LBEV=LBEV/LBEV=.FALSE./" \
+    -e "s/INCV=INCV/INCV=$INCV/" \
+    -e "s/INCO=INCO/INCO=$INCO/" \
+$HM_LIB/nam/namelist_sfx_ekf_main > OPTIONS.nam
+
 echo 'store perturbed run' $EKF_PERT
 $BINDIR/EKF_MAIN || exit
 
