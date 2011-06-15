@@ -291,6 +291,11 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  $test_defs{'AROME_BD_ALA_ARO'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_2WAY ;
  $test_defs{'AROME_BD_ALA_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME_BD_ALA/@YYYY@/@MM@/@DD@/@HH@/';
 
+ # AROME_EKF
+ $test_defs{'AROME_EKF'}{'config'}        = 'AROME' ;
+ $test_defs{'AROME_EKF'}{'ANAATMO'}       = 'blending' ;
+ $test_defs{'AROME_EKF'}{'ANASURF'}       = 'CANARI_EKF_SURFEX' ;
+
  $test_defs{'AROME_1D'}{'config'}        = 'AROME' ;
  $test_defs{'AROME_1D'}{'DECOMPOSITION'} = '1D' ;
 
@@ -337,6 +342,11 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  $test_defs{'ALARO_3DVAR_OLD'}{'config'}  = 'ALARO_3DVAR' ;
  $test_defs{'ALARO_3DVAR_OLD'}{'SURFACE'} = 'old_surface';
  $test_defs{'ALARO_3DVAR_OLD'}{'ANASURF'} = 'CANARI';
+
+ # ALARO_EKF
+ $test_defs{'ALARO_EKF'}{'config'}        = 'ALARO' ;
+ $test_defs{'ALARO_EKF'}{'ANAATMO'}       = 'blending' ;
+ $test_defs{'ALARO_EKF'}{'ANASURF'}       = 'CANARI_EKF_SURFEX' ;
 
  $test_defs{'ALARO_NH_1D'}{'config'}               = 'ALARO' ;
  $test_defs{'ALARO_NH_1D'}{'DYNAMICS'}             = 'nh' ;

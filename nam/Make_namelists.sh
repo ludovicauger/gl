@@ -23,9 +23,15 @@ if [ "$?" -ne "0" ]; then
   exit 1
 fi
 
-if [ "$EZONE" != "" ]; then 
-  export EZONE=11
+if [ "$EZONE" == "" ]; then 
+  EZONE=11
 fi
+
+if [ "$NLON" == "" -o "$NLAT" == "" ]; then
+  echo "NLON or NLAT not set: $NLON $NLAT"
+  exit 1
+fi
+echo $NLON $NLAT $EZONE
 
 NDLUXG=$(( $NLON - $EZONE ))
 NDGUXG=$(( $NLAT - $EZONE ))
