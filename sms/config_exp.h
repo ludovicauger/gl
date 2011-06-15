@@ -29,7 +29,7 @@ esac
 BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
 PROGRAM=masterodb                       # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="oi_main pgd blend odbtools bator ioassign odbsql blendsur addsurf" # Other things to compile with gmkpack
+OTHER_PROGRAMS="oi_main ekf_main pgd blend odbtools bator ioassign odbsql blendsur addsurf" # Other things to compile with gmkpack
 MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
                                         # Forecast model to execute
 

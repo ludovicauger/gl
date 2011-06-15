@@ -51,6 +51,7 @@ bindir:
 	-/bin/cp $(ALL_EXES) $(BINDIR)/
 	-/bin/mv $(BINDIR)/ioassign $(BINDIR)/IOASSIGN
 	-/bin/mv $(BINDIR)/ODBTOOLS $(BINDIR)/shuffle
+	-/bin/mv $(BINDIR)/OFFLINE $(BINDIR)/SURFEX
 	ls -l $(BINDIR)
 
 libdir:
