@@ -55,7 +55,9 @@ USE MODI_WRITE_NETCDF
 !      
 IMPLICIT NONE
 !
+#ifdef SFX_NETCDF
 include 'netcdf.inc'
+#endif
 !----------------------------------------------------------------------------
 !
 CHARACTER(LEN=6)  ,INTENT(IN)           :: YFORCING_FILETYPE     ! output file type:'ASCII ', 'BINARY', 'NETCDF'
