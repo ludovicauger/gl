@@ -35,7 +35,7 @@ LDSERIAL:=$(subst mpxlf,xlf,$(LD))
 #LDFLAGS=-bloadmap:pnurmi -bmap:pnurmi
 LDFLAGS=
 LIBHPM=-L/usr/pmapi/lib -lpmapi
-SYSLIBS=-L/usr/lib -lessl -lmass -lmassvp6 -L/usr/local/lib/nag/q64/default/f77/mk21 -lnag $(LIBHPM) $(GRIB_API_LIB) -L/usr/local/apps/netcdf4/4.0.1/LP64/lib -lnetcdf
+SYSLIBS=-L/usr/lib -lessl -lmass -lmassvp6 -L/usr/local/lib/nag/q64/default/f77/mk21 -lnag $(LIBHPM) $(GRIB_API_LIB) -L/usr/local/apps/netcdf4/4.0.1/LP64/lib -lnetcdff -lnetcdf
 
 RANLIB=ls -l
 
