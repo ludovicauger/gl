@@ -18,16 +18,16 @@
 # 2 layer ISBA scheme
 %isba_2L=(
  NAM_ISBA=>{
-  CISBA     => '"2-L",',
-  NLAYER    => '2,',
+  CISBA          => '"2-L",',
+  NGROUND_LAYER  => '2,',
  },
 );
 
 # 3 layer ISBA scheme
 %isba_3L=(
  NAM_ISBA=>{
-  CISBA     => '"3-L",',
-  NLAYER    => '3,',
+  CISBA          => '"3-L",',
+  NGROUND_LAYER  => '3,',
  },
 );
 
@@ -116,7 +116,7 @@ NAM_FILE_NAMES=>{
 
 # AROME SPECIFICS
 %arome_prep=(
- NAM_PREP_ISBA=>{
+ NAM_PREP_SEAFLUX=>{
    LSEA_SBL     => '.TRUE.,',
  },
 );
@@ -220,7 +220,7 @@ NAM_FILE_NAMES=>{
    CFORCING_FILETYPE    => '"ASCII",',
    LRESTART             => '.TRUE.,',
    XTSTEP_SURF          => '3600.,',
-   XTSTEP_OUTPUT        => '3600..',
+   XTSTEP_OUTPUT        => '3600.,',
  },
  NAM_IO_VARASSIM=>{
    LPRT         =>  'LPRT',
