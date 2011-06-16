@@ -1,8 +1,20 @@
 use POSIX ;
+require($ENV{'HM_LIB'}."/scr/Harmonie_domains.pm");
+
 #
 # Check consistency of choices in config_exp.h
-# The method is coped from hirlam/scripts/
+# The method is copied from hirlam/scripts/
 #
+
+# Get domain
+$DOMAIN=$ENV{'DOMAIN'} || die "\nERROR: DOMAIN is not set!\n";
+
+# Get the domain properties
+my %domain_props=&Harmonie_domains($DOMAIN);
+for my $var ( sort keys %domain_props ) {
+  $$var=$domain_props{$var};
+};
+
 
 # Get the required environment variables
 # -----------------------------------------
@@ -10,8 +22,7 @@ foreach $var ( qw/ HM_LIB
                    PHYSICS DYNAMICS SURFACE DFI
                    ANAATMO ANASURF 
                    FCINT NOUTERLOOP ILRES DOMAIN
-                   NLON NLAT LAT0 TSTEP TFLAG OUTINT
-                   NSMAX_LINE NMSMAX_LINE
+                   TFLAG OUTINT
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
                    COMPCENTRE VLEV
@@ -275,36 +286,21 @@ die "\n$error\n Check hirlam.org for further information. \n\n" if $error;
 
 if ( $dry eq 0 ) {
 
-  #
-  # Defining the truncation and C+I zone
-  #
-
-  if ( $ENV{EZONE} ) { $EZONE=$ENV{EZONE} } else { $EZONE=11 } ;
-
-  $NDLUXG=$NLON - $EZONE ;
-  $NDGUXG=$NLAT - $EZONE ;
- 
-  # Surfex settings
-  my $pi = 3.14159265358979;
-  $SINLAT0=sin($LAT0 * $pi/180. ) ;
-  
-  # Truncation of grid if not given by user
-  if ( $NMSMAX_LINE eq -1 ) { $NMSMAX_LINE=floor(( $NLON -2 ) / 2) ; } ;
-  if ( $NSMAX_LINE  eq -1 ) {  $NSMAX_LINE=floor(( $NLAT -2 ) / 2) ; } ;
-
-  # Check LMPOFF
-  unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; } ;
+  # Put levels together with domain information
+  $domain_props{'NLEV'}=$NLEV;
 
   #
   # Update the sms/config_update.h file
   #
-  foreach $var ( ('NLEV','NDLUXG','NDGUXG','EZONE',
-                  'NMSMAX_LINE','NSMAX_LINE',
-                  'SINLAT0',) ) {
+  print CU "\n\n# Domain definitions for domain ".$DOMAIN."\n";
+  for my $var ( sort keys %domain_props ) {
+    print CU "export $var=".$domain_props{$var}."\n";
+  };
 
-    print CU "export $var=$$var\n" ;
+  print CU "\n\n# Other definitions for domain ".$DOMAIN."\n";
 
-  }
+  # Check LMPOFF
+  unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; } ;
 
   close CU;
 

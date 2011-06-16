@@ -70,7 +70,7 @@ my $EXP;
 $EXP = $ENV{EXP} or $EXP = 'EXP';
 
 #
-# Default settings for domains etc.
+# Default settings for domains, physics etc.
 #
 
  my $NESTED_3WAY  = 'TEST_2.5';
@@ -78,7 +78,7 @@ $EXP = $ENV{EXP} or $EXP = 'EXP';
  my $NESTED_1WAY  = 'TEST_11';
  my $VAR4D_DOMAIN = 'TEST_11_BIG';
          my $VLEV = 'HIRLAM_60';
-      my $CLIMDIR = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN';
+      my $CLIMDIR = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS';
 my $DECOMPOSITION = '1D';
 
 #
