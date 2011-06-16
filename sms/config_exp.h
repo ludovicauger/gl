@@ -348,6 +348,16 @@ case $DOMAIN in
       BDNLON=900                              # Number of points in intermediate area (x)
       BDNLAT=900                              # Number of points in intermediate area (y)
    ;;
+   H2500)
+     TSTEP=60                                 # Time step
+      NLON=1000                               # Number of points (x)
+      NLAT=750                                # Number of points (y)
+      LONC=8.0                                # Longitude of domain centre (degrees)
+      LATC=58.0                               # Latitude of domain center (degrees)
+      LON0=8.0                                # Reference longitude of the projection (degrees)
+      LAT0=58.0                               # Reference latitude of the projection (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+   ;;
    TEST_2.5)
       TSTEP=60                                # Time step
       NLON=50                                 # Number of points (x)
