@@ -31,7 +31,7 @@ LDFLAGS=
 
 LIBHPM=-L/usr/pmapi/lib -lpmapi
 
-SYSLIBS=-L/usr/lib -lmass -lmassvp4 -lessl -L/gpfs/forecast/lib -llapack64_ -lblas64_ $(LIBHPM) $(GRIB_API_LIB) -L/usr/local/netcdf/netcdf-3.6.2/lib/ -lnetcdff -lnetcdf
+SYSLIBS=-L/usr/lib -lmass -lmassvp4 -lessl -L/gpfs/forecast/lib -llapack64_ -lblas64_ $(LIBHPM) $(GRIB_API_LIB) -L/usr/local/netcdf/netcdf-3.6.3_u/lib/ -lnetcdf
 
 INCLDIRS=$(GRIB_API_INCLUDE) -I/usr/local/netcdf/netcdf-3.6.2/include
 RANLIB=ls -l
