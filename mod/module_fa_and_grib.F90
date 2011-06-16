@@ -166,15 +166,24 @@ MODULE fa_and_grib
      ENDIF
      
      !
-     ! No translation found, make a split with arbitrary spaces in 
-     ! the second part
+     ! No translation found, make a split with spaces in the second part
      !
 
      i=LEN(TRIM(full_name))
      DO j=i,1,-1
         IF ( full_name(j:j) == ' ' ) EXIT
      ENDDO
+
+     !
+     ! If no split done split in two even parts and make sure
+     ! the first part is <= 8 and does not end with a space ...
+     !
+
      IF ( j <= 1 ) j = i/2 
+
+     DO WHILE ( j>8 .OR. full_name(j:j) == ' ' )
+        j = j - 1
+     ENDDO
      t = trans(TRIM(full_name),full_name(1:j-1),full_name(j:i),0,0,00,00,000,'Unknown')
 
   ENDIF
