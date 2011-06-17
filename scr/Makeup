@@ -29,14 +29,14 @@ if [ -f $HM_DATA/.makeup_changes -o "$MAKE_OWN_PECOMPILED" == "yes" ]; then
     if [ "$PRECOMPILED" != "" ]; then
       echo "make precompiled ROOT=$PRECOMPILED"
 
-      # On ECMWF only nhz can create PRECOMPILED
+      # On ECMWF only hlam can create PRECOMPILED
       if [ "$COMPCENTRE" = "ECMWF" ]; then
-        if [ "$USER" == "nhz" ] ; then
+        if [ "$USER" == "hlam" ] ; then
           $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` PRECOMPILED=$PRECOMPILED precompiled NPES=${NPROC-2}
-          # Make this PRECOMPILED readable to hirald when user nhz creates it on ECMWF
+          # Make this PRECOMPILED readable to hirald when user hlam creates it on ECMWF
           chgrp -R hirald ${PRECOMPILED}
         else
-          echo "Only user nhz can create $PRECOMPILED on ECMWF"
+          echo "Only user hlam can create $PRECOMPILED on ECMWF"
         fi
       else
          # PRECOMPILED for other centers than ECMWF
