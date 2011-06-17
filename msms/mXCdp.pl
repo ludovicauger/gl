@@ -2423,9 +2423,10 @@ sub XStC {
 ## synopsis: XStC($Path, $NewS)
 ## author: Gerard Cats, 21 November 2000
    my ( $Path, $NewS ) = @_;
+   my $OldS = $VAR_state{$Path};
    my $url = '_ctrl/set?t=' . $Path . '&s=' . $STSGNF{$NewS};
    WsendRequest($url,\&WevalPL);
-   if ( $VAR_T{$Path} eq 'T' and $NewS eq 'queued' ) {
+   if ( $VAR_T{$Path} eq 'T' and $NewS eq 'queued' and $OldS == 0 ) {
       XnewManualSubmit($Path);
    }
 }
