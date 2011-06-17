@@ -216,7 +216,7 @@ FLDVER=yes                              # Main switch for field verification (ye
 FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
 
 # *** Observation monitoring ***
-OBSMONITOR=yes                          # Create Observation usage maps and departures
+OBSMONITOR=no                           # Create Observation usage maps and departures
                                         # Only active if ANAATMO != none 
 
 # Exporting variables for the system
