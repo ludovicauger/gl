@@ -47,7 +47,7 @@ QSUB=
 # Check your options
 . sms/config_exp.h
 . include.ass
-perl -S CheckOptions.pl -d || exit
+perl -S CheckOptions.pl || exit
 . $HM_LIB/sms/config_updated.h
 # Find longest forecast and boundary file lengths
 # mSMS needs this for the PLAYFILE
