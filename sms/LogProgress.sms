@@ -19,10 +19,8 @@ PP=%PP%
 PROGLOG=$HM_WD/progress$PP.log
 
 echo "DTG$PP=$dtgnew export DTG$PP" > $PROGLOG
-echo "RUN$PP=$newrun" >> $PROGLOG
 if [ "$PP" = "" ]; then
    echo "DTGBEG=$DTGBEG" >> $PROGLOG
-   echo "RUNBEG=$RUNBEG" >> $PROGLOG
 fi
 
 %include <end.h>

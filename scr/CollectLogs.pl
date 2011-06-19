@@ -3,7 +3,6 @@
 # Collect all log files from that previous family at the same depth
 # of path as the family of this task.  Write them to $CYCLEDIR/HM_$FROM_$DTG.html
 # if $CYCLEDIR is a directory, else to HM_$FROM_$DTG
-# If LSMIX is yes, an 'r' is added to DTG for the reruns
 # The files $CYCLEDIR/HM_$FROM_$DTG.html are copied to $ARCHIVE
 # author: Gerard Cats, 29 June 2000. 
 # Modified and simplified for Harmonie by Trygve Aspelien (met.no) in September 2010.
@@ -12,7 +11,7 @@ use File::Find;
 push @INC,split(":",$ENV{PATH});
 
 # get the required environment variables
-foreach $var ( qw/ DTG SMSNAME FROM CYCLEDIR JOBOUTDIR HM_DATA RERUN /) {
+foreach $var ( qw/ DTG SMSNAME FROM CYCLEDIR JOBOUTDIR HM_DATA /) {
    die "$var not in the environment; stopped" unless (exists $ENV{$var});
    $$var=$ENV{$var};
 }
@@ -40,11 +39,11 @@ find(\&wanted,@path);
 # if CYCLEDIR is legal, keep the logfile there; else in cwd:
 $from = $FROM;
 $from =~ s~\.\.~~g; $from =~ s~/~~g;
-$doc="HM_$from"."_$DTG$RERUN.html";
+$doc="HM_$from"."_$DTG.html";
 $doc="$CYCLEDIR/".$doc if ( -d $CYCLEDIR );
 
 open(DOC,">$doc") || die "$0: cannot open $doc: $!; stopped";
-print DOC html_head("loggings from $DTG$RERUN");
+print DOC html_head("loggings from $DTG");
 &DOC_intro;
 
 # make a sorted list of all files found
@@ -128,7 +127,7 @@ sub DOC_intro{
 # DOC_intro: write the introduction section to file DOC
 # synopsis: &DOC_intro
 # author: Gerard Cats, 30 June 2000
-   print DOC "<H1>log files of HARMONIE cycle $DTG$RERUN</H1>\n";
+   print DOC "<H1>log files of HARMONIE cycle $DTG</H1>\n";
    print DOC "Files are ordered according to last modification time. Reference to\n";
    print DOC html_hrefA("failed");
    print DOC "jobs (if any) is at the end of this document.\n";

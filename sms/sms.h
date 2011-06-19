@@ -21,7 +21,6 @@ TASK=%TASK%		export TASK
 SMS_PROG=%SMS_PROG%	export SMS_PROG
 SMSTRYNO=%SMSTRYNO%	export SMSTRYNO
 HH=%HH%			export HH
-RUN=%RUN%       export RUN
 YMD=%YMD%		export YMD
 HM_REV=%HM_REV% 	export HM_REV
 
@@ -54,10 +53,6 @@ cat << EndDoc
 <PRE id="_logtop">
 EndDoc
 
-RERUN= 
-[ "$RUN" -gt 1 ] && RERUN=r
-export RERUN
-
 # HH needs two characters. From that, define DTG etc
 HH=`echo 0%HH% | awk '{printf "%%2.2d",$1}'`
 DTG=%YMD%$HH		        export DTG
@@ -69,7 +64,7 @@ MM=`echo %YMD% | awk '{print substr($1,5,2)}'`
 DD=`echo %YMD% | awk '{print substr($1,7,2)}'`
 export YY MM DD
 
-CYCLEDIR=%YMD%_$HH$RERUN	export CYCLEDIR
+CYCLEDIR=%YMD%_$HH      	export CYCLEDIR
 CYCLEDATE=%YMD%_$HH	        export CYCLEDATE
 ENSMBR=%ENSMBR%
 if [ ${ENSMBR--1} -ge 0 ]; then

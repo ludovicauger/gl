@@ -12,7 +12,6 @@ edit EXP $ENV{EXP}
 edit ARGS ""		             # default arguments to a script
 edit ENVT ""		             # default environment to a script
 edit YMD ""		             # YMD not yet set
-edit RUN "0"                 # LSMIX is not used but still in the scripts
 edit HH "0"		             # hour not yet set, assume 0
 edit Env_system $ENV{ENV_SYSTEM}     # default
 edit TARGETNODE %SMSHOST%            # default is to compile native

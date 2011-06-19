@@ -86,24 +86,9 @@ sub action{
    push @INC, split(":",$ENV{PATH});
    if ( eval "require(\"util.plib\")" ) { $util_found = 1 } else { print $@ }
 
-# common data
-   @HARMONIESourceLibs = qw/
-      alsl alys
-      bfrx bufr
-      clim
-      gcod grdy grw1
-      hdfg
-      intp
-      maof
-      nasu
-      phys port prpo prsc
-      span stat
-      tsfs
-      util
-      vari vrfy
-                         /;
-
+# invoke actions subroutine
    eval { &$action(@_) };
+
 # print errors (if any), but modify the 'Undefined subroutine found' message
    if ( $error = $@ ) {
       if ( $error =~ /Undefined subroutine .*::$action / ) {
@@ -500,86 +485,6 @@ sub WhereSource{
      chdir "../..";
   }
   return %locs;
-}
-# ------------------------------------------------------------------------------
-sub ShowMods{
-# ShowMods: display the mods by the current experiment
-# synopsis: &ShowMods
-# author: Gerard Cats, 3 January 2004
-# get required environment
-   foreach $var ( qw / HM_WD EXP /) {
-      $$var=$ENV{$var} || die "$var not in the environment; stopped";
-   }
-# go to the experiment's working directory
-   die "$HM_WD is not an executable directory\n" unless ( -d $HM_WD && -x $HM_WD );
-   chdir $HM_WD;
-
-# base the listing on files */*.log
-   my @logs = <*/*.log>;
-   die "Experiment $EXP does not have any .log files\n" unless @logs;
-   print "Modifications in experiment \"$EXP\":\n";
-
-   my $lib, @missingLogins;
-   my $oldlog, $oldlogin;
-
-   foreach $log ( sort { $a =~ /^scripts\// && $b =~ /^scripts\// ? $a cmp $b :
-                         $a =~ /^scripts\// ?  1 :
-                         $b =~ /^scripts\// ? -1 :
-                         $a =~ /^gtopo\// && $b =~ /^gtopo\// ? $a cmp $b :
-                         $a =~ /^gtopo\// ?  1 :
-                         $b =~ /^gtopo\// ? -1 :$a cmp $b } @logs )  {
-
-      my ( $clib, $mod ) = ( $log =~ m%(.*)/(.*)\.log$% );
-
-# New library?
-      unless ( $clib eq $lib ) {
-         $lib = $clib;
-         print "\nDirectory \"$lib\" ";
-         if ( $lib eq 'scripts' ) {
-            print "(scripts):\n";
-         } elsif ( $lib eq 'gtopo' ) {
-            print "(climate data sets):\n";
-         } elsif ( grep /^$lib$/, @HARMONIESourceLibs ) {
-            print "(source library \"$lib\"):\n";
-         } else {
-            print "\n";
-         }
-      }
-# print module name
-      if ( length( $mod ) < 15 ) {
-         print $mod . " " x ( 15 - length( $mod ) );
-      } else {
-         print $mod . ":\n" . " " x 15;
-      }
-# process .login file
-      my $login = $log . "in";
-      $login = "$lib/default.login" unless -r $login;
-      if ( -r $login ) {
-         $login = `cat $login`;
-         chomp $login;
-         $login .= " " x ( 12 - length $login );
-      } else {
-         $login = '* Missing * ';
-         push @missingLogins, $log;
-      }
-
-# process .log file
-      if ( -r $log ) {
-         $log = `cat $log`;
-      } else {
-         die "Cannot read $log; abort\n";
-      }
-      if ( $log ne $oldlog || $login ne $oldlogin ) {
-         print $login, $log;
-         $oldlog = $log; $oldlogin = $login;
-      } else {
-#        print "  (ditto)\n";
-         print $login, $log;
-      }
-   }
-   if ( @missingLogins ) {
-      print "The following login files were not found:\n", join( " ", @missingLogins );
-   }
 }
 # ------------------------------------------------------------------------------
 sub AnalyseLog{
