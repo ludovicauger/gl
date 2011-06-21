@@ -18,7 +18,7 @@ c     fort.11    md-file from postprocessing
 c
 c
       use glkind, only: jpim,jprb
-      use konstants,        only : pi,gravit
+      use konstants,        only : pi,gravit,tlapse
       use typez,            only : geometry,gribkey
       use rotations,        only : rotate_winds,do_prepare_rotation,
      x                             rotate_a_field,rp_lat,rp_lon
@@ -81,7 +81,6 @@ c
       integer(kind=jpim) n_dim_t,n_t,n_t_inside
       parameter (n_dim_t=750)
       character*20 nam_t(n_dim_t)
-      real(kind=jprb),parameter :: lapserate=-0.6_jprb/100.0_jprb
       integer(kind=jpim)     stnr_t(n_dim_t)
       real(kind=jprb)         lat_t(n_dim_t),
      x             lon_t(n_dim_t)
@@ -795,13 +794,13 @@ c
 c adiabatic height correction of station values
 c T2M_corr=T2M+[(STATION_HEIGHT-MODEL_HEIGHT)*ADIABATIC_LAPSE_RATE]
 c ex: STATION_HEIGHT = 400 masl; MODEL_HEIGHT = 500 masl T2M = 10
-c     T2M_corr=10+(400-500)*(-0.6/100.)=10+0.6=10.6
+c     T2M_corr=10+(400-500)*(-0.0065)=10+0.6=10.6
       IF ( lhcorr ) THEN
         DO j=1,n_s
           IF( inside_s(j) ) THEN
             IF ( ntotal_s(j) .ge. 0._jprb ) THEN
               t2m_s(j)=t2m_s(j)+
-     x        ((height_s(j)-(fi_s(j)/gravit))*lapserate)
+     x        ((height_s(j)-(fi_s(j)/gravit))*-tlapse)
             ENDIF
           ENDIF
         ENDDO
