@@ -81,6 +81,7 @@ c
       integer(kind=jpim) n_dim_t,n_t,n_t_inside
       parameter (n_dim_t=750)
       character*20 nam_t(n_dim_t)
+      real(kind=jprb),parameter :: lapserate=-0.6_jprb/100.0_jprb
       integer(kind=jpim)     stnr_t(n_dim_t)
       real(kind=jprb)         lat_t(n_dim_t),
      x             lon_t(n_dim_t)
@@ -171,6 +172,7 @@ c
       LOGICAL            :: lum     = .false.
       LOGICAL            :: laladin = .false.
       LOGICAL            :: lnamex  = .false.
+      LOGICAL            :: lhcorr  = .false.
       CHARACTER(LEN=50)  :: exp   = 'EXP'
       CHARACTER(LEN=12)  :: cdate = 'YYYYMMDDHHLL'
       CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
@@ -194,7 +196,7 @@ c
 c
       namelist/namfld/lum,laladin,exp,nlev_t,pres_t,um_fclen,
      c                model,iexclude,land_limit,lmrgp,
-     c                scan_radius,polster_projlat
+     c                scan_radius,polster_projlat,lhcorr
 
 c-------------------------------------------------------------------------------
 #ifdef ALADIN
@@ -789,6 +791,21 @@ c
      x              n_s,height_s(1:n_s),lmrgp,scan_radius)
 
       DEALLOCATE(t2m,td2m,rh2m,q2m,u10m,v10m,accprl,accprc)
+
+c adiabatic height correction of station values
+c T2M_corr=T2M+[(STATION_HEIGHT-MODEL_HEIGHT)*ADIABATIC_LAPSE_RATE]
+c ex: STATION_HEIGHT = 400 masl; MODEL_HEIGHT = 500 masl T2M = 10
+c     T2M_corr=10+(400-500)*(-0.6/100.)=10+0.6=10.6
+      IF ( lhcorr ) THEN
+        DO j=1,n_s
+          IF( inside_s(j) ) THEN
+            IF ( ntotal_s(j) .ge. 0._jprb ) THEN
+              t2m_s(j)=t2m_s(j)+
+     x        ((height_s(j)-(fi_s(j)/gravit))*lapserate)
+            ENDIF
+          ENDIF
+        ENDDO
+      ENDIF
 
       do_temp = .true.
       IF ( do_temp ) then
