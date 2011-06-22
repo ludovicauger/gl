@@ -800,7 +800,7 @@ c     T2M_corr=10+(400-500)*(-0.0065)=10+0.6=10.6
           IF( inside_s(j) ) THEN
             IF ( ntotal_s(j) .ge. 0._jprb ) THEN
               t2m_s(j)=t2m_s(j)+
-     x        ((height_s(j)-(fi_s(j)/gravit))*-tlapse)
+     x        ((height_s(j)-(fi_s(j)/gravit))*(-tlapse))
             ENDIF
           ENDIF
         ENDDO
