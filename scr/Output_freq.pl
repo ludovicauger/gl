@@ -83,8 +83,8 @@ die("\n") if ( $ENV{TSTEP} <= 0 );
 # Settings for hourly based and minute (time-step) based output
 if ( $ENV{TFLAG} eq "min" ) {
   $sign="";
-  $fcll=$ll*3600/$ENV{TSTEP};                 # time-step of LL 
-  $fcll2=$ll*60;                              # LL in minutes
+  $fcll=$ENV{LL}*3600/$ENV{TSTEP};                 # time-step of LL 
+  $fcll2=$ENV{LL}*60;                              # LL in minutes
 } else {
   $sign="-";
   $fcll=$ll ;
