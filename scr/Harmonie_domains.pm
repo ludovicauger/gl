@@ -89,10 +89,10 @@ sub Harmonie_domains{
       'LONC'   => '-7.5',                              # Longitude of domain centre (degrees=>{
       'LATC'   => '53.50',                             # Latitude of domain center (degrees=>{
       'GSIZE'  => '2500.',                             # Grid size in meters (x,y=>{
-      'LON0'   => '0.0',                               # Reference longitude of the projection (degrees=>{
+      'LON0'   => '5.0',                               # Reference longitude of the projection (degrees=>{
       'LAT0'   => '53.5',                              # Reference latitude of the projection (degrees=>{
-      'BDNLON' => '320',                               # Number of points in intermediate area (x=>{
-      'BDNLAT' => '320',                               # Number of points in intermediate area (y=>{
+      'BDNLON' => '600',                               # Number of points in intermediate area (x=>{
+      'BDNLAT' => '540',                               # Number of points in intermediate area (y=>{
    },
    'NORWAY_POLAR'=>{
       'TSTEP'  => '300',                               # Time step
