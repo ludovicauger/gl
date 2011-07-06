@@ -157,6 +157,8 @@ USE YOMCOAPHY , ONLY : NPHYINT
 USE YOEWCOU  , ONLY : LWCOU
 USE YOMLDDH  , ONLY : LSDDH
 
+!        M. Hortal 29-Oct-2010 : elimination of the extension zone 
+!                             from GP comp.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

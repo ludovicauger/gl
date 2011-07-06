@@ -1,6 +1,7 @@
 !     ##########################################################################
       SUBROUTINE ICE_ADJUST (KRR, KMI, HFMFILE, HLUOUT, HRAD,                  &
-                             HTURBDIM, OCLOSE_OUT, OSUBG_COND, OSIGMAS, PTSTEP,&
+                             HTURBDIM, OCLOSE_OUT, OSUBG_COND, OSIGMAS,        &
+                             CMF_UPDRAFT, LHGT_CLDVAR, PTSTEP,                 &
                              PSIGQSAT,                                         &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
                              PCF_MF,PRC_MF,                                    &  
@@ -273,9 +274,9 @@ END IF
   !   ZW3=water vapor    ZW1=rc (INOUT)  ZW2=ri (INOUT)   PSRC= s'rci'/Sigma_s^2
     ZW3= PRVS*PTSTEP;     ZW1=PRCS*PTSTEP;  ZW2=PRIS*PTSTEP
 
-    CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE,                &
-       PPABST, PZZ, ZT, ZW3, ZW1, ZW2, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., OSIGMAS, &
-       PSIGQSAT )
+  CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE,                &
+   PPABST, PZZ, ZT, ZW3, ZW1, ZW2, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., &
+   OSIGMAS, PSIGQSAT, CMF_UPDRAFT, LHGT_CLDVAR )
 !
 !*       3.2    compute the variation of mixing ratio
 !

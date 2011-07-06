@@ -44,6 +44,8 @@ SUBROUTINE SUSCAL
 !      M.Hamrud      01-May-2006 Generalized IO scheme
 !      N.Gustafsson  07-Mar-2011 Bug-fixing for the lelam case
 
+!        N.Gustafsson  07-Mar-2011 Bug-fixing for the lelam case
+
 !    ----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

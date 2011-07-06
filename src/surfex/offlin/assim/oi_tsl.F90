@@ -15,7 +15,7 @@ SUBROUTINE OI_TSL(IDAT,NSSSSS,PLAT,PLON,PMU0,PMU0M,IH)
 !
 !     PMU0    : Cosine of solar zenith angle
 !     PMU0M   : Cosine of solar zenith angle (mean value)
-!     IH      : local time (hour) - between [1 and 24]
+!     IH      : local time (hour)
 !
 !
 !     J.F. Mahfouf (4/12/97) from IFS/ARPEGE routines
@@ -72,7 +72,7 @@ SUBROUTINE OI_TSL(IDAT,NSSSSS,PLAT,PLON,PMU0,PMU0M,IH)
 !      
  RCODEC=COS(RDECLI)
  RSIDEC=SIN(RDECLI)
-!:wq
+!
  RCOVSR=COS(RWSOVR)
  RSIVSR=SIN(RWSOVR)
 !      
@@ -118,8 +118,6 @@ SUBROUTINE OI_TSL(IDAT,NSSSSS,PLAT,PLON,PMU0,PMU0M,IH)
  IF (ZT < 0.0)  ZT = ZT + 24.
  IF (ZT > 24.0) ZT = ZT - 24.
  IH = INT(ZT)
- IF (IH == 0 ) IH = 24
- IF (LHOOK) CALL DR_HOOK('OI_TSL',1,ZHOOK_HANDLE)
 !
  IF (LHOOK) CALL DR_HOOK('OI_TSL',1,ZHOOK_HANDLE)
 !

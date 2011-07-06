@@ -143,6 +143,7 @@ REAL :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,     &
         ZK1,  ZK2, ZDACW2, ZPR_EVA, ZWSMIN, ZZVEG
 ! 
 LOGICAL :: LSGOBS
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !--------------------------------------------------------------------
@@ -357,10 +358,6 @@ DO JROF = 1 , KNBPT
           ZT2D = ZTEFF
           ZH2D = ZHEFF
         ENDIF
-!
-! Kalman gain elements when assimilating WG
-!
-        CALL OI_KALMAN_GAIN(ZDWG_DWG(JROF),ZDWG_DW2(JROF),PD2(JROF),ZK1,ZK2)  
 
 ! increments bruts
 
@@ -463,7 +460,8 @@ DO JROF = 1 , KNBPT
 
         ZWSA = PWS(JROF) + ZWSD*RD1*XRHOLW
         ZWPA = PWP(JROF) + ZWPD*PD2(JROF)*XRHOLW
-        PWS(JROF) = MAX(0.0,MIN(ZWSMX(JROF),ZWSA))
+        ZWSMIN = REPS1*RD1*XRHOLW
+        PWS(JROF) = MAX(ZWSMIN,MIN(ZWSMX(JROF),ZWSA))
 
 ! contenu en eau total minimum
 

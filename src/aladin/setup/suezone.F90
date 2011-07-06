@@ -40,6 +40,7 @@ SUBROUTINE SUEZONE
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      A.Bogatchev   08-Oct-2004 CY29 Cleaning
 !      R. El Khatib   03-Oct-2008 Remove penalizing abort on NGPTOT_CAP/NPROMA
+!        M. Hortal  14-Oct-2009 Remove extension zone from GP computations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

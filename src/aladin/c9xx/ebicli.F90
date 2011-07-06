@@ -45,6 +45,7 @@ SUBROUTINE EBICLI(KFLD,KNIV,CDPREF,CDSUFF,KNUM,PFLD,LDBIP,LDWRI,LDPAC)
 !      S.Ivatek-Sahdan : 04-11-30 pre29 dbg index in loop
 !      D. Giard : 05-04-07 Packing or not 
 !   P.Marguinaud : 28-05-2010 Change SUMPIOH interface
+!   Modified: 16-12-10 M. Hortal  addition of the option LNOEXTZ
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -37,6 +37,7 @@ SUBROUTINE MKGLOBSTAB
 !     B. CHAPNIK  : 22-Sep-2008 Removal of LSCREEN condition (for traj in aladin 4Dvar)
 !     E. Sevault  : 13-Jan-2009 Dynamic reallocation of some temporary obs count arrays
 !     K. Yessad (Jan 2010): remove useless variables.
+!     M. Lindskog : 4-Jan-2011 Bugfix to prevent crash if obs in center of domain in case of LAM.
 !     P. Marguinaud & R. El Khatib : 23-May-2011 Bugfix for Aladin/Arome
 !     ------------------------------------------------------------------
 
@@ -547,7 +548,11 @@ IF ( LELAM ) THEN
         ELSE
           ZLATRS = REAL(IGLG-1,JPRB)
         ENDIF
-        ZLATRN = REAL(IGLG,JPRB)
+        IF(IGLG == IDGLG) THEN
+          ZLATRN = REAL(IDGLG,JPRB)
+        ELSE
+          ZLATRN = REAL(IGLG,JPRB)
+        ENDIF
         IPTW = NSTA(IGLOFF+JGL,JB)
         IF (IPTW > 1) THEN
           IPTW = IPTW-1

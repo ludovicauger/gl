@@ -203,7 +203,11 @@ LLWRFU = (LCUMFU.AND.LFBDAP.AND.(((CDCONF == 'A'.OR.CDCONF == 'F'&
 !               -----------------------------------
 
 IF (LLWRSPECA) THEN  
-  CALL WRSPECA(IUNTIN)
+  IF(LNOEXTZ) THEN
+    CALL WRGPA(IUNTIN)
+  ELSE
+    CALL WRSPECA(IUNTIN)
+  ENDIF
 ENDIF
 
 ! * One now restores "Tv" in SPT.

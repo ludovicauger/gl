@@ -250,6 +250,9 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     Y. Seity : Test TKE > 0.
 !     Y. Seity : Optimized version of EDKF + diag HCLS
 !     Y. Seity : 2010-09 Save Ts at the end of apl_arome for ICMSH+0000
+!     L. Bengtsson-Sedlar (2010): Introduce cloud diagnostics based on geop. 
+!                               height (LWMOCLOUD), AND cloud-overlap assumptions 
+!                               from C. Wittman 2009 (LACPANMX + WMXOV)
 !     S. Riette: 2010-12 aro_ground_diag interface modified
 !     Y. Seity: 2010-12 add hail diagnostic
 !     R. El Khatib 30-Jun-2010 NEC directive noloopfusion to preserve critical regions
@@ -271,8 +274,8 @@ USE YOMPARAR  ,ONLY : NGPAR    ,NRR      ,NSV      ,MINPRR   ,MINPRS   , &
    &        MALBSCA  ,MVEMIS   ,MVTS     ,NPRINTFR ,NPTP     ,LSQUALL  , &
    &        NRRI     ,NRRL     ,LOWARM   ,NSPLITR  ,NREFROI2 ,NREFROI1 , &
    &        XSW_BANDS,MVQS     , &
-   &        LOSEDIC  ,CMF_UPDRAFT,CMF_CLOUD,LMIXUV , &
-   &        CSEDIM   ,VSIGQSAT 
+   &        LOSEDIC  ,CMF_UPDRAFT,CMF_CLOUD,LMIXUV, &
+   &        CSEDIM   ,VSIGQSAT   ,LHGT_CLDVAR
 
 USE YOMARPHY  ,ONLY : LMICRO   ,LTURB    ,LMSE     ,LKFBCONV ,LUSECHEM , &
    &        LRDUST   ,LMPA     ,CCOUPLING, LRCO2   ,LMFSHAL  ,LRDEPOS  , &
@@ -479,6 +482,8 @@ REAL(KIND=JPRB) :: ZSURFPREP(KLON)
 REAL(KIND=JPRB) :: ZSURFSNOW(KLON)
 REAL(KIND=JPRB) :: ZSURFRHO(KLON)
 REAL(KIND=JPRB), DIMENSION (KLON,1) :: ZSSO_STDEV, ZTWSNOW
+! Cloud diagnostics
+REAL(KIND=JPRB) :: ZL, ZH
 ! AJOUT POUR TURB
 !    4D arrays
 REAL(KIND=JPRB),  DIMENSION(KLON,1,KLEV+2,NGFL_EXT):: ZZI_SVS, ZZI_SVM,&
@@ -1224,7 +1229,7 @@ ENDIF
    ENDDO
   ENDIF
   CALL ARO_ADJUST (ILONMNH,KLEV,NRR,KSTEP+1,&
-   & LOSUBG_COND, LOSIGMAS, &
+   & LOSUBG_COND, LOSIGMAS, CMF_UPDRAFT, LHGT_CLDVAR,&
    & ZDT,VSIGQSAT,ZZZF(KIDIA:KFDIA,:,:),&
    & ZZI_RHODJM(KIDIA:KFDIA,:,:),&
    & ZZI_EXNREFM(KIDIA:KFDIA,:,:),&
@@ -2401,8 +2406,11 @@ IF (LMICRO) THEN
     ZACPRS(JLON,1)=0.5_JPRB*ZACPRS(JLON,1)
     ZACPRG(JLON,1)=0.5_JPRB*ZACPRG(JLON,1)
   ENDDO
+
+  ZINPRR_NOTINCR=0.0_JPRB
+  ZINPRS_NOTINCR=0.0_JPRB
   
-  CALL ARO_RAIN_ICE (ILONMNH,KLEV,NRR,KSTEP+1,NSPLITR,&
+  CALL ARO_RAIN_ICE (ILONMNH,KLEV,NRR,KSTEP+1,NSPLITR,& 
    & LOSUBG_COND, CSUBG_AUCV, LOSEDIC,CSEDIM,&
    & ZDT,ZZZ(KIDIA:KFDIA,:,:) ,&
    & ZZI_RHODJM(KIDIA:KFDIA,:,:),ZZI_RHODREFM(KIDIA:KFDIA,:,:),&

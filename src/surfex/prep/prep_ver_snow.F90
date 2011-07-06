@@ -25,7 +25,7 @@ END INTERFACE
 !
 END MODULE MODI_PREP_VER_SNOW
 !          ###########################################
-SUBROUTINE PREP_VER_SNOW(TPSNOW,PZS_LS,PZS,PTG_LS,PTG)
+SUBROUTINE PREP_VER_SNOW(TPSNOW,PZS_LS,PZS,PTG_LS,PTG,KDEEP_SOIL)
 !          ###########################################
 !
 !
@@ -177,7 +177,7 @@ IF (PRESENT(PTG)) THEN
   ALLOCATE(ZZSFREEZE(SIZE(TPSNOW%WSNOW,1),IPATCH))
   DO JPATCH=1,IPATCH
     ZZSFREEZE(:,JPATCH) = PZS &
-                         + (XTT - PTG(:,SIZE(PTG,2),JPATCH)) / XT_CLIM_GRAD 
+                        + (XTT - PTG(:,KDEEP_SOIL,JPATCH)) / XT_CLIM_GRAD
   END DO
 !
 !*       5.2   Amount and Temperature of new snow (only if soil temperatures are provided)
@@ -205,21 +205,6 @@ IF (PRESENT(PTG)) THEN
                                                    .AND. (PZS(:)-PZS_LS(:))>1000. ) 
         TPSNOW%WSNOW(:,JLAYER,JPATCH) = ZWSNOW2(:,JLAYER,JPATCH)
         ZTSNOW      (:,JLAYER,JPATCH) = ZTSNOW2(:,JLAYER,JPATCH)
-      END WHERE
-      WHERE(TPSNOW%WSNOW(:,JLAYER,JPATCH)/=XUNDEF .AND. ZWSNOW_LS(:,JLAYER,JPATCH)>0. &
-                                                   .AND. (PZS(:)>=PZS_LS(:)) ) 
-        TPSNOW%WSNOW(:,JLAYER,JPATCH) = ZWSNOW (:,JLAYER,JPATCH)
-        ZTSNOW      (:,JLAYER,JPATCH) = ZTSNOW (:,JLAYER,JPATCH)
-      END WHERE
-      WHERE(TPSNOW%WSNOW(:,JLAYER,JPATCH)/=XUNDEF .AND. ZWSNOW_LS(:,JLAYER,JPATCH)>0.  &
-                          .AND. (PZS(:)<PZS_LS(:)) .AND. (ZZSFREEZE(:,JPATCH)<PZS(:)) ) 
-        TPSNOW%WSNOW(:,JLAYER,JPATCH) = MIN(ZWSNOW_LS(:,JLAYER,JPATCH),ZWSNOW2(:,JLAYER,JPATCH))
-        ZTSNOW      (:,JLAYER,JPATCH) = MAX(ZTSNOW (:,JLAYER,JPATCH),  ZTSNOW2(:,JLAYER,JPATCH))
-      END WHERE
-      WHERE(TPSNOW%WSNOW(:,JLAYER,JPATCH)/=XUNDEF .AND. ZWSNOW_LS(:,JLAYER,JPATCH)>0.  &
-                          .AND. (PZS(:)<PZS_LS(:)) .AND. (ZZSFREEZE(:,JPATCH)>=PZS(:)) ) 
-        TPSNOW%WSNOW(:,JLAYER,JPATCH) = ZWSNOW (:,JLAYER,JPATCH)
-        ZTSNOW      (:,JLAYER,JPATCH) = ZTSNOW (:,JLAYER,JPATCH)
       END WHERE
     END DO
   END DO
