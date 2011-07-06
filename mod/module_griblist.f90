@@ -695,7 +695,7 @@ MODULE griblist
      glist%geo%nlev =  zlength/2-1
      ALLOCATE(glist%ahalf(glist%geo%nlev+1))
      ALLOCATE(glist%bhalf(glist%geo%nlev+1))
-     IF (ABS(zsec2(zstart+isec2(12)-1))< 1.e-9_jprb ) THEN
+     IF (ABS(zsec2(zstart+isec2(12)-1)) < 1.e-9_jprb ) THEN
         ! A and B are stored mixed
         DO j=1,glist%geo%nlev+1
            glist%ahalf(j)=zsec2(zstart+2*j-1)
@@ -719,7 +719,7 @@ MODULE griblist
            glist%afull(j)=zsec2(zstart+2*j-1)
            glist%bfull(j)=zsec2(zstart+2*j  )
         ENDDO
-     ELSEIF (ABS(zsec2(zstart+isec2(12)-1))< 1.e-9_jprb ) THEN
+     ELSEIF (zsec2(zstart+isec2(12))-zsec2(zstart+isec2(12)-1) > 0.5_jprb ) THEN
         ! A and B are stored mixed
         DO j=1,glist%geo%nlev
            glist%afull(j)=zsec2(zstart+2*j-1)
