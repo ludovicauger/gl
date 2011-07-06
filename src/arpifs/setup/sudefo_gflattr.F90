@@ -1115,18 +1115,18 @@ ENDIF
 ! * Default for attribute LCDERS,LT9,LT1,LT5
 !   This value is automatically computed in SUGFL.
 
-! * Default for attribute LPT
+! * Default for attribute LPT (should be F for pseudo-GFL)
 YQ_NL%LPT = .TRUE.
 YL_NL%LPT = .TRUE.
 YI_NL%LPT = .TRUE.
-YLRAD_NL%LPT = .TRUE.
-YIRAD_NL%LPT = .TRUE.
+YLRAD_NL%LPT = .FALSE.
+YIRAD_NL%LPT = .FALSE.
 YS_NL%LPT = .TRUE.
 YR_NL%LPT = .TRUE.
 YG_NL%LPT = .TRUE.
 YH_NL%LPT = .TRUE.
 YTKE_NL%LPT = .TRUE.
-YA_NL%LPT = .TRUE.
+YA_NL%LPT = .FALSE.
 YSRC_NL%LPT = .FALSE.
 YO3_NL%LPT= .TRUE.
 YCPF_NL%LPT= .FALSE.

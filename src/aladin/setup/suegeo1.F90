@@ -55,7 +55,6 @@ SUBROUTINE SUEGEO1(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !      S. Ivatek-Sahdan : 04-12-03 Initialization of ERPK for LAT-LON e923
 !      F. Bouyssel 05-03-01: REFLRHC
 !      J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0 for latlon Clim Files
-!        m. Hortal 2010-10-28 : Eliminate extension zone from GP comp.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

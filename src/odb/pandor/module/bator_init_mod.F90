@@ -19,8 +19,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
                        & ncitla, ncitlo, ncizon, ncippp, nciprl, ncivar, nciflg, ref_stat, &
                        & jpxrads, naeolus_hdrperbrc, idx_aeolus_hdr, idx_aeolus_hdr_cal, &
                        & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, naeolus_variable, &
-                       & naeolus_spectrometer, naeolus_tripod_corr, &
-                       & LMFBUFR
+                       & naeolus_spectrometer, naeolus_tripod_corr
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, &
                        & NSCAT2SQ, NSCAT3SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -104,7 +103,6 @@ SUBROUTINE bator_initloc
   call SUVNMB(NULOUT)         ! nvnumb
   call SUDYNCORE          ! yomdyncore
   call SUCST(NULOUT,20000101,0,0) ! yomcst
-  close(BATNAM)
 
 !--------PASSIF/ACTIF-------------------------------
   IPACTIF(:) = 0 
@@ -510,12 +508,11 @@ SUBROUTINE bator_initloc
   NScaWSolMax_DcdAscat = 2_jpim
 
 ! Initialisation du coefficient SIGMAO_COEF
-  SIGMAO_COEF=1._JPRB
+  SIGMAO_COEF(:)=.9_JPRB
 
-  OPEN (BATNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
-  READ (BATNAM,NADIRS,ERR=902,END=903)
-901 CONTINUE
-  CLOSE(BATNAM)
+  CALL POSNAM(NULNAM,'NADIRS')
+  READ (NULNAM,NADIRS)
+  CLOSE(NULNAM)
 
 ! Modification des sigmaos par le coefficient SIGMAO_COEF
   ECTERO(NSYNOP,2,41:42,1)    = ECTERO(NSYNOP,2,41:42,1) * SIGMAO_COEF(NSYNOP)
@@ -810,11 +807,17 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilsup = 10
       CASE ('ascat') ! Scatts together because same writtings
         knbw   =  9
-        kilw   = 16
+        kilw   = 17
         kilsup =  5
       CASE ('ersuwi')
         knbw   = 11
-        kilw   = 11
+        kilw   = 12
+        kilsup =  5
+      CASE ('qscat')
+        knbw   = 16
+        kilsup =  5
+      CASE ('oscat')
+        knbw   = 16
         kilsup =  5
       CASE ('qscat')
         knbw   = 16

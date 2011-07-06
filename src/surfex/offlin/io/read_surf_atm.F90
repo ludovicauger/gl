@@ -82,7 +82,6 @@ INTEGER                          :: ICOUNT
 INTEGER                          :: I,INI,INB
 INTEGER                          :: IRET,INB_FORC,INPATCH
 CHARACTER(LEN=4), DIMENSION(:), ALLOCATABLE  :: ZF
-CHARACTER(LEN=20)                :: FORMATSTR
 REAL*4, DIMENSION(:), ALLOCATABLE :: ZFIELD
 LOGICAL                          :: GSWAP              ! T: swap has been done
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

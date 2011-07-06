@@ -5,8 +5,7 @@
 INTERFACE
 !
       SUBROUTINE ICE_ADJUST (KRR, KMI, HFMFILE, HLUOUT, HRAD,                  &
-                HTURBDIM, OCLOSE_OUT, OSUBG_COND, OSIGMAS, CMF_UPDRAFT,        &
-                             LHGT_CLDVAR, PTSTEP,                              &
+                             HTURBDIM, OCLOSE_OUT, OSUBG_COND, OSIGMAS, PTSTEP,&
                              PSIGQSAT,                                         &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
                              PCF_MF,PRC_MF,                                    &

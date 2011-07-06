@@ -1,11 +1,49 @@
 SUBROUTINE INFLCALC
 
+!**** *INFLCALC*
+
+!     Purpose.
+!     --------
+!        Computes inflation factor 
+
+!**   Interface.
+!     ----------
+!        *CALL* *INFLCALC
+
+!        Explicit arguments :     none
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See (Raynaud et al., QJRMS 2010)
+
+!     Externals.
+!     ----------
+!      see includes below
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Loik Berre.
+!        Original    : nov 2010
+
+!     Modifications.
+!     --------------
+!     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SITLAF
 USE YOMLUN   , ONLY : NULOUT
+
+!     -------------------------------------------------------------------------
 
 IMPLICIT NONE
  
@@ -17,7 +55,9 @@ REAL(KIND=JPRB) :: ZFCEREF(5*NFLEVG+1), ZFCEENS(5*NFLEVG+1)
 
 CHARACTER(LEN=30) ::  clfile
 
+!     -------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('INFLCALC',0,ZHOOK_HANDLE)
+!     -------------------------------------------------------------------------
 
 !        1. Read average "ensemble" std-devs
 
@@ -158,6 +198,7 @@ ENDDO
 
 CLOSE(60)
 
+!     -------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('INFLCALC',1,ZHOOK_HANDLE)
 END SUBROUTINE INFLCALC
 

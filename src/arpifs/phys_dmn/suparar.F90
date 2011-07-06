@@ -59,7 +59,7 @@ USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          NPRINTFR ,LDIAGWMAX,NDIAGWMAX,NDTCHEM  ,LAROBU_ENABLE,&
  &          MRAIN    ,MSNOW    ,MGZ0     ,MGZ0H    ,MVQS, MLSM,&
  &          CMF_UPDRAFT,CMF_CLOUD,LMIXUV ,CMICRO   ,CSEDIM,&
- &          VSIGQSAT,LHGT_CLDVAR
+ &          VSIGQSAT 
 USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
 USE YOMDIM    ,ONLY : NUNDEFLD
 USE YOMARPHY  ,ONLY : LMPA     ,LMSE
@@ -262,11 +262,9 @@ WRITE(UNIT=KULOUT,FMT='('' NRR = '',I3, &
 WRITE(UNIT=KULOUT,FMT='( &
  & '' CMICRO  = '',A4,'' CSEDIM = '',A4)')&
  & CMICRO,CSEDIM
-WRITE(UNIT=KULOUT,FMT='('' CMF_UPDRAFT = '',A5,&
- & '' CMF_CLOUD = '',A5,&
- & '' LMIXUV = '',L5,&
- & '' LHGT_CLDVAR = '',L5)')&
- & CMF_UPDRAFT, CMF_CLOUD, LMIXUV, LHGT_CLDVAR
+WRITE(UNIT=KULOUT,FMT='('' CMF_UPDRAFT = '',A4, &
+ & '' CMF_CLOUD  = '',A4)')&
+ & CMF_UPDRAFT,CMF_CLOUD
 
 
 ! -----------------------------------------------------------------------

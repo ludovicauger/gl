@@ -39,12 +39,15 @@ SAVE
 !               of simpl. phys. param. (ACDRME)
 !    LCLOUDS  : key for cloud parametrization
 !    LPROCLDTL: q_l and q_i taken into account in trajectory for TL and AD
+!    RHCRIT1S,RHCRIT2S: values for RHCRIT1/2 for strat precip(LSTRASPN)
 !    LMICROTl : activation of autoconversion
 !    LCVRASBM: Betts Miller convective scheme for simplified physics
 !    TADJ: relaxation time in Betts-Miller scheme
 !    LCONSENTH: enthalpy conservation activated for TL variables
 !    LAPPROXCONV: approximate formulation for simplifying adjoint code of BM.
-!    RHCRIT1S,RHCRIT2S: values for RHCRIT1/2 for strat precip(LSTRASPN)
+
+
+
 LOGICAL :: LSIMPH
 LOGICAL :: LTRAJPS
 LOGICAL :: LTRAJPST
@@ -62,8 +65,18 @@ LOGICAL :: LCLOUDS
 LOGICAL :: LGWDSPNL
 LOGICAL :: LSTRASPN
 LOGICAL :: LPROCLDTL
+LOGICAL :: LMELTTL
+LOGICAL :: LMELTNL
 LOGICAL :: LMICROTL
+LOGICAL :: LTRAJRAIN
+LOGICAL :: LTRAJCOND
+LOGICAL :: LNEBCVPPKF
+LOGICAL :: LCOLLECTL
+LOGICAL :: LEVAPTL
+LOGICAL :: LSMOOTHEVP
+LOGICAL :: LIGELREPRO
 LOGICAL :: LCVRASBM,LCONSENTH,LAPPROXCONV
-REAL(KIND=JPRB):: RHCRIT1S,RHCRIT2S,TADJ
+REAL(KIND=JPRB):: RHCRIT1S,RHCRIT2S,TADJ,RMINEVP,DELTAH
+REAL(KIND=JPRB):: RMODULQCPROG
 !   ----------------------------------------------------------------
 END MODULE YOMSIMPHL

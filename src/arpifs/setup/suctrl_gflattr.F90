@@ -58,7 +58,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LARPEGEF ,LRPLANE  ,LSLAG    ,&
- & LSPRT    ,LCANARI  ,LSFORC   ,LPC_FULL
+ & LSPRT    ,LCANARI  ,LSFORC   ,LPC_FULL ,LPC_CHEAP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMPHY   , ONLY : LMPHYS   ,LNEBN    ,LNEBR    ,LRRGUST  ,LCVRA    ,&
  & LPROCLD  ,LCVPRO   ,LCDDPRO  ,LENTCH   ,L3MT     ,LSTRAPRO, LRKCDEV ,&
@@ -931,12 +931,12 @@ IF (LRKCDEV) THEN
   ENDIF
 ENDIF
 
-!*       4.4    check that, when LPC_FULL=T and unlagged physics is called,
+!*       4.4    check that, when (LPC_FULL,LPC_CHEAP)=(T,T) and unlagged physics is called,
 !               we have not LPT=T and LADV=F (relevant for ARPEGE MF physics,
 !               ALARO physics, AROME physics and HIRLAM physics).
 !               Case LPT=T and LADV=F is currently not properly coded.
 
-IF ( LPC_FULL.AND.LSLAG.AND.(LMPHYS.OR.LSIMPH) ) THEN
+IF ( LPC_FULL.AND.LPC_CHEAP.AND.LSLAG.AND.(LMPHYS.OR.LSIMPH) ) THEN
 
   LLACTIVE=YQ_NL%LGP.OR.YQ_NL%LSP
   IF(LLACTIVE.AND.YQ_NL%LPT.AND.(.NOT.YQ_NL%LADV)) THEN

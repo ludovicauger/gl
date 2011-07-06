@@ -90,6 +90,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        I. Bastak Duran + F. Vana : 22-Feb-2011  TOUCANS defaults
 !        F. Bouyssel : 2011-01 Intro. GCVOMGE, GCVOMGQ
 !        F. Bouyssel : 2011-03 Intro. GCVOMGS, GCVOMGP
+!        O. Riviere  : 2011-06 Intro. RSMOOTHMELT
 ! ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -148,7 +149,7 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & TKEMULT  ,C_EPSILON,C3TKEFREE,ETKE_RIFC,ETKE_R   ,ETKE_LAM1,ETKE_LAM2  ,&
  & ETKE_LAM3,ETKE_LAM4,ETKE_CG0, ETKE_CG1,ETKE_CTHETA,ENT_LAMBDA,ETKE_RIFC_MAF,&
  & RPRTH    ,RKFBTAU  ,RKFBNBX  ,RFLCHCE ,WMXOV ,&
- & ECTMAX   ,GCVOMGE  ,GCVOMGQ  ,GCVOMGP  ,GCVOMGS
+ & ECTMAX   ,GCVOMGE  ,GCVOMGQ  ,GCVOMGP  ,GCVOMGS, RSMOOTHMELT
 
 ! ------------------------------------------------------------------------
 
@@ -473,6 +474,10 @@ FEVAPC=3.5_JPRB
 RLMLH1  = 0.4_JPRB
 
 RPRTH   = 0.0_JPRB
+
+! Smoothing of melting of snow in advprcs.F90
+
+RSMOOTHMELT=0.6
 
 !        1.2 Modify default values according to LECMWF
 

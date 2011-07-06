@@ -255,7 +255,7 @@ IF (LFEMARSF.OR.LFEMARSD) THEN
     ZSPA3(:,:,:)=SPA3(:,:,:)
     ZSPA2(:,:)=SPA2(:,:)
     ! Read second file and make the difference
-    CALL SUINIF(7,LDRDGRIDSP=LNOEXTZ)
+    CALL SUINIF(7)
     SPA3(:,:,:)=SPA3(:,:,:)-ZSPA3(:,:,:)
     SPA2(:,:)=SPA2(:,:)-ZSPA2(:,:)
     DEALLOCATE (ZSPA3)

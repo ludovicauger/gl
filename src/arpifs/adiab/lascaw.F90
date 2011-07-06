@@ -313,6 +313,14 @@ LLSLHD_OLD=LLSLHD.AND.LSLHD_OLD
 LLT_SLHD(1)=LLSLHD
 LLT_SLHD(2)=LLSLHDQUAD
 LLT_SLHD(3)=LLSLHD_OLD
+LLT_SLHD(4)=.FALSE.
+
+! switches for interpolation of physics 
+! It holds the same value for every iteration step (in ICI scheme). 
+LLT_PHYS(1)=LSLHD
+LLT_PHYS(2)=LSLHDQUAD
+LLT_PHYS(3)=LSLHD_OLD
+LLT_PHYS(4)=.FALSE.
 
 ! switches for interpolation of physics 
 ! It holds the same value for every iteration step (in ICI scheme). 

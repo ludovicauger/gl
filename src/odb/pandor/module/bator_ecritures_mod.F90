@@ -627,14 +627,14 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
   REAL(KIND=JPRB)                        :: EWS,EWL
   REAL(KIND=JPRB)                        :: PTARG
 
-  EWS(PTARG) = EXP( 60.22274788372_JPRB -                                                 &
+  EWS(PTARG) = EXP( 60.22274788372_JPRB -                                              &
  &             27.60156807553_JPRB*MAX(0._JPRB,SIGN(1._JPRB,273.16_JPRB-PTARG)) -         &
- &             ( 6822.400210096_JPRB -                                                    &
+ &             ( 6822.400210096_JPRB -                                                 &
  &             526.9788711908_JPRB*MAX(0._JPRB,SIGN(1._JPRB,273.16_JPRB-PTARG)) )/PTARG - &
- &             LOG(PTARG)*( 5.139266694451_JPRB -                                         &
+ &             LOG(PTARG)*( 5.139266694451_JPRB -                                     &
  &             4.576133536908_JPRB*MAX(0._JPRB,SIGN(1._JPRB,273.16_JPRB-PTARG)) )      )
 
-  EWL(PTARG) = EXP( 60.22274788372_JPRB -                                                 &
+  EWL(PTARG) = EXP( 60.22274788372_JPRB -                                              &
  &             6822.400210096_JPRB/PTARG - 5.139266694451_JPRB*LOG(PTARG) )
 
 #include "openmp_obs.h"

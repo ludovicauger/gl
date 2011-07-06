@@ -19,6 +19,7 @@
 !    04/06/2010  N.Saint-Ramond : remove blacklisting of Metop/GRAS instrument, don't use data below 8km (10 km in tropics)
 !    07/06/2010  N.Saint-Ramond : modify selection of rh2m : remove ship and coastal stations.
 !    20/07/2010  N.Saint-Ramond : extand GPS-RO assimilation upper limit from 25 km to 36 km
+!    25/05/2011  N.SAINT-RAMOND : GPSRO monitoring from new satellites removed
 !
 
 ! FAILCODE :
@@ -401,11 +402,11 @@ endif;
 
 if (OBSTYP = scatt) then
 !  002 - ERS-2
-!  004 - METOP 2(A), 005 - METOP 3(B)
+!  004 - METOP 2(A), 003 - METOP 1(B)
 !  281 - QUIKSCAT
 !  421 - OCEANSAT-2
 
-    if (STATID) notin ("     002","     004","     005","     281","     421") then fail (CONSTANT); endif;
+    if (STATID) notin ("     002","     004","     003","     281","     421") then fail (CONSTANT); endif;
 
     if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
 
@@ -465,7 +466,7 @@ if (OBSTYP = satem) then
           endif;
         endif;
 
-        if (STATID in ("     223")) then fail(EXPERIMENTAL); endif;
+        if (STATID in ("     223","     003")) then fail(EXPERIMENTAL); endif;
 
     endif;     ! SENSOR amsub/mhs
 
@@ -533,8 +534,8 @@ if (OBSTYP = satem) then
 !      HIRS selection -----------------------------------------------------
 
     if (SENSOR = hirs) then
-
-        if ((GEN_CENTRE=211) or (GEN_CENTRE=254 and GEN_SUBCENTRE notin (0))) then
+!       Reject any locally received HIRS data
+        if ((GEN_CENTRE notin(74)) and (GEN_CENTRE=254 and GEN_SUBCENTRE notin (0))) then
            fail(CONSTANT);
         endif;
 
@@ -609,7 +610,7 @@ if (OBSTYP = satem) then
         if PRESS in (11,12) and (FG_DEPARTURE < -3.) then fail(CONSTANT); endif;
         if (abs(WINCHAN_DEP) > 10.) and (PRESS = 12) then fail(CONSTANT); endif;
 
-        if  STATID in ("     207") then fail(EXPERIMENTAL); endif;
+        if  STATID in ("     207","     003") then fail(EXPERIMENTAL); endif;
 
     endif;       ! SENSOR = HIRS
 
@@ -636,6 +637,8 @@ if (OBSTYP = satem) then
             if PRESS in (5,6,7) then fail(MONTHLY); endif;
             if (abs(LAT) <= 30.) and (PRESS = 8) then fail(CONSTANT); endif;
         endif;
+! monitor METOP-B data
+        if  STATID in ("     003") then fail(EXPERIMENTAL); endif;
 
     endif;   ! SENSOR = AMSUA
 
@@ -682,7 +685,7 @@ endif;
 if (OBSTYP = satob) then
     if VARIAB notin (u,v) then fail(CONSTANT); endif;
 
-!  004 - METOP 2(A), 005 - METOP 3(B)
+!  004 - METOP 2(A), 003 - METOP 1(B)
 !  052 - MET 5,      053 - MET 6,      054 - MET 7,     055 - MET 8,    056 - MET 9
 !  171 - MTSAT 1R    172 - MTSAT 2
 !  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12,  257 - GOES 13
@@ -696,13 +699,13 @@ if (OBSTYP = satob) then
 !     RETR_TYP (comp_method@satob) are fixed by satellites in satobfreq_bynam called in bator prg
 
 !  Blacklist by satellites
-    if (STATID) notin ("     004","     005","     053","     054","     055","     056","     171","     172","     206","     207","     208","     209","     223","     255","     256","     257","     258","     783","     784") then  
+    if (STATID) notin ("     004","     003","     053","     054","     055","     056","     171","     172","     206","     207","     208","     209","     223","     255","     256","     257","     258","     783","     784") then  
                 fail(CONSTANT); 
     endif;
 
 !  Blacklist channels by satellites
     if (STATID = "     004") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
-    if (STATID = "     005") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     003") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (STATID = "     053") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     054") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     055") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
@@ -734,15 +737,15 @@ if (OBSTYP = satob) then
     if (STATID) in ("     258") and (abs(LAT)>50. or LON<-155. or LON>-55.) then fail(CONSTANT); endif;
 
 ! Others
-    if STATID  in ("     004","     005","     206","     207","     208","     209","     223","     783", "     784") then  !  vents polaires
+    if STATID  in ("     004","     003","     206","     207","     208","     209","     223","     783", "     784") then  !  polar winds
         if (RLSMASK > 0.1) then
             if (PRESS > 700.) then fail(CONSTANT); endif;
         else
             if (RETR_TYP = wvmw) and (PRESS > 700.) then fail(CONSTANT); endif;
             if (RETR_TYP = ir) and (PRESS > 850.) then fail(CONSTANT); endif;
         endif;
-    else                                         !  vents geostationnaires
-        if (CODTYP = 90) then                      !  vents geowinds: QI-blacklist
+    else                                         !  geostationnary winds
+        if (CODTYP = 90) then                      !  winds in BUFR: QI-blacklist
             if (QI_1<85 or QI_1>100) then fail(MONTHLY); endif;
             if RETR_TYP IN (vis,vis1,vis2,vis3) and (PRESS <= 700.) then fail(MONTHLY); endif;
             if RETR_TYP IN (wvcl,wvcl1,wvcl2,wvcl3)  then
@@ -754,7 +757,7 @@ if (OBSTYP = satob) then
             if (abs(LAT) >= 20.) and (PRESS < 800.) and (PRESS >= 350.) then
                 fail(MONTHLY); endif;
         endif;
-                                                    ! geowinds + satobs
+                                                    ! all formats (BUFR,SATOB(ascii))
         if (RLSMASK > satobland) and (LAT > 30.) then fail(CONSTANT); endif;
         if (LAT > 30.) and (LON >- 100.) and (LON < -55.) then fail(CONSTANT); endif;
     endif;
@@ -790,8 +793,8 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
        fail(CONSTANT);
    endif;
 
-   ! blacklist METOP/GRAS measurements
-   if STATID in ("     004") then
+   ! blacklist METOP/GRAS measurements, METOP-A and METOP-B
+   if STATID in ("     004","     003") then
       ! remove all data below 8 km
       if (PRESS_RL < 8000.) then fail(CONSTANT); endif;
       ! remove biased bending angles in tropics
@@ -799,8 +802,8 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
    endif;
 
    ! monitor data from new satellites
-   if STATID in ("     723","     042","     820") then
-                 !   GRACE-B,TERRASAR-X,     SAC-C
+   if STATID in ("     723") then
+                 !   GRACE-B
        fail(EXPERIMENTAL);
    endif;
 
@@ -827,7 +830,8 @@ endif;  ! GPSRO
              endif;
           endif;
        endif;
-
+! monitor METOP-B data
+        if  STATID in ("     003") then fail(EXPERIMENTAL); endif;
     endif;       ! SENSOR = IASI
  
 !-------------------- RADAR DATA SELECTION ------------------------

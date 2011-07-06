@@ -161,8 +161,6 @@ SAVE
 !     RENTRA     : entrainement coefficient, if 0, (default) no entrainement is performed,
 !                  allows to have an even more complicated choice of options for cape computation
 !     FPRHMIN,FPRHMAX: min and max allowed values for relative humidity in pp.
-!     LCRITSNOWTEMP: Use a critical surface temperature (0 C) to remove existing snow in input field
-!
 !     LFPML_STD  : multi-linear interpolations if T for interpolations using weights WSTD...
 !     LFPML_LAN  : multi-linear interpolations if T for interpolations using weights WLAN...
 !     LFPML_SEA  : multi-linear interpolations if T for interpolations using weights WSEA...
@@ -270,7 +268,6 @@ LOGICAL :: LPUTZS
 LOGICAL :: LFPISOPV
 LOGICAL :: LFPCAPEX
 LOGICAL :: LFPTTOP
-LOGICAL :: LCRITSNOWTEMP
 LOGICAL :: LFPML_STD
 LOGICAL :: LFPML_LAN
 LOGICAL :: LFPML_SEA

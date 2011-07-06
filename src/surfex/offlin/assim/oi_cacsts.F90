@@ -11,9 +11,9 @@
 !****      Mod : F. Taillefer 09/02 : mise a jour constantes surface selon SST
 !****      Mod : F. Bouyssel 02/04 : Seuil utilisant l'angle zenithal solaire
 !****      Mod : E. Bazile 01/2007 : Parametre pour la correction PSNS et WPI
-!        M.Hamrud      01-Jul-2006  Revised surface fields
-!        A.Trojakova   27-Jun-2007 bugfixing ZV10M (surface pointers)
-!        F.Bouyssel    27-Mar-2011 Use of REPS2 instead of REPS3 for ZNEIG
+!        M. Hamrud      01-Jul-2006  Revised surface fields
+!        A. Trojakova   27-Jun-2007  Bugfixing ZV10M (surface pointers)
+!        F. Bouyssel    27-Mar-2011  Use of REPS2 instead of REPS3 for ZNEIG
 !****---------------------------------------------------------------------------
 !
 SUBROUTINE OI_CACSTS(KNBPT,PT2INC,PH2INC,PWGINC,PWS_O,                      &
@@ -22,10 +22,9 @@ SUBROUTINE OI_CACSTS(KNBPT,PT2INC,PH2INC,PWGINC,PWS_O,                      &
                       PTCLS,PHCLS,PUCLS,PVCLS,PSSTC,PWPINC1,PWPINC2,PWPINC3, &
                       PT2MBIAS,PH2MBIAS,                                     &
                       PRRCL,PRRSL,PRRCN,PRRSN,PATMNEB,PEVAP,PEVAPTR,         &
-                      PITM,PVEG,PALBF,PEMISF,PZ0F,                                 &
+                      PITM,PVEG,PALBF,PEMISF,PZ0F,                           &
                       PIVEG,PARG,PD2,PSAB,PLAI,PRSMIN,PZ0H,                  &
-                      PTSC,PTPC,PWSC,PWPC,PSNC,                                                                             &
-                      PGELAT,PGELAM,PGEMU) 
+                      PTSC,PTPC,PWSC,PWPC,PSNC,PGELAT,PGELAM,PGEMU)
 !
 !****---------------------------------------------------------------------------
 !**  BUT : INITIALISE LES CHAMPS DE SURFACE PROGNOSTIQUES
@@ -67,7 +66,7 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !
 INTEGER,INTENT(IN)    :: KNBPT, IDAT, NSSSSS
-INTEGER :: IH, JROF, J
+INTEGER :: IH, JROF
 !
 REAL   ,INTENT(IN)    :: PT2INC(KNBPT) 
 REAL   ,INTENT(IN)    :: PH2INC(KNBPT) 
@@ -133,22 +132,22 @@ REAL :: ZWSMX(KNBPT), ZWPMX(KNBPT), ZWPI(KNBPT), ZWSAT(KNBPT)
 REAL :: ZISN(KNBPT)
 REAL :: ZDWG_DWG(KNBPT), ZDWG_DW2(KNBPT)
 !
-REAL    :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,     &
-           ZCWST, ZDW, ZECHGU, ZEVAP, ZGEL,                &
-           ZH2D, ZHEFF, ZHSA, ZHSP, ZLAISRS, ZMSN, ZNEIG,  &
-           ZPDN, ZPDS, ZPDT, ZPRECIP, ZSNA, ZSNC, ZT2D,    &
-           ZTEFF, ZTINER, ZTPC, ZTSC, ZV10M, ZVEG, ZWP,    &
-           ZWPA, ZWPC, ZWPD, ZWPD1, ZWPD2, ZWPDX, ZWPMIN,  &
-           ZWPR, ZWSA, ZWSC, ZWSD, ZWSD1, ZWSD2, ZWSMSPI,  &
-           ZWSR, ZZH, ZZT, ZDACW, ZMU0, ZMU0M, ZPDM, ZPDV, &
-           ZK1,  ZK2, ZDACW2, ZPR_EVA 
-!
-REAL :: ZZVEG
+REAL :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,     &
+        ZCWST, ZDW, ZECHGU, ZEVAP, ZGEL,                &
+        ZH2D, ZHEFF, ZLAISRS, ZMSN, ZNEIG,              &
+        ZPDN, ZPDS, ZPDT, ZPRECIP, ZSNA, ZSNC, ZT2D,    &
+        ZTEFF, ZTINER, ZTPC, ZTSC, ZV10M, ZVEG, ZWP,    &
+        ZWPA, ZWPC, ZWPD, ZWPD1, ZWPD2, ZWPDX, ZWPMIN,  &
+        ZWPR, ZWSA, ZWSC, ZWSD, ZWSD1, ZWSD2,           &
+        ZWSR, ZZH, ZZT, ZDACW, ZMU0, ZMU0M, ZPDM, ZPDV, &
+        ZK1,  ZK2, ZDACW2, ZPR_EVA, ZWSMIN, ZZVEG
 ! 
 LOGICAL :: LSGOBS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
+!--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OI_CACSTS',0,ZHOOK_HANDLE)
+!
 ZECHGU = REAL(NECHGU) * 3600.
 !
 !**  1. Initialisation des polynomes bruts et des champs de reference.    
@@ -157,14 +156,12 @@ ZECHGU = REAL(NECHGU) * 3600.
                 VGAH1,VGAH2,VGAH3,VGBH1,VGBH2,VGBH3,VGCH1,VGCH2,       &
                 SIGT2MP,SIGHP2,LSGOBS) 
 !
-!
 !*    Seuil d'evaporation min. pour analyse de W (SEVAP en mm/jour)
 
 ZEVAP  = -SEVAP / XDAY
 
 !*   1.2  Initialisation des variables intermediaires
 !
-
 DO JROF = 1 , KNBPT
   ZIVEG(JROF) = ANINT(PIVEG(JROF))
   IF (LFGEL) THEN
@@ -200,12 +197,8 @@ DO JROF = 1 , KNBPT
 !
 ! analyse de surface ou rappel vers la climatologie, sur terre
 
-! analysis for all points, not only 'FA land points'
-
-    IF (PITM(JROF) > 0.5.AND.(RCLIMCA >= 0.0)) THEN
-
-! analyse de surface
-
+!    IF (PITM(JROF) > 0.5.AND.(RCLIMCA >= 0.0)) THEN
+    IF (PWS(JROF)/=XUNDEF) THEN
 
 !*   2.O  Initialisations pour l'analyse de surface
 
@@ -267,9 +260,7 @@ DO JROF = 1 , KNBPT
 !
 !*   2.1  Analyse de temperature
 !
-
 ! report de l'increment de temperature a 2m sur Ts et Tp avec amortissement
-!
 !
         ZTINER = SODELX(1)/SODELX(0)
         IF (NNEIGT <= 0.OR. ZNEIG < REPS2) THEN
@@ -285,14 +276,13 @@ DO JROF = 1 , KNBPT
 
 !*   2.2  Analyse d'humidite par interpolation optimale pour ISBA
 
-
 ! coefficients : dependance principale par rapport a la vegetation
 !
 !  fctveg.h 
 !****-------------------------------------------------------------------
 !
         CALL OI_FCTVEG(IH,ZVEG,                                               &
-                       VGAT1,VGAT2,VGAT3,VGBT1,VGBT2,VGBT3,VGCT1,VGCT2,         &
+                       VGAT1,VGAT2,VGAT3,VGBT1,VGBT2,VGBT3,VGCT1,VGCT2,       &
                        VGAH1,VGAH2,VGAH3,VGBH1,VGBH2,VGBH3,VGCH1,VGCH2,       &
                        SIGT2MP,SIGHP2,                                        &
                        G1,G2,G3,G4,                                           &
@@ -375,6 +365,7 @@ DO JROF = 1 , KNBPT
 ! increments bruts
 
         IF (LOBSWG) THEN
+          CALL OI_KALMAN_GAIN(ZDWG_DWG(JROF),ZDWG_DW2(JROF),PD2(JROF),ZK1,ZK2)
           ZWSD = ZK1*ZDACW2*PWGINC(JROF)
           ZWPD = ZK2*ZDACW2*PWGINC(JROF)
           IF (LOBS2M) THEN
@@ -455,8 +446,7 @@ DO JROF = 1 , KNBPT
         IF ( LISSEW ) THEN
           ZWPDX = ZWPD
           IF ( NLISSEW >= 3 ) THEN
-            ZWPD =.25*(PWPINC3(JROF)+PWPINC2(JROF)+&
-               PWPINC1(JROF)+ZWPDX)   
+            ZWPD =.25*(PWPINC3(JROF)+PWPINC2(JROF)+PWPINC1(JROF)+ZWPDX)   
           ELSE
             ZWPD = 0.0
           ENDIF
@@ -481,7 +471,6 @@ DO JROF = 1 , KNBPT
         PWP(JROF) = MAX(ZWPMIN,MIN(ZWPMX(JROF),ZWPA))
 
 !*   2.4  Rappel vers la climatologie
-
 
 ! mise a jour des champs climatologiques
 
@@ -538,15 +527,13 @@ DO JROF = 1 , KNBPT
 
 !*   2.5  Rappel de SST, sur mer
 
-  ELSEIF ( PITM(JROF) <= 0.5 .AND. RCLISST /= 0. .AND. LCLIM ) THEN  
-    PTS(JROF) = (1.0-RCLISST)*PTS(JROF) &
-       +        RCLISST *PSSTC(JROF)   
-    PTP(JROF) = PTS(JROF)
-!   PWS(JROF) = XUNDEF
-!   PWP(JROF) = XUNDEF
-!   PTL(JROF) = 0.0
+!  ELSEIF ( PITM(JROF) <= 0.5 .AND. RCLISST /= 0. .AND. LCLIM ) THEN  
+!    PTS(JROF) = (1.0-RCLISST)*PTS(JROF) + RCLISST *PSSTC(JROF)   
+!    PTP(JROF) = PTS(JROF)
+!    PWS(JROF) = XUNDEF
+!    PWP(JROF) = XUNDEF
+!    PTL(JROF) = 0.0
   ENDIF
-
 
 !*   2.6  Mise a jour des constantes de surface sur mer,
 !*        en fonction de la banquise
@@ -567,4 +554,5 @@ ENDDO
 !
 !**---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OI_CACSTS',1,ZHOOK_HANDLE)
+!
 END SUBROUTINE OI_CACSTS

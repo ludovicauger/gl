@@ -90,9 +90,6 @@ INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
 ! NSAMPL_RADAR : First arbitrary sampling of radar data
 INTEGER(KIND=JPIM)                                   :: NSAMPL_RADAR
 
-! to chose between MF Harmonie BUFR/settings
-LOGICAL                                              :: LMFBUFR
-
 ! satellite number for SEVIRI reading
 INTEGER(KIND=jpim) :: nsatidata
 

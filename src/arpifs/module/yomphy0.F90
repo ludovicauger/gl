@@ -753,4 +753,8 @@ REAL(KIND=JPRB)    :: GCVHMIN
 REAL(KIND=JPRB)   :: RLMLH1
 REAL(KIND=JPRB)   :: RPRTH
 !     ------------------------------------------------------------------
+!    Smoothing of melting of snow in advprcs
+REAL(KIND=JPRB)   :: RSMOOTHMELT
+
+
 END MODULE YOMPHY0

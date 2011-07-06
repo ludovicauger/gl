@@ -50,7 +50,6 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !      K. Yessad (Jan 2010): revised code (first draft)
 !      H. Hersbach Dec 2009: reset surface perts (moved from ec_phys_ad)
 !      O.Riviere Oct 2010 : move reset_spert under key lephys
-!        M. Hortal 29-Oct-2010: Elimination of the extension zone from GP comp.
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

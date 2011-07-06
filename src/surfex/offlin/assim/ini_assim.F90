@@ -55,7 +55,10 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 INTEGER :: J
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
+ IF (LHOOK) CALL DR_HOOK('MODI_INI_ASSIM:INI_ASSIM',0,ZHOOK_HANDLE)
 !  
 !**-----------------------------------------------------------------------
 !**  - 1 - Initialisations, diagnostics.
@@ -65,13 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! NECHGU : ECHEANCE DU GUESS EN HEURES (0 A 30).
 !
- IF (LHOOK) CALL DR_HOOK('MODI_INI_ASSIM:INI_ASSIM',0,ZHOOK_HANDLE)
  NECHGU = 6
-!
-! SCALING OF SOIL MOISTURE INCREMENTS WHEN ASSIMILATION WINDOW 
-! IS DIFFERENT FROM 6 HOURS
-!
- RSCALDW = REAL(NECHGU)/6.0
 !
 !LFGEL   : CLE D'APPEL DU GEL DE L'EAU DU SOL AVEC ISBA (LSOLV)
 !        : KEY FOR SOIL FREEZING WITH ISBA (LSOLV)
@@ -308,9 +305,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
  REPSM   = 0.409093                ! obliquity
  IDJ     = 12.0                    ! day duration
  RCDTR   = 24./360.
- ITRAD   = NECHGU*1800             ! half assimilation window in sec
- IF (LHOOK) CALL DR_HOOK('MODI_INI_ASSIM:INI_ASSIM',1,ZHOOK_HANDLE)
+! ITRAD (half assimilation window in sec) --> dependant from NECHGU --> set in OI_MAIN
 !
 !-------------------------------------------------------------------------------
+ IF (LHOOK) CALL DR_HOOK('MODI_INI_ASSIM:INI_ASSIM',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE INI_ASSIM 

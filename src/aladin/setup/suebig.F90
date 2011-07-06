@@ -40,7 +40,6 @@ SUBROUTINE SUEBIG(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !       Modified : 02-04-11 A. Bogatchev: Remove reading of namelist NAMDYN
 !       Modified : 05-03-01 F. Bouyssel (REFLRHC, TEQH)
 !       A. Stanesic   18-Apr-2008 Externalise biperiodicisation
-!          Modified : 14-10-09 M. Hortal: Remove extension zone from GP comp.
 !      ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -83,7 +83,6 @@ SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
 !     --------------
 !      R. El Khatib 03-04-23 merge KCOR=10, 8 and 3 => new KCOR=3 + remove KORR=9
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        T. Aspelien  11-04-11 Added option 7 for snow
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

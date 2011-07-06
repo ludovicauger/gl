@@ -41,9 +41,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
  IMPLICIT NONE
       INTEGER(KIND=JPIM) :: NMOD
-!
       LOGICAL            :: LVS,LANAP,LBRED
- EXTERNAL STAT
 
 !     Lecture du mode d'execution
 !

@@ -1,5 +1,6 @@
 SUBROUTINE SPREORDX(PSPFILE,PSPBUF,LD_FILE_TO_MODEL,LDELAM,&
                    &KNSMAX,KNMSMAX,KNCPL4M,KNISMAX)
+
 !**** *SPREORDX*  - Reorder spectral data from old to new (grib-like) ordering
 !                   or the reverse.
 
@@ -18,6 +19,9 @@ SUBROUTINE SPREORDX(PSPFILE,PSPBUF,LD_FILE_TO_MODEL,LDELAM,&
 !        PSPFILE          : Spectral array ready to be used for file
 !        PSPBUF           : Spectral (buffer) array ready to be used in model
 !        LD_FILE_TO_MODEL : .TRUE. to order from file to model data structure
+!        LDELAM           : LAM vs global model
+!        KNSMAX,KNMSMAX   : Truncations
+!        KNCPL4M,KNISMAX  :
 
 !        Implicit arguments :
 !        --------------------
@@ -37,19 +41,16 @@ SUBROUTINE SPREORDX(PSPFILE,PSPBUF,LD_FILE_TO_MODEL,LDELAM,&
 
 !     Author.
 !     -------
-!        Lars Isaksen *ECMWF*
+!        P. Marguinaud : 01-Jan-2011 : Created from SPREORD
 
 !     Modifications.
 !     --------------
-!        Original : 95-06-10
-!        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
-!        P. Marguinaud : 01-Jan-2011 : Created from SPREORD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -62,15 +63,18 @@ INTEGER (KIND=JPIM), INTENT (IN), OPTIONAL :: KNMSMAX
 INTEGER (KIND=JPIM), INTENT (IN), OPTIONAL :: KNCPL4M (0:)
 INTEGER (KIND=JPIM), INTENT (IN), OPTIONAL :: KNISMAX (0:)
 
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "espareordx.intfb.h"
 #include "spareordx.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SPREORDX',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 IF (LDELAM) THEN
   CALL ESPAREORDX(PSPFILE,PSPBUF,LD_FILE_TO_MODEL,KNSMAX,KNMSMAX,KNCPL4M,KNISMAX)
