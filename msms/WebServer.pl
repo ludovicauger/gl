@@ -94,7 +94,7 @@ sub Wserve {
 	 $wconntime = $nowtime;
 	 &Wprocess($wConn,$wReq);
 	 $nreq++;
-	 $Sleep = 0;
+	 if ($Sleep > 2) { $Sleep = 2; }
       } else {
 	 print WEBLOG "Error: " . $wConn->reason . "\n";
 	 return 0;
