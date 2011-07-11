@@ -42,14 +42,14 @@ sub get_job
 # Scalar jobs
 @scalar_list = ('Build_rootpack','Makeup',
                 'ClimateInter','Climate',
-                'RunInit','RunBatodb',
+                'RunInit','RunBatodb','RunCanari',
                 'ifs2ald','hir2ald','Prep_ini_surfex','FirstGuess',
                 'Makegrib','Run_fldver');
 
 # Parallell jobs
 @par_list    = ('RunMinim','RunScreening',
                 'ald2aro','hir2aro',
-                'RunCanari','Postpp',
+                'Postpp',
                 'Forecast');
 
 

@@ -63,8 +63,10 @@ EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 HM_DATA=$lvfshost0/hm_data/$EXP	# HM_DATA on main HIRLAM host
 
 HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
+export BUFR_TABLES
+BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/        # directory with BUFR tables
 export BUFRTAB_DIR
-BUFRTAB_DIR=$HM_LIB/data/bufrtables	# directory with BUFR tables
+BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/        # directory with BUFR tables
 
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 hm_CMODS=$home/hm_common_mods	# user modifications to all experiments, in FPFS
