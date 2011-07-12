@@ -195,27 +195,27 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      !  KSEC2(3)  : number of points along a meridian
      oisec2(03) = ingeo%nlat
      !  KSEC2(4)  : latitude of first grid point
-     oisec2(04) = ingeo%south * 1000._jprb
+     oisec2(04) = NINT(ingeo%south * 1000._jprb)
      !  KSEC2(5)  : longitude of first grid point
-     oisec2(05) = ingeo%west  * 1000._jprb
+     oisec2(05) = NINT(ingeo%west  * 1000._jprb)
      !  KSEC2(6)  : increments flag, wind component direction is given
      oisec2(06) = 128
      !  KSEC2(7)  : latitude of last grid point
-     oisec2(07) = ingeo%north * 1000._jprb
+     oisec2(07) = NINT(ingeo%north * 1000._jprb)
      !  KSEC2(8)  : longitude of last grid point
-     oisec2(08) = ingeo%east * 1000._jprb
+     oisec2(08) = NINT(ingeo%east * 1000._jprb)
      !  KSEC2(9)  : i - direction increment
-     oisec2(09) = ingeo%dlon * 1000._jprb
+     oisec2(09) = NINT(ingeo%dlon * 1000._jprb)
      !  KSEC2(10) : j - direction increment
-     oisec2(10) = ingeo%dlat * 1000._jprb
+     oisec2(10) = NINT(ingeo%dlat * 1000._jprb)
      !  KSEC2(11) : scanning mode flags
      oisec2(11) = 64
      !  KSEC2(12) : number of vertical coordinate parameters
      !  Set later
      !  KSEC2(13) : latitude of southern pole of rotation
-     oisec2(13) = ingeo%polat * 1000._jprb
+     oisec2(13) = NINT(ingeo%polat * 1000._jprb)
      !  KSEC2(14) : longitude of southern pole of rotation
-     oisec2(14) = ingeo%polon * 1000._jprb
+     oisec2(14) = NINT(ingeo%polon * 1000._jprb)
      !  KSEC2(15) : latitude of pole of stretching
      oisec2(15) = 0
      !  KSEC2(16) : longitude of pole of stretching
