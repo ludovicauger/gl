@@ -670,8 +670,8 @@ MODULE interpol
                         ilon,ilat,      &
                         olon,olat
 
- REAL(KIND=jprb), INTENT(IN ) :: ifld(ilon,ilat)
- REAL(KIND=jprb), INTENT(OUT) :: ofld(olon,olat)
+ REAL(KIND=jprb), INTENT(IN   ) :: ifld(ilon,ilat)
+ REAL(KIND=jprb), INTENT(INOUT) :: ofld(olon,olat)
 
  ! Local
 
