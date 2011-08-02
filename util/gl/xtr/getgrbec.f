@@ -46,12 +46,12 @@ C
 
       TYPE(gribkey)  :: key
 
-C
+r
 C-----------------------------------------------------------------------
-C
+
 C    0.3  LOCAL DECLARATIONS
 C
-      INTEGER(KIND=jpim) IERR,ILEV
+      INTEGER(KIND=jpim) IERR,ILEV,len,lenm3,lenm6,keyf0
       REAL(KIND=jprb)    ZT2C, ZTD2C, ENUM, EDEN
 
 C
@@ -62,8 +62,12 @@ C
 
 !     LGRIBPRINT= .FALSE.
 !     CALL GROPEN(LUNARC,'fort.10')
-      !CALL print_allkeys(glist%key,glist%nkey)
+      CALL print_allkeys(glist%key,glist%nkey)
       key = glist%key(2)
+      lenm3 = key%ff -3
+      lenm6 = key%ff - 6
+      !print *,' lenm3 and lenm6;: ',lenm3,lenm6
+
 
 c
 c First try to read pressure level data if not already get
@@ -303,14 +307,19 @@ C     Wind gust, last 10 min
       key%TTT = 001
       key%ppp =  49
       key%lll = 000
+      keyf0   = key%f0
+      key%f0  = lenm3
       CALL GREAD(LUNARC,NX,NY,KEY,gust)
+      key%f0  =  keyf0
 
 C     Wind gust, last 6 hour
 
       key%TTT = 001
       key%ppp = 123
       key%lll = 000
+      key%f0  = lenm6
       CALL GREAD(LUNARC,NX,NY,KEY,gus6)
+      key%f0  = keyf0
 
 C     Snow
 
@@ -332,9 +341,16 @@ C     READ LSM
       key%lll = 000
 C LSM only at analysis time
       ifclength=key%FF
-      key%FF=0
+      !key%FF=0
       CALL GREAD(LUNARC,NX,NY,KEY,fmask)
-      MASK = (fmask >= land_limit ) 
+      !MASK = (fmask >= land_limit ) 
+      IF ( key%pos == -1 ) then
+         MASK = .true.
+         print *,' LAND/SEA MASK NOT FOUND, set MASK .true.'
+      else
+         MASK = (fmask >= land_limit )
+         print *,' DEFINED LAND LIMIT USED: ',land_limit
+      end if
       key%FF=ifclength
 
 
