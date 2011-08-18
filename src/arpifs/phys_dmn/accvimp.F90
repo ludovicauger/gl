@@ -183,6 +183,7 @@ SUBROUTINE ACCVIMP ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !               condensation (GCVQCCR>0) - F. Bouyssel
 !      2011-01, Intro. of GCVOMGE, GCVOMGQ - F. Bouyssel
 !      2011-03, Intro. of GCVOMGS, GCVOMGP - F. Bouyssel
+!      2011-06, Security forcing KNND=0 with unrealistic tendency - F. Bouyssel
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -195,7 +196,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
  & RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
  & RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
- & RGAMD
+ & RGAMD    ,RLVZER   ,RLSZER
 USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX   ,&
  & TUDGP    ,USDMLT   ,GCVADS   ,GCVBETA  ,GCVPSI  ,GCVPSIE ,&
  & GCVALFA  ,GCVNU    ,GCVMLT   ,RCIN     ,RCVEVAP  ,ETACUT  ,&
@@ -1707,6 +1708,17 @@ IF (ITOP < KLEV+1) THEN
     KNND(JLON)=KNND(JLON)*MAX(0.0_JPRB,-SIGN(1.0_JPRB,0.0_JPRB-ZZVAL))
     ZFPCORK(JLON)=PFPCOR(JLON,KLEV)
   ENDDO
+
+  DO JLEV=ITOP,KLEV
+    DO JLON=KIDIA,KFDIA
+      ZZVAL  = ABS(RG*PRDELP(JLON,JLEV)/PCP(JLON,JLEV)*&
+       &  (PDIFCS (JLON,JLEV-1) - PDIFCS (JLON,JLEV)&
+       &  -RLVZER*(PFPLCL (JLON,JLEV-1) - PFPLCL (JLON,JLEV))&
+       &  -RLSZER*(PFPLCN (JLON,JLEV-1) - PFPLCN (JLON,JLEV))))
+      KNND(JLON)=KNND(JLON)*MAX(0.0_JPRB,SIGN(1.0_JPRB,0.02_JPRB-ZZVAL))
+    ENDDO
+  ENDDO
+
   DO JLEV=ITOP,KLEV
     DO JLON=KIDIA,KFDIA
       PFPLCL(JLON,JLEV)=KNND(JLON)*PFPLCL(JLON,JLEV)

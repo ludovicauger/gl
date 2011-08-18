@@ -44,7 +44,7 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=*),             INTENT(IN)   :: HNAME        ! name of field
-REAL, DIMENSION(:),           INTENT(IN)   :: PFIELD ! array containing the data field
+REAL(KIND=JPRB), DIMENSION(:),           INTENT(IN)   :: PFIELD ! array containing the data field
 !
 !
 !*       0.2   Declarations of local variables

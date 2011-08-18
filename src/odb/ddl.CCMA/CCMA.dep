@@ -91,5 +91,6 @@ VIEWS=\
 	sathdr_radar \
 	obsort_hdr2radar_body \
 	obstat_radrefl \
-	obstat_radhure
+	obstat_radhure \
+	sat_radar
 

@@ -32,6 +32,7 @@ PROGRAM PREP
 !!    Original     22/04/04
 !!    B. Decharme      2008 : FA type and TRIP prep coupling
 !!    P.Marguinaud     2010 : More parameters to goto_surfex
+!!    A.Alias          2011 : LNOCOMPRESS added
 !!
 !----------------------------------------------------------------------------
 !
@@ -139,6 +140,7 @@ IF (LWRITE_COORD) CALL GET_LONLAT_n(CSURF_FILETYPE)
 !
 !* opens the file
 IF (CSURF_FILETYPE=='FA    ') THEN
+  LNOCOMPRESS=.TRUE.
   OPEN(UNIT=NUNIT_TXT,FILE=CFILEOUT_TXT,FORM='FORMATTED')
   CALL FAITOU(IRET,NUNIT_FA,.TRUE.,CFILEOUT_FA,'UNKNOWN',.TRUE.,.FALSE.,IVERBFA,0,INB,CDNOMC)
 END IF

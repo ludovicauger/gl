@@ -1,6 +1,6 @@
 !     #######################################################
       SUBROUTINE ATM2SX_ENV(HINMODEL,KYPROC,KGPTOT,KPRCIDS,KTAG,KDLUXG,KDGUXG,KEXTI,KEXTJ,KGPGLO,KYEAR,KMONTH,KDAY,KTIME,KLUOUT)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
@@ -50,20 +50,20 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6), OPTIONAL,   INTENT(IN)   :: HINMODEL     ! Name of calling model
-INTEGER, OPTIONAL,            INTENT(IN)   :: KYPROC        ! Proc number
-INTEGER,DIMENSION(:), OPTIONAL,            INTENT(IN)   :: KGPTOT       !
-INTEGER,DIMENSION(:), OPTIONAL,            INTENT(IN)   :: KPRCIDS      !
-INTEGER, OPTIONAL,            INTENT(IN)   :: KTAG      !
-INTEGER, OPTIONAL,            INTENT(IN)   :: KDLUXG       !
-INTEGER, OPTIONAL,            INTENT(IN)   :: KDGUXG       !
-INTEGER, OPTIONAL,            INTENT(IN)   :: KEXTI        !
-INTEGER, OPTIONAL,            INTENT(IN)   :: KEXTJ        !
-INTEGER, OPTIONAL,            INTENT(IN)   :: KGPGLO       ! Number of points of teh GAUSSian GRID
-INTEGER, OPTIONAL,            INTENT(IN)   :: KYEAR        !
-INTEGER, OPTIONAL,            INTENT(IN)   :: KMONTH       !
-INTEGER, OPTIONAL,            INTENT(IN)   :: KDAY         !
-INTEGER, OPTIONAL,            INTENT(IN)   :: KTIME        !
-INTEGER, OPTIONAL,            INTENT(IN)   :: KLUOUT       !
+INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KYPROC        ! Proc number
+INTEGER(KIND=JPIM),DIMENSION(:), OPTIONAL,            INTENT(IN)   :: KGPTOT       !
+INTEGER(KIND=JPIM),DIMENSION(:), OPTIONAL,            INTENT(IN)   :: KPRCIDS      !
+INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KTAG      !
+INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KDLUXG       !
+INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KDGUXG       !
+INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KEXTI        !
+INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KEXTJ        !
+INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KGPGLO       ! Number of points of teh GAUSSian GRID
+INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KYEAR        !
+INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KMONTH       !
+INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KDAY         !
+INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KTIME        !
+INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KLUOUT       !
 !
 !
 !*       0.2   Declarations of local variables

@@ -47,6 +47,7 @@ SUBROUTINE SUARG
 !      J.Woyciech/R. El Khatib Dec 09 Bf: call to fanion replaced by call to faveur 
 !      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !        M. Mile  : 20-Okt-2010 GRIB_API for setup args from grib
+!      P. Moll      26-Jui-2011 BF for CALL INI_IOSTREAM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,7 +68,7 @@ USE YOMMP    , ONLY : MYPROC
 USE YOMFPCT0 , ONLY : NFPCT0
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST,  &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, IO_INQUIRE, &
- & CLOSE_IOREQUEST
+ & CLOSE_IOREQUEST, INI_IOSTREAM
 USE MPL_MODULE, ONLY : MPL_BROADCAST,MPL_ALLGATHERV
 
 USE grib_api, ONLY : grib_open_file, grib_new_from_file, grib_get ,&
@@ -291,7 +292,9 @@ IF (CLSTOP /= '-9') THEN
 ENDIF
 
 !        2.2   Information from initial conditions file
-!CALL INI_IOSTREAM(KULOUT=NULOUT,LDIFS_INTERNAL=.TRUE.)
+IF (NUCONF /= 901 ) THEN
+  CALL INI_IOSTREAM(KULOUT=NULOUT,LDIFS_INTERNAL=.TRUE.)
+ENDIF
 IF(NARGS > 0.OR.NFPCT0==0) THEN
   IF(NARGS /= 2.AND.NFPCT0 /= 0) THEN
     WRITE(NULOUT,*) '  ERROR IN PARAMETER INPUT'

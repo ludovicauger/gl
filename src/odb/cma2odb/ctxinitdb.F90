@@ -1121,6 +1121,13 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
 endif
+if (LLtranslator .and. (LLCCMA)) then
+  CALL next_context('SATRAD',version=0)
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'sat_radar'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+  enddo
+endif
 
 !== 'OBSORT' CANARI related views (only ECMA & ECMASCR involved)
 

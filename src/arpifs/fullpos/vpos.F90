@@ -97,7 +97,10 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMVC  ,NPROMDLR
 USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMPHY   , ONLY : LMPHYS
-USE YOMCST   , ONLY : RG
+USE YOMCST   , ONLY : RV       ,RCPD     ,RCPV     ,RETV     ,&
+ & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
+ & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
+ & RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,RG
 USE YOMSTA   , ONLY : RDTDZ1   ,NLEXTRAP
 USE YOMGEM   , ONLY : VBH      ,VAH
 USE YOMXFUB  , ONLY : XFUBUF
@@ -110,6 +113,9 @@ USE SURFACE_FIELDS_MIX , ONLY : SP_RR, YSP_RR,&
  & SD_VF, YSD_VF, SD_VV, YSD_VV, SD_XA, SP_SG, YSP_SG
 USE YOMMCUF  , ONLY : RMCUFGP  ,NCUFNR
 USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLDD,TYPE_LGFLFLDD
+USE YOMAFN   , ONLY : TFP_T,TFP_Q
+USE YOMVPOS  , ONLY : QFPTYPE
+USE YOMFPC   , ONLY : LFPCLSTOGMV
 
 !     ------------------------------------------------------------------
 
@@ -152,6 +158,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,KGFL)
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JROF, JLEV, IBL
+INTEGER(KIND=JPIM) :: ICODLOC,JL,ILPT,ILOC
 
 REAL(KIND=JPRB) :: ZDTDZSG    ! dT/g.dZ
 
@@ -163,6 +170,7 @@ REAL(KIND=JPRB) :: ZAUX(NPROMA,NFPAUXB)   !
 REAL(KIND=JPRB) :: ZOROG(NPROMA),ZOROGL(NPROMA),ZOROGM(NPROMA)
 REAL(KIND=JPRB) :: ZGEMU(NPROMA),ZGELAM(NPROMA)
 REAL(KIND=JPRB) :: ZRCORI(NPROMA),ZGM(NPROMA),ZGRHL(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZEW
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZIPH(:,:), ZIPF(:,:), ZTSEA(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -175,6 +183,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "pos.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
+#include "fcttrm.h"
 
 !     ------------------------------------------------------------------
 
@@ -287,6 +296,25 @@ CALL PHYMFPOS(NPROMA,NPROMDLR,KST,KEND,NFPAUXB,NFPGT1,KGFL,YDIN,YDGFL,&
  & SD_VV(1,YSD_VV%YD2%MP,IBL),SD_VV(1,YSD_VV%YSAB%MP,IBL),&
  & ZXFU(1,MXTCLS),ZXFU(1,MXRHCLS),ZXFU(1,MXQCLS),&
  & ZXFU(1,MXUCLS),ZXFU(1,MXVCLS),ZAUX,GPP(1,1,IBL))  
+
+! Copy CLS fields T and Q into last model level, used for varpack when
+! the last model level correspond approximatively to 2m height.
+IF (LFPCLSTOGMV) THEN
+   IF (LFPART2) THEN
+
+      ICODLOC=TFP_T%ICOD
+      ILOC=QFPTYPE%IGT1(ICODLOC,1)+NXFPLEV-1
+      GPP(KST:KEND,ILOC,IBL)=ZXFU(KST:KEND,MXTCLS)
+      
+      ICODLOC=TFP_Q%ICOD
+      ILOC=QFPTYPE%IGT1(ICODLOC,1)+NXFPLEV-1
+      DO JL=KST,KEND
+         ZEW=FOEW(ZXFU(JL,MXTCLS),0._JPRB)
+         GPP(JL,ILOC,IBL)=(ZXFU(JL,MXRHCLS)*ZEW)/(exp(PSP(JL))*(RETV+1.0_JPRB)-RETV*ZEW*ZXFU(JL,MXRHCLS))
+     END DO
+
+   END IF
+END IF
 
 !*       4.    WRITE OUT GRIDPOINT FIELDS INTO BUFFERS/WORKFILES
 !              -------------------------------------------------
