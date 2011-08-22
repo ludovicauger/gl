@@ -28,15 +28,16 @@ c     http://www.cnrm.meteo.fr/gmapdoc/meshtml/DOC_odb
       integer lenoutfile
       real biasfg(nlevels),absbiasfg(nlevels),rmsfg(nlevels)
       real biasan(nlevels),absbiasan(nlevels),rmsan(nlevels)
-      integer count(nlevels)
+      integer count(nlevels),qccount(4,nlevels)
 
-      integer i,j
-      real vert
+      integer ilenin,ipos,i,j,no
+      real lat,lon,alt,obs,vert
       integer nlev
 
 c ODB based ascii-files variables
 
       CHARACTER*8 CSTAID_ODB 
+      CHARACTER*400 CLINE
       INTEGER IUNIT,icount
 
       integer IOBTYP_ODB,ICODETYPE_ODB,IVARNO_ODB
@@ -45,7 +46,7 @@ c ODB based ascii-files variables
       integer ISTATUS_REJHDR_ODB,ISTATUS_ACTBOD_ODB,ISTATUS_BLKBOD_ODB
       integer ISTATUS_PASBOD_ODB,ISTATUS_REJBOD_ODB
       real RLAT_ODB,RLON_ODB,RPRESS_ODB,RANDEP_ODB,RFGDEP_ODB,ROBS_ODB
-      real RFINOE_ODB
+      real RFINOE_ODB, BIASCRL_ODB
       parameter (iunit=10)      
 
 
@@ -72,63 +73,57 @@ c
 c     loop over odb based ascii-file
 c
       OPEN(UNIT=IUNIT,FORM='FORMATTED',STATUS='UNKNOWN',ERR=206)
-    
-c 200  READ(IUNIT,'(A500)',END=210,ERR=205) CLINE
-      icount = 0
  200  continue
       icount=icount+1
-c                write(6,*) 'magnus innan',CLINE 
-       READ(iunit,*,END=210,ERR=205) IOBTYP_ODB,ICODETYPE_ODB,
+      READ(iunit,*,END=210,ERR=205) IOBTYP_ODB,ICODETYPE_ODB,
      x  CSTAID_ODB,IVARNO_ODB,
      x  RLAT_ODB,RLON_ODB,IVERTCO_TYPE_ODB,RPRESS_ODB,ISENSOR_ODB,
      x  IDATE_ODB,ITIME_ODB,ISTATUS_ACTHDR_ODB,ISTATUS_BLKHDR_ODB,
      x  ISTATUS_PASHDR_ODB,ISTATUS_REJHDR_ODB,ISTATUS_ACTBOD_ODB,
      x  ISTATUS_BLKBOD_ODB,ISTATUS_PASBOD_ODB,ISTATUS_REJBOD_ODB,
-     x  RANDEP_ODB,RFGDEP_ODB,ROBS_ODB, RFINOE_ODB
+     x  RANDEP_ODB,RFGDEP_ODB,ROBS_ODB, RFINOE_ODB, BIASCRL_ODB
              
-              vert=RPRESS_ODB
-!       write(6,*) 'xx', IOBTYP_ODB,ICODETYPE_ODB,RFGDEP_ODB
-!           write(6,*) 'magnus'
-!            stop
+      vert=RPRESS_ODB
 !
 !    Accumulate statistics
 
       if ((IOBTYP_ODB.eq.obstyp).and.(ICODETYPE_ODB.ge.subtypestart)
-     $        .and.(ICODETYPE_ODB.le.subtypeend)) then
+     x        .and.(ICODETYPE_ODB.le.subtypeend)) then
 
-      if  ((IVARNO_ODB.EQ.par).and.(IVERTCO_TYPE_ODB.eq.vertco)) then
-      if ((ISTATUS_ACTHDR_ODB.EQ.1).and.(ISTATUS_ACTBOD_ODB.EQ.1)) then
+        if  ((IVARNO_ODB.EQ.par).and.
+     x      (IVERTCO_TYPE_ODB.eq.vertco)) then
+          if ((ISTATUS_ACTHDR_ODB.EQ.1).and.
+     x       (ISTATUS_ACTBOD_ODB.EQ.1)) then
 
 c
 c     find the right level
 c     
-                  if (singlelvl) then
-                     nlev=1
-                  else
-                     nlev=1
-                     do j=1,nlevels
-                        if (ref(j).lt.vert) exit
-                     enddo
-                     nlev=j
-                  endif
+            if (singlelvl) then
+              nlev=1
+            else
+              nlev=1
+              do j=1,nlevels
+                if (ref(j).lt.vert) exit
+              enddo
+              nlev=j
+            endif
 
-                     count(nlev)=count(nlev)+1
-                     biasfg(nlev)=biasfg(nlev)+RFGDEP_ODB
-                     absbiasfg(nlev)=absbiasfg(nlev)+abs(RFGDEP_ODB)
-                     rmsfg(nlev)=rmsfg(nlev)+RFGDEP_ODB*RFGDEP_ODB
-                     biasan(nlev)=biasan(nlev)+RANDEP_ODB
-                     absbiasan(nlev)=absbiasan(nlev)+abs(RANDEP_ODB)
-                     rmsan(nlev)=rmsan(nlev)+RANDEP_ODB*RANDEP_ODB
+            count(nlev)=count(nlev)+1
+            biasfg(nlev)=biasfg(nlev)+RFGDEP_ODB
+            absbiasfg(nlev)=absbiasfg(nlev)+abs(RFGDEP_ODB)
+            rmsfg(nlev)=rmsfg(nlev)+RFGDEP_ODB*RFGDEP_ODB
+            biasan(nlev)=biasan(nlev)+RANDEP_ODB
+            absbiasan(nlev)=absbiasan(nlev)+abs(RANDEP_ODB)
+            rmsan(nlev)=rmsan(nlev)+RANDEP_ODB*RANDEP_ODB
 
-                 if (lusage) then 
+            if (lusage) then 
  
-      write(50,*) RLAT_ODB*57.2957795131,  
-     x            RLON_ODB*57.2957795131, 1,0,0,0
+              write(50,*) RLAT_ODB*57.2957795131,  
+     x                    RLON_ODB*57.2957795131, 1,0,0,0
  
-                endif 
-
-      endif
-      endif
+            endif 
+          endif
+        endif
       endif
 
 
@@ -138,30 +133,29 @@ c
  206  CONTINUE
       STOP 'ERROR WHEN OPENING ODB BASED STAT FILE'
  210  CONTINUE
-c       write(6,*) 'END READING ODB BASED STAT FILE'
-
 
 c
 c     Normalize rms/bias values
 c
       if (singlelvl) then
-         nlev=1
+        nlev=1
       else
-         nlev=nlevels
+        nlev=nlevels
       endif
       do i=1,nlev
-         if (count(i).gt.0) then
-            rmsfg(i)=sqrt(rmsfg(i)/count(i))
-            biasfg(i)=biasfg(i)/count(i)
-            absbiasfg(i)=absbiasfg(i)/count(i)
-            rmsan(i)=sqrt(rmsan(i)/count(i))
-            biasan(i)=biasan(i)/count(i)
-            absbiasan(i)=absbiasan(i)/count(i)
-         endif
+        if (count(i).gt.0) then
+           rmsfg(i)=sqrt(rmsfg(i)/count(i))
+           biasfg(i)=biasfg(i)/count(i)
+           absbiasfg(i)=absbiasfg(i)/count(i)
+           rmsan(i)=sqrt(rmsan(i)/count(i))
+           biasan(i)=biasan(i)/count(i)
+           absbiasan(i)=absbiasan(i)/count(i)
+        endif
       enddo
 
       if (lusage) then
-         close(50)
+        close(50)
       endif
+
       close(iunit)
       end      

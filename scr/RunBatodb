@@ -77,6 +77,7 @@ function lamflag_namelist {
  LSCATT=F
  LSATEM=F
  LSATOB=F
+ LSLIMB=F
 
  if [ $SYNOP_OBS -eq 1 ] ; then
     LSYNOP=T
@@ -115,7 +116,10 @@ function lamflag_namelist {
  if [ $SCATT_OBS -eq 1 -a "$1" = VAR ] ; then
     LSCATT=T
  fi
-
+ 
+ if [ $LIMB_OBS -eq 1 ] ; then
+    LSLIMB=T
+ fi
 
 # Create namelist
 if [ "$1" = VAR ]; then
@@ -159,6 +163,7 @@ cat << EOF > ./NAM_lamflag
    LSCATT=$LSCATT,
    LSATEM=$LSATEM,
    LSATOB=$LSATOB,
+   LSLIMB=$LSLIMB,
  /
 EOF
 
@@ -167,7 +172,8 @@ cat ./NAM_lamflag
 #--- Bator Namelist
 cat << EOF > ./NAMELIST
  &NADIRS
-   LMFBUFR=.TRUE.,
+   ASCAT_RESOL=12500.,
+   LMFBUFR=.FALSE.,
  /
  &NAMSCEN
  /
@@ -244,6 +250,12 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         if [ $AMV_OBS -eq 1 ]; then
           echo "geow     BUFR     geowind          ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/sato7 ./BUFR.geow
+        fi
+    
+        # GPS-RO 
+        if [ $LIMB_OBS -eq 1 ]; then
+          echo "gpsro    BUFR     gpsro            ${YMD} ${HH}">>refdata
+          ln -sf $WRK/oulan/gpsro ./BUFR.gpsro
         fi
 
       # ASCAT observations 

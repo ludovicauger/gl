@@ -40,9 +40,18 @@ while getopts c:f:d:h:l:s:t: opt; do
    esac
 done
 
-FILE_PREFETCH=$WRK/mars_${DATE}${HH}+${LL}.prefetch
-# Prefetch the global file
-MARS_get_bd -c PREFETCH -d $DATE -h $HH -l $LL -t $FILE_PREFETCH || exit
+if [ $BDSTRATEGY == eps_ec ]; then
 
-# Make a local interpolation to the requested grid
-MARS_get_bd -d $DATE -h $HH -l $LL -t $TARGET -i $FILE_PREFETCH || exit
+  # Local interpolation doesn't work with the GG data, do it in one go
+  MARS_get_bd -d $DATE -h $HH -l $LL -t $TARGET || exit
+
+else
+
+  FILE_PREFETCH=$WRK/mars_${DATE}${HH}+${LL}.prefetch
+  # Prefetch the global file
+  MARS_get_bd -c PREFETCH -d $DATE -h $HH -l $LL -t $FILE_PREFETCH || exit
+
+  # Make a local interpolation to the requested grid
+  MARS_get_bd -d $DATE -h $HH -l $LL -t $TARGET -i $FILE_PREFETCH || exit
+
+fi

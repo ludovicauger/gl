@@ -1,0 +1,84 @@
+SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
+
+ !
+ ! SURFEX winds are written in greographical components
+ ! and not in model projection components as in HIRLAM
+ ! or ALADIN. So we rotate them back to target projection 
+ ! components.
+ !
+
+ USE glkind, ONLY : jpim,jprb
+ USE typez, ONLY : geometry,grib_api_key
+ USE rotations, ONLY : rotate_winds,clear_rotation
+ USE namelist_control, ONLY : maxkey
+
+ IMPLICIT NONE
+
+ ! Input
+
+ INTEGER(KIND=jpim), INTENT(IN   ) :: nkey,npkey
+ TYPE(geometry),     INTENT(IN   ) :: geo
+ TYPE(grib_api_key),      INTENT(IN   ) :: key(maxkey)
+ REAL(KIND=jprb), TARGET, INTENT(INOUT) :: fld(geo%nlon,geo%nlat,nkey+npkey)
+
+ ! Local
+ 
+ INTEGER(KIND=jpim) :: j,jj
+ TYPE(geometry)     :: surfexgeo
+ REAL(KIND=jprb)    :: uout(geo%nlon,geo%nlat),    &
+                       vout(geo%nlon,geo%nlat)
+ 
+ REAL(KIND=jprb), POINTER :: uin(:,:),vin(:,:)
+ !--------------------------------------------------------------
+
+ ! Set surfex projection ( for winds )
+ surfexgeo%gridtype = 'regular_ll'
+
+ !
+ ! Loop over all fields
+ !
+
+ J_LOOP : DO j=1,nkey
+
+    IF ( key(j)%faname(1:6) == "ZON10M" ) THEN
+
+         DO jj=1,nkey
+
+            IF ( key(jj)%faname(1:6) == "MER10M" .AND.  &
+                 key(jj)%levtype == key(j)%levtype     .AND.  &
+                 key(jj)%level == key(j)%level ) THEN
+
+                 uin => fld(:,:, j)
+                 vin => fld(:,:,jj)
+
+                 CALL rotate_winds(surfexgeo,geo,     &
+                      uin ,vin,                       &
+                      uout,vout)
+                 
+                 fld(:,:,j ) = uout
+                 fld(:,:,jj) = vout
+
+                 CYCLE J_LOOP
+
+            ENDIF
+
+         ENDDO
+
+         CALL print_grib_api_key('Missing v:',key(j))
+         CALL abort
+
+    ENDIF
+
+ ENDDO J_LOOP
+
+ !
+ ! Clear the rotation module
+ !
+ 
+ CALL clear_rotation
+
+ NULLIFY(uin,vin)
+
+ RETURN
+
+END SUBROUTINE rotate_surfex_winds

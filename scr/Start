@@ -155,16 +155,30 @@ FCINT=$FCINT				export FCINT
 StartDatePP=`mandtg -date $DTGPP`	export StartDatePP
 StartHourPP=`mandtg -hour $DTGPP`	export StartHourPP
 					export LL
+StartHH=00                              export StartHH
+StartHHPP=00                            export StartHHPP
+[ $FCINT -gt $StartHour ] && StartHH=$StartHour
+[ $FCINT -gt $StartHourPP ] && StartHHPP=$StartHourPP
 
-if [ ${ENSFIRST--1} -gt 0 ]; then
-  ENSLAST=`echo $ENSFIRST $ENSSIZE | awk '{printf "%3.3d",$1+$2-1}'`
-else
-  ENSLAST=$ENSSIZE
-fi
-export ENSLAST
+# Expand list(s) of ensemble members
+export ENSMSEL ENSMDA ENSSIZE ENSMFIRST ENSMLAST
+ENSMSEL=`perl -S Ens_util.pl ENSMSEL "$ENSMSEL"`
+ENSMDA=`perl -S Ens_util.pl ENSMDA "$ENSMDA"`
+
+# compute derived quantities, needed in harmeps.tdf
+ENSSIZE=`perl -S Ens_util.pl ENSSIZE`
+ENSMFIRST=`perl -S Ens_util.pl ENSMFIRST`
+ENSMLAST=`perl -S Ens_util.pl ENSMLAST`
+
 
 # start miniSMS, default for harmonie.tdf
-[ "$PLAYFILE" ] || PLAYFILE=harmonie
+if [ ! "$PLAYFILE" ]; then
+  if [ $ENSSIZE -gt 0 ]; then
+    PLAYFILE=harmeps
+  else
+    PLAYFILE=harmonie
+  fi
+fi
 export PLAYFILE
 # Make sure the PLAYFILE is a part of the environment regardless if it is set as CLA
 HM_CLA="$HM_CLA PLAYFILE=$PLAYFILE " 

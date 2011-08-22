@@ -1,0 +1,216 @@
+SUBROUTINE get_cadre(geo,key)
+
+  USE glkind, ONLY: jpim,jprb
+  USE typez 
+  USE cadre 
+  USE konstants 
+
+  IMPLICIT NONE
+
+  ! Input
+  TYPE(geometry),      INTENT(INOUT) :: geo
+  TYPE(grib_api_key ), INTENT(INOUT) :: key
+
+  ! Local
+  INTEGER(KIND=jpim) :: i
+
+  REAL(KIND=jprb) :: wx,wy
+  ! ---------------------------------------------------
+
+  !
+  ! The expected FA projection is fixed at the moment
+  !
+
+  ! Cadre 1 Dimensions
+
+  IF (ALLOCATED(icad1))  THEN
+
+     IF ( lfainfo ) THEN
+        WRITE(6,*)'icad1'
+        DO i = 1,UBOUND(icad1,1)
+           WRITE(6,*)i,icad1(i)
+        ENDDO
+     ENDIF
+
+     geo%truncy  =  icad1(1)
+     geo%nlat    =  icad1(2)
+     geo%nlon    =  icad1(3)
+     geo%nlev    =  icad1(4)
+     geo%truncx  = -icad1(5)
+
+  ELSE
+     WRITE(6,*)'Cadre dimensions not set'
+  ENDIF
+
+  ! Cadre 2 Redpoinpol
+
+  IF (ALLOCATED(icad3)) THEN
+     IF ( lfainfo ) THEN
+        WRITE(6,*)'icad3'
+        DO i = 1,UBOUND(icad3,1)
+           WRITE(6,*)i,icad3(i)
+        ENDDO
+     ENDIF
+
+     geo%cie    = icad3(2)
+     geo%nlon_e = geo%nlon - icad3(4)
+     geo%nlat_e = geo%nlat - icad3(6)
+     geo%nlon_i = icad3(7)
+     geo%nlat_i = icad3(8)
+  
+  ELSE
+     WRITE(6,*)'Redpoinpol not set'
+  ENDIF
+
+  ! Cadre 4 Sinlatitude
+
+  IF (ALLOCATED(zcad4)) THEN
+     IF ( lfainfo ) THEN
+        WRITE(6,*)'zcad4'
+        DO i = 1,UBOUND(zcad4,1)
+           WRITE(6,*)i,zcad4(i)
+        ENDDO
+     ENDIF
+
+     IF ( ABS(zcad4(15)-zcad4(16)) < 1.e-3_jprb .AND.      &
+             (zcad4(15) > 0.0_jprb .OR. zcad4(16) > 0.0_jprb )) THEN
+
+        ! Old file format
+
+        geo%lonc     = zcad4(02) / radi
+        geo%latc     = zcad4(03) / radi
+        geo%west     = zcad4(04) / radi
+        geo%south    = zcad4(05) / radi
+        geo%east     = zcad4(06) / radi
+        geo%north    = zcad4(07) / radi
+        geo%projlon  = zcad4(08) / radi
+        geo%projlat  = zcad4(09) / radi
+        geo%projlat2 = zcad4(09) / radi
+        geo%dlat     = zcad4(15)
+        geo%dlon     = zcad4(16)
+
+        IF ( ABS(zcad4(10)) < 1.e-6_jprb )                   geo%gridtype = 'mercator'
+        IF ( zcad4(10) > 0._jprb .AND.  zcad4(2) < 1._jprb ) geo%gridtype = 'lambert'
+        IF ( ABS(zcad4(10)-1._jprb) < 1.e-6_jprb )           geo%gridtype = 'polar_stereographic'
+
+
+      ELSEIF ( ABS(zcad4(07)-zcad4(08)) < 1.e-2_jprb) THEN
+
+        ! New file format
+
+        IF ( ABS(zcad4(2)) < 1.e-6_jprb )                   geo%gridtype = 'mercator'
+        IF ( zcad4(2) > 0._jprb .AND.  zcad4(2) < 1._jprb ) geo%gridtype = 'lambert'
+        IF ( ABS(zcad4(2)-1._jprb) < 1.e-6_jprb )           geo%gridtype = 'polar_stereographic'
+        IF ( ABS(zcad4(1)+2._jprb) < 1.e-6_jprb)            geo%gridtype = 'rotated_mercator'
+
+        geo%projlon  = zcad4(03) / radi
+        geo%projlat  = zcad4(04) / radi
+        geo%projlat2 = zcad4(04) / radi
+        geo%lonc     = zcad4(05) / radi
+        geo%latc     = zcad4(06) / radi
+        geo%dlat     = zcad4(07)
+        geo%dlon     = zcad4(08)
+        geo%west     = zcad4(13) / radi
+        geo%south    = zcad4(14) / radi
+        geo%east     = zcad4(15) / radi
+        geo%north    = zcad4(16) / radi
+     ELSE
+        WRITE(6,*)'Can not handle this cadre in get_cadre'
+        CALL abort
+     ENDIF
+
+     IF (geo%west >    180._jprb ) geo%west    = geo%west    - 360._jprb
+     IF (geo%east >    180._jprb ) geo%east    = geo%east    - 360._jprb
+     IF (geo%projlon > 180._jprb ) geo%projlon = geo%projlon - 360._jprb
+     IF (geo%lonc >    180._jprb ) geo%lonc    = geo%lonc    - 360._jprb
+
+     ! 
+     ! In aladin the geographical boundaries defines only the C+I point. 
+     ! Here we recalculate (east,north) to reflect the C+I+E point
+     ! else we will have an inconsistency in adjust_area when
+     ! converting to GRIB
+     ! 
+
+     SELECT CASE(geo%gridtype)
+
+     CASE('lambert')
+
+
+     CALL reglambert2(geo%west,geo%south,     &
+          wx,wy,1,1,         &
+          geo%projlon,                        &
+          geo%projlat,                        &
+          geo%projlat2,                       &
+          1)
+    
+     wx = wx + (geo%nlon - 1 ) * geo%dlon
+     wy = wy + (geo%nlat - 1 ) * geo%dlat
+
+     CALL reglambert2(geo%east,geo%north,     &
+          wx,wy,1,1,         &
+          geo%projlon,                        &
+          geo%projlat,                        &
+          geo%projlat2,                       &
+          -1)
+
+     CASE('polar_stereographic')
+
+          wx = geo%nlon
+          wy = geo%nlat
+
+          CALL regpol(.TRUE.,geo%east,geo%north,   &
+                   wx,wy,1,1,                      &
+                   geo%dlon,geo%south,geo%west,    &
+                   geo%projlat,geo%projlon)
+
+     CASE('rotated_mercator')
+
+         CALL RTMERCATOR(geo%west,geo%south,     &
+          wx,wy,1,1,                          &
+          geo%lonc,                        &
+          geo%latc,                        &
+          geo%projlon,                       &
+          1)
+   
+         wx = wx + (geo%nlon - 1 ) * geo%dlon
+         wy = wy + (geo%nlat - 1 ) * geo%dlat
+
+
+         CALL RTMERCATOR(geo%east,geo%north,      &
+         wx,wy,1,1,                          &
+         geo%lonc,                        &
+         geo%latc,                        &
+         geo%projlon,                       &
+         -1)
+
+     CASE DEFAULT
+    
+        WRITE(6,*)'Cannot handle this projection in get_cadre ',geo%gridtype
+
+     END SELECT
+
+  ELSE
+     WRITE(6,*)'Sinlatitude not set'
+  ENDIF
+
+  ! Description
+
+  IF (ALLOCATED(icad7)) THEN
+     IF ( lfainfo ) THEN
+        WRITE(6,*)'icad7'
+        DO i = 1,UBOUND(icad7,1)
+           WRITE(6,*)i,icad7(i)
+        ENDDO
+     ENDIF
+ !   key = grib_api_key(0,0,0,0,icad7(1),icad7(2),icad7(3),icad7(4),00,icad7(7),0,0,0,0,0,  &
+ !                 -1,0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+  ELSE
+ !   key = grib_api_key(0,0,0,0,2000,01,01,00,00,00,0,0,0,0,0,                              &
+ !                 -1,0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+  ENDIF
+
+  geo%arakawa = 'A'
+ 
+  RETURN
+
+END SUBROUTINE get_cadre

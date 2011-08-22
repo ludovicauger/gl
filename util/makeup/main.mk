@@ -280,7 +280,7 @@ tidy:
 		tidy ; \
 	done
 
-.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs show_fclibs precompiledi rsync intfb modpath
+.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs show_fclibs precompiled rsync intfb modpath
 
 #-- Less important stuff below this line 
 

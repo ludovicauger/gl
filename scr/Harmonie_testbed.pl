@@ -65,7 +65,7 @@ if ( ($host eq "f02n07l") || ($host eq "f05n07l") ) { $host="njord"; }
 # Force ecgaNN hostname to ecgate
 if ( $host =~ /ecga/ ) { $host="ecgate"; }
 
-# Set experiment name 
+# Set experiment name
 my $EXP; 
 $EXP = $ENV{EXP} or $EXP = 'EXP';
 
@@ -76,7 +76,7 @@ $EXP = $ENV{EXP} or $EXP = 'EXP';
  my $NESTED_3WAY  = 'TEST_2.5';
  my $NESTED_2WAY  = 'TEST_8';
  my $NESTED_1WAY  = 'TEST_11';
- my $VAR4D_DOMAIN = 'TEST_11_BIG';
+ my $VAR4D_DOMAIN = 'SCANDINAVIA';
          my $VLEV = 'HIRLAM_60';
       my $CLIMDIR = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS';
 my $DECOMPOSITION = '1D';
@@ -88,46 +88,48 @@ my $DECOMPOSITION = '1D';
 
  my %host_defs = (
 
- 'default' => {
-   'LL'         => $ll,
-   'BINDIR'     => '$HM_DATA/../'.$EXP.'/bin',
-   'BUILD'      => 'no',
+  'default' => {
+   'LL'             => $ll,
+   'BINDIR'         => '$HM_DATA/../'.$EXP.'/bin',
+   'BUILD'          => 'no',
    'BUILD_ROOTPACK' => 'no',
-   'MAKEGRIB'   => 'yes',
-   'POSTP'      => 'yes',
-   'PPTYPE'     => "\'pp md zz\'",
+   'MAKEGRIB'       => 'yes',
+   'POSTP'          => 'yes',
+   'PPTYPE'         => "\'pp md zz\'",
    'ARCHIVE_ECMWF'  => 'no',
- },
+  },
  
- 'ecgate' => {
+  'ecgate' => {
    'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB/',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
    'LARGE_EC_BD' => 'yes',
- },
+  },
 
- 'gimle' => {
-   'BDDIR'      => '/nobackup/smhid8/sm_uandr/HARMONIE/testbed_data/36h1/8852/$BDLIB',
-   'OBDIR'      => '/nobackup/smhid8/sm_uandr/HARMONIE/testbed_data/36h1/8852/observations',
+  'gimle' => {
+   'BDDIR'      => '/nobackup/smhid8/sm_uandr/HARMONIE/testbed_data/36h1/9209/$BDLIB',
+   'OBDIR'      => '/nobackup/smhid8/sm_uandr/HARMONIE/testbed_data/36h1/9209/observations',
    'PPTYPE'     => "\'pp md zz\'",
- },
+  },
 
- 'njord' => {
+  'njord' => {
    'OBSMONITOR'     => 'no',
    'BDDIR'          => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
    'OBDIR'          => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/obs',
    'ARCHIVE_ECMWF'  => 'no',
- },
+  },
 
- 'nrlx019.dyn.smhi.se' => {
+  'nrlx019.dyn.smhi.se' => {
    'BDDIR'      => '/local_disk/local/data/$BDLIB/',
    'OBDIR'      => '/local_disk/local/data/obs/',
- },
+  },
+
   'pc2640' => {
    'BDDIR'      => '/disk1/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
    'OBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/obs/',
   }
-);
+
+ );
 
 unless ( exists $host_defs{$host} ) { $host="default"; } ;
  # Merge host definitions with default
@@ -140,8 +142,8 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  }
 
  # Default settings
-unless ( exists $host_defs{$host}{'DTG'} ) { $host_defs{$host}{'DTG'} = $dtg ; } ;
-unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $dtgend ; } ;
+ unless ( exists $host_defs{$host}{'DTG'} )           { $host_defs{$host}{'DTG'}           = $dtg ; } ;
+ unless ( exists $host_defs{$host}{'DTGEND'} )        { $host_defs{$host}{'DTGEND'}        = $dtgend ; } ;
  unless ( exists $host_defs{$host}{'DOMAIN'} )        { $host_defs{$host}{'DOMAIN'}        = $NESTED_1WAY ; } ;
  unless ( exists $host_defs{$host}{'VLEV'} )          { $host_defs{$host}{'VLEV'}          = $VLEV ; } ;
  unless ( exists $host_defs{$host}{'DOMAIN'} )        { $host_defs{$host}{'DOMAIN'}        = $NESTED_1WAY ; } ;
@@ -167,7 +169,7 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  $test_defs{'ALADIN_4DVAR'}{'DOMAIN'}  = $VAR4D_DOMAIN ;
 
  $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'config'}  = 'ALADIN_3DVAR' ;
- $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'DOMAIN'}     = 'RCR_POLAR' ;
+ $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'DOMAIN'}  = 'RCR_POLAR' ;
 
  $test_defs{'ALADIN_NONE'}{'config'}  = 'ALADIN' ;
  $test_defs{'ALADIN_NONE'}{'ANAATMO'} = 'none' ;
@@ -183,8 +185,8 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  $test_defs{'ALADIN_TLAD'}{'LL'}       = '3' ;
 
  $test_defs{'ALADIN_SURFEX'}{'config'}   = 'ALADIN' ;
- $test_defs{'ALADIN_SURFEX'}{'SURFACE'}    = 'surfex' ;
- $test_defs{'ALADIN_SURFEX'}{'DFI'}        = 'none' ;
+ $test_defs{'ALADIN_SURFEX'}{'SURFACE'}  = 'surfex' ;
+ $test_defs{'ALADIN_SURFEX'}{'DFI'}      = 'none' ;
 
  $test_defs{'ALADIN_NH'}{'config'}     = 'ALADIN' ;
  $test_defs{'ALADIN_NH'}{'DYNAMICS'}   = 'nh' ;
@@ -196,13 +198,13 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  $test_defs{'ALADIN_PPONLY'}{'VERIFY'}   = 'yes' ;
 
  $test_defs{'ALADIN_NH_SURFEX_1D'}{'config'}               = 'ALADIN' ;
- $test_defs{'ALADIN_NH_SURFEX_1D'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'ALADIN_NH_SURFEX_1D'}{'SURFACE'} = 'surfex';
+ $test_defs{'ALADIN_NH_SURFEX_1D'}{'DYNAMICS'}             = 'nh' ;
+ $test_defs{'ALADIN_NH_SURFEX_1D'}{'SURFACE'}              = 'surfex';
  $test_defs{'ALADIN_NH_SURFEX_1D'}{'DECOMPOSITION'}        = '1D';
 
  $test_defs{'ALADIN_NH_SURFEX_2D'}{'config'}               = 'ALADIN' ;
- $test_defs{'ALADIN_NH_SURFEX_2D'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'ALADIN_NH_SURFEX_2D'}{'SURFACE'} = 'surfex';
+ $test_defs{'ALADIN_NH_SURFEX_2D'}{'DYNAMICS'}             = 'nh' ;
+ $test_defs{'ALADIN_NH_SURFEX_2D'}{'SURFACE'}              = 'surfex';
  $test_defs{'ALADIN_NH_SURFEX_2D'}{'DECOMPOSITION'}        = '2D';
 
  $test_defs{'ALADIN_2D'}{'config'}     = 'ALADIN' ;
@@ -296,19 +298,19 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  $test_defs{'AROME_EKF'}{'ANAATMO'}       = 'blending' ;
  $test_defs{'AROME_EKF'}{'ANASURF'}       = 'CANARI_EKF_SURFEX' ;
 
- $test_defs{'AROME_1D'}{'config'}        = 'AROME' ;
- $test_defs{'AROME_1D'}{'DECOMPOSITION'} = '1D' ;
+ $test_defs{'AROME_1D'}{'config'}         = 'AROME' ;
+ $test_defs{'AROME_1D'}{'DECOMPOSITION'}  = '1D' ;
 
- $test_defs{'AROME_2D'}{'config'}        = 'AROME' ;
- $test_defs{'AROME_2D'}{'DECOMPOSITION'} = '2D' ;
+ $test_defs{'AROME_2D'}{'config'}         = 'AROME' ;
+ $test_defs{'AROME_2D'}{'DECOMPOSITION'}  = '2D' ;
 
  $test_defs{'AROME_EDMFM'}{'config'}           = 'AROME' ;
  $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
 
  $test_defs{'AROME_NONE_EDMFM'}{'config'}           = 'AROME' ;
  $test_defs{'AROME_NONE_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
- $test_defs{'AROME_NONE_EDMFM'}{'ANAATMO'} = 'none' ;
- $test_defs{'AROME_NONE_EDMFM'}{'ANASURF'} = 'none' ;
+ $test_defs{'AROME_NONE_EDMFM'}{'ANAATMO'}          = 'none' ;
+ $test_defs{'AROME_NONE_EDMFM'}{'ANASURF'}          = 'none' ;
 
  $test_defs{'AROME_NONE'}{'config'}  = 'AROME' ;
  $test_defs{'AROME_NONE'}{'ANAATMO'} = 'none' ;
@@ -357,8 +359,8 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  $test_defs{'ALARO_NH_2D'}{'DYNAMICS'}             = 'nh' ;
  $test_defs{'ALARO_NH_2D'}{'DECOMPOSITON'}         = '2D';
 
- $test_defs{'ALARO_2D'}{'config'}               = 'ALARO' ;
- $test_defs{'ALARO_2D'}{'DECOMPOSITON'}         = '2D';
+ $test_defs{'ALARO_2D'}{'config'}                  = 'ALARO' ;
+ $test_defs{'ALARO_2D'}{'DECOMPOSITON'}            = '2D';
 
  $test_defs{'ALARO_NONE'}{'config'}  = 'ALARO' ;
  $test_defs{'ALARO_NONE'}{'ANAATMO'} = 'none' ;
@@ -371,12 +373,12 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  $test_defs{'ALARO_NH_BD_HIRLAM'}{'DOMAIN'}     = $NESTED_2WAY;
  $test_defs{'ALARO_NH_BD_HIRLAM'}{'DYNAMICS'}   = 'nh' ;
  $test_defs{'ALARO_NH_BD_HIRLAM'}{'HOST_MODEL'} = 'hir';
- $test_defs{'ALARO_NH_BD_HIRLAM'}{'BDLIB'} = 'RCRa';
+ $test_defs{'ALARO_NH_BD_HIRLAM'}{'BDLIB'}      = 'RCRa';
 
-#
-# Add additional verification configurations
-# These are copies of the above defined ones 
-#
+ #
+ # Add additional verification configurations
+ # These are copies of the above defined ones 
+ #
 
     my $dtg_verif = 2007010100 ;
  my $dtgend_verif = 2007011518 ;
@@ -391,26 +393,26 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  $test_defs{'ALADIN_VERIF'}{'POSTP'}     = 'no';
 
  $test_defs{'ALARO_VERIF'}{'config'}     = 'ALARO' ;
- $test_defs{'ALARO_VERIF'}{'VERIFY'}  = 'yes' ;
- $test_defs{'ALARO_VERIF'}{'OBSEXTR'} = 'bufr' ;
- $test_defs{'ALARO_VERIF'}{'DTGD'}    = $dtg_verif;
- $test_defs{'ALARO_VERIF'}{'DTGEND'}  = $dtgend_verif;
- $test_defs{'ALARO_VERIF'}{'LL'}      = 30;
- $test_defs{'ALARO_VERIF'}{'MAKEGRIB'}  = 'no';
- $test_defs{'ALARO_VERIF'}{'POSTP'}     = 'no';
+ $test_defs{'ALARO_VERIF'}{'VERIFY'}     = 'yes' ;
+ $test_defs{'ALARO_VERIF'}{'OBSEXTR'}    = 'bufr' ;
+ $test_defs{'ALARO_VERIF'}{'DTGD'}       = $dtg_verif;
+ $test_defs{'ALARO_VERIF'}{'DTGEND'}     = $dtgend_verif;
+ $test_defs{'ALARO_VERIF'}{'LL'}         = 30;
+ $test_defs{'ALARO_VERIF'}{'MAKEGRIB'}   = 'no';
+ $test_defs{'ALARO_VERIF'}{'POSTP'}      = 'no';
 
  $test_defs{'AROME_VERIF'}{'config'}     = 'AROME' ;
- $test_defs{'AROME_VERIF'}{'VERIFY'}  = 'yes' ;
- $test_defs{'AROME_VERIF'}{'OBSEXTR'} = 'bufr' ;
- $test_defs{'AROME_VERIF'}{'DTGD'}    = $dtg_verif;
- $test_defs{'AROME_VERIF'}{'DTGEND'}  = $dtgend_verif;
- $test_defs{'AROME_VERIF'}{'LL'}      = 30;
+ $test_defs{'AROME_VERIF'}{'VERIFY'}     = 'yes' ;
+ $test_defs{'AROME_VERIF'}{'OBSEXTR'}    = 'bufr' ;
+ $test_defs{'AROME_VERIF'}{'DTGD'}       = $dtg_verif;
+ $test_defs{'AROME_VERIF'}{'DTGEND'}     = $dtgend_verif;
+ $test_defs{'AROME_VERIF'}{'LL'}         = 30;
  $test_defs{'AROME_VERIF'}{'MAKEGRIB'}   = 'no';
  $test_defs{'AROME_VERIF'}{'POSTP'}      = 'no';
 
-#
+ #
  # Set the configuration
-# List available configurations if the requested is not recognized
+ # List available configurations if the requested is not recognized
  my ($domain,$vertlev);
  if ( defined($test_defs{$config}{'DOMAIN'})) {
    $domain=$test_defs{$config}{'DOMAIN'};
@@ -445,20 +447,20 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  }
  # Merge the test definition and default configuration
  for my $role ( sort keys %{ $config_defs{$standard_conf} } ) {
-     unless ( exists  $test_defs{$config}{$role} ) {
+   unless ( exists  $test_defs{$config}{$role} ) {
       $test_defs{$config}{$role}=$config_defs{$standard_conf}{$role} ;
-     } ;
+   } ;
  } ;
 
  unless ( exists  $test_defs{$config}{'PLAYFILE'} ) { $test_defs{$config}{'PLAYFILE'}='harmonie' ; } ;
 
-#
-# Return the requested value if -g is given
-unless ( $get_val eq "undefined" ) {
+ #
+ # Return the requested value if -g is given
+ unless ( $get_val eq "undefined" ) {
    unless ( exists  $test_defs{$config}{$get_val} ) { die "Value $get_val not defined for $config \n"; } ;
    print "$test_defs{$config}{$get_val}\n";
    exit 0 ;
-} ;
+ } ;
 
  #
  # Get current revision
@@ -514,12 +516,12 @@ unless ( $get_val eq "undefined" ) {
  for my $role ( sort keys %{ $test_defs{$config} } ) {
    if (!defined($changed_settings{$config}{$role}) ) {
      unless ( $role eq "DTG" || $role eq "DTGEND" || $role eq "DECOMPOSITION" || $role eq "description" ) {
-    print " Add new settings $role=$test_defs{$config}{$role} \n";
-    print CO "export $role=$test_defs{$config}{$role}\n";
+       print " Add new settings $role=$test_defs{$config}{$role} \n";
+       print CO "export $role=$test_defs{$config}{$role}\n";
+     } ;
    } ;
  } ;
- } ;
- 
+
  close CI ;
  close CO ;
 
@@ -541,53 +543,53 @@ unless ( $get_val eq "undefined" ) {
      $test_defs{$config}{'Env_submit'}{'nprocy'}=&submission_host_defs($host,$test_defs{$config}{'DOMAIN'},$test_defs{$config}{'DECOMPOSITION'},'nprocy');
        }
      for my $var ( sort keys %{ $test_defs{$config}{'Env_submit'} } ) {
-     if ( $test_defs{$config}{'Env_submit'}{$var} eq 'submission_details_undefined'){
-       @submit_not_defined="HOST=$host CONFIG=$config VAR=$var";
+       if ( $test_defs{$config}{'Env_submit'}{$var} eq 'submission_details_undefined'){
+         @submit_not_defined="HOST=$host CONFIG=$config VAR=$var";
+       }
      }
    }
-     }
-   if ( @submit_not_defined > 0 ){
-     print "Env_submit can not be altered because the following undefined values were found:\n";
+     if ( @submit_not_defined > 0 ){
+       print "Env_submit can not be altered because the following undefined values were found:\n";
        for my $undef_line ( @submit_not_defined  ){
-       print "$undef_line\n";
-     }
-     exit 1;
-   } else {
+         print "$undef_line\n";
+       }
+       exit 1;
+     } else {
        my $submit_input=$HM_WD."/Env_submit";
        my $submit_output="Env_submit";
 
-     open SI, "< $submit_input" or die "cannot open $submit_input \n";
-     open SO, "> $submit_output" or die "cannot open $submit_output \n";
+       open SI, "< $submit_input" or die "cannot open $submit_input \n";
+       open SO, "> $submit_output" or die "cannot open $submit_output \n";
 
-     print "\n\n";
-     print " Input $submit_input \n";
-     print " Output $submit_output \n\n";
+       print "\n\n";
+       print " Input $submit_input \n";
+       print " Output $submit_output \n\n";
 
 
-     #
-     # Read the input file and change requested variables
-     #
+       #
+       # Read the input file and change requested variables
+       #
 
-     while ( <SI> ) {
-       chomp ;
+       while ( <SI> ) {
+         chomp ;
          for my $role ( sort keys %{ $test_defs{$config}{'Env_submit'} } ) {
-         if ( $_ =~ /\$$role\s*=/ ) {
+           if ( $_ =~ /\$$role\s*=/ ) {
              my @tmp = split(' #',$_) ;
-           $tmp[0]=~s/\s+//g;                     # Remove possible blanks in string
+             $tmp[0]=~s/\s+//g;                     # Remove possible blanks in string
              my @subcheck = split('=',$tmp[0]);
-           if ( "\$$role" eq "$subcheck[0]" ) {
-              print SO "#OLD: $_\n";
-              print " Change $tmp[0] to \$$role=$test_defs{$config}{'Env_submit'}{$role} \n";
-              $tmp[0]="\$$role=$test_defs{$config}{'Env_submit'}{$role};";
-              $_=$tmp[0];
+             if ( "\$$role" eq "$subcheck[0]" ) {
+                print SO "#OLD: $_\n";
+                print " Change $tmp[0] to \$$role=$test_defs{$config}{'Env_submit'}{$role} \n";
+                $tmp[0]="\$$role=$test_defs{$config}{'Env_submit'}{$role};";
+                $_=$tmp[0];
+             };
            };
          };
+         print SO "$_\n";
        };
-       print SO "$_\n";
-     };
-     close SI ;
-     close SO
-   }
+       close SI ;
+       close SO
+     }
    }
  } else {
    print "\n Using default Env_submit\n";
@@ -657,35 +659,13 @@ sub submission_host_defs{
        # Set PEs depending on domain
        'SMALL' => {
          '1D' => {
-         'nprocx' =>  '1',
+           'nprocx' =>  '1',
            'nprocy' =>  '4',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '2',
-       },
-       },
-       'BIG' => {
-         '1D' => {
-         'nprocx' =>  '1',
-         'nprocy' => '64',
-       },
-         '2D' => {
-         'nprocx' =>  '8',
-         'nprocy' =>  '8',
-       },
-       },
-    },
-    'njord' => {
-       'SMALL' => {
-         '1D' => {
-         'nprocx' =>  '1',
-           'nprocy' =>  '4',
-       },
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
-       },
+         },
        },
        'BIG' => {
          '1D' => {
@@ -693,33 +673,55 @@ sub submission_host_defs{
            'nprocy' =>  '64',
          },
          '2D' => {
-         'nprocx' =>  '8',
-         'nprocy' =>  '8',
+           'nprocx' =>  '8',
+           'nprocy' =>  '8',
+         },
        },
-     },
-     },
-     'ecgate' => {
+    },
+    'njord' => {
        'SMALL' => {
          '1D' => {
-         'nprocx' =>  '1',
+           'nprocx' =>  '1',
            'nprocy' =>  '4',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '2',
-       },
+         },
        },
        'BIG' => {
          '1D' => {
-         'nprocx' =>  '1',
-         'nprocy' => '40',
-       },
+           'nprocx' =>  '1',
+           'nprocy' =>  '64',
+         },
          '2D' => {
-         'nprocx' =>  '5',
-         'nprocy' =>  '8',
+           'nprocx' =>  '8',
+           'nprocy' =>  '8',
+         },
        },
+     },
+     'ecgate' => {
+       'SMALL' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '4',
+         },
+         '2D' => {
+           'nprocx' =>  '2',
+           'nprocy' =>  '2',
+         },
        },
+       'BIG' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' => '40',
+         },
+         '2D' => {
+           'nprocx' =>  '5',
+           'nprocy' =>  '8',
+         },
        },
+     },
      'pc2640' => {
        'SMALL' => {
          '1D' => {
@@ -729,7 +731,7 @@ sub submission_host_defs{
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '2',
-       },
+         },
        },
      },
   );

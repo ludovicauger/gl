@@ -1,0 +1,467 @@
+SUBROUTINE setup_harm_intp(gid,nreadkey,   &
+ npar_surf_clim,npar_surf,npar_mlev,       &
+ climgeo)
+
+ ! 
+ ! Setup the namelist for HARMONIE LBC coupling with ECMWF
+ ! 
+ ! Ulf Andrae, SMHI, 2006
+ !
+
+ USE glkind, ONLY: jpim,jprb
+ USE typez
+ USE namelist_control, ONLY : readkey,mlevkey,         &
+                              atmkey,max_atmkey,       &
+                              afull,bfull,ahalf,bhalf, &
+                              outgeo,output_format,    &
+                              lnhdyn,lskip_surface,    &
+                              lqgp,order,              &
+                              luse_any_sfc_time,       &
+                              printlev, input_source,  &
+                              outkey
+
+ USE grib_api_list, ONLY : glist,soft_check_key
+ USE fa_and_grib, ONLY : find_grb
+
+ IMPLICIT NONE
+
+ ! Input 
+
+ INTEGER(KIND=jpim),        INTENT(IN   ) :: gid
+ INTEGER(KIND=jpim),        INTENT(INOUT) :: npar_surf_clim
+ INTEGER(KIND=jpim),        INTENT(INOUT) :: npar_surf
+ INTEGER(KIND=jpim),        INTENT(INOUT) :: npar_mlev
+ INTEGER(KIND=jpim),        INTENT(  OUT) :: nreadkey
+ TYPE(geometry), INTENT(  IN ) :: climgeo
+
+
+ ! Local
+
+ INTEGER(KIND=jpim) :: i,j,iis,iie,nlev,             &
+                       ii_geo,ii_ps,nnnq
+
+ CHARACTER(LEN=03) :: ci = ''
+
+ !--------------------------------------------------------------------------------
+
+
+ ! Setup parameters to be read
+
+ nlev        = outgeo%nlev
+ outgeo      = climgeo
+ outgeo%nlev = nlev
+
+ IF (outgeo%nlev <= 0 ) THEN
+    
+    ! Copy the levels on the input file
+
+    outgeo%nlev = glist(gid)%geo%nlev
+
+    afull(1:outgeo%nlev)   = glist(gid)%afull
+    bfull(1:outgeo%nlev)   = glist(gid)%bfull
+    ahalf(1:outgeo%nlev+1) = glist(gid)%ahalf
+    bhalf(1:outgeo%nlev+1) = glist(gid)%bhalf
+
+ ENDIF
+
+ ! Use the levels from the namelist
+    
+ IF (SUM(ahalf)< 1.e-6_jprb .OR. SUM(afull)< 1.e-6_jprb  ) THEN
+
+    IF (SUM(ahalf)< 1.e-6_jprb .AND.          &
+        SUM(bhalf)< 1.e-6_jprb  ) THEN
+       ahalf(outgeo%nlev+1) = 0._jprb
+       bhalf(outgeo%nlev+1) = 1._jprb
+   
+       DO i=outgeo%nlev,1,-1
+          ahalf(i) = 2._jprb * afull(i) - ahalf(i+1)
+          bhalf(i) = 2._jprb * bfull(i) - bhalf(i+1)
+       ENDDO
+   
+       ahalf = MAX(0._jprb,ahalf)
+       bhalf = MAX(0._jprb,bhalf)
+                                                    
+    ELSEIF (SUM(afull)< 1.e-6_jprb .AND.          &
+            SUM(bfull)< 1.e-6_jprb  ) THEN
+   
+       DO i=outgeo%nlev,1,-1
+          afull(i) = 0.5_jprb * SUM(ahalf(i:i+1))
+          bfull(i) = 0.5_jprb * SUM(bhalf(i:i+1))
+       ENDDO
+   
+       afull = MAX(0._jprb,afull)
+       bfull = MAX(0._jprb,bfull)
+   
+    ELSE
+       WRITE(6,*)'NO A or B given in namelist'
+       CALL ABORT
+    ENDIF
+ ENDIF
+
+ IF ( lskip_surface ) THEN
+
+    npar_surf_clim = 0
+    npar_surf      = 0
+    iis = 0
+    iie = 0
+
+ ELSE
+
+ !
+ ! The following fields are taken from a
+ ! ALADIN climate file or possibly from the previous forecast
+ ! See get_aladin_climate.F90
+ !
+ !
+ ! 1 SURFZ0.FOIS.G    083   Surface roughness * g
+ ! 2 SURFALBEDO       084   Surface albedo
+ ! 3 SURFEMISSIVITE   235   Surface emissivity
+ ! 4 SURFEPAIS.SOL    237   Soil depth
+ ! 5 SURFET.GEOPOTENT 221   SDV of orography * g
+ ! 6 SURFVAR.GEOP.ANI 222   Anisotropy coeff. of topography
+ ! 7 SURFVAR.GEOP.DIR 220   Direction of main axis of topography
+ ! 8 SURFIND.TERREMER 081   Land/Sea mask
+ !18 SURFAEROS.SEA   >001:251-00000-'surface'@   1011500+000 000 Surface aerosol sea           
+ !10 SURFIND.VEG.DOMI 231   Index of vegetation
+ !11 SURFIND.FOLIAIRE 232   Leaf Area Index
+ !12 SURFPROP.ARGILE  225   Percentage of clay within soil
+ !13 SURFPROP.SABLE   226   Percentage of sand within soil
+ !14 SURFRESI.STO.MIN 2'v'   Stomatal minium resistance
+ !15 SURFGZ0.THERM    239   Thermal roughness length
+ !16 SURFALBEDO.SOLNU 229   Albedo for bare ground
+ !17 SURFALBEDO.VEG   230   Albedo for vegetation
+ !18 SURFAEROS.SEA   >001:251-00000-'surface'@   1011500+000 000 Surface aerosol sea           
+ !19 SURFAEROS.LAND  >001:252-00000-'surface'@   1011500+000 000 Surface aerosol land          
+ !20 SURFAEROS.SOOT  >001:253-00000-'surface'@   1011500+000 000 Surface aerosol soot?         
+ !21 SURFAEROS.DESERT>001:254-00000-'surface'@   1011500+000 000 Surface aerosol desert        
+ !22 SURFA.OF.OZONE  >001:248-00000-'surface'@   1011500+000 000 SURFA OZONE                   
+ !23 SURFB.OF.OZONE  >001:249-00000-'surface'@   1011500+000 000 SURFB OZONE                   
+ !24 SURFC.OF.OZONE  >001:250-00000-'surface'@   1011500+000 000 SURFC OZONE     
+ 
+ npar_surf_clim = 24
+
+ iis = 1
+ iie = npar_surf_clim 
+
+ !readkey(iis:iie)%shortname = (/083,084,235,237,221,222,220,081,087,231,232,225,226,2'v',239,229,230,251,252,253,254,248,249,250/)
+
+ readkey(iis:iie)%nnn = 0
+ readkey(iis:iie)%faname = (/ &
+  'SURFZ0.FOIS.G   ', &
+  'SURFALBEDO      ', &
+  'SURFEMISSIVITE  ', &
+  'SURFEPAIS.SOL   ', &
+  'SURFVAR.GEOP.ANI', &
+  'SURFVAR.GEOP.DIR', &
+  'SURFET.GEOPOTENT', &
+  'SURFIND.TERREMER', &
+  'SURFPROP.VEGETAT', &
+  'SURFIND.VEG.DOMI', &
+  'SURFIND.FOLIAIRE', &
+  'SURFPROP.ARGILE ', &
+  'SURFPROP.SABLE  ', &
+  'SURFRESI.STO.MIN', &
+  'SURFGZ0.THERM   ', &
+  'SURFALBEDO.SOLNU', &
+  'SURFALBEDO.VEG  ', &
+  'SURFAEROS.SEA   ', &
+  'SURFAEROS.LAND  ', &
+  'SURFAEROS.SOOT  ', &
+  'SURFAEROS.DESERT', &
+  'SURFA.OF.OZONE  ', &
+  'SURFB.OF.OZONE  ', &
+  'SURFC.OF.OZONE  '/)
+
+
+ !
+ ! Surface gridpoint fields to be read from a previous 
+ ! forecast or ECMWF
+ !
+ !   ALADIN                        ECMWF              DESCRIPTION
+ ! 
+ ! 1 SURFTEMPERATURE  (K)          skt (K)            Surface temperature 
+ ! 2 SURFRESERV.EAU   (kg/m2)      swvl1 (m3/m3)      Surface soil wetness
+ ! 3 PROFTEMPERATURE  (K)          stvl1 (K)          Deep soil temperature
+ ! 4 PROFRESERV.EAU   (kg/m2)      swvl1 (m3/m3)      Deep soil wetness
+ ! 5 SURFRESERV.INTER (kg/m2)      198 (kg/m2)        Interception content
+ ! 6 SURFRESERV.NEIGE (kg/m2)      sd (kg/m2)         Snow depth
+ ! 7 SURFALBEDO NEIGE              as                 Snow albedo
+ ! 8 SURFDENSIT.NEIGE              src  (kg/m3)       Snow density
+ !
+
+ !
+ ! The following are set constant in ec2ald.f90
+ !
+ !09 SURFRESERV.GLACE (kg/m2)      193 (m3/m3)        Frozen superficial soil wetness 
+ !10 PROFRESERV.GLACE (kg/m2)      193 (m3/m3)        Frozen deep soil wetness
+ !11 SURFRES.EVAPOTRA              240                Resistance to evapotranspiration
+ !
+ 
+ npar_surf = 11
+
+ iis = iie + 1
+ iie = iis + npar_surf - 1
+
+ readkey(iis:iie)%shortname = (/ &
+  'skt  ', &
+  'swvl1', &
+  'stl2 ', &
+  'swvl2', &
+  'src  ', &
+  'sd   ', &
+  'asn  ', &
+  'rsn  ', &
+  '#    ', &
+  '#    ', &
+  '#    '/)
+ readkey(iis:iie)%level     = (/    0,      0,     7,      7,    0,   0,    0,   0,-1,-1,-1/)
+ readkey(iis:iie)%levtype   = (/ &
+  'surface            ', &
+  'depthBelowLandLayer', &
+  'depthBelowLandLayer', &
+  'depthBelowLandLayer', &
+  'surface            ', &
+  'surface            ', &
+  'surface            ', &
+  'surface            ', &
+  '#                  ', &
+  '#                  ', &
+  '#                  '/)
+ !readkey(iis:iie)%t2v = (/128,128,128,128,128,128,128,128,-1,-1,-1/)
+
+ ! Data is pure gridpoint 
+ readkey(iis:iie)%nnn = 0
+
+ readkey(iis:iie)%faname = (/ &
+  'SURFTEMPERATURE ', &
+  'SURFRESERV.EAU  ', &
+  'PROFTEMPERATURE ', &
+  'PROFRESERV.EAU  ', &
+  'SURFRESERV.INTER', &
+  'SURFRESERV.NEIGE', &
+  'SURFALBEDO NEIGE', &
+  'SURFDENSIT.NEIGE', &
+  'SURFRESERV.GLACE', &
+  'PROFRESERV.GLACE', &
+  'SURFRES.EVAPOTRA'/)
+
+
+  IF ( input_source == 'ifs' ) THEN
+    ! Do not require ice nor evapotranspration
+    readkey(iie-2:iie)%loptional = (/.TRUE.,.TRUE.,.TRUE./)
+  ENDIF
+
+ ENDIF ! lskip_surface
+
+ !
+ ! Surface spectral fields
+ !
+ ! Surface pressure
+ ! Surface orography
+ !
+
+ iis = iie + 1
+ iie = iis + 1
+
+ SELECT CASE(input_source)
+  CASE('ifs')
+    readkey(iis:iie)%shortname = (/'lnsp','z   '/)
+    readkey(iis:iie)%level     = 1
+    readkey(iis:iie)%levtype   = 'hybrid'
+  CASE('hir')
+    readkey(iis:iie)%shortname = (/'pres','z   '/)
+    readkey(iis:iie)%level     = 0
+    readkey(iis:iie)%levtype   = 'heightAboveGround'
+ END SELECT
+
+ readkey(iis:iie)%nnn       = 1
+ readkey(iis:iie)%faname    = (/ &
+  'SURFPRESSION    ', &
+  'SPECSURFGEOPOTEN'/)
+
+ !
+ ! Save postions of Surface orography and surface pressure
+ ! Use it to change forecast length in the end
+ !
+ ii_ps  = iis
+ ii_geo = iie
+
+ ! External boundary conditions
+
+ !
+ ! Basic model level fields
+ !
+ !
+ ! Remember that :
+ ! nnn = 1 means spectral  field
+ ! nnn = 0 means gridpoint field
+
+ IF ( lqgp ) THEN
+    nnnq = 0
+ ELSE
+    nnnq = 1
+ ENDIF
+
+ mlevkey(1:4)%shortname = (/'u','v','t','q'/)
+ mlevkey(1:4)%nnn       = (/001,001,001,nnnq/)
+ mlevkey(1:4)%intpm     = (/000,000,001,001/)
+ mlevkey(1:4)%loptional = .FALSE.
+ mlevkey(1:4)%faname    = (/ &
+ 'WIND.U.PHYS ', &
+ 'WIND.V.PHYS ', &
+ 'TEMPERATURE ', &
+ 'HUMI.SPECIFI'/)
+  
+ npar_mlev = 4
+
+ !
+ ! Extra scalar fields
+ ! Should always be added at the very end !!!!!
+ !
+
+ IF ( lnhdyn ) THEN
+
+    !  
+    ! Add NH fields
+    ! press departure     as pdep, PRESS.DEPART
+    ! vertical divergence as vdiv, VERTIC.DIVER
+    !
+
+    mlevkey(npar_mlev+1:npar_mlev+2)%shortname = (/'pdep','vdiv'/)
+    mlevkey(npar_mlev+1:npar_mlev+2)%nnn       = (/001,001/)
+    mlevkey(npar_mlev+1:npar_mlev+2)%intpm     = (/000,000/)
+    mlevkey(npar_mlev+1:npar_mlev+2)%loptional = (/.TRUE.,.TRUE./)
+    mlevkey(npar_mlev+1:npar_mlev+2)%faname    = (/ &
+    'PRESS.DEPART', &
+    'VERTIC.DIVER'/)
+    npar_mlev = npar_mlev + 2
+
+ ENDIF
+
+ !
+ ! Extra namelist (atmkey) provided variables
+ ! Define if it is a spectral variable by setting nnn
+ ! Force it to a given FA name by specifying then %faname in
+ ! the namelist
+ !
+
+ DO j = 1,max_atmkey
+
+    IF ( atmkey(j)%shortname == '#' .AND. &
+         atmkey(j)%pid       == -1        ) CYCLE
+    npar_mlev = npar_mlev + 1
+
+    IF ( atmkey(j)%shortname /= '#' )THEN
+       mlevkey(npar_mlev)%shortname = atmkey(j)%shortname
+       mlevkey(npar_mlev)%pid       = -1
+    ELSEIF ( atmkey(j)%pid /= -1 ) THEN
+       mlevkey(npar_mlev)%pid       = atmkey(j)%pid
+       mlevkey(npar_mlev)%shortname = 'unknown'
+    ENDIF
+
+    IF (atmkey(j)%nnn /= -1) THEN
+       mlevkey(npar_mlev)%nnn = atmkey(j)%nnn
+    ELSE
+       mlevkey(npar_mlev)%nnn = 0
+    ENDIF
+    mlevkey(npar_mlev)%intpm     = atmkey(j)%intpm
+    IF ( atmkey(j)%faname == '#' ) THEN
+       WRITE(6,*)'Please give a corresponding fa name for ',atmkey(j)%shortname
+       CALL abort
+    ENDIF
+    mlevkey(npar_mlev)%faname    = atmkey(j)%faname
+    mlevkey(npar_mlev)%loptional = .TRUE.
+
+ ENDDO
+
+ !
+ ! Fill readkey with model level fields.
+ ! The parameters have to be filled by level
+ ! othervise we will get errors in vinterp if
+ ! outgeo%nlev < ingeo%nlev
+ !
+
+ DO j = 1,npar_mlev
+    DO i=1,MAX(outgeo%nlev,glist(gid)%geo%nlev)
+
+       iis = iie + 1
+       iie = iis
+       readkey(iis)%shortname = mlevkey(j)%shortname
+       readkey(iis)%pid       = mlevkey(j)%pid      
+       readkey(iis)%nnn       = mlevkey(j)%nnn
+       readkey(iis)%level     = i
+       readkey(iis)%levtype   = 'hybrid'
+       readkey(iis)%loptional = mlevkey(j)%loptional
+
+       ! Set name if given by user
+       IF (mlevkey(j)%faname /= '#') THEN
+          WRITE(ci,'(I3.3)')i
+          readkey(iis)%faname='S'//ci//TRIM(mlevkey(j)%faname)
+       ENDIF
+
+    ENDDO
+ ENDDO
+
+ nreadkey = iie
+
+ output_format    = 'FA'
+ order            = 1
+ outgeo%center    = 96
+ outgeo%subcenter = 99
+ outgeo%process   = 01
+
+ IF ( outgeo%truncx == -1 .OR. outgeo%truncy == -1 ) THEN
+    WRITE(6,*)'Truncation not set'
+    CALL abort
+ ENDIF
+
+ outgeo%arakawa    = 'A'
+
+ !
+ ! Copy date and time from the surface pressure field
+ ! and fill the fa names
+ !
+
+ CALL soft_check_key(readkey(ii_ps),glist(gid)%key,glist(gid)%nkey)
+
+ ! Set output date and time information if not set
+ ! in the namelist
+ IF ( outkey%date ==-1 ) outkey = readkey(ii_ps)
+
+ ! Fill all keys
+ DO i=1,nreadkey
+
+   readkey(i)%date      = readkey(ii_ps)%date
+   readkey(i)%time      = readkey(ii_ps)%time
+   readkey(i)%endstep   = readkey(ii_ps)%endstep
+   readkey(i)%startstep = readkey(ii_ps)%startstep
+
+   IF ( TRIM(readkey(i)%faname) == '#' ) THEN
+      WRITE(6,*)'Missing FANAME for field',i
+      WRITE(6,*)'shortname:',readkey(i)%shortname
+      CALL abort
+   ENDIF
+
+ ENDDO
+
+ !
+ ! ECMWF orography may have any timestamp
+ ! Copy the time information from the file
+ !
+
+ CALL soft_check_key(readkey(ii_geo),glist(gid)%key,glist(gid)%nkey)
+
+ IF ( luse_any_sfc_time ) THEN
+    !
+    ! Copy the time stamp for all surface fields
+    ! from the input file 
+    !
+    DO i=1,ii_ps-1
+       CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey)
+       CALL print_grib_api_key('Copy timestap for:',readkey(j))
+    ENDDO
+ ENDIF
+
+ RETURN
+
+END SUBROUTINE setup_harm_intp

@@ -15,12 +15,15 @@
 #############
 # Patience in seconds
 patience=16200
+# Patience for a file that is supposed to exist
+maxwait=120
 # Sleep time between checks
 sleeptime=5
 # Intermediate output intervals. Intervals in number of sleeptimes. 0=No output  
 checkinterval=12
 # To which file the listener should listen to
 signalfile=$WRK/fc_signals
+ abortfile=$WRK/fc_aborted
 #########################################################
 #########################################################
 
@@ -84,7 +87,7 @@ elapsedtime=`date +%s`
 [ "$elapsedtime" -gt "$timelimit" ] && echo "Ran out ouf patience. Time elapsed: $elapsedtime" && exit 1 
 # Wait for signalfile to exist 
 iter=1
-while [ ! -s $signalfile ] ; do
+while [ ! -s $signalfile -a ! -s $abortfile ] ; do
   sleep $sleeptime
   if [ "$checkinterval" -ne "0" ]; then
     checkiter=$(( $iter % $checkinterval ))
@@ -94,6 +97,9 @@ while [ ! -s $signalfile ] ; do
   [ "$elapsedtime" -gt "$timelimit" ] && echo "Ran out ouf patience. Time elapsed: $elapsedtime" && exit 1
   iter=$(( $iter + 1 ))
 done
+
+[[ -s $abortfile ]] && { echo "Forecast aborted, stop listening ..." ; exit 1 ; }
+
 echo "Signalfile $signalfile found"
 
 FC_STEP_LONG=$( cat $WRK/fc_signals )
@@ -103,6 +109,10 @@ iter=1
 hourfound=0
 while [ "$FC_STEP" -le "$listenhour" ] ; do
   sleep $sleeptime
+
+  # Check for the abortfile
+  [[ -s $abortfile ]] && { echo "Forecast aborted, stop listening ..." ; exit 1 ; }
+
   FC_STEP_LONG=$( cat $WRK/fc_signals )
   FC_STEP=`perl -e "printf('%4i', '$FC_STEP_LONG')"`
   # Update SMSMETER
@@ -115,7 +125,39 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
   fi
   # Check if we have found our FC time or last time
   if [ "$FC_STEP" -eq "$listenhour" ]; then
-    [ "$listen4file" -eq "1" ] && echo "File for forecast $hourtext $listenhour found at `date`"
+
+    if [ "$listen4file" -eq "1" ] ; then
+      echo "Signal file for forecast $hourtext $listenhour found at `date`"
+
+      FC_STEP4=`perl -e "printf('%4.4i', '$FC_STEP')"` 
+      FILE=$WRK/ICMSH${CNMEXP}+$FC_STEP4
+      wait=0
+      while [ ! -s $FILE ] ; do
+         sleep 1
+         wait=$(( $wait + 1 ))
+         [ $wait -gt $maxwait ] && { echo "No file found on disc, exit" ; exit 1 ; }
+      done
+      echo "File for forecast $hourtext $listenhour found at `date`"
+
+      MD5SUM2=$( md5sum $FILE | cut -d" " -f1 )
+      MD5SUM1=0
+
+      #
+      # Wait until the file status has settled
+      #
+
+      wait=0
+      while [ ! $MD5SUM1 == $MD5SUM2 ] ; do 
+        MD5SUM1=$MD5SUM2
+        sleep 1
+        wait=$(( $wait + 1 ))
+        [ $wait -gt $maxwait ] && { echo "No file found on disc, exit" ; exit 1 ; }
+        MD5SUM2=$( md5sum $FILE | cut -d" " -f1 )
+      done
+      echo "md5sum for forecast file has stabilized at `date`"
+
+    fi
+     
     [ "$meter" -eq "1" ] && echo "Last forecast $hourtext $listenhour found at `date`. Meter ends..."
     exit 0
   fi

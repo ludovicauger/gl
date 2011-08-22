@@ -59,7 +59,7 @@ YYYY=$( mandtg -year  $DTG )
 # Change the definition of ARCHIVE to match this DTG
 
 if [ ! "$HM_DATA" = "" ] ; then
-   ARCHIVE=$HM_DATA/archive/$YYYY/$MM/$DD/$HH/
+   ARCHIVE=${ARCHIVE-$HM_DATA/archive/$YYYY/$MM/$DD/$HH/}
    [[ -s $ARCHIVE ]] || { echo "$ARCHIVE does not exist, exit" ; exit 1 ; } 
    SFC_FILE=$ARCHIVE/ICMSHANAL+0000
     AN_FILE=$ARCHIVE/ANAB1999+0000

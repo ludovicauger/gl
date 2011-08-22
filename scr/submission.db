@@ -46,7 +46,7 @@ EOI
 
 $complete = 0 ;
 
-# No 4D-Var or CANARI_* the first cycle
+# No assimilation during first cycle
 my $dtg = sprintf("%08d%02d",$YMD,$HH);
 if ( $dtg eq $ENV{DTGBEG} and 
     ($ENV{ANAATMO} eq '3DVAR' or 
@@ -91,17 +91,14 @@ unless ( defined $jobout ) {
 }
 
 
-($submit_commands,$bckgrd) = &get_job($SMSNAME) ;
+# 
+# Fetch the host dependent settings in Env_submit
+# 
+($submit_commands,$submit,$host,$SMSHOST) = &get_job($SMSNAME) ;
 
 
-# several jobs have deviating properties:
-
-# Some jobs must be run on the local host, in the background
+# Some jobs MUST be run on the local host, in the background
 if ( $SMSNAME =~ m~InitRun|LogProgress~ ) {
-   $bckgrd = 1;
-}
-
-if ( $bckgrd ) {
    $SMSHOST = $SMSNODE;
    $submit = "$jobfile-q > $jobout 2>&1 &";
    $host = 0;
@@ -249,8 +246,8 @@ sub return_job
     for $role ( sort keys %{ $job_list{$family} } ) {
          $tmp.= "$job_list{$family}{$role} \n";
     } ;
-    if ( $tmp ) { return ($tmp,0) ; }
-           else { return (""  ,1) ; }
+    if ( $tmp ) { return ($tmp,$submit,0,$SMSHOST) ; }
+           else { return ("","$jobfile-q > $jobout 2>&1 &",0,$SMSHOST) ; }
 }
 # ------------------------------------------------------------------------------
 sub build_list

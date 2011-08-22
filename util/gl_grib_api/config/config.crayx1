@@ -1,0 +1,84 @@
+ARCH=crayx1
+
+CCNATIVE:= gcc      
+
+# CPP
+MACHINECPP :=
+CPP     := cpp -P -C
+
+# C
+CC      := cc
+CCFLAGS := $(MACHINECPP)
+
+# Fortran
+FC := ftn
+FREE       := 
+FIXED      := 
+MYFCFLAGS  := -V -dp -sreal64 -O ssp,task0
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod 
+
+# Link
+LD          := ftn
+#LDFLAGS     := $(ROOTDIR)/$(ARCH)/lib/unsxref.a
+LDFLAGS     := -h ssp
+
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+
+#
+# ALADIN libraries
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := -DALADIN
+
+ifeq ($(ALADINFLAG),-DALADIN)
+
+FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+FAINC_PATH ?= $(FAPATH)
+FALIB_PATH ?= $(FAPATH)/lib
+
+FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
+                                -I$(FAINC_PATH)/src/local/arp/module \
+                                -I$(FAINC_PATH)/src/local/tfl/module \
+                                -I$(FAINC_PATH)/src/local/xrd/module \
+                                -I$(FAINC_PATH)/src/main/tal/module \
+                                -I$(FAINC_PATH)/src/main/arp/module \
+                                -I$(FAINC_PATH)/src/main/tfl/module \
+                                -I$(FAINC_PATH)/src/main/xrd/module
+
+FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
+                                -I$(FAINC_PATH)/src/local/tfl/interface \
+                                -I$(FAINC_PATH)/src/local/arp/namelist \
+                                -I$(FAINC_PATH)/src/local/odb/interface \
+                                -I$(FAINC_PATH)/src/local/.intfb/arp \
+                                -I$(FAINC_PATH)/src/main/tal/interface \
+                                -I$(FAINC_PATH)/src/main/tfl/interface \
+                                -I$(FAINC_PATH)/src/main/arp/namelist \
+                                -I$(FAINC_PATH)/src/main/odb/interface \
+                                -I$(FAINC_PATH)/src/main/.intfb/arp
+
+
+FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -larp.local -lxla.local
+
+endif
+
+# Flags
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -p$(ROOTDIR)/$(ARCH)/mod
+CPPFLAGS := -DPREC32 -DALADIN -I$(ROOTDIR)/inc $(FAINC)
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90 
+
+# EMOSLIB
+EMOSLIB := -L/opt/ctl/prod/lib -lemosR64

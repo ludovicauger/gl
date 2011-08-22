@@ -149,6 +149,15 @@ cat << EOF > namfpc
    NFPGRIB=1,
 EOF
 
+# Due to changes in gl_grib_api the climate fields in 
+# the e-zone does not match 100%. Relax check in hpos.F90
+if [ $SURFACE == "old_surface" ] ; then
+cat << EOF >> namfpc
+   RFPCSAB=100.,
+   RFPCD2=5.,
+EOF
+fi
+
     case $TYPE in 
 
       pp)

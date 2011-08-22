@@ -344,7 +344,7 @@ sub Prod{
    my $debug; 		# print the command to be executed, do not submit it
    my $force; 		# force execution even if locks seem to exist
 # list of environment variables likely to be transfered from the schedule
-   my @env = ( qw/ DEBUG DTG DTGEND LL PLAYFILE PROD / );
+   my @env = ( qw/ DEBUG DTG DTGEND LL PLAYFILE PROD DTGPP / );
 
 
 # get required environment
@@ -353,7 +353,7 @@ sub Prod{
    }
 # get optional environment
 #	some have  a default
-   $ENV{PLAYFILE} = $ENV{PLAYFILE} || "harmonie";
+   $ENV{PLAYFILE} = $ENV{PLAYFILE} || ( $ENV{ENSMSEL} eq '' ? "harmonie" : "harmeps" );
    $ENV{PROD}     = $ENV{PROD}     || 1;
 #	transfer into the corresponding local variables
    foreach ( @env ) {
@@ -413,6 +413,13 @@ sub Prod{
    } else {
       $action = "start";
    }
+   $DTGPP = $DTG;
+   if ( open (PROGRESS, "<progressPP.log") ) {
+      while ( <PROGRESS> ) {
+         $DTGPP = $1 if /^\s*DTGPP=([0-9]{10})/;
+      }
+      close PROGRESS;
+   }
 # execute the schedule (if found)
    if ( -s $schedule ) {
       eval `cat $schedule`;	# cannot use 'do' to allow exchange of lexicals
@@ -440,10 +447,10 @@ sub Prod{
 #      die "could not write to $cont_file, $!";
 #   }
 # act!
-   print "to submit:$ll DTG=$ENV{DTG} DTGEND=$ENV{DTGEND} Actions $action ", join(" ", @args),"\n";
+   print "to submit:$ll DTG=$ENV{DTG} DTGEND=$ENV{DTGEND} DTGPP=$ENV{DTGPP} Actions $action ", join(" ", @args),"\n";
    exit if $debug;
    $! = undef;
-   $ENV{ HM_CLA } .= "$ll DTGEND=$ENV{DTGEND}";
+   $ENV{ HM_CLA } .= "$ll DTGEND=$ENV{DTGEND} DTGPP=$ENV{DTGPP}";
    system "Actions", $action, @args;
    print STDERR "'Actions $action ", join(" ", @args),"' reported: $!\n" if $!;
 
@@ -493,7 +500,7 @@ sub AnalyseLog{
 # author: Gerard Cats, 3 January 2004
 
    my $HM_DATA = $ENV{ HM_DATA };
-   my $PLAYFILE = $ENV{ PLAYFILE } || 'harmonie';
+   my $PLAYFILE = $ENV{PLAYFILE} || ( $ENV{ENSMSEL} eq '' ? "harmonie" : "harmeps" );
    die "Cannot read $HM_DATA/$PLAYFILE.log\n" unless -s "$HM_DATA/$PLAYFILE.log";
 
    print " submitd  active  - complete or aborted   note   node\n";

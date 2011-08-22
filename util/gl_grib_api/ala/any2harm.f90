@@ -1,0 +1,495 @@
+SUBROUTINE any2harm(infile,outfile)
+ 
+ !
+ ! Main subroutine for preparation of LBC for HARMONIE
+ !
+ ! Ulf Andrae, 2011, SMHI
+ !
+
+ ! Modules
+
+ USE glkind, ONLY: jpim,jprb
+ USE typez,     ONLY : geometry,grib_api_key,levels
+ USE grib_api_list,  ONLY : glist,lgribprint,lgribinfo,                 &
+                            clear_grib_api_head,                        &
+                            soft_check_key_name,                        &
+                            soft_check_key,lmakemean
+                       
+ USE grib_api
+ USE spectral , ONLY : truncx,lnoextz,do_spectral
+ USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
+                       int_print,clear_interpol
+ USE rotations, ONLY : rotate_winds,clear_rotation
+ USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
+                              ahalf,bhalf,afull,bfull,printlev,         &
+                              max_atmkey,atmkey,mlevkey,outkey,         &
+                              maxkey,                                   &
+                              lswiconv,lskip_surface,                   &
+                              ldemand_all_levels,input_source
+ USE konstants, ONLY : gconv,rd1
+
+ IMPLICIT NONE
+
+ ! Input
+
+ CHARACTER(LEN=*), INTENT(IN   ) :: infile
+ CHARACTER(LEN=*), INTENT(INOUT) :: outfile
+
+ ! Local
+
+ INTEGER(KIND=jpim) :: i,j,jj,             &
+            gid,faunit,iret,               &
+            nreadkey,nsurfkey,             &
+            knrec,                         &
+            npar_surf,                     &
+            npar_surf_clim,                &
+            npar_mlev
+
+ REAL(KIND=jprb)   :: wx,wy
+
+ REAL(KIND=jprb), ALLOCATABLE :: &
+     uout(:,:),     &
+     vout(:,:),     &
+   allfld(:,:,:),   &
+  fullfld(:,:),     &
+  climoro(:,:)
+
+ LOGICAL, ALLOCATABLE :: ltmp(:,:)
+
+ LOGICAL :: read_external_surface = .FALSE.,                     &
+                            lwrap = .FALSE.,                     &
+                           lfound = .FALSE.
+
+ TYPE (grib_api_key)  :: surfkey,climkey
+ TYPE (geometry) :: ingeo,climgeo,filegeo,intpgeo
+ TYPE (levels)   :: inlev
+
+ ! ----------------------------------------------------------------
+ int_print = 0
+
+ WRITE(6,*)
+ SELECT CASE(TRIM(input_source))
+  CASE('ifs')
+    WRITE(6,*)'This is the ECMWF to HARMONIE converter'
+  CASE('hir')
+    WRITE(6,*)'This is the HIRLAM to HARMONIE converter'
+  CASE DEFAULT
+    WRITE(6,*)'No such converter implemented:',input_source
+    CALL abort
+ END SELECT
+ WRITE(6,*)
+
+ !
+ ! Open and close the climate file to get the output geometry
+ ! and determine if extension zone exists
+ !
+ faunit = 23
+ CALL openfa(faunit,climate_file,climgeo,climkey,knrec)
+ climgeo%nlev = -1
+ truncx = climgeo%truncx
+
+ IF(climgeo%nlon < 2*(truncx+1)) THEN
+   lnoextz     = .TRUE.
+   do_spectral = .FALSE.
+ ELSE
+   lnoextz     = .FALSE.
+   do_spectral = .TRUE.
+ ENDIF
+
+ IF (printlev > 0 ) THEN
+    WRITE(6,*)'Climate geometry:'
+    CALL print_geo(climgeo)
+ ENDIF
+
+
+
+ !
+ ! Open infile in order to get geometry and fill file index
+ !
+
+ lgribprint = .FALSE.
+ lgribinfo  = .FALSE.
+
+ CALL gropen(gid,infile)
+
+ ! Copy geometric information
+ ingeo   = glist(gid)%geo
+ filegeo = glist(gid)%geo
+
+ IF ( ingeo%gridtype == 'regular_ll' ) THEN
+
+    !
+    ! Check if this is an wrap around field
+    !
+    ! make it between [-180,180]
+
+    wx = ingeo%west - ingeo%dlon
+    IF ( wx >  180._jprb ) wx = wx - 360._jprb
+    IF ( wx < -180._jprb ) wx = wx + 360._jprb
+    wy = ingeo%east
+    IF ( wy >  180._jprb ) wy = wy - 360._jprb
+    IF ( wy < -180._jprb ) wy = wy + 360._jprb
+
+    IF ( ABS(wx-wy) < 1.e-3_jprb ) THEN
+
+       !
+       ! Make sure ingeo%west < ingeo%east
+       !
+
+       IF ( ingeo%west > ingeo%east ) THEN
+          ingeo%west = ingeo%west - 360._jprb
+          ingeo%east = ingeo%east - 360._jprb
+       ENDIF
+
+       WRITE(6,*)'This is a wrap around field'
+       WRITE(6,*)'Old geometry'
+       CALL print_geo(ingeo)
+
+       !
+       ! Add one column at each end 
+       !
+
+       lwrap      = .TRUE.
+       ingeo%nlon = ingeo%nlon+2
+       ingeo%east = ingeo%east + ingeo%dlon
+       ingeo%west = ingeo%west - ingeo%dlon
+
+       WRITE(6,*)'New geometry'
+       CALL print_geo(ingeo)
+       WRITE(6,*)
+
+    ENDIF
+
+ ENDIF
+ 
+ !
+ ! Setup output geometry and namelist
+ !
+
+ ALLOCATE(inlev%af(ingeo%nlev),inlev%bf(ingeo%nlev))
+
+ IF (ASSOCIATED(glist(gid)%afull)) THEN
+    inlev%af = glist(gid)%afull
+    inlev%bf = glist(gid)%bfull
+ ELSE
+    WRITE(6,*)'No vertical levels found'
+    CALL abort
+ ENDIF
+
+ CALL setup_harm_intp(gid,  &
+       nreadkey,            &
+       npar_surf_clim,      &
+       npar_surf,           &
+       npar_mlev,           &
+       climgeo)
+
+
+ IF (printlev > 0 ) THEN
+
+    WRITE(6,*)'Input geometry:'
+    CALL print_geo(ingeo)
+
+    WRITE(6,*)'Output geometry:'
+    CALL print_geo(outgeo)
+
+ ENDIF
+
+ !
+ ! Setup interpolation
+ !
+
+ IF (printlev > 1 ) THEN
+    WRITE(6,*)
+    WRITE(6,*)'Prepare for interpolation'
+    WRITE(6,*)
+ ENDIF
+
+ !
+ ! Do not interpolate the extention zone
+ !
+ intpgeo      = outgeo
+ intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
+ intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
+
+ !
+ ! Allocate and initialize fields
+ !
+
+ ALLOCATE( allfld(intpgeo%nlon,intpgeo%nlat,nreadkey),   &
+          climoro(intpgeo%nlon,intpgeo%nlat),            &
+          fullfld(ingeo%nlon, ingeo%nlat))
+
+  allfld = 0._jprb
+ fullfld = 0._jprb
+
+ !
+ ! Get the harmonie climate data
+ !
+
+ nsurfkey = npar_surf_clim + npar_surf
+ CALL get_harmonie_climate(       &
+       nsurfkey,                  &
+       nreadkey,maxkey,readkey,   &
+       intpgeo%nlon,intpgeo%nlat, &
+       outgeo%nlon_e,             &
+       outgeo%nlat_e,             &
+       allfld,climoro,            &
+       climate_file,              &
+       read_external_surface,     &
+       printlev)
+
+ WRITE(6,*)'DONE reading climate'
+
+ !
+ ! Transform input variables to ALADIN ISBA 2L
+ !
+
+ IF ( read_external_surface .AND. .NOT. lskip_surface ) THEN
+
+  SELECT CASE(input_source)
+
+   CASE('ifs')
+    CALL  intp_ecmwf_surface(       &
+       gid,nreadkey,maxkey,order,   &
+       npar_surf,npar_surf_clim,    &
+       lwrap,lswiconv,              &
+       filegeo,ingeo,intpgeo,       &
+       climoro,readkey,allfld)
+
+   CASE('hir')
+
+    CALL intp_hl_surface(           &
+      gid,nreadkey,maxkey,order,    &
+       ingeo,intpgeo,               &
+      climoro,readkey,allfld)
+
+   CASE DEFAULT
+     WRITE(6,*)'No treatment of data from:',TRIM(input_source)
+     CALL abort
+   
+  END SELECT
+
+ ENDIF
+
+ !
+ ! Setup the interpolation weights again
+ !
+
+ ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
+ ltmp = .TRUE.
+ CALL clear_interpol
+ CALL setup_interpol(ingeo,intpgeo)
+ CALL setup_weights(order,intpgeo,ingeo,ltmp)
+
+ !
+ ! Read the rest of the fields 
+ !
+
+ surfkey%faname = 'SURFPRESSION'
+ CALL soft_check_key_name(surfkey,readkey,nreadkey)
+ jj = surfkey%pos
+ CALL print_grib_api_key('PS',readkey(jj))
+
+ !
+ ! Loop over all fields in the infile 
+ ! read and interpolate them
+ !
+
+ DO j=jj,nreadkey
+
+    ! Skip non existing levels
+    IF (readkey(j)%levtype == 'hybrid' .AND. readkey(j)%level > ingeo%nlev ) CYCLE
+
+    CALL gread(gid,filegeo%nlon,filegeo%nlat,readkey(j), &
+               fullfld(1:filegeo%nlon,1:filegeo%nlat))
+
+    lfound = ( readkey(j)%pos /= -1 .AND. readkey(j)%pos /= -99 )
+
+    IF ( .NOT. lfound .AND. .NOT. readkey(j)%loptional ) THEN
+      CALL print_grib_api_key('Missing:',readkey(j))
+      IF ( ldemand_all_levels ) CALL abort
+    ENDIF
+
+    !
+    ! Skip interpolation/staggering if the field is optional and not found
+    !
+    IF ( .NOT. lfound ) CYCLE 
+
+    IF ( lwrap ) THEN
+       fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon,:)
+       fullfld(1,:)                = fullfld(filegeo%nlon,:)
+       fullfld(ingeo%nlon,:)       = fullfld(2,:)
+    ENDIF
+
+    !
+    ! Destag wind components if needed
+    !
+
+    IF ( (TRIM(readkey(j)%shortname) == 'u'   .OR.         &
+          TRIM(readkey(j)%shortname) == 'v'       ) .AND.  &
+          TRIM(readkey(j)%levtype)   == 'hybrid'  )  THEN
+
+          IF (printlev > 1 ) CALL print_grib_api_key('Restag:',readkey(j))
+             
+          CALL restag(fullfld,                  &
+               ingeo%nlon,ingeo%nlat,           &
+               ingeo%arakawa,outgeo%arakawa,    &
+               readkey(j)%shortname)
+
+    ENDIF
+
+    !
+    ! Do the horizontal interpolation
+    !
+
+    CALL interpolate(order,                      &
+            ingeo%nlon,  ingeo%nlat,fullfld,     &
+          intpgeo%nlon,intpgeo%nlat,allfld(:,:,j))
+
+    IF (printlev > 1 ) CALL print_grib_api_key('Interpolate:',readkey(j))
+
+ ENDDO
+
+ CALL grib_close_file(glist(gid)%unit,iret)
+ CALL grib_index_release(glist(gid)%idx)
+
+ DEALLOCATE(fullfld)
+
+ !
+ ! Find corresponding u and v and rotate them 
+ !
+
+ ALLOCATE(uout(intpgeo%nlon,intpgeo%nlat),        &
+          vout(intpgeo%nlon,intpgeo%nlat))
+
+ J_LOOP : DO j=1,nreadkey
+
+    IF ( readkey(j)%shortname == 'u'      .AND.         &
+         readkey(j)%levtype   == 'hybrid' .AND.         &
+         readkey(j)%level     <= ingeo%nlev ) THEN
+
+            DO jj=1,nreadkey
+
+               IF ( readkey(jj)%shortname == 'v'                .AND.  &
+                    readkey(jj)%levtype   == readkey(j)%levtype .AND.  &
+                    readkey(jj)%level     == readkey(j)%level       ) THEN
+
+                    CALL rotate_winds(ingeo,intpgeo,               &
+                         allfld(:,:, j), &
+                         allfld(:,:,jj), &
+                         uout,vout)
+
+                    allfld(:,:, j) = uout
+                    allfld(:,:,jj) = vout
+
+                    IF (printlev > 1 ) CALL print_grib_api_key('Rotate:',readkey( j))
+                    IF (printlev > 1 ) CALL print_grib_api_key('Rotate:',readkey(jj))
+
+                    CYCLE J_LOOP
+
+               ENDIF
+
+            ENDDO
+
+            CALL print_grib_api_key('Missing v:',readkey(j))
+            CALL abort
+
+    ENDIF
+
+ ENDDO J_LOOP
+
+ DEALLOCATE(uout,vout)
+
+ !
+ ! Make sure we don't waste time on vertical interpolation
+ ! on atmospheric fields we haven't found
+ ! Check level 1 and assume the same for the other levels
+ !
+
+ DO jj=5,npar_mlev
+
+    surfkey%shortname = mlevkey(jj)%shortname
+    surfkey%level     = 001
+    surfkey%levtype   = 'hybrid'
+    CALL soft_check_key(surfkey,readkey,nreadkey)
+
+    IF ( readkey(surfkey%pos)%pos /= -1 ) CYCLE
+    mlevkey(jj)%intpm = -1
+
+ ENDDO
+
+ !        
+ ! Vertical interpolation
+ !
+
+ WRITE(6,*)'Call the vertical interpolation'
+
+ CALL vinterp(npar_mlev,nreadkey,ingeo%nlev,readkey,      &
+              intpgeo,allfld,                             &
+              inlev%af,inlev%bf,                          &
+              climoro)
+
+ DEALLOCATE(inlev%af,inlev%bf,climoro,ltmp)
+
+ WRITE(6,*)'Done the vertical interpolation'
+
+ !
+ ! Force q, and other mlev scalars to > 0.
+ !
+
+ DO j=1,nreadkey
+
+    IF  ( readkey(j)%levtype /= 'hybrid' ) CYCLE
+    IF  ( readkey(j)%level > outgeo%nlev ) CYCLE
+
+    DO i=1,max_atmkey
+
+       IF ( readkey(j)%faname(5:) == atmkey(i)%faname(5:) ) THEN
+          allfld(:,:,j)  = MAX(0.0_jprb,allfld(:,:,j))
+    !     WRITE(6,*)'Modified:',readkey(j)%faname
+       ENDIF
+
+    ENDDO
+
+    IF ( readkey(j)%faname(5:) == 'HUMI.SPECIFI' ) THEN
+       allfld(:,:,j)  = MAX(0.0_jprb,allfld(:,:,j))
+    !  WRITE(6,*)'Modified:',readkey(j)%faname
+    ENDIF
+
+ ENDDO
+
+ !        
+ ! Output
+ ! First set the vertical levels, 
+ ! biperiodization is done in output_2_fa.
+ !
+
+ IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.ald'
+
+ IF (ASSOCIATED(glist(gid)%ahalf)) DEALLOCATE(glist(gid)%ahalf,glist(gid)%bhalf)
+ IF (ASSOCIATED(glist(gid)%afull)) DEALLOCATE(glist(gid)%afull,glist(gid)%bfull)
+
+ ALLOCATE(glist(gid)%ahalf(outgeo%nlev+1),glist(gid)%bhalf(outgeo%nlev+1))
+
+ glist(gid)%ahalf = ahalf(1:outgeo%nlev+1)
+ glist(gid)%bhalf = bhalf(1:outgeo%nlev+1)
+
+ CALL  output_2_fa(outkey,        &
+                   nreadkey,      &
+                   outfile,       &
+                   .TRUE.,        &
+                   allfld,        &
+                   intpgeo%nlon,  &
+                   intpgeo%nlat)
+
+ !
+ ! Clear memory
+ !
+
+ CALL clear_grib_api_head(glist(gid))
+ CALL clear_famemory
+
+ RETURN
+
+
+END SUBROUTINE any2harm

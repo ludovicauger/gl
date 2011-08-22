@@ -1,23 +1,35 @@
 #!/usr/bin/perl -w 
 
 #
-# Check if interpolated boundary file, $int_bdfile, or 
+# Scan a bdstrategy file and
+# check if interpolated boundary file, $int_bdfile, or 
 # original ECMWF file, $bdfile, is available.
-# Else add the date and forecast length to the stage list
+# If not we add the date and forecast length to the stage list
+# Since the analysis should be requested with TYPE=an it is 
+# treated in a separate MARS stage request.
 #
 # Ulf Andrae, SMHI, 2010
 #
 
-$file = $ARGV[0] or die "Please give a file\n" ;
+# Input/output files
+$ifile = $ARGV[0] or die "Please give an input  file\n" ;
+$ofile = $ARGV[1] or die "Please give an output file\n" ;
 
-open FILE, "< $file" or die "Could not open $file\n";
+open FILE, "< $ifile" or die "Could not open $ifile\n";
 
+# Initialis working variables
 %dates = () ;
+%dates_00 = () ;
 %oper_hours = () ;
 %scda_hours = () ;
 
+# Scan the bdstrategy file
 while ( <FILE> ) {
  
+ #
+ # Only parse the boundary definition lines
+ #
+
  if ( /^[0-9]{3}\|/  ) {
 
     @TMP = split(' ') ;
@@ -30,8 +42,8 @@ while ( <FILE> ) {
     $bdfile     = $TMP[2] ;
 
 #   Extract everything to make it more robust
-#   next if ( -s $int_bdfile ) ;
-#   next if ( -s $bdfile ) ;
+    next if ( -s $int_bdfile ) ;
+    next if ( -s $bdfile ) ;
 
     #
     # Extract date/time information and add to stage list
@@ -41,8 +53,12 @@ while ( <FILE> ) {
     $hh   = sprintf("%.2i",$TMP[-4]) ;
     $ll   = sprintf("%.3i",$TMP[-2]) ;
 
-    unless ( grep /$ll/,@{ $dates{$date} }) { push @{ $dates{$date} }, $ll ; } ;
-
+    # Treat forcecast length = 00 differently
+    if ( $ll == 0 ) {
+      unless ( grep /$ll/,@{ $dates_00{$date} }) { push @{ $dates_00{$date} }, $ll ; } ;
+    } else {
+      unless ( grep /$ll/,@{ $dates{$date} }) { push @{ $dates{$date} }, $ll ; } ;
+    } ;
 
     # Separate 00/12 and 06/18 following ECMWFs STREAM convention
 
@@ -58,16 +74,43 @@ while ( <FILE> ) {
 
 #
 # Build the MARS request
+# first for LL > 0
 #
 
 for $date ( sort keys %{dates} ) {
      $ll = join("/", @{ $dates{$date} } );
+
      if ( exists ( $oper_hours{$date} ) ) {
         $hh = join("/", @{ $oper_hours{$date} } );
-        system("MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s OPER -f $ENV{WRK}/marsstage");
+         $syscall="MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s OPER -f $ofile";
+         system($syscall) ;
+         print "$syscall \n";
      } ;
      if ( exists ( $scda_hours{$date} ) ) {
         $hh = join("/", @{ $scda_hours{$date} } );
-        system("MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s SCDA -f $ENV{WRK}/marsstage");
+         $syscall="MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s SCDA -f $ofile \n";
+         system($syscall) ;
+         print "$syscall \n";
+     } ;
+} ;
+
+#
+# and second for LL=0
+#
+
+for $date ( sort keys %{dates_00} ) {
+     $ll = join("/", @{ $dates_00{$date} } );
+
+     if ( exists ( $oper_hours{$date} ) ) {
+        $hh = join("/", @{ $oper_hours{$date} } );
+         $syscall="MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s OPER -f $ofile \n";
+         system($syscall) ;
+         print "$syscall \n";
+     } ;
+     if ( exists ( $scda_hours{$date} ) ) {
+        $hh = join("/", @{ $scda_hours{$date} } );
+         $syscall="MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s SCDA -f $ofile \n";
+         system($syscall) ;
+         print "$syscall \n";
      } ;
 } ;

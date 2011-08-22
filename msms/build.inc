@@ -12,24 +12,26 @@ if ( $ENV{MAKEUP} eq 'yes' )
            trigger ( Makeup_sync == complete ) 
          task Makeup
            trigger ( Makeup_configure == complete )
-if ( $ENV{COMPCENTRE} eq 'ECMWF' )
       family Utilities
+      if ( $ENV{COMPCENTRE} eq 'ECMWF' )
          task Make_monitor
+      endif
+         task Make_gl_grib_api
+           trigger ( ../Makeup == complete )
       endfamily # Utilities
-endif
 else
       family Rootpack_family
-ifeq($ENV{BUILD_ROOTPACK},no)
+ ifeq($ENV{BUILD_ROOTPACK},no)
          complete 1
-endif
+ endif
          task Build_gmkpack
          task Build_rootpack
             trigger ( Build_gmkpack == complete )
-ifeq($ENV{PLAYFILE},Install_rootpack)
+ ifeq($ENV{PLAYFILE},Install_rootpack)
             edit FORCE_BUILD yes
-else
+ else
             edit FORCE_BUILD no
-endif
+ endif
       endfamily # Rootpack_family
       task Build_master
          trigger ( Rootpack_family == complete )
@@ -39,11 +41,13 @@ endif
       family Utilities
          task Make_gl
             trigger ( ../Build_master == complete )
+         task Make_gl_grib_api
+            trigger ( ../Build_master == complete )
          task Make_monitor
          task Make_oulan
-iflike($ENV{HOST0},ecga)
+ iflike($ENV{HOST0},ecga)
          task Make_gl_ecgate
-endif
+ endif
       endfamily # Utilities
       task CollectLogs 
          edit SMSTRIES 2

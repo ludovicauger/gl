@@ -1,0 +1,66 @@
+#!/bin/sh
+
+#
+# Build gl
+# Handel local changes in IFS libs by add the changes to a
+# local copy of the main library.
+#
+#
+
+set -x
+
+. header.sh
+
+# Sync possible changed sources
+
+MYTASK=`echo $TASK | awk '{print substr($1,6,20)}'`
+
+
+# Get updated IFS routines
+
+env | grep GRIB
+
+
+
+if [ $MAKEUP == "yes" ] ; then
+   FAPATH=${BUILD_DIR-$HM_LIB/$HARMONIE_CONFIG/}
+   FALIB_PATH=$FAPATH/src
+   FAINC_PATH=$FAPATH/src
+else
+   FAPATH=$HM_LIB/util/$MYTASK/$HARMONIE_CONFIG/falib
+   [[ -s $FAPATH ]] || $MKDIR $FAPATH
+   cd $FAPATH || exit
+
+   FAINC_PATH=$HM_DATA/gmkpack_build
+   FALIB_PATH=$FAPATH
+
+FAPROJ=""
+for F in bip arp tal tfl xla xrd surfex mse ; do
+  cp $HM_DATA/gmkpack_build/lib/lib${F}.main.a lib${F}.local.a
+  if [ -s $HM_DATA/gmkpack_build/lib/lib${F}.local.a ] ; then
+
+   for O in $( ar -t $HM_DATA/gmkpack_build/lib/lib${F}.local.a ) ; do 
+     ar -x $HM_DATA/gmkpack_build/lib/lib${F}.local.a $O
+     ar -rv ./lib${F}.local.a $O
+     rm -f $O
+   done
+  fi
+  FAPROJ="$FAPROJ -l${F}.local"
+done
+
+fi
+
+
+# Run make
+
+cd $HM_LIB/util/$MYTASK/ || exit
+
+$MAKE ARCH=$HARMONIE_CONFIG FAINC_PATH=$FAINC_PATH FALIB_PATH=$FALIB_PATH || exit 1
+
+# Copy binaries to main bin directory
+[[ -s $BINDIR ]] || mkdir -p $BINDIR
+[[ -s ./$HARMONIE_CONFIG/bin ]] && cp ./$HARMONIE_CONFIG/bin/* $BINDIR/.
+
+trap - 0
+
+exit

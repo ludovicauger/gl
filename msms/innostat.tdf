@@ -1,0 +1,189 @@
+! $Id$
+<PRE>
+
+suite $ENV{EXP}
+
+edit USER $ENV{USER}
+set OWNER $ENV{USER}
+
+edit SMSINCLUDE $ENV{HM_LIB}/sms
+edit SMSFILES   $ENV{HM_LIB}/sms
+edit EXP $ENV{EXP}
+edit ARGS ""		             # default arguments to a script
+edit ENVT ""		             # default environment to a script
+edit YMD ""		             # YMD not yet set
+edit HH "0"		             # hour not yet set, assume 0
+edit Env_system $ENV{ENV_SYSTEM}     # default
+edit TARGETNODE %SMSHOST%            # default is to compile native
+edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
+edit R_HOST ""		             # remote host (for file copies etc)
+edit SRC_DIR ""		             # directory on remote host (for file copies etc)
+edit PP ""		             # for progress.log and progressPP.log
+edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit SMSTRIES 1
+edit HM_WD $ENV{HM_WD}
+edit DTGBEG $ENV{DTGBEG}
+edit DTGEND $ENV{DTGEND}
+edit FORCE_BUILD ""
+ifeq($ENV{FULLSMS},yes)
+edit _mSMS_DocURL ""
+endif
+
+edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%.%SMSTRYNO%
+edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
+
+   task InitRun
+
+   include build.inc 
+
+   family MakeCycleInput
+      repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      trigger ( Build == complete and ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 3 )))
+
+      family Hour
+         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
+         trigger ( ../InitRun == complete )
+         complete ( ( ( ../MakeCycleInput:YMD le $ENV{StartDate} ) and \
+                                    ( Hour:HH lt $ENV{StartHour} ) ) or \
+                    ( ( ../MakeCycleInput:YMD ge $ENV{EndDate}   ) and \
+                                    ( Hour:HH gt $ENV{EndHour}   ) ) )
+
+         task Prepare_cycle
+
+         family Climate
+           trigger ( Prepare_cycle == complete )
+ifeq($ENV{CREATE_CLIMATE},no)
+            complete 1
+endif
+           family PGD
+if( $ENV{SURFACE} ne 'surfex' )
+             complete 1
+endif
+              task Prepare_pgd_lfi
+              task Prepare_pgd_fa
+            endfamily # PGD
+            task Climate
+               trigger ( PGD == complete )
+         endfamily # Climate
+
+
+         family Observations
+            trigger ( Prepare_cycle == complete )
+            task RunInit 
+            task RunBatodb 
+               trigger ( ../Climate == complete and RunInit == complete )
+         endfamily # Observations
+
+         task CollectLogs
+             edit SMSTRIES 2
+             trigger ( Observations == complete )
+             edit ENVT 'FROM=../MakeCycleInput noABTonABT=1'
+      endfamily # Hour
+   endfamily # MakeCycleInput
+
+   family Date	
+      repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      trigger ( Build == complete )
+
+      family Hour
+         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
+         complete ( ( ( ../Date:YMD le $ENV{StartDate} ) and \
+                          ( Hour:HH lt $ENV{StartHour} ) ) or \
+                    ( ( ../Date:YMD ge $ENV{EndDate}   ) and \
+                          ( Hour:HH gt $ENV{EndHour}   ) ) )
+      family Cycle 
+         trigger ( ( ../../MakeCycleInput == complete ) or \
+                   ( ../../MakeCycleInput:YMD gt  ../../Date:YMD ) or \
+                 ( ( ../../MakeCycleInput:YMD == ../../Date:YMD ) and \
+                   ( ../../MakeCycleInput/Hour:HH gt ../Hour:HH ) ) or \
+                 ( ( ../../MakeCycleInput:YMD == ../../Date:YMD ) and \
+                   ( ../../MakeCycleInput/Hour:HH == ../Hour:HH ) ) )
+
+
+
+         family StartData
+             trigger ( ( ../../../MakeCycleInput == complete ) or \
+                       ( ../../../MakeCycleInput:YMD gt ../../../Date:YMD ) or \
+                     ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
+                       ( ../../../MakeCycleInput/Hour:HH gt ../../Hour:HH ) ) or \
+                     ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
+                       ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
+                       ( ../../../MakeCycleInput/Hour/Prepare_cycle == complete ) ) )
+
+            task FirstGuess
+         endfamily
+
+         family Analysis
+               trigger ( StartData == complete and \
+                       ( ( ../../../MakeCycleInput == complete ) or \
+                         ( ../../../MakeCycleInput:YMD gt ../../../Date:YMD ) or \
+                       ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
+                         ( ../../../MakeCycleInput/Hour:HH gt ../../Hour:HH ) ) or \
+                       ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
+                         ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
+                         ( ../../../MakeCycleInput/Hour/Observations == complete ) ) ) )
+
+            task Addsurf
+if( "$ENV{SURFACE}" ne "surfex" ) 
+                complete 1
+endif
+
+            family AnUA
+               task Fetch_assim_data
+               task RunScreening
+                  trigger ( Fetch_assim_data == complete and ../Addsurf == complete )
+               task RunMinim
+                  trigger ( RunScreening == complete )
+            endfamily # AnUA
+         endfamily # Analysis
+
+      endfamily # Cycle 
+
+      task CollectLogs
+         edit SMSTRIES 2
+         trigger ( Cycle == complete )
+         edit ENVT 'FROM=../Date noABTonABT=1'
+      task LogProgress
+         trigger ( Cycle == complete )
+      endfamily # Hour
+   endfamily # Date
+
+   family Postprocessing
+      trigger ( Build == complete )
+      repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
+      family Hour
+         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
+         complete ( ( ( ../Postprocessing:YMD le $ENV{StartDatePP} ) and \
+                                    ( Hour:HH lt $ENV{StartHourPP} ) ) or \
+                    ( ( ../Postprocessing:YMD ge $ENV{EndDate}     ) and \
+                                    ( Hour:HH gt $ENV{EndHour}     ) ) )
+         trigger ( ( ../Date == complete ) or \
+                   ( ../Date:YMD gt  ../Postprocessing:YMD ) or \
+                 ( ( ../Date:YMD == ../Postprocessing:YMD ) and \
+                   ( ../Date/Hour:HH gt Hour:HH ) ) )
+
+         family obsmonitor
+           task odb2ascii
+           task plotstat
+               trigger ( odb2ascii == complete )
+           task sabimon
+               trigger ( odb2ascii == complete )
+           task obs_usage_timeseries
+               trigger ( odb2ascii == complete )
+         endfamily # obsmonitor
+
+         task CollectLogs
+            edit SMSTRIES 2
+            trigger ( obsmonitor == complete )
+            edit ENVT 'FROM=../Postprocessing noABTonABT=1' 
+            edit SMSTRIES 2
+         task LogProgress
+            trigger ( CollectLogs == complete )
+            edit PP PP
+      endfamily # Hour
+   endfamily # Postprocessing
+   task Wrapup
+      trigger ( Postprocessing == complete )
+endsuite
+
+</PRE>

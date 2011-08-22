@@ -10,10 +10,10 @@ set -x
 . header.sh
 
 ROOTDIR=$HM_LIB export ROOTDIR
+BUILD_DIR=${BUILD_DIR-$ROOTDIR/$HARMONIE_CONFIG}
 
-
-mkdir -p $ROOTDIR/$HARMONIE_CONFIG/src || exit
-cd $ROOTDIR/$HARMONIE_CONFIG
+mkdir -p $BUILD_DIR/src || exit
+cd $BUILD_DIR
 
 
 #
@@ -56,6 +56,10 @@ if [[ -s $HM_LIB/util ]] ; then
    rsync -aui $RSYNC_EXCLUDE --exclude=gmkpack --exclude=monitor/bin --exclude=monitor/scr/Env_exp $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
 fi
 
+if [ "$HM_LIB" = "$BUILD_DIR" ] ; then
+  # If we sync to our own directory we always singal rebuild
+  touch $HM_DATA/.makeup_changes
+else
 # Check if sync's were done and remove the file if regexp ^> is not found
 grep '^>' $HM_DATA/.makeup_changes > /dev/null 2>&1 || rm $HM_DATA/.makeup_changes
 if [ -f $HM_DATA/.makeup_changes ]; then
@@ -68,6 +72,7 @@ else
   else
     echo "You have no local source changes"
   fi
+fi
 fi
 
 # Normal exit

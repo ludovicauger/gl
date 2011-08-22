@@ -32,22 +32,25 @@ case $1 in
 esac
 
 
-######################################
-# Check if the climate file(s) exist #
-######################################
+###################################
+# Check if the climate file exist #
+###################################
+
  
 if [[ -s ${CLIMDIR}/PGD.$TYPE ]]
 then
  echo "Surfex climate file found... exit Prepare_pgd"
  trap - 0
  exit
+else
+ [[ -s $CLIMDIR ]] || mkdir -p $CLIMDIR || exit
+ Access_lpfs -from $HM_EXP/climate/PGD.$TYPE $CLIMDIR/PGD.$TYPE || { echo "No climate file found, let's create it" ; }
 fi 
 
-######################################
-# No climate file found, check CLIMDIR
-######################################
+####################################
+# No climate file found, create it #
+####################################
 
-[[ -s $CLIMDIR ]] || mkdir -p $CLIMDIR || exit
 
 # Link the input data
 

@@ -1,0 +1,292 @@
+SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
+                       nlon,nlat)
+ 
+ !
+ ! Output to FA file
+ !
+ ! Ulf Andrae, 2004-2005, SMHI
+ !
+
+
+ ! Modules
+
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : grib_api_key
+ USE namelist_control, ONLY : outgeo,readkey,printlev
+ USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,&
+                              espareord,sp_oro,spg
+ USE grib_api_list,    ONLY : glist,lmakemean
+ USE fa_and_grib
+
+ IMPLICIT NONE
+
+ ! Input
+ TYPE(grib_api_key), INTENT(INOUT) :: outkey
+ INTEGER(KIND=jpim), INTENT(INOUT) :: nreadkey,nlon,nlat
+ CHARACTER(LEN=*),   INTENT(INOUT) :: outfile
+ LOGICAL,            INTENT(IN   ) :: lbiper
+ REAL(KIND=jprb),    INTENT(IN   ) :: allfld(nlon,nlat,nreadkey)
+
+ ! Local
+
+ INTEGER(KIND=jpim) :: j,iret,ounit,n1,n2
+
+ REAL(KIND=jprb) :: zmax,zmin
+ REAL(KIND=jprb),  ALLOCATABLE :: spfld(:),spout(:),gpout(:,:)
+
+ LOGICAL :: fix_biper
+ ! This kind should be the same as in the lfi libraries
+ CHARACTER(LEN=40) :: prefix = ' '
+
+ TYPE(trans)   :: t
+ TYPE(grib_api_key) :: key
+
+INTERFACE
+#include "fpbipere.h"
+END INTERFACE
+
+
+ ! ----------------------------------------------------------------
+
+ IF (printlev > 0 ) THEN
+    WRITE(6,*)
+    WRITE(6,*)' Start output '
+    WRITE(6,*)
+ ENDIF 
+
+ ! Set truncation if not done already
+ IF ( outgeo%truncx == 0 .OR. outgeo%truncy == 0 ) THEN
+   outgeo%truncx = FLOOR((outgeo%nlon - 2 ) / 2._jprb )
+   outgeo%truncy = FLOOR((outgeo%nlat - 2 ) / 2._jprb )
+ ENDIF
+
+ ALLOCATE(gpout(outgeo%nlon,outgeo%nlat))
+
+ n1 = outgeo%nlon - outgeo%nlon_e
+ n2 = outgeo%nlat - outgeo%nlat_e
+
+ IF ( n1 == nlon .AND. n2 == nlat .AND. &
+      outgeo%nlon_e /= 0 .AND.          &
+      outgeo%nlat_e /= 0 .AND.           &
+      .NOT. lbiper ) THEN
+    WRITE(6,*)'E-zone will not be filled'
+    CALL abort
+ ENDIF
+
+ IF ( ANY( readkey%nnn == 1 ) ) THEN
+
+    !
+    ! Biperiodice the field and do spectral transform
+    !
+
+    IF (do_spectral) CALL setup_spectral(outgeo)
+
+    ALLOCATE(spfld(nspec),spout(nspec))
+    spfld = 0._jprb
+
+    ! If we have any spectral fields 
+    ! the flag for spectral fields in FA fields should be set
+    outgeo%cie = 1
+
+ ENDIF
+
+ !        
+ ! Create a FA gridpoint/spectral file
+ !
+
+
+ ! Make header
+ ounit = 20
+
+ ! Find out which date to use
+ !
+
+ IF ( outkey%date /=-1 ) THEN
+    ! Copy date and time information from the namelist
+    key = outkey
+ ELSE
+    ! Find the first appropriate non ASIMOF field
+    j = 1
+    DO WHILE ( glist(1)%key(j)%shortname == '254' ) 
+      j = j + 1
+    ENDDO
+    key = glist(1)%key(j)
+ ENDIF
+
+ CALL makefa(ounit,outfile,nreadkey,outgeo,key)
+
+
+ DO j=1,nreadkey
+
+    IF ( .NOT. readkey(j)%lwrite ) CYCLE
+
+    IF ( readkey(j)%levtype == 'hybrid' .AND. readkey(j)%level > outgeo%nlev ) THEN
+       WRITE(6,*)'Skip:',TRIM(readkey(j)%faname)
+       CYCLE
+    ENDIF
+
+    !IF ( readkey(j)%shortname == '254' .AND. readkey(j)%level == 65535 ) CYCLE
+
+    IF (readkey(j)%faname /= '#' ) THEN
+       CALL split_faname(readkey(j)%faname,t)
+    ELSE
+       CALL find_grb(readkey(j),t,1)
+          IF ( t%shortname == '#' ) THEN
+          CALL print_grib_api_key('No translation found for:',readkey(j))
+          CALL abort
+       ENDIF 
+    ENDIF
+
+    IF ( n1 == nlon .AND. n2 == nlat ) THEN
+       gpout(1:n1,1:n2) = allfld(:,:,j)
+    ELSEIF ( outgeo%nlon == nlon .AND. outgeo%nlat == nlat ) THEN
+       gpout = allfld(:,:,j)
+    ENDIF
+
+    IF ( lmakemean )  THEN
+       WRITE(6,*)'FIELD',readkey(j)%faname
+       WRITE(6,*)'MAX',MAXVAL(gpout(1:n1,1:n2))
+       WRITE(6,*)'MIN',MINVAL(gpout(1:n1,1:n2))
+       WRITE(6,*)'AVE',SUM(gpout(1:n1,1:n2))/FLOAT(n1*n2)
+    ENDIF
+ 
+    prefix = t%full_name//'< '
+    SELECT CASE (readkey(j)%nnn) 
+    CASE(0) 
+
+       ! This is a gridpoint field
+
+       !
+       ! Surface pressure is saved as ln(ps)
+       !
+       IF ( lbiper ) THEN
+
+         CALL FPBIPERE(outgeo%nlon-outgeo%nlon_e,&
+                     outgeo%nlat-outgeo%nlat_e,  &
+                     outgeo%nlon,outgeo%nlat,    &
+                     1,outgeo%nlon*outgeo%nlat,  &
+                     gpout,0,.TRUE.)
+
+         ! The biperodization creates overshoots
+         ! If the field is in the list remove negative values
+         ! Theses lines will be obsolete once LNOEXTZ is default!
+
+         IF ( fix_biper(readkey(j)%faname) ) THEN
+            zmin=MINVAL(gpout(1:n1,1:n2))
+            zmax=MAXVAL(gpout(1:n1,1:n2))
+            WHERE(gpout < zmin ) gpout = zmin
+            WHERE(gpout > zmax ) gpout = zmax
+         ENDIF
+
+       ENDIF
+    
+       ! Store logarithm of pressure
+       IF ( TRIM(readkey(j)%faname) == 'SURFPRESSION') gpout = LOG(gpout)
+
+       CALL faienc(iret,ounit,TRIM(t%cpar),t%flev,TRIM(t%ctyp),    &
+                   gpout,.FALSE.)
+
+    CASE(1)
+
+       !
+       ! This is a spectral field
+       !
+       
+       IF ( lbiper )                          &
+       CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
+            1,outgeo%nlon-outgeo%nlon_e,      &
+            outgeo%nlat-outgeo%nlat_e,1,      &
+            outgeo%nlon,gpout,                &
+            .TRUE.,.TRUE.,0)
+
+       ! Store logarithm of pressure
+       IF ( TRIM(readkey(j)%faname) == 'SURFPRESSION') gpout = LOG(gpout)
+
+       CALL gps(spfld,nspec,gpout,outgeo%nlon,outgeo%nlat)
+       IF (printlev > 1 ) CALL print_grib_api_key('Transform:',readkey(j))
+
+       CALL espareord(1,nspec,spout,spfld,.FALSE.)     
+
+       IF ( readkey(j)%faname == 'SPECSURFGEOPOTEN' .AND. ALLOCATED(sp_oro)) THEN
+          WRITE(6,*)'Write spectral oro from climate file'
+          CALL faienc(iret,ounit,'SPECSURF',0,'GEOPOTEN',sp_oro,.TRUE.)
+          DEALLOCATE(sp_oro) 
+       ELSE
+          CALL faienc(iret,ounit,TRIM(t%cpar),t%flev,TRIM(t%ctyp),    &
+                      spout,.TRUE.)
+       ENDIF
+
+    CASE DEFAULT
+
+       WRITE(6,*)'Can not handle readkey%nnn = ', readkey(j)%nnn,readkey(j)%faname
+       CALL abort
+
+    END SELECT
+
+!   IF (printlev > 0 ) WRITE(6,*)'Write: ',readkey(j)%faname
+
+ ENDDO
+
+ ! Close the fa file
+ CALL lfifer(iret,ounit,'keep')
+
+ ! Clear memory
+ DEALLOCATE(gpout)
+ IF(ALLOCATED(spfld)) DEALLOCATE(spfld,spout)
+
+ RETURN
+
+END SUBROUTINE output_2_fa
+!-------------------------------------------
+LOGICAL FUNCTION fix_biper(faname)
+
+ !
+ ! Fields that should be "fixed" after biperodization
+ !
+
+ IMPLICIT NONE
+
+ CHARACTER(LEN=*) :: faname
+
+ CHARACTER(LEN=16) :: fix_list(35)
+ 
+ fix_list = (/        &
+  'SURFZ0.FOIS.G   ', &
+  'SURFALBEDO      ', &
+  'SURFEMISSIVITE  ', &
+  'SURFEPAIS.SOL   ', &
+  'SURFVAR.GEOP.ANI', &
+  'SURFVAR.GEOP.DIR', &
+  'SURFET.GEOPOTENT', &
+  'SURFIND.TERREMER', &
+  'SURFPROP.VEGETAT', &
+  'SURFIND.VEG.DOMI', &
+  'SURFIND.FOLIAIRE', &
+  'SURFPROP.ARGILE ', &
+  'SURFPROP.SABLE  ', &
+  'SURFRESI.STO.MIN', &
+  'SURFGZ0.THERM   ', &
+  'SURFALBEDO.SOLNU', &
+  'SURFALBEDO.VEG  ', &
+  'SURFAEROS.SEA   ', &
+  'SURFAEROS.LAND  ', &
+  'SURFAEROS.SOOT  ', &
+  'SURFAEROS.DESERT', &
+  'SURFA.OF.OZONE  ', &
+  'SURFB.OF.OZONE  ', &
+  'SURFC.OF.OZONE  ', &
+  'SURFTEMPERATURE ', &
+  'SURFRESERV.EAU  ', &
+  'PROFTEMPERATURE ', &
+  'PROFRESERV.EAU  ', &
+  'SURFRESERV.INTER', &
+  'SURFRESERV.NEIGE', &
+  'SURFALBEDO NEIGE', &
+  'SURFDENSIT.NEIGE', &
+  'SURFRESERV.GLACE', &
+  'PROFRESERV.GLACE', &
+  'SURFRES.EVAPOTRA'/)
+
+  fix_biper = ANY(fix_list == faname )
+
+END FUNCTION fix_biper

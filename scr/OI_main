@@ -69,6 +69,12 @@ ln -sf $WRK/PREP.lfi $WRK/first_guess_sfx
 ln -sf $WRK/PREP.lfi $WRK/fc_start_sfx  
 #
 
+# Redirect first_guess to CANARI output for upper air if LSMIXBC=yes
+if [ "$LSMIXBC" = "yes" ]; then
+  ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
+  ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
+fi
+
 #------------------------------- 
 # Tidy up and terminate 
 #------------------------------- 

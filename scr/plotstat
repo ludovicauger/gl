@@ -37,8 +37,29 @@ WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP -b $EXTRARCH/WebgraF"
 [[ -s $EXTRARCH/WebgraF ]] || mkdir -p $EXTRARCH/WebgraF
 $WEBCALL -I "Monitoring for $EXP"
 
-cat > input.js << EOF
-title='Obstat monitoring'
+cat > satarea.js << EOF
+title='HARMONIE maps of amsua departures and bias-correction'
+v[0]=['amsua']
+t[0]=['amsua']
+v[1]=['noaa15','noaa16','noaa18','noaa19','metop']
+t[1]=['NOAA15','NOAA16','NOAA18','NOAA19','METOP']
+v[2]=['bt_area']
+t[2]=['bt_area']
+v[3]=[6,7,8,9,10]
+t[3]=[6,7,8,9,10]
+v[4]=['fgdepraw','fgdep','andep','bcorr']
+t[4]=['ob(raw)-fg','ob-fg','ob-an','bcorr']
+v[5]=['gen_date','YYYYMMDDHH',$DTG,$DTGBEG,$FCINT]
+t[5]=['gen_date','YYYYMMDDHH',$DTG,$DTGBEG,$FCINT]
+mname=['Instrument','Satellite','Dum','Channel','Type','Date']
+pdir='satarea/'
+ext='png'
+EOF
+
+$WEBCALL -e satarea -f satarea.js
+
+cat > obstat.js << EOF
+title='HARMONIE usage maps and departues of conventional observations'
 
 v[0]=['map','hist']
 t[0]=['Map','Departure']
@@ -48,50 +69,152 @@ v[1]=['airep_t','airep_u','airep_v','dribu_z','pilot_v','ship_z',
 
 t[1]=v[1]
 
-v[2]=['gen_date','YYYYMMDDHH',$DTGBEG,$DTG,$FCINT]
-t[2]=['gen_date','YYYYMMDDHH',$DTGBEG,$DTG,$FCINT]
+v[2]=['gen_date','YYYYMMDDHH',$DTG,$DTGBEG,$FCINT]
+t[2]=['gen_date','YYYYMMDDHH',$DTG,$DTGBEG,$FCINT]
 
 mname=['Plottype','Obstype','Date']
 pdir='obstat/'
 ext='png'
 EOF
 
-$WEBCALL -e obstat -f input.js
-
-# Link input file and coast lines
-cp $EXTRARCH/ecma_conv_$DTG.gz .
-cp $EXTRARCH/ccma_$DTG.gz .
-gunzip ecma_conv_$DTG.gz
-gunzip ccma_$DTG.gz
-
-ln -sf $HM_LIB/util/monitor/scr/coast2.dat coast.dat
-
-# Date
-JY=`echo $DTG | cut -c 1-4`
-JM=`echo $DTG | cut -c 5-6` 
-JD=`echo $DTG | cut -c 7-8` 
-JH=`echo $DTG | cut -c 9-10`
+$WEBCALL -e obstat -f obstat.js
 
 #
-# Create and display maps
+# START OF DATA
 #
 
-$HM_LIB/util/monitor/scr/rejstat.job 
-$HM_LIB/util/monitor/scr/plotusage.job $JY$JM$JD $JH 
+if [ -f $EXTRARCH/ccma_$DTG.gz -a -f $EXTRARCH/ecma_conv_$DTG.gz ]; then
 
-tar cvf fig.tar *.png
-$WEBCALL -e obstat -f fig.tar
+  #######################################################
+  #               CONVENTIONAL                          #
+  #######################################################
+  cp $EXTRARCH/ecma_conv_$DTG.gz .
+  cp $EXTRARCH/ccma_$DTG.gz .
+  gunzip ecma_conv_$DTG.gz
+  gunzip ccma_$DTG.gz
 
-rm -f *.ps *.png fig.tar
+  # Link coast lines
+  ln -sf $HM_LIB/util/monitor/scr/coast2.dat coast.dat
 
-# Create and display departures
-$HM_LIB/util/monitor/scr/odbstat.job
-$HM_LIB/util/monitor/scr/plothist.job $JY$JM$JD $JH
+  # Date
+  JY=`echo $DTG | cut -c 1-4`
+  JM=`echo $DTG | cut -c 5-6` 
+  JD=`echo $DTG | cut -c 7-8` 
+  JH=`echo $DTG | cut -c 9-10`
 
-tar cvf fig.tar *.png
-$WEBCALL -e obstat -f fig.tar
+  #
+  # Create ASCII file with departures
+  #
+  # Link input file 
+  ln -sf ccma_$DTG fort.10
 
-rm -f *.ps *.png fig.tar
+  # Generate namelist
+cat  >odbstat.dat <<**EOF**
+&odbstat
+    lusage=.false.,
+    lsatob=.false.,
+    lsynop=.true.,
+    lmetar=.false.,
+    lship=.true.,
+    ldribu=.true.,
+    lpilot=.true.,
+    lairep=.true.,
+    ltemp=.true.,
+    lpreplo=.true.,
+/
+**EOF**
+
+  # Run executable
+  $BINDIR/odbstat
+
+  # Plot departures
+  $HM_LIB/util/monitor/scr/plothist.job $JY$JM$JD $JH
+
+  # Update Webgraf
+  tar cvf fig.tar *.png
+  $WEBCALL -e obstat -f fig.tar
+  rm -f *.ps *.png fig.tar
+
+  #
+  # Create ASCII file with usage 
+  #
+  # Link input ECMA file
+  ln -sf ecma_conv_${DTG} fort.10
+
+  # Generate namelist
+cat  >rejstat.dat <<**EOF**
+ &rejstat
+    lsatob=.false.,
+    lsynop=.true.,
+    lmetar=.false.,
+    lship=.true.,
+    ldribu=.true.,
+    lpilot=.true.,
+    lairep=.true.,
+    ltemp=.true.,
+    lpreplo=.false.,
+ /
+**EOF**
+
+  # Run executable
+  $BINDIR/rejstat
+
+  # Plot maps
+  $HM_LIB/util/monitor/scr/plotusage.job $JY$JM$JD $JH 
+
+  tar cvf fig.tar *.png
+  $WEBCALL -e obstat -f fig.tar
+  rm -f *.ps *.png fig.tar
+
+  #######################################################
+  #               SATELITES                             #
+  #######################################################
+
+  #
+  # Create ASCII file with usage
+  #
+  # Link input file
+  ln -sf ccma_$DTG fort.10
+  # Generate namelist
+  cat  >rejstat.dat <<**EOF**
+&rejstat
+    lsatob=.false.,
+    lsynop=.false.,
+    lmetar=.false.,
+    lship=.false.,
+    ldribu=.false.,
+    lpilot=.false.,
+    lairep=.false.,
+    ltemp=.false.,
+    lamsua=.true.,
+    lpreplo=.false.,
+/
+**EOF**
+
+  # Run executable
+  $BINDIR/rejstat
+
+  # Plot maps
+  $HM_LIB/util/monitor/scr/plotsatmap.job $JY$JM$JD $JH
+
+  for F in $( $HM_LIB/util/monitor/scr/Create_file_list.pl .png ) ; do
+    # If plot and tar file exist
+    if [ -s $F -a -s fig.tar ]; then
+      tar rvf fig.tar $F
+    # For first plot also create tar file
+    elif [ -s $F ]; then 
+      tar cvf fig.tar $F
+    fi
+  done
+  [ -s fig.tar ] && $WEBCALL -e satarea -f fig.tar
+  rm -f *.ps *.png fig.tar
+
+  $WEBCALL -t
+else
+  echo "No CCMA or ECMA exist!"
+  echo "CCMA: $EXTRARCH/ccma_$DTG.gz"
+  echo "ECMA: $EXTRARCH/ecma_conv_$DTG.gz"
+fi
 
 # Normal exit 
 cd $WRK

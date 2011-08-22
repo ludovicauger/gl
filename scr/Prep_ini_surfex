@@ -49,15 +49,6 @@ CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 
 if [ $HOST_MODEL = "ifs" ] || [ $HOST_MODEL = "hir" ] ; then 
 
- if [[ $HOST_MODEL = "ifs" ]] ; then
-    GLFLAG="-e"
- elif [[ $HOST_MODEL = "hir" ]] ; then
-    GLFLAG="-a"
- else
-    echo "No such flag here"
-    exit 0
- fi
-
  #
  # Namelist for gl
  #
@@ -67,10 +58,13 @@ if [ $HOST_MODEL = "ifs" ] || [ $HOST_MODEL = "hir" ] ; then
  echo AHALF=$( perl -S Vertical_levels.pl $PREP_VLEV AHALF ) >> naminterp
  echo BHALF=$( perl -S Vertical_levels.pl $PREP_VLEV BHALF ) >> naminterp
 
- if [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" ] ; then
+ LSWICONV=T
+ if [ $BDSTRATEGY = "eps_ec" ]; then
     LSWICONV=F
-    echo LSWICONV=$LSWICONV >> naminterp
+ elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" ] ; then
+    LSWICONV=F
  fi
+ echo LSWICONV=$LSWICONV >> naminterp
 
  echo '/' >> naminterp
 
@@ -93,7 +87,8 @@ if [ $HOST_MODEL = "ifs" ] || [ $HOST_MODEL = "hir" ] ; then
     NLAT=$NDGUXG
  fi
 
- $MPPGL $BINDIR/gl $INFILE -o ICMSH${CNMEXP}INIT $GLFLAG -s -n naminterp || exit
+ $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ICMSH${CNMEXP}INIT -s -n naminterp || exit
+
 
 else # $HOST_MODEL = ald|ala|aro
 

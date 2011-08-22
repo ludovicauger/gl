@@ -58,6 +58,7 @@ hh=$( mandtg -hour  $DTGBEG )
 if [ ! "$HM_DATA" = "" ] ; then
     FLD_ARC=$ARCHIVE
     ARCHIVE=$HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/
+    [ ${ENSMBR--1} -ge 0 ] && ARCHIVE=${ARCHIVE}mbr$ENSMBR/
     [[ -s $FLD_ARC ]] || { echo "$FLD_ARC does not exist, exit" ; exit 1 ; } 
     NAMLIS_E=${NAMLIS_E-/}
 

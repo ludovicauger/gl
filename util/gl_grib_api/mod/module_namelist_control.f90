@@ -1,0 +1,340 @@
+MODULE namelist_control
+
+ USE glkind, ONLY: jpim,jprb
+ USE typez
+
+ IMPLICIT NONE
+
+ SAVE
+
+ INTEGER(KIND=jpim), PARAMETER :: maxkey     = 2000   ! Maximum number of fields in readkey
+ INTEGER(KIND=jpim), PARAMETER :: maxekey    = 100    ! Maximum number of fields in exclkey
+ INTEGER(KIND=jpim), PARAMETER :: maxxkey    = 10     ! Maximum number extra fields in xtool
+ INTEGER(KIND=jpim), PARAMETER :: maxl       = 200    ! Maximum number of levels to be read from namelist
+ INTEGER(KIND=jpim), PARAMETER :: maxp       = 10000  ! Maximum number of points to be read from namelist
+ INTEGER(KIND=jpim), PARAMETER :: max_atmkey = 15     ! Maximum number of extra fields in the
+                                                      ! atmosphere
+
+ ! Namelist
+ INTEGER(KIND=jpim) :: order                          ! Interpolation order, 0 is nearest ,1 is bilinear
+ INTEGER(KIND=jpim) :: vint_z_order                   ! Vertical interpolation to z levels
+                                                      ! 0 is nearest, 1 is bilinear
+ INTEGER(KIND=jpim) :: printlev                       ! Print level 0,1,2
+ INTEGER(KIND=jpim) :: istart,istop,jstart,jstop      ! Start and end points of sub area
+
+ !INTEGER(KIND=jpim) :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
+ !                                                     ! IFS orography extracted from MARS
+
+ ! LFI files does not (yet) contain start time of forecast
+ !
+ LOGICAL :: lffmin       = .FALSE.                    ! Time unit in minutes 
+ INTEGER(KIND=jpim) :: lfidate                          ! lfi date
+ INTEGER(KIND=jpim) :: lfitime                          ! lfi time
+ INTEGER(KIND=jpim) :: lfill                          ! lfi forecast length in hours
+ INTEGER(KIND=jpim) :: ffmin                          ! lfi forecast length in minutes used if lffmin = .TRUE.
+
+ REAL(KIND=jprb)    ::                             &
+            afull(maxl),bfull(maxl),               &
+            ahalf(maxl),bhalf(maxl),               &
+            gplat(maxp),gplon(maxp),               &
+            sfis(maxp),                            &
+            polster_projlat
+
+ REAL(KIND=jprb)    :: rvalue              ! Percentile value for SAL verification
+ REAL(KIND=jprb)    :: thres_scale         ! Thereshold scaling number for SAL verification
+                                           ! thresh_scale>0, 
+                                           ! threshold=("rvalue" percentile of maxval)/thresh_scale
+                                           ! thresh_scale<=0, 
+                                           ! threshold=abs(thresh_scale) 
+
+ INTEGER(KIND=jpim) :: nobits_default =16  ! Default number of bits for encoding GRIB
+ INTEGER(KIND=jpim) :: imisval             ! Missing value number for bitmap (en)coding
+ REAL(KIND=jprb)    :: rmisval             ! Missing value number for bitmap (en)coding
+ REAL(KIND=jprb)    :: misval              ! Missing value number for SAL verification
+ INTEGER(KIND=jpim) :: salff               ! Forecast length for SAL verification, 
+                                           ! if GRIB file does not contain proper information. 
+ INTEGER(KIND=jpim) :: salmaxobj           ! Maximum objects for SAL
+ LOGICAL :: lmisval                        ! Use misval as missing value for basic 
+                                           ! xtool operators 
+                                           ! (statistics is not calculated in misval points)
+
+
+ LOGICAL :: lpp_2d        = .FALSE.        ! Postprocess 2D academic fields
+ LOGICAL :: lwrite_pponly = .FALSE.        ! Write only fields from pppkey
+ LOGICAL :: linterp_field = .TRUE.         ! Interpolation is done to a field,
+                                           ! not to a point
+ LOGICAL :: lphys_area    = .FALSE.        ! Only write out the physical model
+                                           ! domain nlon - nlon_e 
+ LOGICAL :: lnhdyn        = .FALSE.        ! Create and aladin file for NH runs
+                                           ! NB !!!! Pressure departure and
+                                           ! Vertical divergence are set to zero
+ LOGICAL :: lqgp          = .FALSE.        ! Write q in gridpoint space instead of spectral
+ LOGICAL :: write_gmt     = .FALSE.        ! 2D postprocessing to .gmt files
+ LOGICAL :: ldemand_inside= .TRUE.         ! Demand that all points in the output domain
+                                           ! should fit inside the input domain on 
+                                           ! interpolation
+ LOGICAL :: lresample          = .FALSE.   ! Resample to output grid
+ LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
+ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
+                                           ! Soil Wetness Index
+ LOGICAL :: luse_any_sfc_time  = .FALSE.   ! Copy date/time information for surface fields 
+                                           ! from the input file. Allows more flexibility
+ LOGICAL :: lskip_surface                  ! Skip surface fields in ECMWF boundary interpolation
+ LOGICAL :: ldemand_all_levels             ! Allow missing top levels in ECMWF input file 
+
+
+ LOGICAL :: change_keys   = .FALSE.
+ LOGICAL :: qgropen
+
+ LOGICAL :: do_shp                         ! Correct ps for station height difference
+
+ CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
+ CHARACTER(LEN=10) :: input_format  = 'GRIB'              ! Format of input file
+ CHARACTER(LEN=10) :: output_format = 'GRIB'              ! Format of output file
+ CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
+ CHARACTER(LEN=20) :: input_source = '#'                  ! Data source for LBC generation ( ECMWF/HIRLAM )
+
+ TYPE (geometry) :: outgeo ! Output geometry
+
+ TYPE (grib_api_key)  :: readkey(maxkey)
+ TYPE (grib_api_key)  :: exclkey(maxekey)
+ TYPE (grib_api_key)  ::  pppkey(maxkey)
+ TYPE (grib_api_key)  ::    xkey(maxxkey,2:3)
+ TYPE (shortkey) ::  atmkey(max_atmkey)
+ TYPE (shortkey) :: mlevkey(max_atmkey)
+
+ TYPE (grib_api_key)  :: outkey
+ TYPE (trans)    :: user_trans(maxekey)
+
+
+ namelist /naminterp/outgeo,order,                 &
+           printlev,                               &
+           istart,istop,jstart,jstop,              &
+           climate_file,                           &
+           input_format,output_format,             &
+           linterp_field,                          &
+           lpp_2d,                                 &
+           lwrite_pponly,                          &
+           lphys_area,                             &
+           ldemand_inside,                         &
+           lignore_duplicates,                     &
+           lswiconv,                               &
+           luse_any_sfc_time,                      &
+           lskip_surface,                          &
+           ldemand_all_levels,                     &
+           lresample,                              &
+           lnhdyn,lqgp,                            &
+           afull,bfull,ahalf,bhalf,                &
+           gplat,gplon,                            &
+           readkey,pppkey,atmkey,xkey,             &
+           exclkey,                                &
+           lfidate,lfitime,                        &
+           lffmin,ffmin,                           &
+           polster_projlat,                        &
+           vint_z_order,                           &
+           operator,                               &
+           thres_scale,rvalue,                     &
+           imisval,rmisval,                        &
+           nobits_default,                         &
+           outkey,misval,salff,salmaxobj,          &
+           lmisval,                                &
+           change_keys,do_shp,sfis,                &
+           user_trans,input_source
+ 
+ ! --------------------------------------------------------
+ ! --------------------------------------------------------
+ ! --------------------------------------------------------
+
+ CONTAINS
+ 
+ ! --------------------------------------------------------
+ ! --------------------------------------------------------
+ ! --------------------------------------------------------
+
+ SUBROUTINE init_naminterp
+  
+  IMPLICIT NONE
+
+  CALL init_geo(outgeo)
+
+  order    = 0 
+  printlev = 1 
+
+  istart   = 0
+  istop    = 0
+  jstart   = 0
+  istop    = 0
+
+  lfidate  = 0
+  lfitime  = 0
+  lfill    = 0
+
+  lffmin   = .FALSE.
+  ffmin    = 0
+
+  polster_projlat = 60._jprb
+  
+  rvalue      = 0.95_jprb
+  thres_scale = 15._jprb
+
+  vint_z_order    = 1
+
+  afull = 0._jprb
+  bfull = 0._jprb
+  ahalf = 0._jprb
+  bhalf = 0._jprb
+
+  outkey = grib_api_key('#','#','#',   &
+                        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, &
+                        0._jprb,0._jprb,0._jprb,0._jprb,           &
+                        .TRUE.,.FALSE.)
+
+  readkey = grib_api_key('#','#','#',   &
+                        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, &
+                        0._jprb,0._jprb,0._jprb,0._jprb,           &
+                        .TRUE.,.FALSE.)
+
+! exclkey = grib_api_key(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
+!      0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+!  pppkey = grib_api_key(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
+!       0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+   atmkey = shortkey('#','#',-1,-1,0,.FALSE.)
+  mlevkey = shortkey('#','#',-1,-1,0,.FALSE.)
+
+ !user_trans = trans('#','#','#',0,-1,-1,-1,-1,'#')
+
+  linterp_field  = .TRUE.
+  lphys_area     = .FALSE.
+  lnhdyn         = .FALSE.
+  lqgp           = .FALSE.
+  lpp_2d         = .FALSE.
+  lwrite_pponly  = .FALSE.
+  write_gmt      = .FALSE.
+  ldemand_inside = .TRUE.
+  lresample      = .FALSE.
+  qgropen        = .FALSE.
+
+  luse_any_sfc_time  = .FALSE.
+  lskip_surface      = .FALSE.
+  ldemand_all_levels = .TRUE.
+  lignore_duplicates = .FALSE.
+
+  climate_file  = 'climate_aladin'
+  input_format  = 'GRIB'
+  output_format = 'GRIB'
+  operator      = 'DIFF'
+  input_source  = '#'
+
+  lmisval       = .FALSE.
+
+  ! SAL settings
+  rmisval   = -99999._jprb
+  imisval   = -99999
+  misval    = -99._jprb
+  salff     = -1
+  salmaxobj = 500
+
+  ! Orography setting, contains PAR,TYPE,LEV
+  !mars_oro_param = (/129,001,'hybrid'/)
+
+  !
+  ! Extra keys
+  !
+  change_keys = .FALSE.
+! xkey        = grib_api_key(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
+!      0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+
+  !
+  ! Station height correction
+  !
+
+  do_shp = .FALSE.
+  sfis   = rmisval
+
+  RETURN
+
+ END SUBROUTINE init_naminterp
+ 
+ ! --------------------------------------------------------
+ ! --------------------------------------------------------
+ ! --------------------------------------------------------
+
+ SUBROUTINE check_namelist
+
+ ! Check namelist consistency
+ ! This is a very incomplete subroutine
+ !
+
+ IMPLICIT NONE
+
+ LOGICAL :: usesub,usegeo
+
+ !-------------------------------------
+
+ ! 
+ usesub = ( ANY( (/istart,istop,jstart,jstop/) /= 0 ) ) 
+
+ usegeo = ( ABS(outgeo%south) > 1.e-6_jprb   .OR.  &
+            ABS(outgeo%west ) > 1.e-6_jprb   .OR.  &
+            ABS(outgeo%north) > 1.e-6_jprb   .OR.  &
+            ABS(outgeo%east ) > 1.e-6_jprb               )
+
+ IF ( usesub .AND. usegeo ) THEN
+    WRITE(6,*)'Give only geo boundaries or subarea in namelist'
+    CALL abort
+ ENDIF
+ 
+ IF ( usesub  .AND. lphys_area ) THEN
+    WRITE(6,*)'Give only subarea or lphys_area ( -p ) in namelist'
+    CALL abort
+ ENDIF
+
+ !
+ ! Make input and output format uppercase
+ !
+
+ CALL low2up(input_format )
+ CALL low2up(output_format)
+
+ END SUBROUTINE check_namelist
+ 
+ ! --------------------------------------------------------
+ ! --------------------------------------------------------
+ ! --------------------------------------------------------
+
+ SUBROUTINE low2up(s)
+
+  IMPLICIT NONE
+
+  ! Input
+  CHARACTER(LEN=*), INTENT(INOUT) :: s
+
+  ! Output
+  INTEGER(KIND=jpim) :: i,j
+  CHARACTER(LEN=26) :: lc='abcdefghijklmnopqrstuvwxyz'
+  CHARACTER(LEN=26) :: uc='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+
+  !----------------------------------------
+
+  !
+  ! Make lowercase uppercase
+  !
+
+  DO i=1,LEN(TRIM(s))
+  DO j=1,26
+     IF ( s(i:i) == lc(j:j) ) THEN
+        s(i:i) = uc(j:j)
+        EXIT
+     ENDIF
+  ENDDO
+  ENDDO
+ 
+  RETURN
+
+ END SUBROUTINE low2up
+ 
+ ! --------------------------------------------------------
+ ! --------------------------------------------------------
+ ! --------------------------------------------------------
+
+END MODULE namelist_control

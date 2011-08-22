@@ -43,7 +43,19 @@ if [ $LVARBC = "T" ]; then
 
          DLOCVARBC=$HM_DATA/archive/$YY/$MM/$DD/$HH
          [[ -s ${DLOCVARBC} ]] || mkdir -p ${DLOCVARBC}
-         
+        
+         # Set the proper VARBC period for coefficients
+         case $MM in
+           10|11|12|01|02|03)
+             EMONTH=WINTER
+           ;;
+           04|05|06|07|08|09)
+             EMONTH=SUMMER
+           ;;
+           *)
+             echo "This should never happen. MM is $MM"
+             exit 1
+         esac 
          # Fetch data 
          if [ ! -s ${DLOCVARBC}/VARBC.cycle ] ; then
             if [ ! -s  ${HM_LIB}/const/bias_corr/VARBC.cycle.$EMONTH.$HH ] ; then

@@ -76,8 +76,9 @@ elif [ "$ANAATMO" == "3DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
   ln -sf ICMSHANALINIT ELSCFANALALBC000
 else
   # Normal AnSFC before AnUA
+  INT_BDFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
   ln -sf  $WRK/first_guess ICMSHANALINIT
-  ln -sf ICMSHANALINIT ELSCFANALALBC000
+  ln -sf $INT_BDFILE ELSCFANALALBC000
 fi
 
 if [ ! -f ./ICMSHANALINIT ] ; then
@@ -170,6 +171,10 @@ fi
 # Snow analysis in CANARI
 LAESNM=.TRUE.
 
+# Large scale mixing of first boundary file
+lsmixbc=.FALSE.
+[ "$LSMIXBC" = yes ] && lsmixbc=.TRUE.
+
 #--- namelist
 sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/NPROCX/${NPROCX}/g" \
@@ -178,6 +183,7 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/LDIRCLSMOD=LDIRCLSMOD/LDIRCLSMOD=$LDIRCLSMOD/g" \
     -e "s/ECMWF_SST/${LECSST}/g" \
     -e "s/=LAESNM/=$LAESNM/" \
+    -e "s/=LSMIXBC/=$lsmixbc/" \
     ${HM_LIB}/nam/namelist_canari > fort.4 || \
         { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
 

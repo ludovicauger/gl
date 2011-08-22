@@ -135,12 +135,14 @@ $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -eTRAJ -c002 -asli -t$TSTEP -fh6
 
         Cat_logs NODE.001_01
 
-cp ICMSHTRAJ+0003 ../ICMSHTRAJ+0003
-cp ICMSHTRAJ+0003 $ARCHIVE/an
+# Store data
+cp ICMSHTRAJ+0003 $WRK/ICMSHTRAJ+0003
+ln -sf $WRK/ICMSHTRAJ+0003 $WRK/an
 
 #--- Save the VarBC coeffs
 cp ./VARBC.cycle $WRK/
 
+# Update forecast input file
 ln -sf $WRK/ICMSHTRAJ+0003 $WRK/fc_start
 
 

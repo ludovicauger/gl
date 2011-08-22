@@ -21,7 +21,7 @@
 #
 # NOTE:
 # ONLY FOUND DIRECTORIES ARE DELETED AND IF THE ENVIRONMENT VARIABLE 
-# NOSANIDISK IS SET NO SANISDISK IS PERFORMED
+# NOSANIDISK IS SET NO SANIDISK IS PERFORMED
 #
 # Setting the $keep_* variable to a negative number deactivates the 
 # checking for that variable. E.g. $keep_cycle=-1 never deletes cycle 
@@ -60,11 +60,11 @@ my $HM_DATA;
 my $OBDIR;
 my $EXTRARCH;
 
-if ( $ENV{CYCLEDIR} ne "" ) { $CYCLEDIR=$ENV{CYCLEDIR} }else{ die("ERROR: CYCLEDIR is not set!") }
-if ( $ENV{BDLIB} ne "" )    { $BDLIB=$ENV{BDLIB} }      else{ die("ERROR: BDLIB is not set!") }
-if ( $ENV{HM_DATA} ne "" )  { $HM_DATA=$ENV{HM_DATA} }  else{ die("ERROR: HM_DATA is not set!") }
-if ( $ENV{OBDIR} ne "" )    { $OBDIR=$ENV{OBDIR} }      else{ die("ERROR: OBDIR is not set!") }
-if ( $ENV{EXTRARCH} ne "" ) { $EXTRARCH=$ENV{EXTRARCH} }else{ die("ERROR: EXTRARCH is not set!") }
+if ( exists $ENV{CYCLEDIR} ) { $CYCLEDIR=$ENV{CYCLEDIR} }else{ die("ERROR: CYCLEDIR is not set!") }
+if ( exists $ENV{BDLIB} )    { $BDLIB=$ENV{BDLIB} }      else{ die("ERROR: BDLIB is not set!") }
+if ( exists $ENV{HM_DATA} )  { $HM_DATA=$ENV{HM_DATA} }  else{ die("ERROR: HM_DATA is not set!") }
+if ( exists $ENV{OBDIR} )    { $OBDIR=$ENV{OBDIR} }      else{ die("ERROR: OBDIR is not set!") }
+if ( exists $ENV{EXTRARCH} ) { $EXTRARCH=$ENV{EXTRARCH} }else{ die("ERROR: EXTRARCH is not set!") }
 
 # current date/time:
 (my $date,my $time)=CYCLEDIR2datetime($CYCLEDIR);

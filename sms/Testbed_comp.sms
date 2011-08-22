@@ -10,10 +10,11 @@ default.sms:  the default SMS container
 
  set -x 
 
- ls -1 | grep  'testbed_trunk_[0-9]\{4\}\>' > $HM_DATA/foo$$
+ EB=$( echo $EXP | sed "s/_[0-9][0-9][0-9][0-9]//g" )
+ ls -1 | grep  $EB | grep -v child > $HM_DATA/foo$$
  EXP2=$( tail -2 $HM_DATA/foo$$ | head -1 | sed 's/ //g' )
  rm -f foo$$
- 
+
  cd $HM_DATA
  ARCHIVE=$HM_DATA/archive
  $MKDIR $ARCHIVE

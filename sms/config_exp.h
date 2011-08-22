@@ -58,7 +58,7 @@ DFI="none"                              # Digital filter initialization (idfi|fd
                                         # none : No initialization (AROME case)
 
 # Highlighted physics switches
-MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|edmfm)
+MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is default AROME version
                                         # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
@@ -82,6 +82,7 @@ INCO="1,1,0"                            # Active EKF observation types (Element 
 SST=BOUNDARY                            # Which SST fields to be used in surface analysis
                                         # BOUNDARY          : SST interpolated from the boundary file. ECMWF boundaries utilize a special method.
                                         #                     HIRLAM and HARMONIE boundaries applies T0M which should be SST over sea. 
+LSMIXBC=no                              # Spectral mixing of LBC0 file before assimilation
 
 FCINT=06                                # Assimilation cycle interval [h]
 OBDIR=$HM_DATA/observations             # Observation file directory
@@ -117,25 +118,40 @@ BDDIR=$HM_DATA/${BDLIB}/archive/@YYYY@/@MM@/@DD@/@HH@   # Boundary file director
 INT_BDFILE=$WRK/ELSCF${CNMEXP}ALBC@NNN@                 # Interpolated boundary file name and location
 INT_SINI_FILE=$WRK/SURFXINI.lfi                         # Surfex initial file name and location
 
-BDSTRATEGY=operational     # Which boundary strategy to follow 
+BDSTRATEGY=simulate_operational           # Which boundary strategy to follow 
                            # as defined in scr/Boundary_strategy.pl
                            # 
-                           # operational: for runs using ECMWF LBC
-                           # same_forecast: for runs nested under HIRLAM/ALADIN)
-                           # jb_ensemble, with this you should export JB_ENS_MEMBER=some_number
-                           # analysis_only
-                           # latest
-                           # available
-                           # RCR_operational
-
-                           # NOTE for 35h1 and cool start cycle, BDSTRATEGY 
-                           # needs to be set to RCR_operational/operational 
+                                # available            : Search for available files in BDDIR, try to keep forecast consistency
+                                #                        This is ment to be used operationally
+                                # simulate_operational : Mimic the behaviour of the operational runs using ECMWF LBC,
+                                #                        i.e. 6 hour old boundaries
+                                # same_forecast        : Use all boundaries from the same forecast, start from analysis
+                                # analysis_only        : Use only analysises as boundaries
+                                # latest               : Use the latest possible boundary with the shortest forecast length
+                                # RCR_operational      : Mimic the behaviour of the RCR runs, ie
+                                #                        12h old boundaries at 00 and 12 and
+                                #                        06h old boundaries at 06 and 18
+                                # jb_ensemble          : Same as same_forecast but used for JB-statistics generation
+                                #                        with this you should export JB_ENS_MEMBER=some_number
+                                # eps_ec               : ECMWF EPS members (on reduced gaussian grid)
+                                #                      : Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
 
 if [ "$BDSTRATEGY" = jb_ensemble -a $DTG -ge 2010010100 ]; then
    export BDCYCLE=12
 elif [ "$BDSTRATEGY" = jb_ensemble ]; then
    export BDCYCLE=24
 fi
+
+
+# *** Ensemble mode settings ***
+ENSMSEL=                                # Ensemble member selection, comma separated list, and/or range(s):
+                                        # m1,m2,m3-m4,m5(step)m6    mb-me == mb(1)me == mb,mb+1,mb+2,...,me
+                                        # 0=control. ENSMFIRST, ENSMLAST, ENSSIZE derived automatically from ENSMSEL.
+ENSMDA=                                 # List as for ENSMSEL, members having own data assimilation.
+                                        # But not implemented yet.
+ENSMFAIL=                               # Failure tolerance for all members. Not implemented.
+ENSMDAFAIL=                             # Failure tolerance for members doing own DA. Not implemented.
+
 
 # **** Paths to archive ****
 ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive
@@ -216,14 +232,18 @@ FLDVER=yes                              # Main switch for field verification (ye
 FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
 
 # *** Observation monitoring ***
-OBSMONITOR=no                           # Create Observation usage maps and departures
-                                        # Only active if ANAATMO != none 
+OBSMONITOR=obstat:obtime                # Create Observation statistics plots
+                                        # obstat: Daily usage maps and departures
+                                        # obtime: Observation usage timeseries
+                                        # no: Nothing at all
+                                        #
+                                        # Only active if ANAATMO != none
 
 # Exporting variables for the system
 export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD
 export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT OPERATIONAL_POSTP POSTP PPTYPE MAKEGRIB TOGRIB
-export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM CISBA EKF_NPERT INCV INCO 
+export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA EKF_NPERT INCV INCO 
 export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER
@@ -238,7 +258,9 @@ export CNMEXP
 export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST
 
-# Defined your testbed list here
+export ENSMSEL ENSMDA ENSMFAIL ENSMDAFAIL
+
+# Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
 export TESTBED_LIST="ALADIN_3DVAR AROME AROME_3DVAR ALARO ALARO_3DVAR ALADIN_4DVAR"
 export MITRAILLETTE=no

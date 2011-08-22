@@ -1,0 +1,248 @@
+ SUBROUTINE fill_toc(gid)
+
+  !
+  ! Create a type for iterating the grib_api index
+  !
+  ! Ulf Andrae, SMHI, 2010
+  !
+
+  USE grib_api
+  USE grib_api_list
+
+  IMPLICIT NONE
+
+  ! Input
+  INTEGER, INTENT(IN) :: gid   ! GRIB header ID
+
+  ! Local
+  TYPE gt
+      INTEGER                      :: t
+      INTEGER,             POINTER :: v(:)
+      CHARACTER(LEN=clen), POINTER :: c(:)
+  END TYPE gt
+
+  TYPE(gt) :: gi(nie)
+
+  INTEGER              :: nies(nie),csvi(nie)
+  INTEGER              :: i,j,k,ierr,idx,igrib,k_last,kk
+  CHARACTER(LEN=200)   :: ctmp
+
+  REAL, ALLOCATABLE :: fld(:)
+
+  LOGICAL :: ldebug
+
+  TYPE(grib_api_key), POINTER :: key
+
+  !-------------------------------------------------------------
+
+  !
+  ! Create a list of keys to be used in the index
+  !
+  ctmp = TRIM(cin(1))
+  DO i=2,nie
+    ctmp = TRIM(ctmp)//','//TRIM(cin(i))
+  ENDDO
+  
+  CALL grib_index_create(idx,glist(gid)%fname,TRIM(ctmp))
+  glist(gid)%idx = idx
+
+
+  DO i=1,nie
+
+    !
+    ! Loop over all keys and find their number and names
+    !
+
+    CALL grib_index_get_size(idx,cin(i),nies(i))
+
+    gi(i)%t = tin(i)
+     
+    SELECT CASE(gi(i)%t)
+    CASE(1)
+       ALLOCATE(gi(i)%v(nies(i)))
+       CALL grib_index_get(idx,cin(i),gi(i)%v)
+    CASE(2)
+       ALLOCATE(gi(i)%c(nies(i)))
+       CALL grib_index_get(idx,cin(i),gi(i)%c)
+    CASE DEFAULT
+       WRITE(6,*)'Unknown type',tin(i)
+       CALL abort
+    END SELECT 
+
+  ENDDO
+
+  csvi = 1
+
+  ! Select keys
+  DO i=1,nie
+     SELECT CASE(gi(i)%t)
+     CASE(1)
+       CALL grib_index_select(idx,cin(i),gi(i)%v(csvi(i)),ierr)
+     CASE(2)
+       CALL grib_index_select(idx,cin(i),gi(i)%c(csvi(i)),ierr)
+     END SELECT
+     IF ( ierr /= 0 ) CALL abort
+  ENDDO
+
+  k  = 0
+  SEARCH_LOOP : DO 
+
+     ! Loop over all keys and store the ones with data
+
+     CALL grib_new_from_index(idx,igrib,ierr)
+
+     kk = 0
+
+     ldebug = .FALSE.
+     DO WHILE (ierr /= grib_end_of_index)
+
+        k = k + 1
+        IF ( kk > 0 .AND. .NOT. ldebug )  THEN
+          k_last=k-1
+          ldebug = .TRUE.
+        ENDIF
+
+        IF ( k > glist_maxkey ) THEN
+           WRITE(6,*)'Increase glist_maxkey in module_grib_api_head',k
+           CALL abort
+        ENDIF
+
+        ! Create pointer for easier reading
+        key =>  glist(gid)%key(k)
+
+        key%levtype = ""
+
+        CALL grib_get(igrib,'editionNumber'       ,key%gv       )
+        CALL grib_get(igrib,'shortName'           ,key%shortname)
+        CALL grib_get(igrib,'dataDate'            ,key%date     )
+        CALL grib_get(igrib,'dataTime'            ,key%time     )
+        CALL grib_get(igrib,'startStep'           ,key%startstep)
+        CALL grib_get(igrib,'endStep'             ,key%endstep  )
+        CALL grib_get(igrib,'typeOfLevel'         ,key%levtype  )
+        CALL grib_get(igrib,'level'               ,key%level    )
+
+        IF ( lmakemean ) THEN 
+           CALL grib_get(igrib,'numberOfPoints',i)
+           ALLOCATE(fld(i))
+           CALL grib_get(igrib,'values',fld)
+           key%fmax = MAXVAL(fld)
+           key%fmin = MINVAL(fld)
+           key%fmen = SUM(fld)/FLOAT(i)
+           key%fstd = SQRT( ABS(SUM((fld)**2)/FLOAT(i) - ( SUM(fld)/FLOAT(i) )**2) )
+           DEALLOCATE(fld)
+        ENDIF
+
+
+        IF ( key%gv == 1 ) THEN
+           CALL grib_get(igrib,'table2Version' ,key%t2v      )
+           CALL grib_get(igrib,'indicatorOfParameter',key%pid)
+        ELSE
+           key%t2v  = -1
+           key%pid  = -1
+        ENDIF
+
+        ! Don't yet know how to treat the packing
+        key%nbit = -1
+
+        CALL grib_get(igrib,'marsType'            ,key%marstype,ierr)
+        IF ( ierr /= grib_success ) key%marstype = -1 
+
+        !
+        ! Store location of U,V and arbitrary other field for staggering
+        ! identification
+        !
+
+        IF ( glist(gid)%u_ind == 0 .OR.    &
+             glist(gid)%v_ind == 0 .OR.    &
+             glist(gid)%o_ind == 0  ) THEN
+               
+          ! U
+          IF ( glist(gid)%u_ind == 0  .AND. TRIM(key%shortname) == 'u' .AND. &
+                     key%level <= glist(gid)%geo%nlev ) THEN
+
+            glist(gid)%u_ind=k
+
+          ! V
+          ELSEIF ( glist(gid)%v_ind == 0 .AND. TRIM(key%shortname) == 'v' .AND.  &
+                          key%level <= glist(gid)%geo%nlev ) THEN
+
+            glist(gid)%v_ind=k
+
+          ! Any other field
+          ELSEIF ( glist(gid)%o_ind == 0 .AND.                             &
+                   .NOT. ( TRIM(key%shortname) == 'u' .OR. TRIM(key%shortname) == 'v' )) THEN
+
+            glist(gid)%o_ind=k
+
+          ENDIF
+
+        ENDIF
+
+        ! Get the next message
+        CALL grib_release(igrib)
+        CALL grib_new_from_index(idx,igrib,ierr)
+
+        kk = kk + 1
+
+     ENDDO 
+     IF  (ldebug) THEN
+       DO kk=k_last,k
+       ! CALL print_grib_api_key('Duplicate:',glist(gid)%key(kk))
+       ENDDO
+     ENDIF
+
+
+     DO i=nie,1,-1
+         
+        IF ( csvi(i) < nies(i) ) THEN
+          csvi(i) = csvi(i) + 1
+          SELECT CASE(gi(i)%t)
+          CASE(1)
+            CALL grib_index_select(idx,cin(i),gi(i)%v(csvi(i)),ierr)
+          CASE(2)
+            CALL grib_index_select(idx,cin(i),gi(i)%c(csvi(i)),ierr)
+          END SELECT
+
+          DO j=i+1,nie
+             csvi(j) = 1
+             SELECT CASE(gi(j)%t)
+             CASE(1)
+               CALL grib_index_select(idx,cin(j),gi(j)%v(csvi(j)),ierr)
+             CASE(2)
+               CALL grib_index_select(idx,cin(j),gi(j)%c(csvi(j)),ierr)
+             END SELECT
+          ENDDO
+
+          CYCLE SEARCH_LOOP
+
+        ENDIF
+
+     ENDDO
+     EXIT SEARCH_LOOP
+     
+  ENDDO SEARCH_LOOP
+
+  IF ( glist(gid)%o_ind == 0 ) THEN
+     WRITE(6,*)'Stupid programmer, o_ind not set in fill_geo'
+     CALL abort
+  ENDIF
+
+  ! Clear memory
+  DO i=1,nie
+    SELECT CASE(gi(i)%t)
+     CASE(1)
+       DEALLOCATE(gi(i)%v)
+     CASE(2)
+       DEALLOCATE(gi(i)%c)
+    END SELECT
+  ENDDO
+
+  glist(gid)%nkey = k
+  glist(gid)%key_filled = .TRUE.
+
+  ! Clear memory
+  NULLIFY(key)
+
+  RETURN
+
+END SUBROUTINE fill_toc

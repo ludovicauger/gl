@@ -50,7 +50,7 @@ if( ( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' ) || $ENV{COMPCENTRE} n
             complete 1
 endif
          task MARS_stage_bd
-if( ( $ENV{COMPCENTRE} ne 'ECMWF' &&  $ENV{COMPCENTRE} ne 'SMHI' ) || $ENV{HOST_MODEL} =~ /a/ )
+if( ( $ENV{COMPCENTRE} ne 'ECMWF' || $ENV{HOST_MODEL} =~ /a/ )
             complete 1
 endif
       endfamily # MARS
@@ -63,9 +63,9 @@ else
 endif
          trigger ( ../InitRun == complete )
          complete ( ( ( ../MakeCycleInput:YMD le $ENV{StartDate} ) and \
-                                    ( Hour:HH lt  $ENV{StartHour} ) ) or \
+                                    ( Hour:HH lt $ENV{StartHour} ) ) or \
                     ( ( ../MakeCycleInput:YMD ge $ENV{EndDate}   ) and \
-                                    ( Hour:HH gt  $ENV{EndHour}   ) ) )
+                                    ( Hour:HH gt $ENV{EndHour}   ) ) )
 
          task Prepare_cycle
 
@@ -97,7 +97,9 @@ endif
          endfamily # Climate
 
          family Boundaries
-            trigger ( Climate == complete and ../MARS/MARS_stage_bd == complete )
+            trigger ( Climate               == complete and \
+                      ../MARS/MARS_stage_bd == complete and \
+                      Prepare_cycle == complete )
                task Boundary_strategy
                   edit StartHour $ENV{StartHour}
 loop(N,0,$ENV{BDLLMAX},$ENV{BDINT})
@@ -142,7 +144,9 @@ endif
 if( ( $ENV{ANAATMO} eq 'none' || $ENV{ANAATMO} eq 'blending' ) && $ENV{ANASURF} eq 'none' )
             complete 1
 endif
-            trigger ( Climate == complete and ../MARS/MARS_stage_bd == complete )
+            trigger ( Climate                == complete and \
+                      ../MARS/MARS_stage_obs == complete and \
+                      Prepare_cycle == complete )
             task RunInit 
             task RunBatodb 
                trigger ( RunInit == complete )
@@ -166,9 +170,9 @@ else
          repeat integer HH $ENV{StartHour} 23 $ENV{FCINT} # but skip head and tail:
 endif
          complete ( ( ( ../Date:YMD le $ENV{StartDate} ) and \
-                          ( Hour:HH lt  $ENV{StartHour} ) ) or \
+                          ( Hour:HH lt $ENV{StartHour} ) ) or \
                     ( ( ../Date:YMD ge $ENV{EndDate}   ) and \
-                          ( Hour:HH gt  $ENV{EndHour}   ) ) )
+                          ( Hour:HH gt $ENV{EndHour}   ) ) )
       family Cycle 
          trigger ( ( ../../MakeCycleInput == complete ) or \
                    ( ../../MakeCycleInput:YMD gt  ../../Date:YMD ) or \
@@ -346,8 +350,8 @@ endif
             task Forecast
                trigger ( Dfi == complete )
             family Listen2Forecast
+               trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
                edit SMSTRIES 2
-               trigger ( ( Forecast == active ) || ( Forecast == complete ) )
                task Listen
                   meter progress -1 $ENV{LLMAX_TS} $ENV{FCINT}
 
@@ -399,17 +403,17 @@ endif
    endfamily # Date
    family Postprocessing
       trigger ( Build == complete )
-      repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
 if($ENV{FCINT} lt 24)
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
 else
-         repeat integer HH $ENV{StartHour} 23 $ENV{FCINT} # but skip head and tail:
+         repeat integer HH $ENV{StartHourPP} 23 $ENV{FCINT} # but skip head and tail:
 endif
-         complete ( ( ( ../Postprocessing:YMD le $ENV{StartDate} ) and \
-                                    ( Hour:HH lt  $ENV{StartHour} ) ) or \
-                    ( ( ../Postprocessing:YMD ge $ENV{EndDate}   ) and \
-                                    ( Hour:HH gt  $ENV{EndHour}   ) ) )
+         complete ( ( ( ../Postprocessing:YMD le $ENV{StartDatePP} ) and \
+                                    ( Hour:HH lt $ENV{StartHourPP} ) ) or \
+                    ( ( ../Postprocessing:YMD ge $ENV{EndDate}     ) and \
+                                    ( Hour:HH gt $ENV{EndHour}     ) ) )
          trigger ( ( ../Date == complete ) or \
                    ( ../Date:YMD gt  ../Postprocessing:YMD ) or \
                  ( ( ../Date:YMD == ../Postprocessing:YMD ) and \
@@ -419,9 +423,16 @@ endif
 if( ( $ENV{ANAATMO} ne "3DVAR" && $ENV{ANAATMO} ne "4DVAR" ) || $ENV{OBSMONITOR} eq "no" )
             complete 1
 endif
+         iflike($ENV{OBSMONITOR},obstat)
             task odb2ascii
             task plotstat
                trigger ( odb2ascii == complete )
+            task sabimon
+               trigger ( odb2ascii == complete )
+         endif
+         iflike($ENV{OBSMONITOR},obtime)
+            task obs_usage_timeseries
+         endif
          endfamily # obsmonitor
 
          family Extract4ver

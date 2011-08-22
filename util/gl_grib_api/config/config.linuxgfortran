@@ -1,0 +1,78 @@
+ARCH=linuxgfortran
+
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+# C
+CC      := gcc 
+CCFLAGS := -O0 -g  $(MACHINECPP) 
+
+# Fortran
+FC := gfortran
+MYFCFLAGS := -O0 -g -fbacktrace -fconvert=big-endian  -fbounds-check -Wall -pedantic-errors -pedantic -finit-integer=-666  -finit-real=nan
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     := -g -fbacktrace 
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := -DALADIN
+
+ifeq ($(ALADINFLAG),-DALADIN)
+
+FAPATH=/local_disk/scratch/rootpack/37h1_trunk_9172.01.GFORTRAN444-20100726.x
+
+FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+FAINC_PATH ?= $(FAPATH)
+FALIB_PATH ?= $(FAPATH)/lib
+
+FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
+                                -I$(FAINC_PATH)/src/local/arp/module \
+                                -I$(FAINC_PATH)/src/local/tfl/module \
+                                -I$(FAINC_PATH)/src/local/xrd/module \
+                                -I$(FAINC_PATH)/src/local/xrd/fa 
+
+FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
+                                -I$(FAINC_PATH)/src/local/tfl/interface \
+                                -I$(FAINC_PATH)/src/local/arp/namelist \
+                                -I$(FAINC_PATH)/src/local/odb/interface \
+                                -I$(FAINC_PATH)/src/local/.intfb/arp 
+
+
+FALIB   := -L$(FALIB_PATH) -Wl,--start-group  -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -Wl,--end-group
+
+endif
+
+# GRIB API
+#
+API_INC  = -I/local_disk/local/lib/grib_api_1.9.9/include
+GRIB_API_LIB  = -L/local_disk/local/lib/grib_api_1.9.9/lib -lgrib_api_f90 -lgrib_api -lopenjpeg
+ 
+# EMOSLIB
+EMOSLIB := -L/local_disk/local/lib/GNU/lib -lgribex -lbufr -lmpidummy
+
+GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
+# Flags
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(API_INC)
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN -DGRIB_API
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90

@@ -10,13 +10,14 @@ set -x
 . header.sh
 
 ROOTDIR=$HM_LIB export ROOTDIR
+BUILD_DIR=${BUILD_DIR-$ROOTDIR/$HARMONIE_CONFIG}
 
 
 #
 # Configure and make the executables
 #
 if [ -f $HM_DATA/.makeup_changes ]; then
-  cd $ROOTDIR/$HARMONIE_CONFIG/src || exit
+  cd $BUILD_DIR/src || exit
   ../util/makeup/configure -c -d config.$HARMONIE_CONFIG $SUBSHELL
 else
   echo "No configuration is done as no source code changes were updated"

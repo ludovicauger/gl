@@ -14,6 +14,8 @@ set -ax
 [[ -s $ARCHIVE ]] || $MKDIR $ARCHIVE
 [[ -s $WRK ]] || $MKDIR $WRK
 
+[[ ${ENSMBR--1} -ge 0 ]] && SMSGRANDPARENT=$( perl -e "@_=split('/','$SMSNAME');"'print $_[-4]' )
+
 if [ $SMSGRANDPARENT = "MakeCycleInput" ] ; then
 
    #

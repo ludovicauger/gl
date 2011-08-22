@@ -9,7 +9,9 @@ cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
-trap "Trapbody $WDIR ; exit 1" 0
+FC_SIGNALS=$WRK/fc_signals
+
+trap "Cat_logs NODE.* OUTPUT_LISTING; echo aborted > $WRK/fc_aborted ; Trapbody $WDIR ; exit 1" 0
 
 ########################
 CFNHWF="hiwif"
@@ -17,10 +19,11 @@ CFPATH="ICMSH"
 #######################
 
 # Clean cycle directory for old forecast files and listener file
-rm -f ../${CFPATH}${CNMEXP}+*
-rm -f ../AROMOUT_.*.lfi
-rm -f ../fc_signals
-ln -sf ../fc_signals $CFNHWF
+rm -f $WRK/fc_aborted
+rm -f $WRK/${CFPATH}${CNMEXP}+*
+rm -f $WRK/AROMOUT_.*.lfi
+rm -f $FC_SIGNALS
+ln -sf $FC_SIGNALS $CFNHWF
 #
 #
 
@@ -70,13 +73,13 @@ WRITESLIST=$( perl -S Output_freq.pl NSHISTS )
 OUTLIST=$( perl -S Output_freq.pl OUTLIST )
 for FF in $OUTLIST; do
   IIII=`perl -e "printf('%4.4i', '$FF')"`
-  ln -sf ../${CFPATH}${CNMEXP}"+"$IIII ${CFPATH}${CNMEXP}"+"$IIII
+  ln -sf $WRK/${CFPATH}${CNMEXP}"+"$IIII ${CFPATH}${CNMEXP}"+"$IIII
 done
 if [ $SURFACE == "surfex" -a $SURFEXOUTPUT != "none" ] ; then
  SFXLIST=$( perl -S Output_freq.pl SFXLIST )
  for FF in $SFXLIST; do
   IIII=`perl -e "printf('%4.4i', '$FF')"`
-  ln -sf ../AROMOUT_.${IIII}.lfi AROMOUT_.${IIII}.lfi
+  ln -sf $WRK/AROMOUT_.${IIII}.lfi AROMOUT_.${IIII}.lfi
  done
 fi
 
@@ -105,8 +108,8 @@ if [ $SURFACE = "surfex" ] ; then
    # Copy namelist
    cp $HM_LIB/nam/namelist_sfx_forecast EXSEG1.nam
 
-   # Link surfex file
-   ln -sf $WRK/fc_start_sfx TEST.lfi
+   # Copy the surfex file
+   cp $WRK/fc_start_sfx TEST.lfi
 fi
 
 #
@@ -136,17 +139,19 @@ done
 #
 
 Cat_logs fort.4
+if [ $SURFACE = "surfex" ] ; then
+   Cat_logs EXSEG1.nam
+fi
 
 export DR_HOOK=1
 $MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit
 
-Cat_logs NODE.001_01
-[[ -s OUTPUT_LISTING ]] && Cat_logs OUTPUT_LISTING
+Cat_logs NODE.* OUTPUT_LISTING
 
 # Store data in $WRK
 
 for F in $( ls -1 DHFDL${CNMEXP}+*) ; do
-   mv $F ../.
+   mv $F $WRK/.
 done
 
 # Normal exit

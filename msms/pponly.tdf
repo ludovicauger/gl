@@ -37,13 +37,13 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
 
    family Postprocessing
          trigger ( Build == complete )
-      repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
-         complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDate} ) and \
-                                    ( Hour:HH < $ENV{StartHour} ) ) or \
-                    ( ( ../Postprocessing:YMD >= $ENV{EndDate}   ) and \
-                                   ( Hour:HH > $ENV{EndHour}   ) ) )
+         complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDatePP} ) and \
+                                    ( Hour:HH <  $ENV{StartHourPP} ) ) or \
+                    ( ( ../Postprocessing:YMD >= $ENV{EndDate}     ) and \
+                                    ( Hour:HH >  $ENV{EndHour}     ) ) )
          task Prepare_cycle
 
          family obsmonitor

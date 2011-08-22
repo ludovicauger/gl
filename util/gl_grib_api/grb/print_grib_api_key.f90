@@ -1,0 +1,89 @@
+SUBROUTINE print_grib_api_key(prefix,key)
+
+ !
+ ! Print a grib_api_key
+ !
+ ! Ulf Andrae, SMHI, 2010
+ !
+
+ USE typez
+ USE mars
+ USE grib_api_list, ONLY : lmakemean
+
+ IMPLICIT NONE
+
+ ! Input
+ CHARACTER(LEN=*),   INTENT(IN) :: prefix
+ TYPE(grib_api_key), INTENT(IN) :: key
+
+ ! Local
+ CHARACTER(LEN=100) :: tmp = ' '
+ CHARACTER(LEN=200) :: wrk = ' '
+
+ !----------------------------------------------------
+
+ ! Get the text for this parameter
+ ! CALL grib_text(key,txt)
+
+ ! Write the basic information
+ IF ( key%gv == 1 ) THEN
+    WRITE(wrk,'(I1,1X,I3.3,1X,A10,A1,I3.3,1X,I5.5,1X,A20,I8,A1,I4.4)') &
+    key%gv,              &
+    key%t2v,             &
+    key%shortname,  ':', &
+    key%pid,             &
+    key%level,           &
+    key%levtype,         &
+    key%date,      '@',  &
+    key%time
+ ELSE
+    WRITE(wrk,'(I1,5X,A10,A1,4X,I5.5,1X,A20,I8,A1,I4.4)') &
+    key%gv,              &
+    key%shortname,  ':', &
+    key%level,           &
+    key%levtype,         &
+    key%date,      '@',  &
+    key%time
+ ENDIF
+
+ ! Add prefix
+ IF ( TRIM(prefix) /= '' ) THEN
+   wrk = ' '//TRIM(prefix)//TRIM(wrk)
+ ENDIF
+
+ ! Add forecast start interval
+ IF ( key%startstep /= key%endstep ) THEN
+    tmp = ''
+    WRITE(tmp,'(2(1A,I3.3))')'+',key%startstep,'-',key%endstep
+    wrk = TRIM(wrk)//TRIM(tmp)
+ ELSE
+    tmp = ''
+    WRITE(tmp,'(1A,I3.3)')'+',key%endstep
+    wrk = TRIM(wrk)//TRIM(tmp)
+ ENDIF
+
+ ! Spectral information if this looks like an FA file.....
+ IF ( key%nnn /= -1 ) THEN
+    tmp = ''
+    WRITE(tmp,'(I3.3)')key%nnn
+    wrk = TRIM(wrk)//' '//TRIM(tmp)
+ ENDIF
+
+ IF ( key%marstype /= -1 ) THEN
+    IF ( do_ini_mars ) CALL ini_mars 
+    CALL check_type(tmp,key%marstype)
+    wrk = TRIM(wrk)//' '//TRIM(tmp)
+ ENDIF 
+
+ ! Add min/mean/max information
+ IF ( lmakemean ) THEN
+    tmp = ''
+    WRITE(tmp,'(4en14.3e3)')key%fmin,key%fmen,key%fmax,key%fstd
+    wrk = TRIM(wrk)//' '//TRIM(tmp)
+ ENDIF
+
+ WRITE(6,'(A)')TRIM(wrk)
+
+ RETURN
+
+END SUBROUTINE print_grib_api_key

@@ -10,12 +10,13 @@
 #                This is ment to be used operationally
 # same_forecast: Use all boundaries from the same forecast, start from analysis
 # jb_ensemble  : Same as same_forecast but used for JB-statistics generation
+# eps_ec       : Like jb_ensemble, but from ECMWF operational EPS runs
 # analysis_only: Use only analysises as boundaries
 # latest       : Use the latest possible boundary with the shortest forecast length
 # RCR_operational : Mimic the behaviour of the RCR runs, ie
 #                   12h old boundaries at 00 and 12 and
 #                   06h old boundaries at 06 and 18
-# operational :  Mimic the behaviour of the operational runs using ECMWF LBC, ie, 6 hour old boundary.
+# simulate_operational :  Mimic the behaviour of the operational runs using ECMWF LBC, ie, 6 hour old boundary.
 #
 # The output bdstrategy file has the format of 
 # NNN|YYYYMMDDHH INT_BDFILE BDFILE BDFILE_REQUEST_METHOD
@@ -98,7 +99,7 @@ $host_model = $ENV{HOST_MODEL};
 if ( $strategy eq 'RCR_operational') { $bdcycle  = $ENV{BDCYCLE} or $bdcycle=12;
                               } else { $bdcycle  = $ENV{BDCYCLE} or $bdcycle=06; } ;
 
-if ( $strategy eq 'jb_ensemble' && $host_model ne 'ifs') { die "$strategy only meaningful for HOST_MODEL=ifs\n"; } ;
+if ( ($strategy eq 'jb_ensemble' or $strategy eq 'eps_ec' ) && $host_model ne 'ifs') { die "$strategy only meaningful for HOST_MODEL=ifs\n"; } ;
 
 $do_search=0;
 
@@ -159,6 +160,12 @@ if ( $strategy eq 'jb_ensemble' && $dtg >= 2010010100 ) {
    $hh_offset = 0;
    }
 }
+if ( $strategy eq 'eps_ec' ) { 
+   $hh_offset = 0;
+   if ( $starthour ne '00' and $starthour ne '12' ) { 
+      $hh_offset = 6;
+   }
+}
 print "# hh_offset is $hh_offset ; DTG is $DTG \n";
 
 $i         = 0;
@@ -200,7 +207,8 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
        last SWITCH;
     }
 
-    if ( $strategy eq 'same_forecast'|| $strategy eq 'jb_ensemble') { 
+    if ( $strategy eq 'same_forecast' || $strategy eq 'jb_ensemble' ||
+	 $strategy eq 'eps_ec' ) { 
        $ii=$i + $hh_offset;
        if ( $first_dtg == 0 ) { $mdtg=`mandtg $dtg + -$hh_offset`; chop $mdtg; $first_dtg=$mdtg} ;
        $mdtg=$first_dtg;
@@ -215,7 +223,7 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
        last SWITCH;
     }
 
-    if ( $strategy eq 'operational') { 
+    if ( $strategy eq 'simulate_operational') { 
        if ( $first_dtg == 0 ) { 
           $hh_offset = $bdcycle ;
           $mdtg=`mandtg $dtg + -$hh_offset`; chop $mdtg; $first_dtg=$mdtg ;

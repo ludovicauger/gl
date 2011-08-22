@@ -294,6 +294,9 @@ if [[ ! -d "$MPIDIR_INCL" ]] || [[ ! -f $MPIDIR_INCL/mpif.h ]] ; then
   MPIDIR_INCL=$MPIDIR/include
 fi
 if [[ ! -d "$MPIDIR_INCL" ]] || [[ ! -f $MPIDIR_INCL/mpif.h ]] ; then
+  MPIDIR_INCL=$MPIDIR/include/mpi
+fi
+if [[ ! -d "$MPIDIR_INCL" ]] || [[ ! -f $MPIDIR_INCL/mpif.h ]] ; then
   MPIDIR_INCL=$MPIDIR
 fi
 
@@ -423,7 +426,7 @@ fi
 
 #-- Generate include paths, VPATH etc.
 
-ODBS=${ODBS:="CCMA ECMA"}
+ODBS=${ODBS:="PREODB CCMA ECMA ECMASCR"}
 grep_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("|%s",$i)}')"
 case_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("%s%s",(i > 1) ? "|" : "", $i)}')"
 
@@ -599,7 +602,7 @@ if [[ ! -f $inclpath ]] ; then
   done
 
   INCLDIRS="-I . -I \$ROOT/.intfb$(echo "$ALLACC" | sed 's|[@]| -I \$ROOT|g')"
-  INCLPACK="-I . ${netcdfinc}-I \$(ROOT)/.modpath ${extincdirs} -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb $(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
+  INCLPACK="-I . ${netcdfinc} -I \$(ROOT)/.modpath ${extincdirs} -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb $(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
   if [[ X"$modincl" != X ]] ; then
     INCLPACK="$INCLPACK$(echo "@@@$INCLPACK" | perl -pe 's/-I/###/g')"
     INCLPACK=$(echo "$INCLPACK" | perl -pe 's/[@][@][@]/ /; s/[#][#][#]/-'"$modincl"'/g')
@@ -616,7 +619,6 @@ else
   INCLPACK=$(egrep ^inclpack= $inclpath | perl -pe 's/^inclpack=//')
      VPATH=$(egrep ^vpath=    $inclpath | perl -pe 's/^vpath=//')
 fi
-
 
 INCLDIRS=$(eval echo $INCLDIRS)
 

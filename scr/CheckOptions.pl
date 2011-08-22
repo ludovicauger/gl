@@ -25,9 +25,13 @@ foreach $var ( qw/ HM_LIB
                    TFLAG OUTINT
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
-                   COMPCENTRE VLEV
+                   COMPCENTRE VLEV LSMIXBC
                    / ) {
-   $$var=$ENV{$var} || push @lackenv, $var;
+   if ( exists $ENV{$var} ) {
+      $$var=$ENV{$var};
+   } else {
+      push @lackenv, $var;
+   }
 }
 
 # Some required environment variables missing?
@@ -42,22 +46,20 @@ if ( @lackenv ) {
 # Scan the arguments
 $dry = 0 ;
 
-$n = 0 ;
 while ( <@ARGV> ) {
 
   if ( /-d/) { $dry = 1 ; } ;
-  $n++ ;
 
-} ;
+}
 
 #
 # Define config file to append to
 #
 
-if ( $dry eq 0 ) {
+if ( $dry == 0 ) {
   $config_updated=$HM_LIB.'/sms/config_updated.h' ;
   open CU, "> $config_updated" or die "cannot open $config_updated \n";
-} ;
+}
 
 
 # 3.  check options
@@ -147,12 +149,14 @@ if (( $TFLAG eq "min" ) && ( $OUTINT > 0 ) && ( ( $OUTINT * 60 ) % $TSTEP  != 0 
 #
 
 if ( $ANAATMO =~ /VAR/ ) {
-
    if  ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
       $error .= " No JB statistis for this DOMAIN=$DOMAIN \n";
-   } ;
-
-} ;
+   }
+} else {
+   if ( $LSMIXBC eq 'yes' ) {
+      $error .= " LSMIXBC=yes is not meaningful with ANAATMO=$ANAATMO\n";
+   }
+}
 
 if ( $ANAATMO eq '4DVAR' ) {
    if ( $FCINT != 6 ) {
@@ -186,7 +190,7 @@ if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'after' and $ANASURF ne "none" ) {
 
 
 #
-# Check assimilation combionations options
+# Check assimilation combinations options
 #
 
 if ( $ANAATMO eq 'none' and $ANASURF ne "none" ) {
@@ -302,23 +306,30 @@ if ( $dry eq 0 ) {
   # Check LMPOFF
   unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; } ;
 
+  print CU "if \[ \$\{ENSMBR--1\} -ge 0 \]; then\n"; 
+  print CU "   ARCHIVE=\$\{ARCHIVE\}mbr\$ENSMBR/\n";
+  print CU "   BDDIR=\$BDDIR/mbr\$ENSMBR\n";
+  print CU "fi\n";
   close CU;
 
 } ;
+
 
 #
 sub ECMWF {
 
  # Check the quota on perm
  my $limit = 0.8;
- print " Checking disc quota...\n";
+ print " Checking disc quota ...\n";
  $quota = `rsh c1a /usr/local/bin/quota | grep perm `;
  @tmp = split(' ',$quota)  ;
+
  if ( $tmp[4] > 0 ) {
    $q = $tmp[3]/$tmp[4] ;
  }else{
    $q=0;
  }
+
  if ( $q > $limit ) {
    $quotf = ` rsh c1a /usr/local/bin/quota `;
    $error .= " Clean logfiles from $ENV{JOBOUTDIR}: ($q/$limit) \n $quotf \n";

@@ -40,14 +40,14 @@
 !     GPS-ZTD                -> gpsso
 !     QUICKSCAT              -> qscat
 !     ASCAT                  -> ascat
-!
+!     GPSRO                  -> gpsro
 !
 
       IMPLICIT NONE 
 
       INTEGER,PARAMETER :: IBLEN=300000
       INTEGER :: IRET, ILEN, IBUFF(IBLEN), ILOOP, NUMTOTAL
-      INTEGER,PARAMETER :: IBFLEN=4*IBLEN, MAXT=24
+      INTEGER,PARAMETER :: IBFLEN=4*IBLEN, MAXT=25
       INTEGER :: NINPUT, IUNIT1,NMESSIN,NMESSOUT
       INTEGER :: II,NTOTARGS,JJ,NTOTF,NSOPT,IUNIT2(MAXT)
       CHARACTER(len=200) :: CNINPUT, YARG, YARG2
@@ -75,7 +75,7 @@
     & NTESHIP,NTEDROP,NTEMOBI,NPIL,NPILAND,NPISHIP,NBUOY,NDRIBU,&
     & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NOTHER,NAIR,NAMD,NACAR,NAIRCRAFT,&
     & NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
-    & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI,NGPSSOL,NASCAT,NQSCAT
+    & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI,NGPSSOL,NASCAT,NQSCAT,NGPSRO
 !--- Verbose ATOVS
       INTEGER, PARAMETER :: MAX_NOAA=12, MAX_METOP=3
       INTEGER :: NOAA_COUNT(MAX_NOAA), METOP_COUNT(MAX_METOP)
@@ -91,6 +91,7 @@
       INAQUA    = 0
 
       NGPSSOL=0  
+      NGPSRO=0
       NSYN=0  
       NSYNLAND=0 
       NSYNAUTO=0 
@@ -229,7 +230,7 @@
 !---- DEFINE AND OPEN OUTPUT FILES
 !---- NTOTF is the actual number of output files
 
-      NTOTF=23
+      NTOTF=24
       COUTFILE(1)='synop'
       COUTFILE(2)='pilo'
       COUTFILE(3)='temp'
@@ -253,6 +254,7 @@
       COUTFILE(21)='qscat'
       COUTFILE(22)='ascat'
       COUTFILE(23)='tempm'
+      COUTFILE(24)='gpsro'
 
     IF(LSHIP) THEN
       IF (NSOPT.EQ.3) THEN
@@ -334,7 +336,7 @@
             NQSCAT=NQSCAT + 1
             KTYPE=21
 
-           CASE(139) !--- ASCAT
+           CASE(122) !--- ASCAT
            
             NASCAT=NASCAT + 1
             KTYPE=22
@@ -505,6 +507,11 @@
 
             NGPSSOL=NGPSSOL+1
             KTYPE=20
+
+            CASE(255)    !--- RO  from GPS
+
+            NGPSRO=NGPSRO+1
+            KTYPE=24
  
             CASE(21)    !--- DRIBU SURFACE
 
@@ -541,7 +548,7 @@
             NSATO6=NSATO6+1
             KTYPE=15
  
-            CASE(87)    !--- High density unified format satwind
+            CASE(10)    !--- High density unified format satwind
 
             NSATOB=NSATOB+1
             NSATO7=NSATO7+1
@@ -591,16 +598,19 @@
 		ELSEIF (ISENSOR .eq. 4 ) THEN			! AMSU-B
 			KTYPE=18	
 			NAMSUB=NAMSUB+1
-		ELSEIF (ISENSOR .eq. 11 .and. ISATID .ge. 3 & 	! METOP-MHS
-		& .and. ISATID .le.10 ) THEN
+		ELSEIF (ISENSOR .eq. 15 .and. ISATID .ge. 3 & 	! METOP-MHS
+		& .and. ISATID .le. 10 ) THEN
 			KTYPE=18	
 			NMHS=NMHS+1
+                ELSEIF (ISENSOR .eq. 15 .and. ISATID .ge. 206 &  ! ATOVS-MHS
+                & .and. ISATID .le. 224 ) THEN
+                        KTYPE=18
+                        NMHS=NMHS+1
 		ELSE				! SKIP
 			NATOTHER=NATOTHER+1
             	        SKIPTHISMES=.TRUE.
 		END IF
 
-!		IF (	(ISATID .ne.200) .and. &	! NOAA-8
 		IF ( 	(ISATID .ne. 3 ) .and. &	! METOP-A
 		& 	(ISATID .ne. 4 ) .and. &	! METOP-B
 		& 	(ISATID .ne. 5 ) .and. &	! METOP-C
@@ -614,12 +624,18 @@
 		& 	(ISATID .ne.207) .and. &        ! NOAA-16
 		& 	(ISATID .ne.208) .and. &        ! NOAA-17
 		& 	(ISATID .ne.209) .and. &        ! NOAA-18
-		& 	(ISATID .ne.210) ) then		! NOAA-19 (?)
+                &       (ISATID .ne.223) .and. &        ! NOAA-19
+                &       (ISATID .ne.224) ) then         ! NOAA-20 (NPP)
 	   		INAQUA = INAQUA + 1
 			SKIPTHISMES=.TRUE.
 		ELSE
 			IF (ISATID .ge. 200) THEN
-				INOAA=(	ISATID - 200) + 1
+                               IF (ISATID .le. 209) THEN
+                                    INOAA=( ISATID - 200) + 1
+                                 END IF
+                                 IF (ISATID .eq. 223) THEN
+                                    INOAA=( ISATID - 213 ) + 1
+                                 END IF
 				NOAA_COUNT(INOAA) = NOAA_COUNT(INOAA) + 1
 			ELSE
 				IMETOP=( ISATID - 4 ) + 1
@@ -719,6 +735,8 @@
       WRITE(*,*) '      GPS Zenith Total Delay  :', NGPSSOL
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
+      WRITE(*,*) 'GPS  : ', NGPSRO, ' reports:'
+      WRITE(*,*) '      GPS Radio Occultations  :', NGPSRO
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
       WRITE(*,*) ' '

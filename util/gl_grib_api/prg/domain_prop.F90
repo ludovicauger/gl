@@ -1,0 +1,296 @@
+PROGRAM domain_prop
+ 
+ !
+ ! Extract selected domain properties 
+ ! 
+ ! Usage :
+ !
+ ! domain_prop GRIB/FA/lfi [-f/-l] [-FLAG]
+ !
+ ! Where availabled FLAGs are defined in the 
+ ! cases below
+ ! 
+ ! glkind, only: jpim,jprb
+ ! Use -f for FA files and -l for lfi files
+ ! 
+ ! Ulf Andrae, SMHI, 2009
+ !
+
+ USE glkind, ONLY: jpim,jprb
+ USE typez
+ USE fa_and_grib
+ USE grib_api_list
+ USE namelist_control
+ USE interpol
+ USE konstants, ONLY : gravit,refpres,rho
+
+ IMPLICIT NONE
+
+ ! External
+ INTEGER(KIND=jpim) :: iargc
+
+ ! Local
+ 
+ INTEGER, PARAMETER :: nunit = 9
+
+ INTEGER(KIND=jpim) :: numarg,klun,ierr,     &
+            iminlat,iminlon,      &
+            imaxlat,imaxlon,      &
+            i,j,fid
+
+ REAL(KIND=jprb) :: hgt_low_mlev
+
+ LOGICAL :: found_namelist
+
+ CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' ', field_list = ' '
+ CHARACTER(LEN=20) :: field
+
+ REAL(KIND=jprb), ALLOCATABLE :: fld(:,:)
+
+ TYPE(grib_api_key) :: key
+
+ !------------------------------------------------------------
+#ifdef ALADIN
+ 
+ ! Make sure Dr Hook does not call MPI init
+ CALL C_DRHOOK_NOT_MPI()
+#endif
+
+ ! Init 
+
+ lgribprint     = .FALSE.
+ found_namelist = .FALSE.
+ input_format   = 'GRIB'
+ config         = ' '
+ file           = '#'
+
+ ! Setup translations and turn off warnings and diagnostics
+ 
+ CALL init_naminterp
+ CALL init_trans
+ trans_printlev = 0
+ printlev       = 0
+
+ ! Get the number of arguments
+ numarg = iargc()
+
+ IF ( numarg == 0 ) THEN
+    WRITE(6,*)'Please give a filename and some flags'
+    CALL abort
+ ENDIF
+
+ ! Set read_flags
+
+ i = 1
+ ARG_LOOP : DO WHILE ( i <= numarg )
+
+    CALL getarg(i,flag)
+
+    SELECT CASE(TRIM(flag))
+       CASE('-MAX_EXT','-LOW_LEFT',            &
+            '-DATE','-LATLON','-LATLON2',      &
+            '-QCHECK','-NHCHECK',              &
+            '-EKF_OFFLINE')
+         config = TRIM(flag(2:))
+       CASE('-NLEV')
+         qgropen = .TRUE.
+         config = TRIM(flag(2:))
+       CASE('-c')
+          config = 'CHECK_FIELD'
+          i = i+1
+          CALL getarg(i,field_list)
+       CASE('-f')
+          input_format = 'FA'
+       CASE('-l')
+          input_format = 'LFI'
+       CASE('-n')
+          found_namelist = .TRUE.
+   
+          i = i+1
+          CALL getarg(i,flag)
+          OPEN(nunit,FILE=TRIM(flag),STATUS='OLD')
+          READ(nunit,naminterp,IOSTAT=ierr)
+          IF (ierr /= 0 ) THEN
+             WRITE(6,*)'Could not open or read naminterp'
+             WRITE(6,naminterp)
+             CALL abort
+          ENDIF
+   
+          IF ( printlev > 0 ) THEN
+             WRITE(6,*)
+             WRITE(6,*)'Using namelist :',TRIM(flag)
+             WRITE(6,*)
+          ENDIF
+
+       CASE DEFAULT
+          IF ( flag(1:1) == '-' ) THEN
+             WRITE(6,*)'Unknown flag:',TRIM(flag)
+          ELSE
+             file = TRIM(flag)
+          ENDIF
+    END SELECT
+
+    i = i + 1
+
+ ENDDO ARG_LOOP
+
+ ! Open GRIB/FA/lfi file
+ CALL aopen(klun,file)
+
+ fid = nhead
+ 
+ SELECT CASE(TRIM(config))
+ 
+ CASE('CHECK_FIELD')
+
+ OPEN(nunit,FILE=field_list,IOSTAT=ierr)
+ 
+ READ_LOOP : DO
+    READ(nunit,*,IOSTAT=ierr)field
+    
+    IF ( ierr /= 0 ) EXIT READ_LOOP
+     
+    DO i=1,glist(fid)%nkey
+      IF ( TRIM(glist(fid)%key(i)%faname) == TRIM(field) ) CYCLE READ_LOOP
+    ENDDO
+    WRITE(6,*)TRIM(field)
+ ENDDO READ_LOOP
+
+ CLOSE(nunit)
+
+ CASE('QCHECK')
+
+    DO i=1,glist(fid)%nkey
+      IF ( TRIM(glist(fid)%key(i)%faname) == 'S001HUMI.SPECIFI' ) THEN
+         WRITE(6,*) glist(fid)%key(i)%nnn
+         EXIT
+      ENDIF
+    ENDDO
+    
+ CASE('NHCHECK')
+
+    j = 0 
+    DO i=1,glist(fid)%nkey
+      IF ( TRIM(glist(fid)%key(i)%faname) == 'S001VERTIC.DIVER' ) THEN
+         j = 1
+         EXIT
+      ENDIF
+    ENDDO
+    WRITE(6,*) j
+    
+ CASE('MAX_EXT')
+
+    ! Setup interpolation to get lat/lon field
+    CALL setup_interpol(glist(fid)%geo,glist(fid)%geo)
+
+    iminlat = FLOOR(MINVAL(lat))   - 1
+    iminlon = FLOOR(MINVAL(lon))   - 1
+    imaxlat = CEILING(MAXVAL(lat)) + 1
+    imaxlon = CEILING(MAXVAL(lon)) + 1
+
+    iminlat = MAX(iminlat, -90)
+    iminlon = MAX(iminlon,-180)
+    imaxlat = MIN(imaxlat,  90)
+    imaxlon = MIN(imaxlon, 180)
+
+    WRITE(6,'(I4.3)')iminlat
+    WRITE(6,'(I4.3)')iminlon
+    WRITE(6,'(I4.3)')imaxlat
+    WRITE(6,'(I4.3)')imaxlon
+
+    CALL clear_interpol
+ 
+ CASE('NLEV')
+
+    WRITE(6,'(I3.3)')glist(fid)%geo%nlev
+
+ CASE('LOW_LEFT')
+
+    WRITE(6,*)glist(fid)%geo%west
+    WRITE(6,*)glist(fid)%geo%south
+
+ CASE('DATE')
+
+    i=1
+    IF ( glist(fid)%key(2)%date/10000 /= 0 ) i=2
+    WRITE(6,'(A,I4.4)')'YEAR   ',glist(fid)%key(i)%date/10000
+    WRITE(6,'(A,I2.2)')'MONTH  ',MOD(glist(fid)%key(i)%date/100,100)
+    WRITE(6,'(A,I2.2)')'DAY    ',MOD(glist(fid)%key(i)%date,100)
+    WRITE(6,'(A,I2.2)')'HOUR   ',glist(fid)%key(i)%time/100
+    WRITE(6,'(A,I2.2)')'MINUTE ',MOD(glist(fid)%key(i)%time,100)
+    WRITE(6,'(A,I2.2)')'LL     ',glist(fid)%key(i)%endstep
+
+ CASE('LATLON')
+
+    ! Setup interpolation to get lat/lon field
+    CALL setup_interpol(glist(fid)%geo,glist(fid)%geo)
+
+    DO j=1,glist(fid)%geo%nlat
+       DO i=1,glist(fid)%geo%nlon
+          WRITE(6,*)lat(i,j),lon(i,j)
+       ENDDO
+    ENDDO
+
+ CASE('LATLON2')
+
+    ! Setup interpolation to get lat/lon field
+    CALL setup_interpol(glist(fid)%geo,glist(fid)%geo)
+
+    OPEN(FILE='lat.dat',UNIT=20)
+
+    DO j=1,glist(fid)%geo%nlat
+       WRITE(20,*)lat(:,j)
+    ENDDO
+
+    CLOSE(20)
+    OPEN(FILE='lon.dat',UNIT=20)
+
+    DO j=1,glist(fid)%geo%nlat
+       WRITE(20,*)lon(:,j)
+    ENDDO
+
+    CLOSE(20)
+
+    CALL clear_interpol
+
+ CASE('EKF_OFFLINE')
+
+    IF (.NOT. found_namelist ) THEN
+       WRITE(6,*)'Please provide a namelist with time information'
+       CALL abort
+    ENDIF
+
+    hgt_low_mlev = (  ( ahalf(outgeo%nlev+1) + bhalf(outgeo%nlev+1) )    &
+                    - ( ahalf(outgeo%nlev  ) + bhalf(outgeo%nlev  ) ) ) / &
+                   2 * refpres / ( rho * gravit )
+
+    ! Setup interpolation to get lat/lon field
+    CALL setup_interpol(glist(fid)%geo,glist(fid)%geo)
+
+    ALLOCATE(fld(glist(fid)%geo%nlon,glist(fid)%geo%nlat))
+    key%faname='ZS'
+    CALL aread(klun,glist(fid)%geo%nlon,glist(fid)%geo%nlat,key,fld)
+
+    WRITE(6,*)glist(fid)%geo%nlon*glist(fid)%geo%nlat
+    WRITE(6,*)2
+    WRITE(6,*)3600._jprb
+    WRITE(6,*)lfidate/10000
+    WRITE(6,*)MOD(lfidate/100,100)
+    WRITE(6,*)MOD(lfidate,100)
+    WRITE(6,*)lfitime/100
+    DO j=1,glist(fid)%geo%nlat
+       DO i=1,glist(fid)%geo%nlon
+          WRITE(6,*)lat(i,j),lon(i,j),fld(i,j),hgt_low_mlev,hgt_low_mlev
+       ENDDO
+    ENDDO
+
+    CALL clear_interpol
+
+ CASE DEFAULT
+
+    WRITE(6,*)'No such option in domain_prop ',TRIM(config)
+    CALL abort
+
+ END SELECT
+
+END 

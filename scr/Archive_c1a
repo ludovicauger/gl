@@ -15,8 +15,10 @@ set -x
 
 LIST_OF_FILES=""
 
-# Create the directory for this day
-Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/
+# Create the directory for this hour
+EARK=${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH
+[ ${ENSMBR--1} -ge 0 ] && EARK=$EARK/mbr$ENSMBR
+Access_lpfs -mkdir $EARK
 
 cd $ARCHIVE
 
@@ -25,10 +27,10 @@ if [ $ANASURF != none ] ; then
    # Archive surface analysis 
    [ $DTG -gt $DTGBEG ] && {
        F=ICMSHANAL+0000
-       Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+       Access_lpfs -to $F $EARK/$F
        if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
           F=ICMSHANAL+0000_2
-          Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+          Access_lpfs -to $F $EARK/$F
        fi
    }
 
@@ -41,7 +43,7 @@ if [ $ANAATMO = 3DVAR ] ; then
    [ $DTG -gt $DTGBEG ] && {
 
       for F in MXMIN1999+0000 ANAB1999+0000 ; do
-         Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+         Access_lpfs -to $F $EARK/$F
       done
 
       if [ $LVARBC = "T" ]; then
@@ -49,7 +51,6 @@ if [ $ANAATMO = 3DVAR ] ; then
       fi
 
    }
-
 
 fi 
 
@@ -61,7 +62,7 @@ if [ $ANAATMO = 4DVAR ] ; then
    [ $DTG -gt $DTGBEG ] && {
 
       for F in an_begwin an ; do
-         Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+         Access_lpfs -to $F $EARK/$F
       done
 
       if [ $LVARBC = "T" ]; then
@@ -69,7 +70,6 @@ if [ $ANAATMO = 4DVAR ] ; then
       fi
 
    }
-
 
 fi
 
@@ -93,17 +93,17 @@ if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" ] ; then
 fi
 
 for F in $FCFILES ; do
-  Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+  Access_lpfs -to $F $EARK/$F
 done
 
 # Archive whatever grib files found in the archive directory
 for F in $( find . -name "*grib*" ) ; do
-  Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+  Access_lpfs -to $F $EARK/$F
 done
 
 # Archive field verification files
 tar cvf fldver.tar acc_* fld_* && {
-  Access_lpfs -to fldver.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/fldver.tar
+  Access_lpfs -to fldver.tar $EARK/fldver.tar
 }
 
 
@@ -112,7 +112,7 @@ LIST_OF_FILES="$LIST_OF_FILES bdstrategy"
 
 # Create a tar file with files in LIST_OF_FILES
 tar cvf odb_stuff.tar $LIST_OF_FILES
-Access_lpfs -to odb_stuff.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/odb_stuff.tar
+Access_lpfs -to odb_stuff.tar $EARK/odb_stuff.tar
 
 
 #

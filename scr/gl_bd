@@ -44,11 +44,11 @@ HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 
 # Parameters list depends on the model version!
 if [ $HOST_MODEL = "ifs" ] ; then
-   PARAMETERS="246,247,062,079,200,201"
-   GLFLAG="-e"
+   SHORTNAME="'clwc','ciwc','snow','rain','tke','graupel',"
+   PARAMETERS="-1,-1,-1,-1,-1,-1,"
 elif [ $HOST_MODEL = "hir" ] ; then
-   PARAMETERS="076,058,062,079,200,201"
-   GLFLAG="-a"
+   SHORTNAME="'cwat','#','snow','rain','#','graupel',"
+   PARAMETERS="-1,058,-1,-1,200,-1"
 else
    echo "gl_bd should not be called with HOST_MODEL=$HOST_MODEL"
    exit 1
@@ -66,7 +66,7 @@ if [ $DYNAMICS = "nh" ] ; then
 if [[ $BD_METHOD = "old" ]] ; then
    ln -sf  $BDCLIM/m$CM climate_aladin
 else
-   GLFLAG="$GLFLAG -d"
+   GLFLAG="-d"
 fi
 
 fi
@@ -91,9 +91,10 @@ if [ $FG = yes ] ; then
  # the initial file
 
 cat << EOF >> naminterp
-   atmkey(1:)%ppp  = $PARAMETERS
-   atmkey(1:)%nnn  = $FIELDTYPE
-   atmkey(1:)%name = $FIELDNAME
+   atmkey(1:)%shortname = $SHORTNAME
+   atmkey(1:)%pid       = $PARAMETERS
+   atmkey(1:)%nnn       = $FIELDTYPE
+   atmkey(1:)%faname    = $FIELDNAME
 EOF
 
 fi
@@ -104,10 +105,13 @@ if [ $PHYSICS == "arome" ] ; then
    echo LQGP=$LQGP >> naminterp
 fi 
 
-if [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" ] ; then
+LSWICONV=T
+if [ $BDSTRATEGY = "eps_ec" ]; then
    LSWICONV=F
-   echo LSWICONV=$LSWICONV >> naminterp
+elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" ] ; then
+   LSWICONV=F
 fi
+echo LSWICONV=$LSWICONV >> naminterp
 
 #
 # We do not need to bother about surface fields for the
@@ -127,7 +131,7 @@ ln -sf $CLIMATE/m$CM climate_aladin
 
 # Run the interpolation
 
-$MPPGL $BINDIR/gl $INFILE -o ./tmpfile $GLFLAG -s -n naminterp || exit
+$MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ./tmpfile $GLFLAG -s -n naminterp || exit
 
 mv ./tmpfile $OUTFILE
 
