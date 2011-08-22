@@ -207,7 +207,7 @@ NAM_FILE_NAMES=>{
    LOBSWG      => '.FALSE.,',
    LAROME      => 'LAROME,',
    LPRINT      => '.FALSE.,',
-   CISBA       => $ENV{CISBA},
+   CISBA       => "\"$ENV{CISBA}\"",
    LAESNM      => 'LAESNM,',
    LECSST      => 'LECSST,',
  },

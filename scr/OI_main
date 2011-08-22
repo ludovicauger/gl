@@ -52,7 +52,6 @@ fi
 LAESNM=.TRUE.
 
 sed -e "s/=LAROME/=$LAROME/" \
-    -e "s/=CISBA/=\"${CISBA}\"/" \
     -e "s/=LECSST/=$LECSST/" \
     -e "s/=LAESNM/=$LAESNM/" \
     $HM_LIB/nam/namelist_sfx_oi_main > OPTIONS.nam
