@@ -19,7 +19,10 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,clear_interpol,missing_data
  USE griblist,  ONLY : soft_check_key,glist,soft_check_key_name,        &
+                       mclass,mexp,mstream,mtype,                       &
                        print_gribkey
+ USE sections,  ONLY : isec1
+ USE mars
 
  IMPLICIT NONE
 
@@ -57,11 +60,15 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
                           slt(:,:),     &
                           sst(:,:)
 
- LOGICAL :: still_fill
+ LOGICAL :: still_fill,lsm_available,sst_is_not_lsm,sst_found
 
  LOGICAL, ALLOCATABLE :: llsm(:,:),     &
+                       outlsm(:,:),     &
                         mask1(:,:),     &
                         mask2(:,:)
+
+ CHARACTER(LEN=10) :: cmclass,cmstream,cmtype
+
 
  TYPE(gribkey) :: key,climkey
 
@@ -75,6 +82,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
               lst(intpgeo%nlon,intpgeo%nlat), &
               sst(intpgeo%nlon,intpgeo%nlat), &
            oldfld(intpgeo%nlon,intpgeo%nlat), &
+           outlsm(intpgeo%nlon,intpgeo%nlat), &
             mask1(intpgeo%nlon,intpgeo%nlat), &
             mask2(intpgeo%nlon,intpgeo%nlat))
 
@@ -94,6 +102,9 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
    CALL abort
  ENDIF
  lsm_pos = key%pos
+
+ ! Translate lsm to logical mask
+ outlsm = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb ) 
 
  key%name = 'SURFPROP.ARGILE'
  CALL soft_check_key_name(key, readkey(1:nreadkey), nreadkey)
@@ -138,6 +149,8 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  ! This only works if it is of MARS type an !
  !
 
+ sst_is_not_lsm = .FALSE.
+ sst_found      = .FALSE.
  key%name = '#'
  key%ppp  = 034
  key%lll  = 000
@@ -145,7 +158,77 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  CALL soft_check_key(key,glist%key,glist%nkey)
  CALL gread(lunit,filegeo%nlon,filegeo%nlat,key, &
             lsm(1:filegeo%nlon,1:filegeo%nlat))
- IF (key%pos == -1 ) CALL abort
+
+ IF (key%pos /= -1 ) THEN
+
+    ! We have found the field
+    sst_found = .TRUE.
+
+    ! Store the data and use it for the sst interpolation
+    fullfld(1:filegeo%nlon,1:filegeo%nlat) = lsm
+    IF ( lwrap ) THEN
+       fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon  ,:)
+       fullfld(1               ,:) = fullfld(  filegeo%nlon+1,:)
+       fullfld(ingeo%nlon      ,:) = fullfld(2               ,:)
+    ENDIF
+
+    ! Check if this is really of TYPE=an
+    mclass   = isec1(38)
+    mtype    = isec1(39)
+    mstream  = isec1(40)
+    mexp     = TRANSFER(isec1(41),mexp)
+
+    CALL check_stream(cmstream,mstream)
+    CALL check_class(cmclass,mclass)
+    CALL check_type(cmtype,mtype)
+
+    IF ( TRIM(cmtype) /= 'an' ) THEN
+   
+       WRITE(6,*)
+       WRITE(6,*)'Warning SST field cannot be used as LSM'
+       WRITE(6,*)'No LSM checks are done'
+       WRITE(6,*)'class  : ',TRIM(cmclass )
+       WRITE(6,*)'type   : ',TRIM(cmtype  )
+       WRITE(6,*)'stream : ',TRIM(cmstream)
+       WRITE(6,*)'exp    : ',TRIM(mexp    )
+       WRITE(6,*)
+
+       sst_is_not_lsm = .TRUE.
+
+    ELSE
+
+      ! This is SST from an analysis, lets translate it
+      ! to 1.0 for land and 0.0 for sea
+      WHERE(lsm > 1.0_jprb ) 
+        lsm = 0.0_jprb
+      ELSEWHERE
+        lsm = 1.0_jprb
+      ENDWHERE
+      lsm_available = .TRUE.
+
+    ENDIF
+
+ ELSE
+    ! SST is not found 
+    sst_is_not_lsm = .TRUE.
+    sst_found = .FALSE.
+ ENDIF
+
+
+ IF ( sst_is_not_lsm ) THEN
+
+   ! Try to read the real LSM
+   key%name = '#'
+   key%ppp  = 172
+   key%lll  = 000
+   key%ttt  = 001
+   CALL soft_check_key(key,glist%key,glist%nkey)
+   CALL gread(lunit,filegeo%nlon,filegeo%nlat,key, &
+              lsm(1:filegeo%nlon,1:filegeo%nlat))
+
+   IF (key%pos == -1 ) lsm_available = .FALSE.
+
+ ENDIF
 
  IF ( lwrap ) THEN
     lsm(2:filegeo%nlon+1,:) = lsm(1:filegeo%nlon  ,:)
@@ -153,37 +236,60 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
     lsm(ingeo%nlon      ,:) = lsm(2               ,:)
  ENDIF
 
+ ! Make sure we only use the lsm if the input grid and the output grid
+ ! agrees if this is any land or not.
 
- !
- ! Interpolate ECMWF sst to sea points
- !
- llsm = ( lsm > 1.0_jprb ) 
- WRITE(6,*)'Setup SST interpolation weights'
-       
+ lsm_available = ( lsm_available .AND. .NOT.                               &
+                   ( ( ALL(lsm >= 0.5_jprb) .AND. ANY(.NOT.outlsm) ) .OR.  &
+                     ( ALL(lsm <  0.5_jprb) .AND. ANY(     outlsm) ) )  )
+
+ WRITE(6,*)'LSM_AVAILABLE IS',lsm_available
+
+
+ ! Setup first set of interpolation weights for SST
+ IF ( lsm_available ) THEN
+   llsm = ( lsm < 0.5_jprb )
+ ELSE
+   ! No lsm is used
+   llsm = .TRUE.
+ ENDIF
+
  CALL clear_interpol
  CALL setup_interpol(ingeo,intpgeo)
  CALL setup_weights(order,intpgeo,ingeo,llsm)
 
- sst = missing_data
- CALL interpolate(order,                     &
-          ingeo%nlon, ingeo%nlat,lsm,        &
-         intpgeo%nlon,intpgeo%nlat,sst)
+ IF ( lsm_available ) THEN
 
- !
- ! Remove missing sea surface temperature points
- !
+   IF ( .NOT. sst_found ) THEN
+      WRITE(6,*)'SST not found'
+      CALL abort
+   ENDIF
+   !
+   ! Interpolate ECMWF sst to sea points
+   !
 
- mask1 = .TRUE.
- mask2 = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb ) 
- WHERE( ABS(sst-missing_data) < 1.e-6_jprb .AND. mask2 ) 
-    mask1 = .FALSE.
- ENDWHERE
+   sst = missing_data
+   CALL interpolate(order,                     &
+            ingeo%nlon, ingeo%nlat,fullfld,    &
+           intpgeo%nlon,intpgeo%nlat,sst)
 
- CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2,sst,  &
-                   hgt(1:intpgeo%nlon,1:intpgeo%nlat),            &
-                   .TRUE.,hgt_lim,.FALSE.,0)
+   !
+   ! Remove missing sea surface temperature points
+   !
+
+   mask1 = .TRUE.
+   mask2 = ( .NOT. outlsm )
+   WHERE( ABS(sst-missing_data) < 1.e-6_jprb .AND. mask2 ) 
+      mask1 = .FALSE.
+   ENDWHERE
+
+   CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2,sst,  &
+                     hgt(1:intpgeo%nlon,1:intpgeo%nlat),            &
+                     .TRUE.,hgt_lim,.FALSE.,0)
  
- still_fill = ( .NOT. ALL(mask1) ) 
+   still_fill = ( .NOT. ALL(mask1) ) 
+
+ ENDIF
 
  !
  ! Read the surface fields 
@@ -215,9 +321,9 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
        ! This is land surface temperature
        lst_pos = j
 
-       IF ( .NOT. ALL (llsm .EQV. ( lsm < 1.0_jprb ) ) ) THEN
+       IF ( .NOT. ALL (llsm .EQV. ( lsm >= 0.5_jprb ) ) .AND. lsm_available ) THEN
 
-          llsm = ( lsm < 1.0_jprb ) 
+          llsm = ( lsm >= 0.5_jprb ) 
 
           WRITE(6,*)'Setup LST interpolation weights'
        
@@ -234,26 +340,29 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
                 ingeo%nlon, ingeo%nlat,fullfld,        &
                intpgeo%nlon,intpgeo%nlat,lst)
 
-       !
-       ! Remove missing land surface temperature points
-       !
+       IF ( lsm_available ) THEN
 
-       mask1  = .TRUE.
-       mask2 = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb ) 
-       WHERE( ABS(lst-missing_data) < 1.e-6_jprb .AND. mask2 ) 
-          mask1 = .FALSE.
-       ENDWHERE
+        !
+        ! Remove missing land surface temperature points
+        !
 
-       CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2,lst,   &
-                         hgt(1:intpgeo%nlon,1:intpgeo%nlat),             &
-                         .FALSE.,100._jprb,fill_all,0)
+        mask1  = .TRUE.
+        mask2 = outlsm
+        WHERE( ABS(lst-missing_data) < 1.e-6_jprb .AND. mask2 ) 
+           mask1 = .FALSE.
+        ENDWHERE
 
+        CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2,lst,   &
+                          hgt(1:intpgeo%nlon,1:intpgeo%nlat),             &
+                          .FALSE.,100._jprb,fill_all,0)
+
+       ENDIF
 
     CASE(039,040)
 
-       IF ( .NOT. ALL (llsm .EQV. ( lsm < 1.0_jprb ) ) ) THEN
+       IF ( .NOT. ALL (llsm .EQV. ( lsm >= 0.5_jprb ) ) .AND. lsm_available ) THEN
 
-          llsm = ( lsm < 1.0_jprb ) 
+          llsm = ( lsm >= 0.5_jprb ) 
 
           WRITE(6,*)'Setup land interpolation weights'
     
@@ -290,12 +399,14 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
                   intpgeo%nlon,intpgeo%nlat,outswi)
 
 
+          IF ( lsm_available ) THEN
+
           !
           ! Remove missing land data
           !
 
           mask1 = .TRUE.
-          mask2 = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb ) 
+          mask2 = outlsm
           WHERE( ABS( outswi-missing_data) < 1.e-6_jprb .AND. mask2 ) 
              mask1 = .FALSE.
           ENDWHERE
@@ -307,6 +418,8 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
 
           ! Set swi for seapoints
           WHERE( .NOT. mask2 ) outswi = 1.0_jprb
+
+          ENDIF
 
           !
           ! Compute water content from SWI
@@ -338,12 +451,14 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
               intpgeo%nlon,intpgeo%nlat,              &
               allfld(1:intpgeo%nlon,1:intpgeo%nlat,j))
 
+         IF ( lsm_available ) THEN
+
          !
          ! Remove missing land data
          !
 
          mask1 = .TRUE.
-         mask2 = (   allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb ) 
+         mask2 = outlsm
          WHERE( ABS( allfld(1:intpgeo%nlon,1:intpgeo%nlat,j)-missing_data) < 1.e-6_jprb .AND. mask2 ) 
             mask1 = .FALSE.
          ENDWHERE
@@ -353,6 +468,8 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
                               hgt(1:intpgeo%nlon,1:intpgeo%nlat),    &
                            .FALSE.,1._jprb,fill_all,0)
 
+         ENDIF
+
       ENDIF
 
     CASE DEFAULT
@@ -360,9 +477,9 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
        ! Other variables are interpolated over land only
        ! Sea points are filled further down
 
-       IF ( .NOT. ALL (llsm .EQV. ( lsm < 1.0_jprb ) ) ) THEN
+       IF ( .NOT. ALL (llsm .EQV. ( lsm >= 0.5_jprb ) ) .AND. lsm_available ) THEN
 
-          llsm = ( lsm < 1.0_jprb ) 
+          llsm = ( lsm >= 0.5_jprb ) 
 
           CALL clear_interpol
           CALL setup_interpol(ingeo,intpgeo)
@@ -376,12 +493,14 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
             intpgeo%nlon,intpgeo%nlat,              &
             allfld(1:intpgeo%nlon,1:intpgeo%nlat,j))
 
+       IF ( lsm_available ) THEN
+
        !
        ! Remove missing land data
        !
 
        mask1 = .TRUE.
-       mask2 = (   allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb ) 
+       mask2 = outlsm
        WHERE( ABS( allfld(1:intpgeo%nlon,1:intpgeo%nlat,j)-missing_data) < 1.e-6_jprb .AND. mask2 ) 
           mask1 = .FALSE.
        ENDWHERE
@@ -391,26 +510,31 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
                             hgt(1:intpgeo%nlon,1:intpgeo%nlat),    &
                          .FALSE.,1._jprb,fill_all,0)
 
+       ENDIF
+
     END SELECT 
 
  ENDDO
 
- !
- ! Mix the sst/lst fields
- !
 
- IF ( lst_pos == -1 ) THEN
-    WRITE(6,*)'SST or LST not found in file'
-    CALL abort
- ENDIF
+ IF ( lsm_available ) THEN
 
- WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb )
-   allfld(1:intpgeo%nlon,1:intpgeo%nlat,lst_pos) = lst
- ELSEWHERE
-   allfld(1:intpgeo%nlon,1:intpgeo%nlat,lst_pos) = sst
- ENDWHERE
+  !
+  ! Mix the sst/lst fields
+  !
 
- IF ( still_fill ) THEN
+  IF ( lst_pos == -1 ) THEN
+     WRITE(6,*)'SST or LST not found in file'
+     CALL abort
+  ENDIF
+   
+  WHERE ( outlsm )
+    allfld(1:intpgeo%nlon,1:intpgeo%nlat,lst_pos) = lst
+  ELSEWHERE
+    allfld(1:intpgeo%nlon,1:intpgeo%nlat,lst_pos) = sst
+  ENDWHERE
+
+  IF ( still_fill ) THEN
 
     !
     ! Lakes at high ground may still be without values
@@ -433,7 +557,9 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
 
     IF ( .NOT.ALL(mask1) ) WRITE(6,*)'Warning, still missing points'
 
- ENDIF
+  ENDIF ! still_fill
+
+ ENDIF ! lsm_available
  
  ! ------------------------------------------
  ! ------- BEGINNING OF CONSTANT SETTINGS ---
@@ -508,7 +634,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  key%name = 'SURFRESERV.NEIGE'
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
 
- WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
+ WHERE ( .NOT. outlsm )
    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.1_jprb
  ENDWHERE
 
@@ -521,7 +647,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  key%name = 'SURFRESERV.INTER'
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
 
- WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
+ WHERE ( .NOT. outlsm )
    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.0_jprb
  ENDWHERE
 
@@ -534,7 +660,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  key%name = 'PROFTEMPERATURE'
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
 
- WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
+ WHERE ( .NOT. outlsm )
    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = &
    allfld(1:intpgeo%nlon,1:intpgeo%nlat,lst_pos) 
  ENDWHERE
@@ -546,7 +672,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  key%name = 'SURFALBEDO NEIGE'
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
 
- WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
+ WHERE ( .NOT. outlsm )
    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.85_jprb
  ENDWHERE
 
@@ -557,7 +683,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  key%name = 'SURFDENSIT.NEIGE'
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
 
- WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
+ WHERE ( .NOT. outlsm )
    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 100.0_JPRB
  ENDWHERE
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos)  =   &
