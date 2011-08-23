@@ -426,7 +426,7 @@ fi
 
 #-- Generate include paths, VPATH etc.
 
-ODBS=${ODBS:="PREODB CCMA ECMA ECMASCR"}
+ODBS=${ODBS:="CCMA ECMA"}
 grep_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("|%s",$i)}')"
 case_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("%s%s",(i > 1) ? "|" : "", $i)}')"
 
