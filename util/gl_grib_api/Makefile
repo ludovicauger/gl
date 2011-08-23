@@ -9,14 +9,14 @@ include $(ROOTDIR)/config/config.$(ARCH)
 
 ifeq ($(ALADINFLAG),-DALADIN)
    GENLINK   := ala grb mod
-   GLLINK    := xtr $(GENLINK)
+   GLLINK    := $(GENLINK)
    ACADLINK  := aca ala
 else
    GENLINK   := grb mod
-   GLLINK    := xtr $(GENLINK)
+   GLLINK    := $(GENLINK)
 endif
 
-OBSXLINK  := xtr grb
+OBSXLINK  := grb
 XTOOLLINK := sal $(GENLINK)
 
 LIBSGEN   := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GENLINK))
@@ -34,12 +34,12 @@ clean:
 	-$(RM) -rf $(ARCH)
 
 GENLIBS   := mod grb 
-OBSXLIBS  := xtr grb
+OBSXLIBS  := grb
 ifeq ($(ALADINFLAG),-DALADIN)
-   GLLIBS := ala xtr
+   GLLIBS := ala 
    XTOOLLIBS  := sal ala
 else
-   GLLIBS := xtr
+   GLLIBS := 
    XTOOLLIBS  := sal 
 endif
 

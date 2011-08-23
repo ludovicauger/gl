@@ -12,7 +12,7 @@ CCFLAGS := -O0 -g  $(MACHINECPP)
 
 # Fortran
 FC := ifort
-MYFCFLAGS := -O2 -xS -traceback -g -DLITTLE_ENDIAN
+MYFCFLAGS := -O2 -traceback -g -DLITTLE_ENDIAN
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -31,8 +31,8 @@ MKDIR   := mkdir
 RMDIR   := rmdir
 
 # GRIB API
-GRIB_API_INCLUDE  ?= -I/home/harmonie/auxlibs/grib_api-1.9.9/ifort_lib/include
-GRIB_API_LIB  ?= -L/home/harmonie/auxlibs/grib_api-1.9.9/ifort_lib/lib/ -lgrib_api_f90 -lgrib_api -ljasper 
+GRIB_API_INCLUDE  ?= -I/home/harmonie/auxlibs/grib_api-1.9.9_INTEL12_0_3_174/lib/include
+GRIB_API_LIB  ?= -L/home/harmonie/auxlibs/grib_api-1.9.9_INTEL12_0_3_174/lib/lib/ -lgrib_api_f90 -lgrib_api -ljasper 
 
 
 #
@@ -73,7 +73,7 @@ else
 AUXLIBS ?= /home/harmonie/auxlibs/auxlibs_installer.1.5/INTEL/lib/
 EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpidummy $(NETCDF_LIB)
 
-FAPATH ?= /nobackup/smhid8/sm_uandr/rootpack/36h1_main.01.INTEL11_1_064.x
+FAPATH ?= /nobackup/smhid9/sm_uandr/rootpack/37h1_trunk_9618.01.INTEL12_0_3_174.x/
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 
