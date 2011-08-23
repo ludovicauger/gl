@@ -48,12 +48,16 @@ export HARMONIE_CONFIG
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
 export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
-if [ $SMSHOST = $HOST0 ]; then
+SMSHOST_COMP=$( echo $SMSHOST | sed "s/[0-9][0-9]//" )
+HOST0_COMP=$( echo $HOST0 | sed "s/[0-9][0-9]//" )
+if [ $SMSHOST_COMP = $HOST0_COMP ]; then
    HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
    HARMONIE_CONFIG=ecgate			# GNU-make (FFLAGS, etc)
 elif [ $SMSHOST = "$HOST1" ]; then
    HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
    HARMONIE_CONFIG=c1a
+else
+   echo "SMSHOST:$SMSHOST does not match available hosts $HOST0 and $HOST1" ; exit 1
 fi
 export PRECOMPILED=/c1a/tmp/ms/spsehlam/hlam/common_rootpack/trunk_precompiled
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
@@ -64,6 +68,8 @@ export MAKE_OWN_PRECOMPILED=no
 HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
+# Disable the re-location of the build until the makeup recompilation/rsync is solved
+#export BUILD_DIR=$HM_LIB
 
 # 3.  Path
 
