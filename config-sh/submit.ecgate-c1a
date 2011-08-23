@@ -154,7 +154,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
                 'Archive_log','Archive_ecgate',
                 'CollectLogs','Finalize_test_case_ecgate',
                 'obs_usage_timeseries','sabimon',
-                'Verify_harmonie','
+                'Verify_harmonie',
                 'plotstat','Follow_exp');
 
 # Background jobs on ecgate
