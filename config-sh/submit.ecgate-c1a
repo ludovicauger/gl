@@ -6,16 +6,12 @@ $job = pop @tmp ;
 
 # Define submission type and command
 
-$host        = 1;
-$SMSHOST     = $ENV{ "HOST$host" };
 $submit_type ='# @ ' ;
-$submit      = "$RSH $SMSHOST '/usr/lpp/LoadL/full/bin/llsubmit -' < $jobfile-q";
-$TARGETNODE  = $SMSHOST;
 
 # Create jobout directories
    $joboutdir = $jobout;
    $joboutdir =~ s~/[^/]+$~~;
-   system( "$RSH $SMSHOST mkdir -p $joboutdir" ) &&
+   system( "mkdir -p $joboutdir" ) &&
           ( print STDERR "Could not mkdir $joboutdir: $!\n", exit 1 );
 
 #
@@ -23,32 +19,36 @@ $TARGETNODE  = $SMSHOST;
 # Background jobs will run on ecgate
 #
 
-%backg_job= (
+%backg_ecgate_job= (
 'ZEMPTY'     => '',
+'SMSHOST'    => $ENV{HOST0},
 'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
-'BACKGROUND' => '1') ;
+'HOST'       => '0',
+) ;
 
 #
 # Define the default background jobs on C1A
 #
 
- $backg_host = $SMSHOST ;
+ $backg_host = $ENV{HOST1} ;
  $backg_host =~ s/\-batch//;
 
 %backg_c1a_job= (
 'ZEMPTY'     => '',
+'SMSHOST'    => $ENV{HOST1},
 'SUBMIT'     => "$RSH $backg_host /ws$jobfile-q > $jobout 2>&1 &",
-'BACKGROUND' => '0') ;
+'HOST'       => '1',
+) ;
 
 $backg_c1a_job{'SUBMIT'} =~ s/gpfs\///g ;
 
 #
-# Define the default scalar batch job with keywords
-# Scalar jobs will run on C1A
+# Define the default serial c1a batch job with keywords
 #
 
-%scalar_job = (
-'BACKGROUND'    => '0',
+%serial_c1a_job = (
+'HOST'          => '1',
+'SMSHOST'       => $ENV{HOST1},
 'NODE'          => $submit_type.'node             = 1',
 'RSS'           => $submit_type.'rss_limit        = 25gb',
 'RESOURCES'     => $submit_type.'resources        = ConsumableCPUs(1) ConsumableMemory(12000 MB)',
@@ -62,13 +62,35 @@ $backg_c1a_job{'SUBMIT'} =~ s/gpfs\///g ;
 'OUTPUT'        => $submit_type.'output           = '.$jobout,
 'ERROR'         => $submit_type.'error            = '.$jobout,
 'ACCOUNT'       => '',
-'SUBMIT'        => "$RSH $SMSHOST '/usr/lpp/LoadL/full/bin/llsubmit -' < $jobfile-q",
+'SUBMIT'        => "$RSH $ENV{HOST1} '/usr/lpp/LoadL/full/bin/llsubmit -' < $jobfile-q",
 'ZA_QUEUE'      => $submit_type.'queue',
 'ZNPROC'        => 'export NPROC=1' ,
 'ZNPROCX'       => 'export NPROCX=1' ,
 'ZNPROCY'       => 'export NPROCY=1' ,
 'ZMPPEXEC '     => 'export MPPEXEC=""' ,
 'ZMPPGL'        => 'export MPPGL=""' ,
+'ZEMPTY'        => ''
+);
+
+#
+# Define the default serial batch job for ecgate
+#
+
+%serial_ecgate_job = (
+'SUBMIT'        => "/usr/lpp/LoadL/full/bin/llsubmit $jobfile-q",
+'HOST'          => '0',
+'CLASS'         => $submit_type.'class            = express',
+'NOTIFICATION'  => $submit_type.'notification     = never',
+'OUTPUT'        => $submit_type.'output           = '.$jobout,
+'ERROR'         => $submit_type.'error            = '.$jobout,
+'ZA_QUEUE'      => $submit_type.'queue',
+'ZNPROC'        => 'export NPROC=1' ,
+'ZNPROCX'       => 'export NPROCX=1' ,
+'ZNPROCY'       => 'export NPROCY=1' ,
+'ZMPPEXEC '     => 'export MPPEXEC=""' ,
+'ZMPPGL'        => 'export MPPGL=""' ,
+'ZOBJECT_MODE'  => 'export OBJECT_MODE=32' ,
+'SMSHOST'       => $ENV{HOST0},
 'ZEMPTY'        => ''
 );
 
@@ -103,8 +125,10 @@ $tasks_high4 = int( $nproc4 / $nodes_high4 ) ;
 $nproc4 = $nodes_high4 * $tasks_high4 ;
 $memory_high4 = int(50000/$tasks_high4)-50 ;
 
-%par_job = %scalar_job ;
+# Copy the serial c1a job
+%par_job = %serial_c1a_job ;
 
+$par_job{'HOST'}          = 1 ;
 $par_job{'CLASS'}         = $submit_type.'class          = np' ;
 $par_job{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_low ;
 $par_job{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_low.' MB)' ;
@@ -121,12 +145,20 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 # The default list should contain the word 'default'
 # Jobs deviating from default has to be defined as well
 #
+# Jobs on ecgate should be put in the batch list unless they
+# really need to be run in the background
+#
+
+# Batch jobs on ecgate
+@serial_ecgate_list= ('Make_gl_ecgate','Make_monitor',
+                'Archive_log','Archive_ecgate',
+                'CollectLogs','Finalize_test_case_ecgate',
+                'obs_usage_timeseries','sabimon',
+                'Verify_harmonie','
+                'plotstat','Follow_exp');
 
 # Background jobs on ecgate
-@backg_list  = ('InitRun','Make_gl_ecgate','Verify_harmonie','Make_monitor',
-                'Archive_log','Archive_ecgate',
-                'CollectLogs',
-                'plotstat','Create_exp','Follow_exp');
+@backg_ecgate_list  = ('InitRun','LogProgress','Create_exp');
 
 # Bacjground jobs on c1a
 @backg_c1a_list= ('Listen','Wait4file','Boundary_strategy','Prepare_cycle',
@@ -136,7 +168,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
                   'FirstGuess','Build_gmkpack');
 
 # Serial batch jobs on c1a
-@scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex',
+@serial_c1a_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex',
                 'OI_main','gl_bd','Testbed_comp',
                 'Prepare_pgd_fa','Prepare_pgd_lfi');
 
@@ -146,7 +178,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 # Define and fill the job list.
 %job_list    = () ;
-&build_list(('backg','backg_c1a','scalar','par')) ;
+&build_list(('backg_ecgate','backg_c1a','serial_c1a','par','serial_ecgate')) ;
 
 #
 # Make task specific changes
@@ -260,7 +292,9 @@ sub return_job
 
     unless ( exists $job_list{$family} ) { $family = 'default'; } ;
 
-    $submit=$job_list{$family}{'SUBMIT'};
+    $submit  = $job_list{$family}{'SUBMIT'};
+    $host    = $job_list{$family}{'HOST'};
+    $smshost = $job_list{$family}{'SMSHOST'};
 
     for $role ( sort keys %{ $job_list{$family} } ) {
          
@@ -269,7 +303,7 @@ sub return_job
          } ;
     } ;
 
-    return ($tmp,$job_list{$family}{'BACKGROUND'});
+    return ($tmp,$submit,$host,$smshost);
 };
 ########################################
 ########################################
