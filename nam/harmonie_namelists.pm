@@ -2430,7 +2430,6 @@ NAMPHY2=>{
 'LCACHMT' => '.TRUE.,',
 'LCAPACH' => '.FALSE.,',
 'LMKCMARPL' => '.FALSE.,',
-'LOBCLN' => '.FALSE.,',
 'L_F_SCR_WORK_TS' => '.FALSE.,',
 'NOBSHOR' => '201,',
 'LAMSUB_FULL' => '.TRUE.,',
