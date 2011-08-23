@@ -58,7 +58,7 @@ DFI="none"                              # Digital filter initialization (idfi|fd
                                         # none : No initialization (AROME case)
 
 # Highlighted physics switches
-MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
+MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is default AROME version
                                         # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
