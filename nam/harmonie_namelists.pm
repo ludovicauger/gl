@@ -1641,6 +1641,8 @@ NAMPHY2=>{
   'NDLNPR' => '1,',
  },
  NAMGFL=>{
+  'YL_NL%NREQIN'=>'1',
+  'YI_NL%NREQIN'=>'1',
   'YR_NL%LGP' => '.TRUE.,',
   'YR_NL%LSP' => '.FALSE.,',
   'YR_NL%NREQIN' => '1,',
