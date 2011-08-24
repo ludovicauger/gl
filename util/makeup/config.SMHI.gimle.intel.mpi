@@ -3,7 +3,8 @@
 
 MOD=mod
 
-FOPT=-pc 64 -noauto -convert big_endian -assume byterecl -Nmpi -Nmkl -fpic
+#FOPT=-pc 64 -noauto -convert big_endian -assume byterecl -Nmpi -Nmkl -fpic  -O2 -xS -fpe0 -Nverbose
+FOPT=-pc 64 -noauto -convert big_endian -assume byterecl -Nmpi -Nmkl -fpic -O2 -fpe0 -Nverbose 
 
 COPT=-Nmpi -Nmkl
 
@@ -14,7 +15,7 @@ DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI6
 CC=icc -g -traceback -O2 -pc 64
 CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64 
 
-FC=ifort -g -traceback -O2 -xS
+FC=ifort -g -traceback
 FCFLAGS=$(FOPT) $(DEFS)
 
 FCFREE=-free
@@ -24,7 +25,7 @@ AUTODBL=-r8
 #LIBDISK=/dev/shm/$(USER)
 
 LD=ifort -g -traceback
-LDFLAGS=-v -nothreads -fp-stack-check -Nverbose 
+LDFLAGS=-v -nothreads -fp-stack-check -Nmpi -Nmkl -Nverbose 
 
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
@@ -43,15 +44,19 @@ LD_SYS02 = -lpthread
 # Lapack:
 LD_LANG01 = -Nmkl -lmkl_lapack
 # Blas:
-LD_LANG02 = -lmkl
+LD_LANG02 = -lmkl_intel_lp64 -lmkl_sequential -lmkl_core
+
 
 # MPI:
-LD_MPI01 = -Nmpi -lfmpi
+LD_MPI01 = -Nmpi -lmpi
+
+# NETCDF:
+LD_NETCDF = -L$(NETCDF_DIR)/lib -lnetcdf -lnetcdff -Wl,-rpath=$(NETCDF_DIR)/lib
 
 SYSLIBS= $(LD_SYS01) $(LD_SYS02) \
          $(LD_LANG01) $(LD_LANG02) $(LD_MPI01) \
          $(GRIB_API_LIB) \
-         -L$(NETCDF_DIR)/lib -lnetcdf
+         $(LD_NETCDF)
 
 RANLIB=ls -l
 
@@ -73,17 +78,18 @@ AUXSOURCES=sources.linux
 # comma-separated list of external module references 
 EXTMODS=grib_api,netcdf 
 
-ifeq ($(PROJ),mse)
-prep_isba_%.o:  FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
-prep_isba_%.o:  HOOK_PROJS :=
-prep_isba_%.o:
-	touch $@
-
-prep_teb_%.o:   FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
-endif
+#ifeq ($(PROJ),mse)
+#prep_isba_%.o:  FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
+#prep_isba_%.o:  HOOK_PROJS :=
+#prep_isba_%.o:
+	##touch $@
+#
+#prep_teb_%.o:   FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
+#endif
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))
+FCFLAGS := $(subst -fpe0,,$(FCFLAGS))
 endif
 
 ifeq ($(PROJ),gribex)
