@@ -1,0 +1,69 @@
+ARCH=linuxgfortran
+
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+# C
+CC      := gcc 
+CCFLAGS := -O0 -g  $(MACHINECPP) 
+
+# Fortran
+FC := gfortran
+MYFCFLAGS := -O0 -g -fbacktrace -fconvert=big-endian  -fbounds-check -Wall -pedantic-errors -pedantic -finit-integer=-666  -finit-real=nan
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     := -g -fbacktrace 
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := -DALADIN
+
+ifeq ($(ALADINFLAG),-DALADIN)
+
+FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+FAINC_PATH ?= $(FAPATH)
+FALIB_PATH ?= $(FAPATH)/lib
+
+FAMOD   :=                      -I$(FAINC_PATH)/tal/module \
+                                -I$(FAINC_PATH)/arp/module \
+                                -I$(FAINC_PATH)/tfl/module \
+                                -I$(FAINC_PATH)/xrd/module \
+                                -I$(FAINC_PATH)/xrd/fa
+
+FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
+                                -I$(FAINC_PATH)/tfl/interface \
+                                -I$(FAINC_PATH)/bip/interface \
+                                -I$(FAINC_PATH)/arp/namelist \
+                                -I$(FAINC_PATH)/odb/interface \
+                                -I$(FAINC_PATH)/.intfb/arp
+
+FALIB   := -L$(FALIB_PATH) -Wl,--start-group  -lbip -larp -ltal -ltfl -lxla -lxrd -Wl,--end-group -lgribex -lmpi_f90 -lmpi_f77 -lmpi
+
+endif
+
+
+GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
+# Flags
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(GRIB_API_INCLUDE)
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90
