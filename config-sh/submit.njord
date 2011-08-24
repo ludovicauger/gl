@@ -8,10 +8,6 @@ $job_name= $ENV{EXP} . ":" . $job;
 # Define submission type and command
 
 $submit_type ='# @ ' ;
-$submit      = "/usr/lpp/LoadL/full/bin/llsubmit $jobfile-q";
-$SMSHOST     = $ENV{ "HOST$host" };
-$TARGETNODE  = $SMSHOST;
-$host        = 0;
 
 #
 # Define the default background job with keywords
@@ -19,8 +15,12 @@ $host        = 0;
 # named with a beginning Z
 
 %backg_job= (
-'ZEMPTY'     => '',
-'BACKGROUND' => '1') ;
+  'ZEMPTY'     => '',
+  'BACKGROUND' => '1',
+  'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
+  'SMSHOST'    => $ENV{HOST0},
+  'HOST'       => '0', 
+);
 
 #
 # Define the default scalar batch job with keywords
@@ -35,29 +35,35 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
   $metnojobclass="express";
 }
 %scalar_job = (
-'BACKGROUND'    => '0',
-'NODE'          => $submit_type.'node             = 1',
-'RESOURCES'     => $submit_type.'resources        = ConsumableCPUs(1) ConsumableMemory('.$maxmemory.' MB)',
-'JOB_TYPE'      => $submit_type.'job_type         = parallel',
-'JOB_NAME'      => $submit_type.'job_name         = '.$job_name,
-'INPUT'         => $submit_type.'input            = /dev/null',
-'CLASS'         => $submit_type.'class            = '.$metnojobclass,
-'ACCOUNT_NO'    => $submit_type.'account_no       = mip000',
-'TASK_PER_NODE' => $submit_type.'tasks_per_node   = 1',
-'NETWORK'       => $submit_type.'network.MPI      = sn_all,,us',
-'NOTIFICATION'  => $submit_type.'notification     = never',
-'ENV'           => $submit_type.'environment      = OMP_NUM_THREADS = 1',
-'OUTPUT'        => $submit_type.'output           = '.$jobout,
-'ERROR'         => $submit_type.'error            = '.$jobout,
-'ZA_QUEUE'      => $submit_type.'queue',
-'ZNPROC'        => 'export NPROC=1' ,
-'ZNPROCX'       => 'export NPROCX=1' ,
-'ZNPROCY'       => 'export NPROCY=1' ,
-'ZMPPEXEC'      => 'export MPPEXEC=""' ,
-'ZMPPGL'        => 'export MPPGL=""' ,
-'ZEMPTY'        => ''
+  'BACKGROUND'    => '0',
+  'SUBMIT'        => "/usr/lpp/LoadL/full/bin/llsubmit $jobfile-q",
+  'SMSHOST'       => $ENV{HOST0},
+  'HOST'          => '0',
+  'NODE'          => $submit_type.'node             = 1',
+  'RESOURCES'     => $submit_type.'resources        = ConsumableCPUs(1) ConsumableMemory('.$maxmemory.' MB)',
+  'JOB_TYPE'      => $submit_type.'job_type         = parallel',
+  'JOB_NAME'      => $submit_type.'job_name         = '.$job_name,
+  'INPUT'         => $submit_type.'input            = /dev/null',
+  'CLASS'         => $submit_type.'class            = '.$metnojobclass,
+  'ACCOUNT_NO'    => $submit_type.'account_no       = mip000',
+  'TASK_PER_NODE' => $submit_type.'tasks_per_node   = 1',
+  'NETWORK'       => $submit_type.'network.MPI      = sn_all,,us',
+  'NOTIFICATION'  => $submit_type.'notification     = never',
+  'ENV'           => $submit_type.'environment      = OMP_NUM_THREADS = 1',
+  'OUTPUT'        => $submit_type.'output           = '.$jobout,
+  'ERROR'         => $submit_type.'error            = '.$jobout,
+  'ZA_QUEUE'      => $submit_type.'queue',
+  'ZNPROC'        => 'export NPROC=1' ,
+  'ZNPROCX'       => 'export NPROCX=1' ,
+  'ZNPROCY'       => 'export NPROCY=1' ,
+  'ZMPPEXEC'      => 'export MPPEXEC=""' ,
+  'ZMPPGL'        => 'export MPPGL=""' ,
+  'ZEMPTY'        => ''
 );
 %scalar_background_job = (
+  'SUBMIT'        => "$jobfile-q > $jobout 2>&1 &",
+  'SMSHOST'       => $ENV{HOST0},
+  'HOST'          => '0',
   'BACKGROUND'    => '1',
   'ZNPROC'        => 'export NPROC=1' ,
   'ZNPROCX'       => 'export NPROCX=1' ,
@@ -259,7 +265,6 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
 ###########################
 
  return &return_job($job) ;
-
 } ;
 1;
 ########################################
@@ -282,14 +287,18 @@ sub return_job
 
     unless ( exists $job_list{$family} ) { $family = 'default'; } ;
 
+    $submit  = $job_list{$family}{'SUBMIT'};
+    $host    = $job_list{$family}{'HOST'};
+    $smshost = $job_list{$family}{'SMSHOST'};
+
     for $role ( sort keys %{ $job_list{$family} } ) {
          
-         unless ( $role =~ HOST || $role eq BACKGROUND ) {
+         unless ( $role =~ HOST || $role eq BACKGROUND || $role eq SUBMIT ) {
          $tmp.= "$job_list{$family}{$role} \n";
          } ;
     } ;
-   
-    return ($tmp,$job_list{$family}{'BACKGROUND'});
+
+    return ($tmp,$submit,$host,$smshost);
 };
 ########################################
 ########################################
