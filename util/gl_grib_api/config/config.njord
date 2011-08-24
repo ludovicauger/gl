@@ -105,7 +105,7 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/main/odb/interface \
                                 -I$(FAINC_PATH)/src/main/.intfb/arp
 
-FALIB   := -L$(FALIB_PATH) -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lmse.local
+FALIB   := -L$(FALIB_PATH) -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lmse.local -lmpa.local
 
 endif
 
