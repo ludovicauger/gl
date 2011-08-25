@@ -1,5 +1,5 @@
 !     ###########################################################################
-SUBROUTINE OI_SST_UPDATE(NDIM,PLAT,PLON,PSEA,PSST_IN,PSST,PALBF,PEMISF,PZ0F,PZ0H)
+SUBROUTINE OI_SST_UPDATE(NDIM,PLAT,PLON,PSEA,PSST_IN,PSST,PALT,PALBF,PEMISF,PZ0F,PZ0H)
 !     ###########################################################################
 !
 !!****  *OI_SST_UPDATE* - update SEA SURFACE TEMPERATURE field
@@ -30,6 +30,7 @@ SUBROUTINE OI_SST_UPDATE(NDIM,PLAT,PLON,PSEA,PSST_IN,PSST,PALBF,PEMISF,PZ0F,PZ0H
  REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PSEA     ! Fraction of sea
  REAL,   DIMENSION(NDIM),  INTENT(INOUT)  :: PSST_IN  ! New SST field, might have undefined values 
  REAL,   DIMENSION(NDIM),  INTENT(INOUT)  :: PSST     ! SST field to be updated 
+ REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PALT     ! Altitude
  REAL,   DIMENSION(NDIM),  INTENT(OUT)    :: PALBF    ! Background surface shortwavw albedo
  REAL,   DIMENSION(NDIM),  INTENT(OUT)    :: PEMISF   ! Background surface longwave emissivity
  REAL,   DIMENSION(NDIM),  INTENT(OUT)    :: PZ0F     ! 
@@ -69,7 +70,7 @@ SUBROUTINE OI_SST_UPDATE(NDIM,PLAT,PLON,PSEA,PSST_IN,PSST,PALBF,PEMISF,PZ0F,PZ0H
 !*     Extrapolation
 !
  PSST_IN(:) = PSST(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM,PLAT,PLON,PSST_IN,PLAT,PLON,PSST,OINTERP_SST)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM,PLAT,PLON,PSST_IN,PLAT,PLON,PSST,PALT,OINTERP_SST)
 
  WHERE ( PSST(:)/=XUNDEF )
    ZSSTINC(:) = PSST(:) - ZSSTINC(:)

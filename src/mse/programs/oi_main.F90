@@ -19,8 +19,8 @@ PROGRAM OI_MAIN
 !   (03/2011)  : Initialization of ZEVAPTR (F.Bouyssel)
 !
 ! ******************************************************************************************
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! ------------------------------------------------------------------------------------------
+ USE MODD_SURF_CONF, ONLY : CPROGNAME
  USE MODD_TYPE_DATE_SURF
  USE MODI_READ_SURF
  USE MODI_SUNPOS
@@ -59,65 +59,68 @@ USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
  IMPLICIT NONE
- INTEGER                                  :: IDAT
- CHARACTER(LEN=28)                        :: YNAMELIST = 'OPTIONS.nam                 '
+!
+ INTEGER                                :: IDAT
+ CHARACTER(LEN=28)                      :: YNAMELIST = 'OPTIONS.nam                 '
 !
 !    Declarations of local variables
 !
- CHARACTER(LEN=3), PARAMETER              :: YINIT     = 'ALL'
- CHARACTER(LEN=6)                         :: YPROGRAM  = 'LFI   '
- CHARACTER(LEN=6)                         :: YPROGRAM2 = 'FA    '
- CHARACTER(LEN=2)                         :: CMONTH
- CHARACTER(LEN=3)                         :: CISBA     = '3-L'
- INTEGER                                  :: IYEAR                      ! current year (UTC)
- INTEGER                                  :: IMONTH                     ! current month (UTC)
- INTEGER                                  :: IDAY                       ! current day (UTC)
- INTEGER                                  :: IHOUR                      ! current day (UTC)
- INTEGER                                  :: NSSSSS                     ! current time since start of the run (s)
- INTEGER                                  :: IRESP                      ! return code
- TYPE (DATE_TIME)                         :: TTIME                      ! Current date and time  
+ CHARACTER(LEN=3), PARAMETER            :: YINIT     = 'ALL'
+ CHARACTER(LEN=6)                       :: YPROGRAM  = 'LFI   '
+ CHARACTER(LEN=6)                       :: YPROGRAM2 = 'FA    '
+ CHARACTER(LEN=3)                       :: CISBA     = '3-L'
+ CHARACTER(LEN=2)                       :: CMONTH
+ INTEGER                                :: IYEAR                ! current year (UTC)
+ INTEGER                                :: IMONTH               ! current month (UTC)
+ INTEGER                                :: IDAY                 ! current day (UTC)
+ INTEGER                                :: IHOUR                ! current day (UTC)
+ INTEGER                                :: NSSSSS               ! current time since start of the run (s)
+ INTEGER                                :: IRESP                ! return code
+ TYPE (DATE_TIME)                       :: TTIME                ! Current date and time  
 !
 ! Arrays for soil OI analysis
 !
- REAL, DIMENSION (:), ALLOCATABLE         :: PWS, PWP, PTS, PTP, PTL, PSST, PSNS, PLAI, PVEG, PRSMIN, PD2, PSAB, PARG,  &
-                                             PLAT, PLON, PTSUN, PZENITH, PAZIMSOL, PTCLS, PHCLS, PRAIN, PSNOW,          &
-                                             PWIND, PSWD, PSWS, PUCLS, PVCLS, PEVAP, PEVAPTR, PT2M_O, PHU2M_O, PSNS_O,  &
-                                             PTS_O, ZT2INC, ZH2INC, ZWS, ZWP, ZTL, ZTS, ZTP, ZTCLS, ZHCLS, ZUCLS,       &
-                                             ZVCLS, PSSTC, PWPINC1, PWPINC2, PWPINC3, PT2MBIAS, PH2MBIAS, PRRCN, PRRCL, &
-                                             PRRSN, PRRSL, PATMNEB, PITM, PALBF, PEMISF, PZ0F, PIVEG, PZ0H, PTSC,       &
-                                             PTPC, PWSC, PWPC, PSNC, ZEVAP, ZEVAPTR, PGELAT, PGELAM, PGEMU,             &
-                                             ZWSINC, ZWPINC,   ZTSINC, ZTPINC, ZTLINC, ZSNINC, ZSNS, ZPX, ZPY,          &
-                                             PSM_O,  PSIG_SMO, PLSM_O, PWS_O,  ZWGINC ,                                 &
-                                             PLST, PTRD3, ZSST 
+ REAL, DIMENSION (:), ALLOCATABLE       :: PWS, PWP, PTS, PTP, PTL, PSST, PSNS, PLAI, PVEG, PRSMIN, PD2, PSAB, PARG,  &
+                                            PLAT, PLON, PTSUN, PZENITH, PAZIMSOL, PTCLS, PHCLS, PRAIN, PSNOW,          &
+                                            PWIND, PSWD, PSWS, PUCLS, PVCLS, PEVAP, PEVAPTR, PT2M_O, PHU2M_O, PSNS_O,  &
+                                            PTS_O, ZT2INC, ZH2INC, ZWS, ZWP, ZTL, ZTS, ZTP, ZTCLS, ZHCLS, ZUCLS,       &
+                                            ZVCLS, PSSTC, PWPINC1, PWPINC2, PWPINC3, PT2MBIAS, PH2MBIAS, PRRCN, PRRCL, &
+                                            PRRSN, PRRSL, PATMNEB, PITM, PALBF, PEMISF, PZ0F, PIVEG, PZ0H, PTSC,       &
+                                            PTPC, PWSC, PWPC, PSNC, ZEVAP, ZEVAPTR, PGELAT, PGELAM, PGEMU,             &
+                                            ZWSINC, ZWPINC,   ZTSINC, ZTPINC, ZTLINC, ZSNINC, ZSNS, ZPX, ZPY,          &
+                                            PSM_O,  PSIG_SMO, PLSM_O, PWS_O,  ZWGINC ,                                 &
+                                            PLST, PTRD3, ZSST, ZALT 
 !
- INTEGER                                  :: I,J
- CHARACTER(LEN=10)                        :: YVAR    ! Name of the prognostic variable (in LFI file)
- CHARACTER(LEN=100)                       :: YPREFIX ! Prefix of the prognostic variable  (in LFI file)
- INTEGER                                  :: ILUOUT  ! ascii output unit number
- INTEGER                                  :: ILUNAM  ! namelist unit number
- INTEGER                                  :: INOBS   ! number of observations
- LOGICAL                                  :: GFOUND
- LOGICAL                                  :: LALADSURF
- REAL                                     :: TPRT
+ INTEGER                                :: I,J
+ CHARACTER(LEN=10)                      :: YVAR    ! Name of the prognostic variable (in LFI file)
+ CHARACTER(LEN=100)                     :: YPREFIX ! Prefix of the prognostic variable  (in LFI file)
+ INTEGER                                :: ILUOUT  ! ascii output unit number
+ INTEGER                                :: ILUNAM  ! namelist unit number
+ INTEGER                                :: INOBS   ! number of observations
+ LOGICAL                                :: GFOUND
+ LOGICAL                                :: LALADSURF
+ REAL                                   :: TPRT
 !
- REAL                                     :: PLAT0,PLON0,PRPK,PLATOR,PLONOR,DELX,DELY,PBETA,ZTHRES
- REAL                                     :: ZFMIN, ZFMAX, ZFMEAN
+ REAL                                   :: PLAT0,PLON0,PRPK,PLATOR,PLONOR,DELX,DELY,PBETA,ZTHRES
+ REAL                                   :: ZFMIN, ZFMAX, ZFMEAN
 !
- LOGICAL, DIMENSION(:), ALLOCATABLE       :: OINTERP_TS
+ LOGICAL, DIMENSION(:), ALLOCATABLE     :: OINTERP_TS
  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
  NAMELIST/NAM_NACVEG/NECHGU,RCLIMCA,RCLISST,SIGH2MO,SIGT2MO,SIGWGO,SIGWGB,SIGW2B, &
-                     LOBSWG,LOBS2M,LIMVEG,SPRECIP2,RTHR_QC,SIGWGO_MAX,RSCAL_JAC, &
-                     LPRINT,LAROME,CISBA,LCLIM,LECSST,LAESST,LAESNM
+                      LOBSWG,LOBS2M,LIMVEG,SPRECIP2,RTHR_QC,SIGWGO_MAX,RSCAL_JAC, &
+                      LPRINT,LAROME,CISBA,LCLIM,LECSST,LAESST,LAESNM
 ! ----------------------------------------------------------------------------------
-!
  IF (LHOOK) CALL DR_HOOK('OI_MAIN',0,ZHOOK_HANDLE)
+!
  PRINT *,'--------------------------------------------------------------------------'
  PRINT *,'|                                                                        |'
  PRINT *,'|                             ENTER OI_ASSIM                             |'
  PRINT *,'|                                                                        |'
  PRINT *,'--------------------------------------------------------------------------'
 !
+
+ CPROGNAME="OFFLINE"
  CALL ALLOC_SURFEX(1)
  CALL GOTO_SURFEX(1,.TRUE.)
 !
@@ -128,7 +131,7 @@ USE PARKIND1  ,ONLY : JPRB
  CALL INI_CSTS
  CALL INI_ASSIM
 !
-!   Open namelist
+!   Read namelist (to modify default values in NACVEG set by INI_ASSIM)
 !
  ILUOUT = 111
 !
@@ -136,8 +139,14 @@ USE PARKIND1  ,ONLY : JPRB
  CALL POSNAM(ILUNAM,'NAM_NACVEG',GFOUND,ILUOUT)
  IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_NACVEG)
  CALL CLOSE_NAMELIST(CSURF_FILETYPE,ILUNAM)
- CALL READ_ALL_NAMELISTS(YPROGRAM,YINIT)
- 
+ CALL READ_ALL_NAMELISTS(CSURF_FILETYPE,'ALL')
+!
+!   Update some constants dependant from NACVEG
+!
+!  scaling of soil moisture increments when assimilation window is different from 6 hours
+ RSCALDW = REAL(NECHGU)/6.0
+!  half assimilation window in sec
+ ITRAD   = NECHGU*1800
 !
  CALL INI_DATA_COVER(YPROGRAM)
 !
@@ -229,6 +238,7 @@ USE PARKIND1  ,ONLY : JPRB
 !
  ALLOCATE (OINTERP_TS(NDIM_FULL))
  ALLOCATE (ZSST(NDIM_FULL))
+ ALLOCATE (ZALT(NDIM_FULL))
 !
 !  Read prognostic variables
 !
@@ -254,7 +264,7 @@ USE PARKIND1  ,ONLY : JPRB
  IF ( NSIZE_TOWN > 0 .AND. LAROME ) THEN
     CALL READ_SURF(YPROGRAM,'T_ROAD3',   PTRD3,  IRESP)
  ELSE
-    PTRD3(:) = XUNDEF
+   PTRD3(:) = XUNDEF
  ENDIF
 !
  CALL READ_SURF(YPROGRAM,'T2M',       PTCLS, IRESP)
@@ -262,39 +272,15 @@ USE PARKIND1  ,ONLY : JPRB
  CALL READ_SURF(YPROGRAM,'ZON10M',    PUCLS, IRESP)
  CALL READ_SURF(YPROGRAM,'MER10M',    PVCLS, IRESP)
 !
-! Read constant and time dependent surface fields
+! Read constant surface fields
 !
- SELECT CASE(TRIM(CISBA))
- CASE('3-L')
-   CALL READ_SURF(YPROGRAM,'RSMIN',     PRSMIN,IRESP)
-   CALL READ_SURF(YPROGRAM,'DG2',       PD2,   IRESP)
-   CALL READ_SURF(YPROGRAM,'LAI',       PLAI,  IRESP)
-   CALL READ_SURF(YPROGRAM,'VEG',       PVEG,  IRESP)
- CASE('2-L')
-   CALL READ_SURF(YPROGRAM,'D_RSMIN',   PRSMIN,IRESP)
-   CALL READ_SURF(YPROGRAM,'D_DG2',     PD2,   IRESP)
-   YVAR='D_LAI_T'//CMONTH
-   CALL READ_SURF(YPROGRAM,YVAR,        PLAI,  IRESP)
-   YVAR='D_VEG_T'//CMONTH
-   CALL READ_SURF(YPROGRAM,YVAR,        PVEG,  IRESP)
- CASE DEFAULT
-   CALL ABOR1_SFX('UNKNOWN OPTION IN OI_MAIN CISBA:'//CISBA)
- END SELECT 
-!
+ CALL READ_SURF(YPROGRAM,'RSMIN',     PRSMIN,IRESP)
+ CALL READ_SURF(YPROGRAM,'DG2',       PD2,   IRESP)
  CALL READ_SURF(YPROGRAM,'SAND',      PSAB,  IRESP)
  CALL READ_SURF(YPROGRAM,'CLAY',      PARG,  IRESP)
-!
-! Read time dependent surface fields
-! HIRLAM/HARMONIE use at the moment not monthly field also for non-AROME
-!TA IF (LAROME) THEN
-   CALL READ_SURF(YPROGRAM,'LAI',       PLAI,  IRESP)
-   CALL READ_SURF(YPROGRAM,'VEG',       PVEG,  IRESP)
-!TA ELSE 
-!TA   YVAR='D_LAI_T'//CMONTH
-!TA   CALL READ_SURF(YPROGRAM,YVAR,        PLAI,  IRESP)
-!TA   YVAR='D_VEG_T'//CMONTH
-!TA   CALL READ_SURF(YPROGRAM,YVAR,        PVEG,  IRESP)
-!TA ENDIF
+ CALL READ_SURF(YPROGRAM,'LAI',       PLAI,  IRESP)
+ CALL READ_SURF(YPROGRAM,'VEG',       PVEG,  IRESP)
+ CALL READ_SURF(YPROGRAM,'ZS',        ZALT,  IRESP)
 !
 ! PRINT 
 !
@@ -313,6 +299,7 @@ USE PARKIND1  ,ONLY : JPRB
   PRINT *,'value in PREP file => DATA_DG2  ',PD2(j)
   PRINT *,'value in PREP file => SAND      ',PSAB(j)
   PRINT *,'value in PREP file => CLAY      ',PARG(j)
+  PRINT *,'value in PREP file => ZS        ',ZALT(j)
  ENDIF
 !
  CALL END_IO_SURF_n(YPROGRAM)
@@ -380,7 +367,7 @@ USE PARKIND1  ,ONLY : JPRB
 !
  CALL INIT_IO_SURF_n(YPROGRAM2,'EXTZON','SURF  ','READ ')
 !
-!  Read ALADIN forecast quantities
+!  Read model forecast quantities
 !
  IF (LAROME) THEN
    CALL READ_SURF(YPROGRAM2,'SURFACCPLUIE',    PRRSL  ,IRESP)
@@ -617,13 +604,20 @@ USE PARKIND1  ,ONLY : JPRB
  ENDDO
  PRINT *,' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS
 !
+ PRINT *,'           '
  PRINT *,'Mean T2m increments  ',SUM(ZT2INC)/SIZE(ZT2INC)
  PRINT *,'Mean HU2m increments ',SUM(ZH2INC)/SIZE(ZH2INC)
+ PRINT *,'           '
 !
 ! Interface (define arrays and perform unit conversions)
 !
- PARG(:)     = PARG(:)*100.0
- PSAB(:)     = PSAB(:)*100.0
+ PARG(:) = PARG(:)*100.0
+ PSAB(:) = PSAB(:)*100.0
+!
+ ZWS(:) = XUNDEF
+ ZWP(:) = XUNDEF
+ ZTL(:) = XUNDEF
+!
  WHERE (PWS(:)/=XUNDEF) 
    ZWS(:)      = PWS(:)*RD1*XRHOLW     ! conversion of m3/m3 -> mm
    ZWP(:)      = PWP(:)*PD2(:)*XRHOLW  ! conversion of m3/m3 -> mm
@@ -654,8 +648,8 @@ USE PARKIND1  ,ONLY : JPRB
    PGEMU(I)    = SIN(PLAT(I)*XPI/180.)
  ENDDO
 !
- ZEVAP(:)    =  (PEVAP(:)/XLVTT*XDAY)/(NECHGU*3600.) ! conversion W/m2 -> mm/day
-
+ ZEVAP(:)   =  (PEVAP(:)/XLVTT*XDAY)/(NECHGU*3600.) ! conversion W/m2 -> mm/day
+ ZEVAPTR(:) =  PEVAPTR(:)*XDAY
  IF ( LAESNM ) THEN
    ! Snow analysis in CANARI
    ZSNS(:)   =  PSNS_O(:)
@@ -663,10 +657,12 @@ USE PARKIND1  ,ONLY : JPRB
    ZSNS(:)   =  PSNS(:)
  ENDIF
 !
- ZTS(:)      =  PTS(:)
- ZTP(:)      =  PTP(:)
+ DO I=1,NDIM_FULL
+   ZTS(I) = PTS(I)
+   ZTP(I) = PTP(I)
+ ENDDO
 !
-  IDAT = IYEAR*10000. + IMONTH*100. + IDAY
+ IDAT = IYEAR*10000. + IMONTH*100. + IDAY
 !
 !  Soil analysis based on optimal interpolation
 !
@@ -734,17 +730,17 @@ USE PARKIND1  ,ONLY : JPRB
 ! and therefore useless values MIGTH be given
 !
  ZTS(:) = PTS(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTS,PLAT,PLON,PTS,OINTERP_TS)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTS,PLAT,PLON,PTS,ZALT,OINTERP_TS)
  ZTP(:) = PTP(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTP,PLAT,PLON,PTP,OINTERP_TS)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTP,PLAT,PLON,PTP,ZALT,OINTERP_TS)
  ZWS(:) = PWS(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZWS,PLAT,PLON,PWS,OINTERP_TS)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZWS,PLAT,PLON,PWS,ZALT,OINTERP_TS)
  ZWP(:) = PWP(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZWP,PLAT,PLON,PWP,OINTERP_TS)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZWP,PLAT,PLON,PWP,ZALT,OINTERP_TS)
  ZTL(:) = PTL(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTL,PLAT,PLON,PTL,OINTERP_TS)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTL,PLAT,PLON,PTL,ZALT,OINTERP_TS)
  ZSNS(:) = PSNS(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZSNS,PLAT,PLON,PSNS,OINTERP_TS)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZSNS,PLAT,PLON,PSNS,ZALT,OINTERP_TS)
 !
 ! PRINT values produced by OI_HO_EXTRAPOL_SURF
 !
@@ -756,7 +752,7 @@ USE PARKIND1  ,ONLY : JPRB
    ENDDO
  ENDIF
 !
-! PPRINT statistics of the soil analysis
+! PRINT statistics of the soil analysis
 !
  PRINT *,'---------------------------------------------------------------'
  PRINT *,'Mean WS increments over NATURE ',SUM(ZWSINC,XNATURE > 0.)/NDIM_NATURE
@@ -789,11 +785,12 @@ USE PARKIND1  ,ONLY : JPRB
 
 !
 !  LST - Lake Surface Temperature updated from PTSC....
- CALL OI_LST_UPDATE(NDIM_FULL,PLAT,PLON,XWATER,PITM,PTSC,PLST,LPRINT)
+ CALL OI_LST_UPDATE(NDIM_FULL,PLAT,PLON,XWATER,PITM,PTSC,PLST,ZALT,LPRINT)
 !
 !  SST - Sea Surface Temperature updated from ZSST ( boundaries or CANARI SST analysis
- CALL OI_SST_UPDATE(NDIM_FULL,PLAT,PLON,XSEA,ZSST,PSST,PALBF,PEMISF,PZ0F,PZ0H)
+ CALL OI_SST_UPDATE(NDIM_FULL,PLAT,PLON,XSEA,ZSST,PSST,ZALT,PALBF,PEMISF,PZ0F,PZ0H)
 
+ DEALLOCATE (ZALT)
 !
 !   Write analysis in LFI file PREP
 !
@@ -835,6 +832,6 @@ USE PARKIND1  ,ONLY : JPRB
  CALL IO_BUFF_CLEAN_n
  PRINT *,'after write in PREP file'
 !
+! -------------------------------------------------------------------------------------
  IF (LHOOK) CALL DR_HOOK('OI_MAIN',1,ZHOOK_HANDLE)
- STOP
  END PROGRAM OI_MAIN

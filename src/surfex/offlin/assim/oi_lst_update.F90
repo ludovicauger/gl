@@ -1,5 +1,5 @@
 !     ###########################################################################
-SUBROUTINE OI_LST_UPDATE(NDIM,PLAT,PLON,PWATER,PITM,PTSC,PLST,LPRINT)
+SUBROUTINE OI_LST_UPDATE(NDIM,PLAT,PLON,PWATER,PITM,PTSC,PLST,PALT,LPRINT)
 !     ###########################################################################
 !
 !!****  *OI_LST_UPDATE* - update LAKE SURFACE TEMPERATURE field
@@ -29,6 +29,7 @@ SUBROUTINE OI_LST_UPDATE(NDIM,PLAT,PLON,PWATER,PITM,PTSC,PLST,LPRINT)
  REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PITM     ! CANARI land sea mask
  REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PTSC     ! Climatological Surface Temperature 
  REAL,   DIMENSION(NDIM),  INTENT(INOUT)  :: PLST     ! Lake Surface Temperature 
+ REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PALT     ! Altitude 
 !
  LOGICAL,                  INTENT(IN)     :: LPRINT 
  INTEGER                                  :: I,J
@@ -65,7 +66,7 @@ SUBROUTINE OI_LST_UPDATE(NDIM,PLAT,PLON,PWATER,PITM,PTSC,PLST,LPRINT)
 !*     Extrapolation
 !
  ZLST(:) = PLST(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM,PLAT,PLON,ZLST,PLAT,PLON,PLST,OINTERP_LST)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM,PLAT,PLON,ZLST,PLAT,PLON,PLST,PALT,OINTERP_LST)
 
  WHERE ( PLST(:)/=XUNDEF )
    ZLSTINC(:) = PLST(:) - ZLSTINC(:)
