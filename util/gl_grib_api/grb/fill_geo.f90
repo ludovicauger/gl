@@ -169,10 +169,10 @@ SUBROUTINE fill_geo(gid)
     END SELECT
 
     ! Make sure we are inside [-180,180]
-    IF ( geo%west < -180._jprb ) geo%west = geo%west + 360._jprb
-    IF ( geo%west >  180._jprb ) geo%west = geo%west - 360._jprb
-    IF ( geo%east < -180._jprb ) geo%east = geo%east + 360._jprb
-    IF ( geo%east >  180._jprb ) geo%east = geo%east - 360._jprb
+    IF ( geo%west <  -180._jprb ) geo%west = geo%west + 360._jprb
+    IF ( geo%west >=  180._jprb ) geo%west = geo%west - 360._jprb
+    IF ( geo%east <= -180._jprb ) geo%east = geo%east + 360._jprb
+    IF ( geo%east >   180._jprb ) geo%east = geo%east - 360._jprb
 
     CALL grib_release(igr)
     geo%do_geo = .FALSE.
