@@ -1,0 +1,994 @@
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: INFO
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
+ Activating compatibility code to allow older L1B file
+ formats (older than L1B v5.01, or IODD v3.06)
+ calling: RuntimeCheck_PBIO_interface
+ initialising L1B HDR datastructure ...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001.HDR
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+ Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_MPH_KVT(): Actual filesize for L1B DBL file does not match the expected value as given inside this file!!! Found actual_product_size = 1413430 Expected total_product_size = 1407008 (ignoring this problem for now)
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geolocation_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Product_Confidence_Data_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Ground_Wind_Detection_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Measurement_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Calibration_Char_GADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Useful_Signal_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Wind_Velocity_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_Level_1A_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_MRC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_RRC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_ZWC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Level_1B_Proc_Params DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Satellite_Characterisation DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Orbit_Scenario_File DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geoid_Model DSD with the XML items in memory
+ WARNING in Read_DSD_from_KVT():
+ the DSD%FILENAME field should have a value for
+ DS_TYPE=R, but the filename seems to be missing !!!
+ DSD%DS_NAME = Geoid_Model
+ continuing ...
+ -------------------------------------------------
+ DSD order is OK
+ DS distance check OK
+ the size of the Geolocation_ADS records seems OK 
+ the size of the PCD_ADS records seems OK
+ the size of the Ground_Wind_Detection_DSD records seems OK
+ the size of the Measurement_DSD records seems OK
+ the size of the Calibration_Char_DSD records seems OK
+ the size of the Useful_Signal_DSD records seems OK
+ the size of the Wind_Velocity_DSD records seems OK
+ all L1B headers have been read succesfully
+ initialising L1B BRC datastructure ...
+ (allocating and initialising binary datasets as well)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001.HDR
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+ Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_MPH_KVT(): Actual filesize for L1B DBL file does not match the expected value as given inside this file!!! Found actual_product_size = 1413430 Expected total_product_size = 1407008 (ignoring this problem for now)
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geolocation_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Product_Confidence_Data_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Ground_Wind_Detection_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Measurement_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Calibration_Char_GADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Useful_Signal_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Wind_Velocity_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_Level_1A_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_MRC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_RRC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_ZWC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Level_1B_Proc_Params DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Satellite_Characterisation DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Orbit_Scenario_File DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geoid_Model DSD with the XML items in memory
+ WARNING in Read_DSD_from_KVT():
+ the DSD%FILENAME field should have a value for
+ DS_TYPE=R, but the filename seems to be missing !!!
+ DSD%DS_NAME = Geoid_Model
+ continuing ...
+ -------------------------------------------------
+ DSD order is OK
+ DS distance check OK
+ the size of the Geolocation_ADS records seems OK 
+ the size of the PCD_ADS records seems OK
+ the size of the Ground_Wind_Detection_DSD records seems OK
+ the size of the Measurement_DSD records seems OK
+ the size of the Calibration_Char_DSD records seems OK
+ the size of the Useful_Signal_DSD records seems OK
+ the size of the Wind_Velocity_DSD records seems OK
+ all L1B headers have been read succesfully
+ trying to read the binary Geoloc_ADS nr.             1
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             1
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             1
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             1
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             1
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             1
+ Warning: fill_L1B_bufr_data_obs : PCD ZERO scattering_ratio for             1 
+  profiles
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    844507.0422999999     
+ name_string [LASER WAVELENGTH                                                ] unit_string:[NANO METER              ]
+ scale =             6  ref_value =             0  nbits =            30
+ allowed range: min.value =     0.000000000000000       max.value =  
+    1073.741823000000     
+ ENDREALACC
+ TODO : fetch actual number measurements for each observation : currently missing in testdata  
+ initialising L1B BRC datastructure ...
+ (allocating and initialising binary datasets as well)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001.HDR
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+ Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_MPH_KVT(): Actual filesize for L1B DBL file does not match the expected value as given inside this file!!! Found actual_product_size = 1413430 Expected total_product_size = 1407008 (ignoring this problem for now)
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geolocation_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Product_Confidence_Data_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Ground_Wind_Detection_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Measurement_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Calibration_Char_GADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Useful_Signal_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Wind_Velocity_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_Level_1A_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_MRC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_RRC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_ZWC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Level_1B_Proc_Params DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Satellite_Characterisation DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Orbit_Scenario_File DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geoid_Model DSD with the XML items in memory
+ WARNING in Read_DSD_from_KVT():
+ the DSD%FILENAME field should have a value for
+ DS_TYPE=R, but the filename seems to be missing !!!
+ DSD%DS_NAME = Geoid_Model
+ continuing ...
+ -------------------------------------------------
+ DSD order is OK
+ DS distance check OK
+ the size of the Geolocation_ADS records seems OK 
+ the size of the PCD_ADS records seems OK
+ the size of the Ground_Wind_Detection_DSD records seems OK
+ the size of the Measurement_DSD records seems OK
+ the size of the Calibration_Char_DSD records seems OK
+ the size of the Useful_Signal_DSD records seems OK
+ the size of the Wind_Velocity_DSD records seems OK
+ all L1B headers have been read succesfully
+ trying to read the binary Geoloc_ADS nr.             2
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             2
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             2
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             2
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             2
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             2
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    3143910222450.633     
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    844507.0422999999     
+ name_string [LASER WAVELENGTH                                                ] unit_string:[NANO METER              ]
+ scale =             6  ref_value =             0  nbits =            30
+ allowed range: min.value =     0.000000000000000       max.value =  
+    1073.741823000000     
+ ENDREALACC
+ TODO : fetch actual number measurements for each observation : currently missing in testdata  
+ initialising L1B BRC datastructure ...
+ (allocating and initialising binary datasets as well)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001.HDR
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+ Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_MPH_KVT(): Actual filesize for L1B DBL file does not match the expected value as given inside this file!!! Found actual_product_size = 1413430 Expected total_product_size = 1407008 (ignoring this problem for now)
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geolocation_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Product_Confidence_Data_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Ground_Wind_Detection_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Measurement_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Calibration_Char_GADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Useful_Signal_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Wind_Velocity_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_Level_1A_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_MRC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_RRC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_ZWC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Level_1B_Proc_Params DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Satellite_Characterisation DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Orbit_Scenario_File DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geoid_Model DSD with the XML items in memory
+ WARNING in Read_DSD_from_KVT():
+ the DSD%FILENAME field should have a value for
+ DS_TYPE=R, but the filename seems to be missing !!!
+ DSD%DS_NAME = Geoid_Model
+ continuing ...
+ -------------------------------------------------
+ DSD order is OK
+ DS distance check OK
+ the size of the Geolocation_ADS records seems OK 
+ the size of the PCD_ADS records seems OK
+ the size of the Ground_Wind_Detection_DSD records seems OK
+ the size of the Measurement_DSD records seems OK
+ the size of the Calibration_Char_DSD records seems OK
+ the size of the Useful_Signal_DSD records seems OK
+ the size of the Wind_Velocity_DSD records seems OK
+ all L1B headers have been read succesfully
+ trying to read the binary Geoloc_ADS nr.             3
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             3
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             3
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             3
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             3
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             3
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.4291381618921033E+167 possibly this value is already in dB? using missing indicator instead ! current element is: scattering_ratio
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -3.8315365004705395E+124
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    844507.0422999999     
+ name_string [LASER WAVELENGTH                                                ] unit_string:[NANO METER              ]
+ scale =             6  ref_value =             0  nbits =            30
+ allowed range: min.value =     0.000000000000000       max.value =  
+    1073.741823000000     
+ ENDREALACC
+ TODO : fetch actual number measurements for each observation : currently missing in testdata  
+ initialising L1B BRC datastructure ...
+ (allocating and initialising binary datasets as well)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001.HDR
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+ Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_MPH_KVT(): Actual filesize for L1B DBL file does not match the expected value as given inside this file!!! Found actual_product_size = 1413430 Expected total_product_size = 1407008 (ignoring this problem for now)
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geolocation_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Product_Confidence_Data_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Ground_Wind_Detection_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Measurement_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Calibration_Char_GADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Useful_Signal_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Wind_Velocity_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_Level_1A_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_MRC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_RRC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_ZWC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Level_1B_Proc_Params DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Satellite_Characterisation DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Orbit_Scenario_File DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geoid_Model DSD with the XML items in memory
+ WARNING in Read_DSD_from_KVT():
+ the DSD%FILENAME field should have a value for
+ DS_TYPE=R, but the filename seems to be missing !!!
+ DSD%DS_NAME = Geoid_Model
+ continuing ...
+ -------------------------------------------------
+ DSD order is OK
+ DS distance check OK
+ the size of the Geolocation_ADS records seems OK 
+ the size of the PCD_ADS records seems OK
+ the size of the Ground_Wind_Detection_DSD records seems OK
+ the size of the Measurement_DSD records seems OK
+ the size of the Calibration_Char_DSD records seems OK
+ the size of the Useful_Signal_DSD records seems OK
+ the size of the Wind_Velocity_DSD records seems OK
+ all L1B headers have been read succesfully
+ trying to read the binary Geoloc_ADS nr.             4
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             4
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             4
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             4
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             4
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             4
+ Warning: fill_L1B_bufr_data_obs : PCD ZERO scattering_ratio for             1 
+  profiles
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    844507.0422999999     
+ name_string [LASER WAVELENGTH                                                ] unit_string:[NANO METER              ]
+ scale =             6  ref_value =             0  nbits =            30
+ allowed range: min.value =     0.000000000000000       max.value =  
+    1073.741823000000     
+ ENDREALACC
+ TODO : fetch actual number measurements for each observation : currently missing in testdata  
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+                   ECMWF 
+ 
+      BUFR ENCODING SOFTWARE VERSION -  7.2 
+            1 April  2007. 
+ 
+ 
+ 
+ Your path for bufr tables is :
+ ../../BUFR_tables/       
+BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT

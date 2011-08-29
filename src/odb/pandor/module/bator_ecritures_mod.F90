@@ -362,7 +362,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
         ROBHDR(josat,MDB_SOLAR_ZENITH_AT_SAT)  = ZENTSUP(jobs,9)    ! solar_zenith@sat
         ROBHDR(josat,MDB_SCANPOS_AT_RADIANCE)  = ZENTSUP(jobs,3)    ! scanpos@radiance
         ROBHDR(josat,MDB_SCANLINE_AT_RADIANCE) = ZENTSUP(jobs,2)    ! scanline@radiance
-      CASE (11,16)  ! airs / iasi
+      CASE (11)  ! airs 
 !        SATHDR(josat,MDBSTHA) = ZENTSUP(jobs,5)    ! mdbstha - station_height@atovs
 !        SATHDR(josat,MDBSAZA) = ZENTSUP(jobs,9)    ! mdbsaza - zenith@atovs
 !        SATHDR(josat,MDBFOVA) = ZENTSUP(jobs,11)   ! mdbfova - fov@atovs
@@ -375,6 +375,14 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
         ROBHDR(josat,MDB_SOLAR_AZIMUTH_AT_SAT) = ZENTSUP(jobs,7)    ! solar_azimuth@sat
         ROBHDR(josat,MDB_SOLAR_ZENITH_AT_SAT)  = ZENTSUP(jobs,6)    ! solar_zenith@sat
         ROBHDR(josat,MDB_CLDCOVER_AT_ATOVS)    = ZENTSUP(jobs,1)    ! couche nuageuse
+        ROBHDR(josat,MDB_SCANPOS_AT_RADIANCE)  = ZENTSUP(jobs,11)   ! scanpos@radiance
+        ROBHDR(josat,MDB_SCANLINE_AT_RADIANCE) = ZENTSUP(jobs,3)    ! scanline@radiance
+      CASE (16)  ! iasi
+        ROBHDR(josat,MDB_AZIMUTH_AT_SAT)       = ZENTSUP(jobs,10)   ! azimuth@sat
+        ROBHDR(josat,MDB_ZENITH_AT_SAT)        = ZENTSUP(jobs,9)    ! zenith@sat
+        ROBHDR(josat,MDB_SOLAR_AZIMUTH_AT_SAT) = ZENTSUP(jobs,7)    ! solar_azimuth@sat
+        ROBHDR(josat,MDB_SOLAR_ZENITH_AT_SAT)  = ZENTSUP(jobs,6)    ! solar_zenith@sat
+        ROBHDR(josat,MDB_CLDCOVER_AT_ATOVS)    = ZENTSUP(jobs,12)   ! couche nuageuse
         ROBHDR(josat,MDB_SCANPOS_AT_RADIANCE)  = ZENTSUP(jobs,11)   ! scanpos@radiance
         ROBHDR(josat,MDB_SCANLINE_AT_RADIANCE) = ZENTSUP(jobs,3)    ! scanline@radiance
       CASE (21,29)  ! seviri HR and CSR

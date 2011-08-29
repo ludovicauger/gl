@@ -39,11 +39,13 @@ SUBROUTINE HRADP_ML_AD(KDLEN,KLEN,KSET,&
 !     -------------
 !     E.Andersson 990104 : Original
 !     N. Bormann  20071215 : Renamed and revamped for RTTOV-9
+!     V. Guidard  20110824 : Enable AD without model O3 for MF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE GOMS_MIX     , ONLY : LGOMUA,YGOMV
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMTVRAD , ONLY : SATGRP_TABLE, TOVSCVX
 USE YOMVAR   , ONLY : LTOVSCV, LCO2, LCLDSINK
@@ -106,7 +108,9 @@ ENDIF
 !                 model field.
 
 IF(.NOT.LGOMUA(IOBSTYPE,YGOMV%MO3)) THEN
-  CALL ABOR1('HRADP_ML_AD: No ozone and internal RTTOV interpolation not implemented')
+  IF (LECMWF) THEN
+    CALL ABOR1('HRADP_ML_AD: No ozone and internal RTTOV interpolation not implemented')
+  ENDIF
 ENDIF
 
 IF(KSET < 0) GOTO 4

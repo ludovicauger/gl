@@ -21,6 +21,8 @@ SUBROUTINE CACDGU(KTASK,CDVAR,KNUM,PCHAMP,KPROMA,KLEN,KZD,KZF,PGELAM,PGELAT)
 !*** Algorithme : on calcule les elements par taches pour
 !*** ----------   la moyenne et le calcul de l'ecart-type ainsi que la
 !***              determination des extrema
+!    R. El Khatib 08-Aug-20011 : management of relative extrema : we select the 
+!                 smallest pair (lat,lon) in order to ensure bit-reproductibility
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,11 +85,29 @@ DO JZ = KZD , KZF
       RMIN(IZ,KNUM,KTASK) = PCHAMP(JX,JZ)
       RPLACE(IZ,1,KNUM,KTASK) = PGELAT(JX)
       RPLACE(IZ,2,KNUM,KTASK) = PGELAM(JX)
+    ELSEIF (PCHAMP(JX,JZ) == RMIN(IZ,KNUM,KTASK)) THEN
+      IF (RPLACE(IZ,1,KNUM,KTASK) == PGELAT(JX)) THEN
+        RPLACE(IZ,2,KNUM,KTASK) = MIN(PGELAM(JX),RPLACE(IZ,2,KNUM,KTASK))
+      ELSE
+        RPLACE(IZ,1,KNUM,KTASK)= MIN(PGELAT(JX),RPLACE(IZ,1,KNUM,KTASK))
+        IF (RPLACE(IZ,1,KNUM,KTASK) == PGELAT(JX)) THEN
+          RPLACE(IZ,2,KNUM,KTASK)=PGELAM(JX)
+        ENDIF
+      ENDIF
     ENDIF
     IF ( PCHAMP(JX,JZ) > RMAX(IZ,KNUM,KTASK) ) THEN
       RMAX(IZ,KNUM,KTASK) = PCHAMP(JX,JZ)
       RPLACE(IZ,3,KNUM,KTASK) = PGELAT(JX)
       RPLACE(IZ,4,KNUM,KTASK) = PGELAM(JX)
+    ELSEIF (PCHAMP(JX,JZ) == RMAX(IZ,KNUM,KTASK)) THEN
+      IF (RPLACE(IZ,3,KNUM,KTASK) == PGELAT(JX)) THEN
+        RPLACE(IZ,4,KNUM,KTASK) = MIN(PGELAM(JX),RPLACE(IZ,4,KNUM,KTASK))
+      ELSE
+        RPLACE(IZ,3,KNUM,KTASK)= MIN(PGELAT(JX),RPLACE(IZ,3,KNUM,KTASK))
+        IF (RPLACE(IZ,3,KNUM,KTASK) == PGELAT(JX)) THEN
+          RPLACE(IZ,4,KNUM,KTASK)=PGELAM(JX)
+        ENDIF
+      ENDIF
     ENDIF
   ENDDO
 ENDDO

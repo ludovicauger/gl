@@ -42,6 +42,7 @@ SUBROUTINE CASGQA (KMXGQ, KMXGSL, PLAT, PLON, KTYPO, KH, KTSK)
 !  MODIFICATIONS:
 !  -------------
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   R. El Khatib  23-Aug-2011 Bugfix
 !****------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,14 +107,14 @@ DO JOB = 1 , NINSELG(KTYPO,KH,KTSK)
   ZLO1 = PLON
   ZLA2 = ROBHDR(IAD,MDBLAT)
   ZLO2 = ROBHDR(IAD,MDBLON)
-  IF (CASI1N(ZLA1,ZLA2,COS(ZLO2-ZLO1)) >= 0.0_JPRB) THEN
+  IF (ZLA2 >= PLAT) THEN
     IFTQA1=1
     IFTQA2=2
   ELSE
     IFTQA1=4
     IFTQA2=3
   ENDIF
-  IF (CACON (ZLA2,SIN(ZLO2-ZLO1)) >= 0.0_JPRB) THEN
+  IF (SIN(ZLO2-ZLO1) >= 0.0_JPRB) THEN
     IQSEL(JOB)=IFTQA1
   ELSE
     IQSEL(JOB)=IFTQA2

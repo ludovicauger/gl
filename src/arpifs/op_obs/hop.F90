@@ -139,6 +139,7 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ)
 !     J. Munoz Sabater Apr-2010: Add SMOS to store bg departures
 !     V. Guidard    02-Mar-2010: Clean up AIRS Neural Network
 !     E. Wattrelot  2010/05/25 : Modify Zhofx if value below the radar's noise
+!     V. Guidard    24-Aug-2011: Modify call to HRADP_ML
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -1260,7 +1261,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     IF( LRTTOV_INTERPOL )THEN
       CALL HRADP_ML(2,KDLEN,ILEN,KSET,ZNVANG,ZZEANG,ICOEF,&
        & ZPRESH5,ZTF5,ZQF5,&
-       & ZLS5,ZCI5,ZPS5,ZTS5,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5)  
+       & ZLS5,ZCI5,ZPS5,ZTS5,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5,ZO3F5)  
       ALLOCATE(ZTAU(KDLEN,IMXCOUNT,NFLEVG+1))
       ALLOCATE(ZRADCLDLEV(KDLEN,IMXCOUNT,NFLEVG+1))
     ELSE

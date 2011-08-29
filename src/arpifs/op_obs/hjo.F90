@@ -55,6 +55,7 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 !     R. El Kathib    28/08/09 : Optimizations - Inlining of NFLGDSE (keyword = VARQC)
 !     A. Fouilloux   31/03/10: use new codetype for MERIS data 
 !     C.Payan MF      02/04/10 : 36t2 NRESUPD no longer used
+!     C.Payan MF      23/08/11 : LLFIN support for 3DVAR (flag for SCATT data)
 !  -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -270,8 +271,9 @@ ENDDO
 
 !MUPTRA is the max of update of the trajectory for a current analysis and
 ! can be tuned by namelist (MUPTRA<=NRESUPD and =2 currently at MF)
-LLFIN=(NUPTRA==MUPTRA)
-IF(KOBSTYPE==NSCATT .AND. LOBSC1 .AND. (NUPTRA==0 .OR. LLFIN) .AND. KSCAN==1 ) THEN
+!MUPTRA must be equal to 0 for 3DVAR else LLFIN occurs never
+LLFIN=NUPTRA==MUPTRA.AND.(MUPTRA>0_JPIM.OR.(.NOT.LOBSC1.AND.NSIM4D==NSIM4DL))
+IF(KOBSTYPE==NSCATT .AND. (NUPTRA==0 .OR. LLFIN) ) THEN ! screening or last minim(3DVar)/traj(4DVar)
   IFLAG=10                     ! departure from first-guess
   IF(LLFIN)IFLAG=11            ! departure from analysis
 

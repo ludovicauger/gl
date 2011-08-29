@@ -1,0 +1,3247 @@
+ initialising L1B HDR datastructure ...
+ initialising L1B BRC datastructure ...
+ (allocating and initialising binary datasets as well)
+ Activating compatibility code to allow older L1B file
+ formats (older than L1B v5.01, or IODD v3.06)
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+ Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geolocation_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Product_Confidence_Data_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Ground_Wind_Detection_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Measurement_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Calibration_Char_GADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Useful_Signal_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Wind_Velocity_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_Level_1A_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_MRC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_RRC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_ZWC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Level_1B_Proc_Params DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Satellite_Characterisation DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Orbit_Scenario_File DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Digital_Elevation_Model DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geoid_Model DSD with the XML items in memory
+ -------------------------------------------------
+ DSD order is OK
+ DS distance check OK
+ the size of the Geolocation_ADS records seems OK 
+ the size of the PCD_ADS records seems OK
+ the size of the Ground_Wind_Detection_DSD records seems OK
+ the size of the Measurement_DSD records seems OK
+ the size of the Calibration_Char_DSD records seems OK
+ the size of the Useful_Signal_DSD records seems OK
+ the size of the Wind_Velocity_DSD records seems OK
+ all L1B headers have been read succesfully
+ This L1B file contains:           133  BRC's
+ Reading L1B file, BRC =             1
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.             1
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             1
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             1
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             1
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             1
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             1
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      34824782    263543072
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =             2
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.             2
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             2
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             2
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             2
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             2
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             2
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      36630930    263163620
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =             3
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.             3
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             3
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             3
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             3
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             3
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             3
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      38435960    262774489
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =             4
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.             4
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             4
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             4
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             4
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             4
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             4
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      40239980    262375613
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =             5
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.             5
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             5
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             5
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             5
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             5
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             5
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      42042755    261964388
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =             6
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.             6
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             6
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             6
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             6
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             6
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             6
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      43844584    261542099
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =             7
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.             7
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             7
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             7
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             7
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             7
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             7
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      45644871    261102854
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =             8
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.             8
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             8
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             8
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             8
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             8
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             8
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      47443735    260646119
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =             9
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.             9
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.             9
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.             9
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.             9
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.             9
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.             9
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      49241119    260169669
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            10
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            10
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            10
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            10
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            10
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            10
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            10
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      51037002    259671342
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            11
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            11
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            11
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            11
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            11
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            11
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            11
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      52831204    259147306
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            12
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            12
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            12
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            12
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            12
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            12
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            12
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      54623237    258590312
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            13
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            13
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            13
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            13
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            13
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            13
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            13
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      56413125    257997025
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            14
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            14
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            14
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            14
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            14
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            14
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            14
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      58200733    257362198
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            15
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            15
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            15
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            15
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            15
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            15
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            15
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      59985812    256678368
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            16
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            16
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            16
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            16
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            16
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            16
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            16
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      61767955    255935564
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            17
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            17
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            17
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            17
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            17
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            17
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            17
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      63546947    255124172
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            18
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            18
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            18
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            18
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            18
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            18
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            18
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      65321516    254221507
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            19
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            19
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            19
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            19
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            19
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            19
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            19
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      67091637    253215303
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            20
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            20
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            20
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            20
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            20
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            20
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            20
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      68856267    252078636
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            21
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            21
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            21
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            21
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            21
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            21
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            21
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      70613088    250765622
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            22
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            22
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            22
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            22
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            22
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            22
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            22
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      72360965    249235223
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            23
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            23
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            23
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            23
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            23
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            23
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            23
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      74097454    247421220
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            24
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            24
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            24
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            24
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            24
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            24
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            24
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      75816712    245201132
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            25
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            25
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            25
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            25
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            25
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            25
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            25
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      77514891    242448503
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            26
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            26
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            26
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            26
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            26
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            26
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            26
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      79179397    238892636
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            27
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            27
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            27
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            27
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            27
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            27
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            27
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      80793271    234141148
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            28
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            28
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            28
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            28
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            28
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            28
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            28
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      82324726    227519349
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            29
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            29
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            29
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            29
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            29
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            29
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            29
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      83713455    217893529
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            30
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            30
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            30
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            30
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            30
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            30
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            30
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      84843043    203587656
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            31
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            31
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            31
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            31
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            31
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            31
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            31
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      85513449    183421460
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            32
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            32
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            32
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            32
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            32
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            32
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            32
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      85513937    160109951
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            33
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            33
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            33
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            33
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            33
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            33
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            33
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      84844274    139936580
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            34
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            34
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            34
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            34
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            34
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            34
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            34
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      83715139    125623483
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            35
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            35
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            35
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            35
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            35
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            35
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            35
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      82326642    115992864
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            36
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            36
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            36
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            36
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            36
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            36
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            36
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      80795326    109368019
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            37
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            37
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            37
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            37
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            37
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            37
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            37
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      79181530    104614656
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            38
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            38
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            38
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            38
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            38
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            38
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            38
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      77517089    101057401
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            39
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            39
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            39
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            39
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            39
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            39
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            39
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      75819269     98300186
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            40
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            40
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            40
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            40
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            40
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            40
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            40
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      74099101     96090220
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            41
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            41
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            41
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            41
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            41
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            41
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            41
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      72363427     94266665
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            42
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            42
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            42
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            42
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            42
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            42
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            42
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      70615513     92736521
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            43
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            43
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            43
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            43
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            43
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            43
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            43
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      68858334     91427330
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            44
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            44
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            44
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            44
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            44
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            44
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            44
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      67093825     90289282
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            45
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            45
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            45
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            45
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            45
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            45
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            45
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      65323533     89284666
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            46
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            46
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            46
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            46
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            46
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            46
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            46
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      63549210     88379399
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            47
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            47
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            47
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            47
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            47
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            47
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            47
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      61770559     87564529
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            48
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            48
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            48
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            48
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            48
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            48
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            48
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      59988487     86821035
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            49
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            49
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            49
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            49
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            49
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            49
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            49
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      58203458     86136848
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            50
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            50
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            50
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            50
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            50
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            50
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            50
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      56415722     85503238
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            51
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            51
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            51
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            51
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            51
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            51
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            51
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      54625417     84913804
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            52
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            52
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            52
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            52
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            52
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            52
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            52
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      52833636     84354531
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            53
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            53
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            53
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            53
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            53
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            53
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            53
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      51038052     83842394
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            54
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            54
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            54
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            54
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            54
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            54
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            54
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      49242847     83338121
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            55
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            55
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            55
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            55
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            55
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            55
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            55
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      47445523     82861017
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            56
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            56
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            56
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            56
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            56
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            56
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            56
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      45646520     82405310
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            57
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            57
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            57
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            57
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            57
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            57
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            57
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      43846255     81965746
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            58
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            58
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            58
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            58
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            58
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            58
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            58
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      42043107     81553369
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            59
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            59
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            59
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            59
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            59
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            59
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            59
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      40241724     81131451
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            60
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            60
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            60
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            60
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            60
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            60
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            60
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      38437449     80734309
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            61
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            61
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            61
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            61
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            61
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            61
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            61
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      36630361     80359672
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            62
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            62
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            62
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            62
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            62
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            62
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            62
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      34821302     80000043
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            63
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            63
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            63
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            63
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            63
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            63
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            63
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      33013821     79630210
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            64
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            64
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            64
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            64
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            64
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            64
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            64
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      31206056     79263182
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            65
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            65
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            65
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            65
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            65
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            65
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            65
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      29402833     78867104
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            66
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            66
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            66
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            66
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            66
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            66
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            66
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      27593240     78513608
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            67
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            67
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            67
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            67
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            67
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            67
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            67
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      25782712     78166107
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            68
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            68
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            68
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            68
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            68
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            68
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            68
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      23971312     77823806
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            69
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            69
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            69
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            69
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            69
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            69
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            69
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      22159415     77484093
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            70
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            70
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            70
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            70
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            70
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            70
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            70
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      20347270     77145345
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            71
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            71
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            71
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            71
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            71
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            71
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            71
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      18534294     76810962
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            72
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            72
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            72
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            72
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            72
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            72
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            72
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      16721304     76475934
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            73
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            73
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            73
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            73
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            73
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            73
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            73
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      14907758     76143431
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            74
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            74
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            74
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            74
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            74
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            74
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            74
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      13093385     75814811
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            75
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            75
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            75
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            75
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            75
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            75
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            75
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      11280688     75475889
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            76
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            76
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            76
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            76
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            76
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            76
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            76
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:       9466608     75144013
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            77
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            77
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            77
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            77
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            77
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            77
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            77
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:       7652463     74811634
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            78
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            78
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            78
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            78
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            78
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            78
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            78
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:       5838349     74478284
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            79
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            79
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            79
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            79
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            79
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            79
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            79
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:       4024328     74143544
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            80
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            80
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            80
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            80
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            80
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            80
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            80
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:       2210491     73807007
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            81
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            81
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            81
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            81
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            81
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            81
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            81
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:        396898     73468241
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            82
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            82
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            82
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            82
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            82
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            82
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            82
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      -1416349     73126789
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            83
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            83
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            83
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            83
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            83
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            83
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            83
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      -3229173     72782236
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            84
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            84
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            84
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            84
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            84
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            84
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            84
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      -5041509     72434128
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            85
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            85
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            85
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            85
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            85
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            85
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            85
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      -6853253     72081956
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            86
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            86
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            86
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            86
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            86
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            86
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            86
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:      -8664317     71725212
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            87
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            87
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            87
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            87
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            87
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            87
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            87
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -10474622     71363389
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            88
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            88
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            88
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            88
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            88
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            88
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            88
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -12284073     70995901
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            89
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            89
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            89
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            89
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            89
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            89
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            89
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -14092580     70622165
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            90
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            90
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            90
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            90
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            90
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            90
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            90
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -15900043     70241526
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            91
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            91
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            91
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            91
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            91
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            91
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            91
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -17706372     69853294
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            92
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            92
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            92
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            92
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            92
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            92
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            92
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -19511465     69456728
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            93
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            93
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            93
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            93
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            93
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            93
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            93
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -21315202     69050994
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            94
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            94
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            94
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            94
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            94
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            94
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            94
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -23117495     68635206
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            95
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            95
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            95
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            95
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            95
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            95
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            95
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -24918215     68208388
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            96
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            96
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            96
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            96
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            96
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            96
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            96
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -26717248     67769482
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            97
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            97
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            97
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            97
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            97
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            97
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            97
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -28514456     67317301
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            98
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            98
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            98
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            98
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            98
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            98
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            98
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -30309724     66850520
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =            99
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.            99
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.            99
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.            99
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.            99
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.            99
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.            99
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -32102881     66367690
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           100
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           100
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           100
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           100
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           100
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           100
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           100
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -33893784     65867167
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           101
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           101
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           101
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           101
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           101
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           101
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           101
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -35682251     65347115
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           102
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           102
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           102
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           102
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           102
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           102
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           102
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -37468088     64805437
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           103
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           103
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           103
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           103
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           103
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           103
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           103
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -39251083     64239792
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           104
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           104
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           104
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           104
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           104
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           104
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           104
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -41030999     63647506
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           105
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           105
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           105
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           105
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           105
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           105
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           105
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -42807572     63025524
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           106
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           106
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           106
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           106
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           106
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           106
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           106
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -44580478     62370324
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           107
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           107
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           107
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           107
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           107
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           107
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           107
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -46349375     61677866
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           108
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           108
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           108
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           108
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           108
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           108
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           108
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -48113853     60943400
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           109
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           109
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           109
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           109
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           109
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           109
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           109
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -49873421     60161423
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           110
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           110
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           110
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           110
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           110
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           110
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           110
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -51627533     59325492
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           111
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           111
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           111
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           111
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           111
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           111
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           111
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -53375517     58427976
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           112
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           112
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           112
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           112
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           112
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           112
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           112
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -55116580     57459797
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           113
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           113
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           113
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           113
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           113
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           113
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           113
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -56849754     56410064
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           114
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           114
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           114
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           114
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           114
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           114
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           114
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -58573881     55265717
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           115
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           115
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           115
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           115
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           115
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           115
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           115
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -60287526     54010815
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           116
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           116
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           116
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           116
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           116
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           116
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           116
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -61988911     52625879
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           117
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           117
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           117
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           117
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           117
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           117
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           117
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -63675819     51086834
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           118
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           118
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           118
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           118
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           118
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           118
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           118
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -65345437     49363801
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           119
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           119
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           119
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           119
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           119
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           119
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           119
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -66994148     47419120
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           120
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           120
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           120
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           120
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           120
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           120
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           120
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -68622087     45230056
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           121
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           121
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           121
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           121
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           121
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           121
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           121
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -70215233     42694918
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           122
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           122
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           122
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           122
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           122
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           122
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           122
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -71768996     39754896
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           123
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           123
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           123
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           123
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           123
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           123
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           123
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -73273153     36314647
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           124
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           124
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           124
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           124
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           124
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           124
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           124
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -74711156     32241413
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           125
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           125
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           125
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           125
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           125
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           125
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           125
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -76063906     27387487
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           126
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           126
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           126
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           126
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           126
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           126
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           126
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -77301172     21564676
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           127
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           127
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           127
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           127
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           127
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           127
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           127
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -78389534     14607202
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           128
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           128
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           128
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           128
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           128
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           128
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           128
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -79283014      6387018
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           129
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           129
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           129
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           129
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           129
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           129
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           129
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -79930222    356926379
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           130
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           130
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           130
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           130
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           130
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           130
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           130
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -80281685    346501788
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           131
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           131
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           131
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           131
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           131
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           131
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           131
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -80304536    335676488
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           132
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           132
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           132
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           132
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           132
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           132
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           132
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -79995947    325159258
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Reading L1B file, BRC =           133
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.           133
+ done reading L1B%Geoloc_ADS
+ trying to read the binary PCD_ADS nr.           133
+ done reading L1B%PCD_ADS
+ trying to read the binary GWD_ADS nr.           133
+ done reading L1B%GWD_ADS
+ trying to read the binary Meas_ADS nr.           133
+ done reading L1B%Meas_ADS
+ trying to read the binary Calibration_Char_GADS 
+ done reading L1B%Cal_Char_GADS
+ trying to read the binary US_MDS nr.           133
+ done reading L1B%US_MDS
+ trying to read the binary WV_MDS nr.           133
+ initialising L1B Working arrays...
+ done initialising working arrays
+ N_meas =            20
+ lat,lon:     -79396341    315520388
+ lat2,lon2:    2147483647   2147483647
+ Deleting L1B Working arrays...
+ Emptying L1B binary datasets...
+ Deleting L1B datastructure

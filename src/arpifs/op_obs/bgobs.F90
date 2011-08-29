@@ -37,6 +37,7 @@ SUBROUTINE BGOBS(CDCONF,KLEN,KCH,KNRCH,&
 !        V. Guidard    16-Aug-2007  Modify call to RADTRTL
 !        H. Hersbach   04-Jul-2008  Add ocean current and Charnock, using default values
 !        H. Hersbach   04-Dec-2009  Add 10m neutral wind
+!        V. Guidard    24-Aug-2011  Modify call to HRADP_ML_TL
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -525,7 +526,7 @@ IF( LRTTOV_INTERPOL )THEN
     & ZPRESH,ZTF,ZQF,&
     & ZPS,ZTS,ZT2M,ZQ2M,ZCTOP,ZCAMT ,&
     & ZPRESH5,ZTF5,ZQF5,&
-    & ZPS5,ZTS5,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5)  
+    & ZPS5,ZTS5,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5,ZO3F,ZO3F5)  
 
 
 ELSE

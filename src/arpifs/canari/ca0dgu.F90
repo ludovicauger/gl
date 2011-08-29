@@ -8,6 +8,7 @@ SUBROUTINE CA0DGU
 !  BUT : INITIALISATION DES VALEURS MOYENNES, MINIMALES, MAXIMALES
 !  ---   DU CHAMP DEMANDE.
 
+! R. El Khatib 09-Aug-2011 Prevent from unitialized variables in RPLACE
 !****------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,6 +41,7 @@ RMOY1   = 0.0_JPRB
 RMOY2   = 0.0_JPRB
 RMIN    = +1.E+12_JPRB
 RMAX    = -1.E+12_JPRB
+RPLACE(:,:,:,:)= 0._JPRB
 
 !**--------------------------------------------------------------------------
 !**  2.  Mise a jour des parametres statistiques.

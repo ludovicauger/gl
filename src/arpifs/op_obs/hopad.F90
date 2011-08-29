@@ -126,6 +126,7 @@ SUBROUTINE HOPAD(KDLEN,KDBDY,KSET,KHORIZ)
 !     A. Fouilloux   31/03/10: use new codetype for MERIS data
 !     V. Guidard      2009/07/31 : Prepare cloud information for RADTRBAD
 !     E. Sevault      2009/10/07 : Remove NGEDSTA call / explicit bit mask calculation (vector)
+!     V. Guidard      2011/08/24 : Modify call to HRADP_ML
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -1486,7 +1487,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
       CALL HRADP_ML(4,KDLEN,ILEN,KSET,ZNVANG,ZZEANG,ICOEF,&
        & ZPRESH5,ZTF5,ZQF5,&
-       & ZLS5,ZCI5,ZPS5,ZTS5,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5)  
+       & ZLS5,ZCI5,ZPS5,ZTS5,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5,ZO3F5)  
 
     ELSE
 

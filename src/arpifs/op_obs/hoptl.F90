@@ -134,6 +134,9 @@ SUBROUTINE HOPTL(KDLEN,KDBDY,KSET,KHORIZ,KSCAN)
 !     V. Guidard      2009/07/31 : Prepare cloud information for RADTRBTL
 !     E. Sevault      2009/10/07 : Remove NGEDSTA call / explicit bit mask calculation (vector)
 !     V. Guidard      2009/12/08 : Add ZTBTOT to RADTRTL arguments
+!     C. Payan        2011/08/23 : Fix passive status for Vcomponent
+!                       (if NOTVAR==-1 and not LECMWF), base 37t1_bf.01
+!     V. Guidard      2011/08/24 : Modify call to HRADP_ML_TL
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -818,18 +821,19 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
   IIVNM=NVNUMB(JVNM)
   IF(CLV(JVNM) == 'XXX') CYCLE VNM_LOOP
-  IF(CLV(JVNM) == 'V' .OR. CLV(JVNM) == 'V10') CYCLE VNM_LOOP
-  IF(IVARL(JVNM) == 0) CYCLE VNM_LOOP
-  IF(NOTVAR(IVARL(JVNM),IOBSTYPE) == -1) then
-    if (.NOT.LECMWF) then
-      do IBODY=1,MLNKH2B(ILEN+1)-1
+  ! Must come first else passive flag for Vcomp not supported
+  IF(NOTVAR(IVARL(JVNM),IOBSTYPE) == -1) THEN
+    IF(.NOT.LECMWF)THEN !if ECMWF interested, do not hesitate to blow it up!
+      DO IBODY=1,MLNKH2B(ILEN+1)-1
         IF (ROBODY(IBODY,MDBVNM) == IIVNM) THEN
           ROBODY(IBODY,MDBDSTA) = ZCHSTAT_PASSIVE(ROBODY(IBODY,MDBDSTA))
         ENDIF
-      enddo
-    endif
+      ENDDO
+    ENDIF
     CYCLE VNM_LOOP
-  endif
+  ENDIF
+  IF(CLV(JVNM) == 'V' .OR. CLV(JVNM) == 'V10') CYCLE VNM_LOOP
+  IF(IVARL(JVNM) == 0) CYCLE VNM_LOOP
   ! SCAT and SSMI wind speeds require 10m surface-version of wind-speed
   IF((LL_RAIN .OR. IOBSTYPE == NSCATT) &
    & .AND. CLV(JVNM) == 'FF') CLV(JVNM) = 'FFS'
@@ -1238,7 +1242,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
        & ZPRESH,ZTF,ZQF,&
        & ZPS,ZTS,ZT2M,ZQ2M,ZCTOP,ZCAMT ,&
        & ZPRESH5,ZTF5,ZQF5,&
-       & ZPS5,ZTS5,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5)  
+       & ZPS5,ZTS5,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5,ZO3F,ZO3F5)  
 
     ELSE
 

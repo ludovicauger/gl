@@ -54,6 +54,7 @@ SUBROUTINE RADTR_ML_AD(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 !     Niels Bormann  Dec 2007 : New routine (based on RADTRCLD) for RTTOV-9
 !     Alan Geer      Jul 2008 : Fix units for orography (IFS uses m^2 s^-2)
 !     Richard Engelen  090210 : More flexible interface between tracers and RTTOV input
+!     Vincent Guidard  082011 : Enable CO2-slicing (MF)
 !     -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,6 +66,7 @@ USE YOMDIMO  , ONLY : NMXTCHU  ,&
  & NPTNAV    ,NPNSAV   ,NPNSSV   ,NPNCV   
 USE YOMTVRAD , ONLY : NJPPF    ,MSENSOR_AIRS, MSENSOR_IASI, &
  & AIRSCHAN_BACK, IASICHAN_BACK
+USE SATS_MIX , ONLY : LCO2_DIAG_AIRS,LCO2_DIAG_IASI
 USE YOMANCS  , ONLY : NMDI
 USE YOM_YGFL , ONLY : NGHG
 USE YOMCST   , ONLY : RG
@@ -217,6 +219,10 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   IF(LTOVSCV .AND. LCLDSINK) THEN
     ZPROFCV5(1,JJPF)=MIN(MAX(PCTOP5(JJPF+IDONE),51.0_JPRB),1012.0_JPRB)     ! cloud top pressure
     ZPROFCV5(2,JJPF)=MIN(MAX(PCAMT5(JJPF+IDONE),0.0_JPRB),1.0_JPRB)     ! cloud amount
+  ELSEIF (((KSENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS).OR.&
+   &      ((KSENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI))  THEN
+    ZPROFCV5(1,JJPF)=PCTOP5(JJPF+IDONE)
+    ZPROFCV5(2,JJPF)=PCAMT5(JJPF+IDONE)
   ELSE
     ZPROFCV5(1,JJPF)=500.0_JPRB
     ZPROFCV5(2,JJPF)=0.0_JPRB
