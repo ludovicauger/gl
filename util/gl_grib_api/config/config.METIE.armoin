@@ -54,7 +54,7 @@ FAMOD   :=                      -I$(FAINC_PATH)/tal/module \
                                 -I$(FAINC_PATH)/arp/module \
                                 -I$(FAINC_PATH)/tfl/module \
                                 -I$(FAINC_PATH)/xrd/module \
-                                -I$(FAINC_PATH)/xrd/fa
+                                -I$(FAINC_PATH)/xrd/fa 
 
 FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
                                 -I$(FAINC_PATH)/tfl/interface \
@@ -63,7 +63,7 @@ FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
                                 -I$(FAINC_PATH)/odb/interface \
                                 -I$(FAINC_PATH)/.intfb/arp
 
-FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -lxrd -ltal -ltfl -lxla -larp -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -ltal -ltfl -lxla -larp -lxrd -larp -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
 
 else
 FAPATH     ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)

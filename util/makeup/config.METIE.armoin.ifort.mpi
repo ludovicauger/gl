@@ -31,6 +31,9 @@ LDFLAGS=-Wl,-M -v -fp-stack-check
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 AUXSOURCES=sources.linux
 
+# comma-separated list of external module references 
+EXTMODS=grib_api,netcdf 
+
 LD_SYS01 = -lguide
 LD_SYS02 = -lpthread
 
@@ -45,7 +48,9 @@ LD_LANG02 = -L/opt/intel/Compiler/11.1/072/mkl/lib/em64t -lmkl_intel_lp64 -lmkl_
 # MPI:
 LD_MPI01 =
 
-SYSLIBS=$(LD_SYS01) $(LD_SYS02) $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
+SYSLIBS=$(GRIB_API_LIB) -L/users/library/package/netcdf/4.0.1/intel/lib -lnetcdf $(LD_SYS01) $(LD_SYS02) $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
+
+INCLDIRS=$(GRIB_API_INCLUDE) -I/users/library/package/netcdf/4.0.1/intel/include
 
 RANLIB=ls -l
 
