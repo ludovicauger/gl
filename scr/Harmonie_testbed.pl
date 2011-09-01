@@ -127,6 +127,16 @@ my $DECOMPOSITION = '1D';
   'pc2640' => {
    'BDDIR'      => '/disk1/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
    'OBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/obs/',
+  },
+
+  'armoin' => {
+   'DOMAIN'     => 'IRELAND150',
+   'HOST_MODEL' => 'hir',
+   'BDDIR'      => '/cvichec/hirlam/OPR/@YYYY@/@MM@/@DD@/@HH@',
+   'OBDIR'      => '/cvichec/obs/@YYYY@/@MM@/@DD@/@HH@',
+   'BDSTRATEGY' => 'available',
+   'PPTYPE'     => "\'pp md zz\'",
+   'OBSMONITOR' => 'no',
   }
 
  );
@@ -644,7 +654,7 @@ sub submission_host_defs{
   my $mod_host;
   # Default size
   $mod_size="BIG";
-  if ( $sub_domain eq "TEST_11" || $sub_domain eq "TEST_8" || $sub_domain eq "TEST_2.5" || $sub_domain eq  "TEST_11_BIG" ) {
+  if ( $sub_domain eq "TEST_11" || $sub_domain eq "TEST_8" || $sub_domain eq "TEST_2.5" || $sub_domain eq  "TEST_11_BIG" || $sub_domain eq "IRELAND150" ) {
     $mod_size="SMALL";
   }
   # Modify if host is similar to others
@@ -734,6 +744,29 @@ sub submission_host_defs{
          },
        },
      },
+    'armoin' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '4',
+         },
+         '2D' => {
+           'nprocx' =>  '2',
+           'nprocy' =>  '2',
+         },
+       },
+       'BIG' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '4',
+         },
+         '2D' => {
+           'nprocx' =>  '2',
+           'nprocy' =>  '2',
+         },
+       },
+    },
   );
 
   #
