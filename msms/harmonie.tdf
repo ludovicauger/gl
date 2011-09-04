@@ -38,7 +38,7 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
 
    family MakeCycleInput
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
-      trigger ( Build == complete and ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 3 )))
+      trigger ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 3 ))
 
       family MARS
 if( $ENV{BDSTRATEGY} eq 'jb_ensemble' )
@@ -61,7 +61,7 @@ if($ENV{FCINT} lt 24)
 else
          repeat integer HH $ENV{StartHour} 23 $ENV{FCINT} # but skip head and tail:
 endif
-         trigger ( ../InitRun == complete )
+         trigger ( ../InitRun == complete && ../Build == complete )
          complete ( ( ( ../MakeCycleInput:YMD le $ENV{StartDate} ) and \
                                     ( Hour:HH lt $ENV{StartHour} ) ) or \
                     ( ( ../MakeCycleInput:YMD ge $ENV{EndDate}   ) and \
