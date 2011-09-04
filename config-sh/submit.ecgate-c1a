@@ -158,7 +158,8 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
                 'plotstat','Follow_exp');
 
 # Background jobs on ecgate
-@backg_ecgate_list  = ('InitRun','LogProgress','Create_exp');
+@backg_ecgate_list  = ('InitRun','LogProgress','Create_exp',
+                       'SaniDisk_ecgate');
 
 # Bacjground jobs on c1a
 @backg_c1a_list= ('Listen','Wait4file','Boundary_strategy','Prepare_cycle',

@@ -109,7 +109,7 @@ close(DOC);
 if ( $doc ne "HM_Build_00.html" ){
   print "Archiving $doc in $ENV{ARCHIVE}\n";
   system("[ -d $ENV{ARCHIVE} ] || mkdir -p $ENV{ARCHIVE}");
-  system("cp $doc $ENV{ARCHIVE}");
+  system("mv $doc $ENV{ARCHIVE}");
 }
 
 $nfailed = 0 if $ENV{noABTonABT};

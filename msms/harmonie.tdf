@@ -514,7 +514,7 @@ if( $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' )
             complete 1
 endif
             edit SMSTRIES 2
-         task SaniDisk 
+         family Disk_cleaning
             trigger (    Archive_c1a == complete and \
                         Postp_family == complete and \
                       Gather_extract == complete and \
@@ -522,9 +522,15 @@ endif
                        Fldver_family == complete and \
                           obsmonitor == complete and \
                      Verify_harmonie == complete )
+            task SaniDisk
+            task SaniDisk_ecgate
+if( $ENV{COMPCENTRE} ne 'ECMWF' )
+            complete 1
+endif
+         endfamily # Disk_cleaning
          task CollectLogs
             edit SMSTRIES 2
-            trigger ( SaniDisk == complete )
+            trigger ( Disk_cleaning == complete )
             edit ENVT 'FROM=../Postprocessing noABTonABT=1' 
          task Archive_ecgate
 if( $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' )
