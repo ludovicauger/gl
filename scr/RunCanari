@@ -89,10 +89,10 @@ fi
 #--- ECMWF SST and SIC interpolated to model domain
 if [ "$HOST_MODEL" == "ifs" ] ; then
   LECSST=.T.
-  ln -sf  $WRK/ECMWF_CANARI_SST_SIC ICMSHANALSST
-  [[ -f ./ICMSHANALSST ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
+  ln -sf  $WRK/ECMWF_CANARI_SST_SIC ICMSHANALESST
+  [[ -f ./ICMSHANALESST ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
 else
-  ln -sf $WRK/ELSCFHARMALBC000 ICMSHANALSST 
+  ln -sf $WRK/ELSCFHARMALBC000 ICMSHANALESST 
   LECSST=.F.
 fi
 
