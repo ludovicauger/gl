@@ -223,6 +223,19 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  ###########################################################################################################################
  # AROME deviations                                                                                                        #
  ###########################################################################################################################
+ $test_defs{'AROME_EPS'}{'config'}     = 'AROME' ;
+ $test_defs{'AROME_EPS'}{'description'}= 'Basic AROME EPS forecast' ;
+ $test_defs{'AROME_EPS'}{'ENSMSEL'}    = '0,1,2' ;
+ $test_defs{'AROME_EPS'}{'ANAATMO'}    = 'none' ;
+ $test_defs{'AROME_EPS'}{'ANASURF'}    = 'none' ;
+ $test_defs{'AROME_EPS'}{'DFI'}        = 'none' ;
+ $test_defs{'AROME_EPS'}{'HOST_MODEL'} = 'ifs' ;
+ $test_defs{'AROME_EPS'}{'BDDIR'}      = '$HM_DATA/$BDLIB/archive/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'AROME_EPS'}{'BDSTRATEGY'} = 'eps_ec' ;
+ $test_defs{'AROME_EPS'}{'PLAYFILE'}   = 'harmeps' ;
+ $test_defs{'AROME_EPS'}{'DTG'}        = '2010070812' ;
+ $test_defs{'AROME_EPS'}{'DTGEND'}     = '2010070812' ;
+ 
  $test_defs{'AROME_MF_60'}{'config'}  = 'AROME' ;
  $test_defs{'AROME_MF_60'}{'VLEV'}    = 'MF_60' ;
 
