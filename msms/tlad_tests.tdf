@@ -140,23 +140,22 @@ endif
                     ( ( ../Date:YMD ge $ENV{EndDate}   ) and \
                           ( Hour:HH gt  $ENV{EndHour}   ) ) )
 
+         family Tests 
+            trigger ( ../../MakeCycleInput == complete ) 
 
-
-      family Tests 
-         trigger ( ../../MakeCycleInput == complete ) 
-
-if( $ENV{TL_TEST} eq 'yes') 
-        task TL_test
-endif
-if( $ENV{AD_TEST} eq 'yes')
-        task AD_test
-if( $ENV{TL_TEST} eq 'yes')
-          trigger (TL_test == complete )
-endif
-endif
-      
+            if( $ENV{TL_TEST} eq 'yes') 
+              task TL_test
+            endif
+            if( $ENV{AD_TEST} eq 'yes')
+              task AD_test
+               if( $ENV{TL_TEST} eq 'yes')
+                   trigger (TL_test == complete )
+               endif
+            endif
 
       endfamily # Tests 
+      task Archive_log
+        trigger ( Tests == complete ) 
       endfamily # Hour
    endfamily # Date
 endsuite
