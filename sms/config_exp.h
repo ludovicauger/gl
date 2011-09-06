@@ -38,6 +38,16 @@ MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
 CNMEXP=HARM                             # Four character experiment identifier
 WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 
+# **** Paths to archive ****
+# We need to define ARCHIVE early since it might be used further down
+
+ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive
+ECFSLOC=ectmp                                # Archiving site at ECMWF-ECFS: "ec" or ECFS-TMP "ectmp"
+ECFSGROUP=hirald                             # Group in which to chgrp the ECMWF archive, "default" or "hirald"
+EXTRARCH=$HM_DATA/archive/extract            # Archive for fld/obs-extractions
+
+
+
 
 # **** Model geometry ****
 DOMAIN=DENMARK                          # See definitions in scr/Harmonie_domains.pm
@@ -151,13 +161,6 @@ ENSMDA=                                 # List as for ENSMSEL, members having ow
                                         # But not implemented yet.
 ENSMFAIL=                               # Failure tolerance for all members. Not implemented.
 ENSMDAFAIL=                             # Failure tolerance for members doing own DA. Not implemented.
-
-
-# **** Paths to archive ****
-ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive
-ECFSLOC=ectmp                                # Archiving site at ECMWF-ECFS: "ec" or ECFS-TMP "ectmp"
-ECFSGROUP=hirald                             # Group in which to chgrp the ECMWF archive, "default" or "hirald"
-EXTRARCH=$HM_DATA/archive/extract            # Archive for fld/obs-extractions
 
 
 # **** Climate files **** 

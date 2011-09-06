@@ -97,8 +97,9 @@ my $DECOMPOSITION = '1D';
    'POSTP'          => 'yes',
    'PPTYPE'         => "\'pp md zz\'",
    'ARCHIVE_ECMWF'  => 'no',
+   'INT_SINI_FILE'  => '$ARCHIVE/SURFXINI.lfi',
+   'INT_BDFILE'     => '$ARCHIVE/ELSCF${CNMEXP}ALBC@NNN@',
   },
- 
   'ecgate' => {
    'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB/',
