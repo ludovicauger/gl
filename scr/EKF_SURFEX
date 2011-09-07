@@ -50,6 +50,14 @@ esac
 # Turn off MPI initialization in Dr.Hook
 export DR_HOOK_NOT_MPI=1
 
+# Find the number of control variables
+INCVARS=`echo $INCV | sed -e 's/,/ /g'`
+EKF_NPERT=0
+for INCVAR in $INCVARS; do
+  [ "$INCVAR" -eq "1" ] && EKF_NPERT=$(( $EKF_NPERT + 1 ))
+done
+
+
 #
 # Get BGROUND from the previous cycle
 #
@@ -64,8 +72,8 @@ else
    exit 1
 fi
 
-# Copy the PREP initial file for analysis to working directory
-cp $WRK/PREP_ref_interm.lfi PREP.lfi
+# Copy the first guess for analysis to working directory
+cp $WRK/very_first_guess_sfx PREP.lfi
 
 YY2D=`echo $FGYY | cut -c3-4`
 # Copy the perturbed and reference runs to working directory for B Evolution.
@@ -96,7 +104,9 @@ $BINDIR/EKF_MAIN || exit
 
 cp -f BGROUNDout $WRK/BGROUND_$YY$MM$DD$HH.DAT
 mv -f BGROUNDout BGROUNDin
-mv LTM_delWG2_delWG2 $WRK/LTM_delWG2_delWG2_$YY$MM$DD$HH.DAT
+for f in `ls -1 LTM_del*_del*`; do 
+  [ -f $f ] && mv $f $WRK/${f}_$YY$MM$DD$HH.DAT
+done
 
 #
 # VARASSIM - soil analysis

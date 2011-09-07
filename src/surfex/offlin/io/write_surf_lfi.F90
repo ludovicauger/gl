@@ -128,6 +128,7 @@ END SUBROUTINE WRITE_SURFX0_LFI
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      T. Aspelien    Write default undefined value to lfi file      09/2011
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -176,7 +177,7 @@ IF (HDIR=='H') THEN
   ALLOCATE(ZWORK(NFULL))
   CALL UNPACK_SAME_RANK(NMASK,PFIELD,ZWORK(:))
   CALL GET_SURF_UNDEF(ZUNDEF)
-  WHERE(ZWORK==ZUNDEF) ZWORK=999.
+  !WHERE(ZWORK==ZUNDEF) ZWORK=999.
   IF (.NOT. LMNH_COMPATIBLE) THEN
     CALL FMWRIT(CFILEOUT_LFI,HREC,CLUOUT_LFI,NFULL,ZWORK,4,100,HCOMMENT,KRESP)
   ELSE
@@ -227,6 +228,7 @@ END SUBROUTINE WRITE_SURFX1_LFI
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      T. Aspelien    Write default undefined value to lfi file      09/2011
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -275,7 +277,7 @@ IF (HDIR=='H') THEN
   ALLOCATE(ZWORK(NFULL,SIZE(PFIELD,2)))
   CALL UNPACK_SAME_RANK(NMASK,PFIELD,ZWORK(:,:))
   CALL GET_SURF_UNDEF(ZUNDEF)
-  WHERE(ZWORK==ZUNDEF) ZWORK=999.
+  !WHERE(ZWORK==ZUNDEF) ZWORK=999.
   IF (.NOT. LMNH_COMPATIBLE) THEN
     CALL FMWRIT(CFILEOUT_LFI,HREC,CLUOUT_LFI,SIZE(ZWORK),ZWORK,4,100,HCOMMENT,KRESP)
   ELSE
@@ -876,6 +878,7 @@ END SUBROUTINE ERROR_WRITE_SURF_LFI
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      T. Aspelien    Write default undefined value to lfi file      09/2011
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -903,6 +906,7 @@ CHARACTER(LEN=1),         INTENT(IN) :: HDIR     ! type of field :
                                                  ! 'H' : field with
                                                  !       horizontal spatial dim.
                                                  ! '-' : no horizontal dim.
+REAL                                 :: ZUNDEF
 !
 !*      0.2   Declarations of local variables
 ! 
@@ -913,7 +917,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('MODI_ERROR_WRITE_SURF_LFI:WRITE_IN_LFI_X1_FOR_MNH',0,ZHOOK_HANDLE)
 ALLOCATE(ZWORK2D(NIU,NJU))
-ZWORK2D(:,:) = 999.
+CALL GET_SURF_UNDEF(ZUNDEF)
+ZWORK2D=ZUNDEF
+!ZWORK2D(:,:) = 999.
 DO JJ=1,NJE-NJB+1
   DO JI=1,NIE-NIB+1
     ZWORK2D(NIB+JI-1,NJB+JJ-1) = PFIELD(JI+(NIE-NIB+1)*(JJ-1))
@@ -1041,6 +1047,7 @@ END SUBROUTINE WRITE_IN_LFI_X1_FOR_MNH
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      T. Aspelien    Write default undefined value to lfi file      09/2011
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -1067,6 +1074,7 @@ CHARACTER(LEN=1),         INTENT(IN) :: HDIR     ! type of field :
                                                  ! 'H' : field with
                                                  !       horizontal spatial dim.
                                                  ! '-' : no horizontal dim.
+REAL                                 :: ZUNDEF
 !
 !*      0.2   Declarations of local variables
 ! 
@@ -1075,7 +1083,9 @@ INTEGER :: JI, JJ
 !-------------------------------------------------------------------------------
 !
 ALLOCATE(ZWORK3D(NIU,NJU,SIZE(PFIELD,2)))
-ZWORK3D(:,:,:) = 999.
+CALL GET_SURF_UNDEF(ZUNDEF)
+ZWORK3D=ZUNDEF
+!ZWORK3D(:,:,:) = 999.
 DO JJ=1,NJE-NJB+1
   DO JI=1,NIE-NIB+1
     ZWORK3D(NIB+JI-1,NJB+JJ-1,:) = PFIELD(JI+(NIE-NIB+1)*(JJ-1),:)

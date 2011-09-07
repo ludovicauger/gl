@@ -26,6 +26,7 @@ PROGRAM VARASSIM
  USE MODI_CLOSE_NAMELIST
  USE MODI_TEST_NAM_VAR_SURF
  USE MODE_POS_SURF
+ USE MODD_SURF_CONF, ONLY  : CPROGNAME 
  USE MODD_IO_SURF_LFI,ONLY : CFILEIN_LFI, CFILEOUT_LFI
  USE MODD_IO_SURF_FA, ONLY : CFILEIN_FA, CDNOMC
 
@@ -110,7 +111,7 @@ PROGRAM VARASSIM
  REAL,DIMENSION(NVARMAX)                    :: XSIGMA_M                  ! covariance of background errors if B is fixed (max dim)
 !                                                                        ! covariance of model errors if B evolving (max dim)
  CHARACTER(LEN=3),DIMENSION(NVARMAX)        :: XVAR_M ! X is ctrl        ! Name of control variables (syntax of surfex in PREP.txt file ) (max dim)
- CHARACTER(LEN=100),DIMENSION(NVARMAX)       :: PREFIX_M                  ! The prefix of the control variables (in PREP.txt file) (max dim)
+ CHARACTER(LEN=100),DIMENSION(NVARMAX)      :: PREFIX_M                  ! The prefix of the control variables (in PREP.txt file) (max dim)
  INTEGER,DIMENSION(NVARMAX)                 :: INCV                      ! Select the control variables to be used
  INTEGER,DIMENSION(NOBSMAX)                 :: INCO                      ! Select the type of observations to be assimilated
 ! 
@@ -124,15 +125,12 @@ PROGRAM VARASSIM
  INTEGER                                    :: IVAR                      ! counter for ctnrl vars
  INTEGER                                    :: NVAR                      ! number of cntrl vars
  INTEGER                                    :: NDIM
-! CHARACTER(LEN=100)                         :: HCOMMENT
-! CHARACTER(LEN=*)                          :: HCOMMENT
 
  INTEGER                                    :: ILUOUT                    ! ascii output unit number
  INTEGER                                    :: ILUNAM                    ! namelist unit number
  INTEGER                                    :: ISTAT                    
  LOGICAL                                    :: GFOUND                    ! return logical when reading namelist
  REAL                                       :: SCALE_Q                   ! scaling factor of Q matrix w.r.t. the initial B
-
  
  REAL,DIMENSION(:),ALLOCATABLE              :: PT2M,PT2M_O
  REAL,DIMENSION(:),ALLOCATABLE              :: PHU2M,PHU2M_O
@@ -140,14 +138,16 @@ PROGRAM VARASSIM
 
  INTEGER                                    :: COMPT 
 
-
 !
  NAMELIST/NAM_IO_VARASSIM/LPRT, LSIM, LBEV, LBFIXED
  NAMELIST/NAM_OBS/NOBSTYPE, YERROBS, INCO                                       
  NAMELIST/NAM_VAR/IVAR, NVAR, XVAR_M, PREFIX_M, XSIGMA_M, TPRT_M, INCV, SCALE_Q
 !
+
+ CPROGNAME='ASCII '
+
  CALL ALLOC_SURFEX(1)
- CALL GOTO_SURFEX(1)
+ CALL GOTO_SURFEX(1,.TRUE.)
 
  PRINT *
  PRINT *,'   --------------------------'
@@ -447,6 +447,7 @@ PROGRAM VARASSIM
    ALLOCATE(LTM(NSIZE_NATURE,PATCH_NUMBER,NVAR,NVAR))
    ALLOCATE(ZEPS(NSIZE_NATURE,PATCH_NUMBER,NVAR))
    ALLOCATE(XF(NSIZE_NATURE,PATCH_NUMBER,NVAR+1,NVAR))
+
 !
    PRINT *, 'evolving B to time ', IYEAR,IMONTH,IDAY,IHOUR  
 !
@@ -765,7 +766,6 @@ PROGRAM VARASSIM
 
 
 
-
 !
    NMFILE_CANARI='OBSIMU_REFR_'
    PRINT *,'--> reading in reference file'
@@ -953,21 +953,20 @@ PROGRAM VARASSIM
 !
  OPEN (unit=111,file='ANAL_INCR',status='unknown',IOSTAT=istat)
  DO I=1,NSIZE_NATURE
-   WRITE(111,*) (XI(I,1,J), XINCR(I,1,J),J=1,nvar),ZB(I,1),ZB(I,2)
+   WRITE(111,*) (XI(I,1,J), XINCR(I,1,J),J=1,NVAR),ZB(I,1),ZB(I,2)
  ENDDO
  CLOSE(UNIT=111)
 
 ! **********************************************
- do i=1,nvar
-   PRINT *,'sum and mean increments for ',trim(xvar_m(i)),'=',SUM(XINCR(:,1,i)),SUM(XINCR(:,1,i))/REAL(NSIZE_NATURE)
- enddo
+ DO L=1,NVAR
+   PRINT *,'Sum and mean increments for ',TRIM(XVAR(l)),'=',SUM(XINCR(:,1,L)),SUM(XINCR(:,1,L))/REAL(NSIZE_NATURE)
+ ENDDO
 !
 !   Write analysis in LFI file  (PREP.lfi) 
 !
  CFILEOUT_LFI='PREP'
  CALL INIT_IO_SURF_n(YPROGRAM,'NATURE','ISBA  ','WRITE')
  DO L = 1,NVAR
-   write(*,*)'coucou',L
    CALL WRITE_SURF(YPROGRAM,XVAR(L),XI(:,:,L),IRESP,PREFIX(L))
  ENDDO
  CALL END_IO_SURF_n(YPROGRAM)

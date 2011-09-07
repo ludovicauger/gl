@@ -143,7 +143,7 @@ NAM_FILE_NAMES=>{
 );
 
 %forecast=(
- NAM_SURF_ATMn=>{
+ NAM_SURF_ATM=>{
    XRIMAX=>'0.2,',
  },
  NAM_DIAG_SURFn=>{

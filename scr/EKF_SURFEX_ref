@@ -46,6 +46,13 @@ case $FGHH in
     *) echo "Error in date $1 !!"; exit 1;;
 esac
 
+# Find the number of control variables
+INCVARS=`echo $INCV | sed -e 's/,/ /g'`
+EKF_NPERT=0
+for INCVAR in $INCVARS; do
+  [ "$INCVAR" -eq "1" ] && EKF_NPERT=$(( $EKF_NPERT + 1 ))
+done
+
 #
 # Get the SURFEX first initial values
 #

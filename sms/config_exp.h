@@ -86,8 +86,7 @@ ANASURF_MODE="before"                   # When ANASURF should be done
                                         # after             : After ANAATMO
                                         # both              : Before and after ANAATMO (Only for ANAATMO=4DVAR) 
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"
-EKF_NPERT=4                             # Number of EKF perturbed offline runs 1=WG2 2=WG2+WG1 3=WG2+WG1+TG2 4=WG2+WG1+TG2+TG1
-INCV="1,1,1,1"                          # Active EKF control variables
+INCV="1,1,1,1"                          # Active EKF control variables. 1=WG2 2=WG1 3=TG2 4=TG1
 INCO="1,1,0"                            # Active EKF observation types (Element 1=T2m, element 2=RH2m and element 3=Soil moisture) 
 SST=BOUNDARY                            # Which SST fields to be used in surface analysis
                                         # BOUNDARY          : SST interpolated from the boundary file. ECMWF boundaries utilize a special method.
@@ -246,7 +245,7 @@ OBSMONITOR=obtime                       # Create Observation statistics plots
 export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD
 export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT OPERATIONAL_POSTP POSTP PPTYPE MAKEGRIB TOGRIB
-export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA EKF_NPERT INCV INCO 
+export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO 
 export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER

@@ -12,13 +12,14 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-if [ "$#" -ne "1" ]; then
-  echo "Usage: $0 EKF_PERT"
+if [ "$#" -ne "2" ]; then
+  echo "Usage: $0 EKF_PERT EKF_NPERT"
   exit 1
 else
   EKF_PERT=$1
+  EKF_NPERT=$2
   if [ "$EKF_PERT" -lt "1" -o "$EKF_PERT" -gt "$EKF_NPERT" ]; then
-    echo "$EKF_PERT must be larger than 0 and less or equal to $EKF_NPERT"
+    echo "EKF pert $EKF_PERT must be larger than 0 and less or equal to $EKF_NPERT"
     exit 1
   fi
 fi
@@ -134,7 +135,7 @@ YY2D=`echo $FGYY | cut -c3-4`
 mv -f MDSIMU $WRK/MDSIMU_PERT_${EKF_PERT}_$YY2D$MM${DD}H${FCINT}.DAT
 mv -f OBSIMU $WRK/OBSIMU_PERT_${EKF_PERT}_$YY2D$MM${DD}H${FCINT}.DAT
 
-# Perturbation 1 is saving initial background
+# First perturbation is saving initial background
 if [ "$EKF_PERT" -eq "1" ]; then
   cp BGROUNDin0 $WRK/BGROUNDin0
 fi
