@@ -77,7 +77,7 @@ USE PARKIND1  ,ONLY : JPRB
  INTEGER                                :: NSSSSS               ! current time since start of the run (s)
  INTEGER                                :: IRESP                ! return code
  TYPE (DATE_TIME)                       :: TTIME                ! Current date and time  
-!
+
 ! Arrays for soil OI analysis
 !
  REAL, DIMENSION (:), ALLOCATABLE       :: PWS, PWP, PTS, PTP, PTL, PSST, PSNS, PLAI, PVEG, PRSMIN, PD2, PSAB, PARG,  &
@@ -104,7 +104,7 @@ USE PARKIND1  ,ONLY : JPRB
  REAL                                   :: PLAT0,PLON0,PRPK,PLATOR,PLONOR,DELX,DELY,PBETA,ZTHRES
  REAL                                   :: ZFMIN, ZFMAX, ZFMEAN
 !
- LOGICAL, DIMENSION(:), ALLOCATABLE     :: OINTERP_TS
+ LOGICAL, DIMENSION(:), ALLOCATABLE     :: OINTERP_NATURE
  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
  NAMELIST/NAM_NACVEG/NECHGU,RCLIMCA,RCLISST,SIGH2MO,SIGT2MO,SIGWGO,SIGWGB,SIGW2B, &
@@ -120,7 +120,7 @@ USE PARKIND1  ,ONLY : JPRB
  PRINT *,'--------------------------------------------------------------------------'
 !
 
- CPROGNAME="OFFLINE"
+ CPROGNAME="LFI    "
  CALL ALLOC_SURFEX(1)
  CALL GOTO_SURFEX(1,.TRUE.)
 !
@@ -236,7 +236,7 @@ USE PARKIND1  ,ONLY : JPRB
  ALLOCATE (PLST(NDIM_FULL))
  ALLOCATE (PTRD3(NDIM_FULL))
 !
- ALLOCATE (OINTERP_TS(NDIM_FULL))
+ ALLOCATE (OINTERP_NATURE(NDIM_FULL))
  ALLOCATE (ZSST(NDIM_FULL))
  ALLOCATE (ZALT(NDIM_FULL))
 !
@@ -374,7 +374,8 @@ USE PARKIND1  ,ONLY : JPRB
    CALL READ_SURF(YPROGRAM2,'SURFACCNEIGE',    PRRSN  ,IRESP)
    CALL READ_SURF(YPROGRAM2,'SURFACCGRAUPEL',  PRRCN  ,IRESP)
    PRRCL(:) = 0.0
-   CALL READ_SURF(YPROGRAM2,'SURFIND.VEG.DOMI',PIVEG  ,IRESP) 
+!   CALL READ_SURF(YPROGRAM2,'SURFIND.VEG.DOMI',PIVEG  ,IRESP) 
+   PIVEG(:) = 0.0
  ELSE
    CALL READ_SURF(YPROGRAM2,'SURFPREC.EAU.CON',PRRCL  ,IRESP)
    CALL READ_SURF(YPROGRAM2,'SURFPREC.EAU.GEC',PRRSL  ,IRESP)
@@ -634,6 +635,13 @@ USE PARKIND1  ,ONLY : JPRB
  PT2MBIAS(:) = XUNDEF
  PH2MBIAS(:) = XUNDEF
 !
+! Sea-ice surface properties
+!
+ PALBF(:)    = XUNDEF
+ PEMISF(:)   = XUNDEF
+ PZ0F(:)     = XUNDEF
+ PZ0H(:)     = XUNDEF
+!
 ! Climatological arrays set to missing values
 !
 !PSNC(:)     =  PSNS(:) ! has been read the snow climatology 
@@ -681,72 +689,89 @@ USE PARKIND1  ,ONLY : JPRB
 !
 !  Store increments
 !
- ZTSINC(:) = 0.0
- ZTPINC(:) = 0.0
  ZWSINC(:) = 0.0
  ZWPINC(:) = 0.0
  ZTLINC(:) = 0.0
  ZSNINC(:) = 0.0
 !
- WHERE (PTS(:)/=XUNDEF)
-   ZTSINC(:) = ZTS(:)  - PTS(:)
-   ZTPINC(:) = ZTP(:)  - PTP(:)
-   ZWSINC(:) = ZWS(:)  - PWS(:)*(RD1*XRHOLW)    
-   ZWPINC(:) = ZWP(:)  - PWP(:)*(PD2(:)*XRHOLW) 
-   ZTLINC(:) = ZTL(:)  - PTL(:)*(PD2(:)*XRHOLW) 
+ WHERE (PWS(:)/=XUNDEF)
+   ZWSINC(:) = ZWS(:) - PWS(:)*(RD1*XRHOLW)    
+   ZWPINC(:) = ZWP(:) - PWP(:)*(PD2(:)*XRHOLW) 
+   ZTLINC(:) = ZTL(:) - PTL(:)*(PD2(:)*XRHOLW) 
    ZSNINC(:) = ZSNS(:) - PSNS(:)
  END WHERE
 !
-!  Define analyses
+!  Define soil moiture analyses over NATURE points
 !
-!  Surface and soil water and ice used where PITM>0.5, extrapolated where PITM<=0.5
+ WHERE (PWS(:)/=XUNDEF)
+   PWS(:)  = ZWS(:)/(RD1*XRHOLW)
+   PWP(:)  = ZWP(:)/(PD2(:)*XRHOLW)
+   PTL(:)  = ZTL(:)/(PD2(:)*XRHOLW)
+   PSNS(:) = ZSNS(:)
+ END WHERE
 !
- OINTERP_TS(:)  = .FALSE.
+!  Perform temperature analysis according to surface types
 !
+ ZTSINC(:) = 0.0
+ ZTPINC(:) = 0.0
+!
+! a) Temperature analysis of NATURE points
+!
+ WHERE (PTS(:)/=XUNDEF)
+   ZTSINC(:) = ZTS(:) - PTS(:)
+   ZTPINC(:) = ZTP(:) - PTP(:)
+   PTS(:)    = ZTS(:)
+   PTP(:)    = ZTP(:)
+ END WHERE
+
+ OINTERP_NATURE=.FALSE.
  DO I=1,NDIM_FULL
    IF (PTS(I)/=XUNDEF) THEN
-     IF (PITM(I) > 0.5 ) THEN
-       PTS(I)  = ZTS(I)
-       PTP(I)  = ZTP(I)
-       IF (PTRD3(I)/=XUNDEF) PTRD3(I) = PTRD3(I) + ZTPINC(I)
-       PWS(I)  = ZWS(I)/(RD1*XRHOLW)
-       PWP(I)  = ZWP(I)/(PD2(I)*XRHOLW)
-       PTL(I)  = ZTL(I)/(PD2(I)*XRHOLW)
-       PSNS(I) = ZSNS(I)
-     ELSE
-       OINTERP_TS(I) = .TRUE.
-       PTS(I)  = XUNDEF
-       PTP(I)  = XUNDEF
-       PWS(I)  = XUNDEF
-       PWP(I)  = XUNDEF
-       PTL(I)  = XUNDEF
-       PSNS(I) = XUNDEF  
+     IF (PITM(I) <= 0.5 ) THEN
+       OINTERP_NATURE(I)  = .TRUE.
      ENDIF
    ENDIF
  ENDDO
-!
+
 ! Search for the nearest grid point values for land surface fields
 ! at locations where the CANARI land fraction is less than 50%
 ! and therefore useless values MIGTH be given
 !
  ZTS(:) = PTS(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTS,PLAT,PLON,PTS,ZALT,OINTERP_TS)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTS,PLAT,PLON,PTS,ZALT,OINTERP_NATURE)
  ZTP(:) = PTP(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTP,PLAT,PLON,PTP,ZALT,OINTERP_TS)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTP,PLAT,PLON,PTP,ZALT,OINTERP_NATURE)
  ZWS(:) = PWS(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZWS,PLAT,PLON,PWS,ZALT,OINTERP_TS)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZWS,PLAT,PLON,PWS,ZALT,OINTERP_NATURE)
  ZWP(:) = PWP(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZWP,PLAT,PLON,PWP,ZALT,OINTERP_TS)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZWP,PLAT,PLON,PWP,ZALT,OINTERP_NATURE)
  ZTL(:) = PTL(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTL,PLAT,PLON,PTL,ZALT,OINTERP_TS)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTL,PLAT,PLON,PTL,ZALT,OINTERP_NATURE)
  ZSNS(:) = PSNS(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZSNS,PLAT,PLON,PSNS,ZALT,OINTERP_TS)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZSNS,PLAT,PLON,PSNS,ZALT,OINTERP_NATURE)
+
+!
+! b) Temperature analysis of SEA and LAKE points
+!
+!  LST - Lake Surface Temperature updated from PTSC....
+ CALL OI_LST_UPDATE(NDIM_FULL,PLAT,PLON,XWATER,PITM,PTSC,PLST,ZALT,LPRINT)
+!
+!  SST - Sea Surface Temperature updated from ZSST ( boundaries or CANARI SST analysis
+ CALL OI_SST_UPDATE(NDIM_FULL,PLAT,PLON,XSEA,ZSST,PSST,ZALT,PALBF,PEMISF,PZ0F,PZ0H)
+
+!
+! c) Temperature analysis of TOWN points
+!
+ WHERE (PTRD3(:)/=XUNDEF)
+  PTRD3(:) = PTRD3(:) + ZT2INC(:)/(2.0*XPI)
+ END WHERE
+
 !
 ! PRINT values produced by OI_HO_EXTRAPOL_SURF
 !
  IF (LPRINT) THEN
    DO I=1,NDIM_FULL
-    IF (OINTERP_TS(I)) THEN
+    IF (OINTERP_NATURE(I)) THEN
       PRINT *,'Surface temperature set to ',PTS(I),'from nearest neighbour at I=',I
     ENDIF
    ENDDO
@@ -782,15 +807,8 @@ USE PARKIND1  ,ONLY : JPRB
  DEALLOCATE (PSIG_SMO)
  DEALLOCATE (PLSM_O)
  DEALLOCATE (PWS_O)
-
-!
-!  LST - Lake Surface Temperature updated from PTSC....
- CALL OI_LST_UPDATE(NDIM_FULL,PLAT,PLON,XWATER,PITM,PTSC,PLST,ZALT,LPRINT)
-!
-!  SST - Sea Surface Temperature updated from ZSST ( boundaries or CANARI SST analysis
- CALL OI_SST_UPDATE(NDIM_FULL,PLAT,PLON,XSEA,ZSST,PSST,ZALT,PALBF,PEMISF,PZ0F,PZ0H)
-
  DEALLOCATE (ZALT)
+ DEALLOCATE (OINTERP_NATURE)
 !
 !   Write analysis in LFI file PREP
 !
