@@ -62,13 +62,14 @@ done
 # Get BGROUND from the previous cycle
 #
 
-if [ -s $HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/BGROUND_$YY$MM$DD$HH.DAT ] ; then
-   cp $HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/BGROUND_$YY$MM$DD$HH.DAT BGROUNDin
+bground="$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/BGROUND_$FGYY$FGMM$FGDD$FGHH.DAT"
+if [ -s $bground ] ; then
+   cp $bground BGROUNDin
 elif [ $( mandtg $DTG - $DTGBEG ) -eq $FCINT ] ; then
    echo "Evolving B matrix from initial state for first cycle with assimilation"
    cp $WRK/BGROUNDin0 BGROUNDin
 else
-   echo "Could not find $HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/BGROUND_$YY$MM$DD$HH.DAT"
+   echo "Could not find $bground"
    exit 1
 fi
 
