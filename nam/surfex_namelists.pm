@@ -163,7 +163,7 @@ NAM_FILE_NAMES=>{
 );
 
 # ALARO SPECIFICS
-%forecast_alaro=(
+%alaro_forecast=(
  NAM_DIAG_SURFn=>{
    LSURF_BUDGET      => '.TRUE.,',
    N2M               => '2,',
@@ -178,7 +178,7 @@ NAM_FILE_NAMES=>{
 );
 
 # ALADIN SPECIFICS
-%forecast_aladin=(
+%aladin_forecast=(
  NAM_DIAG_SURFn=>{
    LSURF_BUDGET      => '.TRUE.,',
    N2M               => '2,',
