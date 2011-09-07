@@ -52,6 +52,7 @@ FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
                                 -I$(FAINC_PATH)/src/local/tfl/module \
                                 -I$(FAINC_PATH)/src/local/xrd/module \
                                 -I$(FAINC_PATH)/src/local/surfex/surf_atm/module \
+                                -I$(FAINC_PATH)/src/local/surfex/offlin/module \
                                 -I$(FAINC_PATH)/src/local/surfex/offlin/io \
                                 -I$(FAINC_PATH)/src/local/surfex/isba/module \
                                 -I$(FAINC_PATH)/src/local/surfex/isba/phys \
@@ -62,6 +63,7 @@ FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
                                 -I$(FAINC_PATH)/src/main/xrd/module \
                                 -I$(FAINC_PATH)/src/main/surfex/surf_atm/module \
                                 -I$(FAINC_PATH)/src/main/surfex/offlin/io \
+                                -I$(FAINC_PATH)/src/main/surfex/offlin/module \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/phys \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/module \
                                 -I$(FAINC_PATH)/src/main/surfex/aux
@@ -73,6 +75,7 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/local/.intfb/arp \
                                 -I$(FAINC_PATH)/src/local/surfex/surf_atm/module \
                                 -I$(FAINC_PATH)/src/local/surfex/offlin/io \
+                                -I$(FAINC_PATH)/src/local/surfex/offlin/module \
                                 -I$(FAINC_PATH)/src/local/surfex/isba/module \
                                 -I$(FAINC_PATH)/src/local/surfex/isba/phys \
                                 -I$(FAINC_PATH)/src/local/surfex/aux \
@@ -83,6 +86,7 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/main/.intfb/arp \
                                 -I$(FAINC_PATH)/src/main/surfex/surf_atm/module \
                                 -I$(FAINC_PATH)/src/main/surfex/offlin/io \
+                                -I$(FAINC_PATH)/src/main/surfex/offlin/module \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/phys \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/module \
                                 -I$(FAINC_PATH)/src/main/surfex/aux \
