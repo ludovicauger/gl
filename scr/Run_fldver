@@ -53,6 +53,9 @@ if [ $ANAATMO != "none" -o $ANASURF != "none" ] ; then
   fi
 fi
 
+# Determine experiment name, may be different in case of an ensemble run
+VFLDEXP=${VFLDEXP-$EXP}
+
 # Ready to continue with the verification
 if [ "$SHOULD_DO" != "1" ]; then
   echo "Skipping Run_fldver....."
@@ -73,10 +76,10 @@ else
 
 cat > fldextr.dat << EOF
  &NAMFLD
-  MODEL = $MYMODEL,
-  EXP     = '$EXP',
-  NLEV_T  = 11,
-  PRES_T  = 925.,850.,700.,600.,500.,400.,300.,200.,150.,100.,50.,
+  MODEL  = $MYMODEL,
+  EXP    = '$VFLDEXP',
+  NLEV_T = 11,
+  PRES_T = 925.,850.,700.,600.,500.,400.,300.,200.,150.,100.,50.,
  /
 EOF
 

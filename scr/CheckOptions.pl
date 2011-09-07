@@ -309,6 +309,9 @@ if ( $dry eq 0 ) {
   print CU "if \[ \$\{ENSMBR--1\} -ge 0 \]; then\n"; 
   print CU "   ARCHIVE=\$\{ARCHIVE\}mbr\$ENSMBR/\n";
   print CU "   BDDIR=\$BDDIR/mbr\$ENSMBR\n";
+  print CU "   INT_BDFILE=\$\{INT_BDFILE\}mbr\$ENSMBR\n";
+  print CU "   INT_SINI_FILE=\$\{INT_SINI_FILE\}mbr\$ENSMBR\n";
+  print CU "   export VFLDEXP=\$\{EXP\}mbr\$ENSMBR\n";
   print CU "fi\n";
   close CU;
 

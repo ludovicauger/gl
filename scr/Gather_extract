@@ -11,6 +11,8 @@ set -x
 
 cd $WRK || exit
 
+# Determine experiment name, may be different in case of an ensemble run
+VFLDEXP=${VFLDEXP-$EXP}
 
 VFLD=""
 FOUND_VFLD=0
@@ -21,9 +23,9 @@ FOUND_VFLD=1
 done
 
 if [ $FLDEXTR = yes ] && [ $FOUND_VFLD -eq 1 ] ; then
-  tar cvf vfld$EXP$YMD$HH.tar $VFLD || exit
-  gzip vfld$EXP$YMD$HH.tar 
-  mv vfld$EXP$YMD$HH.tar.gz $EXTRARCH/.
+  tar cvf vfld$VFLDEXP$YMD$HH.tar $VFLD || exit
+  gzip vfld$VFLDEXP$YMD$HH.tar 
+  mv vfld$VFLDEXP$YMD$HH.tar.gz $EXTRARCH/.
 fi 
 
 if [ $OBSEXTR = bufr ] ; then
