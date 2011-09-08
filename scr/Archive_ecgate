@@ -9,11 +9,16 @@ set -x
 # Create the directory for this day
 Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/
 
-# Archive the current cycle
 cd $ARCHIVE
+
+# Summarize the SBUs for this cycle
+GetSBU.pl HM_*.html >> $HM_DATA/SBU.log
+
+# Archive logfiles from the current cycle
 tar cvf logfiles.tar *
 Access_lpfs -to logfiles.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/${HH}/logfiles.tar
 
+# Clean
 rm -f logfiles.tar
 
 trap 0 
