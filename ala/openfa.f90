@@ -91,7 +91,7 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
 
  key%ggg = 1
 
- CALL clear_cadre
+ IF ( do_clear_cadre ) CALL clear_cadre
 
  RETURN
 
