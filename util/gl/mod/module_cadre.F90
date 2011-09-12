@@ -16,6 +16,7 @@ MODULE cadre
 
  LOGICAL :: lfainfo         = .FALSE.
  LOGICAL :: use_saved_cadre = .FALSE.
+ LOGICAL :: do_clear_cadre  = .TRUE.
 
  INTEGER(KIND=JPIB), ALLOCATABLE :: icad1(:),icad3(:),icad6(:),icad7(:)
     REAL(KIND=JPRB), ALLOCATABLE :: zcad(:),zcad2(:),zcad4(:),zcad5(:)

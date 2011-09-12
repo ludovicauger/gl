@@ -19,10 +19,11 @@ PROGRAM domain_prop
  USE glkind, ONLY: jpim,jprb
  USE typez
  USE fa_and_grib
+ USE cadre
  USE griblist
  USE namelist_control
  USE interpol
- USE konstants, ONLY : gravit,refpres,rho
+ USE konstants, ONLY : gravit,refpres,rho,radi
 
  IMPLICIT NONE
 
@@ -87,6 +88,9 @@ PROGRAM domain_prop
     CALL getarg(i,flag)
 
     SELECT CASE(TRIM(flag))
+       CASE('-4JB')
+         config = TRIM(flag(2:))
+         do_clear_cadre = .FALSE.
        CASE('-MAX_EXT','-LOW_LEFT',            &
             '-DATE','-LATLON','-LATLON2',      &
             '-QCHECK','-NHCHECK',              &
@@ -283,6 +287,82 @@ PROGRAM domain_prop
     ENDDO
 
     CALL clear_interpol
+
+ CASE('4JB')
+
+    !
+    ! Reextract and print domain information to be 
+    ! used in festat
+    !
+
+    IF ( input_format /= 'FA' ) THEN
+      WRITE(6,*)'Cannot extract this information from this input format:',input_format
+      CALL abort
+    ENDIF 
+
+     IF ( ABS(zcad4(15)-zcad4(16)) < 1.e-3_jprb .AND.      &
+             (zcad4(15) > 0.0_jprb .OR. zcad4(16) > 0.0_jprb )) THEN
+
+        ! Old file format
+
+        glist%geo%lonc     = zcad4(02) / radi
+        glist%geo%latc     = zcad4(03) / radi
+        glist%geo%west     = zcad4(04) / radi
+        glist%geo%south    = zcad4(05) / radi
+        glist%geo%east     = zcad4(06) / radi
+        glist%geo%north    = zcad4(07) / radi
+        glist%geo%projlon  = zcad4(08) / radi
+        glist%geo%projlat  = zcad4(09) / radi
+        glist%geo%projlat2 = zcad4(09) / radi
+        glist%geo%dlat     = zcad4(15)
+        glist%geo%dlon     = zcad4(16)
+
+      ELSEIF ( ABS(zcad4(07)-zcad4(08)) < 1.e-2_jprb) THEN
+
+        ! New file format
+
+        glist%geo%projlon  = zcad4(03) / radi
+        glist%geo%projlat  = zcad4(04) / radi
+        glist%geo%projlat2 = zcad4(04) / radi
+        glist%geo%lonc     = zcad4(05) / radi
+        glist%geo%latc     = zcad4(06) / radi
+        glist%geo%dlat     = zcad4(07)
+        glist%geo%dlon     = zcad4(08)
+        glist%geo%west     = zcad4(13) / radi
+        glist%geo%south    = zcad4(14) / radi
+        glist%geo%east     = zcad4(15) / radi
+        glist%geo%north    = zcad4(16) / radi
+     ELSE
+        WRITE(6,*)'Can not handle this cadre in get_cadre'
+        CALL abort
+     ENDIF
+
+     IF (glist%geo%west >    180._jprb ) glist%geo%west    = glist%geo%west    - 360._jprb
+     IF (glist%geo%east >    180._jprb ) glist%geo%east    = glist%geo%east    - 360._jprb
+     IF (glist%geo%projlon > 180._jprb ) glist%geo%projlon = glist%geo%projlon - 360._jprb
+     IF (glist%geo%lonc >    180._jprb ) glist%geo%lonc    = glist%geo%lonc    - 360._jprb
+
+    WRITE(6,*)'NDLON' ,glist%geo%nlon
+    WRITE(6,*)'NDGL'  ,glist%geo%nlat
+    WRITE(6,*)'NDGUX' ,glist%geo%nlon-glist%geo%nlon_e
+    WRITE(6,*)'NDLUX' ,glist%geo%nlat-glist%geo%nlat_e
+    WRITE(6,*)'ELON1' ,glist%geo%west
+    WRITE(6,*)'ELAT1' ,glist%geo%south
+    WRITE(6,*)'ELON2' ,glist%geo%east
+    WRITE(6,*)'ELAT2' ,glist%geo%north
+    WRITE(6,*)'ELON0' ,glist%geo%projlon
+    WRITE(6,*)'ELAT0' ,glist%geo%projlat
+    WRITE(6,*)'ELONC' ,glist%geo%lonc
+    WRITE(6,*)'ELATC' ,glist%geo%latc
+    WRITE(6,*)'PPL'   ,glist%geo%nlat*glist%geo%dlat/1000._JPRB
+    WRITE(6,*)'PPDELTAX' ,glist%geo%dlat/1000._JPRB
+    WRITE(6,*)'NFLEV' ,glist%geo%nlev
+    WRITE(6,*)'NSMAX' ,glist%geo%truncy
+    WRITE(6,*)'NMSMAX',glist%geo%truncx
+    WRITE(6,*)'AHALF' ,glist%ahalf
+    WRITE(6,*)'BHALF' ,glist%bhalf
+
+    CALL clear_cadre 
 
  CASE DEFAULT
 
