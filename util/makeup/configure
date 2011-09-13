@@ -228,7 +228,7 @@ fi
 
 #-- rsync required ?
 
-RSYNC=$(whence rsync 2>/dev/null || echo "rsync")
+RSYNC=$(which rsync 2>/dev/null || echo "rsync")
 if [[ $rsync -eq 1 ]] ; then
   cf=$(basename $config)
   if [[ $wppp -eq 1 ]] ; then
@@ -319,7 +319,7 @@ if [[ $found -eq 1 ]] ; then
 elif [[ -x /opt/freeware/bin/xargs ]] ; then
   xargs=/opt/freeware/bin/xargs
 else
-  xargs=$(whence xargs 2>/dev/null || echo "xargs")
+  xargs=$(which xargs 2>/dev/null || echo "xargs")
 fi
 xargs_plain=$xargs
 
@@ -915,7 +915,7 @@ ln -s $REL_CMDROOT/unconfigure .
 
 #-- Local master makefile
 
-meik=$(basename $(whence gmake 2>/dev/null || echo "make"))
+meik=$(basename $(which gmake 2>/dev/null || echo "make"))
 
 /bin/rm -f makefile
 echo "MAKE=$meik" > makefile
