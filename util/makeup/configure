@@ -389,15 +389,10 @@ egrep '^NETCDFINC=' $config >/dev/null 2>&1 || found=0
 if [[ $found -eq 1 ]] ; then
   netcdfinc=$(egrep '^NETCDFINC=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//' | awk '{print $1}')
 else
-  d=dummies
-  /bin/rm -f $d # Just a symbolic link to $AUXROOT/${d}_<latest_version>
-  dlatest=$(\cd $AUXROOT; \ls -dC1 ${d}_* | sort | tail -1)
-  REL_AUXROOT=$(echo "$AUXROOT" | sed "s|$BASEROOT|..|")
-  ln -s $REL_AUXROOT/$dlatest $d
-  netcdfinc="$ROOT/dummies/netcdfdummy"
+  netcdfinc="/usr/include"
 fi
 
-if [[ -f "$netcdfinc/netcdf.$MOD" ]] ; then
+if [[ -f "$netcdfinc/netcdf.$MOD" ]] || [[ -f "$netcdfinc/netcdf.inc" ]] ; then
   netcdfinc="-I $netcdfinc "
 else
   netcdfinc=""
