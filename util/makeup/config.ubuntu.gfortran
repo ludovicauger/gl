@@ -4,7 +4,15 @@
 #
 #
 
-NPES=6
+GRIB_API_LIB  ?= -L$(HOME)/grib_api/lib/ -lgrib_api_f90 -lgrib_api -L$(HOME)/jasper/lib -ljasper
+GRIB_API_INCLUDE  ?= -I$(HOME)/grib_api/include
+
+INCLDIRS=$(GRIB_API_INCLUDE)
+EXTMODS=grib_api,netcdf
+
+NETCDFINC=/usr/include
+
+NPES=2
 
 BYTESWAPIO=-fconvert=big-endian
 
@@ -33,7 +41,7 @@ LDFLAGS=-Wl,-M -Wl,-export-dynamic -ffast-math
 
 MPIDIR=/usr
 
-SYSLIBS=-L/usr/lib -llapack -lblas -L$(MPIDIR)/lib -lfmpich -lmpich
+SYSLIBS= $(GRIB_API_LIB) -L/usr/lib -lnetcdff -lnetcdf -llapack -lblas -L$(MPIDIR)/lib -lfmpich -lmpich
 
 RANLIB=ranlib
 
