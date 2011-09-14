@@ -236,10 +236,14 @@ if( "$ENV{SURFACE}" eq "surfex" )
                   task EKF_SURFEX_ref
                     trigger ( OFFLINE_SURFEX_forcing == complete )
                   family EKF_SURFEX_perturbations
-                    trigger ( OFFLINE_SURFEX_forcing == complete )
                     loop(PERT,1,4)
                     family EKF_SURFEX_pert@PERT@
                       task EKF_SURFEX_perturbed
+                        if ( @PERT@ > 1 )
+                          trigger ( ../EKF_SURFEX_pert@PERT-1@ == complete )
+                        else
+                          trigger ( ../../EKF_SURFEX_ref == complete )
+                        endif
                     endfamily # EKF_SURFEX_pert@PERT@
                     endloop
                   endfamily # EKF_SURFEX_perturbations

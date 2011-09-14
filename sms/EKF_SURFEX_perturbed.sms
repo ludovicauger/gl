@@ -17,7 +17,7 @@ for INCVAR in $INCVARS; do
   if [ "$INCVAR" -eq "1" ]; then
     EKF_NPERT=$(( $EKF_NPERT + 1 ))
     this=""
-    [ "$EKF_PERT" -eq "$EKF_NPERT" && this="Perturbed by this task"
+    [ "$EKF_PERT" -eq "$EKF_NPERT" ] && this="Perturbed by this task"
     case $CVAR in
       1)
         echo "WG2 is variable number: ${EKF_NPERT}. $this"
