@@ -169,6 +169,8 @@ BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2ar
                                         # This should point to intermediate aladin  
                                         # climate file in case of hir2aro,ifs2aro processes.
 
+ECOCLIMAP_VERSION=2                     # Version of ECOCLIMAP for surfex (1,2)
+                                        # Version 2 is still under evaluation
 # **** Archiving settings ****
 TFLAG="h"                               # Time flag for model output. (h|min)
                                         # h   = hour based output
@@ -259,6 +261,7 @@ export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN MASS_FLUX_SCHEME
 export CNMEXP
 export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST
+export ECOCLIMAP_VERSION
 
 export ENSMSEL ENSMDA ENSMFAIL ENSMDAFAIL
 

@@ -65,7 +65,7 @@
    XDY           => $ENV{GSIZE},
  },
  NAM_COVER=> {
-   YCOVER        => '"ecoclimats_v2",',
+   YCOVER        => 'YCOVER,',
    YFILETYPE     => '"DIRECT",',
  },
  NAM_ZS=>{

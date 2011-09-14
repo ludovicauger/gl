@@ -51,18 +51,32 @@ fi
 # No climate file found, create it #
 ####################################
 
+# ECOCLIMAP I files
+PGD_FILES="gtopo30 clay_fao sand_fao ecoclimats_v2"
+YCOVER="ecoclimats_v2"
 
-# Link the input data
+# Additional ECOCLIMAP II files
+if [ $ECOCLIMAP_VERSION -eq 2 ] ; then
+   PGD_FILES="$PGD_FILES ECOCLIMAP_II_EUROP"
+   YCOVER="ECOCLIMAP_II_EUROP"
+fi
 
-ln -s $HM_CLDATA/PGD/ecoclimats_v2* .
-ln -s $HM_CLDATA/PGD/gtopo30* .
-ln -s $HM_CLDATA/PGD/clay_fao* .
-ln -s $HM_CLDATA/PGD/sand_fao* .
+# Check and link the input data
+for PGD_FILE in $PGD_FILES ; do
+  for PGD_TYPE in hdr dir ; do
+   FILE=$HM_CLDATA/PGD/$PGD_FILE.$PGD_TYPE
+   [[ -s $FILE ]] || { echo "Could not find $FILE" ; exit 1 ; }
+   ln -s $FILE .
+  done
+done
 
 # Create a namelist needed for PGD generation.
 sed -e "s/CSURF_FILETYPE=CSURF_FILETYPE/CSURF_FILETYPE=\"$CSURF_FILETYPE\"/" \
     -e "s/CPGDFILE=CPGDFILE/CPGDFILE=\"$CPGDFILE\"/" \
+    -e "s/YCOVER=YCOVER/YCOVER=\"$YCOVER\"/" \
     $HM_LIB/nam/namelist_sfx_pgd > OPTIONS.nam
+
+Cat_logs OPTIONS.nam
 
 export DR_HOOK_NOT_MPI=1
 $BINDIR/PGD || exit
@@ -73,6 +87,7 @@ then
  exit 1
 fi 
 
+Cat_logs LISTING_PGD.txt
 
 # Archive
 if [ "$HM_EXP" ] ; then 
