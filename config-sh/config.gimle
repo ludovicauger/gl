@@ -27,11 +27,6 @@ export BUFR_TABLES=$AUXLIBS/bufrtables/
 export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates
 export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/
 
-# GRIB_API
-export GRIB_API=/home/harmonie/auxlibs/grib_api-1.9.9/ifort_lib/
-export GRIB_API_INCLUDE=-I${GRIB_API}/include
-export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api -ljasper"
-
 
 # GMKPACK, normally only the location of the ROOTPACK should be changed
 export ROOTPACK=/nobackup/smhid9/sm_uandr/rootpack
@@ -39,24 +34,34 @@ export GMKROOT=$HM_LIB/util/gmkpack
 export GMKFILE=INTEL.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 
-
-# Version of fortran compiler, like INTEL_10_1,
 # Load misc modules
 source /etc/cmod/bash.init
 
-module load ifort/11.1.064
-module load icc/11.1.064
-module load idb/11.1.064
+module load ifort/12.0.3
+module load icc/12.0.3
+#module load mkl/10.3.3.174
 module load mkl
-module load scampi
+module load impi/4.0.1.007
 module load svn
 module load mars
-module load netcdf/4.1.1-i111064
+module load netcdf/4.1.2-i12.0.3
 
+# Extract version of fortran compiler
+ifort -V 2>&1 | grep -q '_'  && {
 export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g')
+}
+ifort -V 2>&1 | grep -q '_'  || {
+export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d ',' -f 2 | cut -s -d ' ' -f 3 | sed 's/\./_/g')
+}
+
+# GRIB_API
+export GRIB_API=/home/harmonie/auxlibs/grib_api-1.9.9_${LIBFRT}/lib/
+export GRIB_API_INCLUDE=-I${GRIB_API}/include
+export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api -ljasper"
+
 
 # Climate data location
-export HM_CLDATA=/nobackup/smhid7/sm_uandr/HARMONIE/data/clim_database/
+export HM_CLDATA=/nobackup/smhid8/sm_uandr/HARMONIE/data/clim_database/
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl

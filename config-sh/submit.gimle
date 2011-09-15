@@ -20,16 +20,21 @@ if ( @ENV{RISK} ) {
   ) ;
   $partition = `sinfo | grep idle | grep r_  | sort -n -k 4 | tail -1 | cut -c1-9` ;
   chomp $partition ;
+
+  # Choose nehalem if none is idle
+  $partition = 'r_nehalem' if ( length($partition) == 0 ) ;
+
   $submit      = "/usr/bin/sbatch --requeue -p $partitions{$partition} $jobfile-q"; 
 } else {
   $submit      = "/usr/bin/sbatch $jobfile-q"; 
 };
+
 $SMSHOST     = $ENV{ "HOST$host" };
 $TARGETNODE  = $SMSHOST;
 
 # Number of processors and pools
-$nprocx=8;
-$nprocy=8;
+$nprocx=1;
+$nprocy=1;
 $ntasks=8 ;
 $nnode =( $nprocx * $nprocy ) / $ntasks ;
 $nproc = $nprocx * $nprocy ;
@@ -49,9 +54,11 @@ $npools= $nprocx * $nprocy ;
    'ZNPROCX'         => 'export NPROCX=1' ,
    'ZNPROCY'         => 'export NPROCY=1' ,
    'ZNPOOLS'         => 'export NPOOLS='.$npools ,
-   'ZMPPEXEC'        => 'export MPPEXEC="/software/tools/bin/mpprun"' ,
+   'ZMPPEXEC'        => 'export MPPEXEC="memwatch"' ,
+   'ZSEXEC'          => 'export SEXEC="smemwatch"' ,
    'ZMPPGL'          => 'export MPPGL=""' ,
    'ZKEEP_NAME'      => 'export SCAMPI_DISABLE_ARGV0_MOD=1',
+   'ZSLEEP'          => 'srun sleep 0',
    'ZAAEMPTY'        => '',
 );
 
@@ -76,6 +83,7 @@ $par_job{'ZNPROCY'}         = 'export NPROCY='.$nprocy ;
 @scalar_list = ('Makegrib','Run_fldver',
                 'ClimateInter','Climate','ClimateLowres',
                 'Build_rootpack','Build_pack','Makeup',
+                'Build_master','Build_others',
                 'Prep_ini_surfex','RunBatodb',
                 'RunBlend','Archive_mars','OI_main','Addsurf',
                 'gl_bd','e927_bd',
@@ -86,6 +94,7 @@ $par_job{'ZNPROCY'}         = 'export NPROCY='.$nprocy ;
 # Parallell jobs
 @par_list    = ('Dfi','Forecast','RunMinim','RunScreening','RunCanari','Postpp',
                 '4DVprolog','4DVscreen','4DVminim','4DVtraj',
+                'TL_test','AD_test',
                 'fph2l','fpl2h_fg','fpl2h_an');
 
 
@@ -122,6 +131,9 @@ $job_list{'RunScreening'}{'ZNPROCX'}      = 'export NPROCX=1';
 $job_list{'RunScreening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
 $job_list{'RunMinim'}{'ZNPROCX'}          = 'export NPROCX=1';
 $job_list{'RunMinim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
+
+# Addsurf
+$job_list{'Addsurf'}{'ZMPPEXEC'}          = '' ;
 
 ##########################
 # End of user definitions
