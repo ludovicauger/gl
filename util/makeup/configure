@@ -34,11 +34,12 @@
 #   -p /working/path : rsync's src & util into (and under) /working/path/ ; perform compilations under /working/path/src
 #   -P : The same as -p option, but /working/path becomes $BASEROOT/makeup.config-file-name-suffix
 #   -S : Suppress subshells
+#   -A : configure and build GRIB_API libs as part of make-process (experimental)
 #
 
 Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse:surfex] [-M MPIDIR] [-G]"
 Usage2="           [-E sources.emos-arch] [-s] [-X max_xargs] [-B|-b monitor:oulan]"
-Usage3="           [-p /working/path] [-P] [-i p] [-S]"
+Usage3="           [-p /working/path] [-P] [-i p] [-S] [-A]"
 Usage4="           [-d [sources.emos-arch|config_file_name]] [-f] config_file_name"
 
 cmdargs="${*:-}"
@@ -47,9 +48,12 @@ cmd=$0
 CMDROOT=$(\cd $(dirname $cmd); pwd)
 cmd=$CMDROOT/$(basename $cmd)
 
-#-- Parse args
-FLAGS="b:Bcd:E:f:gGh:Hi:L:M:p:PsSX:"
+ODBS=${ODBS:="CCMA ECMA"}
 
+#-- Parse args
+FLAGS="Ab:Bcd:E:f:gGh:Hi:L:M:p:PsSX:"
+
+grib_api=0
 emosetc=0
 sources=/dev/null
 dgiven=0
@@ -77,6 +81,7 @@ abort=no
 while getopts ${FLAGS} i
 do
   case $i in
+      A) grib_api=1;; # will be config+built using latest version found under util/grib_api/
       b) monou="${monou}:$OPTARG";;
       B) monou="${monou}:monitor:oulan";;
       c) check_intfb=1 ;;
@@ -110,6 +115,13 @@ fi
 shift `expr $OPTIND - 1`
 
 hook=$(echo "$hook" | perl -pe 's/^\s*:/-hook=/; s/\s+//g')
+
+#-- Check whether monitor and/or oulan need to be built
+
+tmp=$(echo "$monou" | perl -pe 's/^.*:monitor.*$/1/')
+[[ "$tmp" != "1" ]] || monitor=1
+tmp=$(echo "$monou" | perl -pe 's/^.*:oulan.*$/1/')
+[[ "$tmp" != "1" ]] || oulan=1
 
 #-- Check existence of the config file and determine sources-file, if applicable
 
@@ -148,8 +160,10 @@ found=1
 egrep '^INCLDIRS=' $config >/dev/null 2>&1 || found=0
 if [[ $found -eq 1 ]] ; then
   extincdirs=$(egrep '^INCLDIRS=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//')
+  extincdirs_found=1
 else
   extincdirs=""
+  extincdirs_found=0
 fi
 
 found=1
@@ -157,8 +171,32 @@ egrep '^EXTMODS=' $config >/dev/null 2>&1 || found=0
 if [[ $found -eq 1 ]] ; then
   extmods=$(egrep '^EXTMODS=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//')
   extmods="-X ${extmods}"
+  extmods_found=1
 else
   extmods=""
+  extmods_found=0
+fi
+
+if [[ $grib_api -eq 1 ]] ; then
+  # GRIB_API specifix
+  found=1
+  echo "X$extincdirs" | fgrep GRIB_API_INCLUDE >/dev/null 2>&1 || found=0
+  if [[ $found -eq 0 ]] ; then
+    if [[ $extincdirs_found -eq 0 ]] ; then
+      extincdirs='$(GRIB_API_INCLUDE)'
+    else
+      extincdirs="$extincdirs "'$(GRIB_API_INCLUDE)'
+    fi
+  fi
+  found=1
+  echo "X$extmods" | fgrep grib_api >/dev/null 2>&1 || found=0
+  if [[ $found -eq 0 ]] ; then
+    if [[ $extmods_found -eq 0 ]] ; then
+      extmods="-X grib_api"
+    else
+      extmods="${extmods},grib_api"
+    fi
+  fi
 fi
 
 if [[ $grep_auxsources -eq 1 ]] ; then
@@ -230,6 +268,22 @@ fi
 
 RSYNC=$(which rsync 2>/dev/null || echo "rsync")
 if [[ $rsync -eq 1 ]] ; then
+  #-- Define rsync-options
+  rsync_opt="--filter='- util/gmkpack/'" # no need for GMKPACK here
+  rsync_opt="$rsync_opt --filter='- src/aeo/'" # exclude Aeolus for the moment
+  for o in $ODBS
+  do
+    rsync_opt="$rsync_opt --filter='+ src/odb/ddl.$o/'"
+  done
+  rsync_opt="$rsync_opt --filter='- src/odb/ddl.*/'" # exclude all ddl.* except in $ODBS
+
+  [[ $utilgl   -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/gl/'"
+  [[ $emosetc  -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/auxlibs/'"
+  [[ $grib_api -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/grib_api/'"
+  [[ $monitor  -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/monitor/'"
+  [[ $oulan    -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/oulan/'"
+
+
   cf=$(basename $config)
   if [[ $wppp -eq 1 ]] ; then
     wpdir=$BASEROOT/makeup.$cf
@@ -245,8 +299,10 @@ if [[ $rsync -eq 1 ]] ; then
   date
   echo "Performing rsync of util and src to $wpdir ..."
   cd $BASEROOT
-  $RSYNC  -au$rsync_verb --exclude='.svn' --exclude='*~' --exclude=gmkpack util src $wpdir
-  RSYNC_CMD="$RSYNC -auv --exclude='.svn' --exclude='*~' --exclude=gmkpack util src $wpdir"
+  rsync_cmd="$RSYNC -au$rsync_verb --exclude='.svn' --exclude='*~' $rsync_opt util src $wpdir"
+  echo "$rsync_cmd"
+  eval  $rsync_cmd
+  RSYNC_CMD="$RSYNC -auv --exclude='.svn' --exclude='*~' $rsync_opt util src $wpdir"
   ls -ltrd $wpdir/*
   if [[ -f $wpdir/util/makeup/$cf ]] ; then
     CMDROOT=$wpdir/util/makeup
@@ -364,12 +420,6 @@ chmod u+x $CMDROOT/*
   AUXROOT=$(\cd $AUXROOT; pwd)
 }
 
-#-- Check whether monitor and/or oulan need to be built
-tmp=$(echo "$monou" | perl -pe 's/^.*:monitor.*$/1/')
-[[ "$tmp" != "1" ]] || monitor=1
-tmp=$(echo "$monou" | perl -pe 's/^.*:oulan.*$/1/')
-[[ "$tmp" != "1" ]] || oulan=1
-
 #-- Make pointer to util/monitor (assume: MONROOT == $(CMDROOT)/../monitor)
 [[ $monitor -eq 0 ]] || {
   MONROOT=$CMDROOT/../monitor
@@ -382,6 +432,12 @@ tmp=$(echo "$monou" | perl -pe 's/^.*:oulan.*$/1/')
   OUROOT=$(\cd $OUROOT; pwd)
 }
 
+#-- Make pointer to util/grib_api (baseroot) (assume: GAROOT == $(CMDROOT)/../grib_api)
+[[ $grib_api -eq 0 ]] || {
+  GAROOT=$CMDROOT/../grib_api
+  GAROOT=$(\cd $GAROOT; pwd)
+}
+
 #-- Define NETCDFINC (check your config first)
 
 found=1
@@ -389,7 +445,7 @@ egrep '^NETCDFINC=' $config >/dev/null 2>&1 || found=0
 if [[ $found -eq 1 ]] ; then
   netcdfinc=$(egrep '^NETCDFINC=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//' | awk '{print $1}')
 else
-  netcdfinc="/usr/include"
+  netcdfinc=""
 fi
 
 if [[ -f "$netcdfinc/netcdf.$MOD" ]] || [[ -f "$netcdfinc/netcdf.inc" ]] ; then
@@ -431,7 +487,6 @@ fi
 
 #-- Generate include paths, VPATH etc.
 
-ODBS=${ODBS:="CCMA ECMA"}
 grep_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("|%s",$i)}')"
 case_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("%s%s",(i > 1) ? "|" : "", $i)}')"
 
@@ -486,6 +541,14 @@ do
   fi
 done
 
+if [[ $grib_api -eq 1 ]] ; then
+  d=grib_api
+  /bin/rm -f $d # Just a symbolic link to $GAROOT/${d}-<latest_version>
+  dlatest=$(\cd $GAROOT; \ls -dC1 ${d}-* | sort | tail -1)
+  REL_GAROOT=$(echo "$GAROOT" | sed "s|$BASEROOT|..|")
+  ln -s $REL_GAROOT/$dlatest $d
+fi
+
 #-- Generate module map : module_object_file.o vs. module_name -pairs
 
 echo "Mapping module names to module files ..."
@@ -502,7 +565,7 @@ if [[ ! -f $modmap ]] ; then
 
   /bin/rm -f $modmap.*
   cnt=0
-  for d in $($FIND $ROOT \( -name module -o -name mod -o -name src $surfex_mods \) -follow -type d -print | fgrep -v '.svn' )
+  for d in $($FIND $ROOT \( -name module -o -name mod -o -name src $surfex_mods \) -follow -type d -print | egrep -v '(\.svn|/grib_api/)' )
   do
     wa="(odbport|odbdummy|odbmain|mpi_serial$grep_odbs)"
     hasdir=$(echo "$d" | egrep "/$wa/" 2>/dev/null || :)
@@ -579,7 +642,7 @@ if [[ ! -f $inclpath ]] ; then
   do
     if [[ -d $d ]] ; then
       follow=""
-      [[ "$d" != @(utilgl|utilmonitor|utiloulan|rgb|gribex|bufr) ]] || follow="-follow"
+      [[ "$d" != @(utilgl|utilmonitor|utiloulan|rgb|gribex|bufr|grib_api) ]] || follow="-follow"
       for i in $INCL
       do
         for ii in $($FIND $d -type d -name $i $follow -print |\
@@ -908,10 +971,11 @@ ln -s $REL_CMDROOT/configure .
 ln -s $REL_CMDROOT/unconfigure .
 
 #[[ "$CMDROOT" != "$BASEROOT/util/makeup"  ]] || CMDROOT='$(BASEROOT)/util/makeup'
-[[ "$GLROOT"  != "$BASEROOT/util/gl"      ]] ||  GLROOT='$(BASEROOT)/util/gl'
-[[ "$AUXROOT" != "$BASEROOT/util/auxlibs" ]] || AUXROOT='$(BASEROOT)/util/auxlibs'
-[[ "$MONROOT" != "$BASEROOT/util/monitor" ]] || MONROOT='$(BASEROOT)/util/monitor'
-[[ "$OUROOT"  != "$BASEROOT/util/oulan"   ]] ||  OUROOT='$(BASEROOT)/util/oulan'
+[[ "$GLROOT"  != "$BASEROOT/util/gl"       ]] ||  GLROOT='$(BASEROOT)/util/gl'
+[[ "$AUXROOT" != "$BASEROOT/util/auxlibs"  ]] || AUXROOT='$(BASEROOT)/util/auxlibs'
+[[ "$MONROOT" != "$BASEROOT/util/monitor"  ]] || MONROOT='$(BASEROOT)/util/monitor'
+[[ "$OUROOT"  != "$BASEROOT/util/oulan"    ]] ||  OUROOT='$(BASEROOT)/util/oulan'
+[[ "$GAROOT"  != "$BASEROOT/util/grib_api" ]] ||  GAROOT='$(BASEROOT)/util/grib_api'
 
 #-- Local master makefile
 
@@ -1005,6 +1069,15 @@ echo ""                  >> $configmk
 echo "OUROOT=$OUROOT"    >> $configmk
 echo ""                  >> $configmk
 echo "BUILD_OULAN=yes"   >> $configmk
+echo ""                  >> $configmk
+}
+
+[[ $grib_api -eq 0 ]] || {
+echo "BUILD_GRIB_API=yes" >> $configmk
+echo 'GRIB_API_ROOT=$(ROOT)/grib_api' >> $configmk
+echo 'GRIB_API_LIB=-L$(GRIB_API_ROOT)/fortran -lgrib_api_f90 -L$(GRIB_API_ROOT)/src -lgrib_api '"${JASPERLIB:--ljasper}" >> $configmk
+echo 'GRIB_API_INCLUDE=-I $(GRIB_API_ROOT)/fortran' >> $configmk
+echo 'MY_SYSLIBS += $(GRIB_API_LIB)' >> $configmk
 echo ""                  >> $configmk
 }
 

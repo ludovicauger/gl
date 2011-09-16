@@ -28,6 +28,9 @@ BUILD_UTILGL=no
 BUILD_MONITOR=no
 BUILD_OULAN=no
 
+BUILD_GRIB_API=no
+GRIB_API_SUBDIRS=src fortran
+
 #-- Possible bufr,gribex,rgb auxlibs to be supplied before SYSLIBS
 #   usually the command ./configure -E .. triggers and writes MY_SYSLIBS to the generated "config.mk"
 MY_SYSLIBS=
@@ -44,7 +47,7 @@ include $(CONFIG)
 #-- Pass args on
 THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s%\b([a-z])\b([^/])%-\1\2%g;')
 
-all: rsync masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
+all: rsync grib_api masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
 
 bindir:
 	[[ -d $(BINDIR) ]] || mkdir -p $(BINDIR)
@@ -124,6 +127,15 @@ $(OU_EXES): $(EXE) $(LIBSFULL)
 	    $(LDSERIAL) $(LDFLAGS) $$x.o $(PRESEARCH) -lutiloulan $(LIBS) $(POSTSEARCH) dummies.o \
 		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
+
+grib_api:
+	@if [[ $(BUILD_GRIB_API) = yes ]] ; then \
+	  set -ex; exec 1>&2; \
+	  cd $(GRIB_API_ROOT); \
+	  config=0; egrep '^configure: exit 0' config.log >/dev/null 2>&1 || config=1 ; \
+	  [[ $$config -eq 0 ]] || ./configure CC="$(CC)" FC="$(FC)" F77="$(FC)" ; \
+	  $(MAKE) SUBDIRS="$(GRIB_API_SUBDIRS)" CFLAGS="$(CCFLAGS)" FCFLAGS="$(FCFLAGS)" ; \
+	fi
 
 masterodb: $(EXE)
 
@@ -205,10 +217,10 @@ dummies.o: dummies.c
 	@echo   "$(CC) $(CCFLAGS) -c dummies.c"
 	@$(CC) $(INCL) $(CCFLAGS) -c dummies.c
 
-fclibs:
+fclibs: grib_api
 	@$(CMDROOT)/make_fclibs -f "$(FC)" -l "$(LD)" -s "$(SYSLIBS)" $(OPTS) 2>/dev/null
 
-show_fclibs:
+show_fclibs: grib_api
 	$(CMDROOT)/make_fclibs -f "$(FC)" -l "$(LD)" -s "$(SYSLIBS)" $(OPTS) -S
 
 precompiled:
@@ -280,7 +292,7 @@ tidy:
 		tidy ; \
 	done
 
-.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs show_fclibs precompiled rsync intfb modpath
+.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs show_fclibs precompiled rsync intfb modpath grib_api
 
 #-- Less important stuff below this line 
 
