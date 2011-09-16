@@ -7,6 +7,8 @@
 GRIB_API_LIB  ?= -L$(HOME)/grib_api/lib/ -lgrib_api_f90 -lgrib_api -L$(HOME)/jasper/lib -ljasper
 GRIB_API_INCLUDE  ?= -I$(HOME)/grib_api/include
 
+GRIB_API_CONFIG_OPTS=--disable-jpeg
+
 INCLDIRS=$(GRIB_API_INCLUDE)
 EXTMODS=grib_api,netcdf
 

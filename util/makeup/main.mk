@@ -30,6 +30,7 @@ BUILD_OULAN=no
 
 BUILD_GRIB_API=no
 GRIB_API_SUBDIRS=src fortran
+GRIB_API_CONFIG_OPTS=
 
 #-- Possible bufr,gribex,rgb auxlibs to be supplied before SYSLIBS
 #   usually the command ./configure -E .. triggers and writes MY_SYSLIBS to the generated "config.mk"
@@ -133,7 +134,7 @@ grib_api:
 	  set -ex; exec 1>&2; \
 	  cd $(GRIB_API_ROOT); \
 	  config=0; egrep '^configure: exit 0' config.log >/dev/null 2>&1 || config=1 ; \
-	  [[ $$config -eq 0 ]] || ./configure CC="$(CC)" FC="$(FC)" F77="$(FC)" ; \
+	  [[ $$config -eq 0 ]] || ./configure $(GRIB_API_CONFIG_OPTS) CC="$(CC)" FC="$(FC)" F77="$(FC)" ; \
 	  $(MAKE) SUBDIRS="$(GRIB_API_SUBDIRS)" CFLAGS="$(CCFLAGS)" FCFLAGS="$(FCFLAGS)" ; \
 	fi
 
