@@ -289,20 +289,16 @@ if [[ $rsync -eq 1 ]] ; then
     wpdir=$BASEROOT/makeup.$cf
     wpdir=$(echo "$wpdir" | perl -pe 's|/makeup\.config\.|/makeup.|')
   fi
-  if [[ ! -d $wpdir ]] ; then
-    mkdir -p $wpdir || :
-    rsync_verb=""
-  else
-    rsync_verb="v"
-  fi
+  [[ -d $wpdir ]] || mkdir -p $wpdir || :
   wpdir=$(\cd $wpdir; pwd)
   date
   echo "Performing rsync of util and src to $wpdir ..."
+  echo "(This may take some time)"
+  sleep 2
   cd $BASEROOT
-  rsync_cmd="$RSYNC -au$rsync_verb --exclude='.svn' --exclude='*~' $rsync_opt util src $wpdir"
-  echo "$rsync_cmd"
-  eval  $rsync_cmd
   RSYNC_CMD="$RSYNC -auv --exclude='.svn' --exclude='*~' $rsync_opt util src $wpdir"
+  echo "$RSYNC_CMD"
+  eval  $RSYNC_CMD
   ls -ltrd $wpdir/*
   if [[ -f $wpdir/util/makeup/$cf ]] ; then
     CMDROOT=$wpdir/util/makeup
@@ -585,7 +581,7 @@ if [[ ! -f $modmap ]] ; then
   done
 fi
 
-#-- Finish up interface block generation & modmap subprocesses (if any)
+#-- Finish up interface block generation & modmap subprocesses (unless -S was used)
 
 date
 echo "Waiting ..."
@@ -665,7 +661,7 @@ if [[ ! -f $inclpath ]] ; then
     INCLPACK="$INCLPACK$(echo "@@@$INCLPACK" | perl -pe 's/-I/###/g')"
     INCLPACK=$(echo "$INCLPACK" | perl -pe 's/[@][@][@]/ /; s/[#][#][#]/-'"$modincl"'/g')
   fi
-     VPATH="\$(MPIDIR_INCL) \$(ROOT)/.intfb$(echo "$ALLACC" | sed 's|[@]| \$\(ROOT\)|g') $(eval echo "$extincdirs" | sed 's|-I||g')"
+     VPATH="\$(MPIDIR_INCL) \$(ROOT)/.intfb$(echo "$ALLACC" | sed 's|[@]| \$\(ROOT\)|g') $(eval echo "$extincdirs" 2>/dev/null | sed 's|-I||g')"
 
   cat /dev/null > $inclpath
   echo "incldirs=$INCLDIRS" >> $inclpath
@@ -678,7 +674,7 @@ else
      VPATH=$(egrep ^vpath=    $inclpath | perl -pe 's/^vpath=//')
 fi
 
-INCLDIRS=$(eval echo $INCLDIRS)
+INCLDIRS=$(eval echo "$INCLDIRS" 2>/dev/null)
 
 echo "  VPATH=$VPATH"
 
