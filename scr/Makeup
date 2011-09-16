@@ -13,7 +13,7 @@ ROOTDIR=$HM_LIB export ROOTDIR
 BUILD_DIR=${BUILD_DIR-$ROOTDIR/$HARMONIE_CONFIG}
 
 cd $BUILD_DIR/src || exit
-if [ -f $HM_DATA/.makeup_changes -o "$MAKE_OWN_PECOMPILED" == "yes" ]; then
+if [ -f $HM_DATA/.makeup_changes -o "$MAKE_OWN_PRECOMPILED" == "yes" ]; then
 
   [ -f $HM_DATA/.makeup_changes ]        && echo "Building executables/libraries with Makeup because of source code changes"
 
