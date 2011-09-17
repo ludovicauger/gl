@@ -38,40 +38,68 @@ ALADINFLAG := -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
-FAPATH=/local_disk/scratch/rootpack/37h1_trunk_9172.01.GFORTRAN444-20100726.x
+ifeq ($(MAKEUP),yes)
+FAINC_PATH ?= $(FAPATH)
+FALIB_PATH ?= $(FAPATH)/lib
+EMOSLIB :=
+
+FAMOD   :=                      -I$(FAINC_PATH)/tal/module \
+                                -I$(FAINC_PATH)/arp/module \
+                                -I$(FAINC_PATH)/tfl/module \
+                                -I$(FAINC_PATH)/xrd/module \
+                                -I$(FAINC_PATH)/xrd/fa
+
+FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
+                                -I$(FAINC_PATH)/tfl/interface \
+                                -I$(FAINC_PATH)/bip/interface \
+                                -I$(FAINC_PATH)/arp/namelist \
+                                -I$(FAINC_PATH)/odb/interface \
+                                -I$(FAINC_PATH)/.intfb/arp
+
+FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbip -lxrd -ltal -ltfl -lxla -larp -lmpi_serial -lgribex -lbufr -lodb -Wl,--end-group
+
+else
 
 FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
+# EMOSLIB
+EMOSLIB := -L$(AUXLIBS) -lgribexR64 -lbufrR64 -lmpidummyR64
 
 FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
                                 -I$(FAINC_PATH)/src/local/arp/module \
                                 -I$(FAINC_PATH)/src/local/tfl/module \
                                 -I$(FAINC_PATH)/src/local/xrd/module \
-                                -I$(FAINC_PATH)/src/local/xrd/fa 
+                                -I$(FAINC_PATH)/src/local/xrd/fa \
+                                -I$(FAINC_PATH)/src/main/tal/module \
+                                -I$(FAINC_PATH)/src/main/arp/module \
+                                -I$(FAINC_PATH)/src/main/tfl/module \
+                                -I$(FAINC_PATH)/src/main/xrd/fa \
+                                -I$(FAINC_PATH)/src/main/xrd/module
 
 FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/local/tfl/interface \
+                                -I$(FAINC_PATH)/src/local/bip/interface \
                                 -I$(FAINC_PATH)/src/local/arp/namelist \
                                 -I$(FAINC_PATH)/src/local/odb/interface \
-                                -I$(FAINC_PATH)/src/local/.intfb/arp 
+                                -I$(FAINC_PATH)/src/local/.intfb/arp \
+                                -I$(FAINC_PATH)/src/main/tal/interface \
+                                -I$(FAINC_PATH)/src/main/tfl/interface \
+                                -I$(FAINC_PATH)/src/main/bip/interface \
+                                -I$(FAINC_PATH)/src/main/arp/namelist \
+                                -I$(FAINC_PATH)/src/main/odb/interface \
+                                -I$(FAINC_PATH)/src/main/.intfb/arp
 
 
-FALIB   := -L$(FALIB_PATH) -Wl,--start-group  -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -Wl,--end-group
+FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lmse.local -lmpa.local -Wl,--end-group
 
 endif
 
-# GRIB API
-#
-API_INC  = -I/local_disk/local/lib/grib_api_1.9.9/include
-GRIB_API_LIB  = -L/local_disk/local/lib/grib_api_1.9.9/lib -lgrib_api_f90 -lgrib_api -lopenjpeg
- 
-# EMOSLIB
-EMOSLIB := -L/local_disk/local/lib/GNU/lib -lgribex -lbufr -lmpidummy
+endif
 
 GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(API_INC)
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(GRIB_API_INCLUDE)
 CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN -DGRIB_API
 
 # depf90mod.x search extensions ( -f is default )

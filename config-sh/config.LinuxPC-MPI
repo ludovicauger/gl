@@ -17,7 +17,7 @@ export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executabl
 
 # Path to auxiliry libraries,. GRIB/BUFR/dummies
 export GRIB_API=$HOME/grib_api          # directory for grib_api libraries
-export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
+export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api -ljasper"
 export GRIB_API_INCLUDE=-I$GRIB_API/include
 export AUXLIBS=$HOME/auxlibs            # directory for auxiliary libraries
 export BUFRTAB_DIR=$AUXLIBS/bufrtables	# directory with BUFR tables
