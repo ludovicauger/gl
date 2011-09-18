@@ -201,7 +201,7 @@ READ(NULNAM,NEMELBC0B)
 ! * calculation of IGALFU=maximum number of coupled fields
 !   (for variables U,ln(prehyds), thermodynamic variables, and "q").
 !   Last +1 is for GFL variables that are all coupled as Q variable.
-IGALFU = 2 + NFTHER + 1
+IGALFU = 2 + MAX(1,NFTHER) + 1
 
 ALLOCATE(IBICO(IGALFU))
 IBICO(1)=NBICOU
