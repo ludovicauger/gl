@@ -134,7 +134,10 @@ grib_api:
 	  set -ex; exec 1>&2; \
 	  cd $(GRIB_API_ROOT); \
 	  config=0; egrep '^configure: exit 0' config.log >/dev/null 2>&1 || config=1 ; \
-	  [[ $$config -eq 0 ]] || ./configure $(GRIB_API_CONFIG_OPTS) CC="$(CC)" FC="$(FC)" F77="$(FC)" ; \
+	  if [[ $$config -ne 0 ]] ; then \
+		$(MAKE) SUBDIRS="$(GRIB_API_SUBDIRS)" clean || : ; \
+		./configure $(GRIB_API_CONFIG_OPTS) CC="$(CC)" FC="$(FC)" F77="$(FC)" ; \
+	  fi ; \
 	  $(MAKE) SUBDIRS="$(GRIB_API_SUBDIRS)" CFLAGS="$(CCFLAGS)" FCFLAGS="$(FCFLAGS)" ; \
 	fi
 

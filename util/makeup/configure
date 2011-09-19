@@ -440,12 +440,14 @@ found=1
 egrep '^NETCDFINC=' $config >/dev/null 2>&1 || found=0
 if [[ $found -eq 1 ]] ; then
   netcdfinc=$(egrep '^NETCDFINC=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//' | awk '{print $1}')
-else
-  netcdfinc=""
-fi
-
-if [[ -f "$netcdfinc/netcdf.$MOD" ]] || [[ -f "$netcdfinc/netcdf.inc" ]] ; then
-  netcdfinc="-I $netcdfinc "
+  cdfinc=""
+  for d in $(echo "$netcdfinc" | awk -F'[,:]' '{for (i=1; i<=NF; i++) print $i}')
+  do
+    if [[ -f "$d/netcdf.$MOD" ]] || [[ -f "$d/netcdf.inc" ]] ; then
+      cdfinc="${cdfinc}-I $d "
+    fi
+  done
+  netcdfinc="$cdfinc"
 else
   netcdfinc=""
 fi
@@ -476,8 +478,12 @@ if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
   #-- This is probably the MOST expensive part of configure script
   for d in arp ald
   do
-    $FIND $ROOT/$d -name '*.F90' -type f -print |\
-         $xargs perl -I$CMDROOT $mkintfbl > $LIBDISK/intfb.stderr.$d 2>&1 &
+    cat /dev/null > $LIBDISK/intfb.stderr.$d
+    for dd in $($FIND $ROOT/$d -maxdepth 1 -type d | fgrep -v .svn)
+    do
+      $FIND $dd -name '*.F90' -type f -print | fgrep -v .svn | \
+         $xargs perl -I$CMDROOT $mkintfbl >> $LIBDISK/intfb.stderr.$d 2>&1 &
+    done
   done
 fi
 
@@ -561,22 +567,35 @@ if [[ ! -f $modmap ]] ; then
 
   /bin/rm -f $modmap.*
   cnt=0
-  for d in $($FIND $ROOT \( -name module -o -name mod -o -name src $surfex_mods \) -follow -type d -print | egrep -v '(\.svn|/grib_api/)' )
+  for d in $INCLPROJ
   do
-    wa="(odbport|odbdummy|odbmain|mpi_serial$grep_odbs)"
-    hasdir=$(echo "$d" | egrep "/$wa/" 2>/dev/null || :)
-    if [[ X"$hasdir" = X ]] ; then # Take ODB stuff only once 
-     ((cnt += 1))
-     echo "Processing modmap for directory $d ..."
-     {
-      $FIND $d -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -print |\
-       fgrep -v '/.' |\
-       $xargs $mgrep -i '^\s*module\s+\S+' |\
-       fgrep -iv procedure |\
-       perl -pe 's/:\s*module\s+/ /i; s#^\s*(.*)/##; $x=$1; s/\.(F90|F|f90|f)\b/.o/; s/^(\S+)\s+(\S+)/\L\2\E.o \1 $x/x;' |\
-       awk '{if ($1 != $2) { print; } else { printf("%s %s %s OK\n",$1,$2,$3); }}' |\
-       sed "s#${ROOT}/##" > $modmap.$cnt # now in sync with link2modpath 
-     } &
+   if [[ -d $ROOT/$d ]] ; then
+    echo "Processing modmap for directory $ROOT/$d ..."
+    cat /dev/null > $modmap.$d
+    {
+      dirnames="-name module -o -name mod -o -name src"
+      if [[ $d = @(surfex|mpa|mse) ]] ; then
+        dirnames="$dirnames $surfex_mods"
+      fi
+      for dd in $($FIND $ROOT/$d \( $dirnames \) -follow -type d -print | egrep -v '/(\.svn|grib_api/)' )
+      do
+        hasdir=""
+        if [[ $d = odb ]] ; then
+          # Take ODB stuff only once 
+          wa="(odbport|odbdummy|odbmain|mpi_serial$grep_odbs)"
+          hasdir=$(echo "$dd" | egrep "/$wa/" 2>/dev/null || :)
+        fi
+        if [[ X"$hasdir" = X ]] ; then
+          $FIND $dd -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -print 2>/dev/null |\
+            fgrep -v '/.' |\
+            $xargs $mgrep -i '^\s*module\s+\S+' |\
+            fgrep -iv procedure |\
+            perl -pe 's/:\s*module\s+/ /i; s#^\s*(.*)/##; $x=$1; s/\.(F90|F|f90|f)\b/.o/; s/^(\S+)\s+(\S+)/\L\2\E.o \1 $x/x;' |\
+            awk '{if ($1 != $2) { print; } else { printf("%s %s %s OK\n",$1,$2,$3); }}' |\
+            sed "s#${ROOT}/##" >> $modmap.$d # now in sync with link2modpath 
+        fi
+      done
+    }
    fi
   done
 fi
@@ -656,7 +675,7 @@ if [[ ! -f $inclpath ]] ; then
   done
 
   INCLDIRS="-I . -I \$ROOT/.intfb$(echo "$ALLACC" | sed 's|[@]| -I \$ROOT|g')"
-  INCLPACK="-I . ${netcdfinc} -I \$(ROOT)/.modpath ${extincdirs} -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb $(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
+  INCLPACK="-I . -I \$(ROOT)/.modpath ${extincdirs} -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb ${netcdfinc} $(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
   if [[ X"$modincl" != X ]] ; then
     INCLPACK="$INCLPACK$(echo "@@@$INCLPACK" | perl -pe 's/-I/###/g')"
     INCLPACK=$(echo "$INCLPACK" | perl -pe 's/[@][@][@]/ /; s/[#][#][#]/-'"$modincl"'/g')
@@ -1071,13 +1090,18 @@ echo ""                  >> $configmk
 [[ $grib_api -eq 0 ]] || {
 echo "BUILD_GRIB_API=yes" >> $configmk
 echo 'GRIB_API_ROOT=$(ROOT)/grib_api' >> $configmk
-echo 'GRIB_API_LIB=-L$(GRIB_API_ROOT)/fortran -lgrib_api_f90 -L$(GRIB_API_ROOT)/src -lgrib_api '"${JASPERLIB:--ljasper}" >> $configmk
+jasperlib="${JASPERLIB:-}"
+if [[ X"$jasperlib" = X ]] ; then
+  echo 'GRIB_API_CONFIG_OPTS += --disable-jpeg' >> $configmk
+fi
+echo 'GRIB_API_LIB=-L$(GRIB_API_ROOT)/fortran -lgrib_api_f90 -L$(GRIB_API_ROOT)/src -lgrib_api '"$jasperlib" >> $configmk
 echo 'GRIB_API_INCLUDE=-I $(GRIB_API_ROOT)/fortran' >> $configmk
 echo 'MY_SYSLIBS += $(GRIB_API_LIB)' >> $configmk
 echo ""                  >> $configmk
 }
 
 FCLIBS=$($meik fclibs)
+[[ X"$FCLIBS" != X ]] || FCLIBS=ERROR
 echo "FCLIBS=$FCLIBS"    >> $configmk
 echo ""                  >> $configmk
 
@@ -1112,12 +1136,12 @@ if [[ "$FCLIBS" = "ERROR" ]] ; then
   echo "  Your linking will most likely fail unless you fix the problem"
   echo "  Please see your config-file first, then perhaps util/makeup/make_fclibs"
   echo "  Usually the library path (-L) or library names (-l) are wrong"
-  echo "Try to see what's wrong by issuing first the commands :"
+  echo "Try to see what's wrong by issuing first the following commands :"
   echo "  cd $SAVEROOT"
-  echo "  make show_fclibs"
+  echo "  $meik show_fclibs"
   echo "Once you've fixed the problem, do run :"
-  echo "  make rsync"
-  echo "  make fclibs"
+  echo "  $meik rsync"
+  echo "  $meik fclibs"
   echo "Then cut'n'paste the output after the FCLIBS= in your $configmk"
   echo " i.e. you don't have to rerun the lengthy configure again"
   echo " "
@@ -1128,7 +1152,7 @@ if [[ "$FCLIBS" = "ERROR" ]] ; then
 else
   if [[ $rsync -eq 1 ]] ; then
     echo ""
-    echo "Before 'gmake' please give : cd $SAVEROOT"
+    echo "Before issuing '$meik' please cd to directory $SAVEROOT"
     echo ""
   fi
   echo "Done."
