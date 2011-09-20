@@ -91,6 +91,21 @@ SUBROUTINE get_cadre(geo,key)
         geo%dlat     = zcad4(15)
         geo%dlon     = zcad4(16)
 
+        IF ( ABS(geo%lonc) < 1.e-6_jprb .AND. &
+             ABS(geo%latc) < 1.e-6_jprb .AND. &
+             ABS(geo%projlon) > 1.e-6_jprb .AND. &
+             ABS(geo%projlat) > 1.e-6_jprb          ) THEN
+
+           !
+           ! Very old cadre ( from Hungarian example )
+           ! lonc,latc is not available so set it to lon0,lat0
+           !
+
+           geo%lonc = geo%projlon
+           geo%latc = geo%projlat
+ 
+        ENDIF
+
         IF ( ABS(zcad4(10)) < 1.e-6_jprb )              geo%projection = 1   !  Mercator
         IF ( zcad4(10) > 0._jprb .AND.  zcad4(2) < 1._jprb ) geo%projection = 3   !  Lambert
         IF ( ABS(zcad4(10)-1._jprb) < 1.e-6_jprb )           geo%projection = 5   !  Polar stereographic
