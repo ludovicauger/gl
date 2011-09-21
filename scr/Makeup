@@ -58,7 +58,7 @@ fi
 #
 
 [[ -s $BINDIR ]] || mkdir -p $BINDIR
-$MAKE CMDROOT=$BUILD_DIR/util/makeup ROOT=`pwd` LIBDISK=`pwd` bindir BINDIR=$BINDIR
+$MAKE CMDROOT=$BUILD_DIR/util/makeup ROOT=`pwd` LIBDISK=`pwd` bindir BINDIR=$BINDIR NPES=${NPROC-2}
 
 
 # Normal exit
