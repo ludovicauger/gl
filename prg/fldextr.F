@@ -223,6 +223,8 @@ c
       printlev = 0
       polster_projlat = 60._jprb
 c
+      scan_radius = 5
+c
       inquire(file=fldname,exist=lnamex)
 c
       if (lnamex) then
