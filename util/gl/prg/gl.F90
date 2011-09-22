@@ -205,8 +205,12 @@ PROGRAM gl
 
     CASE DEFAULT
 
-       found_file = .TRUE.
-       infile     = arg
+       IF ( arg(1:1) == '-' ) THEN
+          WRITE(6,*)'Uknown option:',TRIM(arg)
+       ELSE
+          found_file = .TRUE.
+          infile     = arg
+       ENDIF
 
     END SELECT
 
