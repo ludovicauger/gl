@@ -950,7 +950,6 @@ MODULE interpol
       jstart = MAX(1         ,jj_0(i,j)-scan_radius)
       jstop  = MIN(ingeo%nlat,jj_0(i,j)+scan_radius)
 
-      ABS(mod_hgt(istart:istop,jstart:jstop)-obs_hgt(i,j))
       minpos = MINLOC(ABS(mod_hgt(istart:istop,jstart:jstop)-obs_hgt(i,j)))
 
       mrgp_ii(i,j) = minpos(1) + istart - 1 
