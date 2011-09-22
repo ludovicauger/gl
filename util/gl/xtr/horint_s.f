@@ -25,6 +25,7 @@ c
       use typez, only : geometry
       use interpol
       use griblist
+      use konstants, only : gravit
 
       implicit none
 c
@@ -106,7 +107,7 @@ c     Horizontal interpolation to observation positions
 
       IF ( lmrgp ) 
      +CALL find_mrgp(modgeo,obsgeo,scan_radius,
-     +               fis,height_s)
+     +               fis,height_s*gravit)
 
       ! Bilinear interpolation
       IF ( lmrgp ) THEN

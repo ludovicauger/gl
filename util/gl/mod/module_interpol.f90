@@ -920,7 +920,7 @@ MODULE interpol
 
   ! Local
 
-  INTEGER(KIND=jpim) :: i,j,k,l,minpos(2),     &
+  INTEGER(KIND=jpim) :: i,j,minpos(2),     &
              istart,istop,          &
              jstart,jstop
 
@@ -932,6 +932,9 @@ MODULE interpol
   mrgp_ii = -1
   mrgp_jj = -1
 
+  ! Point inside to the nearest gridpoint mask
+  inside => inside_0
+
   !
   ! For each observation point, search for the minimum vertical
   ! difference in the neighbourhood
@@ -942,18 +945,16 @@ MODULE interpol
 
       IF (.NOT. inside(i,j)) CYCLE
 
-      k = NINT(lon_ind(i,j))
-      l = NINT(lat_ind(i,j))
+      istart = MAX(1         ,ii_0(i,j)-scan_radius)
+      istop  = MIN(ingeo%nlon,ii_0(i,j)+scan_radius)
+      jstart = MAX(1         ,jj_0(i,j)-scan_radius)
+      jstop  = MIN(ingeo%nlat,jj_0(i,j)+scan_radius)
 
-      istart = MAX(1         ,ii_0(k,l)-scan_radius)
-      istop  = MIN(ingeo%nlon,ii_0(k,l)+scan_radius)
-      jstart = MAX(1         ,jj_0(k,l)-scan_radius)
-      jstop  = MIN(ingeo%nlat,jj_0(k,l)+scan_radius)
+      ABS(mod_hgt(istart:istop,jstart:jstop)-obs_hgt(i,j))
+      minpos = MINLOC(ABS(mod_hgt(istart:istop,jstart:jstop)-obs_hgt(i,j)))
 
-      minpos = MINLOC(mod_hgt(istart:istop,jstart:jstop)-obs_hgt(i,j))
-
-      mrgp_ii(i,j) = minpos(1)
-      mrgp_jj(i,j) = minpos(2)
+      mrgp_ii(i,j) = minpos(1) + istart - 1 
+      mrgp_jj(i,j) = minpos(2) + jstart - 1
 
   ENDDO 
   ENDDO 
