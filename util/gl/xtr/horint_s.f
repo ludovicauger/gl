@@ -19,7 +19,8 @@
      $                    TX_obs,TM_obs,GU_obs,G6_obs,wx_obs,
 
      x                    modgeo,obsgeo,iexclude,
-     x                    n_s,height_s,lmrgp,scan_radius)
+     x                    n_s,height_s,lmrgp,
+     x                    scan_radius,search_radius)
 c
       use glkind, only: jpim,jprb
       use typez, only : geometry
@@ -32,7 +33,7 @@ c
 c     Input and output parameters
 c
       integer(kind=jpim) nx,ny,kobs,iexclude,n_s,
-     x        scan_radius
+     x        scan_radius,search_radius
       real(kind=jprb) pmsl(nx,ny),
      x      fis(nx,ny),
      x      t2m(nx,ny),
@@ -102,9 +103,18 @@ c     Horizontal interpolation to observation positions
       gp_lon = llon(1:nobs)
 
       CALL setup_interpol(modgeo,obsgeo)
+
+c     Setup interpolation for nearest gridpoint
       CALL setup_weights(0,obsgeo,modgeo,mask)
+
+c     Setup bi linear interpolation
       CALL setup_weights(1,obsgeo,modgeo,mask)
 
+c     Setup MIN/MAX scanning 
+      sr = search_radius 
+      CALL setup_weights(2,obsgeo,modgeo,mask)
+
+c     MostRepresentativeGridPoint interpolation
       IF ( lmrgp ) 
      +CALL find_mrgp(modgeo,obsgeo,scan_radius,
      +               fis,height_s*gravit)
@@ -120,7 +130,7 @@ c     Horizontal interpolation to observation positions
      +     modgeo%nlon,modgeo%nlat,pmsl,    
      +     nobs,1,pmsl_obs(1:nobs))
 
-      CALL interpolate(order,                   
+      CALL interpolate(order,
      +     modgeo%nlon,modgeo%nlat,t2m,    
      +     nobs,1,t2m_obs(1:nobs))
 
@@ -143,7 +153,6 @@ c     Horizontal interpolation to observation positions
       CALL interpolate(order,                   
      +     modgeo%nlon,modgeo%nlat,v10m,    
      +     nobs,1,v10m_obs(1:nobs))
-
 
       CALL interpolate(order,                   
      +     modgeo%nlon,modgeo%nlat,tmin,    
@@ -184,7 +193,6 @@ c     Horizontal interpolation to observation positions
      +     modgeo%nlon,modgeo%nlat,fis,    
      +     nobs,1,fis_obs(1:nobs))
 
-
       CALL interpolate(order,                   
      +     modgeo%nlon,modgeo%nlat,gust,    
      +     nobs,1,gu_obs(1:nobs))
@@ -196,6 +204,20 @@ c     Horizontal interpolation to observation positions
       CALL interpolate(order,                   
      +     modgeo%nlon,modgeo%nlat,wmax,    
      +     nobs,1,wx_obs(1:nobs))
+
+
+c     MIN/MAX scanning
+
+c     search_type = 'MAX'
+c     CALL interpolate(2,                   
+c    +     modgeo%nlon,modgeo%nlat,t2m,    
+c    +     nobs,1,t2m_max(1:nobs))
+
+c     search_type = 'MIN'
+c     CALL interpolate(2,                   
+c    +     modgeo%nlon,modgeo%nlat,t2m,    
+c    +     nobs,1,t2m_min(1:nobs))
+
 
       inside_obs = .FALSE.
       inside_obs(1:nobs) = inside_1(:,1)
