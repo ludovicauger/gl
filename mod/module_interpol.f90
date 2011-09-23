@@ -28,7 +28,11 @@ MODULE interpol
  SAVE
 
  ! Nearest gridpoint index
- INTEGER(KIND=jpim), ALLOCATABLE :: ii_0(:,:),jj_0(:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE, TARGET :: ii_0(:,:),jj_0(:,:)
+
+ ! MIN/MAX search variables
+ INTEGER(KIND=jpim) :: sr          = 0
+ CHARACTER(LEN=10)  :: search_type = 'UNDEF'
 
  ! Output grid lat lon
  REAL(KIND=jprb),    ALLOCATABLE :: lat(:,:),lon(:,:)
@@ -38,7 +42,10 @@ MODULE interpol
 
  ! Bi linear index/weights
  REAL(KIND=jprb),    ALLOCATABLE :: w00(:,:),w01(:,:),w10(:,:),w11(:,:)
- INTEGER(KIND=jpim), ALLOCATABLE :: ii_1(:,:),jj_1(:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE, TARGET :: ii_1(:,:),jj_1(:,:)
+
+ ! MIN/MAX search index
+ INTEGER(KIND=jpim), ALLOCATABLE, TARGET :: ii_2(:,:),jj_2(:,:)
 
  ! Most representative grid point arrays
  INTEGER(KIND=jpim), ALLOCATABLE :: mrgp_ii(:,:),mrgp_jj(:,:)
@@ -51,7 +58,7 @@ MODULE interpol
 
  ! Inside domain flag
  LOGICAL,              POINTER ::  inside(:,:)
- LOGICAL, ALLOCATABLE,  TARGET ::  inside_0(:,:),inside_1(:,:)
+ LOGICAL, ALLOCATABLE,  TARGET ::  inside_0(:,:),inside_1(:,:),inside_2(:,:)
 
  ! Logical flags
  LOGICAL :: done_setup         = .FALSE.,       &
@@ -87,6 +94,8 @@ MODULE interpol
   IF (ALLOCATED(jj_0)     ) DEALLOCATE(jj_0)
   IF (ALLOCATED(ii_1)     ) DEALLOCATE(ii_1)
   IF (ALLOCATED(jj_1)     ) DEALLOCATE(jj_1)
+  IF (ALLOCATED(ii_2)     ) DEALLOCATE(ii_2)
+  IF (ALLOCATED(jj_2)     ) DEALLOCATE(jj_2)
   IF (ALLOCATED(w00)      ) DEALLOCATE(w00)
   IF (ALLOCATED(w01)      ) DEALLOCATE(w01)
   IF (ALLOCATED(w10)      ) DEALLOCATE(w10)
@@ -97,6 +106,7 @@ MODULE interpol
   IF (ALLOCATED(lat)      ) DEALLOCATE(lat)
   IF (ALLOCATED(inside_0) ) DEALLOCATE(inside_0)
   IF (ALLOCATED(inside_1) ) DEALLOCATE(inside_1)
+  IF (ALLOCATED(inside_2) ) DEALLOCATE(inside_2)
   IF (ALLOCATED(lat_ind)  ) DEALLOCATE(lat_ind)
   IF (ALLOCATED(lon_ind)  ) DEALLOCATE(lon_ind)
   IF (ALLOCATED(mrgp_ii)  ) DEALLOCATE(mrgp_ii)
@@ -112,6 +122,9 @@ MODULE interpol
   iex = 0
 
   missing_data = -9999._jprb
+
+  sr          = 0
+  search_type = 'UNDEF'
 
  END SUBROUTINE clear_interpol
 
@@ -425,9 +438,12 @@ MODULE interpol
 
  INTEGER(KIND=jpim) :: i,j,k,l
 
- REAL(KIND=jprb)    :: wx,wy,wsum,                 &
+ REAL(KIND=jprb)    :: wx,wy,wsum,      &
             lat_ind_min,lat_ind_max,    &
             lon_ind_min,lon_ind_max
+
+ !Index pointer
+ INTEGER(KIND=jpim), POINTER :: ii(:,:),jj(:,:)
 
  !-----------------------------------------
 
@@ -440,18 +456,28 @@ MODULE interpol
  ! Check that we are inside the grid
  SELECT CASE(order)
  CASE(0,1)
-    lat_ind_min = 1              + iex
-    lat_ind_max = ingeo%nlat     - iex
-    lon_ind_min = 1              + iex
-    lon_ind_max = ingeo%nlon     - iex
+    lat_ind_min = 1              + iex 
+    lat_ind_max = ingeo%nlat     - iex 
+    lon_ind_min = 1              + iex 
+    lon_ind_max = ingeo%nlon     - iex 
+ CASE(2)
+    lat_ind_min = 1              + iex + sr
+    lat_ind_max = ingeo%nlat     - iex - sr
+    lon_ind_min = 1              + iex + sr
+    lon_ind_max = ingeo%nlon     - iex - sr
  END SELECT
 
  SELECT CASE(order)
 
- CASE(0)
+ CASE(0,2)
 
- IF (.NOT.ALLOCATED(inside_0)) ALLOCATE(inside_0(outgeo%nlon,outgeo%nlat))
- inside => inside_0
+ IF ( order == 0 ) THEN
+   IF (.NOT.ALLOCATED(inside_0)) ALLOCATE(inside_0(outgeo%nlon,outgeo%nlat))
+   inside => inside_0
+ ELSE
+   IF (.NOT.ALLOCATED(inside_2)) ALLOCATE(inside_2(outgeo%nlon,outgeo%nlat))
+   inside => inside_2
+ ENDIF
          
  DO j=1,outgeo%nlat
     DO i=1,outgeo%nlon
@@ -464,7 +490,6 @@ MODULE interpol
        IF ( inside(i,j) ) inside(i,j)= mask(k,l)
     ENDDO
  ENDDO
-
 
  CASE(1)
 
@@ -514,22 +539,31 @@ MODULE interpol
 
  SELECT CASE(order)
 
- CASE(0)
+ CASE(0,2)
 
     !
     ! Nearest gridpoint
     !
 
-    IF (.NOT.ALLOCATED(ii_0)) ALLOCATE(ii_0(outgeo%nlon,outgeo%nlat))
-    IF (.NOT.ALLOCATED(jj_0)) ALLOCATE(jj_0(outgeo%nlon,outgeo%nlat))
+    IF ( order == 0 ) THEN
+       IF (.NOT.ALLOCATED(ii_0)) ALLOCATE(ii_0(outgeo%nlon,outgeo%nlat))
+       IF (.NOT.ALLOCATED(jj_0)) ALLOCATE(jj_0(outgeo%nlon,outgeo%nlat))
+       ii => ii_0
+       jj => jj_0
+    ELSE
+       IF (.NOT.ALLOCATED(ii_2)) ALLOCATE(ii_2(outgeo%nlon,outgeo%nlat))
+       IF (.NOT.ALLOCATED(jj_2)) ALLOCATE(jj_2(outgeo%nlon,outgeo%nlat))
+       ii => ii_2
+       jj => jj_2
+    ENDIF
 
-    ii_0 = 0
-    jj_0 = 0
+    ii = 0
+    jj = 0
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
-         ii_0(i,j) = NINT(lon_ind(i,j))
-         jj_0(i,j) = NINT(lat_ind(i,j))
+         ii(i,j) = NINT(lon_ind(i,j))
+         jj(i,j) = NINT(lat_ind(i,j))
        ENDDO
     ENDDO
 
@@ -640,6 +674,10 @@ MODULE interpol
  
  END SELECT 
 
+ ! Clear pointers
+ IF (ASSOCIATED(ii)      ) NULLIFY(ii)
+ IF (ASSOCIATED(jj)      ) NULLIFY(jj)
+
  IF (int_print > 0 ) WRITE(6,*)'Prepared interpolation order ', order
 
  done_weights(order) = .TRUE.
@@ -666,8 +704,8 @@ MODULE interpol
 
  ! Input
 
- INTEGER(KIND=jpim), INTENT(IN) :: order,          &
-                        ilon,ilat,      &
+ INTEGER(KIND=jpim), INTENT(IN) :: order,     &
+                        ilon,ilat,            &
                         olon,olat
 
  REAL(KIND=jprb), INTENT(IN   ) :: ifld(ilon,ilat)
@@ -675,7 +713,7 @@ MODULE interpol
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,k,l
+ INTEGER(KIND=jpim) :: i,j,k,l,is,ie,js,je
 
  !-------------------------------------------------------------
 
@@ -743,6 +781,35 @@ MODULE interpol
        ENDDO
     ENDDO
 
+ CASE(2)
+
+    !
+    ! Search radius
+    !
+
+    inside => inside_2
+
+    DO j=1,olat
+       DO i=1,olon
+
+          IF (.NOT. inside(i,j)) CYCLE
+
+          is=ii_2(i,j)-sr
+          ie=ii_2(i,j)+sr
+          js=jj_2(i,j)-sr
+          je=jj_2(i,j)+sr
+
+          SELECT CASE(TRIM(search_type))
+            CASE('MIN')
+               ofld(i,j) = MINVAL(ifld(is:ie,js:je))
+            CASE('MAX')
+               ofld(i,j) = MAXVAL(ifld(is:ie,js:je))
+            CASE DEFAULT
+               WRITE(6,*)'Uknown search_type',TRIM(search_type)
+               CALL abort
+          END SELECT
+       ENDDO
+    ENDDO
 
  CASE DEFAULT
 

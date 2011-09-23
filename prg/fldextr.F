@@ -182,6 +182,7 @@ c
       INTEGER(KIND=jpim)            :: um_fclen 
       INTEGER(KIND=jpim)            :: model
       INTEGER(KIND=jpim)            :: scan_radius
+      INTEGER(KIND=jpim)            :: search_radius
 
       ! model choices
       !-1,0 = HIRLAM 
@@ -195,7 +196,8 @@ c
 c
       namelist/namfld/lum,laladin,exp,nlev_t,pres_t,um_fclen,
      c                model,iexclude,land_limit,lmrgp,
-     c                scan_radius,polster_projlat,lhcorr
+     c                scan_radius,polster_projlat,lhcorr,
+     c                search_radius
 
 c-------------------------------------------------------------------------------
 #ifdef ALADIN
@@ -223,7 +225,8 @@ c
       printlev = 0
       polster_projlat = 60._jprb
 c
-      scan_radius = 5
+      scan_radius   = 5
+      search_radius = 0
 c
       inquire(file=fldname,exist=lnamex)
 c
@@ -789,7 +792,8 @@ c
      x              accprl_s,accprc_s,fi_s,
      $              TX_s,TM_s,GU_s,G6_s,wx_s,
      x              modgeo,syngeo,iexclude,
-     x              n_s,height_s(1:n_s),lmrgp,scan_radius)
+     x              n_s,height_s(1:n_s),lmrgp,
+     x              scan_radius,search_radius)
 
       DEALLOCATE(t2m,td2m,rh2m,q2m,u10m,v10m,accprl,accprc)
 
