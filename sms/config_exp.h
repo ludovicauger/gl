@@ -92,6 +92,7 @@ SST=BOUNDARY                            # Which SST fields to be used in surface
                                         # BOUNDARY          : SST interpolated from the boundary file. ECMWF boundaries utilize a special method.
                                         #                     HIRLAM and HARMONIE boundaries applies T0M which should be SST over sea. 
 LSMIXBC=no                              # Spectral mixing of LBC0 file before assimilation
+JB_INTERPOL=no                          # Interpolation of structure functions from a pre-defined domain to your domain
 
 FCINT=06                                # Assimilation cycle interval [h]
 OBDIR=$HM_DATA/observations             # Observation file directory
@@ -251,7 +252,7 @@ export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO
 export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER
-export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS
+export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL
 
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST

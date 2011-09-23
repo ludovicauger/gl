@@ -10,8 +10,14 @@ set -x
 
 # Fetch Jb-statistics
 for F in $f_JBCV $f_JBBAL ; do
-   [[ -s ${HM_LIB}/const/jb_data/$F.gz ]] || \
-   Access_lpfs -from $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. 
+   if [ "$JB_INTERPOL" == "yes" ]; then
+     # Interpolate statistics
+     mm=`mandtg -month $DTG`
+     jbconv.sh $VLEV $CLIMATE/m$mm || exit 1
+   else
+     [[ -s ${HM_LIB}/const/jb_data/$F.gz ]] || \
+     Access_lpfs -from $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. 
+   fi
 done
 
 # Fetch IASI RT coeff

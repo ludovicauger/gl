@@ -152,9 +152,15 @@ elif [ "$DOMAIN" == "TEST_8" ]; then
    f_JBCV=stabfiltn_TEST_8.cv
    f_JBBAL=stabfiltn_TEST_8.bal
 else
-   f_JBCV=undefined
-   f_JBBAL=undefined
-   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+   if [ "$JB_INTERPOL" == "yes" ]; then
+     f_JBCV=stabfiltn_${DOMAIN}_jbconv.cv
+     f_JBBAL=stabfiltn_${DOMAIN}_jbconv.bal
+     JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+   else
+     f_JBCV=undefined
+     f_JBBAL=undefined
+     JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+   fi
 fi
 
 # Printout Jbdiagn (it makes sense if the ALADIN exec
