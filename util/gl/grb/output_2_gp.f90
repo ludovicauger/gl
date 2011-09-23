@@ -23,7 +23,7 @@ SUBROUTINE output_2_gp(allfld,nreadkey,outfile)
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,nwrite
+ INTEGER(KIND=jpim) :: i,j,nwrite,nreclgth
 
  CHARACTER(LEN=200) :: filename =' '
  CHARACTER(LEN= 13) :: form  = '(xxxen15.5e2)'
@@ -40,6 +40,7 @@ SUBROUTINE output_2_gp(allfld,nreadkey,outfile)
     IF ( readkey(i)%lwrite ) nwrite = nwrite + 1
  ENDDO
  WRITE(form(2:4),'(I3.3)')nwrite
+ nreclgth=nwrite*15
 
  ALLOCATE(tmp(outgeo%nlon,nwrite))
 
@@ -67,7 +68,7 @@ SUBROUTINE output_2_gp(allfld,nreadkey,outfile)
     filename = TRIM(outfile)
  ENDIF
 
- OPEN(10,file=filename)
+ OPEN(10,FILE=filename,RECL=nreclgth)
  WRITE(6,'(2A)')'Open:',TRIM(filename)
  WRITE(10,*)nwrite
 
