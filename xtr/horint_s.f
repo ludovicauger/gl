@@ -1,26 +1,30 @@
       subroutine horint_s(nx,ny,
-     x                    pmsl,ntotal,vis,q2m,td2m,
-     x                    t2m,rh2m,u10m,v10m,accprl,accprc,
-     x                    fis,mask,
+     x                   pmsl,ntotal,vis,q2m,td2m,
+     x                   t2m,rh2m,u10m,v10m,accprl,accprc,
+     x                   fis,mask,
 
      $                   tmin,
      $                   tmax,
      $                   gust,
      $                   gus6,wmax,
 
-     x                    maxobs,nobs,
-     x                    llat,llon,
-     x                    inside_obs,
-     x                    pmsl_obs,ntotal_obs,vis_obs,q2m_obs,
-     x                    td2m_obs,t2m_obs,rh2m_obs,
-     x                    u10m_obs,v10m_obs,
-     x                    accprl_obs,accprc_obs,fis_obs,
+     x                   maxobs,nobs,
+     x                   llat,llon,
+     x                   inside_obs,
+     x                   pmsl_obs,ntotal_obs,vis_obs,q2m_obs,
+     x                   td2m_obs,t2m_obs,rh2m_obs,
+     x                   u10m_obs,v10m_obs,
+     x                   accprl_obs,accprc_obs,fis_obs,
 
-     $                    TX_obs,TM_obs,GU_obs,G6_obs,wx_obs,
+     $                   TX_obs,TM_obs,GU_obs,G6_obs,wx_obs,
 
-     x                    modgeo,obsgeo,iexclude,
-     x                    n_s,height_s,lmrgp,
-     x                    scan_radius,search_radius)
+     $                   t2m_up_max,t2m_up_min,
+     $                   w10m_up_max,w10m_up_min,
+     $                   prec_up_max,prec_up_min,
+
+     x                   modgeo,obsgeo,iexclude,
+     x                   n_s,height_s,lmrgp,
+     x                   scan_radius,search_radius)
 c
       use glkind, only: jpim,jprb
       use typez, only : geometry
@@ -37,13 +41,15 @@ c
       real(kind=jprb) pmsl(nx,ny),
      x      fis(nx,ny),
      x      t2m(nx,ny),
-     x    td2m(nx,ny),
+     x     td2m(nx,ny),
      x      q2m(nx,ny),
      x     rh2m(nx,ny),
      x     u10m(nx,ny),
      x     v10m(nx,ny),
+     x     w10m(nx,ny),
      x   accprl(nx,ny),
      x   accprc(nx,ny),
+     x     prec(nx,ny),
      x      vis(nx,ny),
      x   ntotal(nx,ny),
      x   height_s(n_s),
@@ -53,9 +59,8 @@ c
      $     gus6(nx,ny),
      $     wmax(nx,ny)
 
-
       logical mask(nx,ny),lmrgp
-      integer(kind=jpim) maxobs,nobs
+      integer(kind=jpim) maxobs,nobs, ii,jj
       logical inside_obs(maxobs)
       real(kind=jprb) llat(maxobs),llon(maxobs)
       real(kind=jprb)  fis_obs(maxobs),
@@ -70,6 +75,13 @@ c
      x   accprc_obs(maxobs),
      x      vis_obs(maxobs),
      x   ntotal_obs(maxobs),
+
+     $   t2m_up_max(maxobs),
+     $   t2m_up_min(maxobs),
+     $   w10m_up_max(maxobs),
+     $   w10m_up_min(maxobs),
+     $   prec_up_max(maxobs),
+     $   prec_up_min(maxobs),
 
      $     TX_obs(maxobs),
      $     TM_obs(maxobs),
@@ -87,6 +99,12 @@ c
       int_print = 0
 c
       pmsl = log( pmsl )
+      prec = accprl + accprc
+      do ii = 1, nx
+      do jj = 1, ny
+         w10m(ii,jj) = sqrt((u10m(ii,jj)**2 + v10m(ii,jj)**2))
+      end do
+      end do
 c
 c     Horizontal interpolation to observation positions
 
@@ -208,16 +226,31 @@ c     MostRepresentativeGridPoint interpolation
 
 c     MIN/MAX scanning
 
-c     search_type = 'MAX'
-c     CALL interpolate(2,                   
-c    +     modgeo%nlon,modgeo%nlat,t2m,    
-c    +     nobs,1,t2m_max(1:nobs))
+      search_type = 'MAX'
+      CALL interpolate(2,                   
+     +     modgeo%nlon,modgeo%nlat,t2m,    
+     +     nobs,1,t2m_up_max(1:nobs))
 
-c     search_type = 'MIN'
-c     CALL interpolate(2,                   
-c    +     modgeo%nlon,modgeo%nlat,t2m,    
-c    +     nobs,1,t2m_min(1:nobs))
+      CALL interpolate(2,                   
+     +     modgeo%nlon,modgeo%nlat,w10m,    
+     +     nobs,1,w10m_up_max(1:nobs))
 
+      CALL interpolate(2,                   
+     +     modgeo%nlon,modgeo%nlat,prec,    
+     +     nobs,1,prec_up_max(1:nobs))
+
+      search_type = 'MIN'
+      CALL interpolate(2,                   
+     +     modgeo%nlon,modgeo%nlat,t2m,    
+     +     nobs,1,t2m_up_min(1:nobs))
+
+      CALL interpolate(2,                   
+     +     modgeo%nlon,modgeo%nlat,w10m,    
+     +     nobs,1,w10m_up_min(1:nobs))
+
+      CALL interpolate(2,                   
+     +     modgeo%nlon,modgeo%nlat,prec,    
+     +     nobs,1,prec_up_min(1:nobs))
 
       inside_obs = .FALSE.
       inside_obs(1:nobs) = inside_1(:,1)

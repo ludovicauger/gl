@@ -68,7 +68,7 @@ c
      x                     ahalf(:),bhalf(:)
 c
       integer(kind=jpim) :: lunarc, lunin=9, lun
-      logical lhave_rh,lfile
+      logical lhave_rh,lfile, lmaxmin
 c
       integer(kind=jpim) n_dim_s,n_s,n_s_inside
       parameter (n_dim_s=8500)
@@ -142,7 +142,13 @@ c
      x       accprl_s(n_dim_s),
      x       accprc_s(n_dim_s),
      x     u10m_reg_s(n_dim_s),
-     x     v10m_reg_s(n_dim_s)
+     x     v10m_reg_s(n_dim_s),
+     x    prec_up_max(n_dim_s),
+     x    prec_up_min(n_dim_s),
+     x    w10m_up_max(n_dim_s),
+     x    w10m_up_min(n_dim_s),
+     x     t2m_up_max(n_dim_s),
+     x     t2m_up_min(n_dim_s)
 c
 
       integer(kind=jpim) j,jlev,knrec
@@ -227,6 +233,7 @@ c
 c
       scan_radius   = 5
       search_radius = 0
+      lmaxmin = .false.
 c
       inquire(file=fldname,exist=lnamex)
 c
@@ -236,6 +243,11 @@ c
          write(6,namfld)
          close(3)
       endif
+
+      if ( search_radius .gt. 0 ) then
+         lmaxmin = .true.
+         do_temp = .false.
+      end if
 
       IF ( lum .AND. laladin ) THEN
          CALL abort
@@ -791,6 +803,9 @@ c
      x              t2m_s,rh2m_s,u10m_s,v10m_s,
      x              accprl_s,accprc_s,fi_s,
      $              TX_s,TM_s,GU_s,G6_s,wx_s,
+     x              t2m_up_max, t2m_up_min,
+     x              w10m_up_max, w10m_up_min,
+     x              prec_up_max, prec_up_min,
      x              modgeo,syngeo,iexclude,
      x              n_s,height_s(1:n_s),lmrgp,
      x              scan_radius,search_radius)
@@ -807,12 +822,19 @@ c     T2M_corr=10+(400-500)*(-0.0065)=10+0.6=10.6
             IF ( ntotal_s(j) .ge. 0._jprb ) THEN
               t2m_s(j)=t2m_s(j)+
      x        ((height_s(j)-(fi_s(j)/gravit))*(-tlapse))
+              t2m_up_max(j)=t2m_up_max(j)+
+     x        ((height_s(j)-(fi_s(j)/gravit))*(-tlapse))
+              t2m_up_min(j)=t2m_up_min(j)+
+     x        ((height_s(j)-(fi_s(j)/gravit))*(-tlapse))
             ENDIF
           ENDIF
         ENDDO
       ENDIF
 
       do_temp = .true.
+      if ( search_radius .gt. 0 ) then
+         do_temp = .false.
+      end if
       IF ( do_temp ) then
 c
 c-------------------------------------------------------------------------------
@@ -1005,7 +1027,11 @@ c
      x               key%ff
 
       filnam = ' '
-      filnam = 'vfld'//TRIM(exp)//TRIM(cdate)
+      if (lmaxmin ) then
+         filnam = 'vups'
+      else
+         filnam = 'vfld'//TRIM(exp)//TRIM(cdate)
+      end if
 
       WRITE(6,*)'OUTPUT TO:',TRIM(filnam)
 
@@ -1018,14 +1044,23 @@ c
       do j=1,n_t
         if (inside_t(j)) n_t_inside = n_t_inside + 1
       enddo
-     
 c
       open(16,file=filnam,form='formatted',status='unknown')
 c
-      write(16,998)n_s_inside,n_t_inside,version_flag
-      write(16,*)nlev_t
+      if (lmaxmin ) then
+         write(16,200)n_s_inside,version_flag
+         do j=1,n_s
+            if ( .not. inside_s(j)) cycle
+            write(16,201) stnr_s(j),lat_s(j),lon_s(j),fi_s(j),
+     x         tt_s(j),t2m_up_min(j), t2m_up_max(j),
+     x         ff_s(j),w10m_up_min(j), w10m_up_max(j),
+     x         rr_s(j),prec_up_min(j), prec_up_max(j)
+         end do
+      else
+         write(16,998)n_s_inside,n_t_inside,version_flag
+         write(16,*)nlev_t
 c
-      do j=1,n_s
+         do j=1,n_s
    
          if ( .not. inside_s(j)) cycle
 
@@ -1035,24 +1070,27 @@ c
      x                vis_s(j),td_s(j),
      $                TX_s(j),TM_s(j),GU_s(j),G6_s(j),WX_s(j)
          
-      end do
+         end do
 c
-      do j=1,n_t
+         do j=1,n_t
 
          if ( .not. inside_t(j)) cycle
 
          write(16,1000)stnr_t(j),lat_t(j),lon_t(j),fis_t(j)
-         do jlev=1,nlev_t
-            write(16,1001)pres_t(jlev),fi_t(j,jlev),
+            do jlev=1,nlev_t
+               write(16,1001)pres_t(jlev),fi_t(j,jlev),
      x                    tt_t(j,jlev),rh_t(j,jlev),
      x                    dd_t(j,jlev),ff_t(j,jlev),
      x                    qq_t(j,jlev),td_t(j,jlev)
+            end do
          end do
-      end do
+      endif
 c
       close(16)
 c
 
+  200 format(2i4)
+  201 format(1x,i5.5,2F9.3,F8.1,9f6.1)
   998 format(1x,3i6)
   999 format(1x,i5.5,2F9.3,F8.1,f5.0,f5.0,f6.1,
      x       f6.1,f6.1,f7.1,f8.2,en13.3e2,f8.0,f6.1,2f7.1,3f7.1)
