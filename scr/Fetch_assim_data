@@ -9,16 +9,25 @@ set -x
 # Prepare assimilation constants and similar data
 
 # Fetch Jb-statistics
+JBFOUND=1
 for F in $f_JBCV $f_JBBAL ; do
-   if [ "$JB_INTERPOL" == "yes" ]; then
-     # Interpolate statistics
-     mm=`mandtg -month $DTG`
-     jbconv.sh $VLEV $CLIMATE/m$mm || exit 1
-   else
-     [[ -s ${HM_LIB}/const/jb_data/$F.gz ]] || \
-     Access_lpfs -from $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. 
-   fi
+   [[ -s ${HM_LIB}/const/jb_data/$F.gz ]] || \
+   Access_lpfs -from $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. || JBFOUND=0
 done
+
+# If we did not find functions and JB_INTERPOL is true we interpolate them!
+if [ "$JB_INTERPOL" == "yes" -a "$JBFOUND" -eq "0" ]; then
+
+  # Interpolate statistics
+  mm=`mandtg -month $DTG`
+  jbconv.sh $VLEV $CLIMDIR/m$mm || exit 1
+elif [ "$JB_INTERPOL" != "yes" -a "$JBFOUND" -eq "0" ]; then
+
+  # Can not continue if they were not found and JB_INTERPOL is not yes
+  echo "Could not find structure functions for DOMAIN=$DOMAIN and VLEV=$VLEV"
+  echo "Please generate your own or set JB_INTERPOL=yes"
+  exit 1
+fi
 
 # Fetch IASI RT coeff
 if [ $IASI_OBS -eq 1 ] ; then 
