@@ -81,6 +81,8 @@ trace_stat(boolean final_call)
   hwm = gethwm_(); 
   maxrss = getrss_();
   rssnow = getrss_();
+  stack = 0;
+  paging = 0;
 #else
   hwm = 8.0 * util_ihpstat_(&option);
   maxrss = hwm;
