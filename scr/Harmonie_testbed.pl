@@ -131,11 +131,8 @@ my $DECOMPOSITION = '1D';
   },
 
   'armoin' => {
-   'DOMAIN'     => 'IRELAND150',
-   'HOST_MODEL' => 'hir',
-   'BDDIR'      => '/cvichec/hirlam/OPR/@YYYY@/@MM@/@DD@/@HH@',
-   'OBDIR'      => '/cvichec/obs/@YYYY@/@MM@/@DD@/@HH@',
-   'BDSTRATEGY' => 'available',
+   'BDDIR'      => '/users/library/data/harmonie_testbed',
+   'OBDIR'      => '/users/library/data/harmonie_testbed',
    'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
   }
