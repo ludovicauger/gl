@@ -6,19 +6,19 @@
 
 MOD=mod
 
-FOPT=-noauto -convert big_endian -m64 -pc 64 -assume byterecl -mcmodel=medium -i-dynamic
+FOPT=-pc 64 -noauto -convert big_endian -assume byterecl -O2
 
-COPT=-xT
+COPT=-O2 -pc 64
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
      -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
      -DREAL_8 -DREAL_BIGGER_THAN_INTEGER
 
-CC=icc -g -traceback -O2
-CCFLAGS=$(COPT) $(DEFS) -w -Dlinux -DFOPEN64
+CC=icc -g -traceback
+CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64
 
-FC=ifort -g -traceback -O2 -xT
-FCFLAGS=$(FOPT) $(DEFS) 
+FC=ifort -g -traceback
+FCFLAGS=$(FOPT) $(DEFS)
 
 FCFREE=-free
 FCFIXED=-nofree

@@ -128,6 +128,7 @@ export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/        # directo
 export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables/
 export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates/
 
+export JBDIR=/users/library/data/harmonie_jbdata
 
 export GRIB_API=/users/library/package/grib_api/1.9.9/intel
 export GRIB_API_INCLUDE=-I${GRIB_API}/include
