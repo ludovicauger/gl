@@ -23,7 +23,7 @@ $tasks  =12;
 $nprocx = 8;
 $nprocy =12;
 
-$npools = $nodes * $tasks ;
+$npools = $nprocx * $nprocy ;
 $nproc  = $nprocx * $nprocy ;
 
 unless ( $nproc eq ( $nprocx * $nprocy ) ) { die "NPROCX ($nprocx) * NPROCY ($nprocy) is not equal to NPROC ($nproc)\n"; }
@@ -44,12 +44,12 @@ unless ( $nproc eq ( $nprocx * $nprocy ) ) { die "NPROCX ($nprocx) * NPROCY ($np
         'SUBMIT'    => $submit,
         'BACKGROUND'=> '0',
         'NODES'     => $submit_type.' -l nodes=1:ppn=12',
-        'WALLTIME'  => $submit_type.' -l walltime=00:30:00',
+        'WALLTIME'  => $submit_type.' -l walltime=00:10:00',
         'OUTPFILE'  => $submit_type.' -o '.$jobout,
         'OUTPUT'    => $submit_type.' -j oe',
         'NAME'      => $submit_type.' -N '.$job,
 	'ACCOUNT'   => $submit_type.' -A met_dev',
-	'QUEUE'     => $submit_type.' -q MetDevQ',
+	'QUEUE'     => $submit_type.' -q DevQ',
         'VARS'      => $submit_type.' -V',
         'ZMPPEXEC'  => 'export MPPEXEC=' ,
         'ZNPROC'    => 'export NPROC=1' ,
@@ -62,6 +62,7 @@ unless ( $nproc eq ( $nprocx * $nprocy ) ) { die "NPROCX ($nprocx) * NPROCY ($np
         'ZFPE'      => 'export DR_HOOK_IGNORE_SIGNALS=8',
 	'ZMPPCD'    => '',
         'ZAAEMPTY'  => '',
+        'ZNPOOLS'         => 'export NPOOLS='.$npools ,
         'ZHOOKPRF'  => 'export DR_HOOK_OPT=prof,self',
         'ZHOOKOPT'  => 'export DR_HOOK_SHOW_PROCESS_OPTIONS=0',
         'ZHOOKDIR'  => 'export DR_HOOK_PROFILE=/ichec/home/users/ewhelan/DR_HOOK_OUT/drhook_'.$job,
@@ -74,7 +75,7 @@ unless ( $nproc eq ( $nprocx * $nprocy ) ) { die "NPROCX ($nprocx) * NPROCY ($np
 #
 
 %par_job = %scalar_job ;
-$par_job{'WALLTIME'} = $submit_type.' -l walltime=01:45:00',
+$par_job{'WALLTIME'} = $submit_type.' -l walltime=00:30:00',
 $par_job{'NODES'}    = $submit_type.' -l nodes='.$nodes.':ppn='.$tasks ;
 $par_job{'ZNPROC'}   = 'export NPROC='.$nproc ;
 $par_job{'ZNPROCX'}  = 'export NPROCX='.$nprocx ;
@@ -90,39 +91,52 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="/usr/bin/mpiexec -n '.$nproc.' "' ;
 # Background jobs
 @backg_list  =  ('InitRun','Build_master','Build_others',
                  'Build_gmkpack','Build_rootpack','Build_pack',
-                 'Make_monitor','Make_oulan','Make_gl',
-                 'CollectLogs','Wrapup','Makeup',
+                 'Create_exp','Follow_exp','Finalize_test_case','Testbed_comp',
+                 'Makeup_sync','Makeup_configure',
+                 'Make_gl_grib_api','Makeup',
+                 'CollectLogs','Wrapup','Archive','SaniDisk',
                  'Prepare_cycle','Boundary_strategy','RunInit',
-                 'ExtractBD','FirstGuess','RunBatodb',
+                 'ExtractBD','FirstGuess',
+                 'Fetch_assim_data',
                  'Archive_log','Listen','Wait4file','Fldver','AccuFldver',
                  'Archive_fc','LogProgress','odb2ascii',
                  'plotstat','FetchOBS','Gather_extract',
                  'Verify_harmonie','Cleancycle','Archive_ECMWF');
 # Scalar jobs
 @scalar_list = ('Makegrib','Run_fldver','Climate',
-                'Prep_ini_surfex','RunCanari',
+                'Prep_ini_surfex','Addsurf','RunBatodb',
+                 'Interpol_ec_sst','Assim_SURFEX',
                 'Prepare_pgd','Prepare_pgd_fa','Prepare_pgd_lfi',
-                'RunBlend','Archive_mars','OI_main',
+                'RunBlend','Blend_surf','Archive_mars','OI_main',
                 'gl_bd','ClimateInter','e927_bd',
                 'odb2ascii');
 
 # Parallell jobs
-@par_list    = ('Dfi','Forecast','RunMinim','RunScreening','Postpp');
+@par_list    = ('Dfi','Forecast','RunMinim','RunScreening','Postpp',
+                '4DVprolog','4DVscreen','4DVminim','4DVtraj',
+                'TL_test','AD_test','RunCanari',
+                'fph2l','fpl2h_fg','fpl2h_an');
 
 # Define and fill the job list.
 &build_list(('backg','scalar','par')) ;
 #&build_list() ;
 
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS=6';
-$job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS=1' ;
-$job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS=1' ;
-$job_list{'Makeup'}{'ZNPROC'}   = 'export NPROC=6';
-$job_list{'Postpp'}{'WALLTIME'} =          $submit_type.' -l walltime=00:30:00';
-$job_list{'Postpp'}{'NODES'}    = $submit_type.' -l nodes=2:ppn=12';
-$job_list{'Postpp'}{'ZNPROC'}   = 'export NPROC=24';
-$job_list{'Postpp'}{'ZNPROCX'}  = 'export NPROCX=4' ;
-$job_list{'Postpp'}{'ZNPROCY'}  = 'export NPROCY=6';
-$job_list{'Postpp'}{'ZMPPEXEC'} = 'export MPPEXEC="/usr/bin/mpiexec -n 24 "' ;
+
+# Canari runs only on 1D decomposition
+$job_list{'RunCanari'}{'ZNPROCX'}         = 'export NPROCX=1';
+$job_list{'RunCanari'}{'ZNPROCY'}         = 'export NPROCY='.$nproc ;
+$job_list{'RunScreening'}{'ZNPROCX'}      = 'export NPROCX=1';
+$job_list{'RunScreening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
+$job_list{'RunMinim'}{'ZNPROCX'}          = 'export NPROCX=1';
+$job_list{'RunMinim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
+
+$job_list{'Postpp'}{'WALLTIME'} = $submit_type.' -l walltime=00:05:00';
+$job_list{'Postpp'}{'NODES'}    = $submit_type.' -l nodes=1:ppn=12';
+$job_list{'Postpp'}{'ZNPROC'}   = 'export NPROC=12';
+$job_list{'Postpp'}{'ZNPROCX'}  = 'export NPROCX=3' ;
+$job_list{'Postpp'}{'ZNPROCY'}  = 'export NPROCY=4';
+$job_list{'Postpp'}{'ZMPPEXEC'} = 'export MPPEXEC="/usr/bin/mpiexec -n 12"' ;
 
 ###########################
 # End of user definitions #

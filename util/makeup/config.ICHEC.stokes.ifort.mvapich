@@ -2,23 +2,31 @@
 #
 # Inherited from FMI altix using ifort 
 #  &  config.SMHI.byvind.ifort.mpi
+# Tested by EW with the follwong modules loaded:
+#  1) intel-cc/2011.5.220
+#  2) intel-fc/2011.5.220
+#  3) intel-mkl/10.3.5.220
+#  4) mvapich2-intel/1.5.1p1
+#  7) grib-api-intel/1.9.9-no-jpeg2000
+#  8) netcdf-intel/4.1.1
+
 #
 
 MOD=mod
 
-FOPT=-noauto -convert big_endian -m64 -pc 64 -assume byterecl -mcmodel=medium -i-dynamic
+FOPT=-pc 64 -noauto -convert big_endian -assume byterecl -O2 -axsse4.2
 
-COPT=-xT
+COPT=-O2 -pc 64 -axsse4.2
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
      -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
      -DREAL_8 -DREAL_BIGGER_THAN_INTEGER
 
-CC=icc -g -traceback -O2
-CCFLAGS=$(COPT) $(DEFS) -w -Dlinux -DFOPEN64
+CC=icc -g -traceback
+CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64
 
-FC=ifort -g -traceback -O2 -xT
-FCFLAGS=$(FOPT) $(DEFS) 
+FC=ifort -g -traceback
+FCFLAGS=$(FOPT) $(DEFS)
 
 FCFREE=-free
 FCFIXED=-nofree
@@ -31,32 +39,30 @@ LDFLAGS=-Wl,-M -v -fp-stack-check
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 AUXSOURCES=sources.linux
 
-LD_SYS01 = -lguide
-LD_SYS02 = -lpthread
+# comma-separated list of external module references 
+EXTMODS=grib_api,netcdf 
 
-# "Bufr decoding":
-LD_USR02 = 
-# "Gribex (or emos)":
-LD_USR04 = 
 # Lapack: 
-LD_LANG01 = -L/ichec/packages/intel/mkl/10.2.5.035/lib/em64t -lmkl_lapack
+LD_LANG01 = -lmkl_lapack95_lp64
 # Blas:
-LD_LANG02 = -L/ichec/packages/intel/mkl/10.2.5.035/lib/em64t -lmkl_intel_lp64 -lmkl_sequential -lmkl_core
+LD_LANG02 = -lmkl_intel_lp64 -lmkl_sequential -lmkl_core
 # MPI:
 LD_MPI01 =
 
-SYSLIBS=$(LD_SYS01) $(LD_SYS02) $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
+SYSLIBS=$(GRIB_API_LIB) -L/ichec/packages/netcdf/4.1.1-intel/lib -lnetcdf -lnetcdff $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
+
+INCLDIRS=$(GRIB_API_INCLUDE) -I/ichec/packages/netcdf/4.1.1-intel/include
 
 RANLIB=ls -l
 
 PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
-MPIDIR=/ichec/packages/mvapich/1.5.1p1-intel-so
+MPIDIR=/ichec/packages/mvapich/1.5.1p1-intel
 
 YACCLEX_LIBS=-lm
 
-LDCC=icc -O2 -DLINUX -w -lifcore -lifport
+LDCC=icc -O2 -DLINUX
 
 NPES=8
 

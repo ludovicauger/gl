@@ -63,8 +63,6 @@ EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 HM_DATA=$lvfshost0/hm_data/$EXP	# HM_DATA on main HARMONIE host
 
 HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
-export BUFRTAB_DIR
-BUFRTAB_DIR=$HM_LIB/data/bufrtables	# directory with BUFR tables
 
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 hm_CMODS=$home/hm_common_mods	# user modifications to all experiments, in FPFS
@@ -112,33 +110,6 @@ ECLIB= # ${EMOSLIB-~emos/lib/libemos.R32.D64.I32.a} # probably never used!
 SCILIB= # /usr/lib/libveclib.a  # libs with BLAS/EISPACK, white space separated
 				# only used if relevant cpp define options are set
 
-# 6.3 HDF
-
-export HDFINCLUDE HDFLIBS
-if [ $COMPCENTRE = ECMWF ]; then
-# done in config.ibmecmwf
-#  export _HDF_=_HDF_		# need an underscore when invoking HDF routines
-#  ilp=LP64
-#  hdf=/usr/local/lib/hdf/HDF4.1r5_${ilp}_extname
-   : continue
-else
-# better be done in the appropriate configuration file
-#  hdf=
-#  HDFINCLUDE=-I$hdf/include
-#  HDFLIBS="-L $hdf/lib -lmfhdf -ldf -ljpeg -lz"
-#  export HDFINCLUDE HDFLIBS
-   : continue
-fi
-
-# 6.4 MPI
-
-# export LAMHOME LAMHOSTS
-# LAMHOME=${LAMHOME-/usr/people/moene/lammpi}
-# PATH=$PATH:$LAMHOME/bin
-# LAMHOSTS=${LAMHOSTS-$LAMHOME/boot/bhost.def}
-
-# export MPILIB MPIINC  # this line required for MPI
-
 # 6.5 mini-SMS
 
 export PERLTKDIR		# the directory of the Perl-Tk toolkit
@@ -170,6 +141,15 @@ PATH=$PATH:$GMKROOT/util
 
 export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
+
+export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/  # directory with BUFR tables
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/  # directory with BUFR tables
+
+export JBDIR=/ichec/work/hirlam/ewhelan/data/harmonie_jbdata
+
+export GRIB_API=/ichec/packages/grib-api/1.9.9-intel-no-jpeg2000
+export GRIB_API_INCLUDE=-I${GRIB_API}/include
+export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api"
 
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
