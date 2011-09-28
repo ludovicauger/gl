@@ -154,8 +154,10 @@ endif
             endif
 
       endfamily # Tests 
-      task Archive_log
-        trigger ( Tests == complete ) 
+         task CollectLogs
+             edit SMSTRIES 2
+             trigger ( Tests == complete )
+         edit ENVT 'FROM=../Date noABTonABT=1'
       endfamily # Hour
    endfamily # Date
 endsuite
