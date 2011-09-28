@@ -62,6 +62,8 @@ $host=`hostname` or $host="default";
 chomp $host; 
 # Login nodes on njord are f02n07l & f05n07l
 if ( ($host eq "f02n07l") || ($host eq "f05n07l") ) { $host="njord"; }
+# Login nodes on stokes are ....
+if ( $host =~ /stokes/ ) { $host="stokes"; }
 # Force ecgaNN hostname to ecgate
 if ( $host =~ /ecga/ ) { $host="ecgate"; }
 
@@ -133,6 +135,13 @@ my $DECOMPOSITION = '1D';
   'armoin' => {
    'BDDIR'      => '/users/library/data/harmonie_testbed',
    'OBDIR'      => '/users/library/data/harmonie_testbed',
+   'PPTYPE'     => "\'pp md zz\'",
+   'OBSMONITOR' => 'no',
+  },
+
+  'stokes' => {
+   'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed',
+   'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed',
    'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
   }
@@ -778,7 +787,34 @@ sub submission_host_defs{
          },
        },
     },
-  );
+    'stokes' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nodes' =>  '1',
+           'nprocx' =>  '1',
+           'nprocy' =>  '4',
+         },  
+         '2D' => {
+           'nodes' =>  '1',
+           'nprocx' =>  '2',
+           'nprocy' =>  '2',
+         },  
+       },  
+       'BIG' => {
+         '1D' => {
+           'nodes' =>  '8',
+           'nprocx' =>  '1',
+           'nprocy' =>  '96',
+         },  
+         '2D' => {
+           'nodes' =>  '8',
+           'nprocx' =>  '8',
+           'nprocy' =>  '12',
+         },  
+       },  
+    },  
+  );  
 
   #
   # List available configurations if the requested is not recognized
