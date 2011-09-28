@@ -18,10 +18,10 @@ $SMSHOST     = $ENV{ "HOST$host" };
 $TARGETNODE  = $SMSHOST;
 
 # Defined your NPROC,NPROCX,NPROCY,NPOOLS
-$nodes  = 8;
+$nodes  = 1;
 $tasks  =12;
-$nprocx = 8;
-$nprocy =12;
+$nprocx = 2;
+$nprocy = 2;
 
 $npools = $nprocx * $nprocy ;
 $nproc  = $nprocx * $nprocy ;
@@ -103,9 +103,10 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="/usr/bin/mpiexec -n '.$nproc.' "' ;
                  'plotstat','FetchOBS','Gather_extract',
                  'Verify_harmonie','Cleancycle','Archive_ECMWF');
 # Scalar jobs
-@scalar_list = ('Makegrib','Run_fldver','Climate',
+@scalar_list = ('Makegrib','Run_fldver',
+                'Climate','ClimateLowres',
                 'Prep_ini_surfex','Addsurf','RunBatodb',
-                 'Interpol_ec_sst','Assim_SURFEX',
+                'Interpol_ec_sst','Assim_SURFEX',
                 'Prepare_pgd','Prepare_pgd_fa','Prepare_pgd_lfi',
                 'RunBlend','Blend_surf','Archive_mars','OI_main',
                 'gl_bd','ClimateInter','e927_bd',
@@ -131,7 +132,7 @@ $job_list{'RunScreening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
 $job_list{'RunMinim'}{'ZNPROCX'}          = 'export NPROCX=1';
 $job_list{'RunMinim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
 
-$job_list{'Postpp'}{'WALLTIME'} = $submit_type.' -l walltime=00:05:00';
+$job_list{'Postpp'}{'WALLTIME'} = $submit_type.' -l walltime=00:10:00';
 $job_list{'Postpp'}{'NODES'}    = $submit_type.' -l nodes=1:ppn=12';
 $job_list{'Postpp'}{'ZNPROC'}   = 'export NPROC=12';
 $job_list{'Postpp'}{'ZNPROCX'}  = 'export NPROCX=3' ;
