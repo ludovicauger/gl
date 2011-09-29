@@ -791,24 +791,20 @@ sub submission_host_defs{
        # Set PEs depending on domain
        'SMALL' => {
          '1D' => {
-           'nodes' =>  '1',
            'nprocx' =>  '1',
            'nprocy' =>  '4',
          },  
          '2D' => {
-           'nodes' =>  '1',
            'nprocx' =>  '2',
            'nprocy' =>  '2',
          },  
        },  
        'BIG' => {
          '1D' => {
-           'nodes' =>  '8',
            'nprocx' =>  '1',
            'nprocy' =>  '96',
          },  
          '2D' => {
-           'nodes' =>  '8',
            'nprocx' =>  '8',
            'nprocy' =>  '12',
          },  

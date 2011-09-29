@@ -17,17 +17,21 @@ $submit      = "/opt/torque/bin/qsub $jobfile-q";
 $SMSHOST     = $ENV{ "HOST$host" };
 $TARGETNODE  = $SMSHOST;
 
+########################################################
 # Defined your NPROC,NPROCX,NPROCY,NPOOLS
-$nodes  = 1;
-$tasks  =12;
-$nprocx = 2;
-$nprocy = 2;
-
+########################################################
+# You only need to change only nprocx & nprocy
+# The rest _should_ be automatic 
+########################################################
+$nprocx = 8;
+$nprocy = 12;
+########################################################
+$tasks  = 12;
+$nodes  = int ( ( $nprocx * $nprocy - 1 ) / $tasks ) + 1 ;
 $npools = $nprocx * $nprocy ;
 $nproc  = $nprocx * $nprocy ;
 
 unless ( $nproc eq ( $nprocx * $nprocy ) ) { die "NPROCX ($nprocx) * NPROCY ($nprocy) is not equal to NPROC ($nproc)\n"; }
-
 
 #
 # Define the default background job with keywords
@@ -80,7 +84,6 @@ $par_job{'NODES'}    = $submit_type.' -l nodes='.$nodes.':ppn='.$tasks ;
 $par_job{'ZNPROC'}   = 'export NPROC='.$nproc ;
 $par_job{'ZNPROCX'}  = 'export NPROCX='.$nprocx ;
 $par_job{'ZNPROCY'}  = 'export NPROCY='.$nprocy ;
-$par_job{'ZMPPCD' }  = 'cd '.$ENV{"WRK"} ;
 $par_job{'ZMPPEXEC'} = 'export MPPEXEC="/usr/bin/mpiexec -n '.$nproc.' "' ;
 
 #
