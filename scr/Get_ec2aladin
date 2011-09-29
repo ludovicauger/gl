@@ -99,8 +99,8 @@ EOF
 if [ $BDSTRATEGY == "jb_ensemble" ] ; then
 
 # Ensemble case
-# JB_ENS_MEMBER=some_number has to be set and exported in config_exp.h 
-JB_ENS_MEMBER=${JB_ENS_MEMBER-1}
+# ENS_MEMBER=some_number has to be set and exported in config_exp.h 
+ENS_MEMBER=${ENS_MEMBER-1}
 
 cat >>marsdir$$ <<EOF         
 retrieve,
@@ -115,17 +115,17 @@ retrieve,
     PARAM      = T/U/V/LNSP,
     AREA       = $NOR/$WES/$SOU/$EAS,
     GRID       = $DLON/$DLAT,
-    NUMBER     = $JB_ENS_MEMBER
+    NUMBER     = $ENS_MEMBER
 retrieve,
     REPRES     = GG,
     PARAM      = Q,
-    NUMBER     = $JB_ENS_MEMBER
+    NUMBER     = $ENS_MEMBER
 retrieve,
     TYPE       = PF,
     LEVELIST   = 1,
     REPRES     = SH,
     PARAM      = Z,
-    NUMBER     = $JB_ENS_MEMBER
+    NUMBER     = $ENS_MEMBER
 EOF
 
 else

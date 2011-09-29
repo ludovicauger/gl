@@ -142,7 +142,10 @@ BDSTRATEGY=simulate_operational           # Which boundary strategy to follow
                                 #                        12h old boundaries at 00 and 12 and
                                 #                        06h old boundaries at 06 and 18
                                 # jb_ensemble          : Same as same_forecast but used for JB-statistics generation
-                                #                        with this you should export JB_ENS_MEMBER=some_number
+                                #                        with this you should export ENS_MEMBER=some_number
+                                # enda                 : use ECMWF ENDA data for running ensemble data assimilation
+                                #                        note only LL up to 9h is supported
+                                #                        with this you should export ENS_MEMBER=some_number
                                 # eps_ec               : ECMWF EPS members (on reduced gaussian grid)
                                 #                      : Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
 

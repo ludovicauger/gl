@@ -41,16 +41,16 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
       trigger ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 3 ))
 
       family MARS
-if( $ENV{BDSTRATEGY} eq 'jb_ensemble' )
+if( $ENV{BDSTRATEGY} eq 'jb_ensemble' ||  $ENV{BDSTRATEGY} eq 'enda'  )
          complete 1
 endif
          trigger ( ../InitRun == complete )
          task MARS_stage_obs
-if( ( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' ) || $ENV{COMPCENTRE} ne 'ECMWF' )
+if( ( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' ) || $ENV{COMPCENTRE} ne 'ECMWF' || $ENV{BDSTRATEGY} eq 'jb_ensemble' || $ENV{BDSTRATEGY} eq 'enda' )
             complete 1
 endif
          task MARS_stage_bd
-if( $ENV{COMPCENTRE} ne 'ECMWF' || $ENV{HOST_MODEL} =~ /a/ )
+if( $ENV{COMPCENTRE} ne 'ECMWF' || $ENV{HOST_MODEL} =~ /a/ || $ENV{BDSTRATEGY} eq 'jb_ensemble' || $ENV{BDSTRATEGY} eq 'enda' )
             complete 1
 endif
       endfamily # MARS

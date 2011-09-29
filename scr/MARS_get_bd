@@ -163,10 +163,10 @@ else
 
 fi
 
-if [ $BDSTRATEGY == "jb_ensemble" ] ; then
+if [ $BDSTRATEGY == "jb_ensemble" -o  $BDSTRATEGY == "enda" ] ; then
    #
    # Ensemble case
-   # JB_ENS_MEMBER=some_number has to be set and exported in config_exp.h
+   # ENS_MEMBER=some_number has to be set and exported from config_exp.h
    #
    if [ "$DTG" -lt 2009010100 ]; then
       EXPVER=1
@@ -184,10 +184,8 @@ if [ $BDSTRATEGY == "jb_ensemble" ] ; then
       TYPE=$TYPE
    fi
 elif [ $BDSTRATEGY == "eps_ec" ] ; then
-##    EXPVER=1
     EXPVER=fj4s
     STREAM=ENFO
-##    CLASS=OD
     CLASS=RD
     TYPE=CF
     [ $ENSMBR -gt 0 ] && TYPE=PF
@@ -198,24 +196,26 @@ else
     TYPE=$TYPE
 fi
 
-if [ $BDSTRATEGY == "jb_ensemble" -a $DTG -gt 2006110100 ] ; then
+if [ $BDSTRATEGY == "jb_ensemble" -o $BDSTRATEGY == "enda" ]; then
+   if [ $DTG -gt 2006110100 ] ; then
 
-   JB_ENS_MEMBER=${JB_ENS_MEMBER-1}
+       ENS_MEMBER=${ENS_MEMBER-1}
 
 cat >> $FILE <<EOF         
 $MARS_COMMAND,
-    NUMBER     = $JB_ENS_MEMBER,
+    NUMBER     = $ENS_MEMBER,
 EOF
-elif [ $BDSTRATEGY == "eps_ec" ] ; then
+   elif [ $BDSTRATEGY == "eps_ec" ] ; then
 cat >> $FILE <<EOF
 $MARS_COMMAND,
     NUMBER = $ENSMBR,
 EOF
-else
+   else
 cat >> $FILE <<EOF         
 $MARS_COMMAND,
 EOF
 
+   fi
 fi
 
 #
@@ -283,10 +283,10 @@ $MARS_COMMAND,
     PARAM      = $SURFPARAM
 EOF
 
-if [ $BDSTRATEGY == "jb_ensemble" ] ; then
+if [ $BDSTRATEGY == "jb_ensemble" -o $BDSTRATEGY == "enda" ] ; then
    #
    # Ensemble case
-   # JB_ENS_MEMBER=some_number has to be set and exported in config_exp.h
+   # ENS_MEMBER=some_number has to be set and exported in config_exp.h
    #
    if [ "$DTG" -lt 2009010100 ]; then
       EXPVER=EX4L
@@ -319,13 +319,13 @@ else
       TYPE=$TYPE
 fi
 
-if [ $BDSTRATEGY == "jb_ensemble" ] ; then
+if [ $BDSTRATEGY == "jb_ensemble" -o $BDSTRATEGY == "enda" ] ; then
 
-   JB_ENS_MEMBER=${JB_ENS_MEMBER-1}
+   ENS_MEMBER=${ENS_MEMBER-1}
 
 cat >> $FILE <<EOF         
 $MARS_COMMAND,
-    NUMBER     = $JB_ENS_MEMBER,
+    NUMBER     = $ENS_MEMBER,
 EOF
 elif [ $BDSTRATEGY == "eps_ec" ] ; then
 cat >> $FILE <<EOF
@@ -367,6 +367,8 @@ EOF
 # Get orography
 LEVCMD="LEVELIST  = 1,"
 if [ $BDSTRATEGY == "jb_ensemble" -a "$DTG" -lt 2009010100 ]; then
+    TYPE=PF
+elif [ $BDSTRATEGY == "enda" -a "$DTG" -lt 2009010100 ]; then
     TYPE=PF
 elif [ $BDSTRATEGY == "eps_ec" ]; then
     TYPE=$TYPE
