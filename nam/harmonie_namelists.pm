@@ -1385,6 +1385,8 @@ NAMPHY2=>{
   'LFPMOIS' => '.FALSE.,',
   'LFPQ' => '.FALSE.,',
   'NFPCLI' => '3,',
+  'RFPCSAB' => '50.,',
+  'RFPCD2' => '50.,',
   'NRFP3S' => 'NRFP3S,',
  },
  NAMPHY=>{
@@ -2870,8 +2872,8 @@ NAMPHY2=>{
   'NOTVAR(1,9)' => '0,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
  },
  NAMOBS=>{
-  'LHDREJ' => '.FALSE.,',
-  'LHDRW10' => '.FALSE.,',
+  'LSLREJ' => '.FALSE.,',
+  'LSLRW10' => '.FALSE.,',
   'LMFSCRE' => '.FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE.,',
   'LMKCMARPL' => '.FALSE.,',
   'LSLREJ' => '.TRUE.,',
