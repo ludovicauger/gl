@@ -26,6 +26,10 @@
      x                   n_s,height_s,lmrgp,
      x                   scan_radius,search_radius)
 c
+c     Interpolate model surface data to observations points
+c     Data can be interpolated either bi-linear or by nearest gridpoint
+c     min/max data within a search radius can be extracted using order=2
+c
       use glkind, only: jpim,jprb
       use typez, only : geometry
       use interpol
@@ -259,6 +263,8 @@ c     MIN/MAX scanning
       end do
 c
       pmsl = exp( pmsl )
+c
+      CALL clear_interpol
 c
 c-------------------------------------------------------------------------------
 c

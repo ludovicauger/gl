@@ -25,6 +25,7 @@ c
       goto 100
  1000 n_l = n_l - 1
 
+      close(unit)
       call cross_check_station_id(n_l,stnr_l(1:n_l))
 
       return

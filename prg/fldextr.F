@@ -1,6 +1,6 @@
       PROGRAM fldextr
 c
-c     Extract data from HIRALM/ALADIN or AROME file
+c     Extract data from different data sources 
 c     for verification
 c    
 c     Modified from HIRVDA code
@@ -22,8 +22,9 @@ c
       use typez,            only : geometry,gribkey
       use rotations,        only : rotate_winds,do_prepare_rotation,
      x                             rotate_a_field,rp_lat,rp_lon
-      use griblist,         only : glist,lgribprint,print_geo
-      use namelist_control, only : printlev,polster_projlat
+      use griblist,         only : glist,lgribprint,print_geo,
+     x                             clear_gribhead
+      use namelist_control, only : printlev,polster_projlat,input_format
 
       implicit none
 
@@ -151,7 +152,7 @@ c
      x     t2m_up_min(n_dim_s)
 c
 
-      integer(kind=jpim) j,jlev,knrec
+      integer(kind=jpim) j,jlev
 c
       character*100 filnam
       character*7 filex
@@ -192,9 +193,9 @@ c
 
       ! model choices
       !-1,0 = HIRLAM 
-      ! 1 = ALADIN
+      ! 1 = ALADIN/ALARO
       ! 2 = UM
-      ! 3 = AROME ( i.e. ALADIN+SURFEX )
+      ! 3 = AROME 
       ! 4 = HIRLAM-MET.NO
       ! 5 = IFS
       ! 6 = LAPS
@@ -203,7 +204,7 @@ c
       namelist/namfld/lum,laladin,exp,nlev_t,pres_t,um_fclen,
      c                model,iexclude,land_limit,lmrgp,
      c                scan_radius,polster_projlat,lhcorr,
-     c                search_radius
+     c                search_radius,input_format
 
 c-------------------------------------------------------------------------------
 #ifdef ALADIN
@@ -217,6 +218,7 @@ c
       lhave_rh=.false.
 
       nlev_t = 5
+      pres_t = 0._jprb
       pres_t(1) = 850._jprb
       pres_t(2) = 700._jprb
       pres_t(3) = 500._jprb
@@ -227,6 +229,7 @@ c
 
       model     = 0
       iexclude  = 10
+      um_fclen  = 0
 c
       printlev = 0
       polster_projlat = 60._jprb
@@ -234,6 +237,7 @@ c
       scan_radius   = 5
       search_radius = 0
       lmaxmin = .false.
+      input_format = 'FA'
 c
       inquire(file=fldname,exist=lnamex)
 c
@@ -261,7 +265,7 @@ c
       CASE(-1,0)
          WRITE(6,*)'You are running any HIRLAM'
       CASE(1)
-         WRITE(6,*)'You are running ALADIN'
+         WRITE(6,*)'You are running ALADIN/ALARO'
       CASE(2)
          WRITE(6,*)'You are running UM'
          do_temp = .FALSE.
@@ -327,20 +331,22 @@ c
 #ifdef ALADIN
       CASE(1,3)
 
-         ! ALADIN/AROME
+         ! ALADIN/ALARO/AROME
 
          WRITE(cunit(6:7),'(I2.2)')lunarc
-         CALL OPENFA(LUNARC,cunit,modgeo,key,knrec)
+         lgribprint = .FALSE.
+         CALL aopen(lunarc,cunit)
+         modgeo = glist%geo
+         key    = glist%key(1)
 
-         glist%geo = modgeo
-
-         !
-         ! Use only the inner part of the model
-         ! and to match with the surfex file.
-         !
-
-         modgeo%nlon = modgeo%nlon - modgeo%nlon_e 
-         modgeo%nlat = modgeo%nlat - modgeo%nlat_e 
+         IF (TRIM(input_format) =='FA') THEN
+            !
+            ! Use only the inner part of the model
+            ! and to match with the surfex file.
+            !
+            modgeo%nlon = modgeo%nlon - modgeo%nlon_e 
+            modgeo%nlat = modgeo%nlat - modgeo%nlat_e 
+         ENDIF
 
 #endif
 
@@ -522,7 +528,7 @@ c
        first_file=.false.
 
 #ifdef ALADIN
-      CASE(1)
+      CASE(1,3)
 
          call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
@@ -531,22 +537,7 @@ c
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            err_ind,found_lsm,
-     x            lunarc,.false.)
-
-         ts_t = ts
-         first_file=.false.
-
-      CASE(3)
-
-         call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,
-     x            fis,ps,t,q,u,v,ts,
-     x            t2m,rh2m,u10m,v10m,gust,accprl,accprc,
-     x            ntotal,mask,land_limit,
-     x            key,
-     x            afull,bfull,ahalf,bhalf,
-     x            err_ind,found_lsm,
-     x            lunarc,.true.)
-
+     x            lunarc,(model==3))
 
          ts_t = ts
          first_file=.false.
@@ -912,6 +903,7 @@ c
      x        u10m_s(1:n_s),    v10m_s(1:n_s),
      x        u10m_reg_s(1:n_s),v10m_reg_s(1:n_s))
 c
+c
       do j=1,n_s
 c
          if( inside_s(j) ) then
@@ -1087,6 +1079,7 @@ c
       endif
 c
       close(16)
+      CALL clear_gribhead(glist)
 c
 
   200 format(2i4)
