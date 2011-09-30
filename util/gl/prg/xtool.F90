@@ -1,14 +1,14 @@
 PROGRAM xtool
 
  ! 
- ! Tool for GRIB file modification
+ ! Tool for GRIB/FA file modification
  !
- ! Read two grib files and perform operator on the fields
+ ! Read two files and perform operator on the fields
  ! 
- ! Output is a new gribfield with the same grib information as 
+ ! Output is a new gribfield with the same grib information as in
  ! the first field
  !
- ! Fields may be interpolated
+ ! Fields may be interpolated or resampled
  !
  ! Ulf Andrae, SMHI, 2008
  !
@@ -74,9 +74,11 @@ PROGRAM xtool
             found_file,ldum,ldum2,         &
             lsetup_readkey,                &
             bookkeeping,rescaling,         &
-            found_any_file
+            found_any_file,                &
+            lmisval_field 
 
- LOGICAL, ALLOCATABLE :: ltmp(:,:),lmap(:,:),ltmp_resample(:,:)
+ LOGICAL, ALLOCATABLE :: ltmp(:,:),lmap(:,:),ltmp_resample(:,:), &
+                         luse(:)
 
  !------------------------------------------------------------
 #ifdef ALADIN
@@ -613,6 +615,7 @@ PROGRAM xtool
  IF (.NOT.ALLOCATED(lmap)  ) ALLOCATE(  lmap(outgeo%nlon,outgeo%nlat))
  IF (.NOT.ALLOCATED(fld)   ) ALLOCATE(   fld(outgeo%nlon,outgeo%nlat,nid))
  IF (.NOT.ALLOCATED(allfld)) ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
+ IF (.NOT.ALLOCATED(luse))   ALLOCATE(luse(nreadkey+npppkey))
 
  IF (.NOT.ALLOCATED(accfld) .AND. cdtg(1) /= -1 ) THEN
      ALLOCATE(accfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
@@ -620,6 +623,7 @@ PROGRAM xtool
  ENDIF
 
  found_any_file = .TRUE.
+ luse           = .FALSE.
 
  !
  ! Loop over all requested fields 
@@ -628,6 +632,8 @@ PROGRAM xtool
  DO j=1,nreadkey
 
     key=readkey(j)
+
+    fld = missing_data
 
     DO id = 1,nid
 
@@ -642,17 +648,25 @@ PROGRAM xtool
 
        ! Copy date information
        CALL soft_check_key(key,fhead(id)%key,fhead(id)%nkey)
+       lmisval_field = .FALSE.
 
        SELECT CASE(TRIM(iform(id)))
 
-
        CASE('GRIB')
 
-          key=fhead(id)%key(key%pos)
-          CALL mgread(fhead(id)%unit,      &
-                      fhead(id)%geo%nlon,  &
-                      fhead(id)%geo%nlat,  &
-                      key,tmp)
+          IF ( key%pos /= -1 ) THEN
+            key=fhead(id)%key(key%pos)
+            CALL mgread(fhead(id)%unit,      &
+                        fhead(id)%geo%nlon,  &
+                        fhead(id)%geo%nlat,  &
+                        key,tmp)
+          ELSE
+            IF ( printlev > 0 ) &
+            CALL print_gribkey('Missing',key)
+            lmisval_field = .TRUE.
+            tmp = misval
+          ENDIF
+
 #ifdef ALADIN
        CASE('FA')
 
@@ -676,7 +690,8 @@ PROGRAM xtool
           ALLOCATE(ltmp(fhead(id)%geo%nlon,fhead(id)%geo%nlat))
           ltmp = .TRUE.
 
-          IF ( lmisval .OR. TRIM(operator) == 'SAL' ) THEN
+          IF ( (lmisval_field .OR. lmisval)   &
+                .OR. TRIM(operator) == 'SAL' ) THEN
              WHERE(ABS(tmp - misval ) < 1._jprb ) ltmp = .FALSE.
           ENDIF
 
@@ -703,7 +718,6 @@ PROGRAM xtool
                 !
                 ! Average
                 !
-
 
                 ALLOCATE(ltmp_resample(outgeo%nlon,outgeo%nlat))
                 ltmp_resample = .TRUE.
@@ -755,6 +769,8 @@ PROGRAM xtool
           lmap = .FALSE.
        ENDWHERE
 
+       luse(j)=(ANY(lmap))
+
        SELECT CASE(TRIM(operator))
 
        !
@@ -788,6 +804,9 @@ PROGRAM xtool
        ELSEWHERE
           lmap = .FALSE.
        ENDWHERE
+
+       luse(j)=(ANY(lmap))
+       WRITE(6,*)'LUSE',j,luse(j)
 
        SELECT CASE(TRIM(operator))
 
@@ -875,7 +894,6 @@ PROGRAM xtool
          ENDIF
        ENDIF
 
-
     CASE(3)
 
        WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6_jprb .AND.   &
@@ -885,6 +903,8 @@ PROGRAM xtool
        ELSEWHERE
           lmap = .FALSE.
        ENDWHERE
+
+       luse(j)=(ANY(lmap))
 
        SELECT CASE(TRIM(operator))
 
@@ -1129,12 +1149,15 @@ PROGRAM xtool
 
     ELSE
 
-       DO i=1,nreadkey
-          WHERE( .NOT. lmap ) allfld(:,:,i) = missing_data
-       ENDDO
+       ! Mask missing data
+       IF ( ANY(lmap) ) THEN
+         DO i=1,nreadkey
+           WHERE( .NOT. lmap ) allfld(:,:,i) = missing_data
+         ENDDO
+       ENDIF
 
        SELECT CASE(TRIM(output_format))
- 
+
        CASE('GRIB')
 
           IF (ASSOCIATED(glist%ahalf)) DEALLOCATE(glist%ahalf,glist%bhalf)
@@ -1169,14 +1192,25 @@ PROGRAM xtool
           WRITE(6,'(A2,3A4,A40,4A14)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
 
           DO i=1,nreadkey
-        
-             bias = SUM(allfld(:,:,i)) /                     &
-                    FLOAT(outgeo%nlon*outgeo%nlat)
-             rms  = SQRT (SUM(allfld(:,:,i)*allfld(:,:,i)) / &
-                    FLOAT(outgeo%nlon*outgeo%nlat))
 
-             mindiff = MINVAL(allfld(:,:,i))
-             maxdiff = MAXVAL(allfld(:,:,i))
+             IF ( luse(i) ) THEN
+        
+               bias = SUM(allfld(:,:,i)) /                     &
+                      FLOAT(outgeo%nlon*outgeo%nlat)
+               rms  = SQRT (SUM(allfld(:,:,i)*allfld(:,:,i)) / &
+                      FLOAT(outgeo%nlon*outgeo%nlat))
+
+               mindiff = MINVAL(allfld(:,:,i))
+               maxdiff = MAXVAL(allfld(:,:,i))
+
+             ELSE
+
+               bias    = missing_data
+               rms     = missing_data
+               mindiff = missing_data
+               maxdiff = missing_data
+
+             ENDIF
 
              CALL grib_text(readkey(i),arg)
              WRITE(6,'(A2,3(I4.3),A40,4en14.3e3)')'| ',&
@@ -1215,6 +1249,7 @@ PROGRAM xtool
  ! Clear the rest of the fields
  !
 
+ IF (ALLOCATED(luse   )) DEALLOCATE(luse)
  IF (ALLOCATED(lmap   )) DEALLOCATE(lmap)
  IF (ALLOCATED(fld    )) DEALLOCATE(fld)
  IF (ALLOCATED(allfld )) DEALLOCATE(allfld)

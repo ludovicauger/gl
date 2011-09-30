@@ -175,7 +175,7 @@ MODULE namelist_control
   istart   = 0
   istop    = 0
   jstart   = 0
-  istop    = 0
+  jstop    = 0
 
   lfiyy    = 1111
   lfimm    = 01

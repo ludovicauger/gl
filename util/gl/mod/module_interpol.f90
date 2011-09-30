@@ -62,7 +62,7 @@ MODULE interpol
 
  ! Logical flags
  LOGICAL :: done_setup         = .FALSE.,       &
-            done_weights(-1:1) = .FALSE.,       &
+            done_weights(-1:2) = .FALSE.,       &
             is_a_field         = .TRUE. ,       &
             demand_inside      = .TRUE.
 

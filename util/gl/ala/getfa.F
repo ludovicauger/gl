@@ -6,11 +6,16 @@
      x                  err_ind,found_lsm,
      x                  LUNARC,larome)
 C
+C     Read HARMONIE data for verification. Input format can be either 
+C     GRIB or FA controlled by the namelist variable input_format.
+C     To make sure this works the GRIB parameters has to be used
+C     
 
       USE glkind, ONLY: jpim,jprb
       USE typez
       USE GRIBLIST
       USE SPECTRAL
+      USE namelist_control, only: input_format
 
       IMPLICIT NONE
 C
@@ -18,8 +23,6 @@ C-------------------------------------------------------------------
 C
 C    0.1  INPUT AND OUTPUT PARAMETERS
 C
-      INTEGER(KIND=jpim) ntyp
-      PARAMETER(ntyp=5)
       INTEGER(KIND=jpim) NLEV,NX,NY
       LOGICAL LAROME
       REAL(KIND=jprb) FIS(NX,NY),         PS(NX,NY),
@@ -38,14 +41,11 @@ C
       REAL(KIND=jprb)    AFULL(NLEV),BFULL(NLEV),
      x        AHALF(nlev+1),BHALF(nlev+1),land_limit,
      x        err_ind
-      INTEGER(KIND=jpim) LUNARC,ibari,ibari2
+      INTEGER(KIND=jpim) LUNARC
 
       LOGICAL :: mask(nx,ny),found_lsm
 
       TYPE(gribkey ) :: key
-
-      CHARACTER(LEN=7) :: cunit
-
 C
 C-----------------------------------------------------------------------
 C
@@ -65,15 +65,19 @@ C*    4.0   OPEN THE FIELD DATA BASE FILE
 C
 !     CALL OPENFA(LUNARC,'fort.10',geo,key,knrec)
       
-      cunit='fort.10'
-      WRITE(cunit(6:7),'(I2.2)')lunarc
-      CALL faitou(ierr,lunarc,.true.,cunit,'OLD',
-     +     .true.,.true.,0,ibari,ibari2,'ALD')
-      CALL lfinim(ierr,lunarc,0)         ! lower print level
-      CALL lfimst(ierr,lunarc,0)         ! do not print stats
+c     cunit='fort.10'
+c     WRITE(cunit(6:7),'(I2.2)')lunarc
+c     CALL faitou(ierr,lunarc,.true.,cunit,'OLD',
+c    +     .true.,.true.,0,ibari,ibari2,'ALD')
+c     CALL lfinim(ierr,lunarc,0)         ! lower print level
+c     CALL lfimst(ierr,lunarc,0)         ! do not print stats
 
+      CALL print_geo(glist%geo)
+
+c     CALL aopen(lunarc,cunit)
       ! We use glist%geo since modgeo is modified
-      IF (do_spectral) CALL setup_spectral(glist%geo)
+      IF ( input_format == 'FA' .AND.do_spectral)
+     +   CALL setup_spectral(glist%geo)
 C
 C-----------------------------------------------------------------------
 C
@@ -92,7 +96,7 @@ C
          key%ppp = 006
          key%lll = 000
          CALL print_gribkey('Try',key)
-         CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+         CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          IF ( key%pos == -1 ) THEN
            fis = err_ind
          ELSE
@@ -109,7 +113,7 @@ C
          key%ppp = 001
          key%lll = 000
          CALL print_gribkey('Try',key)
-         CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+         CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          IF ( key%pos == -1 ) THEN
             ps = err_ind
          ELSE
@@ -133,7 +137,7 @@ C
       key%name = '#'
       key%ppp = 011
       CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
 
       IF ( key%pos == -1 ) THEN
          WRITE(6,*)'No model level data found in getfa'
@@ -147,7 +151,7 @@ C*                5.3.4  HUMIDITY
 C
       key%name = '#'
       key%ppp = 051
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       Q(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
 C
@@ -155,7 +159,7 @@ C*                5.3.3  U COMPONENT
 C
       key%name = '#'
       key%ppp = 033
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       U(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
 C
@@ -163,7 +167,7 @@ C*                5.3.4  V COMPONENT
 C
       key%name = '#'
       key%ppp = 034
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       V(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
 
@@ -178,7 +182,7 @@ C
       key%ppp = 011
       key%lll = 002
       CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       IF ( key%pos == -1 ) THEN
          T2M = err_ind
       ELSE
@@ -195,7 +199,7 @@ C
       key%ppp = 052
       key%lll = 002
       CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       IF ( key%pos == -1 ) THEN
          RH2M = err_ind
       ELSE
@@ -212,7 +216,7 @@ C
       key%ppp = 033
       key%lll = 010
       CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       IF ( key%pos == -1 ) THEN
          U10M = err_ind
       ELSE
@@ -229,7 +233,7 @@ C
       key%ppp = 034
       key%lll = 010
       CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       IF ( key%pos == -1 ) THEN
          V10M = err_ind
       ELSE
@@ -247,7 +251,7 @@ c        key%TTT = 105
 c        key%ppp = 061
 c        key%lll = 457
          CALL print_gribkey('Try',key)
-         CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+         CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          IF ( key%pos == -1 ) THEN
             ACCPRL = err_ind
             WRITE(6,*)'no value from 061'
@@ -261,7 +265,7 @@ c           #key%TTT = 105
 c           #key%ppp = 062
 c           #key%lll = 457
             CALL print_gribkey('Try',key)
-            CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+            CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
             ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
    
 C
@@ -272,7 +276,7 @@ c           #key%TTT = 105
 c           #key%ppp = 063
 c           #key%lll = 457
             CALL print_gribkey('Try',key)
-            CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+            CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
             ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
    
          ENDIF
@@ -288,7 +292,7 @@ C
       key%ppp = 062
       key%lll = 000
       CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       IF ( key%pos == -1 ) THEN
          ACCPRL = err_ind
       ELSE
@@ -301,7 +305,7 @@ C
       key%ppp = 079
       key%lll = 000
       CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       IF ( key%pos == -1 ) THEN
          ACCPRL = err_ind
       ELSE
@@ -318,7 +322,7 @@ C
       key%ppp = 063
       key%lll = 000
       CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       IF ( key%pos == -1 ) THEN
          ACCPRC = err_ind
       ELSE
@@ -331,7 +335,7 @@ C
       key%ppp = 078
       key%lll = 000
       CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       IF ( key%pos == -1 ) THEN
          ACCPRC = err_ind
       ELSE
@@ -352,7 +356,7 @@ C
       key%ppp = 081
       key%lll = 000
       CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       IF (key%pos /= -1 ) THEN
          work = fldwrk(1:nx,1:ny)
          mask = ( work >= land_limit )
@@ -370,7 +374,7 @@ C
       key%ppp = 011
       key%lll = 000
       CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
 
       IF (key%pos == -1 ) THEN
          TS = err_ind
@@ -385,7 +389,7 @@ C
       key%ppp = 071
       key%lll = 000
       CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       IF (key%pos == -1 ) THEN
          NTOTAL = err_ind
       ELSE
@@ -397,25 +401,28 @@ C*             5.11  wind gust
 C
       IF ( any ( abs (gust(:,:) - err_ind) < 1.e-6_jprb)) THEN
 
-        key%name = 'CLSU.RAF.MOD.XFU'
-c       key%TTT = 105
-c       key%ppp = 162
-c       key%lll = 010
+c       key%name = 'CLSU.RAF.MOD.XFU'
+        key%name = '#'
+        key%TTT = 105
+        key%ppp = 162
+        key%lll = 010
         CALL print_gribkey('Try',key)
-        CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+        CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
         IF ( key%pos == -1 ) THEN
            gust = err_ind
         ELSE
-          key%name = 'CLSV.RAF.MOD.XFU'
-c         key%TTT = 105
-c         key%ppp = 163
-c         key%lll = 010
+c         key%name = 'CLSV.RAF.MOD.XFU'
+          key%name = '#'
+          key%TTT = 105
+          key%ppp = 163
+          key%lll = 010
           CALL print_gribkey('Try',key)
-          CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk1)
+          CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk1)
           IF ( key%pos == -1 ) THEN
              gust = err_ind
           ELSE
-             gust(:,:) = sqrt(fldwrk(:,:)**2+fldwrk1(:,:)**2)
+             gust(:,:) = 
+     x       sqrt(fldwrk(1:nx,1:ny)**2+fldwrk1(1:nx,1:ny)**2)
           ENDIF
         ENDIF
 
@@ -425,7 +432,8 @@ C-----------------------------------------------------------------------
 C
 C*      6.0 CLOSE THE FIELD DATA BASE FILE
 C
-      CALL lfifer(IERR,LUNARC,' ')
+!      CALL lfifer(IERR,LUNARC,' ')
+       CALL aclose(lunarc,input_format,'READ',ierr)
           
 C
 C-----------------------------------------------------------------------
@@ -442,6 +450,7 @@ c
          bfull(ilev) = 0.5_jprb * SUM(bhalf(ilev:ilev+1))
       ENDDO
 
+      IF ( input_format == 'FA' ) CALL clear_spectral
 c
 C-----------------------------------------------------------------------
 C

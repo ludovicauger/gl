@@ -98,6 +98,8 @@ c
       inside_obs = .false.
       inside_obs(1:nobs) = inside(:,1)
 
+      CALL clear_interpol
+
 c
 c
 c-------------------------------------------------------------------------------
