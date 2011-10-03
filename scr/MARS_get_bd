@@ -201,21 +201,21 @@ if [ $BDSTRATEGY == "jb_ensemble" -o $BDSTRATEGY == "enda" ]; then
 
        ENS_MEMBER=${ENS_MEMBER-1}
 
-cat >> $FILE <<EOF         
+   cat >> $FILE <<EOF         
 $MARS_COMMAND,
     NUMBER     = $ENS_MEMBER,
 EOF
-   elif [ $BDSTRATEGY == "eps_ec" ] ; then
-cat >> $FILE <<EOF
+   fi
+elif [ $BDSTRATEGY == "eps_ec" ] ; then
+   cat >> $FILE <<EOF
 $MARS_COMMAND,
     NUMBER = $ENSMBR,
 EOF
-   else
-cat >> $FILE <<EOF         
+else
+   cat >> $FILE <<EOF         
 $MARS_COMMAND,
 EOF
 
-   fi
 fi
 
 #
