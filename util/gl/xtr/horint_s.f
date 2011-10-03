@@ -134,6 +134,7 @@ c     Setup bi linear interpolation
 
 c     Setup MIN/MAX scanning 
       sr = search_radius 
+      ltrunk_search = .false.
       CALL setup_weights(2,obsgeo,modgeo,mask)
 
 c     MostRepresentativeGridPoint interpolation
