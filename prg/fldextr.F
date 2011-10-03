@@ -25,6 +25,7 @@ c
       use griblist,         only : glist,lgribprint,print_geo,
      x                             clear_gribhead
       use namelist_control, only : printlev,polster_projlat,input_format
+      use spectral,         only : clear_spectral
 
       implicit none
 
@@ -281,6 +282,10 @@ c
         WRITE(6,*)'No such model implemented'
         CALL abort
       END SELECT 
+c
+c
+c     Input data is always GRIB unless we run HARMONIE
+      IF ( model /= 1 .AND. model /= 3 ) input_format ='GRIB'
 c
 c
 c-------------------------------------------------------------------------------
@@ -630,6 +635,8 @@ c
       END SELECT
 
       END DO FILE_LOOP
+c
+      IF ( input_format == 'FA' ) CALL clear_spectral
 c
 c-------------------------------------------------------------------------------
 c
