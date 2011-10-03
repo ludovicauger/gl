@@ -779,6 +779,13 @@ c-------------------------------------------------------------------------------
 c
 c horizontal interpolation for SYNOP stations
 c
+      t2m_up_max = err_ind
+      t2m_up_min = err_ind
+      w10m_up_max = err_ind
+      w10m_up_min = err_ind
+      prec_up_max = err_ind
+      prec_up_min = err_ind
+
       call horint_s(modgeo%nlon,modgeo%nlat,
      x              pmsl,ntotal,vis,q2m,td2m,
      x              t2m,rh2m,u10m,v10m,accprl,accprc,
