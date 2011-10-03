@@ -12,14 +12,14 @@ trap "Trapbody $WDIR ; exit 1" 0
 #
 # Blending of different files
 # RunBlend FILE1 FILE2 OUTPUTFILE
-# FILE1: File which from we should take cloud fields, TKE, ...
-# FILE2: File which from we should take the rest
+# FILE1: File which from we should take main model state
+# FILE2: File which from we should take cloud fields, TKE, ...
 #
 
 # Get the input
 ln -s $1 FILE1
 ln -s $2 FILE2
-cp    $2 FILE3
+cp    $1 FILE3
 
 # TKE settings
 if [ $PHYSICS = alaro ] ; then
