@@ -33,6 +33,7 @@ MODULE interpol
  ! MIN/MAX search variables
  INTEGER(KIND=jpim) :: sr          = 0
  CHARACTER(LEN=10)  :: search_type = 'UNDEF'
+ LOGICAL            :: ltrunk_search = .FALSE.
 
  ! Output grid lat lon
  REAL(KIND=jprb),    ALLOCATABLE :: lat(:,:),lon(:,:)
@@ -123,8 +124,9 @@ MODULE interpol
 
   missing_data = -9999._jprb
 
-  sr          = 0
-  search_type = 'UNDEF'
+  sr            = 0
+  search_type   = 'UNDEF'
+  ltrunk_search = .FALSE.
 
  END SUBROUTINE clear_interpol
 
@@ -436,7 +438,7 @@ MODULE interpol
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,k,l
+ INTEGER(KIND=jpim) :: i,j,k,l,lsr
 
  REAL(KIND=jprb)    :: wx,wy,wsum,      &
             lat_ind_min,lat_ind_max,    &
@@ -461,10 +463,15 @@ MODULE interpol
     lon_ind_min = 1              + iex 
     lon_ind_max = ingeo%nlon     - iex 
  CASE(2)
-    lat_ind_min = 1              + iex + sr
-    lat_ind_max = ingeo%nlat     - iex - sr
-    lon_ind_min = 1              + iex + sr
-    lon_ind_max = ingeo%nlon     - iex - sr
+    IF ( ltrunk_search ) THEN
+       lsr=0
+    ELSE
+       lsr=sr
+    ENDIF
+    lat_ind_min = 1              + iex + lsr
+    lat_ind_max = ingeo%nlat     - iex - lsr
+    lon_ind_min = 1              + iex + lsr
+    lon_ind_max = ingeo%nlon     - iex - lsr
  END SELECT
 
  SELECT CASE(order)
@@ -798,6 +805,13 @@ MODULE interpol
           ie=ii_2(i,j)+sr
           js=jj_2(i,j)-sr
           je=jj_2(i,j)+sr
+
+          IF ( ltrunk_search ) THEN
+             is = MAX(is,1)
+             ie = MIN(ie,ilon)
+             js = MAX(js,1)
+             je = MIN(je,ilat)
+          ENDIF
 
           SELECT CASE(TRIM(search_type))
             CASE('MIN')
