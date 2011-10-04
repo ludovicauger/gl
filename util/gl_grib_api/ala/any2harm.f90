@@ -288,7 +288,6 @@ SUBROUTINE any2harm(infile,outfile)
  surfkey%faname = 'SURFPRESSION'
  CALL soft_check_key_name(surfkey,readkey,nreadkey)
  jj = surfkey%pos
- CALL print_grib_api_key('PS',readkey(jj))
 
  !
  ! Loop over all fields in the infile 

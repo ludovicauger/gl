@@ -17,7 +17,8 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  USE typez,     ONLY : geometry,grib_api_key
  USE konstants, ONLY : gconv,rd1,eps
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
-                       int_print,clear_interpol,missing_data
+                       int_print,clear_interpol,missing_data,           &
+                       lon_ind,lat_ind
  USE grib_api_list,  ONLY : soft_check_key,glist,soft_check_key_name
  USE namelist_control, ONLY : rmisval
 
@@ -41,7 +42,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,lsm_pos,lst_pos,clay_pos
+ INTEGER(KIND=jpim) :: i,j,lsm_pos,lst_pos,clay_pos
 
  REAL(KIND=jprb), ALLOCATABLE ::        &
                        oldfld(:,:),     &
@@ -63,6 +64,9 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  TYPE(grib_api_key) :: key,climkey
 
  !----------------------------------------------------------------------
+ WRITE(6,*)
+ WRITE(6,*)'Translate and interpolate ECMWF surface data'
+ WRITE(6,*)
 
  ! ALlocate
  ALLOCATE(fullfld(ingeo%nlon,ingeo%nlat),     &
@@ -96,33 +100,38 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  ! Translate lsm to logical mask
  outlsm = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb ) 
 
- key%faname = 'SURFPROP.ARGILE'
- CALL soft_check_key_name(key, readkey(1:nreadkey), nreadkey)
- IF (key%pos == -1 ) THEN
-   WRITE(6,*)'Could not find clay'
-   CALL abort
- ENDIF
- clay_pos = key%pos
+ IF (lswiconv) THEN
 
+    ! Read fraction of clay for SWI conversion
 
- !
- ! Read the ECMWF Soil Texture Type field
- !
+    key%faname = 'SURFPROP.ARGILE'
+    CALL soft_check_key_name(key, readkey(1:nreadkey), nreadkey)
+    IF (key%pos == -1 ) THEN
+      WRITE(6,*)'Could not find clay'
+      CALL abort
+    ENDIF
+    clay_pos = key%pos
 
- key%faname     = '#'
- key%shortname  = 'slt'
- key%level      = 0
- key%levtype    = 'surface'
- CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
- CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
-            slt(1:filegeo%nlon,1:filegeo%nlat))
+    !
+    ! Read the ECMWF Soil Texture Type field
+    !
 
- IF (lswiconv .AND. key%pos == -1 ) THEN
-    write(6,*)'Soil Texture Type field not found: Soil Moisture conversion ', &
-   &          'via Soil Wetness Index cannot proceed.'
-    write(6,*)'Add " LSWICONV=.FALSE." to the naminterp namelist ',      &
-   &          'in script gl_bd to turn the conversion off.'
-    CALL abort
+    key%faname     = '#'
+    key%shortname  = 'slt'
+    key%level      = 0
+    key%levtype    = 'surface'
+    CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+    CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
+               slt(1:filegeo%nlon,1:filegeo%nlat))
+
+    IF (key%pos == -1) THEN
+       write(6,*)'Soil Texture Type field not found: Soil Moisture conversion ', &
+      &          'via Soil Wetness Index cannot proceed.'
+       write(6,*)'Add " LSWICONV=.FALSE." to the naminterp namelist ',      &
+      &          'in script gl_bd to turn the conversion off.'
+       CALL abort
+    ENDIF
+
  ENDIF
 
  IF ( lwrap ) THEN
@@ -147,6 +156,12 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
  CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
             lsm(1:filegeo%nlon,1:filegeo%nlat))
+
+ IF ( lwrap ) THEN
+    lsm(2:filegeo%nlon+1,:) = lsm(1:filegeo%nlon  ,:)
+    lsm(1               ,:) = lsm(  filegeo%nlon+1,:)
+    lsm(ingeo%nlon      ,:) = lsm(2               ,:)
+ ENDIF
  
  IF (key%pos /= -1 ) THEN
 
@@ -154,22 +169,34 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
     sst_found = .TRUE.
 
     ! Store the data and use it for the sst interpolation
-    fullfld(1:filegeo%nlon,1:filegeo%nlat) = lsm
-    IF ( lwrap ) THEN
-       fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon  ,:)
-       fullfld(1               ,:) = fullfld(  filegeo%nlon+1,:)
-       fullfld(ingeo%nlon      ,:) = fullfld(2               ,:)
-    ENDIF
+    fullfld = lsm
 
-    ! Check if it really has missing values
-    IF ( count(ABS(lsm-rmisval) < eps) == 0 ) THEN
+    !
+    ! Check if we really has missing values INSIDE our output domain
+    ! Fields with a bitmask may have missing values elsewhere
+    !
+
+    ! Setup interpolation to get locations in input grid
+    CALL clear_interpol
+    CALL setup_interpol(ingeo,intpgeo)
+    llsm = .TRUE.
+    CALL setup_weights(order,intpgeo,ingeo,llsm)
+
+    sst_is_not_lsm = .TRUE.
+    DO j=1,intpgeo%nlat
+      DO i=1,intpgeo%nlon
+        IF (ABS(lsm(lon_ind(i,j),lat_ind(i,j))-rmisval) < eps ) THEN
+           sst_is_not_lsm = .FALSE.
+        ENDIF
+      ENDDO
+    ENDDO
+
+    IF ( sst_is_not_lsm ) THEN
 
        ! Might of course be domain without land points, but who has such a domain?
        WRITE(6,*)
        WRITE(6,*)'Warning: SST field cannot be used as LSM'
        WRITE(6,*)
-
-       sst_is_not_lsm = .TRUE.
 
     ELSE
 
@@ -203,7 +230,11 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
     CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
                lsm(1:filegeo%nlon,1:filegeo%nlat))
 
-   IF (key%pos == -1 ) lsm_available = .FALSE.
+   IF (key%pos == -1 ) THEN
+      lsm_available = .FALSE.
+   ELSE
+      WRITE(6,*)'Use LSM as lsm...'
+   ENDIF
 
  ENDIF
 
@@ -219,9 +250,6 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  lsm_available = ( lsm_available .AND. .NOT.                               &
                    ( ( ALL(lsm >= 0.5_jprb) .AND. ANY(.NOT.outlsm) ) .OR.  &
                      ( ALL(lsm <  0.5_jprb) .AND. ANY(     outlsm) ) )  )
-
- WRITE(6,*)'LSM_AVAILABLE IS',lsm_available
-
 
  ! Setup first set of interpolation weights for SST
  IF ( lsm_available ) THEN
@@ -241,6 +269,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
       WRITE(6,*)'SST not found'
       CALL abort
    ENDIF
+
    !
    ! Interpolate ECMWF sst to sea points
    !
@@ -274,6 +303,9 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  !
    
  DO j=npar_surf_clim+1,npar_surf_clim + npar_surf
+    IF ( readkey(j)%shortname == '#' .AND.  &
+         readkey(j)%level     == -1  .AND.  &
+         readkey(j)%levtype   == '#' ) CYCLE
 
     CALL gread(gid,filegeo%nlon,filegeo%nlat,readkey(j),   &
                fullfld(1:filegeo%nlon,1:filegeo%nlat))
@@ -317,6 +349,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
                 ingeo%nlon, ingeo%nlat,fullfld,        &
                intpgeo%nlon,intpgeo%nlat,lst)
 
+
        IF ( lsm_available ) THEN
 
          !
@@ -330,8 +363,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
          ENDWHERE
 
          CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2,lst,   &
-                           hgt(:,:),             &
-                           .FALSE.,100._jprb,fill_all,0)
+                           hgt(:,:),.FALSE.,100._jprb,fill_all,0)
        ENDIF
 
     CASE('swvl1','swvl2')
