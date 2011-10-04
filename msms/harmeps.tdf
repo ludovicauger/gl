@@ -38,7 +38,9 @@ include build.inc
 
    family MakeCycleInput
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
-      trigger ( Build == complete and ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 )))
+      trigger ( Build == complete and \
+                InitRun == complete and \
+                ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 )))
 
       family MARS
 if( $ENV{BDSTRATEGY} eq 'jb_ensemble' )
