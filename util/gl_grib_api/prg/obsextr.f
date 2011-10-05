@@ -49,7 +49,7 @@ c
 c     arrays for SYNOP data
 c
       integer(kind=jpim) n_dim_s,n_s,n_s_useful
-      parameter (n_dim_s=7500)
+      parameter (n_dim_s=20000)
       integer(kind=jpim) stnr_s(n_dim_s)
 
       real(kind=jprb) lat_s(n_dim_s),lon_s(n_dim_s),
@@ -73,7 +73,6 @@ c
 c     arrays for radiosonde (TEMP) data
 c
       integer(kind=jpim) n_dim_t,n_t,n_t_useful
-cc      parameter (n_dim_t=650)
       parameter (n_dim_t=2000)
       character*20 nam_t(n_dim_t)
       integer(kind=jpim) stnr_t(n_dim_t)

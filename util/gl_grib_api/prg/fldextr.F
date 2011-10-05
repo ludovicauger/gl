@@ -72,7 +72,7 @@ c
       logical lhave_rh,lfile
 c
       integer(kind=jpim) n_dim_s,n_s,n_s_inside
-      parameter (n_dim_s=8500)
+      parameter (n_dim_s=20000)
       integer(kind=jpim)     stnr_s(n_dim_s)
       real(kind=jprb)         lat_s(n_dim_s),
      x             lon_s(n_dim_s),
@@ -80,7 +80,7 @@ c
       logical   inside_s(n_dim_s)
 c
       integer(kind=jpim) n_dim_t,n_t,n_t_inside
-      parameter (n_dim_t=750)
+      parameter (n_dim_t=2000)
       character*20 nam_t(n_dim_t)
       integer(kind=jpim)     stnr_t(n_dim_t)
       real(kind=jprb)         lat_t(n_dim_t),
