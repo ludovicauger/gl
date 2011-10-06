@@ -463,7 +463,7 @@
  54102                 43950 116116  XILIN HOT 
  54135                 43600 122266  TONGLIAO 
  54161                 43900 125216  CHANGCHUN 
- 54218                 42266 118966  CHIFENG 
+ 54218                 42300 118833  CHIFENG 
  54292                 42866 129500  YANJI 
  54342                 41733 123516  SHENYANG 
  54374                 41800 126883  LINJIANG 
@@ -473,7 +473,7 @@
  54857                 36066 120333  QINGDAO 
  55299                 31483  92066  NAGQU 
  55591                 29666  91133  LHASA 
- 56029                 33016  97016  YUSHU 
+ 56029                 33000  96950  YUSHU 
  56080                 35000 102900  HEZUO 
  56137                 31150  97166  QAMDO 
  56146                 31616 100000  GARZE 
@@ -671,7 +671,7 @@
  72202                 25754 279616  MIAMI, FL 
  72206                 30483 278298  JACKSONVILLE/INTNL.,  FL. 
  72208                 32894 279972  CHARLESTON/MUN., SC. 
- 72209                 31883 278433  FT. STEWART, GA. 
+ 72209                 31883 278433  FT. STEWART, GA 
  72210                 27705 277599  TAMPA BAY AREA, FL. 
  72214                 30446 275700  TALLAHASSEE/MUN.,  FL. 
  72215                 33526 275432  PEACHTREE CITY, GA. 
