@@ -7,13 +7,7 @@
 export COMPCENTRE=SMHI
 
 # Configuration identifier for gmkpack and util config files
-export MAKEUP=${MAKEUP-no}
 export HARMONIE_CONFIG=gimle
-export PRECOMPILED=/nobackup/smhid9/sm_uandr/rootpack/trunk_precompiled
-# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
-# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
-# built on top of PRECOMPILED's compiled binaries.
-export MAKE_OWN_PRECOMPILED=no
 
 # Experiment identifier and directories
 # EXP is defined when an experiment is started by "Harmonie start ..."
@@ -21,11 +15,25 @@ EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 export HM_DATA=/nobackup/smhid9/$USER/hm_home/$EXP	          # HM_DATA on main HARMONIE host
 export HM_LIB=$HM_DATA/repository_copy		                  # Directory for scripts, compiled objects, executables
 
+# Makeup settings
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKEUP=${MAKEUP-yes}
+export MAKEUP_BUILD_DIR=$HM_LIB                                          # Directory for Makeup compilation
+export PRECOMPILED=/nobackup/smhid9/sm_uandr/rootpack/trunk_precompiled
+export MAKE_OWN_PRECOMPILED=no
+
 # Path to auxiliry libraries,. GRIB/BUFR/dummies
 export AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.5/INTEL/lib
 export BUFR_TABLES=$AUXLIBS/bufrtables/
-export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates
-export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/
+if [ "$MAKEUP" == "yes" ] ; then
+   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates
+   export ECMWF_LOCAL_TABLE_PATH=HM_LIB/util/auxlibs/gribex_000370/gribtables/
+else
+   export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates
+   export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/
+fi
 
 
 # GMKPACK, normally only the location of the ROOTPACK should be changed

@@ -10,7 +10,7 @@ if [ $MAKEUP == "yes" ] ; then
 
   # Define makeup settings
 
-  FAPATH=${BUILD_DIR-$HM_LIB/$HARMONIE_CONFIG/}
+  FAPATH=${MAKEUP_BUILD_DIR-$HM_LIB/$HARMONIE_CONFIG/}
   FALIB_PATH=$FAPATH/src
   FAINC_PATH=$FAPATH/src
 
