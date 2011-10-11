@@ -132,12 +132,12 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
        CALL abort
     ENDIF
 
- ENDIF
+   IF ( lwrap ) THEN
+      slt(2:filegeo%nlon+1,:) = slt(1:filegeo%nlon  ,:)
+      slt(1               ,:) = slt(  filegeo%nlon+1,:)
+      slt(ingeo%nlon      ,:) = slt(2               ,:)
+   ENDIF
 
- IF ( lwrap ) THEN
-    slt(2:filegeo%nlon+1,:) = slt(1:filegeo%nlon  ,:)
-    slt(1               ,:) = slt(  filegeo%nlon+1,:)
-    slt(ingeo%nlon      ,:) = slt(2               ,:)
  ENDIF
 
 
@@ -156,12 +156,6 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
  CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
             lsm(1:filegeo%nlon,1:filegeo%nlat))
-
- IF ( lwrap ) THEN
-    lsm(2:filegeo%nlon+1,:) = lsm(1:filegeo%nlon  ,:)
-    lsm(1               ,:) = lsm(  filegeo%nlon+1,:)
-    lsm(ingeo%nlon      ,:) = lsm(2               ,:)
- ENDIF
  
  IF (key%pos /= -1 ) THEN
 
@@ -169,12 +163,13 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
     sst_found = .TRUE.
 
     ! Store the data and use it for the sst interpolation
-    fullfld = lsm
 
-    !
-    ! Check if we really has missing values INSIDE our output domain
-    ! Fields with a bitmask may have missing values elsewhere
-    !
+    fullfld(1:filegeo%nlon,1:filegeo%nlat) = lsm(1:filegeo%nlon,1:filegeo%nlat)
+    IF ( lwrap ) THEN
+       fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon  ,:)
+       fullfld(1               ,:) = fullfld(  filegeo%nlon+1,:)
+       fullfld(ingeo%nlon      ,:) = fullfld(2               ,:)
+    ENDIF
 
     ! Setup interpolation to get locations in input grid
     CALL clear_interpol
@@ -182,10 +177,12 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
     llsm = .TRUE.
     CALL setup_weights(order,intpgeo,ingeo,llsm)
 
+    ! Check if it really has missing values
+
     sst_is_not_lsm = .TRUE.
     DO j=1,intpgeo%nlat
       DO i=1,intpgeo%nlon
-        IF (ABS(lsm(lon_ind(i,j),lat_ind(i,j))-rmisval) < eps ) THEN
+        IF (ABS(lsm(NINT(lon_ind(i,j)),NINT(lat_ind(i,j)))-rmisval) < eps ) THEN
            sst_is_not_lsm = .FALSE.
         ENDIF
       ENDDO
@@ -258,7 +255,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
    ! No lsm is used
    llsm = .TRUE.
  ENDIF
-       
+
  CALL clear_interpol
  CALL setup_interpol(ingeo,intpgeo)
  CALL setup_weights(order,intpgeo,ingeo,llsm)
@@ -348,7 +345,6 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
        CALL interpolate(order,                         &
                 ingeo%nlon, ingeo%nlat,fullfld,        &
                intpgeo%nlon,intpgeo%nlat,lst)
-
 
        IF ( lsm_available ) THEN
 
