@@ -18,13 +18,14 @@ PROGRAM create_forcing
  USE namelist_control, only : printlev,forc_tstep,forc_interv,lffmin,&
                               input_format,output_format,naminterp,&
                               init_naminterp,check_namelist,lignore_duplicates,&
-                              lphys_area
+                              lphys_area,readkey
  USE surfex_forcing
  USE konstants, ONLY: ini_constants
  USE fa_and_grib, ONLY: print_trans_tab
 #ifdef ALADIN
  USE cadre,       ONLY: clear_cadre,lfainfo
  USE spectral,    ONLY: clear_spectral
+ USE typez,       ONLY: gribkey
 #endif
 
  IMPLICIT NONE
@@ -229,10 +230,19 @@ PROGRAM create_forcing
    ! Cleanup
 #ifdef ALADIN
    CALL clear_cadre
-   CALL clear_spectral
 #endif
    CALL clear_gribhead(glist)
+   ! Clear the readkey otherwise setup_readkey will mess things up
+   readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
+             0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+
  enddo
+
+#ifdef ALADIN
+   CALL clear_spectral
+#endif
+
+
  nrealtimes=sfx_t_ind-1
 
  ! Write the forcing from buffer variables

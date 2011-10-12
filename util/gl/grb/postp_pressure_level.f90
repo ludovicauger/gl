@@ -569,6 +569,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  IF (ALLOCATED(shp) ) DEALLOCATE(shp)
  IF (ALLOCATED(fis) ) DEALLOCATE(fis)
  IF (ALLOCATED(fif) ) DEALLOCATE(fif)
+ IF (ALLOCATED(t2m) ) DEALLOCATE(t2m)
  IF (ALLOCATED(zindex) ) DEALLOCATE(zindex)
  IF (ALLOCATED(zweights) ) DEALLOCATE(zweights)
 
