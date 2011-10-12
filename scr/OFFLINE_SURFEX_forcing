@@ -63,27 +63,23 @@ while [ $I -le $FCINT ] ; do
    LLL=$(printf "%.3d" "$I")
 
   FORCING_FA=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLLL
-  FORCING=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/fc${FGYY}${FGMM}${FGDD}${FGHH}+${LLL}grib
-  if [ -s $FORCING -o -s $FORCING_FA ] ; then
-     if [ ! -s $FORCING ]; then
-       echo "Creating grib file without extension zone because not existing: $FORCING"
-       $BINDIR/gl -p -s $FORCING_FA -o $FORCING
-     else
-       echo "Using existing forcing file: $FORCING"
-     fi 
-     FORC_FILES="$FORC_FILES $FORCING"
+  if [ -s $FORCING_FA ] ; then
+     FORC_FILES="$FORC_FILES $FORCING_FA"
   else
-     echo "Could not find $FORCING or $FORCING_FA in EKF_SURFEX"
+     echo "Could not find $FORCING_FA in EKF_SURFEX"
      exit 1
   fi
   I=$( expr $I + 1 ) 
 done
 
-$BINDIR/create_forcing -igd -s -m $PHYSICS $FORC_FILES
+# The namelist needs to be there, however empty
+touch OPTIONS.nam
+
+$BINDIR/create_forcing -f -s -m $PHYSICS $FORC_FILES
 
 # Save the forcing in $WRK
 for forc_file in $offline_forc_files; do
-  cp $forc_file $WRK/$forc_file
+  mv $forc_file $WRK/$forc_file
 done
 
 #-------------------------------
