@@ -17,7 +17,8 @@ PROGRAM create_forcing
  USE griblist, ONLY: glist,clear_gribhead
  USE namelist_control, only : printlev,forc_tstep,forc_interv,lffmin,&
                               input_format,output_format,naminterp,&
-                              init_naminterp,check_namelist,lignore_duplicates
+                              init_naminterp,check_namelist,lignore_duplicates,&
+                              lphys_area
  USE surfex_forcing
  USE konstants, ONLY: ini_constants
  USE fa_and_grib, ONLY: print_trans_tab
@@ -84,6 +85,7 @@ PROGRAM create_forcing
 #ifdef ALADIN
      CASE('-f')
        input_format = 'FA'
+       lphys_area = .TRUE.
      CASE('-l')
        input_format = 'LFI'
 #else
