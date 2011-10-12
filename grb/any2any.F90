@@ -261,7 +261,7 @@ SUBROUTINE any2any(infile,outfile)
  ENDIF
 
  ! Allocate fields
- ALLOCATE( infld( ingeo%nlon, ingeo%nlat))
+ ALLOCATE(infld( ingeo%nlon, ingeo%nlat))
 
  IF ( low_mem ) THEN
     ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,1))
@@ -1103,8 +1103,11 @@ SUBROUTINE any2any(infile,outfile)
 
  CALL clear_interpol
  IF (rot_diff) CALL clear_rotation
- IF ( ALLOCATED(ltmp)) DEALLOCATE(ltmp)
- IF ( ALLOCATED(infld)) DEALLOCATE(infld)
+ IF ( ALLOCATED(ltmp))   DEALLOCATE(ltmp)
+ IF ( ALLOCATED(infld))  DEALLOCATE(infld)
+ IF ( ALLOCATED(allfld)) DEALLOCATE(allfld)
+ IF ( ALLOCATED(rp_lat)) DEALLOCATE(rp_lat,rp_lon)
+ IF ( ALLOCATED(gp_lat)) DEALLOCATE(gp_lat,gp_lon)
    
  RETURN
 
