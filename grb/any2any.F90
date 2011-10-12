@@ -1104,6 +1104,7 @@ SUBROUTINE any2any(infile,outfile)
  CALL clear_interpol
  IF (rot_diff) CALL clear_rotation
  IF ( ALLOCATED(ltmp)) DEALLOCATE(ltmp)
+ IF ( ALLOCATED(infld)) DEALLOCATE(infld)
    
  RETURN
 
