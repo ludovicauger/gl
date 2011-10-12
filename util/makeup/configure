@@ -35,11 +35,15 @@
 #   -P : The same as -p option, but /working/path becomes $BASEROOT/makeup.config-file-name-suffix
 #   -S : Suppress subshells
 #   -A : configure and build GRIB_API libs as part of make-process (experimental)
+#   -N : configure and build NETCDF libs as part of make-process (experimental)
 #
+
+pids=$$
+trap 'echo "$0: Received signal, aborting ..."; kill -9 $pids 2>/dev/null || :; exit 1' 1 2 3 15
 
 Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse:surfex] [-M MPIDIR] [-G]"
 Usage2="           [-E sources.emos-arch] [-s] [-X max_xargs] [-B|-b monitor:oulan]"
-Usage3="           [-p /working/path] [-P] [-i p] [-S] [-A]"
+Usage3="           [-p /working/path] [-P] [-i p] [-S] [-A] [-N]"
 Usage4="           [-d [sources.emos-arch|config_file_name]] [-f] config_file_name"
 
 cmdargs="${*:-}"
@@ -51,9 +55,10 @@ cmd=$CMDROOT/$(basename $cmd)
 ODBS=${ODBS:="CCMA ECMA"}
 
 #-- Parse args
-FLAGS="Ab:Bcd:E:f:gGh:Hi:L:M:p:PsSX:"
+FLAGS="Ab:Bcd:E:f:gGh:Hi:L:M:Np:PsSX:"
 
 grib_api=0
+netcdf=0
 emosetc=0
 sources=/dev/null
 dgiven=0
@@ -95,6 +100,7 @@ do
       i) modincl="$OPTARG" ;;
       L) LIBDISK="$OPTARG" ;;
       M) MPIDIR="$OPTARG" ;;
+      N) netcdf=1;; # will be config+built using latest version found under util/netcdf/
       p) wpdir="$OPTARG" ; wppp=0; rsync=1 ;;
       P) wppp=1 ; rsync=1 ;;
       s) speed=1 ;;
@@ -187,6 +193,7 @@ if [[ $grib_api -eq 1 ]] ; then
     else
       extincdirs="$extincdirs "'$(GRIB_API_INCLUDE)'
     fi
+    extincdirs_found=1
   fi
   found=1
   echo "X$extmods" | fgrep grib_api >/dev/null 2>&1 || found=0
@@ -196,6 +203,31 @@ if [[ $grib_api -eq 1 ]] ; then
     else
       extmods="${extmods},grib_api"
     fi
+    extmods_found=1
+  fi
+fi
+
+if [[ $netcdf -eq 1 ]] ; then
+  # NETCDF specifix
+  found=1
+  echo "X$extincdirs" | fgrep NETCDF_INCLUDE >/dev/null 2>&1 || found=0
+  if [[ $found -eq 0 ]] ; then
+    if [[ $extincdirs_found -eq 0 ]] ; then
+      extincdirs='$(NETCDF_INCLUDE)'
+    else
+      extincdirs="$extincdirs "'$(NETCDF_INCLUDE)'
+    fi
+    extincdirs_found=1
+  fi
+  found=1
+  echo "X$extmods" | fgrep netcdf >/dev/null 2>&1 || found=0
+  if [[ $found -eq 0 ]] ; then
+    if [[ $extmods_found -eq 0 ]] ; then
+      extmods="-X netcdf"
+    else
+      extmods="${extmods},netcdf"
+    fi
+    extmods_found=1
   fi
 fi
 
@@ -253,7 +285,7 @@ if [[ $nosubshell -eq 1 ]] ; then
   cmd0dir=$(dirname $cmd)
   cmd_nss=$cmd0dir/.configure_nosubshell
   if [[ $cmd0 = "configure" ]] ; then
-    perl -pe 's/\s*&\s*$/\n/;s/^\s*wait\s*$/\n/' < $cmd > $cmd_nss
+    perl -pe 's/\s*&\s*$/\n/;s/^\s*wait\s*$/\n/;s/.*pids=.*$//;' < $cmd > $cmd_nss
     chmod u+rx $cmd_nss
     echo "exec $cmd_nss $cmdargs"
           exec $cmd_nss $cmdargs || {
@@ -266,7 +298,18 @@ fi
 
 #-- rsync required ?
 
-RSYNC=$(which rsync 2>/dev/null || echo "rsync")
+#-- Define RSYNC (check your config first)
+
+found=1
+egrep '^RSYNC=' $config >/dev/null 2>&1 || found=0
+if [[ $found -eq 1 ]] ; then
+  RSYNC=$(egrep '^RSYNC=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//' | awk '{print $1}')
+elif [[ -x /opt/freeware/bin/rsync ]] ; then
+  RSYNC=/opt/freeware/bin/rsync
+else
+  RSYNC=${RSYNC:=$(ksh whence rsync 2>/dev/null || echo "rsync")}
+fi
+
 if [[ $rsync -eq 1 ]] ; then
   #-- Define rsync-options
   rsync_opt="--filter='- util/gmkpack/'" # no need for GMKPACK here
@@ -280,6 +323,7 @@ if [[ $rsync -eq 1 ]] ; then
   [[ $utilgl   -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/gl/'"
   [[ $emosetc  -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/auxlibs/'"
   [[ $grib_api -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/grib_api/'"
+  [[ $netcdf   -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/netcdf/'"
   [[ $monitor  -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/monitor/'"
   [[ $oulan    -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/oulan/'"
 
@@ -371,7 +415,7 @@ if [[ $found -eq 1 ]] ; then
 elif [[ -x /opt/freeware/bin/xargs ]] ; then
   xargs=/opt/freeware/bin/xargs
 else
-  xargs=$(which xargs 2>/dev/null || echo "xargs")
+  xargs=$(ksh whence xargs 2>/dev/null || echo "xargs")
 fi
 xargs_plain=$xargs
 
@@ -434,22 +478,31 @@ chmod u+x $CMDROOT/*
   GAROOT=$(\cd $GAROOT; pwd)
 }
 
+#-- Make pointer to util/netcdf (baseroot) (assume: NCROOT == $(CMDROOT)/../netcdf)
+[[ $netcdf -eq 0 ]] || {
+  NCROOT=$CMDROOT/../netcdf
+  NCROOT=$(\cd $NCROOT; pwd)
+}
+
 #-- Define NETCDFINC (check your config first)
 
-found=1
-egrep '^NETCDFINC=' $config >/dev/null 2>&1 || found=0
-if [[ $found -eq 1 ]] ; then
-  netcdfinc=$(egrep '^NETCDFINC=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//' | awk '{print $1}')
-  cdfinc=""
-  for d in $(echo "$netcdfinc" | awk -F'[,:]' '{for (i=1; i<=NF; i++) print $i}')
-  do
-    if [[ -f "$d/netcdf.$MOD" ]] || [[ -f "$d/netcdf.inc" ]] ; then
-      cdfinc="${cdfinc}-I $d "
-    fi
-  done
-  netcdfinc="$cdfinc"
+netcdfinc=""
+if [[ $netcdf -eq 0 ]] ; then
+  found=1
+  egrep '^NETCDFINC=' $config >/dev/null 2>&1 || found=0
+  if [[ $found -eq 1 ]] ; then
+    netcdfinc=$(egrep '^NETCDFINC=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//' | awk '{print $1}')
+    cdfinc=""
+    for d in $(echo "$netcdfinc" | awk -F'[,:]' '{for (i=1; i<=NF; i++) print $i}')
+    do
+      if [[ -f "$d/netcdf.$MOD" ]] || [[ -f "$d/netcdf.inc" ]] ; then
+        cdfinc="${cdfinc}-I $d "
+      fi
+    done
+    netcdfinc="$cdfinc"
+  fi
 else
-  netcdfinc=""
+  netcdfinc='$(NETCDF_INCLUDE)'
 fi
 
 #-- Make interface blocks (if not available)
@@ -476,14 +529,22 @@ if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
   mkdir -p $ROOT/.intfb 
 
   #-- This is probably the MOST expensive part of configure script
-  for d in arp ald
+  pids=""
+  for d in arp ald xrd/ddh
   do
-    cat /dev/null > $LIBDISK/intfb.stderr.$d
-    for dd in $($FIND $ROOT/$d -maxdepth 1 -type d | fgrep -v .svn)
-    do
-      $FIND $dd -name '*.F90' -type f -print | fgrep -v .svn | \
-         $xargs perl -I$CMDROOT $mkintfbl >> $LIBDISK/intfb.stderr.$d 2>&1 &
-    done
+    echo "... $d"
+    {
+      df=$(echo "$d" | sed 's%/%.%g')
+      cat /dev/null > $LIBDISK/intfb.stderr.$df
+      for dd in $($FIND $ROOT/$d -maxdepth 1 -type d | fgrep -v .svn)
+      do
+        for f in $($FIND $dd -name '*.F90' -type f -print | fgrep -v .svn)
+        do
+          perl -I$CMDROOT $mkintfbl $f >> $LIBDISK/intfb.stderr.$df 2>&1 || :
+        done
+      done
+    } &
+    pids="$pids $!"
   done
 fi
 
@@ -551,6 +612,14 @@ if [[ $grib_api -eq 1 ]] ; then
   ln -s $REL_GAROOT/$dlatest $d
 fi
 
+if [[ $netcdf -eq 1 ]] ; then
+  d=netcdf
+  /bin/rm -f $d # Just a symbolic link to $NCROOT/${d}-<latest_version>
+  dlatest=$(\cd $NCROOT; \ls -dC1 ${d}-* | sort | tail -1)
+  REL_NCROOT=$(echo "$NCROOT" | sed "s|$BASEROOT|..|")
+  ln -s $REL_NCROOT/$dlatest $d
+fi
+
 #-- Generate module map : module_object_file.o vs. module_name -pairs
 
 echo "Mapping module names to module files ..."
@@ -577,7 +646,7 @@ if [[ ! -f $modmap ]] ; then
       if [[ $d = @(surfex|mpa|mse) ]] ; then
         dirnames="$dirnames $surfex_mods"
       fi
-      for dd in $($FIND $ROOT/$d \( $dirnames \) -follow -type d -print | egrep -v '/(\.svn|grib_api/)' )
+      for dd in $($FIND $ROOT/$d \( $dirnames \) -follow -type d -print | egrep -v '/(\.svn|grib_api|netcdf/)' )
       do
         hasdir=""
         if [[ $d = odb ]] ; then
@@ -605,16 +674,18 @@ fi
 date
 echo "Waiting ..."
 wait
+pids=""
 date
 
 if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
   # Phase #2
-  for d in arp ald
+  for d in arp ald xrd/ddh
   do
+    df=$(echo "$d" | sed 's%/%.%g')
     if [[ $gen_intfb -eq 1 ]] ; then
-      echo "  Project $d : $(fgrep 'WRITE INTERFACE BLOCK' $LIBDISK/intfb.stderr.$d | wc -l) interface block(s) generated"
+      echo "  Project $d : $(fgrep 'WRITE INTERFACE BLOCK' $LIBDISK/intfb.stderr.$df | wc -l) interface block(s) generated"
     else
-      echo "  Project $d : $(fgrep 'WRITE INTERFACE BLOCK' $LIBDISK/intfb.stderr.$d | wc -l) interface block(s) re-generated"
+      echo "  Project $d : $(fgrep 'WRITE INTERFACE BLOCK' $LIBDISK/intfb.stderr.$df | wc -l) interface block(s) re-generated"
     fi
   done
 
@@ -657,7 +728,7 @@ if [[ ! -f $inclpath ]] ; then
   do
     if [[ -d $d ]] ; then
       follow=""
-      [[ "$d" != @(utilgl|utilmonitor|utiloulan|rgb|gribex|bufr|grib_api) ]] || follow="-follow"
+      [[ "$d" != @(utilgl|utilmonitor|utiloulan|rgb|gribex|bufr|grib_api|netcdf) ]] || follow="-follow"
       for i in $INCL
       do
         for ii in $($FIND $d -type d -name $i $follow -print |\
@@ -729,6 +800,7 @@ do
   fi
 done
 
+pids=""
 /bin/rm -f .totobjs.*
 for d in $PROJ
 do
@@ -927,11 +999,13 @@ do
   cd $top
   echo "$totobjs" > .totobjs.$d
   } &
+  pids="$pids $!"
 done
 
 date
 echo "Waiting ..."
 wait
+pids=""
 date
 
 totobjs=$(cat .totobjs.* | awk '{s+=$1} END {print s}')
@@ -985,16 +1059,17 @@ $FIND . -maxdepth 1 -type l \( -name configure -o -name unconfigure \) -print | 
 ln -s $REL_CMDROOT/configure .
 ln -s $REL_CMDROOT/unconfigure .
 
-#[[ "$CMDROOT" != "$BASEROOT/util/makeup"  ]] || CMDROOT='$(BASEROOT)/util/makeup'
+[[ "$CMDROOT" != "$BASEROOT/util/makeup"   ]] || CMDROOT='$(BASEROOT)/util/makeup'
 [[ "$GLROOT"  != "$BASEROOT/util/gl"       ]] ||  GLROOT='$(BASEROOT)/util/gl'
 [[ "$AUXROOT" != "$BASEROOT/util/auxlibs"  ]] || AUXROOT='$(BASEROOT)/util/auxlibs'
 [[ "$MONROOT" != "$BASEROOT/util/monitor"  ]] || MONROOT='$(BASEROOT)/util/monitor'
 [[ "$OUROOT"  != "$BASEROOT/util/oulan"    ]] ||  OUROOT='$(BASEROOT)/util/oulan'
 [[ "$GAROOT"  != "$BASEROOT/util/grib_api" ]] ||  GAROOT='$(BASEROOT)/util/grib_api'
+[[ "$NCROOT"  != "$BASEROOT/util/netcdf"   ]] ||  NCROOT='$(BASEROOT)/util/netcdf'
 
 #-- Local master makefile
 
-meik=$(basename $(which gmake 2>/dev/null || echo "make"))
+meik=$(basename $(ksh whence gmake 2>/dev/null || echo "make"))
 
 /bin/rm -f makefile
 echo "MAKE=$meik" > makefile
@@ -1097,6 +1172,15 @@ fi
 echo 'GRIB_API_LIB=-L$(GRIB_API_ROOT)/fortran -lgrib_api_f90 -L$(GRIB_API_ROOT)/src -lgrib_api '"$jasperlib" >> $configmk
 echo 'GRIB_API_INCLUDE=-I $(GRIB_API_ROOT)/fortran' >> $configmk
 echo 'MY_SYSLIBS += $(GRIB_API_LIB)' >> $configmk
+echo ""                  >> $configmk
+}
+
+[[ $netcdf -eq 0 ]] || {
+echo "BUILD_NETCDF=yes" >> $configmk
+echo 'NETCDF_ROOT=$(ROOT)/netcdf' >> $configmk
+echo 'NETCDF_LIB=-L$(NETCDF_ROOT)/fortran/.libs -lnetcdff -L$(NETCDF_ROOT)/libsrc/.libs -lnetcdf' >> $configmk
+echo 'NETCDF_INCLUDE=-I $(NETCDF_ROOT)/fortran -I $(NETCDF_ROOT)/f90 -I $(NETCDF_ROOT)/libsrc' >> $configmk
+echo 'MY_SYSLIBS += $(NETCDF_LIB)' >> $configmk
 echo ""                  >> $configmk
 }
 

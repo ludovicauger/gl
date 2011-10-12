@@ -32,6 +32,9 @@ BUILD_GRIB_API=no
 GRIB_API_SUBDIRS=src fortran
 GRIB_API_CONFIG_OPTS=
 
+BUILD_NETCDF=no
+NETCDF_CONFIG_OPTS=
+
 #-- Possible bufr,gribex,rgb auxlibs to be supplied before SYSLIBS
 #   usually the command ./configure -E .. triggers and writes MY_SYSLIBS to the generated "config.mk"
 MY_SYSLIBS=
@@ -48,7 +51,9 @@ include $(CONFIG)
 #-- Pass args on
 THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s%\b([a-z])\b([^/])%-\1\2%g;')
 
-all: rsync grib_api masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
+all: rsync extlibs masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
+
+extlibs: grib_api netcdf
 
 bindir:
 	[[ -d $(BINDIR) ]] || mkdir -p $(BINDIR)
@@ -136,12 +141,25 @@ grib_api:
 	  config=0; egrep '^configure: exit 0' config.log >/dev/null 2>&1 || config=1 ; \
 	  if [[ $$config -ne 0 ]] ; then \
 		$(MAKE) SUBDIRS="$(GRIB_API_SUBDIRS)" clean || : ; \
-		./configure $(GRIB_API_CONFIG_OPTS) CC="$(CC)" FC="$(FC)" F77="$(FC)" ; \
+		./configure $(GRIB_API_CONFIG_OPTS) CC="$(CC)" FC="$(FC)" F77="$(FC)" CFLAGS="$(CCFLAGS)" FCFLAGS="$(FCFLAGS)"; \
 	  fi ; \
-	  $(MAKE) SUBDIRS="$(GRIB_API_SUBDIRS)" CFLAGS="$(CCFLAGS)" FCFLAGS="$(FCFLAGS)" ; \
+	  $(MAKE) SUBDIRS="$(GRIB_API_SUBDIRS)" || $(MAKE) SUBDIRS="$(GRIB_API_SUBDIRS)" -i clean all ; \
 	fi
 
-masterodb: $(EXE)
+netcdf:
+	@if [[ $(BUILD_NETCDF) = yes ]] ; then \
+	  set -ex; exec 1>&2; \
+	  cd $(NETCDF_ROOT); \
+	  config=0; egrep '^configure: exit 0' config.log >/dev/null 2>&1 || config=1 ; \
+	  if [[ $$config -ne 0 ]] ; then \
+		$(MAKE) clean || : ; \
+		./configure $(NETCDF_CONFIG_OPTS) \
+			CC="$(CC)" FC="$(FC)" F77="$(FC)" CFLAGS="$(CCFLAGS)" FCFLAGS="$(FCFLAGS)" ; \
+	  fi ; \
+	  $(MAKE) || $(MAKE) -i clean all ; \
+	fi
+
+masterodb: extlibs $(EXE)
 
 $(EXE): Build
 	@[[ -f $(EXE)    ]] || /bin/rm -f Link2
@@ -221,10 +239,10 @@ dummies.o: dummies.c
 	@echo   "$(CC) $(CCFLAGS) -c dummies.c"
 	@$(CC) $(INCL) $(CCFLAGS) -c dummies.c
 
-fclibs: grib_api
+fclibs: extlibs
 	@$(CMDROOT)/make_fclibs -f "$(FC)" -l "$(LD)" -s "$(SYSLIBS)" $(OPTS) 2>/dev/null
 
-show_fclibs: grib_api
+show_fclibs: extlibs
 	$(CMDROOT)/make_fclibs -f "$(FC)" -l "$(LD)" -s "$(SYSLIBS)" $(OPTS) -S
 
 precompiled:
@@ -266,6 +284,9 @@ veryclean:  clean
 
 clean:  tidy
 	@echo "Processing 'make $@' ..."
+	@for d in grib_api netcdf ; do \
+	  [[ ! -d $$d ]] || (cd $$d ; /bin/rm -f config.log; $(MAKE) -i clean || :) \
+	done
 	@/bin/rm -f $(ALL_EXES)
 	@for d in $(PROJ) ; do \
 	  $(MAKE) -C $$d --no-print-directory -f $(MKFILE).$$d $(OPTS) \
@@ -281,6 +302,7 @@ clean:  tidy
 
 tidy:
 	@echo "Processing 'make $@' ..."
+	@/bin/rm -f */config.log
 	@/bin/rm -f $(LIBDISK)/*.o $(LIBDISK)/*.i $(LIBDISK)/*.lst $(LIBDISK)/*.list
 	@/bin/rm -f Link1 Link2 $(ODBGLUE).c dummies.c master.F90
 	@for d in $(PROJ) ; do \
@@ -296,7 +318,7 @@ tidy:
 		tidy ; \
 	done
 
-.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs show_fclibs precompiled rsync intfb modpath grib_api
+.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs show_fclibs precompiled rsync intfb modpath grib_api netcdf extlibs
 
 #-- Less important stuff below this line 
 
