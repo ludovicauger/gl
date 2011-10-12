@@ -271,6 +271,7 @@ export ENSMSEL ENSMDA ENSMFAIL ENSMDAFAIL
 
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
-export TESTBED_LIST="AROME AROME_3DVAR ALARO ALARO_3DVAR ALADIN_3DVAR AROME_EPS ALADIN_4DVAR ALADIN_TLAD"
+export TESTBED_LIST="AROME AROME_3DVAR ALARO ALARO_3DVAR AROME_EKF AROME_EPS ALADIN_3DVAR ALADIN_4DVAR ALADIN_TLAD"
+
 export MITRAILLETTE=no
 export TESTBED_CASES=`perl -e '$_ ="'"$TESTBED_LIST"'"; split(/ /); $TMP=scalar(@_) ; print "\$TMP" ; '`
