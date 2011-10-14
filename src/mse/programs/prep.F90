@@ -84,8 +84,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREP',0,ZHOOK_HANDLE)
 CALL ALLOC_SURFEX(1)
 !
-CALL GOTO_SURFEX(1,.TRUE.)
-CALL GOTO_TRIP(1,.TRUE.)
 !
 !     1.1     initializations
 !             ---------------
@@ -120,6 +118,8 @@ CFILEOUT_LFI= CPREPFILE
 CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
 !
 CALL READ_ALL_NAMELISTS(CSURF_FILETYPE,'PRE')
+CALL GOTO_SURFEX(1,.TRUE.)
+CALL GOTO_TRIP(1,.TRUE.)
 !
 
 !*    2.      Preparation of surface physiographic fields

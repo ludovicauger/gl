@@ -56,6 +56,8 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 !     A. Fouilloux   31/03/10: use new codetype for MERIS data 
 !     C.Payan MF      02/04/10 : 36t2 NRESUPD no longer used
 !     C.Payan MF      23/08/11 : LLFIN support for 3DVAR (flag for SCATT data)
+!     C.Payan MF      04/10/11 : if NUPTRA=0, scat wind solution flagged fg2big if rank>nscawsolmax(codetype)
+!                               + fg2big for ambiguous components bodies only, base 37t1_bf.02
 !  -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -78,7 +80,7 @@ USE YOMVAR   , ONLY : NITER    ,NSIM4D   ,NITER4D  ,NUPTRA   ,&
 USE YOMOBSET , ONLY : MLNSET   ,MMXBDY   ,MTYPOB
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMSCC   , ONLY : LTARGDROP
+USE YOMSCC   , ONLY : LTARGDROP ,NSCAWSOLMAX
 USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC, NCMAVFOC, NCMAVFBP
 USE YOMDB
 USE TESTVAR_MIX, ONLY: LTESTADJH
@@ -106,8 +108,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZRANDOM(:)
 INTEGER(KIND=JPIM) :: JOBS,JBODY, IOBSCOR_COUNT(NBCORBLK)
 INTEGER(KIND=JPIM) :: ILEN,IBODY,IIVAR,IIVNM,IADD,IMXBDY,ICMONM,IGRP&
  & ,IFL,IFLAG,IABNOB,IP,ICHAN,IX(1),IXG,ICTPSQ,ICDT,IOBT,ILEVTYPE &
- & ,IOBSTYPE,ICDTYP  ,IMASK,JEV, ICMFLG 
-INTEGER(KIND=JPIM), DIMENSION(KDOBS) :: ICLOSEST
+ & ,IOBSTYPE,ICDTYP,IMASK,JEV,ICMFLG
+INTEGER(KIND=JPIM), DIMENSION(KDOBS) :: ICLOSEST,INBSCAWSOL
 REAL(KIND=JPRB) :: ZJ1P,ZJ2P&
  & ,ZA,ZL,ZPNGE,ZPGE,ZNORM,ZAOB,ZEMJON&
  & ,ZJO_OFFSET,ZDEPHR,ZFJON,ZFJOQC,ZCLOSEST,ZPRES,ZHUBERRIGHT,ZHUBERLEFT &
@@ -277,6 +279,7 @@ IF(KOBSTYPE==NSCATT .AND. (NUPTRA==0 .OR. LLFIN) ) THEN ! screening or last mini
   IFLAG=10                     ! departure from first-guess
   IF(LLFIN)IFLAG=11            ! departure from analysis
 
+  INBSCAWSOL(:)=0
   ICLOSEST(:)=NMDI
   DO IBODY=1,MLNKH2B(ILEN+1)-1
     JOBS  = MBODYJOBS(IBODY)
@@ -285,8 +288,11 @@ IF(KOBSTYPE==NSCATT .AND. (NUPTRA==0 .OR. LLFIN) ) THEN ! screening or last mini
       
     LLACT=IBITS(INT(ROBODY(IBODY,MDBDSTA)),NCMDACBP,NCMDACOC) == 1
     IF(KVNMRQ(JOBS,JBODY)/=NVNUMB(62)  ) CYCLE    ! ambiguous winds only
+    INBSCAWSOL(JOBS)=INBSCAWSOL(JOBS)+1    ! wind solutions counting, based on Uambig-bodies
+    ! in traj=0, only wind solutions, which may be active, are sorted, fg2big flag is set systematically for the others
+    IF(NUPTRA==0.AND.INBSCAWSOL(JOBS)>NSCAWSOLMAX(MSQBYCTP(KCDTYP(JOBS)))) CYCLE
     IF(ZFJOS (JOBS,JBODY)==RMDI        ) CYCLE
-    IF(LLFIN.AND. .NOT. LLACT) CYCLE    ! active    winds only
+    IF(LLFIN.AND. .NOT. LLACT) CYCLE    ! active winds only
 
     IF(ZCLOSEST>ZFJOS(JOBS,JBODY)) THEN
        ZCLOSEST=ZFJOS(JOBS,JBODY)
@@ -297,6 +303,7 @@ IF(KOBSTYPE==NSCATT .AND. (NUPTRA==0 .OR. LLFIN) ) THEN ! screening or last mini
   DO IBODY=1,MLNKH2B(ILEN+1)-1
     JOBS  = MBODYJOBS(IBODY)
     JBODY = IBODY + 1 - MLNKH2B(JOBS)
+    IF(.NOT.ANY(KVNMRQ(JOBS,JBODY)==(/NVNUMB(62),NVNUMB(61)/))) CYCLE ! ambiguous wind-components only
     IF(.NOT.(JBODY==ICLOSEST(JOBS) .OR. JBODY==ICLOSEST(JOBS)+1)) THEN
       ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT(IFLAG))
       IF(LLFIN) &
