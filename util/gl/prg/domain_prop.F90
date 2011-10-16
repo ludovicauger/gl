@@ -92,6 +92,7 @@ PROGRAM domain_prop
          config = TRIM(flag(2:))
          do_clear_cadre = .FALSE.
        CASE('-MAX_EXT','-LOW_LEFT',            &
+            '-DTG',                            &
             '-DATE','-LATLON','-LATLON2',      &
             '-QCHECK','-NHCHECK',              &
             '-EKF_OFFLINE')
@@ -210,6 +211,14 @@ PROGRAM domain_prop
 
     WRITE(6,*)glist%geo%west
     WRITE(6,*)glist%geo%south
+ CASE('DTG')
+
+    i=1
+    IF ( glist%key(2)%yy /= 0 ) i=2
+    WRITE(6,'(I8.8,I2.2)')glist%key(i)%yy*10000 +&
+                          glist%key(i)%mm*100   +&
+                          glist%key(i)%dd,&
+                          glist%key(i)%hh
 
  CASE('DATE')
 
