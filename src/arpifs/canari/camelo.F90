@@ -24,6 +24,7 @@ SUBROUTINE CAMELO
 !  Modifications :
 !  -------------
 !   M.Hamrud     10/03  CY28 Cleaning
+!                  S.Saarinen   06/11  Fixed deadlock (in CARACO), when some empty pools
 !------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,10 +66,10 @@ CALL CABIYO
 !  - 2.1 -  recuperation des observations en memoire
 
 CALL GETDB('CAMELO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
-IF (IRET==0) THEN
-  IF (LHOOK) CALL DR_HOOK('CAMELO',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
+!ssIF (IRET==0) THEN
+!ss  IF (LHOOK) CALL DR_HOOK('CAMELO',1,ZHOOK_HANDLE)
+!ss  RETURN
+!ssENDIF
 IF (IRET/=NOBTOT) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
   WRITE(NULERR,*)'  Expecting IOBTOT=',NOBTOT,', but got =',IRET

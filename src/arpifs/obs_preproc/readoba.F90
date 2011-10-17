@@ -64,6 +64,7 @@ INTEGER(KIND=JPIM) :: inproca, inprocb, idummy, ienv
 INTEGER(KIND=JPIM) :: ii, iobstype, icodetype, inmxupd
 logical :: LLdummy
 logical :: LLfintraj_ECMA, LLsink
+logical :: LL_ecmwf
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
@@ -88,6 +89,8 @@ END INTERFACE
 !                 -------------------
 
 IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
+
+LL_ecmwf = .TRUE.
 
 !--ODB
 CALL getenv('ODB_CMA', CL_dbname)
@@ -201,7 +204,7 @@ if (CL_dbname /= ' ') then
       if (clenv /= ' ') read(clenv,*) iright_margin
   
       !-- Analysis date & time (note: NANTIM & NANDAT not available at this stage yet !!)
-      if (LECMWF) then
+      if (LL_ecmwf) then
         CALL getenv('BASETIME', clenv) ! Format: YYYYMMDDHH --> dat=YYYYMMDD, tim=HH * 10000
         if (clenv /= ' ') then
           read(clenv,'(i8,i2)') inandat, inantim

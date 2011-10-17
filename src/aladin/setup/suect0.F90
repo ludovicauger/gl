@@ -44,13 +44,22 @@ SUBROUTINE SUECT0(KULOUT)
 !      R. Radu    : 07-07-04  Optional spectral coupling 
 !      K. Yessad (Jan 2010): remove useless variables.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!        O. Vignes  : 11-05-09  Added LSMIXBC option
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
-USE YEMCT0   , ONLY : LEQLIMSAT
+USE YOMCT0   , ONLY : NCONF    ,LNHDYN
+USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
+ & NBICPD   ,NBICVD   ,NBICNHX ,NECRIPL  ,LQCPL    ,NECOAD   ,NECOTL   ,&
+ & LE0COTA  ,LEREADINI,JPLSGT  ,NFRLSG   ,NLSGTS   ,N1LSG    ,&
+ & RLSDX    ,NECRILSG ,LRDLSG  ,LEQLIMSAT,LESPCPL,L_ZERO_EZONE,L_GPQ_BDIFF,&
+ & LSMIXBC  ,ERESBC   ,VEXPLSMIX, LEQLIMSAT
+USE YOMDYNA  , ONLY : NVDVAR, LGWADV
+USE YEMSPCPL , ONLY : NEK0     ,NEK1     ,NEFRSPCPL,NEN1     ,NEN2     ,&
+ & SPNUDVOR ,SPNUDDIV ,SPNUDT  ,SPNUDQ   ,SPNUDSP
 
 !      ----------------------------------------------------------------
 
@@ -79,6 +88,15 @@ IF (LHOOK) CALL DR_HOOK('SUECT0',0,ZHOOK_HANDLE)
 
 LEQLIMSAT = .FALSE.
 
+! Generation of forecast differences for background error sampling
+L_ZERO_EZONE=.FALSE.
+L_GPQ_BDIFF=.FALSE.
+
+! Large scale mixing of boundary fields (in Canari)
+LSMIXBC=.FALSE.
+ERESBC=0.15
+VEXPLSMIX=2.0
+
 !      ----------------------------------------------------------------
 
 !*       2.    Modifies default values.
@@ -86,7 +104,11 @@ LEQLIMSAT = .FALSE.
 
 CALL POSNAM(NULNAM,'NEMCT0')
 READ(NULNAM,NEMCT0)
-
+LSMIXBC = LSMIXBC.AND.NCONF==701
+IF (LESPCPL) THEN
+  CALL POSNAM(NULNAM,'NEMSPCPL')
+  READ(NULNAM,NEMSPCPL)
+ENDIF
 !      -----------------------------------------------------------
 
 !*       3.    Print final values.
@@ -95,6 +117,11 @@ READ(NULNAM,NEMCT0)
 WRITE(UNIT=KULOUT,FMT='('' MODULE YEMCT0 '')')
 WRITE(UNIT=KULOUT,FMT='('' LEQLIMSAT = '',L2)') LEQLIMSAT
 
+WRITE(KULOUT,*) 'LSMIXBC = ',LSMIXBC
+IF (LSMIXBC) THEN
+  WRITE(KULOUT,*) 'ERESBC = ',ERESBC
+  WRITE(KULOUT,*) 'VEXPLSMIX = ',VEXPLSMIX
+ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECT0',1,ZHOOK_HANDLE)

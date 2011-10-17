@@ -53,7 +53,11 @@ CALL GETDB('CARCFO',0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
 !  - 2 -  Conversion des pressions ( Log P en P ).
 !         ------------------------
 
-INWAG=SIZE(ROBODY,1)-1
+IF (IRET == 0) THEN ! empty pool
+  INWAG=0
+ELSE
+  INWAG=SIZE(ROBODY,1)-1
+ENDIF
 
 DO JW = 1 , INWAG
   IVNM = ROBODY(JW,MDBVNM)

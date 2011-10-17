@@ -42,14 +42,27 @@ USE YOMINI   , ONLY : NEINI    ,LBIAS
 USE ELBC0A_MOD,ONLY : LQCPL    ,LEREADINI
 USE ELBC0B_MOD,ONLY : LECOBI
 USE ELBC3_MOD, ONLY : LESWLS   ,NDD01
+USE YEMCT0   , ONLY : LQCPL, NDD01, LEREADINI, LSMIXBC, ERESBC, VEXPLSMIX
+USE YOMDIM   , ONLY : NFLEVG, NFLSUR, NSPEC2, NS3D, NS2D, NFLEVL, NSMAX, NMSMAX
+USE YOMMP    , ONLY : NPSP
+USE YOMSP    , ONLY : SPA3, SPA2, SPA1
+USE YEMSPBC  , ONLY : SPA3BC, SPA2BC, SPA1BC
+USE YOMGEM   , ONLY : VETAH
+USE YOMLAP   , ONLY : NVALUE
+USE YEMLAP   , ONLY : MVALUE
+USE YEMGEO   , ONLY : EDELX, EDELY
+USE YOMSP_PTRS, ONLY : MSPTR_SP
 
 !     ----------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IECLS, IEFLS, IFIC, ISTEP, JFIC
+INTEGER(KIND=JPIM) :: IM, IN, ISP, IPAR, JLEV, INMAX, IKLS, IKHR, IKSTAR
+REAL(KIND=JPRB) :: ZWVER, ZWHOR, ZWWRK, ZWTOT
 
 LOGICAL :: LLCOPY_3_TO_7, LLEDF, LLENMI, LLFIRST, LLINIT, LLREAD_INITIAL_DATA
+LOGICAL :: LLMIXPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ----------------------------------------------------------------------
@@ -136,7 +149,7 @@ DO JFIC=1,IFIC,ISTEP
   ENDIF
   IECLS=NEFLS+JFIC-1
 
-!*  ndd01 indikates the part of gt3buf, where 0 and T lbc will bi written
+!*  ndd01 indicates the part of gt3buf, where 0 and T lbc will be written
 
   IF (LQCPL.AND.(IFIC == 2)) THEN
     NDD01=JFIC
@@ -147,6 +160,17 @@ DO JFIC=1,IFIC,ISTEP
 ENDDO
 
 NEFLSS=NEFLS
+
+IF( LSMIXBC ) THEN
+  LLMIXPS = VEXPLSMIX < 0.05_JPRB .OR. VEXPLSMIX > 8.001_JPRB
+! Save spectral arrays before reading of initial state
+  ALLOCATE(SPA3BC(NFLSUR,NSPEC2,NS3D))
+  IF (LLMIXPS) ALLOCATE(SPA2BC(NSPEC2,NS2D))
+  ALLOCATE(SPA1BC(NFLEVL,2))
+  SPA3BC = SPA3
+  IF (LLMIXPS) SPA2BC = SPA2
+  SPA1BC = SPA1
+ENDIF
 !----------------------------------------------------------------------
 !*    4. Initial state :
 !    -------------------
@@ -160,8 +184,79 @@ IF (LLREAD_INITIAL_DATA) THEN
 ENDIF
 IF (.NOT.LFPART2 .AND. LOBSC1 .AND. .NOT. LSCREEN) CALL UPSPEC
 
+!*        4.1 Blending initial state with waves from ALBC000 file
+!             This can only happen for conf 701 = Canari
+!             ---------------------------------------------------
 
-!*         4.1 Initialisation of initial conditions:
+IF( LSMIXBC ) THEN
+  INMAX = NINT(SQRT(REAL(NSMAX,JPRB)*REAL(NMSMAX,JPRB)))
+  ZWWRK = SQRT(EDELX*EDELY)/(ERESBC*111111.1_JPRB)
+  IKLS = NINT(0.9_JPRB*REAL(INMAX,JPRB)*ZWWRK)
+  IKHR = NINT(1.1_JPRB*REAL(INMAX,JPRB)*ZWWRK)
+  WRITE(NULOUT,*) 'MIXING LARGE SCALES FROM ALBC000 INTO INIT'
+  WRITE(NULOUT,*) 'TOTAL (1D) WAVES:', INMAX
+  WRITE(NULOUT,*) 'WAVES FROM ALBC000, 0 TO:', IKLS
+  WRITE(NULOUT,*) 'WAVES FROM INIT FILE, FROM:', IKHR
+  WRITE(NULOUT,*) 'MIX OF SURFACE PRESSURE:', LLMIXPS
+  WRITE(NULOUT,*) 'LEVEL     WEIGHT OF ALBC WAVE 0'
+  DO JLEV=1,NFLEVL
+    IF ( LLMIXPS ) THEN
+      ZWVER = 1.0_JPRB
+    ELSE
+      ZWVER = 1.0_JPRB - VETAH(JLEV)**VEXPLSMIX
+    ENDIF
+    WRITE(NULOUT,*) JLEV, ZWVER
+    DO ISP=1,NSPEC2
+      IM = MVALUE(ISP)
+      IN = NVALUE(ISP)
+      ZWWRK = SQRT( (REAL(IN,JPRB)/REAL(NSMAX,JPRB))**2 + &
+ &                  (REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2 )
+      IKSTAR = NINT(REAL(INMAX,JPRB)*ZWWRK)
+      IF (IKSTAR <= IKLS) THEN
+        ZWHOR = 1.0_JPRB
+      ELSEIF (IKSTAR >= IKHR) THEN
+        ZWHOR = 0.0_JPRB
+      ELSE
+        ZWHOR = REAL(IKHR-IKSTAR,JPRB)/REAL(IKHR-IKLS,JPRB)
+      ENDIF
+      ZWTOT = ZWVER*ZWHOR
+! Upper air fields: vor, div, T, q
+      DO IPAR=1,NS3D
+	SPA3(JLEV,ISP,IPAR) = ZWTOT*SPA3BC(JLEV,ISP,IPAR) + &
+ &                 (1.0_JPRB-ZWTOT)*SPA3(JLEV,ISP,IPAR)
+      ENDDO
+    ENDDO
+! Mean wind
+    DO IPAR=1,2
+      SPA1(JLEV,IPAR) = ZWVER*SPA1BC(JLEV,IPAR) + &
+ &           (1.0_JPRB-ZWVER)*SPA1(JLEV,IPAR)
+    ENDDO
+  ENDDO
+! Surface pressure
+  IF( LLMIXPS ) THEN
+    DO ISP=1,NSPEC2
+      IM = MVALUE(ISP)
+      IN = NVALUE(ISP)
+      ZWWRK = SQRT( (REAL(IN,JPRB)/REAL(NSMAX,JPRB))**2 + &
+ &                  (REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2 )
+      IKSTAR = NINT(REAL(INMAX,JPRB)*ZWWRK)
+      IF (IKSTAR <= IKLS) THEN
+        ZWTOT = 1.0_JPRB
+      ELSEIF (IKSTAR >= IKHR) THEN
+        ZWTOT = 0.0_JPRB
+      ELSE
+        ZWTOT = REAL(IKHR-IKSTAR,JPRB)/REAL(IKHR-IKLS,JPRB)
+      ENDIF
+      IF (NPSP == 1) THEN
+        SPA2(ISP,MSPTR_SP) = ZWTOT*SPA2BC(ISP,MSPTR_SP) + &
+ &                (1.0_JPRB-ZWTOT)*SPA2(ISP,MSPTR_SP)
+      ENDIF
+    ENDDO
+  ENDIF
+ENDIF
+
+
+!*         4.2 Initialisation of initial conditions:
 !              -------------------------------------
 
 LLINIT=((LLEDF).OR.(LLENMI).AND..NOT.LFPART2)
@@ -181,5 +276,12 @@ IF ((NCONF == 501).AND.LLCOPY_3_TO_7) THEN
 ENDIF
 
 !     ----------------------------------------------------------------------
+
+IF( LSMIXBC ) THEN
+  DEALLOCATE(SPA3BC)
+  IF( LLMIXPS ) DEALLOCATE(SPA2BC)
+  DEALLOCATE(SPA1BC)
+ENDIF
+
 IF (LHOOK) CALL DR_HOOK('ELSAC',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSAC

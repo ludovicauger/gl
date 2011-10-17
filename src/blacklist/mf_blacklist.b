@@ -402,12 +402,13 @@ endif;
 
 if (OBSTYP = scatt) then
 !  002 - ERS-2
+!  003 - ?
 !  004 - METOP 2(A), 003 - METOP 1(B)
+!  254 - ?
 !  281 - QUIKSCAT
 !  421 - OCEANSAT-2
 
-    if (STATID) notin ("     002","     004","     003","     281","     421") then fail (CONSTANT); endif;
-
+    if (STATID) notin ("     002","     004","     003","     254","     281","     421") then fail (CONSTANT); endif;
     if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
 
 !  land-sea mask
@@ -466,7 +467,8 @@ if (OBSTYP = satem) then
           endif;
         endif;
 
-        if (STATID in ("     223","     003")) then fail(EXPERIMENTAL); endif;
+        if (STATID in ("     003")) then fail(EXPERIMENTAL); endif;
+!       if (STATID in ("     223")) then fail(EXPERIMENTAL); endif;
 
     endif;     ! SENSOR amsub/mhs
 
@@ -621,6 +623,7 @@ if (OBSTYP = satem) then
         if (STATID = "     206") and (PRESS in (6,11))    then fail(CONSTANT); endif;
         if (STATID = "     207") and (PRESS in (5,6,7,8)) then fail(CONSTANT); endif;
         if (STATID = "     222") and (PRESS in (7))       then fail(CONSTANT); endif;
+        if (STATID = "     223") and (PRESS in (8))       then fail(CONSTANT); endif;
 
         if FOV in (1,2,3,28,29,30) then fail(CONSTANT); endif;
 
