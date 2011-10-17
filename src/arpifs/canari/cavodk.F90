@@ -71,7 +71,6 @@ END INTERFACE
 !**         ------------------------
 
 IF (LHOOK) CALL DR_HOOK('CAVODK',0,ZHOOK_HANDLE)
-
 CALL CARATK
 
 !**---------------------------------------------------------------------
@@ -109,7 +108,7 @@ IF (IRET > 0) THEN
   ZOBODY(:,5)=ROBODY(:,MDBOER)
   ZOBODY(:,6)=ROBODY(:,MDBRER)
   ZOBODY(:,7)=ROBODY(:,MDBOMF)
-  ZOBODY(:,8)=ROBODY(:,MDBFGC2)
+  ZOBODY(:,8)=ROBODY(:,MDB_QC_L)
 ENDIF
 
 IPRE=0
@@ -138,7 +137,7 @@ DEALLOCATE(ZOBHDR)
 CALL GETDB('CAVODK', 1, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
 
 IF (IRET > 0) THEN
-  ROBODY(:,MDBFGC2)=ZOBODY(:,8)
+  ROBODY(:,MDB_QC_L)=ZOBODY(:,8)
   ROBODY(:,MDBFLG)=IOBODY(:,2)
 ENDIF
 
