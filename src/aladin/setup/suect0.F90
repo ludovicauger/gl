@@ -51,6 +51,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
+USE YOMCT0   , ONLY : NCONF
 USE YEMCT0   , ONLY : LEQLIMSAT, LSMIXBC  ,ERESBC   ,VEXPLSMIX
 
 !      ----------------------------------------------------------------
