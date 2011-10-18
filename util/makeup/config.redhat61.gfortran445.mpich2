@@ -14,7 +14,7 @@ FOPT=-O3 -fbacktrace -fno-second-underscore
 
 COPT=-O3 -rdynamic
 
-DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES
+DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES -D_RTTOV_DO_DISTRIBCOEF -DSFX_NETCDF
 
 CC=gcc -g -fopenmp
 CCFLAGS=$(COPT) $(DEFS)
@@ -30,11 +30,19 @@ LD=$(FC)
 LDFLAGS=-Wl,-M -Wl,-export-dynamic
 
 # Assumes MPICH2
-
 MPIDIR=/usr/lib64/mpich2
 MPIDIR_INCL=/usr/include/mpich2-x86_64/
 
-SYSLIBS=-llapack -lblas -L$(MPIDIR)/lib -lmpich 
+# NETCDF
+NETCDFINC=/usr/include
+NETCDFLIB=-L/usr/lib64/ -lnetcdf
+
+INCLDIRS=-I/usr/lib64/gfortran/modules/
+
+# External modules ( grib_api,netcdf), here we use the internal grib_api
+EXTMODS=netcdf
+
+SYSLIBS=-llapack -lblas -L$(MPIDIR)/lib -lmpich -lnetcdf -lnetcdff
 
 RANLIB=ranlib
 
