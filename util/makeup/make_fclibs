@@ -94,6 +94,9 @@ if [[ $abort = yes ]] ; then
   exit 1
 fi
 
+#-- remove -lmpi_serial from syslibs since it does not yet exist
+syslibs=$(echo "$syslibs" | sed 's/-lmpi_serial//')
+
 #-- arch to lowercase
 arch=$(echo "$arch" | perl -pe 'tr/A-Z/a-z/')
 
