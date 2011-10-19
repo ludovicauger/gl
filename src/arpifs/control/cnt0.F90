@@ -15,7 +15,9 @@ USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMVAR   , ONLY : LFDBERR
 USE MPL_MODULE  , ONLY : MPL_BARRIER, MPL_END
 USE YOMSIG,   ONLY : RESTART
+#ifdef USE_SAMIO
 USE SAMIO_MOD
+#endif
 
 !**** *CNT0*  - Routine which controls the job at level 0.
 
