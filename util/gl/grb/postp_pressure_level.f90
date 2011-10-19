@@ -512,7 +512,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
        CALL fipint(fi,ps,fis,t2m,t,                    &
                    geo%nlon,geo%nlat,geo%nlev,         &
                    100._jprb*readkey(i)%lll,           &
-                   allfld(:,:,i),ah,bh,bf)
+                   allfld(:,:,i),ah,bh)
  
     CASE(011)
 
