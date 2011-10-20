@@ -44,7 +44,11 @@ then
  exit
 else
  [[ -s $CLIMDIR ]] || mkdir -p $CLIMDIR || exit
- Access_lpfs -from $HM_EXP/climate/PGD.$TYPE $CLIMDIR/PGD.$TYPE || { echo "No climate file found, let's create it" ; }
+ Access_lpfs -from $HM_EXP/climate/PGD.$TYPE $CLIMDIR/PGD.$TYPE && \
+ { echo "Surfex climate file found... exit Prepare_pgd" ; trap - 0 ; exit ; }
+
+ echo "No climate file found, let's create it" ;
+
 fi 
 
 ####################################
