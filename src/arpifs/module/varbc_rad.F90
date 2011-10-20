@@ -92,7 +92,7 @@ INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = SIZE(NPREDCS_RAD) ! max number of para
 
 ! Table for settings by sensor/channel
 ! ------------------------------------
-TYPE type_config
+TYPE, PUBLIC :: type_config
   INTEGER(KIND=JPIM) :: nparam            ! number of parameters
   INTEGER(KIND=JPIM) :: npredcs(jpmxnp)   ! list of predictors
   LOGICAL            :: llconst(jpmxnp)   ! flags for constant parameters
