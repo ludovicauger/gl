@@ -72,6 +72,7 @@ MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is default AROME version
                                         # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
+CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"
 
 
 # **** Assimilation ****
@@ -85,7 +86,6 @@ ANASURF_MODE="before"                   # When ANASURF should be done
                                         # before            : Before ANAATMO
                                         # after             : After ANAATMO
                                         # both              : Before and after ANAATMO (Only for ANAATMO=4DVAR) 
-CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"
 INCV="1,1,1,1"                          # Active EKF control variables. 1=WG2 2=WG1 3=TG2 4=TG1
 INCO="1,1,0"                            # Active EKF observation types (Element 1=T2m, element 2=RH2m and element 3=Soil moisture) 
 SST=BOUNDARY                            # Which SST fields to be used in surface analysis
@@ -95,7 +95,13 @@ LSMIXBC=no                              # Spectral mixing of LBC0 file before as
 JB_INTERPOL=no                          # Interpolation of structure functions from a pre-defined domain to your domain
 
 FCINT=06                                # Assimilation cycle interval [h]
+
+# **** Observations ****
 OBDIR=$HM_DATA/observations             # Observation file directory
+SINGLEOBS=no                            # Run single obs experiment with observation created by scr/Create_single_obs (no|yes)
+
+
+# **** 4DVAR ****
 NOUTERLOOP=1                            # 4DVAR outer loops, need to be 1 at present
 ILRES=2,2                               # Resolution (in parts of full) of outer loops
 TSTEP4D=600,600                         # Timestep length (seconds) of outer loops TL+AD
@@ -128,9 +134,9 @@ BDDIR=$HM_DATA/${BDLIB}/archive/@YYYY@/@MM@/@DD@/@HH@   # Boundary file director
 INT_BDFILE=$WRK/ELSCF${CNMEXP}ALBC@NNN@                 # Interpolated boundary file name and location
 INT_SINI_FILE=$WRK/SURFXINI.lfi                         # Surfex initial file name and location
 
-BDSTRATEGY=simulate_operational           # Which boundary strategy to follow 
-                           # as defined in scr/Boundary_strategy.pl
-                           # 
+BDSTRATEGY=simulate_operational # Which boundary strategy to follow 
+                                # as defined in scr/Boundary_strategy.pl
+                                # 
                                 # available            : Search for available files in BDDIR, try to keep forecast consistency
                                 #                        This is ment to be used operationally
                                 # simulate_operational : Mimic the behaviour of the operational runs using ECMWF LBC,

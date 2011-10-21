@@ -166,7 +166,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
                   'Fetch_assim_data','Archive_fc','Archive_c1a','Cleancycle', 
                   'Makeup_sync','Makeup_configure',
                   'ExtractBDclim','Finalize_test_case',
-                  'FirstGuess','Build_gmkpack');
+                  'Build_gmkpack');
 
 # Serial batch jobs on c1a
 @serial_c1a_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex',
@@ -176,6 +176,19 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 # Parallel batch jobs on c1a
 @par_list = ('Dfi','Forecast','Postpp','e927_bd','RunScreening','RunMinim','Build_rootpack',
 	     '4DVprolog','4DVtraj','4DVminim','4DVscreen','fph2l','fpl2h_fg','fpl2h_an','Makeup');
+
+
+# First guess must be submitted if it is a single obs experiment
+if ( $ENV{SINGLEOBS} ) {
+  if ( $ENV{SINGLEOBS}  == "yes") {
+     @serial_c1a_list = (@serial_c1a_list,'FirstGuess') ;
+  } else {
+     @backg_c1a_list = (@backg_c1a_list,'FirstGuess') ;
+  } ;
+} else {
+  @backg_c1a_list = (@backg_c1a_list,'FirstGuess') ;
+};
+
 
 # Define and fill the job list.
 %job_list    = () ;
@@ -258,9 +271,12 @@ for $task ( '4DVprolog','fpl2h_fg','fpl2h_an' ) {
     $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=6' ;
 }
 
-# RunBatodb/RunCanari
+# Set NPOOLS correctly
+$job_list{'FirstGuess'}{'ZNPOOLS'}  = 'export NPOOLS='.$npools ;
 $job_list{'RunBatodb'}{'ZNPOOLS'}   = 'export NPOOLS='.$npools ;
 $job_list{'RunCanari'}{'ZNPOOLS'}   = 'export NPOOLS='.$npools ;
+
+# Set Memory correctly
 $job_list{'RunBatodb'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
 $job_list{'RunCanari'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
 

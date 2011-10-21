@@ -7,6 +7,17 @@ default.sms:  the default SMS container
 
  %TASK%
 
+ SINGLEOBS=${SINGLEOBS-no}
+ if [ $SINGLEOBS == "yes" -a $DTG -gt $DTGBEG ] ; then
+   # Extract a single obs
+   Create_single_obs $WRK/oulan
+
+   # Create the ODB
+   NPOOLS=${NPOOLS-$NPROC}
+   export NPOOLS
+   RunBatodb
+ fi 
+
 %include <end.h>
 
 %comment

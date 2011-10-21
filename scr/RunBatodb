@@ -91,7 +91,7 @@ function lamflag_namelist {
     LDRIBU=T
  fi
 
- if [ $TEMP_OBS -eq 1 ] ; then
+ if [ $TEMP_OBS -eq 1 -a "$1" = VAR ] ; then
     LTEMP=T
  fi
 
