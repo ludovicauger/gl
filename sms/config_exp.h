@@ -246,7 +246,8 @@ FLDVER=yes                              # Main switch for field verification (ye
 FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
 
 # *** Observation monitoring ***
-OBSMONITOR=obtime                       # Create Observation statistics plots
+OBSMONITOR=obtime:obstat                # Create Observation statistics plots
+                                        # Format: OBSMONITOR=Option1:Option2:...:OptionN
                                         # obstat: Daily usage maps and departures
                                         # obtime: Observation usage timeseries
                                         # no: Nothing at all
