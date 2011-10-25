@@ -160,6 +160,9 @@ NAM_FILE_NAMES=>{
   LPRECIP   => '.FALSE.,',
   LPWEBB    => '.FALSE.,',
  },
+ NAM_ISBAn=>{
+  LCANOPY_DRAG =>'.FALSE.,',
+ },
 );
 
 # ALARO SPECIFICS
