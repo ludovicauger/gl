@@ -670,12 +670,20 @@ PROGRAM xtool
 #ifdef ALADIN
        CASE('FA')
 
-          CALL  fread(fhead(id)%unit,      &
+          IF ( key%pos /= -1 ) THEN
+            CALL  fread(fhead(id)%unit,    &
                       fhead(id)%geo%nlon,  &
                       fhead(id)%geo%nlat,  &
                       key,tmp)
 
-          IF ( TRIM(key%name) == 'SURFPRESSION' .AND.  MAXVAL(tmp) < 100._jprb ) tmp = EXP(tmp)
+            IF ( TRIM(key%name) == 'SURFPRESSION' .AND.  MAXVAL(tmp) < 100._jprb ) &
+            tmp = EXP(tmp)
+          ELSE
+            IF ( printlev > 0 ) &
+            CALL print_gribkey('Missing',key)
+            lmisval_field = .TRUE.
+            tmp = misval
+          ENDIF
 
 #endif
 
@@ -806,7 +814,6 @@ PROGRAM xtool
        ENDWHERE
 
        luse(j)=(ANY(lmap))
-       WRITE(6,*)'LUSE',j,luse(j)
 
        SELECT CASE(TRIM(operator))
 

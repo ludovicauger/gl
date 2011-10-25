@@ -164,15 +164,14 @@ SUBROUTINE gropen (lunit,gribfile)
     glist%key(i)%pos = retold
 
     IF (lmakemean) THEN
-       glist%key(i)%fmin = MINVAL(zsec4(1:glist%geo%nlon*glist%geo%nlat))
-       glist%key(i)%fmax = MAXVAL(zsec4(1:glist%geo%nlon*glist%geo%nlat))
-       glist%key(i)%fmen = SUM(zsec4(1:glist%geo%nlon*glist%geo%nlat))/ &
-                           FLOAT(glist%geo%nlon*glist%geo%nlat)
-       glist%key(i)%fstd = SQRT(                                             &
-                           SUM((zsec4(1:glist%geo%nlon*glist%geo%nlat))**2)/ &
-                           FLOAT(glist%geo%nlon*glist%geo%nlat) -            &
-                           ( SUM(zsec4(1:glist%geo%nlon*glist%geo%nlat))/    &
-                           FLOAT(glist%geo%nlon*glist%geo%nlat))**2 )
+      CALL calc_fld_stat(glist%geo%nlon,                        &
+                         glist%geo%nlat,                        &
+                         zsec4(1:glist%geo%nlon*glist%geo%nlat),&
+                         rmisval,                               &
+                         glist%key(i)%fmin,                     &
+                         glist%key(i)%fmen,                     &
+                         glist%key(i)%fmax,                     &
+                         glist%key(i)%fstd,.TRUE.)
     ENDIF
 
     IF (lgribprint) CALL print_gribkey(' ',glist%key(i))

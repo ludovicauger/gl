@@ -12,7 +12,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  USE typez
  USE griblist
  USE fa_and_grib
- USE cadre, ONLY : lfi_version, set_lfi_xundef
+ USE cadre, ONLY : lfi_version, set_lfi_xundef,xundef
  USE namelist_control, ONLY : lfihh,lfiyy,lfimm,lfidd,lfill, &
                               printlev
 
@@ -44,7 +44,6 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
 
  !---------------------------------------------------------------
-
  ! Init counter 
 
  n = 0
@@ -196,9 +195,13 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
           ENDDO
         ENDDO
 
-        glist%key(n)%fmax = MAXVAL(yy)
-        glist%key(n)%fmin = MINVAL(yy)
-        glist%key(n)%fmen =    SUM(yy)/FLOAT(jj)
+       CALL calc_fld_stat(glist%geo%nlon,    &
+                          glist%geo%nlat,    &
+                          yy,xundef,         &
+                          glist%key(n)%fmin, &
+                          glist%key(n)%fmen, &
+                          glist%key(n)%fmax, &
+                          glist%key(n)%fstd,.TRUE.)
 
          IF (lgribinfo) WRITE(6,*)'FIELD ',TRIM(cname)
       ELSE
