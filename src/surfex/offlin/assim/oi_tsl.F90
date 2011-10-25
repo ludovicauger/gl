@@ -113,11 +113,13 @@ SUBROUTINE OI_TSL(IDAT,NSSSSS,PLAT,PLON,PMU0,PMU0M,IH)
  ENDIF  
 ! 
 !  Local time in hours
+!  Should be inside [1,24]
 !
  ZT = (NSSSSS + PLON*RCDTR*3600.)/3600.
  IF (ZT < 0.0)  ZT = ZT + 24.
  IF (ZT > 24.0) ZT = ZT - 24.
  IH = INT(ZT)
+ IF ( IH == 0 ) IH=24 
 !
  IF (LHOOK) CALL DR_HOOK('OI_TSL',1,ZHOOK_HANDLE)
 !
