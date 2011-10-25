@@ -8,7 +8,8 @@ default.sms:  the default SMS container
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
 
  # Only run if this is a used forecast length
- if [ $MLL -le $LL ] ; then
+ BDLLMAX=$(( ((( $LL - 1 ) / $BDINT) +1 ) * $BDINT ))
+ if [ $MLL -le $BDLLMAX ] ; then
 
     # Create output file name
     N=`perl -e "printf('%3.3i', '$MLL')"`

@@ -33,7 +33,9 @@ gl_bd.sms:  boundary intepolation with gl
  #
  # The main boundary file generation
  #
- if [ $MLL -le $LL ] ; then
+
+ BDLLMAX=$(( ((( $LL - 1 ) / $BDINT) +1 ) * $BDINT ))
+ if [ $MLL -le $BDLLMAX ] ; then
 
     #
     # Get file name from the boundary strategy file

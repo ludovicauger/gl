@@ -8,7 +8,9 @@ default.sms:  the default SMS container
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
 
  # Get boundary
- if [ $MLL -le $LL ] ; then
+
+ BDLLMAX=$(( ((( $LL - 1 ) / $BDINT) +1 ) * $BDINT ))
+ if [ $MLL -le $BDLLMAX ] ; then
     ExtractBD $MLL || exit
  fi
 
