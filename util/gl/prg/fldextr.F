@@ -25,7 +25,9 @@ c
       use griblist,         only : glist,lgribprint,print_geo,
      x                             clear_gribhead
       use namelist_control, only : printlev,polster_projlat,input_format
+#ifdef ALADIN
       use spectral,         only : clear_spectral
+#endif
 
       implicit none
 
@@ -636,7 +638,9 @@ c
 
       END DO FILE_LOOP
 c
+#ifdef ALADIN
       IF ( input_format == 'FA' ) CALL clear_spectral
+#endif
 c
 c-------------------------------------------------------------------------------
 c

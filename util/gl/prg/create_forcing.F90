@@ -22,10 +22,10 @@ PROGRAM create_forcing
  USE surfex_forcing
  USE konstants, ONLY: ini_constants
  USE fa_and_grib, ONLY: print_trans_tab
+ USE typez,       ONLY: gribkey
 #ifdef ALADIN
  USE cadre,       ONLY: clear_cadre,lfainfo
  USE spectral,    ONLY: clear_spectral
- USE typez,       ONLY: gribkey
 #endif
 
  IMPLICIT NONE
