@@ -19,11 +19,13 @@ PROGRAM domain_prop
  USE glkind, ONLY: jpim,jprb
  USE typez
  USE fa_and_grib
- USE cadre
  USE griblist
  USE namelist_control
  USE interpol
  USE konstants, ONLY : gravit,refpres,rho,radi
+#ifdef ALADIN
+ USE cadre
+#endif
 
  IMPLICIT NONE
 
@@ -88,9 +90,11 @@ PROGRAM domain_prop
     CALL getarg(i,flag)
 
     SELECT CASE(TRIM(flag))
+#ifdef ALADIN
        CASE('-4JB')
          config = TRIM(flag(2:))
          do_clear_cadre = .FALSE.
+#endif
        CASE('-MAX_EXT','-LOW_LEFT',            &
             '-DTG',                            &
             '-DATE','-LATLON','-LATLON2',      &
@@ -297,6 +301,7 @@ PROGRAM domain_prop
 
     CALL clear_interpol
 
+#ifdef ALADIN
  CASE('4JB')
 
     !
@@ -308,7 +313,6 @@ PROGRAM domain_prop
       WRITE(6,*)'Cannot extract this information from this input format:',input_format
       CALL abort
     ENDIF 
-
      IF ( ABS(zcad4(15)-zcad4(16)) < 1.e-3_jprb .AND.      &
              (zcad4(15) > 0.0_jprb .OR. zcad4(16) > 0.0_jprb )) THEN
 
@@ -372,6 +376,8 @@ PROGRAM domain_prop
     WRITE(6,*)'BHALF=' ,glist%bhalf
 
     CALL clear_cadre 
+
+#endif
 
  CASE DEFAULT
 
