@@ -108,6 +108,9 @@ elif [ $OFORMAT = "BUFR" ]; then
 
     fi 
 
+    # Check bufrtables
+    Link_bufrtables
+
     $BINDIR/ShuffleBufr -i ${BUFRFILE} -s3 -a || { echo "SHUFFLEBUFR failed" ; exit 1 ; }
                 
     #--- Namelist

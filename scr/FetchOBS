@@ -33,6 +33,9 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 if [ $OBSEXTR == bufr ] ; then
 
+# Check bufrtables
+Link_bufrtables
+
 # Get station list
 ln -fs $HM_LIB/scr/allsynop.list synop.list
 ln -fs $HM_LIB/scr/alltemp.list   temp.list

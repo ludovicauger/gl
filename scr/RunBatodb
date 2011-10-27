@@ -186,6 +186,10 @@ EOF
 }
 
 
+# Check bufrtables
+Link_bufrtables
+
+
 if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
 
   #--- get args
