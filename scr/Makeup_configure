@@ -18,7 +18,7 @@ MAKEUP_BUILD_DIR=${MAKEUP_BUILD_DIR-$ROOTDIR/$HARMONIE_CONFIG}
 #
 if [ -f $HM_DATA/.makeup_changes ]; then
   cd $MAKEUP_BUILD_DIR/src || exit
-  ../util/makeup/configure -c -d config.$HARMONIE_CONFIG $SUBSHELL
+  ../util/makeup/configure -c $MAKEUP_BUILD_GRIB_API_FLAG -d config.$HARMONIE_CONFIG $SUBSHELL
 else
   echo "No configuration is done as no source code changes were updated"
 fi
