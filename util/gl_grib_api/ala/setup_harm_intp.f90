@@ -3,9 +3,10 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  climgeo)
 
  ! 
- ! Setup the namelist for HARMONIE LBC coupling with ECMWF
+ ! Setup the namelist for HARMONIE LBC coupling 
+ ! with ECMWF or HIRLAM
  ! 
- ! Ulf Andrae, SMHI, 2006
+ ! Ulf Andrae, SMHI, 2011
  !
 
  USE glkind, ONLY: jpim,jprb
@@ -18,6 +19,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
                               lqgp,order,              &
                               luse_any_sfc_time,       &
                               printlev, input_source,  &
+                              ldemand_all_levels,      &
                               outkey
 
  USE grib_api_list, ONLY : glist,soft_check_key
@@ -304,7 +306,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  mlevkey(1:4)%shortname = (/'u','v','t','q'/)
  mlevkey(1:4)%nnn       = (/001,001,001,nnnq/)
  mlevkey(1:4)%intpm     = (/000,000,001,001/)
- mlevkey(1:4)%loptional = .FALSE.
+ mlevkey(1:4)%loptional = ( .NOT. ldemand_all_levels )
  mlevkey(1:4)%faname    = (/ &
  'WIND.U.PHYS ', &
  'WIND.V.PHYS ', &
@@ -423,7 +425,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
 
  CALL soft_check_key(readkey(ii_ps),glist(gid)%key,glist(gid)%nkey)
 
- IF ( readkey(ii_ps)%pos ) THEN
+ IF ( readkey(ii_ps)%pos == -1 ) THEN
    WRITE(6,*)'Surface pressure not found in input file'
    CALL abort
  ENDIF

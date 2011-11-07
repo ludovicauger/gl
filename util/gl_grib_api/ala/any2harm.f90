@@ -25,7 +25,7 @@ SUBROUTINE any2harm(infile,outfile)
                               max_atmkey,atmkey,mlevkey,outkey,         &
                               maxkey,                                   &
                               lswiconv,lskip_surface,                   &
-                              ldemand_all_levels,input_source
+                              input_source
  USE konstants, ONLY : gconv,rd1
 
  IMPLICIT NONE
@@ -306,7 +306,7 @@ SUBROUTINE any2harm(infile,outfile)
 
     IF ( .NOT. lfound .AND. .NOT. readkey(j)%loptional ) THEN
       CALL print_grib_api_key('Missing:',readkey(j))
-      IF ( ldemand_all_levels ) CALL abort
+      CALL abort
     ENDIF
 
     !
