@@ -423,6 +423,11 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
 
  CALL soft_check_key(readkey(ii_ps),glist(gid)%key,glist(gid)%nkey)
 
+ IF ( readkey(ii_ps)%pos ) THEN
+   WRITE(6,*)'Surface pressure not found in input file'
+   CALL abort
+ ENDIF
+
  ! Set output date and time information if not set
  ! in the namelist
  IF ( outkey%date ==-1 ) outkey = readkey(ii_ps)
