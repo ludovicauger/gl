@@ -109,10 +109,10 @@ C
          IF(q(i,j) .GT. 1.e-16_jprb) THEN
            TD(i,j)=ES2T(Q2E(TDPRE,q(i,j)))
            IF(td(i,j) .LT. 0._jprb) THEN
-              td(i,j)=max(-99.,t(i,j)-100._jprb)
+              td(i,j)=max(-99._jprb,t(i,j)-100._jprb)
            ENDIF
          ELSE
-           td(i,j)=max(-99.,t(i,j)-100._jprb)
+           td(i,j)=max(-99._jprb,t(i,j)-100._jprb)
          ENDIF
       ENDDO
       ENDDO
@@ -122,10 +122,10 @@ C
          if(q2m(i) .GT. 0._jprb) THEN
             TD2m(i)=ES2T(Q2E(ps(i),q2m(i)))
             IF(td2m(i) .LT. 0._jprb) THEN
-               td2m(i)=max(-99.,t2m(i)-100._jprb)
+               td2m(i)=max(-99._jprb,t2m(i)-100._jprb)
             ENDIF
          ELSE
-            td2m(i)=max(-99.,t2m(i)-100._jprb)
+            td2m(i)=max(-99._jprb,t2m(i)-100._jprb)
          ENDIF
       endif
       ENDDO
@@ -141,7 +141,7 @@ c
             TDPRE=afull(j)+bfull(j)*ps(i)
          endif
          if( t(i,j) .gt. 0._jprb.and.td(i,j) .gt. 0._jprb) then
-            rh(i,j) = min(100.,esat_water(td(i,j))/
+            rh(i,j) = min(100._jprb,esat_water(td(i,j))/
      x                        esat_water(t(i,j)))
 ccc            q(i,j) = 0.622 * esat_water(td(i,j))/TDPRE
             q(i,j) = 0.622_jprb * esat_water(td(i,j))/
@@ -154,7 +154,7 @@ ccc            q(i,j) = 0.622 * esat_water(td(i,j))/TDPRE
 
       DO i=1,nlon*nlat
          if(t2m(i) .gt. 0._jprb.and.td2m(i) .gt. 0._jprb) then
-            rh2m(i) = min(100.,esat_water(td2m(i))/
+            rh2m(i) = min(100._jprb,esat_water(td2m(i))/
      x                      esat_water(t2m(i)))
 cccc            q2m(i) = 0.622 * esat_water(td2m(i))/ps(i)
             q2m(i) = 0.622_jprb * esat_water(td2m(i))/
