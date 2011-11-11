@@ -283,7 +283,9 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
  geo = glist%geo
 
- DEALLOCATE(zz,yy)
+ ! Clear memory
+ IF ( ALLOCATED(zz) ) DEALLOCATE(zz)
+ IF ( ALLOCATED(yy) ) DEALLOCATE(yy)
 
  RETURN
 
