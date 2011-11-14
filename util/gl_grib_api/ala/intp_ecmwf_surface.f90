@@ -640,7 +640,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
 
  WHERE ( .NOT. outlsm )
-   allfld(:,:,key%pos) = 0.1_jprb
+   allfld(:,:,key%pos) = 0.0_jprb
  ENDWHERE
 
  allfld(:,:,key%pos) =   &

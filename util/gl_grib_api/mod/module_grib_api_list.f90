@@ -155,12 +155,14 @@ MODULE grib_api_list
     lwrite = k%lwrite
     nbit   = k%nbit
 
-    CHECK : DO i=1,n
+    IF ( k%shortname == 'unknown' ) THEN
 
-       found = (                            &
-       k%levtype   == g(i)%levtype   .AND.  &
-       k%shortname == g(i)%shortname .AND.  &
-       k%level     == g(i)%level )
+     CHECK_PID : DO i=1,n
+
+      found = (                           &
+      k%levtype   == g(i)%levtype  .AND.  &
+      k%pid       == g(i)%pid      .AND.  &
+      k%level     == g(i)%level )
 
       IF ( found ) THEN 
 
@@ -171,11 +173,37 @@ MODULE grib_api_list
          k%faname = TRIM(cname)
          k%nbit   = nbit
 
-         EXIT CHECK
+         EXIT CHECK_PID
 
       ENDIF
 
-    ENDDO CHECK
+     ENDDO CHECK_PID
+
+    ELSE
+
+     CHECK_NAME : DO i=1,n
+
+      found = (                            &
+      k%levtype   == g(i)%levtype   .AND.  &
+      k%shortname == g(i)%shortname .AND.  &
+      k%level     == g(i)%level )
+
+      IF ( found ) THEN 
+
+         k        = g(i)
+         k%nnn    = nnn
+         k%lwrite = lwrite
+         k%pos    = i
+         k%faname = TRIM(cname)
+         k%nbit   = nbit
+
+         EXIT CHECK_NAME
+
+      ENDIF
+
+     ENDDO CHECK_NAME
+
+    ENDIF
 
     RETURN
 

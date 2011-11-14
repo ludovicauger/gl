@@ -14,7 +14,7 @@ SUBROUTINE intp_hl_surface(gid,nreadkey,maxkey,order, &
  USE typez,     ONLY : geometry,grib_api_key
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,clear_interpol,missing_data
- USE grib_api_list,  ONLY : soft_check_key,soft_check_key_name
+ USE grib_api_list,  ONLY : soft_check_key,soft_check_key_name,glist
  USE konstants, ONLY : gconv,rd1
 
  IMPLICIT NONE
@@ -22,6 +22,7 @@ SUBROUTINE intp_hl_surface(gid,nreadkey,maxkey,order, &
  ! Parameters
 
  INTEGER(KIND=jpim), PARAMETER :: ntyp = 5                ! Number of tiles in HIRLAM
+ INTEGER(KIND=jpim), PARAMETER :: pid(2) = (/081,194/)    ! GRIB parameter for tile fractions
 
  REAL(KIND=jprb),    PARAMETER :: frac_limit = 0.4_jprb,& ! Minimum fraction for a tile
                                                           ! to be used for interpolation
@@ -135,7 +136,22 @@ SUBROUTINE intp_hl_surface(gid,nreadkey,maxkey,order, &
 
  !
  ! Read the tile fractions
+ ! The grib number changed between 7.2 and 7.3
+ ! so we have to check two cases
  !
+
+ key%shortname = 'unknown'
+ key%level     = 901
+ key%levtype   = 'heightAboveGround'
+ DO j=1,SIZE(pid)
+   key%pid       = pid(j)
+   CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+   IF ( key%pos /= -1 ) EXIT
+ ENDDO
+ IF ( key%pos == -1 ) THEN
+   WRITE(6,*)'No information about fraction of tiles found'
+   CALL abort
+ ENDIF
 
  DO j=1,ntyp
     key%level = 900 + j
@@ -157,6 +173,9 @@ SUBROUTINE intp_hl_surface(gid,nreadkey,maxkey,order, &
  DO j=1,ntyp
     key%level = 900 + j
     CALL gread(gid,ingeo%nlon,ingeo%nlat,key,surffld(:,:,j))
+    IF ( key%pos == -1 ) THEN 
+       WRITE(6,*)'COULD NOT FIND',key%level
+    ENDIF
  ENDDO
  key%faname = 'SURFTEMPERATURE'
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
@@ -234,10 +253,18 @@ SUBROUTINE intp_hl_surface(gid,nreadkey,maxkey,order, &
 
  ! Mix the two fields
  WHERE ( mask2 )
-   allfld(:,:,key%pos) = lst
+   allfld(:,:,ts_pos) = lst
  ELSEWHERE
-   allfld(:,:,key%pos) = sst
+   allfld(:,:,ts_pos) = sst
  ENDWHERE
+ WRITE(6,*)'MINVAL SST',MINVAL(sst,.NOT.mask2)
+ WRITE(6,*)'MAXVAL SST',MAXVAL(sst,.NOT.mask2)
+
+ WRITE(6,*)'MINVAL LST',MINVAL(lst,mask2)
+ WRITE(6,*)'MAXVAL LST',MAXVAL(lst,mask2)
+
+ WRITE(6,*)'MAXVAL TS',MAXVAL(allfld(:,:,ts_pos))
+ WRITE(6,*)'MINVAL TS',MINVAL(allfld(:,:,ts_pos))
 
  IF ( still_fill ) THEN
 
@@ -263,6 +290,9 @@ SUBROUTINE intp_hl_surface(gid,nreadkey,maxkey,order, &
     IF ( .NOT.ALL(mask1) ) WRITE(6,*)'Warning, still missing points'
 
  ENDIF
+
+ WRITE(6,*)'MAXVAL TS',MAXVAL(allfld(:,:,ts_pos))
+ WRITE(6,*)'MINVAL TS',MINVAL(allfld(:,:,ts_pos))
 
  !
  ! PROFTEMPERATURE  Deep soil temperature  - Weight between tiles
