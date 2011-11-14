@@ -46,11 +46,13 @@ if( $ENV{BDSTRATEGY} eq 'jb_ensemble' ||  $ENV{BDSTRATEGY} eq 'enda'  )
 endif
          trigger ( ../InitRun == complete )
          task MARS_stage_obs
+            edit SMSTRIES 2
 if( ( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' ) || $ENV{COMPCENTRE} ne 'ECMWF' || $ENV{BDSTRATEGY} eq 'jb_ensemble' || $ENV{BDSTRATEGY} eq 'enda' )
             complete 1
 endif
          task MARS_stage_bd
-if( $ENV{COMPCENTRE} ne 'ECMWF' || $ENV{HOST_MODEL} =~ /a/ || $ENV{BDSTRATEGY} eq 'jb_ensemble' || $ENV{BDSTRATEGY} eq 'enda' )
+            edit SMSTRIES 2
+if( $ENV{COMPCENTRE} ne 'ECMWF' || $ENV{HOST_MODEL} =~ /a/ || $ENV{HOST_MODEL} eq 'hir' || $ENV{BDSTRATEGY} eq 'jb_ensemble' || $ENV{BDSTRATEGY} eq 'enda' )
             complete 1
 endif
       endfamily # MARS
