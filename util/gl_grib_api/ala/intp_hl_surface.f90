@@ -257,14 +257,6 @@ SUBROUTINE intp_hl_surface(gid,nreadkey,maxkey,order, &
  ELSEWHERE
    allfld(:,:,ts_pos) = sst
  ENDWHERE
- WRITE(6,*)'MINVAL SST',MINVAL(sst,.NOT.mask2)
- WRITE(6,*)'MAXVAL SST',MAXVAL(sst,.NOT.mask2)
-
- WRITE(6,*)'MINVAL LST',MINVAL(lst,mask2)
- WRITE(6,*)'MAXVAL LST',MAXVAL(lst,mask2)
-
- WRITE(6,*)'MAXVAL TS',MAXVAL(allfld(:,:,ts_pos))
- WRITE(6,*)'MINVAL TS',MINVAL(allfld(:,:,ts_pos))
 
  IF ( still_fill ) THEN
 
@@ -290,9 +282,6 @@ SUBROUTINE intp_hl_surface(gid,nreadkey,maxkey,order, &
     IF ( .NOT.ALL(mask1) ) WRITE(6,*)'Warning, still missing points'
 
  ENDIF
-
- WRITE(6,*)'MAXVAL TS',MAXVAL(allfld(:,:,ts_pos))
- WRITE(6,*)'MINVAL TS',MINVAL(allfld(:,:,ts_pos))
 
  !
  ! PROFTEMPERATURE  Deep soil temperature  - Weight between tiles
