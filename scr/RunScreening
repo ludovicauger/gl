@@ -108,7 +108,7 @@ typeset d_DB
         #--- More RTTOV coeffs 
         cp ${HM_LIB}/const/sat_const/rtcoef_* .
 
-	if [ IASI_OBS -eq 1 ]; then
+	if [ $IASI_OBS -eq 1 ]; then
 		ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
 		cp -f ${HM_LIB}/const/sat_const/iasichannels iasichannels
 		cp -f ${HM_LIB}/const/sat_const/IASI_CLDDET.NL IASI_CLDDET.NL
