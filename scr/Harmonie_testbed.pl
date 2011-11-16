@@ -237,7 +237,6 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_EPS'}{'ANASURF'}    = 'none' ;
  $test_defs{'AROME_EPS'}{'DFI'}        = 'none' ;
  $test_defs{'AROME_EPS'}{'HOST_MODEL'} = 'ifs' ;
- $test_defs{'AROME_EPS'}{'BDDIR'}      = '$HM_DATA/$BDLIB/archive/@YYYY@/@MM@/@DD@/@HH@/';
  $test_defs{'AROME_EPS'}{'BDSTRATEGY'} = 'eps_ec' ;
  $test_defs{'AROME_EPS'}{'PLAYFILE'}   = 'harmeps' ;
  $test_defs{'AROME_EPS'}{'DTG'}        = '2010070812' ;
