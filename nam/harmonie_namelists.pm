@@ -2781,6 +2781,7 @@ NAMPHY2=>{
   'NECOAD' => '-1,',
   'NECOTL' => '-1,',
   'NECRIPL' => '1,',
+  'LQCPL' => '.FALSE.',
  },
  NEMELBC0B=>{
   'TEFRCL' => 3600.*$ENV{BDINT} . ',',

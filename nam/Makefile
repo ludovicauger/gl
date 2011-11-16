@@ -121,10 +121,10 @@ namelist_climate : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp climate > $@
 
 namelist_screen4d : empty.pm harmonie_namelists.pm 
-	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file varbc screening dynamics $(DYNAMICS) $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) screen4d > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file varbc screening dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(PHYSICS)_screening $(SURFACE) $(EXTRA_FORECAST_OPTIONS) screen4d > $@
 
 namelist_minim4d : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file varbc minimization dynamics $(DYNAMICS) $(PHYSICS)_minimization $(EXTRA_FORECAST_OPTIONS) minim4d > $@
+	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file varbc minimization dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(PHYSICS)_minimization $(SURFACE) $(EXTRA_FORECAST_OPTIONS) minim4d > $@
 
 namelist_traj4d : empty.pm harmonie_namelists.pm   
 	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file varbc dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) traj4d > $@  
