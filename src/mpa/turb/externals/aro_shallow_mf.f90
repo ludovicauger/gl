@@ -15,7 +15,7 @@
                 PDTHLDT_MF,PDRTDT_MF,PDSVDT_MF,                       &
                 PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF,                      &
                 PTHL_UP,PRT_UP,PRV_UP,PRC_UP,PRI_UP,                  &
-                PU_UP, PV_UP, PTHV_UP, PW_UP, PFRAC_UP)
+                PU_UP, PV_UP, PTHV_UP, PW_UP, PFRAC_UP,PEMF)
 
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -136,6 +136,7 @@ REAL, DIMENSION(:,:), INTENT(INOUT) ::  PRI_UP    ! ice content   updraft charac
 REAL, DIMENSION(:,:), INTENT(INOUT) ::  PTHV_UP   ! Thv   updraft characteristics
 REAL, DIMENSION(:,:), INTENT(INOUT) ::  PW_UP     ! vertical speed updraft characteristics
 REAL, DIMENSION(:,:), INTENT(INOUT) ::  PFRAC_UP  ! updraft fraction
+REAL, DIMENSION(:,:), INTENT(INOUT) ::  PEMF      ! updraft mass flux
 
 
 
@@ -232,7 +233,7 @@ ENDDO
      PFLXZTHMF=ZFLXZTHMF,PFLXZRMF=ZFLXZRMF,PFLXZUMF=ZFLXZUMF,PFLXZVMF=ZFLXZVMF,&
       PTHL_UP=PTHL_UP,PRT_UP=PRT_UP,PRV_UP=PRV_UP,PRC_UP=PRC_UP,PRI_UP=PRI_UP,&
       PU_UP=PU_UP, PV_UP=PV_UP, PTHV_UP=PTHV_UP, PW_UP=PW_UP,                 &
-      PFRAC_UP=PFRAC_UP,PEMF=ZEMF,PDETR=ZDETR,PENTR=ZENTR,                    &
+      PFRAC_UP=PFRAC_UP,PEMF=PEMF,PDETR=ZDETR,PENTR=ZENTR,                    &
       KKLCL=IKLCL,KKETL=IKETL,KKCTL=IKCTL                  )
 
  

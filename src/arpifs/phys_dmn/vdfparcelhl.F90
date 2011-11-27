@@ -269,6 +269,19 @@ ENDDO
   !    Note that limiting JKMIN to KPLCL/KPTOP for KD=2 could speed things up a bit..
   JKMAX = KLEV-2
   JKMIN = 1
+!wc
+  !set local arrays & calculate qsat at initialization level
+  DO JL=KIDIA,KFDIA
+    ZTTEMP(JL,JKMAX+1) = PTUH(JL,JKMAX+1,KD)
+    ZQTEMP(JL,JKMAX+1) = PQUH(JL,JKMAX+1,KD)
+    LLDOIT(JL)         = .NOT. LDLDONE(JL,KD)
+    ZPH(JL)            = PAPHM1(JL,JKMAX+1)
+  ENDDO
+  CALL CUADJTQ &
+     & ( KIDIA,    KFDIA,    KLON,     KLEV,&
+     &   JKMAX+1,&
+     &   ZPH,      ZTTEMP,   ZQTEMP,   LLDOIT,  4) 
+
 
 
 
@@ -583,7 +596,7 @@ ENDDO  ! loop over IITER
 
 ! CGL safety; precent negative values to be output
 	  	    
-  PWU2H = MAX(0.0_JPRB,PWU2H)
+  PWU2H(KIDIA:KFDIA,:,:) = MAX(0.0_JPRB,PWU2H(KIDIA:KFDIA,:,:))
 
   !protect for updrafts that have reached top level (let's hope this is unnecessary!)
   DO JL=KIDIA,KFDIA
