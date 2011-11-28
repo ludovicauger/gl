@@ -441,6 +441,7 @@ endif
          endif
          iflike($ENV{OBSMONITOR},obtime)
             task obs_usage_timeseries
+         endif
       endif
          endfamily # obsmonitor
 
