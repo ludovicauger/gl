@@ -250,6 +250,7 @@ OBSMONITOR=obtime:obstat                # Create Observation statistics plots
                                         # Format: OBSMONITOR=Option1:Option2:...:OptionN
                                         # obstat: Daily usage maps and departures
                                         # obtime: Observation usage timeseries
+                                        # sabimon: Satellite bias monitoring
                                         # no: Nothing at all
                                         #
                                         # Only active if ANAATMO != none

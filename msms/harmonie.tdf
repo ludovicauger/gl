@@ -429,16 +429,19 @@ endif
 if( ( $ENV{ANAATMO} ne "3DVAR" && $ENV{ANAATMO} ne "4DVAR" ) || $ENV{OBSMONITOR} eq "no" )
             complete 1
 endif
-         iflike($ENV{OBSMONITOR},obstat)
+      if( $ENV{OBSMONITOR} =~ /obstat/ || $ENV{OBSMONITOR} =~ /sabimon/ )
             task odb2ascii
+         iflike($ENV{OBSMONITOR},obstat)
             task plotstat
                trigger ( odb2ascii == complete )
+         endif
+         iflike($ENV{OBSMONITOR},sabimon)
             task sabimon
                trigger ( odb2ascii == complete )
          endif
          iflike($ENV{OBSMONITOR},obtime)
             task obs_usage_timeseries
-         endif
+      endif
          endfamily # obsmonitor
 
          family Extract4ver
