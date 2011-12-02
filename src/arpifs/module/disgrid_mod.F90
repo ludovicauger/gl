@@ -11,6 +11,7 @@ MODULE DISGRID_MOD
 !     Modifications.
 !     --------------
 !        Original : 31-Mar-2010 from DISGRID
+!        17/10/2011 : P.Marguinaud : Fix DISGRID_RECV intent
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -129,7 +130,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN) :: KIOPROC 
 INTEGER(KIND=JPIM),INTENT(IN) :: KNUM 
 INTEGER(KIND=JPIM),INTENT(IN) :: KCH
-REAL(KIND=JPRB),INTENT(IN)    :: PREAL(NGPTOT,KNUM)
+REAL(KIND=JPRB),INTENT(INOUT) :: PREAL(NGPTOT,KNUM)
 
 !     ------------------------------------------------------------------
 
