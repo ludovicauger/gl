@@ -163,7 +163,7 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !       K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !       R. Brozkova (Feb 2011): correction of latent heat and transport
 !                               of cloud condensates.
-!       L. Bengtsson-Sedlar & F. Vana 18-Feb-2011 : CA scheme
+!       L. Bengtsson & F. Vana 18-Feb-2011 : CA scheme
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -343,10 +343,10 @@ LLCOLDS=NSTEP==0.AND.YUEN_NL%NREQIN==0
 ZEXPND=EXP(-TSPHY/GCVTAUDE)
 
 !**CA scheme parameters:
-ZWEIGHT=0.5_JPRB
+ZWEIGHT=1_JPRB
 ZCATAU=1000._JPRB
-ZCAPEMAX=1000._JPRB
-ZCVGMAX=100000._JPRB
+ZCAPEMAX=400._JPRB
+ZCVGMAX=1.E-6_JPRB
 ZLIVES=REAL(NLIVES,JPRB)
 
 !--------------------------------------------------
@@ -366,6 +366,10 @@ ZS10=0.0_JPRB
 ZS13=0.0_JPRB
 ZS14=0.0_JPRB
 ZS17=0.0_JPRB
+
+ZNORMCAPE=0.0_JPRB
+ZNORMCONV=0.0_JPRB
+ZCAPECONV=0.0_JPRB
 
 !*
 !     ---------------------------
@@ -1286,18 +1290,20 @@ IF (ITOP < KLEV+1) THEN
           ZSIGB(JLON)=ZZ*(ZS15(JLON)+ZCVG)/&
            & ( ZS16(JLON)+ZS17(JLON)+(1.0_JPRB-ZZ))
         ELSE
-          ZSIGB(JLON)=ZZ*(ZS15(JLON)+ZCVG+((PCUCONVCA(JLON)/ZLIVES)/ZCATAU) &
-           &*ZTPHY*ZS16(JLON))/&
-           & ( ZS16(JLON)+ZS17(JLON)+(1.0_JPRB-ZZ)+((ZS16(JLON)*ZTPHY)/ZCATAU))
+          ZSIGB(JLON)=ZZ*(ZS15(JLON)+ZCVG+((PCUCONVCA(JLON)/ZLIVES)/ZCATAU)*&
+           & ZTPHY*ZS16(JLON))/(ZS16(JLON)+ZS17(JLON)+(1.0_JPRB-ZZ)+&
+           & (ZS16(JLON)*ZTPHY)/ZCATAU)
         ENDIF
       
         !Update CA field with information about CAPE+MOISTURE CONVERGENCE:      
-        ZNORMCAPE(JLON)=MAX(0.1_JPRB,PCAPE(JLON))/ZCAPEMAX
-        ZNORMCONV(JLON)=MAX(0.1_JPRB,ZS4(JLON))/ZCVGMAX
+        
+        IF(PCAPE(JLON)>ZCAPEMAX)ZNORMCAPE(JLON)=1
+	IF(PCVGQ(JLON,KLEV)>ZCVGMAX)ZNORMCONV(JLON)=1
 
-        ZCAPECONV(JLON)=ZLIVES*( ZWEIGHT *ZNORMCAPE(JLON) &
-          &           +(1.0_JPRB-ZWEIGHT)*ZNORMCONV(JLON) )
-        ZCAPECONV(JLON)=MAX(1.0_JPRB,MIN(30.0_JPRB,ZCAPECONV(JLON)))
+        ZCAPECONV(JLON)=(ZWEIGHT *ZNORMCAPE(JLON) &
+          &           +(1.0_JPRB-ZWEIGHT)*ZNORMCONV(JLON))
+
+	IF(ZCAPECONV(JLON)>0)ZCAPECONV(JLON)=ZLIVES
 
       ENDDO 
 
