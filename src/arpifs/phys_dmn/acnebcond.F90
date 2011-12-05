@@ -111,8 +111,9 @@ SUBROUTINE ACNEBCOND ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Modifications.
 !     --------------
-!        09-10, L. Bengtsson: Rasch Kristjansson scheme
+!        09-10, L. Bengtsson: Rasch Kristjansson (RK) scheme
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!        K-I Ivarsson 2011-05: Some modifications to RK-scheme
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -179,7 +180,7 @@ REAL(KIND=JPRB) :: ZEPS1, ZEPS2, ZEPS3, ZESAT, ZESATL, ZESP,&
  & ZRAT2, ZDNEB, ZDCRI, ZFACT, ZFACT0, ZFACTA, ZFACTB, ZFACTC, ZDS,&
  & ZDELTAP, ZNCVNEB, ZNIM, ZZRHC,ZTEST, ZSIGMA, ZSIGMASTAB, ZEPSILO, ZCLD,& 
  & ZRHD, ZRHIN, ZDRHDZ, ZSIGMAZ, ZONEMRHCRIT, ZSTIMEINC, ZRHDIF,&
- & ZDESDTM, ZESN, ZDENOM
+ & ZDESDTM, ZESN, ZDENOM, ZZDIST2
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -307,25 +308,31 @@ IF(LRKCDEV) THEN
   DO JLEV=1,KLEV
     DO JLON=KIDIA,KFDIA
 
-      ZRHIN=MAX(PRH(JLON,JLEV),0.05_JPRB)
+      ZMESH=REFLRHC/(TEQH*PGM(JLON))
+
+      ZESN=FOEW(PT(JLON,JLEV),1._JPRB)*PRMF(JLON,JLEV)&
+     &+FOEW(PT(JLON,JLEV),0._JPRB)*(1._JPRB-PRMF(JLON,JLEV))
+
+      ZDENOM=PAPRSF(JLON,JLEV)-(1._JPRB-ZEPSILO)*ZESN
+
+      PQSATS(JLON,JLEV)=ZEPSILO*ZESN/ZDENOM
+
+      PRHOUT(JLON,JLEV)=PQ(JLON,JLEV)/PQSATS(JLON,JLEV)
+
+      ZRHIN=MAX(PRHOUT(JLON,JLEV),0.05_JPRB)      
+
       ZDRHDZ=ZRHIN*RG/(PT(JLON,JLEV)*RD)* &
      & ( ZEPSILO*(RLVTT+PRMF(JLON,JLEV)*(RLSTT-RLVTT))/ &
      & (RCPD*PT(JLON,JLEV)) - 1._JPRB)       
 
-      ZMESH=REFLRHC/(TEQH*PGM(JLON))
-
-      ZESAT=FOEW(PT(JLON,JLEV),0.0_JPRB)*(1.0_JPRB-PRMF(JLON,JLEV))&
-     &     +FOEW(PT(JLON,JLEV),1.0_JPRB)*PRMF(JLON,JLEV)
-      ZESP=ZESAT/PAPRSF(JLON,JLEV)
-
       ZTEST=MAX(0.0_JPRB,SIGN(1.0_JPRB,PAPHIF(JLON,JLEV)-PAPHI(JLON,KLEV)&
      &        -RG*PBLH(JLON)))
  
-       PHCRICS(JLON,JLEV)=1.0_JPRB-0.5_JPRB*SQRT(2.0_JPRB*(ZMESH*ZSIGMA)**2&
-      &                   +(1.0_JPRB-ZTEST)*(((PAPHIF(JLON,JLEV)-&
-      &                   PAPHI(JLON,JLEV))/RG)*ZDRHDZ)**2+(ZTEST*&
-      &                   ((PAPHIF(JLON,JLEV)-PAPHI(JLON,JLEV))/RG)*ZSIGMAZ**2))
-    
+      ZZDIST2 = (PAPHI(JLON,JLEV-1)-PAPHI(JLON,JLEV))/RG
+
+      PHCRICS(JLON,JLEV)=1.0_JPRB - 0.5_JPRB*SQRT(2.0_JPRB*ZMESH*(ZSIGMA)**2&
+           &                   +(1.0_JPRB-ZTEST)*(ZZDIST2*ZDRHDZ)**2 +&
+           &                    ZTEST*ZZDIST2*ZSIGMAZ**2)
      
       PHCRICS(JLON,JLEV)=MAX(PHCRICS(JLON,JLEV),0.5_JPRB)
 
@@ -644,47 +651,47 @@ IF(LRKCDEV) THEN
 
   DO  JLEV=2,KLEV
     DO JLON=KIDIA,KFDIA
-       
-      ZCLD = MIN(0.8_JPRB,ZHCUTMP(JLON,JLEV)+ZSHALTEMP(JLON,JLEV))
-      ZRHD = (PRH(JLON,JLEV)-ZCLD)/(1._JPRB-ZCLD)
-      ZRHDIF = (1._JPRB-ZRHD)/(1._JPRB-PHCRICS(JLON,JLEV))
-      ZRHDIF = 1._JPRB - SQRT(MAX(0._JPRB,ZRHDIF))
-      ZLSTMP(JLON,JLEV)=MIN(0.999_JPRB,MAX(ZRHDIF,0.0_JPRB))
-      ZLSTMP(JLON,JLEV)=ZLSTMP(JLON,JLEV)*(1._JPRB-ZSHALTEMP(JLON,JLEV))&
-     & + ZSHALTEMP(JLON,JLEV)
+
+!      Following lines currently not needed, but may be later on if shallow              
+!      convection enters from TOUCANS:                                                   
+!      ZCLD = MIN(0.8_JPRB,ZHCUTMP(JLON,JLEV)+ZSHALTEMP(JLON,JLEV))                      
+!      ZRHD = (PRH(JLON,JLEV)-ZCLD)/(1._JPRB-ZCLD)                                       
+
+       ZRHD = MIN(1._JPRB,PRHOUT(JLON,JLEV))
+       ZRHDIF = (1._JPRB-ZRHD)/(1._JPRB-PHCRICS(JLON,JLEV))
+       ZRHDIF = 1._JPRB - SQRT(MAX(0._JPRB,ZRHDIF))
+       ZLSTMP(JLON,JLEV)=MIN(0.999_JPRB,MAX(ZRHDIF,0.0_JPRB))
+
+!      Following lines currently not needed, but may be later on if shallow              
+!      convection enters from TOUCANS:                                                   
+!      ZLSTMP(JLON,JLEV)=ZLSTMP(JLON,JLEV)*(1._JPRB-ZSHALTEMP(JLON,JLEV))&               
+!     & + ZSHALTEMP(JLON,JLEV)                                                           
 
     ENDDO
   ENDDO
+
 
 !     ----------------------------------------------------------------------------
 !     4. Merge deep convective and layered cloud fraction for total cloud.
 !     ----------------------------------------------------------------------------
 
-  DO JLEV=KTDIA,KLEV
+ DO JLEV=KTDIA,KLEV
     DO JLON=KIDIA,KFDIA
 
-      IF((ZHCUTMP(JLON,JLEV)+ZLSTMP(JLON,JLEV)) > 1.0_JPRB)THEN
-        ZHCUTMP(JLON,JLEV)=ZHCUTMP(JLON,JLEV)/(ZHCUTMP(JLON,JLEV)&
-       &+ZLSTMP(JLON,JLEV))
-        ZLSTMP(JLON,JLEV)=ZLSTMP(JLON,JLEV)/(ZHCUTMP(JLON,JLEV)&
-       &+ZLSTMP(JLON,JLEV))
-      ENDIF
+!      Following lines currently not needed, but may be later on:                        
+!      IF((ZHCUTMP(JLON,JLEV)+ZLSTMP(JLON,JLEV)) > 1.0_JPRB)THEN                         
+!        ZHCUTMP(JLON,JLEV)=ZHCUTMP(JLON,JLEV)/(ZHCUTMP(JLON,JLEV)&                      
+!       &+ZLSTMP(JLON,JLEV))                                                             
+!        ZLSTMP(JLON,JLEV)=ZLSTMP(JLON,JLEV)/(ZHCUTMP(JLON,JLEV)&                        
+!       &+ZLSTMP(JLON,JLEV))                                                             
+!      ENDIF                                                                             
 
-! Other output variables:
+! Other output variables:                                                                
 
-      ZESN=FOEW(PT(JLON,JLEV),1._JPRB)*PRMF(JLON,JLEV)&
-     &+FOEW(PT(JLON,JLEV),0._JPRB)*(1._JPRB-PRMF(JLON,JLEV))
-      ZDESDTM=FOEW(PT(JLON,JLEV),1._JPRB)*FODLEW(PT(JLON,JLEV),1._JPRB)&
-     &*PRMF(JLON,JLEV)+FOEW(PT(JLON,JLEV),0._JPRB)&
-     &*FODLEW(PT(JLON,JLEV),0._JPRB)*(1._JPRB-PRMF(JLON,JLEV))
-      ZDENOM=PAPRSF(JLON,JLEV)-(1._JPRB-ZEPSILO)*ZESN
-
-      PQSATS(JLON,JLEV)=ZEPSILO*ZESN/ZDENOM
-      PNEBCOND(JLON,JLEV) = MAX(0.0_JPRB,MIN(0.999_JPRB,ZLSTMP(JLON,JLEV)))
-      PRHOUT(JLON,JLEV)=PQ(JLON,JLEV)/PQSATS(JLON,JLEV)
+      PNEBCOND(JLON,JLEV) = MAX(0.0_JPRB,MIN(0.99_JPRB,ZLSTMP(JLON,JLEV)))
 
     ENDDO
-  ENDDO
+ ENDDO
 
 ENDIF ! LRKCDEV 
 
