@@ -753,8 +753,8 @@ USE PARKIND1  ,ONLY : JPRB
 !
 ! b) Temperature analysis of SEA and LAKE points
 !
-!  LST - Lake Surface Temperature updated from PTSC....
- CALL OI_LST_UPDATE(NDIM_FULL,PLAT,PLON,XWATER,PITM,PTSC,PLST,ZALT,LPRINT)
+!  LST - Lake Surface Temperature updated from PTP - deep soil temperature....
+ CALL OI_LST_UPDATE(NDIM_FULL,PLAT,PLON,XWATER,PITM,PTP,PLST,ZALT,LPRINT)
 !
 !  SST - Sea Surface Temperature updated from ZSST ( boundaries or CANARI SST analysis
  CALL OI_SST_UPDATE(NDIM_FULL,PLAT,PLON,XSEA,ZSST,PSST,ZALT,PALBF,PEMISF,PZ0F,PZ0H)
