@@ -124,7 +124,7 @@ BD_METHOD=gl_only                       # How to interpolate for a NH or/and a S
                                         # only meaningful if HOST_MODEL=hir|ifs
 
 BDINT=3                                 # Boundary interval in hours
-[ "$DTG" -gt 2011111512 & $HOST_MODEL = "ifs" ] && BDINT=1
+[ "$DTG" -gt 2011111512 -a "$HOST_MODEL" = "ifs" ] && BDINT=1
 BDLIB=ECMWF                             # Boundary experiment, set:
                                         # ECMWF to use MARS data
                                         # RCRa  to use RCRa data from ECFS
