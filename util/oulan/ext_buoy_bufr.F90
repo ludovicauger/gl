@@ -479,7 +479,7 @@ END IF
                  IDATE(J_STN,5) = AMIN
                  IDATE(J_STN,6) = 0
 
-                IF (nint(VALUES(4)) .GE. 0 .OR. nint(VALUES(4)) .LE. 3) THEN
+                IF (nint(VALUES(4)) .GE. 0 .AND. nint(VALUES(4)) .LE. 3) THEN
                    ITYPE_S(J_STN) = nint(VALUES(4))
                 ELSE
                    ITYPE_S(J_STN) = 3
