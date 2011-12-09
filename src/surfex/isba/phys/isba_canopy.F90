@@ -67,6 +67,7 @@ USE MODD_CSTS,         ONLY : XRD, XCPD, XP00, XG
 USE MODD_SURF_PAR,     ONLY : XUNDEF
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE MODD_ISBA_n  ,     ONLY : XCDRAG
 USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
@@ -146,7 +147,7 @@ PDFORC_UDU = 0.
 !*      2.1    Drag coefficient by vegetation (Patton et al 2001)
 !              ------------------------------
 !
-ZCDRAG(:,:) = 0.15
+ZCDRAG(:,:) = XCDRAG
 !
 !*      2.2    Drag force by wall surfaces
 !              ---------------------------

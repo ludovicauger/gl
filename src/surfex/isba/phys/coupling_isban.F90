@@ -664,7 +664,7 @@ CALL ISBA_ALBEDO(TSNOW%SCHEME,                                           &
          XP_WFC, XP_WWILT, XP_WSAT,                                                      &
          XP_BCOEF, XP_CONDSAT, XP_MPOTSAT,                                               &
          XP_HCAPSOIL, XP_CONDDRY, XP_CONDSLD, ZP_EMIS, XP_ALBT, XP_IACAN, XP_HV,         &
-         XP_SNOWFREE_ALB_VEG, XP_SNOWFREE_ALB_SOIL, XP_PSNV_A, XP_QS,                    &
+         XP_SNOWFREE_ALB_VEG, XP_SNOWFREE_ALB_SOIL, XP_PSNV_A, XP_QS,         &
          XP_IRRIG, XP_WATSUP, XP_THRESHOLD, XP_LIRRIGATE, XP_LIRRIDAY, XCGMAX,           &
          CKSAT, CRAIN, CHORT, XP_MUF, XP_FSAT, XP_KSAT_ICE, XP_D_ICE, XP_HORT,           &
          XP_DRIP, XP_GPP, XP_FFLOOD, XP_PIFLOOD, XP_IFLOOD, XP_PFLOOD,                   &

@@ -152,7 +152,7 @@ NAM_FILE_NAMES=>{
  },
  NAM_SSOn=>{
    CROUGH   => '"Z01D",',
-   XFRACZ0  => '10.,',
+   XFRACZ0  => '15.,',
  },
  NAM_SEAFLUXn=>{
   CSEA_FLUX => '"ECUME",',
@@ -161,7 +161,8 @@ NAM_FILE_NAMES=>{
   LPWEBB    => '.FALSE.,',
  },
  NAM_ISBAn=>{
-  LCANOPY_DRAG =>'.FALSE.,',
+  LCANOPY_DRAG => '.TRUE.,',
+  XCDRAG       => '0.05',
  },
 );
 
@@ -173,10 +174,17 @@ NAM_FILE_NAMES=>{
    LCOEF             => '.TRUE.,',
    LSURF_VARS        => '.TRUE.,',
  },
+ NAM_SSOn=>{
+   CROUGH   => '"Z01D",',
+   XFRACZ0  => '10.,',
+ },
  NAM_DIAG_ISBAn=>{
    LPGD              => '.TRUE.,',
    LSURF_EVAP_BUDGET => '.TRUE.,',
    LSURF_MISC_BUDGET => '.TRUE.,',
+ },
+ NAM_ISBAn=>{
+  LCANOPY_DRAG => '.FALSE.,',
  },
 );
 

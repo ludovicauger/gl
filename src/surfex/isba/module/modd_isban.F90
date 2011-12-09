@@ -457,6 +457,9 @@ TYPE ISBA_t
   REAL                                  :: XCGMAX           ! maximum soil heat capacity
 !-------------------------------------------------------------------------------
 !
+  REAL                                  :: XCDRAG           ! drag coefficient in canopy
+!-------------------------------------------------------------------------------
+!
 ! - SGH scheme
 !                                                     
   CHARACTER(LEN=4)               :: CRUNOFF! surface runoff formulation
@@ -848,6 +851,8 @@ REAL, POINTER, DIMENSION(:,:)        :: XIRRIG=>NULL()
 !$OMP THREADPRIVATE(XIRRIG)
 REAL, POINTER :: XCGMAX=>NULL()
 !$OMP THREADPRIVATE(XCGMAX)
+REAL, POINTER :: XCDRAG=>NULL()
+!$OMP THREADPRIVATE(XCDRAG)
 !
 REAL, POINTER, DIMENSION(:,:) :: XPSNG=>NULL()
 !$OMP THREADPRIVATE(XPSNG)
@@ -1290,6 +1295,7 @@ TREAP=>ISBA_MODEL(KTO)%TREAP
 XWATSUP=>ISBA_MODEL(KTO)%XWATSUP
 XIRRIG=>ISBA_MODEL(KTO)%XIRRIG
 XCGMAX=>ISBA_MODEL(KTO)%XCGMAX
+XCDRAG=>ISBA_MODEL(KTO)%XCDRAG
 !
 XDIR_ALB_WITH_SNOW=>ISBA_MODEL(KTO)%XDIR_ALB_WITH_SNOW
 XSCA_ALB_WITH_SNOW=>ISBA_MODEL(KTO)%XSCA_ALB_WITH_SNOW
@@ -1548,6 +1554,7 @@ ISBA_MODEL(:)%XPOI(3)=0.
 ISBA_MODEL(:)%XTSTEP=0.
 ISBA_MODEL(:)%XOUT_TSTEP=0.
 ISBA_MODEL(:)%XCGMAX=0.
+ISBA_MODEL(:)%XCDRAG=0.
 ISBA_MODEL(:)%CRUNOFF=' '
 ISBA_MODEL(:)%CTOPREG=' '
 ISBA_MODEL(:)%CKSAT=' '

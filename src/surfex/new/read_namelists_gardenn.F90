@@ -50,9 +50,9 @@ IF (LHOOK) CALL DR_HOOK('MODI_READ_NAMELISTS_GARDEN_N:READ_NAMELISTS_GARDEN_N',0
 CALL DEFAULT_ISBA(ZTSTEP, ZOUT_TSTEP,                          &
                     CROUGH,CRUNOFF,CALBEDO,CSCOND,              &
                     CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES,     &
-                    CCPSURF, XCGMAX, CKSAT, CTOPREG,            &
+                    CCPSURF, XCGMAX, XCDRAG,CKSAT, CTOPREG,        &
                     HRAIN, CHORT, OFLOOD, OTRIP , OGLACIER,     &
-                    OCANOPY_DRAG                                )     
+                    OCANOPY_DRAG)     
 
 CALL READ_DEFAULT_TEB_GARDEN_n(HPROGRAM)
 

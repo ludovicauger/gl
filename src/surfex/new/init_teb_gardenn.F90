@@ -105,7 +105,7 @@ USE MODD_TEB_GARDEN_n,    ONLY: CROUGH,CISBA,CPHOTO,CRUNOFF,CALBEDO,CSCOND,     
                                  XTDEEP, XGAMMAT, NGROUND_LAYER,                     &
                                  XCE_NITRO, XCF_NITRO,                               &
                                  XCNA_NITRO, XBSLAI_NITRO, CCPSURF, TSEED,           &
-                                 TREAP, XWATSUP, XIRRIG, XCGMAX,                     &
+                                 TREAP, XWATSUP, XIRRIG, XCGMAX, XCDRAG,                     &
                                  CKSAT, CTOPREG, CHORT,                              &
                                  XD_ICE, XKSAT_ICE, XPCPS, XPLVTT, XPLSTT, LCANOPY,  &
                                  XPSN, XPSNG, XPSNV, XPSNV_A                                            
@@ -274,7 +274,7 @@ IF (LNAM_READ) THEN
  CALL DEFAULT_ISBA(ZTSTEP, ZOUT_TSTEP,                         &
                     CROUGH,CRUNOFF,CALBEDO,CSCOND,              &
                     CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES,     &
-                    CCPSURF, XCGMAX, CKSAT, CTOPREG,            &
+                    CCPSURF, XCGMAX, XCDRAG, CKSAT, CTOPREG,    &
                     HRAIN, CHORT, OFLOOD, OTRIP , OGLACIER,     &
                     OCANOPY_DRAG                                ) 
  !                  

@@ -57,9 +57,9 @@ IF (LHOOK) CALL DR_HOOK('MODI_READ_NAMELISTS_ISBA_N:READ_NAMELISTS_ISBA_N',0,ZHO
 CALL DEFAULT_ISBA(XTSTEP, XOUT_TSTEP,                          &
                     CROUGH,CRUNOFF,CALBEDO,CSCOND,              &
                     CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES,     &
-                    CCPSURF, XCGMAX, CKSAT, CTOPREG,            &
+                    CCPSURF, XCGMAX, XCDRAG, CKSAT, CTOPREG,            &
                     CRAIN, CHORT, LFLOOD, LTRIP , LGLACIER,     &
-                    LCANOPY_DRAG                                )     
+                    LCANOPY_DRAG)     
 !
 CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
 CALL DEFAULT_CH_BIO_FLUX(LCH_BIO_FLUX) 

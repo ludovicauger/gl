@@ -5,9 +5,9 @@ INTERFACE
       SUBROUTINE DEFAULT_ISBA(PTSTEP,POUT_TSTEP,                      &
                                HROUGH,HRUNOFF,HALBEDO,HSCOND,          &
                                HC1DRY, HSOILFRZ, HDIFSFCOND, HSNOWRES, &
-                               HCPSURF, PCGMAX, HKSAT,                 &
+                               HCPSURF, PCGMAX, PCDRAG, HKSAT,                 &
                                HTOPREG, HRAIN, HHORT, OFLOOD, OTRIP,   &
-                               OGLACIER, OCANOPY_DRAG                  ) 
+                               OGLACIER, OCANOPY_DRAG) 
 !
 !
 REAL,              INTENT(OUT) :: PTSTEP     ! time-step for run
@@ -51,6 +51,7 @@ CHARACTER(LEN=3), INTENT(OUT) :: HCPSURF   ! SPECIFIC HEAT
 !                                          ! 'DRY' = dry Cp
 !                                          ! 'HUM' = Cp fct of qs
 REAL,              INTENT(OUT) :: PCGMAX   ! maximum soil heat capacity
+REAL,              INTENT(OUT) :: PCDRAG   ! drag coefficient in canopy
 !
 CHARACTER(LEN=4),  INTENT(OUT) :: HRUNOFF  ! surface runoff formulation
 !                                          ! 'WSAT'
@@ -95,9 +96,9 @@ END MODULE MODI_DEFAULT_ISBA
       SUBROUTINE DEFAULT_ISBA(PTSTEP,POUT_TSTEP,                      &
                                HROUGH,HRUNOFF,HALBEDO,HSCOND,         &
                                HC1DRY, HSOILFRZ, HDIFSFCOND, HSNOWRES, &
-                               HCPSURF, PCGMAX, HKSAT,                 &
+                               HCPSURF, PCGMAX, PCDRAG, HKSAT,                 &
                                HTOPREG, HRAIN, HHORT, OFLOOD, OTRIP,   &
-                               OGLACIER, OCANOPY_DRAG                  ) 
+                               OGLACIER, OCANOPY_DRAG) 
 !     ########################################################################
 !
 !!****  *DEFAULT_ISBA* - routine to set default values for the configuration for ISBA
@@ -183,6 +184,7 @@ CHARACTER(LEN=3), INTENT(OUT) :: HCPSURF   ! SPECIFIC HEAT
 !                                          ! 'DRY' = dry Cp
 !                                          ! 'HUM' = Cp fct of qs
 REAL,              INTENT(OUT) :: PCGMAX   ! maximum soil heat capacity
+REAL,              INTENT(OUT) :: PCDRAG   ! drag coefficient in canopy
 !
 CHARACTER(LEN=4),  INTENT(OUT) :: HRUNOFF  ! surface runoff formulation
 !                                          ! 'WSAT'
@@ -248,6 +250,7 @@ OTRIP = .FALSE.
 OFLOOD = .FALSE.
 !
 PCGMAX   = 2.0E-5
+PCDRAG   = 0.15
 !
 OGLACIER = .FALSE.
 !

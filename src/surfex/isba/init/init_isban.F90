@@ -92,7 +92,7 @@ USE MODD_ISBA_n,   ONLY : CROUGH,CISBA,CPHOTO,CRUNOFF,CALBEDO,CSCOND,         &
                            XCPL_DRAIN, XCPL_RUNOFF, LGLACIER,                  &
                            LTEMP_ARP, NTEMPLAYER_ARP, XPSN, XPSNG, XPSNV,      &
                            XPSNV_A, XFF, XFFG, XFFV, XPCPS, XPLVTT, XPLSTT,    &
-                           LCANOPY, LCANOPY_DRAG, XDIR_ALB_WITH_SNOW,          &
+                           LCANOPY, LCANOPY_DRAG, XCDRAG, XDIR_ALB_WITH_SNOW,  &
                            XSCA_ALB_WITH_SNOW, XALBF, XEMISF, XCPL_ICEFLUX 
 !
 USE MODD_CH_ISBA_n,      ONLY : CSV, CCH_NAMES, NBEQ, NSV_CHSBEG, NSV_CHSEND, &
@@ -272,9 +272,9 @@ IF (LNAM_READ) THEN
  CALL DEFAULT_ISBA(XTSTEP, XOUT_TSTEP,                         &
                     CROUGH,CRUNOFF,CALBEDO,CSCOND,              &
                     CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES,     &
-                    CCPSURF, XCGMAX, CKSAT, CTOPREG,            &
+                    CCPSURF, XCGMAX, XCDRAG, CKSAT, CTOPREG,            &
                     CRAIN, CHORT, LFLOOD, LTRIP , LGLACIER,     &
-                    LCANOPY_DRAG                                ) 
+                    LCANOPY_DRAG) 
  !                  
  CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
  CALL DEFAULT_CH_BIO_FLUX(LCH_BIO_FLUX)                  

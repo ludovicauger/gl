@@ -476,6 +476,11 @@ CHARACTER(LEN=4)             :: CTYPE_LVEG   ! type of low vegetation
 CHARACTER(LEN=4)             :: CTYPE_NVEG   ! type of bare soil (no vegetation)
 !-------------------------------------------------------------------------------
 !
+! - Drag coefficient in canopy
+!
+  REAL                                  :: XCDRAG  ! drag coefficient in canopy
+!-------------------------------------------------------------------------------
+!
 
 END TYPE TEB_GARDEN_t
 
@@ -771,6 +776,8 @@ REAL, POINTER, DIMENSION(:,:)        :: XIRRIG=>NULL()
 !$OMP THREADPRIVATE(XIRRIG)
 REAL, POINTER :: XCGMAX=>NULL()
 !$OMP THREADPRIVATE(XCGMAX)
+REAL, POINTER :: XCDRAG=>NULL()
+!$OMP THREADPRIVATE(XCDRAG)
 !
 REAL, POINTER, DIMENSION(:,:) :: XPSNG=>NULL()
 !$OMP THREADPRIVATE(XPSNG)
@@ -1109,6 +1116,7 @@ TREAP=>TEB_GARDEN_MODEL(KTO)%TREAP
 XWATSUP=>TEB_GARDEN_MODEL(KTO)%XWATSUP
 XIRRIG=>TEB_GARDEN_MODEL(KTO)%XIRRIG
 XCGMAX=>TEB_GARDEN_MODEL(KTO)%XCGMAX
+XCDRAG=>TEB_GARDEN_MODEL(KTO)%XCDRAG
 !
 XPSNG=>TEB_GARDEN_MODEL(KTO)%XPSNG
 XPSNV_A=>TEB_GARDEN_MODEL(KTO)%XPSNV_A
@@ -1301,6 +1309,7 @@ TEB_GARDEN_MODEL(:)%XPOI(1)=0.
 TEB_GARDEN_MODEL(:)%XPOI(2)=0.
 TEB_GARDEN_MODEL(:)%XPOI(3)=0.
 TEB_GARDEN_MODEL(:)%XCGMAX=0.
+TEB_GARDEN_MODEL(:)%XCDRAG=0.
 TEB_GARDEN_MODEL(:)%CRUNOFF=' '
 TEB_GARDEN_MODEL(:)%CTOPREG=' '
 TEB_GARDEN_MODEL(:)%CKSAT=' '
