@@ -108,6 +108,11 @@ then
       EXP=`basename $cwd`
       if [ $HM_HOME/$EXP = $cwd ]; then
          timestamp I think EXP is $EXP
+         if echo $EXP | grep '\.' >/dev/null
+         then
+           timestamp ERROR: Your experiment name $EXP contains . which is not allowed
+           exit 1
+         fi
          export EXP
       else
          timestamp "EXP not set, and cwd not of the form 'HM_HOME/exp'"
