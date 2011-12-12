@@ -49,7 +49,7 @@ WEBCALL="$WEBGRAF_BASE/bin/WebgraF -p $PROJECT -b $EXTRARCH/WebgraF"
 [[ -s $EXTRARCH/WebgraF ]] || mkdir -p $EXTRARCH/WebgraF
 $WEBCALL -I "Monitoring for $EXP"
 
-cat << EOF > Env_exp
+cat << EOF > $WRK/Env_exp
 #
 # Main definition file for HARMONIE verification package
 #
@@ -134,14 +134,21 @@ SURFPAR="PS FF DD TT TD RH QQ NN PE"
 # XML    : Station statistics in xml format
 # CONT   : Contingency tables
 # VERT   : Vertical profiles only available for TEMP data
+# SEAS   : Seasonal cycle
 # 
 SURFPLOT="GEN TIME MAP FREQ SCAT CONT XML DAYVAR"
 
-# Areas for surface verification as defined in areas.pm
+# Select skill scores to be plotted if CONT is activated in SURFPLOT
+SCORELIST="WILSON FAR KSS Frequencybias AI SEDS EDI SEDI ETS Frequency"
+
+# Select whether skill scores are based on classes and/or thresholds (CONT must be activated)
+SCORETYPES="classes thresholds"
+
+# Selection for surface verification as defined in selection.pm
 # Note that XML statistics will be defined for the
-# first area only
+# first selection only
 #
-SURFAREAS="ALL"
+SURFSELECTION="ALL"
 
 # Interval in hours between observations
 OBINT_SURF=$MIN_VERI_DIFF
@@ -203,29 +210,16 @@ LEV_LST_TD="925 850 700 500 300 "
 LEV_LST_RH="925 850 700 500 300 "
 
 
-# Areas for TEMP verification
+# Selection for TEMP verification
 # Note that XML statistics will be defined for the
 # first area only
-TEMPAREAS="ALL"
-
-#####################
-# GRAPHICS and misc #
-#####################
-#
-# Set which graphics you are using
-# MAGICS/GNUPLOT
-# To be able to use MAGICS verobs has to be compiled with -DMAGICS.
-export GRAPHICS=GNUPLOT
-
-# MAG_HOME for magics, not needed at ecgate
-# export MAG_HOME=
+TEMPSELECTION="ALL"
 
 # Select output_type
 # 1  Postscript + PNG
 # 2  PNG
 # 3  JPEG
 # 4  SVG
-
 OUTPUT_TYPE=2
 
 # Run all parameters in one go
@@ -240,13 +234,14 @@ WEBCALL="$WEBCALL"
 # Export all variables
 export PROJECT WEBCALL WEBGRAF_BASE BASE BIN MYEXP IDATE SDATE EDATE HELP SCR WRK
 export OUTPUT_TYPE PERIOD_TYPE
-export LEV_LST LEV_LST_RH LEV_LST_TD SURFPAR TEMPPAR AREAS
+export LEV_LST LEV_LST_RH LEV_LST_TD SURFPAR TEMPPAR
 export OBINT_SURF FCINT_SURF
 export FCLEN_SURF FCLEN_DAYVAR FCLEN_SCAT FCLEN_SURF_TIME
 export OBINT_TEMP FCINT_TEMP FCLEN_TEMP FCLEN_TEMP_VERT FCLEN_TEMP_TIME
 export SURFPLOT TEMPPLOT
 export STNLIST_PLOT STNLIST_PLOT_TXT
 export ALL_AT_ONCE
+export SCORELIST SCORETYPES
 
 ###########################
 # End of definitions
@@ -254,8 +249,8 @@ export ALL_AT_ONCE
 EOF
 
 # Run the verification
-./Run_verobs_surface Env_exp || exit
-./Run_verobs_temp    Env_exp || exit
+./Run_verobs_surface $WRK/Env_exp || exit
+./Run_verobs_temp    $WRK/Env_exp || exit
 
 # Normal exit
 cd $WRK 
