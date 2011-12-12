@@ -123,7 +123,7 @@ sub Harmonie_configurations{
       'DFI'         => 'fdfi',
       'HOST_MODEL'  => 'ifs',
       'DOMAIN'      => 'SCANDINAVIA_5.5',
-      'VLEV'        => 'HIRLAM_60',
+      'VLEV'        => '65',
     },
 
     # Standard ALARO 3DVAR
@@ -137,7 +137,7 @@ sub Harmonie_configurations{
       'DFI'         => 'idfi',
       'HOST_MODEL'  => 'ifs',
       'DOMAIN'      => 'SCANDINAVIA_5.5',
-      'VLEV'        => 'HIRLAM_60',
+      'VLEV'        => '65',
     },
   ) ;
 
