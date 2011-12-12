@@ -52,7 +52,9 @@
 #                  stabfiltn_TEST_11.BIG.bal.gz Test structure functions for test domain
 # TEST_8         : stabfiltn_TEST_8.cv.gz       Test structure functions for test domain
 #                  stabfiltn_TEST_8.bal.gz      Test structure functions for test domain
-
+# TEST_2.5       : stabfiltn_TEST_2.5.cv.gz     Test structure functions for test domain
+#                  stabfiltn_TEST_2.5.bal.gz    Test structure functions for test domain
+ 
 export f_JBCV f_JBBAL
 
 # Set default values
@@ -166,6 +168,17 @@ elif [ "$DOMAIN" == "TEST_8" ]; then
      JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
      f_JBCV=stabfiltn_TEST_8.cv
      f_JBBAL=stabfiltn_TEST_8.bal
+   JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
+   f_JBCV=stabfiltn_TEST_8.cv
+   f_JBBAL=stabfiltn_TEST_8.bal
+elif [ "$DOMAIN" == "TEST_2.5" ]; then
+   JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
+   f_JBCV=stabfiltn_TEST_2.5.cv
+   f_JBBAL=stabfiltn_TEST_2.5.bal
+else
+   f_JBCV=undefined
+   f_JBBAL=undefined
+   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
    fi
 fi
 
@@ -287,6 +300,20 @@ elif [ "$DOMAIN" = SCANDINAVIA -a "${OLDSTRFUN-no}" = yes ]; then
 fi
 
 export TIMEWINDOW N_ITER N_SIMUL REDNMC REDZONE
+
+# Set width of the rim zone in rows of longitude
+# Depending on domain. The test domains uses a smaller 
+# one
+case $DOMAIN in
+  TEST_11|TEST_11L|TEST_8|IRELAND150)
+   NBZONVAR_EW=10
+   ;;
+  *)
+   NBZONVAR_EW=20
+   ;;
+esac
+
+export NBZONVAR_EW
 
 #---------------------------------------------------
 # LIST OBSERVATIONS TO USE (0: NO; 1: YES)

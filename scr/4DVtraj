@@ -106,12 +106,6 @@ if [ $LVARBC = "T" ]; then
 
 fi
 
-if [ "$DOMAIN" == "TEST_11" ]; then
-  NBZONVAR_EW=10
-else
-  NBZONVAR_EW=20
-fi
-
 # Settings for hourly based and minute (time-step) based output 
 if [ $TFLAG = "min" ] ; then
   LLINC=".FALSE."

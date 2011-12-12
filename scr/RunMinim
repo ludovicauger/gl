@@ -123,11 +123,6 @@ d_MINIM=$WRK/$WDIR
                 export DR_HOOK=1
         fi
 
-    if [ "$DOMAIN" == "TEST_8" -o "$DOMAIN" == "TEST_11" -o "$DOMAIN" == "IRELAND150" ]; then 
-      NBZONVAR_EW=10
-    else
-      NBZONVAR_EW=20
-    fi
 	#--- namelist
 	sed -e "s/NBPROC/${NPROC}/g"   \
 	    -e "s/NPROCX/${NPROCX}/g"  \
