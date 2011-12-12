@@ -21,16 +21,26 @@ export HM_LIB=$HM_DATA/repository_copy		                  # Directory for script
 # built on top of PRECOMPILED's compiled binaries.
 export MAKEUP=${MAKEUP-yes}
 export MAKEUP_BUILD_DIR=$HM_LIB                                          # Directory for Makeup compilation
-export PRECOMPILED=/nobackup/smhid9/sm_uandr/rootpack/trunk_precompiled
+export MAKEUP_BUILD_GRIB_API_FLAG="-A"
+export PRECOMPILED=""
 export MAKE_OWN_PRECOMPILED=no
 
 # Path to auxiliry libraries,. GRIB/BUFR/dummies
-export AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.5/INTEL/lib
-export BUFR_TABLES=$AUXLIBS/bufrtables/
 if [ "$MAKEUP" == "yes" ] ; then
+   # BUFR
+   export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/	# directory with BUFR tables
+   # GRIBEX
    export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates
    export ECMWF_LOCAL_TABLE_PATH=HM_LIB/util/auxlibs/gribex_000370/gribtables/
+   # GRIB_API
+   export GRIB_TEMPLATES_PATH=$HM_LIB/util/grib_api/grib_api-1.9.9/samples
+   export GRIB_SAMPLES_PATH=$HM_LIB/util/grib_api/grib_api-1.9.9/samples
+   export GRIB_DEFINITION_PATH=$HM_LIB/util/grib_api/grib_api-1.9.9/definitions
 else
+   # BUFR
+   export AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.5/INTEL/lib
+   export BUFR_TABLES=$AUXLIBS/bufrtables/
+   # GRIBEX
    export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates
    export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/
 fi
@@ -45,9 +55,7 @@ export GMKTMP=$HM_DATA/gmktmp
 # Load misc modules
 source /etc/cmod/bash.init
 
-module load ifort/12.0.3
-module load icc/12.0.3
-#module load mkl/10.3.3.174
+module load intel/12.0.3
 module load mkl
 module load impi/4.0.1.007
 module load svn
