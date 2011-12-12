@@ -810,10 +810,10 @@ IF (CDCONF(6:6) == '1') THEN
 ! Copy the correct part of GMV to GMVT1 according to the rules of the Standard,
 ! that demand that the shape of the RHS is equal to the shape of the LHS.
 
-  GMVT1(:,:,:,:)=GMV(:SIZE(GMVT1,1)-LBOUND(GMV,1)+1,&
-  &                  :SIZE(GMVT1,2)-LBOUND(GMV,2)+1,&
-  &                  :SIZE(GMVT1,3)-LBOUND(GMV,3)+1,&
-  &                  :SIZE(GMVT1,4)-LBOUND(GMV,4)+1)
+  GMVT1(:,:,:,:)=GMV(:SIZE(GMVT1,1)+LBOUND(GMV,1)-1,&
+  &                  :SIZE(GMVT1,2)+LBOUND(GMV,2)-1,&
+  &                  :SIZE(GMVT1,3)+LBOUND(GMV,3)-1,&
+  &                  :SIZE(GMVT1,4)+LBOUND(GMV,4)-1)
 
   GMVT1S(:,:,:)=GMVS(:,:,:)
 
