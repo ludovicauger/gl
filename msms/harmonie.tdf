@@ -41,7 +41,7 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
       trigger ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 3 ))
 
       family MARS
-if( $ENV{BDSTRATEGY} eq 'jb_ensemble' ||  $ENV{BDSTRATEGY} eq 'enda'  )
+if( $ENV{BDSTRATEGY} eq 'jb_ensemble' ||  $ENV{BDSTRATEGY} eq 'enda' || $ENV{RUNNING_MODE} eq 'operational' )
          complete 1
 endif
          trigger ( ../InitRun == complete )

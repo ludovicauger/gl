@@ -47,6 +47,11 @@ ECFSGROUP=hirald                             # Group in which to chgrp the ECMWF
 EXTRARCH=$HM_DATA/archive/extract            # Archive for fld/obs-extractions
 
 
+# **** Running mode ****
+RUNNING_MODE=research                   # Research or operational mode (research|operational)
+                                        # operational implies that
+                                        # - Not STAGE is done for MARS requests
+                                        # - No assimilation is done if no obserations are found by Bator
 
 
 # **** Model geometry ****

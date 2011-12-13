@@ -331,8 +331,19 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
       export DR_HOOK=1
     fi
 
-    $MPPEXEC $BINDIR/BATOR || { echo "BATODB failed!" ; exit 1 ; }
+    $MPPEXEC $BINDIR/BATOR > log${YMD}${HH}_var.dat || { echo "BATODB failed!" ; exit 1 ; }
+
+    Cat_logs log${YMD}${HH}_var.dat
+
+    if [ $RUNNING_MODE == "operational" ] ; then
+       # Check if we have enough observations
+       [[ -s $WRK/var_oper.dat ]] && rm -f $WRK/var_oper.dat
+       Check_avail_obs ${YMD}${HH} var $NPOOLS
+       mv var_oper.dat $WRK
+    fi
+
     rm -f ficdate
+
   done
 
   if [ $BATOR_LAMFLAG -ne 1 ];then
@@ -459,7 +470,17 @@ if [ $ANASURF != "none" ] ; then
         export DR_HOOK=1
       fi
 
-      $MPPEXEC $BINDIR/BATOR || { echo "BATODB for $ANASURF failed!" ; exit 1 ; }
+      $MPPEXEC $BINDIR/BATOR > log${YMD}${HH}_can.dat || { echo "BATODB for $ANASURF failed!" ; exit 1 ; }
+
+      Cat_logs log${YMD}${HH}_can.dat
+
+      if [ $RUNNING_MODE == "operational" ] ; then
+         # Check if we have enough observations
+         [[ -s $WRK/can_oper.dat ]] && rm -f $WRK/can_oper.dat
+         Check_avail_obs ${YMD}${HH} can $NPOOLS
+         mv can_oper.dat $WRK
+      fi
+
     done
   done
 fi 

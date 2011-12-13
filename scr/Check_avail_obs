@@ -1,0 +1,19 @@
+#!/bin/sh 
+
+#
+# Parse the output from Bator and check if we have any observations
+#
+
+DAT=$1
+DATYPE=$2
+NPOOL=$3
+NN=`grep -ni 'LAMFLAG: OBSERVATION LISTING' log${DAT}_${DATYPE}.dat | awk -F: '{lnr=$1; print lnr+4}' | head -1`
+NUMVAR=`awk "NR==$NN" log${DAT}_${DATYPE}.dat | awk '{print $4}'`
+NPOOLS=100
+NLIM=$(( $NPOOL + $NPOOL ))
+echo 'OBS:', $NUMVAR, 'LIMOBS', $NLIM 
+
+if [ $NUMVAR -lt $NLIM ];then
+  echo "no ${DATYPE} da, to few obs!"
+  echo '1' > ${DATYPE}_oper.dat
+fi
