@@ -217,6 +217,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 #include "aplmphys.intfb.h"
+#include "hlevapprec.intfb.h"
+#include "hlsnowmelt.intfb.h"
 #include "fctdoi.h"
 #include "fcttrm.h"
 #include "hlesat.h"
