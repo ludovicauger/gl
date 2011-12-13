@@ -27,6 +27,9 @@ if [ "$BD_ADD" == "LBC" ]; then
     trap - 0
     exit 0
   fi
+elif [ "$SMSPARENT" == "Assim_SURFEX" ]; then
+  cp $WRK/first_guess fort.11
+  cp $WRK/FG_ADDSURF fort.12
 elif [ "$SMSPARENT" == "Boundaries" ]; then
   INFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
   cp $INFILE fort.11
@@ -47,7 +50,7 @@ fi
 
 BD_ADD=`echo $SMSPARENT | cut -c1-3`
 # Default settings, should be customized
-if [ "$BD_ADD" == "LBC" ]; then
+if [ "$BD_ADD" == "LBC" -o "$SMSPARENT" == "Assim_SURFEX" ]; then
   cdprefm_def='SURF'
   lopc_def=".TRUE."
   cdsufm[1]='AEROS.SEA'
@@ -130,6 +133,14 @@ $MPPEXEC $BINDIR/ADDSURF || exit
 if [ "$BD_ADD" == "LBC" ]; then
   mv fort.11 $WRK/ADDSURF_bdinput${BD_NR}
   ln -sf $WRK/ADDSURF_bdinput${BD_NR} $WRK/bdinput_${BD_NR}
+elif [ "$SMSPARENT" == "Assim_SURFEX" ]; then
+
+  mv fort.11 $WRK/AN_ADDSURF
+
+  # Update the first guess
+  ln -sf $WRK/AN_ADDSURF $WRK/first_guess
+  ln -sf $WRK/AN_ADDSURF $WRK/fc_start
+
 elif [ "$SMSPARENT" == "Boundaries" ]; then
   mv fort.11 $WRK/INPUT_PREP_INI_SURFEX
 else
