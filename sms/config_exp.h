@@ -196,9 +196,9 @@ TFLAG="h"                               # Time flag for model output. (h|min)
 # Consequently, OUTINT will override the WRITUPTIMES lists!
  
 # history files (space separated list)
-WRITUPTIMES="00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
+WRITUPTIMES="00 03 06 09 12 15 18 21 24 30 36 42 48 54 60"
 # surface fields (space separated list)
-SWRITUPTIMES="00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
+SWRITUPTIMES="03 06"
 
 OUTINT="-1"                             # Regular output interval if > 0 .
                                         # not used if OUTINT <= 0.
@@ -215,7 +215,7 @@ ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 OPERATIONAL_POSTP=yes                   # Postprocessing directly from the listener (yes|no)
 POSTP=no                                # Postprocessing by Fullpos (yes|no)
 # Postprocessing times (space separated list)
-PWRITUPTIMES="00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
+PWRITUPTIMES="00 03 06 09 12 15 18 21 24 30 36 42 48 54 60"
 PPTYPE=""                               # Postprocessing type, space separated list
                                         # pp = pressure levels
                                         # md = model level diagnostics
