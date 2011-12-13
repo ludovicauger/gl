@@ -186,14 +186,14 @@ c     MostRepresentativeGridPoint interpolation
      +     nobs,1,tx_obs(1:nobs))
 
       ! 
-      ! Prepared for nearest gridpoint interpolation for the 
-      ! following variables, we still do bilinear
+      ! Do nearest gridpoint interpolation for the 
+      ! following variables, except for now with lmrgp
       !
 
       IF ( lmrgp ) THEN
          order = -1
       ELSE
-         order = 1
+         order = 0
       ENDIF
 
       CALL interpolate(order,                   
@@ -227,7 +227,6 @@ c     MostRepresentativeGridPoint interpolation
       CALL interpolate(order,                   
      +     modgeo%nlon,modgeo%nlat,wmax,    
      +     nobs,1,wx_obs(1:nobs))
-
 
 c     MIN/MAX scanning
 
