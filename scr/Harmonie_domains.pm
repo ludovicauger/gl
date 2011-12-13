@@ -371,15 +371,15 @@ sub Harmonie_domains{
    },
    'ICELAND'=>{
       'TSTEP'  => '60',                                # Time step
-      'NLON'   => '288',                               # Number of points (x=>{
-      'NLAT'   => '288',                               # Number of points (y=>{
-      'LONC'   => '-18.0',                             # Longitude of domain centre (degrees=>{
-      'LATC'   => '64.0',                              # Latitude of domain center (degrees=>{
-      'LON0'   => '0.0',                               # Reference longitude of the projection (degrees=>{
-      'LAT0'   => '64.0',                              # Reference latitude of the projection (degrees=>{
+      'NLON'   => '300',                               # Number of points (x=>{
+      'NLAT'   => '240',                               # Number of points (y=>{
+      'LONC'   => '-19.0',                             # Longitude of domain centre (degrees=>{
+      'LATC'   => '64.7',                              # Latitude of domain center (degrees=>{
+      'LON0'   => '-19.0',                             # Reference longitude of the projection (degrees=>{
+      'LAT0'   => '64.7',                              # Reference latitude of the projection (degrees=>{
       'GSIZE'  => '2500.',                             # Grid size in meters (x,y=>{
-      'BDNLON' => '300',                               # Number of points in intermediate area (x=>{
-      'BDNLAT' => '300',                               # Number of points in intermediate area (y=>{
+      'BDNLON' => '400',                               # Number of points in intermediate area (x=>{
+      'BDNLAT' => '340',                               # Number of points in intermediate area (y=>{
    },
    'IBERIA'=>{
       'TSTEP'  => '300',                               # Time step
