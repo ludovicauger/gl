@@ -51,7 +51,7 @@ if ( $mitraille && $default_submit ) {
 
 my $dtg       = 2008093018;
 my $dtgend    = 2008100100;
-my $ll=06;
+my $ll        =06;
 
 #
 # Find host
@@ -101,18 +101,20 @@ my $DECOMPOSITION = '1D';
    'ARCHIVE_ECMWF'  => 'no',
    'INT_SINI_FILE'  => '$ARCHIVE/SURFXINI.lfi',
    'INT_BDFILE'     => '$ARCHIVE/ELSCF${CNMEXP}ALBC@NNN@',
+   'BDDIR'          => '$HM_REV/testbed_data/$BDLIB/',
+   'OBDIR'          => '$HM_REV/testbed_data/observations/',
+   'CLIMDIR'        => '$HM_REV/testbed_data/climate/$DOMAIN/$PHYSICS',
   },
   'ecgate' => {
    'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
-   'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB/',
+   'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
    'LARGE_EC_BD' => 'yes',
   },
 
   'gimle' => {
-   'BDDIR'      => '/nobackup/smhid8/sm_uandr/HARMONIE/testbed_data/36h1/9209/$BDLIB',
-   'OBDIR'      => '/nobackup/smhid8/sm_uandr/HARMONIE/testbed_data/36h1/9209/observations',
-   'PPTYPE'     => "\'pp md zz\'",
+   'BDDIR'      => '/nobackup/smhid9/sm_uandr/HARMONIE/testbed_data/37h1/9662/$BDLIB/archive/@YYYY@/@MM@/@DD@/@HH@',
+   'OBDIR'      => '/nobackup/smhid9/sm_uandr/HARMONIE/testbed_data/37h1/9662/observations',
   },
 
   'njord' => {
@@ -242,6 +244,18 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_EPS'}{'DTG'}        = '2010070812' ;
  $test_defs{'AROME_EPS'}{'DTGEND'}     = '2010070812' ;
  
+ my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr000';
+ $test_defs{'AROME_EPS_COMP'}{'config'}     = 'AROME' ;
+ $test_defs{'AROME_EPS_COMP'}{'description'}= 'AROME EPS control comparison' ;
+ $test_defs{'AROME_EPS_COMP'}{'ANAATMO'}    = 'none' ;
+ $test_defs{'AROME_EPS_COMP'}{'ANASURF'}    = 'none' ;
+ $test_defs{'AROME_EPS_COMP'}{'DFI'}        = 'none' ;
+ $test_defs{'AROME_EPS_COMP'}{'HOST_MODEL'} = 'ifs' ;
+ $test_defs{'AROME_EPS_COMP'}{'BDSTRATEGY'} = 'eps_ec' ;
+ $test_defs{'AROME_EPS_COMP'}{'DTG'}        = '2010070812' ;
+ $test_defs{'AROME_EPS_COMP'}{'DTGEND'}     = '2010070812' ;
+ $test_defs{'AROME_EPS_COMP'}{'BDDIR'}      = $bddir ;
+ 
  $test_defs{'AROME_MF_60'}{'config'}  = 'AROME' ;
  $test_defs{'AROME_MF_60'}{'VLEV'}    = 'MF_60' ;
 
@@ -363,7 +377,7 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'ALARO_BD_ALD'}{'HOST_MODEL'} = 'ald' ;
  $test_defs{'ALARO_BD_ALD'}{'BDINT'}      = '1' ;
  $test_defs{'ALARO_BD_ALD'}{'BDSTRATEGY'} = 'available' ;
- $test_defs{'ALARO_BD_ALD'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/archive/ALADIN_3DVAR/' ;
+ $test_defs{'ALARO_BD_ALD'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY ;
  $test_defs{'ALARO_BD_ALD'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALADIN_3DVAR/@YYYY@/@MM@/@DD@/@HH@/';
 
  $test_defs{'ALARO_OLD'}{'config'}  = 'ALARO' ;
@@ -684,6 +698,19 @@ sub submission_host_defs{
 
   # Set PEs depending on domain and if 1D or 2D decomposition
   my %submission_test_defs = (
+    'default' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '1',
+         },
+         '2D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '1',
+         },
+       },
+    },
     'gimle' => {
        # Set PEs depending on domain
        'SMALL' => {
