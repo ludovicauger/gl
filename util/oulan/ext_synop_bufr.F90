@@ -132,11 +132,7 @@
 
 ! INITIALIZE CONSTANTS
 
-#ifdef  LITTLE_ENDIAN
-     IDIMC = 4*IDIM
-#else
      IDIMC = 8*IDIM
-#endif
 
       NULOUT=6
 
@@ -259,10 +255,6 @@ END DO
          LSHIP = .FALSE.
 
          CALL PBBUFR(IPOINT,IBUF,IDIMC,ILEN,IERR)
-
-#ifdef LITTLE_ENDIAN
-        CALL SWAB(IBUF,ILEN)
-#endif
 
          IF( IERR.EQ.-1 ) THEN
             CALL PBCLOSE(IPOINT,IERR)
