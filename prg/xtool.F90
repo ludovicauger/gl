@@ -28,6 +28,8 @@ PROGRAM xtool
  INTEGER(KIND=jpim), PARAMETER :: nunit = 9   ! Namelist unit
  INTEGER(KIND=jpim), PARAMETER :: mid   = 3   ! Maximum number of different fields
 
+ REAL(KIND=jprb), PARAMETER :: zeps = 1.e-20_jprb
+
  ! External
  INTEGER(KIND=jpim) :: iargc
 
@@ -75,7 +77,8 @@ PROGRAM xtool
             lsetup_readkey,                &
             bookkeeping,rescaling,         &
             found_any_file,                &
-            lmisval_field 
+            lmisval_field,lsame,           &
+            demand_equal
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:),lmap(:,:),ltmp_resample(:,:), &
                          luse(:)
@@ -107,6 +110,7 @@ PROGRAM xtool
  lgribprint = .FALSE.
  lgribinfo  = .FALSE.
  lmakemean  = .FALSE.
+ demand_equal = .FALSE.
 
  nacc   = 0
  nmiss  = 0
@@ -142,6 +146,10 @@ PROGRAM xtool
     CALL getarg(i,arg)
 
     SELECT CASE(arg)
+
+    CASE('-de')
+
+      demand_equal = .TRUE.
 
     CASE('-igd')
 
@@ -1198,6 +1206,7 @@ PROGRAM xtool
 
           WRITE(6,'(A2,3A4,A40,4A14)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
 
+          lsame = .TRUE.
           DO i=1,nreadkey
 
              IF ( luse(i) ) THEN
@@ -1209,6 +1218,8 @@ PROGRAM xtool
 
                mindiff = MINVAL(allfld(:,:,i))
                maxdiff = MAXVAL(allfld(:,:,i))
+
+               lsame = ( lsame .AND. ( ABS(mindiff)< zeps .AND. ABS(maxdiff)< zeps ) )
 
              ELSE
 
@@ -1227,6 +1238,11 @@ PROGRAM xtool
              TRIM(arg),bias,rms,mindiff,maxdiff
 
           ENDDO
+
+          IF ( demand_equal .AND. .NOT. lsame ) THEN
+             WRITE(6,*)'Files are not equal'
+             CALL abort
+          ENDIF
 
           CASE DEFAULT
   
