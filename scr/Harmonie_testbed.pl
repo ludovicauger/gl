@@ -340,6 +340,8 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_EKF'}{'config'}        = 'AROME' ;
  $test_defs{'AROME_EKF'}{'ANAATMO'}       = 'blending' ;
  $test_defs{'AROME_EKF'}{'ANASURF'}       = 'CANARI_EKF_SURFEX' ;
+ $test_defs{'AROME_EKF'}{'OUTINT'}        = '1' ;
+
 
  $test_defs{'AROME_1D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_1D'}{'DECOMPOSITION'}  = '1D' ;
