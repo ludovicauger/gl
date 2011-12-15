@@ -34,7 +34,11 @@ SUBROUTINE ALDSWI(SWI, CLAY, MOIST, NLON, NLAT)
        ZFC   = GFC   * CLAY(JLON, JLAT) ** EFC
        ZWILT = GWILT * CLAY(JLON, JLAT) ** EWILT
 
-       MOIST(JLON, JLAT) = SWI(JLON, JLAT) * (ZFC - ZWILT) + ZWILT
+       IF (SWI(JLON, JLAT) >= 0.0_jprb) THEN
+          MOIST(JLON, JLAT) = SWI(JLON, JLAT) * (ZFC - ZWILT) + ZWILT
+       ELSE
+          MOIST(JLON, JLAT) = ZWILT * (1.0_jprb + SWI(JLON, JLAT))
+       ENDIF
 
     ENDDO
  ENDDO

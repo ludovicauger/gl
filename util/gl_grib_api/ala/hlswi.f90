@@ -59,10 +59,17 @@ SUBROUTINE HLSWI(SOIL, MOIST, FRAC, SWI, NLON, NLAT, NTYPE)
 
              SUMFRAC = SUMFRAC + FRAC(JLON, JLAT, JTYPE)
 
-             SWI(JLON, JLAT) = SWI(JLON, JLAT) +         &
-                FRAC(JLON, JLAT, JTYPE) *                &
-                   (MOIST(JLON, JLAT, JTYPE) - ZWILT) /  &
-                   (ZFC                      - ZWILT)
+             IF (MOIST(JLON, JLAT, JTYPE) >= ZWILT) THEN
+                SWI(JLON, JLAT) = SWI(JLON, JLAT) +         &
+                   FRAC(JLON, JLAT, JTYPE) *                &
+                      (MOIST(JLON, JLAT, JTYPE) - ZWILT) /  &
+                      (ZFC                      - ZWILT)
+             ELSE
+                SWI(JLON, JLAT) = SWI(JLON, JLAT) +         &
+                   FRAC(JLON, JLAT, JTYPE) *                &
+                      (MOIST(JLON, JLAT, JTYPE) - ZWILT) / ZWILT
+             ENDIF
+                
           ENDIF
        ENDDO
 
@@ -70,7 +77,7 @@ SUBROUTINE HLSWI(SOIL, MOIST, FRAC, SWI, NLON, NLAT, NTYPE)
           SWI(JLON, JLAT) = SWI(JLON, JLAT) / SUMFRAC
        ENDIF
 
-       SWI(JLON, JLAT) = MAX(0._jprb, MIN(1._jprb, SWI(JLON, JLAT)))
+       SWI(JLON, JLAT) = MIN(1._jprb, SWI(JLON, JLAT))
 
     ENDDO
  ENDDO
