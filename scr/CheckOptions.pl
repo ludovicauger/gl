@@ -313,6 +313,19 @@ if ( $dry eq 0 ) {
   print CU "   INT_SINI_FILE=\$\{INT_SINI_FILE\}mbr\$ENSMBR\n";
   print CU "   export VFLDEXP=\$\{EXP\}mbr\$ENSMBR\n";
   print CU "fi\n";
+
+  #
+  # Manipulate LL if we are within the warmup period
+  #
+  $warmup = $ENV{WARMUP_PERIOD} or $warmup = 0 ; 
+  if ( $warmup gt 0 ) {
+    $warmup = $warmup * 24 ;
+    $dew    = `mandtg $ENV{DTGBEG} + $warmup`; chop $dew ;
+    print CU "if [ \$DTG -lt $dew ] ; then\n";   
+    print CU "   LL=\$FCINT\n";
+    print CU "fi\n";
+  } ;
+
   close CU;
 
 } ;
