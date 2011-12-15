@@ -472,6 +472,18 @@ sub Harmonie_domains{
       'LAT0'   => '64.0',                              # Reference latitude of the projection (degrees)
       'GSIZE'  => '2500.',                             # Grid size in meters (x,y)
    },
+   'LITHUANIA'=>{
+      'TSTEP'  => '60',                                # Time step
+      'NLON'   => '384',                               # Number of points (x)
+      'NLAT'   => '400',                               # Number of points (y)
+      'LONC'   => '23.54',                             # Longitude of domain centre (degrees)
+      'LATC'   => '55.19',                             # Latitude of domain center (degrees)
+      'LON0'   => '14.0',                              # Reference longitude of the projection (degrees)
+      'LAT0'   => '55.19',                             # Reference latitude of the projection (degrees)
+      'GSIZE'  => '2500.',                             # Grid size in meters (x,y)
+      'BDNLON' => '400',                               # Number of points in intermediate area (x)
+      'BDNLAT' => '432',                               # Number of points in intermediate area (y)
+   },
   );
 
   #
