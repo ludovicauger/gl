@@ -337,9 +337,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
 
     if [ $RUNNING_MODE == "operational" ] ; then
        # Check if we have enough observations
-       [[ -s $WRK/var_oper.dat ]] && rm -f $WRK/var_oper.dat
        Check_avail_obs ${YMD}${HH} var $NPOOLS
-       mv var_oper.dat $WRK
     fi
 
     rm -f ficdate
@@ -476,9 +474,7 @@ if [ $ANASURF != "none" ] ; then
 
       if [ $RUNNING_MODE == "operational" ] ; then
          # Check if we have enough observations
-         [[ -s $WRK/can_oper.dat ]] && rm -f $WRK/can_oper.dat
          Check_avail_obs ${YMD}${HH} can $NPOOLS
-         mv can_oper.dat $WRK
       fi
 
     done
