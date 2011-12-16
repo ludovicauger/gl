@@ -509,6 +509,7 @@ NAMPHY1=>{
 'EMMMER' => '0.99,',
 },
 NAMPHY2=>{
+'LRAFTKE' => '.TRUE.,',
 'XMULAF' => '0.,',
 },
  NAMXFU=>{
@@ -759,6 +760,7 @@ NAMPHY2=>{
 'FACRAF' => '3.5,',
 'HTKERAF' => '20.0,',
 'LMULAF' => '.TRUE.,',
+'LRAFTKE' => '.TRUE.,',
 'LRAFTUR' => '.TRUE.,',
 'XDAMP' => '1.,',
 'XMULAF' => '-1.85,',
@@ -1120,6 +1122,7 @@ NAMPHY2=>{
   'LMULAF' => '.TRUE.,',
   'XDAMP' => '1.,',
   'XMULAF' => '-1.85,',
+  'LRAFTKE' => '.TRUE.,',
   'LWMOCLOUD' => '.TRUE.,',
  },
  NAMTOPH=>{
