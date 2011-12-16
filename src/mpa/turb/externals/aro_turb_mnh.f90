@@ -372,10 +372,13 @@ PDRRTS_TURB(:,:,:)=PDRRTS_TURB(:,:,:)/PRHODJ(:,:,:)
 DO JRR=1,KRR
   PRRS(:,:,:,JRR) = PRRS(:,:,:,JRR)/PRHODJ(:,:,:)
 END DO
-DO JSV=1,SIZE(PRSVS,4)
-  PDRSVS_TURB(:,:,:,JSV) = PDRSVS_TURB(:,:,:,JSV)/PRHODJ(:,:,:) 
-  PRSVS(:,:,:,JSV) = PRSVS(:,:,:,JSV)/PRHODJ(:,:,:)
-END DO
+
+IF (SIZE(PRSVS,4) /= 0) THEN
+  DO JSV=1,SIZE(PRSVS,4)
+    PDRSVS_TURB(:,:,:,JSV) = PDRSVS_TURB(:,:,:,JSV)/PRHODJ(:,:,:) 
+    PRSVS(:,:,:,JSV) = PRSVS(:,:,:,JSV)/PRHODJ(:,:,:)
+  END DO
+ENDIF
 
 PRTKES(:,:,:)=PRTKES(:,:,:)/PRHODJ(:,:,:)
 
