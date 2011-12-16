@@ -174,7 +174,10 @@ unless ($wrunning) {
 }
 
 $wuser = $wpasswd = '';
-$Sleep = 10;
+$minSleep = 10;
+$maxSleep = 1740;
+$Sleep = $minSleep;
+$last_activity = time;
 $alarmed_aborted = 1;
 $noresp = 0;
 
@@ -182,8 +185,20 @@ $noresp = 0;
 while ( $xmon ) {
    &SrunningActions();
    ## Follow log files and checkpoint file more frequently
-   for (my $i=0; $i<int($Sleep/2); $i++) { &Xupdate(2); }
-   &settimes();
+   for (my $i=0; $i<int($Sleep/3); $i++) {
+      &Xupdate(3);
+      &settimes();
+      $idle = $nowtime - $last_activity;
+      last if ($Sleep > $minSleep and $idle < $minSleep);
+   }
+   $oldSleep = $Sleep;
+   if ( $idle < $Sleep ) {
+      $Sleep = $minSleep;
+   } elsif( $idle > 2*$Sleep ) {
+      $Sleep = 2*$Sleep;
+      $Sleep = $maxSleep if ($Sleep > $maxSleep);
+   }
+   print STDERR "$curlog: Poll interval set to $Sleep\n" if ($Sleep != $oldSleep);
 }
 &readCKPF($CKPFILE,0,0,1);
 
@@ -271,9 +286,15 @@ sub WevalPL {
 sub WevalFile {
 # evaluate the content of a file
    my $file = $_[0];
-   eval qx(cat $file);
-   print DBFILE "$@\n" if ($@ and $DEBUG>0);
+   my $size = -s $file;
+   if ($size > 0) {
+      eval qx(cat $file);
+      print DBFILE "$@\n" if ($@ and $DEBUG>0);
+      print STDERR "$curlog: response file of size $size evaluated.\n";
+   }
    unlink $file unless($DEBUG>5);
+# if this happened, response sizes are really big, so:
+   $minSleep = 30 if ($minSleep < 30);
 }
 
 sub WsS {
@@ -806,7 +827,7 @@ sub Xinit {
                     -command=>[ \&XStC, "/", "shutdown" ], -underline=>5);
    $xmctrlLC =
    $xmctrl->command( -label => 'Set update frequency',
-		     -command=> [ \&XEntry, 'an integer >= 5', \$main::Sleep,
+		     -command=> [ \&XEntry, "an integer >= $minSleep", \$main::Sleep,
 				 "Interval between two server requests (seconds):\n",
 				 "set update frequency"
 				 ] );
@@ -1940,7 +1961,6 @@ sub Xupdate {
       if ($DEBUG > 10) { print DBFILE "Xupdate: processed $nev events\n"; }
       select(undef,undef,undef,$xsleep); # Sleep 250 millisec
       $now = time;
-      $last_activity = $now if $nev;
 
 # even if this loop is not exited, continue to take the regular actions
 #      if ( $now - $prevSRA > $sleep ) {
@@ -1964,6 +1984,8 @@ sub Xupdate {
       "Xupdate: exited after ",$now-$start," seconds, $totev events\n"; }
    if ($DEBUG > 1 and $autox) { print DBFILE
       "Xupdate: auto-exit activated, after ",$now-$start," seconds\n"; }
+   
+   $last_activity = $now if ($totev > 10);
 }
 # ------------------------------------------------------------------------------
 sub XfastUpdate {
@@ -2851,8 +2873,8 @@ sub XstartmSMS {
 		     eq 'OK' );
    }
    print STDERR "$curlog: trying to restart mini-SMS from checkpoint file.\n";
-   my $smsopts = "--monitored --halted --debug $DEBUG --play $msms";
-   my $perl = $ENV{PERL_TK} || 'perl';   # perl with Tk not really needed for mSMS
+      my $smsopts = "--monitored --halted --debug $DEBUG --play $msms";
+      my $perl = $ENV{PERL_TK} || 'perl';   # perl with Tk not really needed for mSMS
    my $cmd = "nohup $perl -S mSMS.pl $smsopts >mSMS.log 2>&1 &";
    print STDERR "Exec: '$cmd'\n";
    $ENV{mXCdp} = 'DISABLE';   # no second monitoring window!!
@@ -2861,7 +2883,7 @@ sub XstartmSMS {
    my $maxtry = 20;
    for( my $ntry=0; $ntry<$maxtry; $ntry++ ) {
       last if ( -e $mSpidf );
-      sleep 1;
+      sleep 2;
    }
    sleep 3;
    $XMW->Unbusy;

@@ -16,20 +16,24 @@ set -x
 # Check if input from mini-SMS comes from Listener (OPERATIONAL_POSTP == yes)
 if [ "$OPERATIONAL_POSTP" == "yes" ]; then
   FROMDIR=$WRK
-  else
+else
   FROMDIR=$ARCHIVE
 fi
 
+if [ "$1" -ge 0 ]; then
+  N=$1
+else
+  N=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
+fi
 SHOULD_DO=1
-N=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
-# Check if NN has a value
+# Check if N has a value
 if [ "$N" == "" ]; then
   echo "ERROR: No argument is given to the script $0!"
   echo "Argument is assumed to come from \$SMSPARENT"
   exit
-# Check if N is inside forecast scope
+# Check if N is inside forecast range
 elif [ "$N" -lt "0" ] || [ "$N" -gt "$LL" ]; then
-  echo "WARNING: The argument to be used for making grib files is outside the forecast scope"
+  echo "WARNING: The argument to be used for making grib files is outside the forecast range"
   SHOULD_DO=0
 # Check if this timestep is the list which should be processed if we have hourly values
 else
@@ -47,7 +51,7 @@ fi
 
 # Ready to continue with making grib files
 if [ "$SHOULD_DO" != "1" ]; then
-  echo "Skipping Makegrib....."
+  echo "... Skipping Makegrib for step $N ..."
 else
 
 

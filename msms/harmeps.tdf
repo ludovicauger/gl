@@ -9,16 +9,16 @@ set OWNER $ENV{USER}
 edit SMSINCLUDE $ENV{HM_LIB}/sms
 edit SMSFILES   $ENV{HM_LIB}/sms
 edit EXP $ENV{EXP}
-edit ARGS ""		             # default arguments to a script
-edit ENVT ""		             # default environment to a script
-edit YMD ""		             # YMD not yet set
-edit HH "0"		             # hour not yet set, assume 0
+edit ARGS ""                         # default arguments to a script
+edit ENVT ""                         # default environment to a script
+edit YMD ""                          # YMD not yet set
+edit HH "0"                          # hour not yet set, assume 0
 edit Env_system $ENV{ENV_SYSTEM}     # default
 edit TARGETNODE %SMSHOST%            # default is to compile native
-edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
-edit R_HOST ""		             # remote host (for file copies etc)
-edit SRC_DIR ""		             # directory on remote host (for file copies etc)
-edit PP ""		             # for progress.log and progressPP.log
+edit HM_REV $ENV{HM_REV}             # effectively define HARMONIE version
+edit R_HOST ""                       # remote host (for file copies etc)
+edit SRC_DIR ""                      # directory on remote host (for file copies etc)
+edit PP ""                           # for progress.log and progressPP.log
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
 edit SMSTRIES 1
 edit HM_WD $ENV{HM_WD}
@@ -57,24 +57,13 @@ endif
 !!endif
       endfamily # MARS
 
-loop(HH,$ENV{StartHH},23,$ENV{FCINT})
-      family Hour@HH@
-         edit HH @HH@
-  if( @HH@ < $ENV{StartHour} )
-    if( @HH@ > $ENV{EndHour} )
-         complete ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) or \
-                    ( ../MakeCycleInput:YMD >= $ENV{EndDate} ) )
-    else
-         complete ( ../MakeCycleInput:YMD <= $ENV{StartDate} )
-    endif
-  elsif( @HH@ > $ENV{EndHour} )
-         complete ( ../MakeCycleInput:YMD >= $ENV{EndDate} )
-  endif
-  if( @HH@ > $ENV{StartHH} )
-         trigger ( Hour@HH-1@ == complete )
-  else
+      family Hour
+         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
          trigger ( ../InitRun == complete )
-  endif
+         complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) and \
+                                    ( Hour:HH <  $ENV{StartHour} ) ) or \
+                    ( ( ../MakeCycleInput:YMD >= $ENV{EndDate}   ) and \
+                                    ( Hour:HH >  $ENV{EndHour}   ) ) )
 
          task Prepare_cycle
   loop(ENSMBR,$ENV{ENSMFIRST},$ENV{ENSMLAST})
@@ -118,7 +107,9 @@ loop(HH,$ENV{StartHH},23,$ENV{FCINT})
 !! Maybe add EnsInit task ??
 
          family Boundaries
-            trigger ( Climate == complete and ../MARS/MARS_stage_bd == complete )
+            trigger ( Climate               == complete and \
+                      ../MARS/MARS_stage_bd == complete and \
+                      Prepare_cycle == complete )
   loop(ENSMBR,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( $ENV{ENSMSEL} =~ /\b@ENSMBR@\b/ )
             family Mbr@ENSMBR@
@@ -172,7 +163,9 @@ loop(HH,$ENV{StartHH},23,$ENV{FCINT})
   if( ( $ENV{ANAATMO} eq 'none' or $ENV{ANAATMO} eq 'blending' ) and $ENV{ANASURF} eq 'none' )
             complete 1
   endif
-            trigger ( Climate == complete and ../MARS/MARS_stage_bd == complete )
+            trigger ( Climate                == complete and \
+                      ../MARS/MARS_stage_obs == complete and \
+                      Prepare_cycle == complete )
             task RunInit 
             task RunBatodb 
                trigger ( RunInit == complete )
@@ -182,35 +175,27 @@ loop(HH,$ENV{StartHH},23,$ENV{FCINT})
             edit SMSTRIES 2
             trigger ( Boundaries == complete and Observations == complete )
             edit ENVT 'FROM=../MakeCycleInput noABTonABT=1'
-      endfamily # Hour@HH@
-endloop # HH
+      endfamily # Hour
    endfamily # MakeCycleInput
 
-   family Date	
+   family Date 
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       trigger ( Build == complete )
 
-loop(HH,$ENV{StartHH},23,$ENV{FCINT})
-      family Hour@HH@
-         edit HH @HH@
-  if( @HH@ < $ENV{StartHour} )
-    if( @HH@ > $ENV{EndHour} )
-         complete ( ( ../Date:YMD <= $ENV{StartDate} ) or \
-                    ( ../Date:YMD >= $ENV{EndDate} ) )
-    else
-         complete ( ../Date:YMD <= $ENV{StartDate} )
-    endif
-  elsif( @HH@ > $ENV{EndHour} )
-         complete ( ../Date:YMD >= $ENV{EndDate} )
-  endif
-  if( @HH@ > $ENV{StartHH} )
-         trigger ( Hour@HH-1@ == complete )
-  endif
+      family Hour
+         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
+         complete ( ( ( ../Date:YMD le $ENV{StartDate} ) and \
+                          ( Hour:HH lt $ENV{StartHour} ) ) or \
+                    ( ( ../Date:YMD ge $ENV{EndDate}   ) and \
+                          ( Hour:HH gt $ENV{EndHour}   ) ) )
          family Cycle 
-            trigger ( ( ../../MakeCycleInput == complete ) || \
-                      ( ../../MakeCycleInput:YMD >  ../../Date:YMD ) || \
-                    ( ( ../../MakeCycleInput:YMD == ../../Date:YMD ) && \
-                      ( ../../MakeCycleInput/Hour@HH@/CollectLogs == complete ) ) )
+            trigger ( ( ../../MakeCycleInput == complete ) or \
+                      ( ../../MakeCycleInput:YMD gt  ../../Date:YMD ) or \
+                    ( ( ../../MakeCycleInput:YMD == ../../Date:YMD ) and \
+                      ( ../../MakeCycleInput/Hour:HH gt ../Hour:HH ) ) or \
+                    ( ( ../../MakeCycleInput:YMD == ../../Date:YMD ) and \
+                      ( ../../MakeCycleInput/Hour:HH == ../Hour:HH ) and \
+                      ( ../../MakeCycleInput/Hour/Boundaries == complete ) ) )
 
   loop(ENSMBR,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( $ENV{ENSMSEL} =~ /\b@ENSMBR@\b/ )
@@ -399,34 +384,23 @@ loop(HH,$ENV{StartHH},23,$ENV{FCINT})
             edit ENVT 'FROM=../../Date noABTonABT=1'
          task LogProgress
             trigger ( Cycle == complete )
-      endfamily # Hour@HH@
-endloop # @HH@
+      endfamily # Hour
    endfamily # Date
 
    family Postprocessing
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
-loop(HH,$ENV{StartHH},23,$ENV{FCINT})
-      family Hour@HH@
-         edit HH @HH@
-  if( @HH@ < $ENV{StartHour} )
-    if( @HH@ > $ENV{EndHour} )
-         complete ( ( ../Postprocessing:YMD <= $ENV{StartDatePP} ) or \
-                    ( ../Postprocessing:YMD >= $ENV{EndDate} ) )
-    else
-         complete ( ../Postprocessing:YMD <= $ENV{StartDatePP} )
-    endif
-  elsif( @HH@ > $ENV{EndHour} )
-         complete ( ../Postprocessing:YMD >= $ENV{EndDate} )
-  endif
-  if( @HH@ > $ENV{StartHH} )
-         trigger ( Hour@HH-1@ == complete )
-  endif
+      family Hour
+         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
+         complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDatePP} ) and \
+                                    ( Hour:HH <  $ENV{StartHourPP} ) ) or \
+                    ( ( ../Postprocessing:YMD >= $ENV{EndDate}     ) and \
+                                    ( Hour:HH >  $ENV{EndHour}     ) ) )
          family Cycle
             trigger ( ( ../../Date == complete ) or \
                       ( ../../Date:YMD >  ../../Postprocessing:YMD ) or \
                     ( ( ../../Date:YMD == ../../Postprocessing:YMD ) and \
-                      ( ../../Date/Hour@HH@ == complete ) ) )
+                      ( ../../Date/Hour:HH > ../Hour:HH ) ) )
 
   loop(ENSMBR,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( $ENV{ENSMSEL} =~ /\b@ENSMBR@\b/ )
@@ -446,20 +420,10 @@ loop(HH,$ENV{StartHH},23,$ENV{FCINT})
       if( $ENV{OBSEXTR} eq 'none' )
                      complete 1
       endif
-      loop(N,0,$ENV{LLMAX_TS},1)
-
-        if( $ENV{TDF_VERITIMES} =~ /\b0*@N@\b/ )
-                  family fldextr@N@
-          if( $ENV{FLDEXTR} eq 'no' )
-                     complete 1
-          endif
-          if( $ENV{USE_STNLIST} ne 'yes' and $ENV{OBSEXTR} eq 'bufr' )
-                     trigger ( ../FetchOBS == complete )
-          endif
-                     task Run_fldver
-                  endfamily # fldextr
-        endif
-      endloop
+                  task Run_fldver_all
+      if( $ENV{USE_STNLIST} ne 'yes' and $ENV{OBSEXTR} eq 'bufr' )
+                     trigger ( FetchOBS == complete )
+      endif
                endfamily # Extract4ver
 
                task Gather_extract
@@ -473,15 +437,8 @@ loop(HH,$ENV{StartHH},23,$ENV{FCINT})
       if( $ENV{POSTP} ne 'yes' or $ENV{OPERATIONAL_POSTP} eq 'yes' )
                   complete 1
       endif
-
       if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
-        loop(N,0,$ENV{LLMAX_TS},1)
-          if( $ENV{TDF_PWRITUPTIMES} =~ /\b0*@N@\b/ )
-                  family Postpp@N@
-                     task Postpp
-                  endfamily # Postpp@N@
-          endif
-        endloop
+                  task Postpp_all
       endif
                endfamily # Postp_family
 
@@ -490,15 +447,8 @@ loop(HH,$ENV{StartHH},23,$ENV{FCINT})
                   complete 1
       endif
                   trigger ( Postp_family == complete )
-
       if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
-        loop(N,0,$ENV{LLMAX_TS},1)
-          if(( $ENV{TDF_WRITUPTIMES} =~ /\b0*@N@\b/ ) or ( $ENV{TDF_PWRITUPTIMES} =~ /\b0*@N@\b/ ))
-                  family Makegrib@N@
-                     task Makegrib
-                  endfamily # Makegrib@N@
-          endif
-        endloop
+                  task Makegrib_all
       endif
                endfamily # Grib_family
                family Fldver_family
@@ -540,7 +490,6 @@ loop(HH,$ENV{StartHH},23,$ENV{FCINT})
             edit PP PP
             trigger ( Archive_ecgate == complete )
       endfamily # Hour
-endloop # HH
    endfamily # Postprocessing
    task Wrapup
       trigger ( Postprocessing == complete )

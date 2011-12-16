@@ -204,8 +204,11 @@ if ($play) {
   # Remove pid-file if scheduler dies
   $SIG{__DIE__} =
       sub { unlink $pIDfile; };
-  $SIG{TERM} = $SIG{QUIT} = $SIG{XCPU} = $SIG{ALRM} =
-      sub { &RewriteCKP; die "got signal: $_[0]\n"; };
+
+  # Trap the most common signals, and rewrite checkpoint file before exit
+  for my $signal ( 'TERM','QUIT','XCPU','INT','ILL','TRAP','BUS','SEGV' ) {
+     $SIG{$signal} = sub { &RewriteCKP; die "Got signal: $_[0], exiting!\n"; };
+  }
 
   my $envfile = "_mSMS_env";
   if ( ! $monitored ) {

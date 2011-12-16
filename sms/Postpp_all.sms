@@ -1,0 +1,21 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+Postpp_all.sms:  
+%end
+
+N=0
+while [ $N -le $LL ]; do
+
+  Postpp $N
+
+  N=$(( $N + 1 ))
+
+done
+
+%include <end.h>
+
+%comment
+$Id$
+%end

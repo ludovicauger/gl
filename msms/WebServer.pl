@@ -553,6 +553,15 @@ sub Wstate {
    if ($lang eq 'JS') {
       $content .= "tid = setTimeout('refresh()',rfint);\n" if $running;
    }
+   if (length($content) > 64*1024) {
+      ## The response is too long, put it in a file
+      my $file = '_mXCdp_state' . time;
+      if ( open(FH,">$file") ) {
+	 print FH $content;
+	 close(FH);
+	 $content = "&WevalFile('$file');";
+      }
+   }
    $resp->content($content);
 }
 # -----------------------------------------------------------------------------

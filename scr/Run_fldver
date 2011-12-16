@@ -10,34 +10,38 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 set -x
 
-# Set the forecast scope
+# Set the forecast range
 if [ "$TFLAG" == "min" ]; then
    if [ "$TSTEP" -gt "0" ]; then
       MAXFCL=$(( $LL * 3600  / $TSTEP ))
    else
-     echo "ERROR: TSTEP is not gt 0"
+     echo "ERROR: $0: TSTEP is not > 0"
      exit 
    fi
 else
   MAXFCL=$LL
 fi
-# Check if a process should be performed for this time step or not
-N=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
+# Check whether fldver should be performed for this time step
+if [ "$1" -ge 0 ]; then
+  N=$1
+else
+  N=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
+fi
 SHOULD_DO=1
 # Check if N has a value
 if [ "$N" == "" ]; then
-  echo "WARNING: No argument is given to the script!"
-  echo "Argument is assumed to come from \$SMSPARENT"
+  echo "WARNING: No argument is given to the script $0!"
+  echo "and no meaningful argument was extracted from \$SMSPARENT"
   exit 
 # Check if N is inside forecast scope
 elif [ "$N" -lt "0" ] || [ "$N" -gt "$MAXFCL" ]; then
-   echo "WARNING: The argument to be used for verification is outside the forecast scope"
+   echo "WARNING: The argument to be used for verification is outside the forecast range"
   SHOULD_DO=0
 else
-  # Check if this timestep is the list which should be processed if we have hourly values
+  # Check if this timestep is in the list that should be processed if we have hourly values
   VERILIST=$( perl -S Output_freq.pl VL_TS $N)
   if [ "$VERILIST" == "" ]; then
-    echo "No entries for output hour $N is not found in \$VERITIMES."
+    echo "No entries for output hour $N are found in \$VERITIMES."
     echo "    \$VERITIMES: $VERITIMES"
     echo "        \$TFLAG: $TFLAG"
     echo "       \$OUTINT: $OUTINT"
@@ -46,7 +50,7 @@ else
   fi
 fi
 
-# Do not try to extract analysis vfld files if not done
+# Do not try to extract analysis vfld files if no analysis
 if [ $ANAATMO != "none" -o $ANASURF != "none" ] ; then
   if [ $DTG -eq $DTGBEG ] ; then
     SHOULD_DO=0
@@ -58,7 +62,7 @@ VFLDEXP=${VFLDEXP-$EXP}
 
 # Ready to continue with the verification
 if [ "$SHOULD_DO" != "1" ]; then
-  echo "Skipping Run_fldver....."
+  echo "... Skipping Run_fldver for step $N ..."
 else
   set -x
 

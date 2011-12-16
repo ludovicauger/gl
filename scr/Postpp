@@ -14,13 +14,17 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 set -x
 
-# Check if a process should be performed for this time step or not
+# Check whether postpp should be performed for this time step
+if [ "$1" -ge 0 ]; then
+  N=$1
+else
+  N=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
+fi
 SHOULD_DO=1
-N=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
 # Check if N has a value
 if [ "$N" == "" ]; then
   echo "ERROR: No argument is given to the script $0!"
-  echo "Argument is assumed to come from \$SMSPARENT"
+  echo "and no meaningful argument was extracted from \$SMSPARENT"
   exit
 # Check if N is inside forecast scope
 elif [ "$N" -lt "0" ] || [ "$N" -gt "$LL" ]; then
@@ -31,7 +35,7 @@ else
   # Check if any postprocessing requests exist
   PPLIST=$( perl -S Output_freq.pl PP_TS $N )
   if [ "$PPLIST" == "" ]; then
-    echo "No entries for output time $N is not found in \$PWRITUPTIMES."
+    echo "No entries for output time $N are found in \$PWRITUPTIMES."
     echo " \$PWRITUPTIMES: $PWRITUPTIMES"
     echo "        \$TFLAG: $TFLAG"
     echo "       \$OUTINT: $OUTINT"
@@ -41,7 +45,7 @@ fi
 
 # Ready to continue with the verification
 if [ "$SHOULD_DO" != "1" ]; then
-  echo "Skipping Postpp....."
+  echo "... Skipping Postpp for step $N ..."
 else
 
   #

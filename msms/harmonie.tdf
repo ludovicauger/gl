@@ -58,11 +58,7 @@ endif
       endfamily # MARS
 
       family Hour
-if($ENV{FCINT} lt 24)
-         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
-else
-         repeat integer HH $ENV{StartHour} 23 $ENV{FCINT} # but skip head and tail:
-endif
+         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
          trigger ( ../InitRun == complete && ../Build == complete )
          complete ( ( ( ../MakeCycleInput:YMD le $ENV{StartDate} ) and \
                                     ( Hour:HH lt $ENV{StartHour} ) ) or \
@@ -166,11 +162,7 @@ endif
       trigger ( Build == complete )
 
       family Hour
-if($ENV{FCINT} lt 24)
-         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
-else
-         repeat integer HH $ENV{StartHour} 23 $ENV{FCINT} # but skip head and tail:
-endif
+         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
          complete ( ( ( ../Date:YMD le $ENV{StartDate} ) and \
                           ( Hour:HH lt $ENV{StartHour} ) ) or \
                     ( ( ../Date:YMD ge $ENV{EndDate}   ) and \
@@ -424,11 +416,7 @@ endif
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
-if($ENV{FCINT} lt 24)
-         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
-else
-         repeat integer HH $ENV{StartHourPP} 23 $ENV{FCINT} # but skip head and tail:
-endif
+         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
          complete ( ( ( ../Postprocessing:YMD le $ENV{StartDatePP} ) and \
                                     ( Hour:HH lt $ENV{StartHourPP} ) ) or \
                     ( ( ../Postprocessing:YMD ge $ENV{EndDate}     ) and \
