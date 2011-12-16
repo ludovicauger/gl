@@ -318,9 +318,10 @@ if ( $dry eq 0 ) {
   # Manipulate LL if we are within the warmup period
   #
   $warmup = $ENV{WARMUP_PERIOD} or $warmup = 0 ; 
+  $dtg    = $ENV{DTGBEG} or $dtg = $ENV{DTG} ;
   if ( $warmup gt 0 ) {
     $warmup = $warmup * 24 ;
-    $dew    = `mandtg $ENV{DTGBEG} + $warmup`; chop $dew ;
+    $dew    = `mandtg $dtg + $warmup`; chop $dew ;
     print CU "if [ \$DTG -lt $dew ] ; then\n";   
     print CU "   LL=\$FCINT\n";
     print CU "fi\n";
