@@ -42,8 +42,6 @@ DTG=${DTG?"Give date/time group DTG before running Start"} # yyyymmddhh
 
 cd $HM_WD
 
-QSUB=
-
 # Source the configuration
 . sms/config_exp.h
 . include.ass
@@ -55,7 +53,7 @@ if [ "$LL" ] ;then
   LLMAX=$LL
 fi
 if [ "$LLMAIN" ] ; then
-   [[ $LLMAIN -gt $LLMAX ]] && LLMAX=$LLMAIN
+  [[ $LLMAIN -gt $LLMAX ]] && LLMAX=$LLMAIN
 fi
 
 # Check options and create additional updated config file
@@ -83,22 +81,12 @@ export TDF_VERITIMES=`perl -S Output_freq.pl TDF_VERILIST $LLMAX_TS`
 
 #===== preparatory actions
 
-#  make remote directory
-if [ "$PROTOCOL" = ftp ]
-then
-   echo Trying to make directory $REMOTE on $MS_HOST
-   ftp $MS_HOST << EOD
-   mkdir $REMOTE
-EOD
-fi
-
 $MKDIR $HM_LIB/config-sh
 SETENV=$HM_LIB/config-sh/PseudoEnvironment
 export SETENV
 rm -f $SETENV
 
 cat << EOD >> $SETENV
-
 #  set shell flags
 ##. Trace
 set -k
@@ -214,43 +202,40 @@ export STDOUT_PREFIX=HM_   # So mini-XCdp can find the collected logs
 # Disable the old graphics if the HTTP server is enabled
 [ ${mSMS_WEBPORT-1} -gt 0 ] && export mXCdp=DISABLE
 
-if [ "$QSUB" ]; then
-   $QSUB -x -o mSMS.log << EOD
-      set -vx
-      cd $HM_DATA
-      . $ENV_SYSTEM
-      . $SETENV
-      if [ $FULLSMS == "yes" ] ; then
-        echo "FULLSMS required in Env_system!"
-        echo "Prepare the playfile for FullSMS and exit..." 
-        echo "Check the playfile (harmonie.def) at "$HM_DATA 
-        ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare $PLAYFILE
-        exit
-      fi
-      ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare --play $PLAYFILE
+if [ "$FULLSMS" == yes ] ; then
+   echo "FULLSMS required in Env_system!"
+   echo "Prepare the playfile for FullSMS and exit..." 
+   echo "Check the playfile ($PLAYFILE.def) in $HM_DATA"
+   ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare $PLAYFILE > mSMS.log 2>&1
+   exit
+fi
 
-EOD
-   echo mSMS.pl submitted with '"'$QSUB'"', loggings and error messages go to $HM_DATA:
+# Submit mSMS.pl to a batch queuing system if instructed so
+if [ "$QSUB" = yes -a -s $HM_LIB/scr/mSMS.job ]; then
+   cp $HM_LIB/scr/mSMS.job $HM_DATA
+   # no automatic monitor in this case
+   [ ${mSMS_WEBPORT-1} -eq 1 ] && export mSMS_WEBPORT=2
+   export SMSOPTS
+   export_ENV.pl $HM_DATA/.mSMS_env_sh
+   echo "--prepare" > $HM_DATA/.msmsopts
+   env __mSMS__=0 JOBOUTDIR=$HM_DATA perl -S Submit.pl $HM_DATA/mSMS.job
+   echo "mSMS.pl submitted to batch queuing system,"
 else
-   if [ "$FULLSMS" == yes ] ; then
-     echo "FULLSMS required in Env_system!"
-     echo "Prepare the playfile for FullSMS and exit..." 
-     echo "Check the playfile (harmonie.def) at "$HM_DATA 
-     ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare $PLAYFILE > mSMS.log 2>&1
-     exit
-   fi
+   # Start the scheduler in the background
    ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare --play $PLAYFILE > mSMS.log 2>&1 &
    SMS_PROCESS=$!
-   echo mSMS.pl started in the background as process $SMS_PROCESS, loggings and error messages go to $HM_DATA:
+   echo "mSMS.pl started in the background as process $SMS_PROCESS,"
 fi
-# nohup perl -S mSMS.pl --prepare $PLAYFILE  > mSMS.log2 2>&1 &
+echo "loggings and error messages go to $HM_DATA:"
 echo "   mSMS.log contains log of mini-SMS"
 echo "   $PLAYFILE.log contains log of the run, produced by SMS"
 
 # Start standalone monitor talking to mSMS over http connection
 if [ ${mSMS_WEBPORT-1} -eq 1 ]; then
    echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp.log"
-   nohup ${PERL_TK-perl} -S mXCdp.pl > mXCdp.log 2>&1 & 
+   nohup ${PERL_TK-perl} -S mXCdp.pl > mXCdp.log 2>&1 &
+else
+   echo "No monitor started for this run, type \"Harmonie mon\" to start it."
 fi
 if [ "${mSMS_WAIT-no}" = "yes" ]; then
    wait

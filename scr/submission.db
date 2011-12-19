@@ -137,10 +137,10 @@ if ( $ENV{LLMAIN} ) {
    $llshort = sprintf("%02d", $ENV{FCINT}); 
    if ( $HH % 12 ) { $LL = $llshort; } else { $LL = $ENV{LLMAIN}; } 
 } else { 
-  $LL=$ENV{LL} ; 
-} ; 
+  $LL=$ENV{LL}; 
+}
  
-$headers.= 'LL='.$LL;
+$headers.= "LL=$LL" if ($LL ne '');
 
 # create trailers
 

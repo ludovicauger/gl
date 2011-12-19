@@ -2873,11 +2873,23 @@ sub XstartmSMS {
 		     eq 'OK' );
    }
    print STDERR "$curlog: trying to restart mini-SMS from checkpoint file.\n";
-      my $smsopts = "--monitored --halted --debug $DEBUG --play $msms";
+   my $cmd;
+   if ( -s "$HM_DATA/mSMS.job" ) {
+      if ( open(FH,">$HM_DATA/.msmsopts") ) {
+	 my $msmsopts = "--monitored --halted";
+	 $msmsopts .= " --debug $DEBUG" if $DEBUG;
+	 print FH "$msmsopts\n";
+	 close(FH);
+	 sleep 1;
+      }
+      $cmd = "env __mSMS__=0 JOBOUTDIR=$HM_DATA perl -S Submit.pl $HM_DATA/mSMS.job";
+   } else {
+      $ENV{mXCdp} = 'DISABLE';   # no second monitoring window!!
+      my $msmsopts = "--monitored --halted --debug $DEBUG --play $msms";
       my $perl = $ENV{PERL_TK} || 'perl';   # perl with Tk not really needed for mSMS
-   my $cmd = "nohup $perl -S mSMS.pl $smsopts >mSMS.log 2>&1 &";
+      $cmd = "nohup $perl -S mSMS.pl $msmsopts >mSMS.log 2>&1 &";
+   }
    print STDERR "Exec: '$cmd'\n";
-   $ENV{mXCdp} = 'DISABLE';   # no second monitoring window!!
    system($cmd);
    $XMW->Busy;
    my $maxtry = 20;

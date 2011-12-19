@@ -8,12 +8,6 @@ $job = pop @tmp ;
 
 $submit_type ='# @ ' ;
 
-# Create jobout directories
-   $joboutdir = $jobout;
-   $joboutdir =~ s~/[^/]+$~~;
-   system( "mkdir -p $joboutdir" ) &&
-          ( print STDERR "Could not mkdir $joboutdir: $!\n", exit 1 );
-
 #
 # Define the default background job with keywords
 # Background jobs will run on ecgate
@@ -150,7 +144,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 #
 
 # Batch jobs on ecgate
-@serial_ecgate_list= ('Make_gl_ecgate','Make_monitor',
+@serial_ecgate_list= ('mSMS','Make_gl_ecgate','Make_monitor',
                 'Archive_log','Archive_ecgate',
                 'CollectLogs','Finalize_test_case_ecgate',
                 'obs_usage_timeseries','sabimon',
@@ -197,6 +191,12 @@ if ( $ENV{SINGLEOBS} ) {
 #
 # Make task specific changes
 #
+
+# mini-SMS itself
+$job_list{'mSMS'}{'SHELL'} = $submit_type.'shell            = /usr/bin/sh';
+$job_list{'mSMS'}{'CLASS'} = $submit_type.'class            = normal';
+$job_list{'mSMS'}{'WDIR'}  = $submit_type.'initialdir       = '.$ENV{HM_DATA};
+$job_list{'mSMS'}{'ZEMPTY'}= 'cd '.$ENV{HM_DATA};
 
 # RunScreening/RunMinim
 $job_list{'RunScreening'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
