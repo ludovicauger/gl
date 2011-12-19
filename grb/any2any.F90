@@ -581,6 +581,15 @@ SUBROUTINE any2any(infile,outfile)
 
      CASE(61)
 
+        IF ( readkey(j)%lll /= 0 ) THEN
+           inkey = readkey(j)
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
+              allfld(:,:,j) = allfld(:,:,inkey%pos)
+           ENDIF
+           CYCLE
+        ENDIF
+
         !
         ! AROME and ALARO
         ! Calculate total precipitation from 
@@ -703,6 +712,15 @@ SUBROUTINE any2any(infile,outfile)
         ENDIF
 
      CASE(65)
+
+        IF ( readkey(j)%lll /= 0 ) THEN
+           inkey = readkey(j)
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
+              allfld(:,:,j) = allfld(:,:,inkey%pos)
+           ENDIF
+           CYCLE
+        ENDIF
 
         !
         ! ALARO
