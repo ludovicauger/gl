@@ -44,11 +44,10 @@ cd $HM_WD
 
 QSUB=
 
-# Check your options
+# Source the configuration
 . sms/config_exp.h
 . include.ass
-perl -S CheckOptions.pl || exit
-. $HM_LIB/sms/config_updated.h
+
 # Find longest forecast and boundary file lengths
 # mSMS needs this for the PLAYFILE
 export LLMAX=0
@@ -58,6 +57,11 @@ fi
 if [ "$LLMAIN" ] ; then
    [[ $LLMAIN -gt $LLMAX ]] && LLMAX=$LLMAIN
 fi
+
+# Check options and create additional updated config file
+perl -S CheckOptions.pl || exit
+. $HM_LIB/sms/config_updated.h
+
 export BDLLMAX=0
 bdllmax=$(( $LLMAX + $BDINT - 1 ))
 BDLLMAX=$(( $bdllmax - $bdllmax % $BDINT ))
