@@ -20,7 +20,7 @@ else
   FROMDIR=$ARCHIVE
 fi
 
-if [ "$1" -ge 0 ]; then
+if [ "$1" ]; then
   N=$1
 else
   N=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`

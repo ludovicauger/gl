@@ -22,7 +22,7 @@ else
   MAXFCL=$LL
 fi
 # Check whether fldver should be performed for this time step
-if [ "$1" -ge 0 ]; then
+if [ "$1" ]; then
   N=$1
 else
   N=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
