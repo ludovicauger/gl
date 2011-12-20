@@ -764,7 +764,7 @@ NAMPHY2=>{
 'LRAFTUR' => '.TRUE.,',
 'XDAMP' => '1.,',
 'XMULAF' => '-1.85,',
-'LWMOCLOUD' => '.FALSE.,',
+'LWMOCLOUD' => '.TRUE.,',
 },
  NAMTOPH=>{
 'ETCVIM' => '5000.,',
