@@ -527,11 +527,11 @@ DO JK=KKB,KKE-KKL,KKL
 
 ENDDO
 
-IF(.NOT. OENTR_DETR) RETURN
+IF(OENTR_DETR) THEN
 
-PW_UP(:,:)=SQRT(ZW_UP2(:,:))
+  PW_UP(:,:)=SQRT(ZW_UP2(:,:))
 
-PEMF(:,KKB) =0.
+  PEMF(:,KKB) =0.
 
 ! Limits the shallow convection scheme when cloud heigth is higher than 3000m.
 ! To do this, mass flux is multiplied by a coefficient decreasing linearly
@@ -539,19 +539,20 @@ PEMF(:,KKB) =0.
 ! This way, all MF fluxes are diminished by this amount.
 ! Diagnosed cloud fraction is also multiplied by the same coefficient.
 !
-DO JI=1,SIZE(PTHM,1) 
-   ZDEPTH(JI) = (PZZ(JI,KKCTL(JI)) -  PZZ(JI,KKLCL(JI)) )
-END DO
+  DO JI=1,SIZE(PTHM,1) 
+     ZDEPTH(JI) = (PZZ(JI,KKCTL(JI)) -  PZZ(JI,KKLCL(JI)) )
+  END DO
 
-GWORK1(:)= (GTESTLCL(:) .AND. (ZDEPTH(:) > 3000.) )
-GWORK2(:,:) = SPREAD( GWORK1(:), DIM=2, NCOPIES=IKU )
-ZCOEF(:,:) = SPREAD( (1.-(ZDEPTH(:)-3000.)/1000.), DIM=2, NCOPIES=IKU)
-ZCOEF=MIN(MAX(ZCOEF,0.),1.)
-WHERE (GWORK2) 
-   PEMF(:,:)     = PEMF(:,:)     * ZCOEF(:,:)
-   PFRAC_UP(:,:) = PFRAC_UP(:,:) * ZCOEF(:,:)
-ENDWHERE
+  GWORK1(:)= (GTESTLCL(:) .AND. (ZDEPTH(:) > 3000.) )
+  GWORK2(:,:) = SPREAD( GWORK1(:), DIM=2, NCOPIES=IKU )
+  ZCOEF(:,:) = SPREAD( (1.-(ZDEPTH(:)-3000.)/1000.), DIM=2, NCOPIES=IKU)
+  ZCOEF=MIN(MAX(ZCOEF,0.),1.)
+  WHERE (GWORK2) 
+     PEMF(:,:)     = PEMF(:,:)     * ZCOEF(:,:)
+     PFRAC_UP(:,:) = PFRAC_UP(:,:) * ZCOEF(:,:)
+  ENDWHERE
 
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('COMPUTE_UPDRAFT',1,ZHOOK_HANDLE)
 END SUBROUTINE COMPUTE_UPDRAFT
