@@ -33,14 +33,29 @@ MAXDIFF=$( expr 24 - $HH )
 
 SDTG=$DTG
 DIFF=0
+LWRK=$WRK
+LBDDIR=$BDDIR
 
 rm -f $WRK/bdstratall $WRK/marsstage $WRK/marsprefetch
 
+
+# Loop over all dates and all ensemble members
+
 while [ $DTG -le $DTGEND -a $DIFF -lt $MAXDIFF ] ; do
- Boundary_strategy.pl >> $WRK/bdstratall
+ if [ "$ENSMSEL" == "" ] ; then
+   Boundary_strategy.pl >> $WRK/bdstratall
+ else
+   for ENSMBR in =$( echo $ENSMSELX | sed 's/:/ /g' ) ; do
+      WRK=$LWRK/mbr$ENSMBR
+      BDDIR=${LBDDIR}mbr$ENSMBR
+      Boundary_strategy.pl >> $WRK/bdstratall
+   done
+ fi
  DTG=$( mandtg $DTG + $FCINT ) 
  DIFF=$( mandtg $DTG - $SDTG ) 
 done
+WRK=$LWRK
+BDDIR=$LBDDIR
 
 #
 # Create a list of fields we need to stage
@@ -48,6 +63,8 @@ done
 #
 
 [[ -s $WRK/bdstratall ]] && Get_bdtimes.pl $WRK/bdstratall $WRK/marsstage
+
+sleep 1
 
 if [ -s $WRK/marsstage ] ; then
 

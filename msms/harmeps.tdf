@@ -52,9 +52,9 @@ if( ( $ENV{ANAATMO} eq 'none' and $ENV{ANASURF} eq 'none' ) or $ENV{COMPCENTRE} 
             complete 1
 endif
          task MARS_stage_bd
-!!if( ( $ENV{COMPCENTRE} ne 'ECMWF' and  $ENV{COMPCENTRE} ne 'SMHI' ) or $ENV{HOST_MODEL} =~ /a/ )
+if( ( $ENV{COMPCENTRE} ne 'ECMWF' and  $ENV{COMPCENTRE} ne 'SMHI' ) or $ENV{HOST_MODEL} =~ /a/ )
             complete 1
-!!endif
+endif
       endfamily # MARS
 
       family Hour
@@ -67,7 +67,7 @@ endif
 
          task Prepare_cycle
   loop(ENSMBR,$ENV{ENSMFIRST},$ENV{ENSMLAST})
-    if( $ENV{ENSMSEL} =~ /\b@ENSMBR@\b/ )
+    if( $ENV{ENSMSELX} =~ /\b@ENSMBR@\b/ )
          family Mbr@ENSMBR@
             trigger ( Prepare_cycle == complete )
             edit ENSMBR @ENSMBR@
@@ -111,7 +111,7 @@ endif
                       ../MARS/MARS_stage_bd == complete and \
                       Prepare_cycle == complete )
   loop(ENSMBR,$ENV{ENSMFIRST},$ENV{ENSMLAST})
-    if( $ENV{ENSMSEL} =~ /\b@ENSMBR@\b/ )
+    if( $ENV{ENSMSELX} =~ /\b@ENSMBR@\b/ )
             family Mbr@ENSMBR@
                edit ENSMBR @ENSMBR@
                task Boundary_strategy
@@ -153,7 +153,7 @@ endif
         endif
       endif
             endfamily # Mbr@ENSMBR@
-    endif # ENSMSEL
+    endif # ENSMSELX
   endloop # ENSMBR
          endfamily # Boundaries
 
@@ -198,7 +198,7 @@ endif
                       ( ../../MakeCycleInput/Hour/Boundaries == complete ) ) )
 
   loop(ENSMBR,$ENV{ENSMFIRST},$ENV{ENSMLAST})
-    if( $ENV{ENSMSEL} =~ /\b@ENSMBR@\b/ )
+    if( $ENV{ENSMSELX} =~ /\b@ENSMBR@\b/ )
             family Mbr@ENSMBR@
                edit ENSMBR @ENSMBR@
                family StartData
@@ -374,7 +374,7 @@ endif
                      trigger (( Forecast == complete ) and ( Listen2Forecast == complete ))
                endfamily # Forecasting
             endfamily # Mbr@ENSMBR@
-    endif # ENSMSEL
+    endif # ENSMSELX
   endloop # ENSMBR
          endfamily # Cycle
 
@@ -403,7 +403,7 @@ endif
                       ( ../../Date/Hour:HH > ../Hour:HH ) ) )
 
   loop(ENSMBR,$ENV{ENSMFIRST},$ENV{ENSMLAST})
-    if( $ENV{ENSMSEL} =~ /\b@ENSMBR@\b/ )
+    if( $ENV{ENSMSELX} =~ /\b@ENSMBR@\b/ )
             family Mbr@ENSMBR@
                edit ENSMBR @ENSMBR@
                family obsmonitor
@@ -471,7 +471,7 @@ endif
       endif
                   edit SMSTRIES 2
             endfamily # Mbr@ENSMBR@
-    endif # ENSMSEL
+    endif # ENSMSELX
   endloop # ENSMBR
          endfamily # Cycle
          task SaniDisk 

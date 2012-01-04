@@ -36,7 +36,7 @@ if ($var eq 'ENSMSEL' or $var eq 'ENSMDA') {
    exit 0;
 }
 
-my $ENSMSEL = $value || $ENV{ENSMSEL} || '';
+my $ENSMSEL = $value || $ENV{ENSMSELX} || '';
 my $emslen = length($ENSMSEL);
 my $ENSSIZE = int( ($emslen - 1)/4 );
 

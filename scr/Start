@@ -150,9 +150,9 @@ StartHourPP=`mandtg -hour $DTGPP`	export StartHourPP
 FirstHour=$(( $StartHour % $FCINT ))    export FirstHour
 
 # Expand list(s) of ensemble members
-export ENSMSEL ENSMDA ENSSIZE ENSMFIRST ENSMLAST
-ENSMSEL=`perl -S Ens_util.pl ENSMSEL "$ENSMSEL"`
-ENSMDA=`perl -S Ens_util.pl ENSMDA "$ENSMDA"`
+export ENSMSELX ENSMDAX ENSSIZE ENSMFIRST ENSMLAST
+ENSMSELX=`perl -S Ens_util.pl ENSMSEL "$ENSMSEL"`
+ENSMDAX=`perl -S Ens_util.pl ENSMDA "$ENSMDA"`
 
 # compute derived quantities, needed in harmeps.tdf
 ENSSIZE=`perl -S Ens_util.pl ENSSIZE`

@@ -114,6 +114,7 @@ print "     BDINT: $bdint\n";
 print "   BDCYCLE: $bdcycle\n";
 print "  STRATEGY: $strategy\n";
 print "     BDDIR: $ENV{BDDIR}\n";
+print "    ENSMBR: $ENV{ENSMBR}\n";
 if ( $ENV{BDFILE}     ) { 
      $rules{$host_model}{BDFILE}     = $ENV{BDFILE}      ; 
      print "    BDFILE: $ENV{BDFILE}\n";
@@ -166,11 +167,11 @@ if ( $strategy eq 'jb_ensemble' && $dtg >= 2010010100 ) {
 if ( $strategy eq 'enda' && $dtg >= 2010010100 ) { 
    $hh_offset = 6;
    if ( $hh ne '0' && $hh ne '12' ) { 
-   $hh_offset = 0;
+      $hh_offset = 0;
    }
 }
 if ( $strategy eq 'eps_ec' ) { 
-   $hh_offset = 0;
+      $hh_offset = 0;
    if ( $starthour ne '00' && $starthour ne '12' ) { 
       $hh_offset = 6;
    }

@@ -135,7 +135,7 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
       while [ ! -s $FILE ] ; do
          sleep 1
          wait=$(( $wait + 1 ))
-         [ $wait -gt $maxwait ] && { echo "No file found on disc, exit" ; exit 1 ; }
+         [ $wait -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
       done
       echo "File for forecast $hourtext $listenhour found at `date`"
 
@@ -151,7 +151,7 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
         MD5SUM1=$MD5SUM2
         sleep 1
         wait=$(( $wait + 1 ))
-        [ $wait -gt $maxwait ] && { echo "No file found on disc, exit" ; exit 1 ; }
+        [ $wait -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
         MD5SUM2=$( md5sum $FILE | cut -d" " -f1 )
       done
       echo "md5sum for forecast file has stabilized at `date`"

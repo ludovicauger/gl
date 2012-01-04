@@ -337,7 +337,7 @@ sub ECMWF {
 
  # Check the quota on perm
  my $limit = 0.8;
- print " Checking disc quota ...\n";
+ print " Checking disk quota ...\n";
  $quota = `rsh c1a /usr/local/bin/quota | grep s1a_perm `;
  @tmp = split(' ',$quota)  ;
 
