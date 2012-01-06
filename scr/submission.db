@@ -165,7 +165,9 @@ EOH
 
 # include the mini-SMS headers
    if ( $__mSMS__ ) {
-      if ( $SMSHOST eq $SMSNODE ) {	# runs on the local node
+      my $smshost = $SMSHOST; $smshost =~ s/(\d+)$//;
+      my $smsnode = $SMSNODE; $smsnode =~ s/(\d+)$//;
+      if ( $smshost eq $smsnode ) {	# runs on the local node
          $lines .= <<EOH;
 smsinit()
 { echo > $SMSHOME/$smsname.active; }
