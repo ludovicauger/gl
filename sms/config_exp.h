@@ -288,4 +288,4 @@ export ENSMSEL ENSMDA ENSMFAIL ENSMDAFAIL
 export TESTBED_LIST="AROME AROME_3DVAR ALARO ALARO_3DVAR AROME_EKF AROME_EPS AROME_EPS_COMP ALADIN_3DVAR ALADIN_4DVAR ALADIN_TLAD"
 
 export MITRAILLETTE=no
-export TESTBED_CASES=`perl -e '$_ ="'"$TESTBED_LIST"'"; split(/ /); $TMP=scalar(@_) ; print "\$TMP" ; '`
+export TESTBED_CASES=`perl -e '$_ ="'"$TESTBED_LIST"'"; @_=split(/ /); $TMP=scalar(@_) ; print "\$TMP" ; '`
