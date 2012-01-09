@@ -35,7 +35,7 @@ for PROJ in $( ls -1 . | grep -v aeo ) ; do
     if [ -s $HM_LIB/src/$FILE ] ; then
        rsync -auv $HM_LIB/src/$FILE $TARGET/$FILE || exit 
     else
-       F=`perl -e '$_ ="'"$FILE"'"; split(/\./); pop(@_) ; $_=join(".",@_);print "$_";'`
+       F=`perl -e '$_ ="'"$FILE"'"; @_=split(/\./); pop(@_) ; $_=join(".",@_);print "$_";'`
        rm -f $TARGET/${F}.*
     fi
   done
