@@ -42,7 +42,7 @@ else
       # Extract boundary file with the method given in boundary strategy
 
       EXT_ACCESS=$( grep "${LLL}|" $WRK/bdstrategy )
-      EXT_ACCESS=`perl -e '$_ ="'"$EXT_ACCESS"'"; split(/ /); shift @_ ; shift @_ ;shift @_ ; print "@_"'`
+      EXT_ACCESS=`perl -e '$_ ="'"$EXT_ACCESS"'"; @_=split(/ /); shift @_ ; shift @_ ;shift @_ ; print "@_"'`
       [[ -s $FILEDIR ]] || mkdir -p $FILEDIR
       $EXT_ACCESS $FILE || { echo "Could not fullfil $EXT_ACCESS $FILE" ; exit 1 ; }
 
