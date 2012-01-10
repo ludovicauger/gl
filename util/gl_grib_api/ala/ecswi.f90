@@ -35,10 +35,14 @@ SUBROUTINE ECSWI(MOIST, SLT, SWI, NLON, NLAT)
 
        ISLT = NINT(MAX(1._jprb, MIN(6._jprb, SLT(JLON, JLAT))))
 
-       ZSWI = (MOIST(JLON, JLAT) - PWP(ISLT)) / &
-            & (PFC(ISLT)         - PWP(ISLT))
+       IF (MOIST(JLON, JLAT) >= PWP(ISLT)) THEN
+          ZSWI = (MOIST(JLON, JLAT) - PWP(ISLT)) / &
+               & (PFC(ISLT)         - PWP(ISLT))
+       ELSE
+          ZSWI = (MOIST(JLON, JLAT) - PWP(ISLT)) / PWP(ISLT)
+       ENDIF
 
-       SWI(JLON, JLAT) = MAX(0._jprb, MIN(1._jprb, ZSWI))
+       SWI(JLON, JLAT) = MIN(1._jprb, ZSWI)
 
     ENDDO
  ENDDO

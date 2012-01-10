@@ -15,7 +15,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
 
  USE glkind,    ONLY : jpim,jprb
  USE typez,     ONLY : geometry,grib_api_key
- USE konstants, ONLY : gconv,rd1,eps
+ USE konstants, ONLY : gconv,rd1,eps,pi
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,clear_interpol,missing_data,           &
                        lon_ind,lat_ind
@@ -25,7 +25,9 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  IMPLICIT NONE
 
  ! Parameters
- REAL(KIND=jprb), PARAMETER :: hgt_lim = 200._jprb         ! Maximum height difference for SST search in (gpm)
+ REAL(KIND=jprb), PARAMETER :: hgt_lim = 200._jprb  ! Maximum height difference for SST search in (gpm)
+ REAL(KIND=jprb), PARAMETER :: t1 = 274.16_jprb, &
+                               t2 = 270.16_jprb     ! T between which there is a mixture of ice and water
 
  LOGICAL,         PARAMETER :: fill_all = .TRUE.
 
@@ -42,7 +44,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,lsm_pos,lst_pos,clay_pos
+ INTEGER(KIND=jpim) :: i,j,lsm_pos,lst_pos,clay_pos,st_pos,sm_pos,ice_pos
 
  REAL(KIND=jprb), ALLOCATABLE ::        &
                        oldfld(:,:),     &
@@ -576,58 +578,79 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
  allfld(:,:,key%pos ) = 0.1_jprb
 
- !
- ! 9 SURFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen superficial soil wetness 
- !
- key%faname = 'SURFRESERV.GLACE'
- CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
- allfld(:,:,key%pos ) = 0.0_jprb
-
- !
- !10 PROFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen deep soil wetness
- !
- key%faname = 'PROFRESERV.GLACE'
- CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
- allfld(:,:,key%pos ) = 0.0_jprb
-
  ! ------------------------------------------
  ! ---------- END OF CONSTANT SETTINGS ------
  ! ------------------------------------------
 
  !
- ! Do some rescaling and set values over sea
- !
-
- ! First find the soil depth
- climkey = key
- climkey%faname = 'SURFEPAIS.SOL'
- CALL soft_check_key_name(climkey,readkey(1:nreadkey),nreadkey)
-
-
- !
- ! Surface soil wetness
+ ! Partition surface soil moisture and ice according to the formula
+ ! from Viterbo, P., et al., "The representation of soil moisture
+ ! freezing and its impact on the stable boundary layer",
+ ! QJRMS, 125, 2401-2426.
  !
 
  key%faname = 'SURFRESERV.EAU'
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+ sm_pos = key%pos
+ key%faname = 'SURFRESERV.GLACE'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+ ice_pos = key%pos
+ key%faname = 'SURFTEMPERATURE'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+ st_pos = key%pos
 
- allfld(:,:,key%pos) =    &
- MAX(0.0_jprb,allfld(:,:,key%pos)*rd1*gconv)
+ where     (allfld(:,:,st_pos) > t1)
+    allfld(:,:,ice_pos) = 0.0_jprb    ! No ice
+ elsewhere (allfld(:,:,st_pos) < t2)
+    allfld(:,:,ice_pos) = allfld(:,:,sm_pos)
+    allfld(:,:,sm_pos)  = 0.0_jprb    ! All ice
+ elsewhere
+    allfld(:,:,ice_pos) = allfld(:,:,sm_pos) * &
+      0.5_jprb * (1._jprb - sin(pi*((allfld(:,:,st_pos) - (t1+t2)/2._jprb)/(t1-t2))))
+    allfld(:,:,sm_pos)  = allfld(:,:,sm_pos) - allfld(:,:,ice_pos)
+ endwhere
 
+ ! Rescale from kg/m**2 to m**3/m**3 using the constant layer depth
+
+ allfld(:,:,sm_pos)  = MAX(0.0_jprb,allfld(:,:,sm_pos)*rd1*gconv)
+ allfld(:,:,ice_pos) = MAX(0.0_jprb,allfld(:,:,ice_pos)*rd1*gconv)
 
  !
- ! Deep soil wetness
+ ! Next, for the deep soil layer
  !
+
+ !
+ ! First find the soil depth
+ !
+ climkey = key
+ climkey%faname = 'SURFEPAIS.SOL'
+ CALL soft_check_key_name(climkey,readkey(1:nreadkey),nreadkey)
+
  key%faname = 'PROFRESERV.EAU'
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+ sm_pos = key%pos
+ key%faname = 'PROFRESERV.GLACE'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+ ice_pos = key%pos
+ key%faname = 'PROFTEMPERATURE'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+ st_pos = key%pos
 
- allfld(:,:,key%pos    ) = &
- MAX(0._jprb,allfld(:,:,key%pos))
+ where     (allfld(:,:,st_pos) > t1)
+    allfld(:,:,ice_pos) = 0.0_jprb    ! No ice
+ elsewhere (allfld(:,:,st_pos) < t2)
+    allfld(:,:,ice_pos) = allfld(:,:,sm_pos)
+    allfld(:,:,sm_pos)  = 0.0_jprb    ! All ice
+ elsewhere
+    allfld(:,:,ice_pos) = allfld(:,:,sm_pos) * &
+      0.5_jprb * (1._jprb - sin(pi*((allfld(:,:,st_pos) - (t1+t2)/2._jprb)/(t1-t2))))
+    allfld(:,:,sm_pos)  = allfld(:,:,sm_pos) - allfld(:,:,ice_pos)
+ endwhere
 
- allfld(:,:,key%pos    ) = &
- allfld(:,:,key%pos    ) * &
- allfld(:,:,climkey%pos) * gconv
+ ! Rescale from kg/m**2 to m**3/m**3 using the climatological layer depth
 
+ allfld(:,:,sm_pos)  = MAX(0.0_jprb,allfld(:,:,sm_pos)*allfld(:,:,climkey%pos)*gconv)
+ allfld(:,:,ice_pos) = MAX(0.0_jprb,allfld(:,:,ice_pos)*allfld(:,:,climkey%pos)*gconv)
 
  !
  ! Set values over sea for the following
