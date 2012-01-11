@@ -7,8 +7,8 @@ default.sms:  the default SMS container
 
  if [ "$SMSPARENT" == "Assim_SURFEX" ]; then
  
-    FILE1=$WRK/very_first_guess
-    FILE2=$WRK/first_guess
+    FILE2=$WRK/very_first_guess
+    FILE1=$WRK/first_guess
     FILE3=$WRK/blended_sfcan_first_guess
 
     FG_POINTER=$FILE3
