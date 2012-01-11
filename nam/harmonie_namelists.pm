@@ -1815,6 +1815,7 @@ NAMPHY2=>{
 },
  NEMCT0=>{
   'LEQLIMSAT' => '.TRUE.',
+  'LSMIXBC' => 'LSMIXBC,',
  },
  NEMELBC0A=>{
   'NBICOP' => '2,',
