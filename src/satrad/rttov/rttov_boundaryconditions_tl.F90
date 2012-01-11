@@ -63,6 +63,9 @@ Subroutine rttov_boundaryconditions_tl (&
   ! Modules used:
   ! Imported Type Definitions:
 
+#ifdef _RTTOV_ECMWF     
+  USE YOMLUN , ONLY: NULOUT, NULERR
+#endif
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 
   Use rttov_types, Only :    &
@@ -91,31 +94,19 @@ Subroutine rttov_boundaryconditions_tl (&
   Real (Kind=jprb), Intent (out), dimension (nchannels,nlevels) :: dp   , dm
   Real (Kind=jprb), Intent (out), dimension (nchannels,nlevels) :: dp_tl, dm_tl
 
-!INTF_END
+!INTF
 
 !* Local variables
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p   , lh_m   , bh
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p_tl, lh_m_tl, bh_tl
-  Real    (Kind=jprb), allocatable :: b (:)
-  Real    (Kind=jprb), allocatable :: b_tl (:)
-#ifdef _RTTOV_ECMWF 
-  Real    (Kind=jprb), allocatable :: dx (:)
-  Real    (Kind=jprb), allocatable :: dx_tl (:)
-#else
-  Double Precision,    allocatable :: dx (:)
-  Double Precision,    allocatable :: dx_tl (:)
-#endif
+  Real    (Kind=jprb), allocatable :: b    (:), dx    (:)
+  Real    (Kind=jprb), allocatable :: b_tl (:), dx_tl (:)
   Real    (Kind=jprb)              :: ztmp, ztmp_tl
   Integer (Kind=jpim)              :: ilayer, jlayer, klayer, ilin, icol, iband, lband, uband
   Integer (Kind=jpim)              :: ndim, nmaxdim, iprof, ichan, jj, ii, mcly
   
 !* Lapack/ESSL
-#ifdef _RTTOV_ECMWF 
-  Real      (Kind=jprb), allocatable :: ab (:,:)
-#else
-  Double Precision,      allocatable :: ab (:,:)
-#endif
-  Real      (Kind=jprb), allocatable :: ab_tl (:,:)
+  Real      (Kind=jprb), allocatable :: ab   (:,:),  ab_tl  (:,:)         
   Integer   (Kind=jpim), allocatable :: ipiv (:)          
   Integer   (Kind=jpim)              :: kl, ku, ldab, info, nrhs                   
   Character (len=1)                  :: trans                                                 

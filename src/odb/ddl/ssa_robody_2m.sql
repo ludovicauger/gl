@@ -18,8 +18,8 @@ CREATE VIEW ssa_robody_2m AS // SSA-analysis (2m analyses); ROBODY-part
          obsvalue UPDATED,           // possibly updated
          fg_depar  UPDATED,          // possibly updated
          an_depar  UPDATED,          // possibly updated
-         level@conv_body,                 // r/o
-    FROM hdr, body, conv, conv_body
+         level@body,                 // r/o
+    FROM hdr, body
    WHERE (obstype = $synop OR
           obstype = $dribu OR
           obstype = $temp)

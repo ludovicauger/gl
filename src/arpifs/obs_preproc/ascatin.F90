@@ -113,7 +113,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "ascatif.intfb.h"
-#include "finoerev.intfb.h"
+#include "finoerr.intfb.h"
 #include "filfbde.intfb.h"
 #include "getsete.intfb.h"
 #include "obinstp.intfb.h"
@@ -388,7 +388,7 @@ UPDATE_BODIES: DO JALL = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
       SATBODY(JALL,MDBSCDIS) = ZDIRSKI
 
       ZAUOERR = ZWE
-      CALL FINOEREV(ZAUPERR,ZAUOERR,RMDI,ZAUFERR)
+      CALL FINOERR(ZAUPERR,ZAUOERR,ZAUFERR)
       IAUVERCO = NSCACVC
       ZAUPRES  = IWIND
    ENDIF

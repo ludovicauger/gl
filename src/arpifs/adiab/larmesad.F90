@@ -1,6 +1,6 @@
-SUBROUTINE LARMESAD(KSTGLO,KST,KPROF,YDSL,KSTABUF,LDSETTLS,PB1,PB15,PB2,&
+SUBROUTINE LARMESAD(KSTGLO,KST,KPROF,KSTABUF,LDSETTLS,PB1,PB15,PB2,&
  & PINC,KINC,KDIM1,KDIM2,&
- & PLSDEPI,YDGSGEOM,YDCSGEOM,&
+ & PLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PNORDL,PNORDM,&
  & PSCO,PLEV,PCCO,KL0,KLOCK,&
  & PSCO5,PLEV5,PCCO5,PUF5,PVF5,PLSCAW5)  
 
@@ -22,38 +22,45 @@ SUBROUTINE LARMESAD(KSTGLO,KST,KPROF,YDSL,KSTABUF,LDSETTLS,PB1,PB15,PB2,&
 !        Explicit arguments :
 !        --------------------
 
-!          KSTGLO   - global offset into nproma buffer.
-!          KST      - first element of arrays where computations are performed.
-!          KPROF    - depth of work.
-!          YDSL     - SL_STRUCT definition
-!          KSTABUF  - for a latitude IGL, KSTABUF(IGL) is the
-!                     address of the element corresponding to
-!                     (ILON=1,IGL) in the NPROMA arrays.
-!          LDSETTLS - .T./.F.: Stable/Conventional algorithm of trajectory
-!                     research in the 2TLSL scheme.
-!          PB1      - SLBUF1-buffer for interpolations.
-!          PB15     - SLBUF1-buffer for interpolations (trajectory).
-!          PB2      - SLBUF2-buf to communicate info from non lag. to lag. dyn.
+!          KSTGLO  - global offset into nproma buffer.
+!          KST     - first element of arrays where computations are performed.
+!          KPROF   - depth of work.
+!          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
+!                    address of the element corresponding to
+!                    (ILON=1,IGL) in the NPROMA arrays.
+!          LDSETTLS- .T./.F.: Stable/Conventional algorithm of trajectory
+!                    research in the 2TLSL scheme.
+!          PB1     - SLBUF1-buffer for interpolations.
+!          PB15    - SLBUF1-buffer for interpolations (trajectory).
+!          PB2     - SLBUF2-buf to communicate info from non lag. to lag. dyn.
 !          KDIM1,KDIM2 - dimensions of KINC, PINC
-!          KINC     - addresses of interpolation increments in global buffer
-!          PINC     - interpolation increments to global buffer (vector only)
-!          PLSDEPI  - (Number of points by latitude) / (2 * PI) .
-!          YDGSGEOM - grid point geometry.
-!          YDCSGEOM - computational sphere geometry.
-!          PSCO     - information about geographic position of interpol. point.
-!          PLEV     - vertical coordinate of the interpolation point.
-!          PCCO     - information about comput. space position of interpol. point.
-!          KL0      - index of the four western points
-!                     of the 16 points interpolation grid.
-!          KLOCK    - ??? (used for OpenMP purposes).
+!          KINC    - addresses of interpolation increments in global buffer
+!          PINC    - interpolation increments to global buffer (vector only)
+!          PLSDEPI - (Number of points by latitude) / (2 * PI) .
+!          PCOLON  - cosine of the grid-point longitude on the computational sphere.
+!          PSILON  - sine of the grid-point longitude on the computational sphere.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
+!          PNORDL  - zonal component of the normalized vector directed
+!                    towards the geographical north pole.
+!          PNORDM  - meridian component of the normalized vector directed
+!                    towards the geographical north pole.
+!          PSCO    - information about geographic position of interpol. point.
+!          PLEV    - vertical coordinate of the interpolation point.
+!          PCCO    - information about comput. space position of interpol. point.
+!          KL0     - index of the four western points
+!                    of the 16 points interpolation grid.
+!          KLOCK   - ??? (used for OpenMP purposes).
 
 !        TRAJECTORY:
-!          PSCO5    - cf. PSCO                                       (in)
-!          PLEV5    - cf. PLEV                                       (in)
-!          PCCO5    - cf. PCCO                                       (in)
-!          PUF5     - interpolated U-wind.                           (in)
-!          PVF5     - interpolated V-wind.                           (in)
-!          PLSCAW5  - cf. PLSCAW                                     (in)
+!          PSCO5   - cf. PSCO                                       (in)
+!          PLEV5   - cf. PLEV                                       (in)
+!          PCCO5   - cf. PCCO                                       (in)
+!          PUF5    - interpolated U-wind.                           (in)
+!          PVF5    - interpolated V-wind.                           (in)
+!          PLSCAW5 - cf. PLSCAW                                     (in)
 
 !        Implicit arguments :
 !        --------------------
@@ -93,8 +100,6 @@ SUBROUTINE LARMESAD(KSTGLO,KST,KPROF,YDSL,KSTABUF,LDSETTLS,PB1,PB15,PB2,&
 !      K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !      K. Yessad (Nov 2009): keep LLO.OR.LELTRA=T only.
 !      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
-!      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
-!      G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,15 +108,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM    , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
  & NDGENH   ,NRLEVX
 USE YOMDYN    , ONLY : NITMP    ,LELTRA   ,VETAON   ,VETAOX
-USE YOMGEM    , ONLY : TCSGEOM  ,YRVETA
-USE YOMGC     , ONLY : TGSGEOM
+USE YOMGEM    , ONLY : VETAH    ,VETAF
+USE YOMMP     , ONLY : NASLB1
 USE YOMRIP    , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
 USE YOMSC2    , ONLY : NFLDSLB1 ,NFLDSLB15,NFLDSLB2
 USE YOMSEP    , ONLY : NVSEPC   ,NVSEPL
 USE PTRSLB1   , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0
 USE PTRSLB15  , ONLY : MSLB1UR05,MSLB1VR05,MSLB1WR05
 USE PTRSLB2   , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2URL5,MSLB2VRL5
-USE EINT_MOD  , ONLY : SL_STRUCT
 USE INTDYN_MOD, ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAW ,YYTLSCAW
 
 !     ------------------------------------------------------------------
@@ -121,19 +125,24 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
-TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH)
 LOGICAL           ,INTENT(IN)    :: LDSETTLS
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(YDSL%NASLB1,NFLDSLB1)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(YDSL%NASLB1,NFLDSLB15)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NASLB1,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(NASLB1,NFLDSLB15)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM1
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM2
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KINC(KDIM1,KDIM2,NITMP)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PINC(KDIM1,KDIM2,NITMP)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH)
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDL(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCO(NPROMA,NFLEVG,YYTSCO%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO(NPROMA,NFLEVG,YYTCCO%NDIM)
@@ -151,7 +160,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSCAW5(NPROMA,NFLEVG,YYTLSCAW%NDIM,NITMP)
 INTEGER(KIND=JPIM) :: IROT, ITIP, JITER, JLEV, JROF, IINC
 
 LOGICAL :: LLO
-LOGICAL :: LLSLHD,LLSLHDQUAD,LLSLHD_OLD
+LOGICAL :: LLSLHD,LLSLHDQUAD
 LOGICAL :: LLOCK_UP
 
 REAL(KIND=JPRB) :: ZDTS22, ZDTS62, ZDTSA, ZINT, &
@@ -201,13 +210,12 @@ ELSE
   CALL ABOR1(' LARMESAD: LLO.OR.LELTRA=F no longer supported')
 ENDIF
 
-ZVETAON=(1.0_JPRB-VETAON)*YRVETA%VETAH(0)+VETAON*YRVETA%VETAF(1)
-ZVETAOX=(1.0_JPRB-VETAOX)*YRVETA%VETAH(NFLEVG)+VETAOX*YRVETA%VETAF(NFLEVG)
+ZVETAON=(1.0_JPRB-VETAON)*VETAH(0)+VETAON*VETAF(1)
+ZVETAOX=(1.0_JPRB-VETAOX)*VETAH(NFLEVG)+VETAOX*VETAF(NFLEVG)
 
 ! deactivate computation of SLHD weights
 LLSLHD     =.FALSE.
 LLSLHDQUAD =.FALSE.
-LLSLHD_OLD =.FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -228,9 +236,9 @@ DO JITER=NITMP,1,-1
     ! 3D-linear interpolations, 8 each :
     IINC=24
 
-    CALL LARCINAAD(IINC,KSTGLO,KST,KPROF,YDSL, &
-     & KSTABUF,LLSLHD,LLSLHDQUAD,LLSLHD_OLD,ITIP,IROT,.FALSE.,LLOCK_UP,PLSDEPI,&
-     & YDGSGEOM,YDCSGEOM,&
+    CALL LARCINAAD(IINC,KSTGLO,KST,KPROF, &
+     & KSTABUF,LLSLHD,LLSLHDQUAD,ITIP,IROT,.FALSE.,LLOCK_UP,PLSDEPI,&
+     & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
      & PSCO,PLEV,PSCO5(1,1,1,JITER),PLEV5(1,1,JITER),&
      & ZUN_KAPPA,ZUN_KAPPA5,&
      & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
@@ -259,24 +267,24 @@ DO JITER=NITMP,1,-1
          & +PB2(JROF,MSLB2VRL5+JLEV-1)*PB2(JROF,MSLB2VRL5+JLEV-1) )  
         ZSPHSV5=ZDTSA*(1.0_JPRB-ZDTS62*ZNOR25)
 
-        ZSPHSV=-( PB2(JROF,MSLB2URL5+JLEV-1)*YDGSGEOM%GNORDM(JROF)&
-         & -PB2(JROF,MSLB2VRL5+JLEV-1)*YDGSGEOM%GNORDL(JROF) )*PSCO(JROF,JLEV,YYTSCO%M_SINCO)  
+        ZSPHSV=-( PB2(JROF,MSLB2URL5+JLEV-1)*PNORDM(JROF)&
+         & -PB2(JROF,MSLB2VRL5+JLEV-1)*PNORDL(JROF) )*PSCO(JROF,JLEV,YYTSCO%M_SINCO)  
         PB2(JROF,MSLB2URL+JLEV-1)=PB2(JROF,MSLB2URL+JLEV-1)&
-         & -ZSPHSV5*YDGSGEOM%GNORDM(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINCO)  
+         & -ZSPHSV5*PNORDM(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINCO)  
         PB2(JROF,MSLB2VRL+JLEV-1)=PB2(JROF,MSLB2VRL+JLEV-1)&
-         & +ZSPHSV5*YDGSGEOM%GNORDL(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINCO)  
-        ZINT=YDGSGEOM%GEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)
+         & +ZSPHSV5*PNORDL(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINCO)  
+        ZINT=PGEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)
         PSCO(JROF,JLEV,YYTSCO%M_COPHI)=PSCO(JROF,JLEV,YYTSCO%M_COPHI)&
-         & +YDGSGEOM%GSQM2(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)  
-        ZINT=ZINT-YDGSGEOM%GSQM2(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA)
+         & +PGSQM2(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)  
+        ZINT=ZINT-PGSQM2(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA)
         PSCO(JROF,JLEV,YYTSCO%M_COPHI)=PSCO(JROF,JLEV,YYTSCO%M_COPHI)&
-         & +YDGSGEOM%GEMU(JROF)* PSCO(JROF,JLEV,YYTSCO%M_SINLA)  
-        ZSPHSV=ZSPHSV+( PB2(JROF,MSLB2URL5+JLEV-1)*YDGSGEOM%GNORDL(JROF)&
-         & +PB2(JROF,MSLB2VRL5+JLEV-1)*YDGSGEOM%GNORDM(JROF) )*ZINT  
+         & +PGEMU(JROF)* PSCO(JROF,JLEV,YYTSCO%M_SINLA)  
+        ZSPHSV=ZSPHSV+( PB2(JROF,MSLB2URL5+JLEV-1)*PNORDL(JROF)&
+         & +PB2(JROF,MSLB2VRL5+JLEV-1)*PNORDM(JROF) )*ZINT  
         PB2(JROF,MSLB2URL+JLEV-1)=PB2(JROF,MSLB2URL+JLEV-1)&
-         & +ZSPHSV5*YDGSGEOM%GNORDL(JROF)*ZINT
+         & +ZSPHSV5*PNORDL(JROF)*ZINT
         PB2(JROF,MSLB2VRL+JLEV-1)=PB2(JROF,MSLB2VRL+JLEV-1)&
-         & +ZSPHSV5*YDGSGEOM%GNORDM(JROF)*ZINT
+         & +ZSPHSV5*PNORDM(JROF)*ZINT
         ZNOR2=-ZDTSA*ZDTS62*ZSPHSV
         ZNOR2=ZNOR2-ZDTS22*PSCO(JROF,JLEV,YYTSCO%M_COPHI)
         PB2(JROF,MSLB2URL+JLEV-1)=PB2(JROF,MSLB2URL+JLEV-1)&
@@ -323,24 +331,24 @@ DO JITER=NITMP,1,-1
         ELSEIF(LLO) THEN
           ZPU5= 0.5_JPRB*(PCCO5(JROF,JLEV,YYTCCO%M_RQX,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
            & +PCCO5(JROF,JLEV,YYTCCO%M_RQY,JITER-1)*PVF5(JROF,JLEV,JITER-1)&
-           & +PB2(JROF,MSLB2URL5+JLEV-1)*YDGSGEOM%GNORDM(JROF)&
-           & -PB2(JROF,MSLB2VRL5+JLEV-1)*YDGSGEOM%GNORDL(JROF))  
+           & +PB2(JROF,MSLB2URL5+JLEV-1)*PNORDM(JROF)&
+           & -PB2(JROF,MSLB2VRL5+JLEV-1)*PNORDL(JROF))  
           ZPV5=0.5_JPRB*(-PCCO5(JROF,JLEV,YYTCCO%M_RQY,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
            & +PCCO5(JROF,JLEV,YYTCCO%M_RQX,JITER-1)*PVF5(JROF,JLEV,JITER-1)&
-           & +PB2(JROF,MSLB2URL5+JLEV-1)*YDGSGEOM%GNORDL(JROF)&
-           & +PB2(JROF,MSLB2VRL5+JLEV-1)*YDGSGEOM%GNORDM(JROF))  
+           & +PB2(JROF,MSLB2URL5+JLEV-1)*PNORDL(JROF)&
+           & +PB2(JROF,MSLB2VRL5+JLEV-1)*PNORDM(JROF))  
         ENDIF
         ZNOR25            =(ZPU5*ZPU5+ZPV5*ZPV5)
         ZSPHSV5           =ZDTSA*(1.0_JPRB-ZDTS62*ZNOR25)
 
         ZPU=-ZSPHSV5*PSCO(JROF,JLEV,YYTSCO%M_SINCO)
         ZSPHSV=-ZPU5*PSCO(JROF,JLEV,YYTSCO%M_SINCO)
-        ZINT=YDGSGEOM%GEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)
+        ZINT=PGEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)
         PSCO(JROF,JLEV,YYTSCO%M_COPHI)=PSCO(JROF,JLEV,YYTSCO%M_COPHI)&
-         & +YDGSGEOM%GSQM2(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)  
-        ZINT=ZINT-YDGSGEOM%GSQM2(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA)
+         & +PGSQM2(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)  
+        ZINT=ZINT-PGSQM2(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA)
         PSCO(JROF,JLEV,YYTSCO%M_COPHI)=PSCO(JROF,JLEV,YYTSCO%M_COPHI)&
-         & +YDGSGEOM%GEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA)  
+         & +PGEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA)  
         ZSPHSV=ZSPHSV+ZPV5*ZINT
         ZPV=ZSPHSV5*ZINT
         ZNOR2=-ZDTSA*ZDTS62*ZSPHSV-ZDTS22*PSCO(JROF,JLEV,YYTSCO%M_COPHI)
@@ -365,9 +373,9 @@ DO JITER=NITMP,1,-1
           ZVF(JROF,JLEV)=0.5_JPRB*(PCCO5(JROF,JLEV,YYTCCO%M_RQY,JITER-1)*ZPU&
            & +PCCO5(JROF,JLEV,YYTCCO%M_RQX,JITER-1)*ZPV)  
           PB2(JROF,MSLB2URL+JLEV-1)=PB2(JROF,MSLB2URL+JLEV-1)&
-           & +0.5_JPRB*(YDGSGEOM%GNORDM(JROF)*ZPU+YDGSGEOM%GNORDL(JROF)*ZPV)  
+           & +0.5_JPRB*(PNORDM(JROF)*ZPU+PNORDL(JROF)*ZPV)  
           PB2(JROF,MSLB2VRL+JLEV-1)=PB2(JROF,MSLB2VRL+JLEV-1)&
-           & +0.5_JPRB*(YDGSGEOM%GNORDM(JROF)*ZPV-YDGSGEOM%GNORDL(JROF)*ZPU)  
+           & +0.5_JPRB*(PNORDM(JROF)*ZPV-PNORDL(JROF)*ZPU)  
         ENDIF
 
         PSCO(JROF,JLEV,YYTSCO%M_SINCO)=0.0_JPRB

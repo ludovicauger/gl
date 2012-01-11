@@ -73,11 +73,6 @@ SAVE
 !      RTICE      R    RTICE=RTT-23
 !      RRD        R    DRY AIR GAS CONSTANT
 !      RRV        R    WATER VAPOUR GAS CONSTANT
-!
-!     Cruse_dpdt  R    Assumed DpDt for crusing
-!     Ascend_dpdt R    Assumed DpDt for ascending
-!     Dscend_dpdt R    Assumed DpDt for descending
-
 
 INTEGER(KIND=JPIM) :: NMDI
 INTEGER(KIND=JPIM) :: NOBITS
@@ -140,10 +135,6 @@ REAL(KIND=JPRB) :: RTWAT
 REAL(KIND=JPRB) :: RTICE
 REAL(KIND=JPRB) :: RRD
 REAL(KIND=JPRB) :: RRV
-
-REAL(KIND=JPRB) :: Cruse_dpdt
-REAL(KIND=JPRB) :: Ascend_dpdt
-REAL(KIND=JPRB) :: Descend_dpdt
 
 !     ------------------------------------------------------------------
 

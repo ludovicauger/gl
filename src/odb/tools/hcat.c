@@ -585,7 +585,7 @@ int main(int argc, char *argv[])
     case 'L': /* preferred file size in MB */
       size_MB = atoi(optarg);
       size_MB = MAX(1,size_MB);    /* 1MB lower limit */
-      size_MB = MIN(1000,size_MB); /* 1GB upper limit; see ../lib/msgpass_loaddata.F90 and ../lib/msgpass_storedata.F90*/
+      size_MB = MIN(1000,size_MB); /* 1GB upper limit; see ../lib/msgpass_obsdata.F90 */
       break; 
     case 'n': /* npools_in */
       npools_in = atoi(optarg);

@@ -101,7 +101,6 @@
 
 !*  set parameters for pre-screening
 
-      CALL BUFR_ALLOC
       IUNIT  = 1          ! BUFR input file unit no.
       IOUNIT = 2          ! BUFR output file unit no.
 

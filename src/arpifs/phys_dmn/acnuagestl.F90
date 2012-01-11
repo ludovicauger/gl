@@ -70,10 +70,6 @@ SUBROUTINE ACNUAGESTL(KST,KEND,KPROMA,KLEV,KLEVST,PT5,PRP5,PQV5,&
 !          ONLY THE SUM OF POSITIVE TERMS.
 
 ! AUTEUR/AUTHOR:   O.Riviere starting from fpcincape.F90
-
-!          Modifications.
-!          --------------
-!          2011-06: M. Jerczynski - some cleaning to meet norms
 ! --------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,7 +79,8 @@ USE YOMCAPE  , ONLY :  NCAPEITER,NETAPES  ,GCAPERET
 USE YOMCST   , ONLY :  RTT      ,RDAY     ,REPSM    ,RETV     ,&
  & RCW      ,REA      ,RD       ,RV       ,RCPD     ,RCPV     ,&
  & RCS      ,RLVTT    ,RLSTT    ,RBETS    ,RALPW    ,RBETW    ,&
- & RGAMW    ,RALPS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
+ & RGAMW    ,RALPS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,&
+ & RG
 
 IMPLICIT NONE
 
@@ -131,7 +128,7 @@ REAL(KIND=JPRB) :: ZDELARG0(KPROMA),ZL0(KPROMA),ZCP0(KPROMA)
 REAL(KIND=JPRB) :: ZL05(KPROMA),ZCP05(KPROMA),ZFDERFOLH05(KPROMA)
 REAL(KIND=JPRB) :: ZFDERQS0(KPROMA),ZFDERQS05(KPROMA),ZTMP5,ZTMP,ZESP5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE,ZRBETMP,ZRGATMP
-LOGICAL::LLISOSAT
+LOGICAL::LISOSAT
 !---------
 
 !  FUNCTIONS
@@ -146,7 +143,7 @@ LOGICAL::LLISOSAT
 
 IF (LHOOK) CALL DR_HOOK('ACNUAGESTL',0,ZHOOK_HANDLE)
 
-LLISOSAT=.TRUE.
+LISOSAT=.TRUE.
 PQVO(:,:)=0.0_JPRB
 PQLO(:,:)=0.0_JPRB
 PQIO(:,:)=0.0_JPRB
@@ -307,7 +304,7 @@ DO JLEV=KLEVST,2,-1
  ENDDO
 
 
- IF (LLISOSAT) THEN
+ IF (LISOSAT) THEN
   DO JIT=1,1!NCAPEITER
 !   The next two loops are not fused because one single loop was leading 
 !   to problems when vectorization is active on VPP5000 ; I don't understand
@@ -409,7 +406,7 @@ DO JLEV=KLEVST,2,-1
   ENDDO
 
 
-  ENDIF !LLISOSAT
+  ENDIF !LISOSAT
 
 
 

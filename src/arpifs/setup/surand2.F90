@@ -44,7 +44,6 @@ SUBROUTINE SURAND2(KSTEP)
 !        M. Steinheimer 09-03-05 added option RVP
 !        M. Steinheimer 09-10-27 spectral backscatter update (changes to RVP,
 !                          changes related to option LSTOPH_SPBS_FAST)
-!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,8 +58,8 @@ USE STOPH_MIX , ONLY : LSTOPH, ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV, RSTOPHT
  &  LSTOPH_TAPER, TAPER_FACT, &
  &  LSTOPH_INI, ONEMINALPHA_NFRSPBS, NFRSTOPH_SPBS_PAT, &
  &  LSTOPH_SPBS_T,SPTEMP,SPG_AMP_T,ALPHA_STO_T,ONEMINALPHA_NFRSPBS_T, &
- &  RVP_MULFACT_T, RVP_MUL_T, NSMAXSPBS, RSIGMA2_EPS
-USE YOMGC    , ONLY : YRGSGEOM_NB
+ &  RVP_MULFACT_T, RVP_MUL_T, NSMAXSPBS
+USE YOMGC    , ONLY : GELAM     , GELAT
 USE YOMGEM   , ONLY : NGPTOT
 USE RANDOM_NUMBERS_MIX , ONLY : UNIFORM_DISTRIBUTION, GAUSSIAN_DISTRIBUTION
 
@@ -153,8 +152,8 @@ ENDDO
 CALL GSTATS(1412,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JROF,ZLON,ZLAT,ILATBOX,ILONBOX)
 DO JROF=1,NGPTOT
-  ZLON=YRGSGEOM_NB%GELAM(JROF)*ZCONV
-  ZLAT=YRGSGEOM_NB%GELAT(JROF)*ZCONV
+  ZLON=GELAM(JROF)*ZCONV
+  ZLAT=GELAT(JROF)*ZCONV
 
   ILATBOX=INT((90._JPRB-ZLAT)/(ADLATSTOPH+ZEPS))+1
   ILONBOX=INT(ZLON/(ADLONSTOPH+ZEPS))+1
@@ -191,11 +190,11 @@ IF (LSTOPH_CASBS .AND. (.NOT. LCUCONV_CA)) THEN
 
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JROF,ZLON,ZLAT,ILATBOX,ILONBOX)
   DO JROF=1,NGPTOT
-     ZLON=YRGSGEOM_NB%GELAM(JROF)*ZCONV
-     ZLAT=YRGSGEOM_NB%GELAT(JROF)*ZCONV
+     ZLON=GELAM(JROF)*ZCONV
+     ZLAT=GELAT(JROF)*ZCONV
      ILATBOX=INT((90._JPRB-ZLAT)/(ADLATSTOPH_CA+ZEPS))+1
      ILONBOX=INT(ZLON/(ADLONSTOPH_CA+ZEPS))+1
-     RSTOPHCA(JROF)= RWGHT(ILONBOX,ILATBOX)*COS(YRGSGEOM_NB%GELAT(JROF))
+     RSTOPHCA(JROF)= RWGHT(ILONBOX,ILATBOX)*COS(GELAT(JROF))
   ENDDO
 !$OMP END PARALLEL DO
 
@@ -229,7 +228,7 @@ IF (LSTOPH_SPBS .AND. MOD(KSTEP,NFRSTOPH_SPBS_PAT) == 0) THEN
     CALL GAUSSIAN_DISTRIBUTION(ZRAND_NOS,YD_RANDOM_STREAM_STOCHPHYS_SPBS)
     ! Change standard deviation of Gaussian distribution to be similar to
     ! standard deviation for a uniform distribution (st.dev=sqrt(1/12.))
-    ZSTDEV=SQRT(0.5*RSIGMA2_EPS)
+    ZSTDEV=SQRT(1./12.)
     IF (KSTEP == 0)  &
      & WRITE(NULOUT,*) ' Standard deviation for Gaussian random distribution: ',ZSTDEV
     ZRAND_NOS(:)=ZSTDEV*ZRAND_NOS(:)
@@ -237,7 +236,7 @@ IF (LSTOPH_SPBS .AND. MOD(KSTEP,NFRSTOPH_SPBS_PAT) == 0) THEN
       CALL GAUSSIAN_DISTRIBUTION(ZRAND_NOS_T,YD_RANDOM_STREAM_STOPH_SPBS_T)
       ! Change standard deviation of Gaussian distribution to be similar to
       ! standard deviation for a uniform distribution (st.dev=sqrt(1/12.))
-      ZSTDEV=SQRT(0.5*RSIGMA2_EPS)
+      ZSTDEV=SQRT(1./12.)
       ZRAND_NOS_T(:)=ZSTDEV*ZRAND_NOS_T(:)
     ENDIF
   ENDIF
@@ -446,30 +445,21 @@ IF (LSTOPH_SPBS .AND. MOD(KSTEP,NFRSTOPH_SPBS_PAT) == 0) THEN
            ENDIF
         ENDIF
 
+        SPSTREAM(ILEV,IJSE)  = (ONEMINALPHA_NFRSPBS(JN)*SPSTREAM(ILEV,IJSE)  + &
+          &                    SPG_AMP(JN)*ZRAND_NOS_RE)*ZFACT
+        SPSTREAM(ILEV,IJSE+1)= (ONEMINALPHA_NFRSPBS(JN)*SPSTREAM(ILEV,IJSE+1) + &
+          &                    SPG_AMP(JN)*ZRAND_NOS_IM)*ZFACT
+
+        IF (LSTOPH_SPBS_T) THEN
+          SPTEMP(ILEV,IJSE)  = (ONEMINALPHA_NFRSPBS_T(JN)*SPTEMP(ILEV,IJSE)  + &
+          &                    SPG_AMP_T(JN)*ZRAND_NOS_RE_T)*ZFACT
+          SPTEMP(ILEV,IJSE+1)= (ONEMINALPHA_NFRSPBS_T(JN)*SPTEMP(ILEV,IJSE+1) + &
+          &                    SPG_AMP_T(JN)*ZRAND_NOS_IM_T)*ZFACT
+        ENDIF
+
         IF (IM==0) THEN
-          !special treatment for m=0 -> imaginary part=0, variance of real part must be inflated to keep
-          !"complex" variance equal to modes with m ne 0
-          SPSTREAM(ILEV,IJSE)  = (ONEMINALPHA_NFRSPBS(JN)*SPSTREAM(ILEV,IJSE)  + &
-            &                    SQRT(2._JPRB)*SPG_AMP(JN)*ZRAND_NOS_RE)*ZFACT
-          SPSTREAM(ILEV,IJSE+1)= 0._JPRB
-
-          IF (LSTOPH_SPBS_T) THEN
-            SPTEMP(ILEV,IJSE)  = (ONEMINALPHA_NFRSPBS_T(JN)*SPTEMP(ILEV,IJSE)  + &
-            &                    SQRT(2._JPRB)*SPG_AMP_T(JN)*ZRAND_NOS_RE_T)*ZFACT
-            SPTEMP(ILEV,IJSE+1)= 0._JPRB
-          ENDIF
-        ELSE
-          SPSTREAM(ILEV,IJSE)  = (ONEMINALPHA_NFRSPBS(JN)*SPSTREAM(ILEV,IJSE)  + &
-            &                    SPG_AMP(JN)*ZRAND_NOS_RE)*ZFACT
-          SPSTREAM(ILEV,IJSE+1)= (ONEMINALPHA_NFRSPBS(JN)*SPSTREAM(ILEV,IJSE+1) + &
-            &                    SPG_AMP(JN)*ZRAND_NOS_IM)*ZFACT
-
-          IF (LSTOPH_SPBS_T) THEN
-            SPTEMP(ILEV,IJSE)  = (ONEMINALPHA_NFRSPBS_T(JN)*SPTEMP(ILEV,IJSE)  + &
-            &                    SPG_AMP_T(JN)*ZRAND_NOS_RE_T)*ZFACT
-            SPTEMP(ILEV,IJSE+1)= (ONEMINALPHA_NFRSPBS_T(JN)*SPTEMP(ILEV,IJSE+1) + &
-            &                    SPG_AMP_T(JN)*ZRAND_NOS_IM_T)*ZFACT
-          ENDIF
+          SPSTREAM(ILEV,IJSE+1)=0 ! set imginary part of M=0 to zero
+          IF (LSTOPH_SPBS_T) SPTEMP(ILEV,IJSE+1)=0
         ENDIF
       ENDDO
     ENDDO

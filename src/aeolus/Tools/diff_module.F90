@@ -45,26 +45,11 @@ module diff_module
   !                             pair of commands
   !     04-Aug-2009 J. de Kloe  add a safetycheck on some special characters
   !     14-Aug-2009 J. de Kloe  fix typos in 2 error messages
-  !     05-Aug-2010 J. de Kloe  added DIFFTOOLIGNORE/DIFFTOOLENDIGNORE commands
-  !     06-Aug-2010 J. de Kloe  added a check to make sure the DIFFTOOLIGNORE
-  !                             command to start an ignore block is present
-  !                             in both files.
-  !     06-Dec-2010 J. de Kloe  implemented the escape_commands() function
-  !                             to prevent commands like REALACC to appear
-  !                             in error messages (needed to be able to test
-  !                             our testoutputs with this same difftool!)
-  !     06-Dec-2010 J. de Kloe  implemented a fix for a bug that only occurred
-  !                             at very special occasions when 
-  !                             handle_broken_lines was active, and when a
-  !                             line ended exactly at character 80 AND the
-  !                             next line had no leading space (so the 1st line
-  !                             used a default write and ended at column 80,
-  !                             and the 2nd line used a formatted write....).
   !
   !  #]
   !  #[ known problems:
   !
-  !     -Comparing of complex numbers may fail if the complex number
+  !     -Comparing of complex numbers fails if the complex number
   !      contains any spaces. (this happens for example for the
   !      gfortran compiler). JK. 17-01-2006
   !      Example:
@@ -72,10 +57,6 @@ module diff_module
   !           (1.00000000000000,0.500000000000000)
   !      however, gfortran currently prints it as:
   !           (  1.00000000000000     , 0.500000000000000     )
-  !      (actually this example is not that dramatic: as long as the
-  !      brackets and comma are not glued to the real number, they will
-  !      just be compared as reals, which is OK I guess. The real trouble
-  !      starts if some of the spaces are there and some are not ...)
   !      ==>proposed solution:
   !         use the write_complex_number() function available
   !         in the support/stringtools.F90 module, which prints
@@ -104,12 +85,10 @@ module diff_module
   implicit none
 
   ! parameters
-  character(len=*), parameter :: realacc_command_start    = "REALACC"
-  character(len=*), parameter :: realacc_command_end      = "ENDREALACC"
-  character(len=*), parameter :: realabsacc_command_start = "REALABSACC"
-  character(len=*), parameter :: realabsacc_command_end   = "ENDREALABSACC"
-  character(len=*), parameter :: ignore_command_start     = "DIFFTOOLIGNORE"
-  character(len=*), parameter :: ignore_command_end       = "DIFFTOOLENDIGNORE"
+  character(len=7),  parameter :: realacc_command_start    = "REALACC"
+  character(len=10), parameter :: realacc_command_end      = "ENDREALACC"
+  character(len=10), parameter :: realabsacc_command_start = "REALABSACC"
+  character(len=13), parameter :: realabsacc_command_end   = "ENDREALABSACC"
     
   character, parameter :: space   = ' '
 
@@ -663,7 +642,6 @@ contains
     integer,          dimension(:), allocatable :: linenumbers2
     logical :: msg_already_printed
     logical :: handle_broken_lines
-    logical :: keep_word1, keep_word2
 
     ! init
     error_flag = no_error
@@ -738,7 +716,6 @@ contains
                 !print *,"line length = ",line_end-line_start+1
                 IF (line_end-line_start .eq. save_breakpoint_longline) THEN
                    !print *,"leaving unwanted newline for now ..."
-                   continue
                 ELSE
                    ! for lines not equal to the value of
                    ! save_breakpoint_longline (typically 80 chars )
@@ -757,7 +734,7 @@ contains
           IF (buffer1(i) .eq. newline) buffer1(i) = space
        END IF
 
-       ! convert all other whitespaces (tabs, newlines etc) to real spaces
+       ! convert all whitespaces (tabs, newlines etc) to real spaces
        IF (buffer1(i) .eq. tabchar) buffer1(i) = space
        IF (buffer1(i) .eq. retchar) buffer1(i) = space
 
@@ -793,7 +770,6 @@ contains
                 !print *,"line length = ",line_end-line_start+1
                 IF (line_end-line_start .eq. save_breakpoint_longline) THEN
                    !print *,"leaving unwanted newline for now ..."
-                   continue
                 ELSE
                    ! for lines not equal to the value of
                    ! save_breakpoint_longline (typically 80 chars )
@@ -812,7 +788,7 @@ contains
           IF (buffer2(i) .eq. newline) buffer2(i) = space
        END IF
 
-       ! convert all other whitespaces (tabs and ret chars) to real spaces
+       ! convert all whitespaces (tabs and ret chars) to real spaces
        IF (buffer2(i) .eq. tabchar) buffer2(i) = space
        IF (buffer2(i) .eq. retchar) buffer2(i) = space
 
@@ -825,21 +801,9 @@ contains
     current_pos_buffer1 = 1
     current_pos_buffer2 = 1
     msg_already_printed = .false.
-    keep_word1 = .false.
-    keep_word2 = .false.
     word_loop: DO
-       if (keep_word1) then
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"buffer1, keeping word: ",trim(chararray2string(word1))
-       else
-          call get_next_word(buffer1,current_pos_buffer1,word1)
-       end if
-       if (keep_word2) then
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"buffer2, keeping word: ",trim(chararray2string(word2))
-       else
-          call get_next_word(buffer2,current_pos_buffer2,word2)
-       end if
+       call get_next_word(buffer1,current_pos_buffer1,word1)
+       call get_next_word(buffer2,current_pos_buffer2,word2)
 
        IF (LocalVerbosity .ge. VerbosityReport) THEN
           print *,"buffer1, word: ",trim(chararray2string(word1))
@@ -848,8 +812,7 @@ contains
 
        call compare_words(chararray2string(word1),&
                           chararray2string(word2),&
-                          words_differ, keep_word1, keep_word2, &
-                          error_flag,silent=.true.)
+                          words_differ,error_flag,silent=.true.)
        IF (error_flag .ne. no_error) return
 
        !IF (words_differ) THEN
@@ -886,7 +849,7 @@ contains
 
           call compare_words(chararray2string(word1_reconstructed),&
                              chararray2string(word2),&
-                             words_differ, keep_word1, keep_word2,error_flag)
+                             words_differ,error_flag)
           IF (error_flag .ne. no_error) return
           
           IF (words_differ) THEN
@@ -925,7 +888,7 @@ contains
 
           call compare_words(chararray2string(word1),&
                              chararray2string(word2_reconstructed),&
-                             words_differ, keep_word1, keep_word2, error_flag)
+                             words_differ,error_flag)
           IF (error_flag .ne. no_error) return
           
           IF (words_differ) THEN
@@ -947,7 +910,7 @@ contains
              ! compare again, but now allow to print the message
              call compare_words(chararray2string(word1),&
                           chararray2string(word2),&
-                          words_differ, keep_word1, keep_word2,error_flag,&
+                          words_differ,error_flag,&
                           dont_switch_mode=.true.)
              IF (error_flag .ne. no_error) return
           END IF
@@ -982,9 +945,9 @@ contains
 
           return
        END IF
-
-       if (.not. keep_word1) deallocate(word1)
-       if (.not. keep_word2) deallocate(word2)
+       
+       deallocate(word1)
+       deallocate(word2)
 
        IF (current_pos_buffer1 .gt. size_buffer1) exit word_loop
        IF (current_pos_buffer2 .gt. size_buffer2) exit word_loop
@@ -1016,12 +979,7 @@ contains
     IF (i .lt. 1) i = 1
 
     search_word_begin: DO
-       ! see if we are at a first character of a word
-       ! Note that 2 words might be separated by a newline as well, in
-       ! case handle_broken_lines is active, and a line is by accident
-       ! exactly 80 characters long!
-       IF ( (buffer(i) .ne. space) .and. &
-            (buffer(i) .ne. newline)     ) exit search_word_begin 
+       IF (buffer(i) .ne. space) exit search_word_begin ! word_start found
        IF (i .ge. size_buffer)   exit search_word_begin ! safety catch
        i=i+1
     END DO search_word_begin
@@ -1029,23 +987,11 @@ contains
 
     ! scan, start at current_pos, untill a space character is found
     search_word_end: DO
-       ! see if we are at the first whitespace character after this word
-       ! Note that 2 words might be separated by a newline as well, in
-       ! case handle_broken_lines is active, and a line is by accident
-       ! exactly 80 characters long!
-       IF ( (buffer(i) .eq. space)  .or. &
-            (buffer(i) .eq. newline)      ) exit search_word_end
+       IF (buffer(i) .eq. space) exit search_word_end ! word_end found
        IF (i .ge. size_buffer)   exit search_word_end ! safety catch
        i=i+1
     END DO search_word_end
-    if (buffer(i) .eq. newline) then
-       ! keep the newline character when handle_broken_lines is active
-       ! since this signals that an attempt should be made to glue 2
-       ! pieces back together!
-       word_end = i
-    else
-       word_end = i-1
-    end if
+    word_end = i-1
 
     ! safety catch 
     IF (word_end .lt. word_start) word_end=word_start
@@ -1105,38 +1051,31 @@ contains
 
   end subroutine get_prev_word
     !  #]
-  subroutine compare_words(word1_input,word2_input,words_differ,&
-                           keep_word1, keep_word2, &
-                           error_flag,silent,dont_switch_mode)
+  subroutine compare_words(word1_input,word2_input,words_differ,error_flag,silent,&
+                           dont_switch_mode)
     !  #[
     character(len=*),  intent(in)  :: word1_input  ! input
     character(len=*),  intent(in)  :: word2_input  ! input
     logical,           intent(out) :: words_differ ! result
-    logical,           intent(out) :: keep_word1   ! result
-    logical,           intent(out) :: keep_word2   ! result
     integer,           intent(out) :: error_flag   ! result
     logical, optional, intent(in)  :: silent              ! optional input
     logical, optional, intent(in)  :: dont_switch_mode    ! optional input
 
     ! local variables and parameters
-    integer, parameter :: comparing_reals_rel    = 1
-    integer, parameter :: comparing_reals_abs    = 2
-    integer, parameter :: comparing_text         = 3
-    integer, parameter :: comparing_switched_off = 4
+    integer, parameter :: comparing_reals_rel = 1
+    integer, parameter :: comparing_reals_abs = 2
+    integer, parameter :: comparing_text      = 3
     integer, save      :: comparing_mode = comparing_text
 
     integer,   save   :: acc
     real(r8_), save   :: allowed_rel_diff
     real(r8_), save   :: allowed_abs_diff
 
-    integer           :: n, n1, n2, nc
+    integer           :: n
     character(len=20) :: command
     logical           :: do_not_switch_mode
     logical           :: is_real_word1, is_real_word2
     logical           :: is_complex_word1, is_complex_word2
-    logical           :: file1_at_ignore_end
-    logical           :: file2_at_ignore_end
-    logical           :: second_file_ok
 
     character(len=len(word1_input)+1) :: word1_local
     character(len=len(word1_input)+1) :: word1_local_part1
@@ -1146,12 +1085,8 @@ contains
     character(len=len(word2_input)+1) :: word2_local_part2
 
     ! init
-    words_differ = .false.
-    error_flag   = no_error
-    ! 2 special switches to allow skipping words for one of the files
-    ! only when inside a DIFFTOOLIGNORE/DIFFTOOLENDIGNORE pair of commands
-    keep_word1   = .false.
-    keep_word2   = .false.
+    words_differ      = .false.
+    error_flag        = no_error
 
     ! dont_switch_mode should be set when this compare_words() routine
     ! is called twice on the same pair of words 
@@ -1162,44 +1097,27 @@ contains
 
     command = word1_input
     n = len_trim(word1_input)
-    nc = len(realacc_command_start)
-    IF (n .ge. nc) THEN
-       IF (word1_input(1:nc) .eq. realacc_command_start) &
+    IF (n .ge. 7) THEN
+       IF (word1_input(1:7) .eq. realacc_command_start) &
             command = realacc_command_start
     END IF
-    nc = len(realacc_command_end)
-    IF (n .ge. nc) THEN
-       IF (word1_input(1:nc) .eq. realacc_command_end) &
+    IF (n .ge. 10) THEN
+       IF (word1_input(1:10) .eq. realacc_command_end) &
             command = realacc_command_end
     END IF
-    nc = len(realabsacc_command_start)
-    IF (n .ge. nc) THEN
-       IF (word1_input(1:nc) .eq. realabsacc_command_start) &
+    IF (n .ge. 10) THEN
+       IF (word1_input(1:10) .eq. realabsacc_command_start) &
             command = realabsacc_command_start
     END IF
-    nc = len(realabsacc_command_end)
-    IF (n .ge. nc) THEN
-       IF (word1_input(1:nc) .eq. realabsacc_command_end) &
+    IF (n .ge. 13) THEN
+       IF (word1_input(1:13) .eq. realabsacc_command_end) &
             command = realabsacc_command_end
     END IF
-    nc = len(ignore_command_start)
-    IF (n .ge. nc) THEN
-       IF (word1_input(1:nc) .eq. ignore_command_start) &
-            command = ignore_command_start
-    END IF
-    nc = len(ignore_command_end)
-    IF (n .ge. nc) THEN
-       IF (word1_input(1:nc) .eq. ignore_command_end) &
-            command = ignore_command_end
-    END IF    
 
     IF (.not. do_not_switch_mode) THEN
        select case (comparing_mode)
        case(comparing_text)
           !  #[
-          ! NOTE: command may contain any word in the text to be compared,
-          ! not just the special difftool commands, so it is not possible
-          ! to use the default case in these rules below.
           select case (command)
           case(realacc_command_start) 
              IF (LocalVerbosity .ge. VerbosityReport) &
@@ -1225,19 +1143,12 @@ contains
              IF (LocalVerbosity .ge. VerbosityReport) &
                   print *,"REALABSACC = ",allowed_abs_diff
              
-          case(ignore_command_start)
-             IF (LocalVerbosity .ge. VerbosityReport) &
-                  print *,"Switching to ignore mode"
-             comparing_mode = comparing_switched_off
-             
-          case(realacc_command_end, realabsacc_command_end,&
-               ignore_command_end)
+          case(realacc_command_end,realabsacc_command_end) 
              print *,"ERROR in compare_words()"
-             print *,"the command "//trim(escape_commands(command))//&
-                  " should always follow"
+             print *,"the command ",command," should always follow"
              print *,"its start command but the order seems wrong here"
-             print *,"word1_input = "//trim(escape_commands(word1_input))
-             print *,"word2_input = "//trim(escape_commands(word2_input))
+             print *,"word1 = ",trim(word1_input)
+             print *,"word2 = ",trim(word2_input)
              error_flag = error_diff_tool_syntax_error
              return
 
@@ -1252,27 +1163,22 @@ contains
                   print *,"Switching to comparing text"
              ! finally check to verify that there is no junk glued to
              ! the end of the ENDREALACC command (which is not permitted!)
-             nc = len(realacc_command_end)
-             if (len_trim(word1_input) .gt. nc) then
-                print *,"Found unexpected junk following the "//&
-                     trim(escape_commands(realacc_command_end))//" command!"
+             if (len_trim(word1_input) .gt. 10) then
+                print *,"Found unexpected junk following the ENDREALACC command!"
                 print *,"This is not allowed."
-                print *,"command     = "//trim(escape_commands(command))
-                print *,"word1_input = "//trim(escape_commands(word1_input))
-                print *,"word2_input = "//trim(escape_commands(word2_input))
+                print *,"word1_input = ",trim(word1_input)
+                print *,"word2_input = ",trim(word2_input)
                 error_flag = error_diff_tool_syntax_error
                 return
              end if
-          case(realacc_command_start,realabsacc_command_start,&
-               realabsacc_command_end,ignore_command_start,ignore_command_end)
+          case(realacc_command_start,&
+               realabsacc_command_start,realabsacc_command_end)
              print *,"ERROR in compare_words()"
-             print *,"the command "//&
-                  trim(escape_commands(realacc_command_start))
-             print *," should always be terminated by its end command,"
+             print *,"the command ",command," should always be"
+             print *,"terminated by its end command,"
              print *,"but the commands seem mixed up here"
-             print *,"command     = "//trim(escape_commands(command))
-             print *,"word1_input = "//trim(escape_commands(word1_input))
-             print *,"word2_input = "//trim(escape_commands(word2_input))
+             print *,"word1 = ",trim(word1_input)
+             print *,"word2 = ",trim(word2_input)
              error_flag = error_diff_tool_syntax_error
              return
           end select
@@ -1286,90 +1192,29 @@ contains
                   print *,"Switching to comparing text"
              ! finally check to verify that there is no junk glued to
              ! the end of the ENDREALABSACC command (which is not permitted!)
-             nc=len(realabsacc_command_end)
-             if (len_trim(word1_input) .gt. nc) then
-                print *,"Found unexpected junk following the "//&
-                     trim(escape_commands(realabsacc_command_end))// " command!"
+             if (len_trim(word1_input) .gt. 13) then
+                print *,"Found unexpected junk following the ENDREALABSACC command!"
                 print *,"This is not allowed."
-                print *,"command     = "//trim(escape_commands(command))
-                print *,"word1_input = "//trim(escape_commands(word1_input))
-                print *,"word2_input = "//trim(escape_commands(word2_input))
+                print *,"word1_input = ",trim(word1_input)
+                print *,"word2_input = ",trim(word2_input)
                 error_flag = error_diff_tool_syntax_error
                 return
              end if
-          case(realacc_command_start,realacc_command_end,&
-               realabsacc_command_start,ignore_command_start,&
-               ignore_command_end)
+          case(realabsacc_command_start,&
+               realacc_command_start,realacc_command_end)
              print *,"ERROR in compare_words()"
-             print *,"the command "//&
-                  trim(escape_commands(realabsacc_command_start))
-             print *," should always be terminated by its end command,"
+             print *,"the command ",command," should always be"
+             print *,"terminated by its end command,"
              print *,"but the commands seem mixed up here"
-             print *,"command     = "//trim(escape_commands(command))
-             print *,"word1_input = "//trim(escape_commands(word1_input))
-             print *,"word2_input = "//trim(escape_commands(word2_input))
-             error_flag = error_diff_tool_syntax_error
-             return
-          end select
-          !  #]
-       case(comparing_switched_off)
-          !  #[
-          select case (command)
-          case(ignore_command_end)
-             ! special case: only end the ignore mode in case
-             ! both files have this command in the current word !
-             ! If one has a different word, than the number of words
-             ! between the DIFFTOOLIGNORE/DIFFTOOLENDIGNORE markers
-             ! differ for both files (which is allowed), and we need to
-             ! swallow some more words before ending the ignore mode
-             n2 = len_trim(word2_input)
-             nc = len(ignore_command_end)
-             IF (n2 .ge. nc) THEN
-                IF (word2_input(1:nc) .eq. ignore_command_end) THEN
-                   comparing_mode = comparing_text
-                   IF (LocalVerbosity .ge. VerbosityReport) &
-                        print *,"Switching to comparing text"
-                END IF
-             END IF
-             ! finally check to verify that there is no junk glued to
-             ! the end of the DIFFTOOLENDIGNORE command 
-             ! (which is not permitted!)
-             nc = len(ignore_command_end)
-             if (len_trim(word1_input) .gt. nc) then
-                print *,"Found unexpected junk following the "//&
-                     trim(escape_commands(ignore_command_end))//" command!"
-                print *,"This is not allowed."
-                print *,"command     = "//trim(escape_commands(command))
-                print *,"word1_input = "//trim(escape_commands(word1_input))
-                print *,"word2_input = "//trim(escape_commands(word2_input))
-                error_flag = error_diff_tool_syntax_error
-                return
-             end if
-             ! note: the 2 words are still compared to each other below,
-             ! even if they are a special difftool command,
-             ! so checking the 2nd word for additional junk characters
-             ! is not needed.
-          case(realacc_command_start,realacc_command_end,&
-               realabsacc_command_start,realabsacc_command_end,&
-               ignore_command_start)
-             print *,"ERROR in compare_words()"
-             print *,"the command "//&
-                  trim(escape_commands(ignore_command_start))//&
-                  " should always be"
-             print *,"terminated by its end command: "//&
-                  trim(escape_commands(ignore_command_end))
-             print *,"but the commands seem mixed up here"
-             print *,"command     = "//trim(escape_commands(command))
-             print *,"word1_input = "//trim(escape_commands(word1_input))
-             print *,"word2_input = "//trim(escape_commands(word2_input))
+             print *,"word1 = ",trim(word1_input)
+             print *,"word2 = ",trim(word2_input)
              error_flag = error_diff_tool_syntax_error
              return
           end select
           !  #]
        case default
           !  #[ this should never happen !
-          print *,"ERROR in compare_words(): impossible choice !!!"
-          print *,"this should never happen !"
+          print *,"ERROR in compare_words(): impossible case !!!"
           error_flag = error_programming
           return
           !  #]
@@ -1446,61 +1291,6 @@ contains
              ! if the words are not reals, and also not complex numbers
              ! fall back to normal text comparison
              call textcompare_words(word1_input,word2_input,words_differ,silent)
-          END IF
-       END IF
-       !  #]
-    case(comparing_switched_off)
-       !  #[
-       ! nothing is checked in this case, so just always 
-       ! set words_differ to false
-       words_differ = .false.
-
-       ! special note:
-       ! in case the number of words differs between a set of
-       ! DIFFTOOLIGNORE/DIFFTOOLENDIGNORE markers, the difftool
-       ! should compensate to allow this !
-
-       file1_at_ignore_end = .false.
-       file2_at_ignore_end = .false.
-
-       nc = len(ignore_command_end)
-       n1 = len_trim(word1_input)
-       IF (n1 .ge. nc) THEN
-          IF (word1_input(1:nc) .eq. ignore_command_end) &
-               file1_at_ignore_end = .true.
-       END IF
-       n2 = len_trim(word2_input)
-       IF (n2 .ge. nc) THEN
-          IF (word2_input(1:nc) .eq. ignore_command_end) &
-               file2_at_ignore_end = .true.
-       END IF
-
-       if (file1_at_ignore_end .and. .not. file2_at_ignore_end) &
-            keep_word1 = .true.
-       if (.not. file1_at_ignore_end .and. file2_at_ignore_end) &
-            keep_word2 = .true.
-
-       ! special note 2:
-       ! when starting an ignore block, it is required that this happens
-       ! in both files in the same place, so check for the DIFFTOOLIGNORE
-       ! switch in file 2 as well (without these lines the absense
-       ! of this switch in file2 will be silently ignored)
-
-       nc = len(ignore_command_start)
-       !n1 = len_trim(word1_input)
-       !n2 = len_trim(word1_input)
-       IF (n1 .ge. nc) THEN
-          IF (word1_input(1:nc) .eq. ignore_command_START) THEN
-             second_file_ok = .false.
-             IF (n2 .ge. nc) THEN
-                IF (word2_input(1:nc) .eq. ignore_command_START) THEN
-                   second_file_ok = .true.
-                END IF
-             END IF
-             ! this is the only case for which the compare_words
-             ! routine will report a difference when comparing_switched_off
-             ! is set !
-             IF (.not. second_file_ok) words_differ = .true.
           END IF
        END IF
        !  #]
@@ -1615,7 +1405,7 @@ contains
     IF (ios .ne. 0) THEN
        IF (LocalVerbosity .ge. VerbosityReport) THEN
           print *,"problem interpreting word2, maybe it is out of range?"
-          print *,"nr2 = ",nr2," word2 = ",word2
+          print *,"testjos: nr2 = ",nr2," word2 = ",word2
           print *,"setting this number to huge()"
           IF (word2(1:1) .eq. '-') THEN
              print *,"setting this number to -huge()"
@@ -1740,7 +1530,7 @@ contains
     IF (ios .ne. 0) THEN
        IF (LocalVerbosity .ge. VerbosityReport) THEN
           print *,"problem interpreting word2, maybe it is out of range?"
-          print *,"nr2 = ",nr2," word2 = ",word2
+          print *,"testjos: nr2 = ",nr2," word2 = ",word2
           print *,"setting this number to huge()"
           IF (word2(1:1) .eq. '-') THEN
              print *,"setting this number to -huge()"
@@ -1874,9 +1664,9 @@ contains
     l=len_trim(word_input)
     word_output(1:l)=word_input(1:l)
 
-    !print *,"TEST: l = ",l
-    !print *,"TEST: word_input  = ["//word_input//"]"
-    !print *,"TEST: word_output = ["//word_output//"]"
+    !print *,"TESTJOS: l = ",l
+    !print *,"TESTJOS: word_input  = ["//word_input//"]"
+    !print *,"TESTJOS: word_output = ["//word_output//"]"
 
     ! Note that empty strings may occur, when the splitting of complex
     ! numbers fail, for example when the devider is not ',' but 
@@ -1902,7 +1692,7 @@ contains
     ! combined with a certain format.
     ! For example the following code:
     !
-    !program no_exponent_test
+    !program jos
     !  integer, parameter ::  r8_ = Selected_Real_Kind(15,307)  ! = real*8
     !  real(r8_) :: a,b,c
     !  a=1.234_r8_
@@ -1912,7 +1702,7 @@ contains
     !  print *,a,b,c
     !  print "(3(e12.3,1x))",a,b,c
     !  print "(3(d12.3,1x))",a,b,c
-    !end program no_exponent_test
+    !end program jos
     !
     ! Does generate the following output when compiled with g95:
     !
@@ -2198,7 +1988,7 @@ contains
     logical                  :: succes
     logical                  :: is_real_part1, is_real_part2
 
-    !print *,"test inside is_complex()"
+    !print *,"testjos inside is_complex()"
     !print *,"complex test for word = ",word
 
     ! first inspect the whole word
@@ -2262,8 +2052,8 @@ contains
     part1 = word(pos_open_bracket+1:pos_comma-1)
     part2 = word(pos_comma+1:pos_close_bracket-1)
 
-    !print *,"TEST: part1 = ",trim(part1)
-    !print *,"TEST: part2 = ",trim(part2)
+    !print *,"TESTJOS: part1 = ",trim(part1)
+    !print *,"TESTJOS: part2 = ",trim(part2)
 
   end subroutine split_complex_word
     !  #]
@@ -2329,10 +2119,9 @@ contains
     ! finally check to verify that there is no junk glued to
     ! the end of the REALACC() command (which is not permitted!)
     if (len_trim(word) .gt. pos_closing_bracket) then
-       print *,"Found unexpected junk following the "//&
-            trim(escape_commands(realacc_command_start))//" command!"
+       print *,"Found unexpected junk following the REALACC() command!"
        print *,"This is not allowed."
-       print *,"word = ",trim(escape_commands(word))
+       print *,"word = ",trim(word)
        error_flag = error_diff_tool_syntax_error
        return
     end if
@@ -2399,10 +2188,9 @@ contains
     ! finally check to verify that there is no junk glued to
     ! the end of the REALABSACC() command (which is not permitted!)
     if (len_trim(word) .gt. pos_closing_bracket) then
-       print *,"Found unexpected junk following the "//&
-            trim(escape_commands(realabsacc_command_start))//" command!"
+       print *,"Found unexpected junk following the REALABSACC() command!"
        print *,"This is not allowed."
-       print *,"word = ",trim(escape_commands(word))
+       print *,"word = ",trim(word)
        error_flag = error_diff_tool_syntax_error
        return
     end if
@@ -2415,144 +2203,6 @@ contains
     return
 
   end subroutine get_real_absacc
-    !  #]
-  function escape_commands(word) result(modified_word)
-    !  #[ input should be one single word!
-    character(len=*), intent(in) :: word          ! input
-    character(len=len(word)+128) :: modified_word ! result
-
-    ! local variable
-    integer :: pos1, pos2, n, nc, len_remainder
-
-    modified_word(:) = ' '
-    n = len_trim(word)
-
-    !  handle "REALACC"
-    nc = len(realacc_command_start)
-    IF (n .ge. nc) THEN
-       IF (word(1:nc) .eq. realacc_command_start) THEN
-          pos2=1
-          DO pos1=1,nc
-             modified_word(pos2:pos2) = realacc_command_start(pos1:pos1)
-             pos2 = pos2+1
-             modified_word(pos2:pos2) = '_'
-             pos2 = pos2+1             
-          END DO
-          if (n .gt. nc) then
-             len_remainder = len(word(nc+1:))
-             modified_word(pos2:pos2+len_remainder-1) = &
-                  word(nc+1:nc+len_remainder)
-          end if
-          return
-       END IF
-    END IF
-
-    ! handle "ENDREALACC"
-    nc = len(realacc_command_end)
-    IF (n .ge. nc) THEN
-       IF (word(1:nc) .eq. realacc_command_end) THEN
-          pos2=1
-          DO pos1=1,nc
-             modified_word(pos2:pos2) = realacc_command_end(pos1:pos1)
-             pos2 = pos2+1
-             modified_word(pos2:pos2) = '_'
-             pos2 = pos2+1             
-          END DO
-          if (n .gt. nc) then
-             len_remainder = len(word(nc+1:))
-             modified_word(pos2:pos2+len_remainder-1) = &
-                  word(nc+1:nc+len_remainder)
-          end if
-          return
-       END IF
-    END IF
-
-    ! handle "REALABSACC"
-    nc = len(realabsacc_command_start)
-    IF (n .ge. nc) THEN
-       IF (word(1:nc) .eq. realabsacc_command_start) THEN
-          pos2=1
-          DO pos1=1,nc
-             modified_word(pos2:pos2) = realabsacc_command_start(pos1:pos1)
-             pos2 = pos2+1
-             modified_word(pos2:pos2) = '_'
-             pos2 = pos2+1             
-          END DO
-          if (n .gt. nc) then
-             len_remainder = len(word(nc+1:))
-             modified_word(pos2:pos2+len_remainder-1) = &
-                  word(nc+1:nc+len_remainder)
-          end if
-          return
-       END IF
-    END IF
-
-    ! handle "ENDREALABSACC"
-    nc = len(realabsacc_command_end)
-    IF (n .ge. nc) THEN
-       IF (word(1:nc) .eq. realabsacc_command_end) THEN
-          pos2=1
-          DO pos1=1,nc
-             modified_word(pos2:pos2) = realabsacc_command_end(pos1:pos1)
-             pos2 = pos2+1
-             modified_word(pos2:pos2) = '_'
-             pos2 = pos2+1             
-          END DO
-          if (n .gt. nc) then
-             len_remainder = len(word(nc+1:))
-             modified_word(pos2:pos2+len_remainder-1) = &
-                  word(nc+1:nc+len_remainder)
-          end if
-          return
-       END IF
-    END IF
-
-    ! handle "DIFFTOOLIGNORE"
-    nc = len(ignore_command_start)
-    IF (n .ge. nc) THEN
-       IF (word(1:nc) .eq. ignore_command_start) THEN
-          pos2=1
-          DO pos1=1,nc
-             modified_word(pos2:pos2) = ignore_command_start(pos1:pos1)
-             pos2 = pos2+1
-             modified_word(pos2:pos2) = '_'
-             pos2 = pos2+1             
-          END DO
-          if (n .gt. nc) then
-             len_remainder = len(word(nc+1:))
-             modified_word(pos2:pos2+len_remainder-1) = &
-                  word(nc+1:nc+len_remainder)
-          end if
-          return
-       END IF
-    END IF
-
-    ! handle "DIFFTOOLENDIGNORE"
-    nc = len(ignore_command_end)
-    IF (n .ge. nc) THEN
-       IF (word(1:nc) .eq. ignore_command_end) THEN
-          pos2=1
-          DO pos1=1,nc
-             modified_word(pos2:pos2) = ignore_command_end(pos1:pos1)
-             pos2 = pos2+1
-             modified_word(pos2:pos2) = '_'
-             pos2 = pos2+1             
-          END DO
-          if (n .gt. nc) then
-             len_remainder = len(word(nc+1:))
-             modified_word(pos2:pos2+len_remainder-1) = &
-                  word(nc+1:nc+len_remainder)
-          end if
-          return
-       END IF
-    END IF
-
-    ! default case, when nothing needs to be escaped
-    modified_word = word
-
-    return 
-
-  end function escape_commands
     !  #]
   !-----------------------------------------------------
 end module diff_module

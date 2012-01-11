@@ -16,12 +16,12 @@ SELECT
 //   1     2    3     4
   obsvalue, fg_depar, an_depar, obs_error, fg_error, incidence_angle@smos,
 //   5        6          7          8         9   
-  hires@update[min(2,$nmxupd)], 
+  final@update_1, hires@update[min(2,$nmxupd)], final@update[min(2,$nmxupd)],
 //   10              11               12
-  qc_pge, qc_l, biascorr, statid, biascorr_fg, vertco_reference_2, 
+  qc_pge, qc_l, biascorr, statid, biasctrl, vertco_reference_2, 
 // 18              19           20
 // --------- Integer part of sql request -------------
-  codetype, obstype, subtype, sensor, time, date,
+  codetype, obstype, subtype, sensor, datastream@sat, time, date,
 // 21         22          23         24    25
   datum_status@body, report_status@hdr, report_event1@hdr, report_rdbflag@hdr,
 //    26          27          28          29
@@ -31,7 +31,6 @@ SELECT
 FROM index, hdr, body, update[1:min(2,$nmxupd)], errstat, sat, smos, modsurf
 WHERE (($body_max == -1) OR
        (#body BETWEEN $body_min AND $body_max))   // delta-rows is $OBSTAT_BODY_CHUNK
-      AND (report_tbflag@smos = 8)
       AND
       (( $use_twindow = 0) OR
        ( $use_twindow > 0 AND

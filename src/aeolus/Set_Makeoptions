@@ -21,7 +21,6 @@
 #   22-Apr-2009 J. de Kloe  added exception for uname -p option on HP-UX platform
 #   04-Aug-2009 J. de Kloe  added sgi_irix case to the CMP_EXT definition
 #   04-Sep-2009 C. Desportes/D.Tan extra setting for the sx[mpi]f90 compilers (+/-0.)
-#   14-Dec-2010 J. de Kloe  split pgf90 from the generic case for linux
 #
 ##############################################################
 
@@ -471,9 +470,7 @@ case "LINUX":
   # generic setting
   set CMP_EXT=f95
   breaksw
-  case "pgf90":
-  set CMP_EXT=pgf90
-  breaksw
+  #case "pgf90":
   #case "g95":
   case "ifort":
   # another one that needs special treatment

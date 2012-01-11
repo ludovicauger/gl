@@ -120,7 +120,6 @@ SUBROUTINE SUDYN(KULOUT)
 !   I. Santos, I. Martinez (Mar 2010): Variable map factor for RTM.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures; add RPRES_SVTSM.
 !   F. Vana  22-Feb-2011: 3D turbulence, (MF) physical tendencies diff, N[X]LAG=4
-!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -131,7 +130,7 @@ USE YOMPHY   , ONLY : LMPHYS
 USE YOMARPHY , ONLY : LMPA
 USE YOMARG   , ONLY : UTSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX
-USE YOMGEM   , ONLY : YRVAB    ,NSTTYP   ,RSTRET   ,NGPTOT   ,RNLGINC
+USE YOMGEM   , ONLY : VAH      ,NSTTYP   ,RSTRET   ,NGPTOT   ,VP00     ,RNLGINC
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LNHDYN   ,&
  & LELAM    ,NSTOP    ,LRUBC    ,LVERCOR  ,LPC_NESC ,&
@@ -163,7 +162,7 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIVP     ,SITRUB   ,SIPRUB   ,&
  & NCOMP_CVGQ ,LDRY_ECMWF,LRHDI_LASTITERPC       ,LSLINLC1 ,&
  & LSLINLC2 ,LSLINL   ,NITPRHS  ,RC_PD1   ,NSPLTHOI ,NSLDIMK
 USE YOMCST   , ONLY : RD
-USE YOMJG    , ONLY : JB_STRUCT ! LJBENER  ,SIBI
+USE YOMJG    , ONLY : LJBENER  ,SIBI
 USE YOMPPC   , ONLY : LMOVPH
 USE YOMWM    , ONLY : FTHSOR
 USE YOEPHY   , ONLY : NEPHYS_PCFULL
@@ -179,7 +178,7 @@ USE TRAJECTORY_MOD, ONLY: TSTEP_TRAJ, NSMAX_TRAJ, NSMAX_BACKGR00, NSMAX_BACKGR01
 USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 USE YOMSLD   , ONLY : SLHDP
 USE YOM_YGFL , ONLY : YQ       ,YQ_NL    ,YCVGQ
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMGC    , ONLY : GM
 USE YOEWCOU  , ONLY : LWCOU
 USE YOMLDDH  , ONLY : LSDDH   ,LRSLDDH
 USE YEMDYN   , ONLY : LESIDG  ,ESCGMAP
@@ -431,7 +430,7 @@ HDIRVD = ZNOTUSED
 
 SLEVDH=1._JPRB
 SLEVDH2=0.01_JPRB
-SLEVDH3=100._JPRB/YRVAB%VP00 ! to be tuned later.
+SLEVDH3=100._JPRB/VP00 ! to be tuned later.
 NSREFDH=NSMAX
 
 !*       1.04b Semi Lagrangian diffusion (SLHD)
@@ -528,7 +527,7 @@ IF (LECMWF) THEN
   IF (LNHDYN) THEN
     IF (LSLAG.AND.LTWOTL) THEN
       ! * for models with top in the mesosphere (above 1hPa)
-      IF (0.5_JPRB*YRVAB%VAH(1) < 100.0_JPRB.OR.LVERTFE) THEN
+      IF (0.5_JPRB*VAH(1) < 100.0_JPRB.OR.LVERTFE) THEN
         SITR=350._JPRB
       ELSE
         SITR=300._JPRB
@@ -542,7 +541,7 @@ IF (LECMWF) THEN
   ELSE
     IF (LSLAG.AND.LTWOTL) THEN
       ! * for models with top in the mesosphere (above 1hPa)
-      IF (0.5_JPRB*YRVAB%VAH(1) < 100.0_JPRB.OR.LVERTFE) THEN
+      IF (0.5_JPRB*VAH(1) < 100.0_JPRB.OR.LVERTFE) THEN
         SITR=350._JPRB
         SIPR=100000._JPRB
         XIDT=0._JPRB
@@ -717,7 +716,7 @@ LVFE_DBCT=.FALSE.
 
 !*       1.12  Deep-layer equation model.
 
-VCPR=YRVAB%VP00
+VCPR=VP00
 IF (LVERCOR) THEN
   VCAK=1._JPRB
   VCTR=288.15_JPRB
@@ -783,7 +782,7 @@ ELSE
 ENDIF
 
 IF (LELAM) THEN
-  JB_STRUCT%CONFIG%LJBENER=.FALSE.
+  LJBENER=.FALSE.
 ENDIF
 
 !*       1.18  Rayleigh friction (if active)
@@ -1666,7 +1665,7 @@ ELSEIF(NSTOP > 0.OR.NEINI /= 0) THEN
     SITIME=-1.0_JPRB
     CALL SUEHEG
   ENDIF
-  JB_STRUCT%JB_DATA%SIBI(1,1)=1.0_JPRB/SIVP(1)
+  SIBI(1,1)=1.0_JPRB/SIVP(1)
 
 ENDIF
 
@@ -1697,13 +1696,13 @@ IF (NSTOP > 0.OR.NEINI /= 0) THEN
     !   model configuration at MF (June, 2006). For the other geometries
     !   with LLSTRSG=.T. the SLHD performance is not garranted.
     IF (LLSTRSG) THEN
-      SLHDA(1:NGPTOT) =SLHDA0 * ( ZLXY * YRGSGEOM_NB%GM(1:NGPTOT) / SLHDP )**(ZSLHDP1)
-      SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY * YRGSGEOM_NB%GM(1:NGPTOT) / SLHDP )**(ZSLHDP3) &
-       & * SQRT(RSTRET/YRGSGEOM_NB%GM(1:NGPTOT))
+      SLHDA(1:NGPTOT) =SLHDA0 * ( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP1)
+      SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP3) &
+       & * SQRT(RSTRET/GM(1:NGPTOT))
     ELSE
       ! LAM model or unstretched ARP/IFS.
-      SLHDA(1:NGPTOT) =SLHDA0 * ( ZLXY * YRGSGEOM_NB%GM(1:NGPTOT) / SLHDP )**(ZSLHDP1)
-      SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY * YRGSGEOM_NB%GM(1:NGPTOT) / SLHDP )**(ZSLHDP3)
+      SLHDA(1:NGPTOT) =SLHDA0 * ( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP1)
+      SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP3)
     ENDIF
 
   ENDIF

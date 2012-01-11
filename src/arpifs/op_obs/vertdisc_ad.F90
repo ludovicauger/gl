@@ -10,8 +10,7 @@ SUBROUTINE VERTDISC_AD(pwl, ptray550_vertin, ptaer_vertin, ptaer_vertinb, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE RT6SVALUES, ONLY: KNBMU, KNT, KWL, IDIV, PWL550, KLEV, KLON
-
+USE rt6svalues
 
   IMPLICIT NONE
 
@@ -67,7 +66,10 @@ USE RT6SVALUES, ONLY: KNBMU, KNT, KWL, IDIV, PWL550, KLEV, KLON
   REAL(KIND=JPRB), INTENT(INOUT) :: phaselb(klon, 0:knt, kwl, knbmu), pizb(klon, 0:knt, kwl)
 ! LOCAL VARIABLES
 ! ---------------
+!INTEGER(KIND=JPIM),PARAMETER  :: KMU=25, KMU2=48, KNP=49, KNANG=80, KNBMU=83, KNT=20, KWL=1 
   INTEGER(KIND=JPIM) :: jlev, jdiv, jlon, jwl, jaux, jcont, jmu
+!INTEGER(KIND=JPIM),PARAMETER :: ICTE=5 !TOGETHER WITH KNT THEY DETERMINE THE NUMBER OF LAYERS EACH
+!ORIGINAL LAYER WILL DIVIDED
   REAL(KIND=JPRB) :: ztray(0:(klev+1)*idiv-1), ztaer(0:(klev+1)*idiv-1)&
 &  , ztray_vertin(0:klev)
   REAL(KIND=JPRB) :: ztaerb(0:(klev+1)*idiv-1)

@@ -10,14 +10,11 @@ SET $kset = 0;
 
 CREATE VIEW satbody_screen_atovs AS
   SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
-         emis_retr,                    // possibly updated
-         emis_atlas,                   // possibly updated
-         emis_rtin,                    // possibly updated
-         skintemp_retr,                // possibly updated
-         tausfc,                       // possibly updated
-         cld_fg_depar,                 // possibly updated
-         rank_cld,                     // possibly updated
- FROM   index, hdr, body, sat, radiance, radiance_body
+         mwemis_sat[1:2]@surfemiss_body,                  // possibly updated
+         mwemis_atlas[1:4]@surfemiss_body,                // possibly updated
+         mwskin[1:2]@surfemiss_body,                      // possibly updated
+         mwatmo_trans@surfemiss_body,                 // possibly updated
+ FROM   index, hdr, sat, radiance, surfemiss, surfemiss_body
   WHERE	 kset = $kset
      AND obstype = $satem
      AND codetype = $atovs

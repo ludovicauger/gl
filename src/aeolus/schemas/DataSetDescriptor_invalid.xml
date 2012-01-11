@@ -7,8 +7,6 @@
 
     Modifications:
     J. de Kloe  26-Apr-2007 initial version
-    J. de Kloe  15-Dec-2010 added unit attributes
-
 ==========================================================================-->
 
 <Dsd xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' 
@@ -16,10 +14,10 @@
   <Ds_Name>Product_Confidence_Data_ADS</Ds_Name>
   <Ds_Type>A</Ds_Type>
   <Filename></Filename>
-  <Ds_Offset unit="bbbytes">+00000000000000011392</Ds_Offset>
-  <Ds_Size unit="bytes">+0000.092278</Ds_Size>
+  <Ds_Offset>+00000000000000011392</Ds_Offset>
+  <Ds_Size>+0000.092278</Ds_Size>
   <Num_Dsr>abc+0000000002</Num_Dsr>
-  <Dsr_Size unit="bytes">+0000046139</Dsr_Size>
+  <Dsr_Size>+0000046139</Dsr_Size>
   <Byte_Order>43210</Byte_Order>
   <Spare_1></Spare_1>
 </Dsd>

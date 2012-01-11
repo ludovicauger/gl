@@ -41,31 +41,25 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D, NFLEVG,&
- & NPROMA
+&NPROMA
 USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 USE YOMGEM   , ONLY : NGPTOT
 USE YOM_YGFL , ONLY : YQ
-
-!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPA3(NFLSUR,NSPEC2,NS3D) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPD2D(NSPEC2,NFD2D) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPA1(NFLEVL,2) 
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: JFD2, JFLS, JFRE, JLEV, JS3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PGFLGPQ(NGPTOT,NFLEVG)
-INTEGER(KIND=JPIM) :: JKGLO, IBL, IST, IEND, JROF
+INTEGER(KIND=JPIM) :: JGFL, IGFL,  IOFF, JKGLO, IBL, IST, IEND, JROF
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ZEROACU',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 !  Set arrays to zero
+IF (LHOOK) CALL DR_HOOK('ZEROACU',0,ZHOOK_HANDLE)
+
 DO JLEV=1,NFLEVL
   PSPA1(JLEV,1)= 0.0_JPRB
   PSPA1(JLEV,2)= 0.0_JPRB
@@ -99,8 +93,7 @@ IF ( YQ%LGP ) THEN
          ENDDO
       ENDDO
    ENDDO
-ENDIF
+END IF
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ZEROACU',1,ZHOOK_HANDLE)
 END SUBROUTINE ZEROACU

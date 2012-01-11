@@ -1,4 +1,4 @@
-subroutine sumpout
+subroutine sumpout(kulout)
 
 !**** *sumpout*   - Sets up distributed memory variables - part 0
 
@@ -43,10 +43,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NOUTPUT  ,LOUTPUT
 USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,MYSETB
-USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 CHARACTER (LEN = 6) ::  clout
 CHARACTER (LEN = 10) ::  cldateod,cltimeod,clzoneod
 INTEGER(KIND=JPIM) :: ivalues(8)
@@ -72,16 +72,16 @@ endif
 
 if (lloutp) then
   write(clout,'(i3.3,a1,i2.2)') MYSETA,'_',MYSETB
-  open (unit=nulout, file='NODE.'//clout)
+  open (unit=kulout, file='NODE.'//clout)
   loutput=.true.
   call date_and_time(cldateod,cltimeod,clzoneod,ivalues)
-  write(nulout,'(/a,i4,a)')&
+  write(kulout,'(/a,i4,a)')&
    & '--- Start of IFS output from processor ',&
    & myproc,' ----------------------------------'  
-  write(nulout,'(a,a,'':'',a,'':'',a/)') ' TIME OF START= ',&
+  write(kulout,'(a,a,'':'',a,'':'',a/)') ' TIME OF START= ',&
    & cltimeod(1:2),cltimeod(3:4),cltimeod(5:10)   
 else
-  open (unit=nulout, file='/dev/null')
+  open (unit=kulout, file='/dev/null')
   loutput=.false.
 endif
 

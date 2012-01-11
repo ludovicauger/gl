@@ -91,7 +91,7 @@ USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
  &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   , &
  &                    RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS
 USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W  ,LSLHD_SVD,LNHX
-USE YOMJG    , ONLY : JB_STRUCT
+USE YOMJG    , ONLY : LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,RLAPDI   , &
  &                    RLAPIN
 USE STOPH_MIX , ONLY : LSTOPH_SPBS, LSTOPH_SPBS_VORT, LSTOPH_CASBS, LVORTCON,  & 
@@ -99,7 +99,7 @@ USE STOPH_MIX , ONLY : LSTOPH_SPBS, LSTOPH_SPBS_VORT, LSTOPH_CASBS, LVORTCON,  &
  &                    SPSTREAM, SPSTREAM_FORC, NFRSTOPH_SPBS, NFRSTOPH_VC, &
  &                    GPVORTGRAD, &
  &                    LSTOPH_SPBS_T, SPTEMP, SPTEMP_FORC, GPTEMP, &
- &                    SPNORMBS, LSPBSNORM, LSPBSDISS, GMTOTDISS
+ &                    SPNORMBS, LSPBSNORM
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP     ,NBSETLEV
 USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
  &                    LNUDSH   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,XNUDLP   , &
@@ -643,7 +643,7 @@ IF (NCONF == 1 &
             ! ZSPDIVPERT(JLEV,JSP)   = -SPVELPOT_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
           ENDDO
         ENDDO
-        IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_BALANCE) THEN
+        IF (LJB_NONLINEAR_BALANCE) THEN
           !                 In         In     out
           CALL BALNONLINTL (ZSPVORPERT,PSPVOR,ZZP)
           !            In                  out                  out
@@ -651,18 +651,18 @@ IF (NCONF == 1 &
           !            out
            & PSPSP=ZSPSPPERT)
         ENDIF
-        IF (JB_STRUCT%CONFIG%LJB_OMEGA_BALANCE) THEN
-          IF (.NOT.JB_STRUCT%CONFIG%LJB_NONLINEAR_BALANCE) ZSPTPERT(:,:)=0.0_JPRB
+        IF (LJB_OMEGA_BALANCE) THEN
+          IF (.NOT.LJB_NONLINEAR_BALANCE) ZSPTPERT(:,:)=0.0_JPRB
           !                In         In       In     In   Out
           CALL BALOMEGATL (ZSPVORPERT,ZSPTPERT,PSPVOR,PSPT,ZSPDIVOMEGAPERT)
         ENDIF
 
-        IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_BALANCE) THEN
+        IF (LJB_NONLINEAR_BALANCE) THEN
           PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVBALPERT(:,:)
           PSPT(:,:)   = PSPT(:,:)   + ZSPTPERT(:,:)
           PSPSP(:)    = PSPSP(:)    + ZSPSPPERT(:)
         ENDIF
-        IF (JB_STRUCT%CONFIG%LJB_OMEGA_BALANCE) THEN
+        IF (LJB_OMEGA_BALANCE) THEN
           PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVOMEGAPERT(:,:)
         ENDIF
       ENDIF
@@ -944,11 +944,6 @@ IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP+1,NFRSTOPH_SP
       ZSPTOTDISS(JLEV,JSP)= ZSPTOTDISS(JLEV,JSP)*RSMOOTH(IN)
     ENDDO
   ENDDO
-
-  !calc global mean diss and write to standard out
-  IF (LSPBSDISS) THEN
-    CALL GMTOTDISS(ZSPTOTDISS,.false.)
-  ENDIF
 
   ! transform smoothed total dissipation field back to gridpoint space (for use in callpar.F90)
 

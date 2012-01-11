@@ -98,7 +98,7 @@ DATA ICH/ 4,5,5,6,7,5,6,7,7,8/
 !----------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CO2CLD',0,ZHOOK_HANDLE)
-coef_pointer => coef(KSAT)%coef
+coef_pointer => coef(KSAT)
 
 !
 ! ONLY 5 CHANNELS OUT OF 8 ARE ACTUALLY USED

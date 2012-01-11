@@ -114,7 +114,7 @@ USE YOMCT0   , ONLY : LTWOTL   ,LPC_NESC ,LPC_FULL ,LPC_CHEAP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA
-USE YOMGEM   , ONLY : YRVAB    ,YRVETA
+USE YOMGEM   , ONLY : VFE_RDETAH,VDELB
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0      ,YT1      ,YT9      ,YT5
 USE YOMDYN   , ONLY : NVLAG    ,XIDT     ,RCMSLP0  ,LSETTLS  ,LSLINLC1 , &
  & NCURRENT_ITER
@@ -224,9 +224,9 @@ IF (LLVERCOR) THEN
   ! TL of calculation of ZVWEI and ZVWEIM not yet coded.
   ! Calculation of ZVWEI5 would be required (currently not coded).
 ELSE
-  ! ZVWEI5=YRVAB%VDELB; ZVWEI=0; both arrays are useless because:
+  ! ZVWEI5=VDELB; ZVWEI=0; both arrays are useless because:
   ! * terms containing ZVWEI have been omitted.
-  ! * YRVAB%VDELB is used instead of ZVWEI5.
+  ! * VDELB is used instead of ZVWEI5.
 ENDIF
 
 ! linear model at time t
@@ -278,9 +278,9 @@ IF (LTWOTL.AND.LLVERCOR) THEN
 
 ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
 
-  ! LVERCOR=F: ZVWEI=0, ZVWEI5=YRVAB%VDELB and:
+  ! LVERCOR=F: ZVWEI=0, ZVWEI5=VDELB and:
   ! * terms containing ZVWEI have been omitted.
-  ! * YRVAB%VDELB is used instead of ZVWEI5.
+  ! * VDELB is used instead of ZVWEI5.
   ! * note that the direct code is mostly linear, so TL code is close to
   !   direct code (only some constants disappear).
 
@@ -328,18 +328,18 @@ ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
           IF (LVERTFE) THEN
             DO JROF=KST,KPROF
               ZSPNLT_FE(JROF,JLEV)=ZSPNLT0(JROF) &
-               & *YRVAB%VDELB(JLEV)*YRVETA%VFE_RDETAH(JLEV)*PESGP
+               & *VDELB(JLEV)*VFE_RDETAH(JLEV)*PESGP
             ENDDO
             IF (LSLINLC1) THEN
               DO JROF=KST,KPROF
                 PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
-                 & +PESGP*YRVAB%VDELB(JLEV)*ZSPNLT0_SI(JROF)
+                 & +PESGP*VDELB(JLEV)*ZSPNLT0_SI(JROF)
               ENDDO
             ENDIF
           ELSE
             DO JROF=KST,KPROF
               PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
-               & +PESGP*YRVAB%VDELB(JLEV)*ZSPNLT0(JROF)
+               & +PESGP*VDELB(JLEV)*ZSPNLT0(JROF)
             ENDDO
           ENDIF
 
@@ -363,18 +363,18 @@ ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
           IF( LVERTFE )THEN
             DO JROF=KST,KPROF
               ZSPNLT_FE(JROF,JLEV)=&
-               & ZSPNLT0(JROF)*PESGP*YRVAB%VDELB(JLEV)*YRVETA%VFE_RDETAH(JLEV)
+               & ZSPNLT0(JROF)*PESGP*VDELB(JLEV)*VFE_RDETAH(JLEV)
             ENDDO
             IF (LSLINLC1) THEN
               DO JROF=KST,KPROF
                 PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
-                 & +PESGP*YRVAB%VDELB(JLEV)*ZSPNLT0_SI(JROF)
+                 & +PESGP*VDELB(JLEV)*ZSPNLT0_SI(JROF)
               ENDDO
             ENDIF
           ELSE
             DO JROF=KST,KPROF
               PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
-               & +PESGP*YRVAB%VDELB(JLEV)*ZSPNLT0(JROF)
+               & +PESGP*VDELB(JLEV)*ZSPNLT0(JROF)
             ENDDO
           ENDIF
 
@@ -400,19 +400,19 @@ ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
             DO JROF=KST,KPROF
               ZSPNLT_FE(JROF,JLEV)= &
                & (1.5_JPRB*ZSPNLT0(JROF)-0.5_JPRB*PGMV(JROF,JLEV,YT9%MSPNL)) &
-               & *YRVAB%VDELB(JLEV)*YRVETA%VFE_RDETAH(JLEV)*PESGP
+               & *VDELB(JLEV)*VFE_RDETAH(JLEV)*PESGP
             ENDDO
             IF (LSLINLC1) THEN
               DO JROF=KST,KPROF
                 PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
-                 & +PESGP*YRVAB%VDELB(JLEV)*(1.5_JPRB*ZSPNLT0_SI(JROF) &
+                 & +PESGP*VDELB(JLEV)*(1.5_JPRB*ZSPNLT0_SI(JROF) &
                  & -0.5_JPRB*PGMV(JROF,JLEV,YT9%MSPNL_SI))
               ENDDO
             ENDIF
           ELSE
             DO JROF=KST,KPROF
               PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
-               & +PESGP*YRVAB%VDELB(JLEV) &
+               & +PESGP*VDELB(JLEV) &
                & *(1.5_JPRB*ZSPNLT0(JROF)-0.5_JPRB*PGMV(JROF,JLEV,YT9%MSPNL))
             ENDDO
           ENDIF
@@ -498,18 +498,18 @@ ELSEIF (LTWOTL.AND. .NOT.LLVERCOR) THEN
       !nyc-pc IF (LVERTFE) THEN
       !nyc-pc   DO JROF=KST,KPROF
       !nyc-pc     ZSPNLT_FE(JROF,JLEV)=ZSPNLT1(JROF) &
-      !nyc-pc      & *YRVAB%VDELB(JLEV)*YRVETA%VFE_RDETAH(JLEV)*PESGP
+      !nyc-pc      & *VDELB(JLEV)*VFE_RDETAH(JLEV)*PESGP
       !nyc-pc   ENDDO
       !nyc-pc   IF (LSLINLC1) THEN
       !nyc-pc     DO JROF=KST,KPROF
       !nyc-pc       PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
-      !nyc-pc        & +YRVAB%VDELB(JLEV)*ZSPNLT1_SI(JROF)*PESGP
+      !nyc-pc        & +VDELB(JLEV)*ZSPNLT1_SI(JROF)*PESGP
       !nyc-pc     ENDDO
       !nyc-pc   ENDIF
       !nyc-pc ELSE
       !nyc-pc   DO JROF=KST,KPROF
       !nyc-pc     PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP) &
-      !nyc-pc      & +YRVAB%VDELB(JLEV)*ZSPNLT1(JROF)*PESGP
+      !nyc-pc      & +VDELB(JLEV)*ZSPNLT1(JROF)*PESGP
       !nyc-pc   ENDDO
       !nyc-pc ENDIF
 

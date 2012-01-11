@@ -25,8 +25,10 @@ CREATE VIEW decis_robhdr_1 AS
          report_rdbflag,                      // r/o
          stalt,                        // r/o
          trlat, trlon,                 // r/o
+         orography  UPDATED,              // possibly updated (in ECMA)
+         lsm  UPDATED,              // possibly updated (in ECMA)
+         tsfc@modsurf  UPDATED,   // possibly updated (in ECMA)
          lat,lon,
-         orography,
   FROM   timeslot_index, index, hdr, modsurf
   WHERE	 (kset = $kset)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))

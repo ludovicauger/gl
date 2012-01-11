@@ -551,9 +551,11 @@ CALL CUMASTRNAD &
  & KTRAC,    ZCP15,    ZTENC55A, PSCAV5,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,&
  & PVERVEL,  ZQSAT,&
- & PAPH,     PGEO,     PGEOH,&
+ & PAP,      PAPH,     PGEO,     PGEOH,&
  & PTENT,    PTENQ,    PTENU,    PTENV,&
- & ZTU,      ZQU,      PLU,&
+ & ZTU,      ZQU,      PLU,      PLUDE,&
+ & ZENTHD,&
+ & PMFU,     PMFD,&
  & ZCP1,     PTENC )  
 
 !-----------------------------------------------------------------------

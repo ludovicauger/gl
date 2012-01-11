@@ -1,4 +1,4 @@
-subroutine sumpini
+subroutine sumpini(kulnam)
 
 !**** *sumpini*   - Determine if distributed or shared memory version is used
 
@@ -10,7 +10,7 @@ subroutine sumpini
 !     ----------
 !        *call* *sumpini
 
-!        explicit arguments : 
+!        explicit arguments : kulnam  - Fortran unit for namelist input
 !        --------------------
 
 !        implicit arguments :
@@ -60,8 +60,8 @@ subroutine sumpini
 ! End Modifications
 !------------------------------------------------------------------
 
+USE PARDIM   , ONLY : JPNULNAM
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMLUN , ONLY : NULNAM
 USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,NMASSCONS, &
  &                    CNMEXP   ,CFCLASS  ,CTYPE    ,CNPPATH  ,CFDIRLST , &
@@ -110,6 +110,8 @@ USE OML_MOD, ONLY : OML_MAX_THREADS
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KULNAM 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IDV_CHUNK_SIZE, isqr, ja, ib, iprtrv, jj
@@ -133,6 +135,7 @@ logical :: llinfo
 #include "abor1.intfb.h"
 #include "gstats_label_ifs.intfb.h"
 #include "posnam.intfb.h"
+#include "sutag.intfb.h"
 #include "pe2set.intfb.h"
 
 #include "nampar0.h"
@@ -145,8 +148,9 @@ IF (LHOOK) CALL DR_HOOK('SUMPINI',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!     Open NULNAM before going parallel for the benifit of the VPP
-OPEN(NULNAM,ACTION="READ")
+kulnam = jpnulnam
+!     Open kulnam before going parallel for the benifit of the VPP
+OPEN(KULNAM,ACTION="READ")
 !     read NAMPAR namelist
 !     --------------------
 
@@ -189,12 +193,12 @@ mbx_size=0
 nconf=1
 LCOUPLO4  =.false.
 nprintlev=0
-call posnam(nulnam,'NAMPAR0')
-read(nulnam,nampar0)
-call posnam(nulnam,'NAMCT0')
-read(nulnam,namct0)
-call posnam(nulnam,'NAM_DISTRIBUTED_VECTORS')
-read(nulnam,nam_distributed_vectors)
+call posnam(kulnam,'NAMPAR0')
+read(kulnam,nampar0)
+call posnam(kulnam,'NAMCT0')
+read(kulnam,namct0)
+call posnam(kulnam,'NAM_DISTRIBUTED_VECTORS')
+read(kulnam,nam_distributed_vectors)
 
 IF (.not.lstats) ldetailed_stats=.false.
 IF (.not.lstats) lxml_stats=.false.
@@ -240,14 +244,14 @@ endif
 if ( nproc > 1 ) lmpoff=.false.
 
 !    init mpl lib according to mp switch
-! I don't know why we have to close and re-open NULNAM but it fails
+! I don't know why we have to close and re-open KULNAM but it fails
 ! otherwise on the vpp5000 /MH
-CLOSE(NULNAM)
+CLOSE(KULNAM)
 IF (.NOT.LMPOFF) THEN
   CALL MPL_INIT(KOUTPUT=NPRINTLEV)
 ENDIF
 CALL c_drhook_init_signals(1) ! Get Dr.Hooks signals in case DR_HOOK was OFF
-OPEN(NULNAM,ACTION="READ")
+OPEN(KULNAM,ACTION="READ")
 
 ! Set defaults for NPRTRW and NPRTRV if necessary (where NPROC=NPRTRW*NPRTRV)
 ! Note NPRTRW will not be allowed to be greater than NSPECRESMIN
@@ -343,6 +347,8 @@ if (.not.lmpoff) then
   if (myproc == 1) llinfo = .TRUE.
   call MPL_BUFFER_METHOD(kmp_type=mp_type,kmbx_size=mbx_size,KPROCIDS=NPRCIDS,LDINFO=llinfo)
 endif
+
+call sutag
 
 call gstats_setup(nproc,myproc,nprcids,&
  & lstats,lstatscpu,lsyncstats,ldetailed_stats,lbarrier_stats,lbarrier_stats2,&

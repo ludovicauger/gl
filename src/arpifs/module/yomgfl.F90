@@ -21,75 +21,13 @@ SAVE
 
 !     -------------------------------------------------------------------------
 
-REAL(KIND=JPRB),POINTER :: GFL        (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFLT1      (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFLSLP     (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFL5       (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFL_DEPART (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFLPT      (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFLPC      (:,:,:,:) => NULL()
+REAL(KIND=JPRB),ALLOCATABLE :: GFL        (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFLT1      (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFLSLP     (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFL5       (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFL_DEPART (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFLPT      (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFLPC      (:,:,:,:)
 
 !     -------------------------------------------------------------------------
-
-TYPE :: TYPE_YOMGFL
-PRIVATE
-REAL(KIND=JPRB),POINTER :: GFL        (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFLT1      (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFLSLP     (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFL5       (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFL_DEPART (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFLPT      (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFLPC      (:,:,:,:) => NULL()
-END TYPE TYPE_YOMGFL
-
-!     -------------------------------------------------------------------------
-
-CONTAINS
-
-SUBROUTINE SET_YOMGFL(T)
-
-  IMPLICIT NONE
-  TYPE(TYPE_YOMGFL), INTENT(IN) :: T
-
-  GFL        => T%GFL
-  GFLT1      => T%GFLT1
-  GFLSLP     => T%GFLSLP
-  GFL5       => T%GFL5
-  GFL_DEPART => T%GFL_DEPART
-  GFLPT      => T%GFLPT
-  GFLPC      => T%GFLPC
-
-END SUBROUTINE SET_YOMGFL
-
-SUBROUTINE SAVE_YOMGFL(T)
-
-  IMPLICIT NONE
-  TYPE(TYPE_YOMGFL), INTENT(OUT) :: T
-
-  T%GFL        => GFL        
-  T%GFLT1      => GFLT1
-  T%GFLSLP     => GFLSLP
-  T%GFL5       => GFL5
-  T%GFL_DEPART => GFL_DEPART
-  T%GFLPT      => GFLPT
-  T%GFLPC      => GFLPC
-
-END SUBROUTINE SAVE_YOMGFL
-
-SUBROUTINE ASSIGN_SCAL_YOMGFL(T,Z)
- 
-  IMPLICIT NONE
-  TYPE(TYPE_YOMGFL), INTENT(INOUT) :: T
-  REAL(KIND=JPRB),   INTENT(IN)    :: Z
-
-  T%GFL        = Z
-  T%GFLT1      = Z
-  T%GFLSLP     = Z
-  T%GFL5       = Z
-  T%GFL_DEPART = Z
-  T%GFLPT      = Z
-  T%GFLPC      = Z
-
-END SUBROUTINE ASSIGN_SCAL_YOMGFL
-
 END MODULE YOMGFL

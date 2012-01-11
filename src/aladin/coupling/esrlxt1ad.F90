@@ -1,41 +1,35 @@
-SUBROUTINE ESRLXT1AD(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,&
- & PALFAGMV,PALFAGMVS,PALFAGFL,&
- & PGT3GMV,PGT3GMVS,PGT3GFL,PGT1GMV,PGT1GMVS,PGT1GFL)
+SUBROUTINE ESRLXT1AD(KGALEF,PALFA,PGT3GMV,PGT3GMVS,PGT3GFL,PGT1GMV, &
+ & PGT1GMVS,PGT1GFL)   
 
 !**** *ESRLXT1AD* - Coupling of variables at time t1
 
 !     Purpose : Do the Davies relaxation (adjoint code).
 !     -------
  
-!**   Interface :
-!     ----------
+!** Interface :
+!   ----------
 !              *CALL* *ESRLXT1AD(....)
 
-!     Explicit arguments :
-!     -------------------
-!        KLON         : horizontal dimension of grid-point arrays.
-!        KFLEV        : number of levels.
-!        KDIMCPL_GMV  : number of coupled GMV fields.
-!        KDIMCPL_GMVS : number of coupled GMVS fields.
-!        KDIMCPL_GFL  : number of coupled GFL fields.
-!        PALFAGMV     : alpha functions for GMV.
-!        PALFAGMVS    : alpha functions for GMVS.
-!        PALFAGFL     : alpha functions for GFL.
-!        PGT3GMV      : coupler for GMV.
-!        PGT3GMVS     : coupler for GMVS.
-!        PGT3GFL      : coupler for GFL.
-!        PGT1GMV      : coupled fields for GMV.
-!        PGT1GMVS     : coupled fields for GMVS.
-!        PGT1GFL      : coupled fields for GFL.
+!              Explicit arguments :
+!              -------------------
+!              KGALEF  : number of effective alpha functions
+!              PALFA   : alpha functions
+!              PGT3GMV : coupler for GMV
+!              PGT3GMVS: coupler for GMVS
+!              PGT3GFL : coupler for GFL
+!              PGT1GMV : coupled fields for GMV
+!              PGT1GMVS: coupled fields for GMVS
+!              PGT1GFL : coupled fields for GFL
 
-!     Implicit arguments :
-!     -------------------
+!          Implicit arguments :
+!          -------------------
 
 !     Method.
 !     ------
 
 !     Externals.
 !     ---------
+!            ESEIMPLSAD:  semi-implicit correction on large-scale fields
 
 !     Reference.
 !     ---------
@@ -53,65 +47,95 @@ SUBROUTINE ESRLXT1AD(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,&
 !      K. Yessad (Aug 2009): cleaning
 !      K. Yessad   May 2010: Reorganise code to allow future externalisation.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
-!----------------------------------------------------------------------
+!---------------------------------------------------------------------- 
  
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-!----------------------------------------------------------------------
+USE YOMCT0   , ONLY : LNHDYN
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMDYNA  , ONLY : LNHX
+USE YOMGMV   , ONLY : YT0
+USE ELBC0B_MOD,ONLY : NFALFA   ,NDIMCPL  ,NEDLST
 
-IMPLICIT NONE
+!---------------------------------------------------------------------- 
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMCPL_GMV
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMCPL_GMVS
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMCPL_GFL
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALFAGMV(KLON,KDIMCPL_GMV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALFAGMVS(KLON,KDIMCPL_GMVS)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALFAGFL(KLON,KDIMCPL_GFL)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGT3GMV(KLON,KFLEV,KDIMCPL_GMV)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGT3GMVS(KLON,KDIMCPL_GMVS)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGT3GFL(KLON,KFLEV,KDIMCPL_GFL)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT1GMV(KLON,KFLEV,KDIMCPL_GMV)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT1GMVS(KLON,KDIMCPL_GMVS)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT1GFL(KLON,KFLEV,KDIMCPL_GFL)
+IMPLICIT NONE 
 
-!----------------------------------------------------------------------
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGALEF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALFA(NEDLST,KGALEF) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGT3GMV(NEDLST,NFLEVG,YT0%NDIM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGT3GMVS(NEDLST,YT0%NDIMS)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGT3GFL(NEDLST,NFLEVG,NDIMCPL) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT1GMV(NEDLST,NFLEVG,YT0%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT1GMVS(NEDLST,YT0%NDIMS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT1GFL(NEDLST,NFLEVG,NDIMCPL) 
 
-INTEGER(KIND=JPIM) :: JFLD, JLEV
+!---------------------------------------------------------------------- 
+
+INTEGER(KIND=JPIM) :: IALFP, IALFQ,  IALFT, &
+ & IALFU, IALPD, IALVD, IALNHX, JFLD, JLEV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!----------------------------------------------------------------------
+!---------------------------------------------------------------------- 
 IF (LHOOK) CALL DR_HOOK('ESRLXT1AD',0,ZHOOK_HANDLE)
-!----------------------------------------------------------------------
+!---------------------------------------------------------------------- 
 
-!     1.  COUPLING
-!         --------
+!     1.  MISCELANEOUS INITIALIZATION
 
-! GMV:
-DO JFLD=1,KDIMCPL_GMV
-  DO JLEV=1,KFLEV
-    PGT3GMV(1:KLON,JLEV,JFLD)=PALFAGMV(1:KLON,JFLD)*PGT1GMV(1:KLON,JLEV,JFLD)
-    PGT1GMV(1:KLON,JLEV,JFLD)=(1.0_JPRB-PALFAGMV(1:KLON,JFLD))*PGT1GMV(1:KLON,JLEV,JFLD)
+!     POINTERS IN ALPHA FUNCTIONS ARRAYS
+
+IALFU=MIN(NFALFA(1),KGALEF)
+IALFT=MIN(NFALFA(2),KGALEF)
+IALFQ=MIN(NFALFA(3),KGALEF)
+IALFP=MIN(NFALFA(4),KGALEF)
+IF (LNHDYN) THEN
+  IALPD=MIN(NFALFA(5),KGALEF)
+  IALVD=MIN(NFALFA(6),KGALEF)
+  IF(LNHX) IALNHX=MIN(NFALFA(7),KGALEF)
+ENDIF 
+
+!-------------------------------------------------------------------- 
+
+!     2.  COUPLING
+
+DO JLEV=1,NFLEVG
+  ! U-component
+  PGT3GMV(1:NEDLST,JLEV,YT0%MU)=PALFA(1:NEDLST,IALFU)*PGT1GMV(1:NEDLST,JLEV,YT0%MU)
+  PGT1GMV(1:NEDLST,JLEV,YT0%MU)=(1.0_JPRB-PALFA(1:NEDLST,IALFU))*PGT1GMV(1:NEDLST,JLEV,YT0%MU)
+  ! V-component
+  PGT3GMV(1:NEDLST,JLEV,YT0%MV)=PALFA(1:NEDLST,IALFU)*PGT1GMV(1:NEDLST,JLEV,YT0%MV)
+  PGT1GMV(1:NEDLST,JLEV,YT0%MV)=(1.0_JPRB-PALFA(1:NEDLST,IALFU))*PGT1GMV(1:NEDLST,JLEV,YT0%MV)
+  ! Temperature
+  PGT3GMV(1:NEDLST,JLEV,YT0%MT)=PALFA(1:NEDLST,IALFT)*PGT1GMV(1:NEDLST,JLEV,YT0%MT)
+  PGT1GMV(1:NEDLST,JLEV,YT0%MT)=(1.0_JPRB-PALFA(1:NEDLST,IALFT))*PGT1GMV(1:NEDLST,JLEV,YT0%MT)
+  IF (LNHDYN) THEN
+    ! Pressure departure
+    PGT3GMV(1:NEDLST,JLEV,YT0%MSPD)=PALFA(1:NEDLST,IALPD)*PGT1GMV(1:NEDLST,JLEV,YT0%MSPD)
+    PGT1GMV(1:NEDLST,JLEV,YT0%MSPD)=(1.0_JPRB-PALFA(1:NEDLST,IALPD))*PGT1GMV(1:NEDLST,JLEV,YT0%MSPD)
+    ! Vertical divergence
+    PGT3GMV(1:NEDLST,JLEV,YT0%MSVD)=PALFA(1:NEDLST,IALVD)*PGT1GMV(1:NEDLST,JLEV,YT0%MSVD)
+    PGT1GMV(1:NEDLST,JLEV,YT0%MSVD)=(1.0_JPRB-PALFA(1:NEDLST,IALVD))*PGT1GMV(1:NEDLST,JLEV,YT0%MSVD)
+    IF(LNHX) THEN
+      PGT3GMV(1:NEDLST,JLEV,YT0%MNHX)=PALFA(1:NEDLST,IALNHX)*PGT1GMV(1:NEDLST,JLEV,YT0%MNHX)
+      PGT1GMV(1:NEDLST,JLEV,YT0%MNHX)=(1.0_JPRB-PALFA(1:NEDLST,IALNHX))*PGT1GMV(1:NEDLST,JLEV,YT0%MNHX)
+    ENDIF
+  ENDIF
+ENDDO
+
+! Surface pressure
+PGT3GMVS(1:NEDLST,YT0%MSP)=PALFA(1:NEDLST,IALFP)*PGT1GMVS(1:NEDLST,YT0%MSP)
+PGT1GMVS(1:NEDLST,YT0%MSP)=(1.0_JPRB-PALFA(1:NEDLST,IALFP))*PGT1GMVS(1:NEDLST,YT0%MSP)
+
+! GFL
+DO JFLD=1,NDIMCPL
+  DO JLEV=1,NFLEVG
+    PGT3GFL(1:NEDLST,JLEV,JFLD)=PALFA(1:NEDLST,IALFQ)*PGT1GFL(1:NEDLST,JLEV,JFLD)
+    PGT1GFL(1:NEDLST,JLEV,JFLD)=(1.0_JPRB-PALFA(1:NEDLST,IALFQ))*PGT1GFL(1:NEDLST,JLEV,JFLD)
   ENDDO
 ENDDO
 
-! GMVS:
-DO JFLD=1,KDIMCPL_GMVS
-  PGT3GMVS(1:KLON,JFLD)=PALFAGMVS(1:KLON,JFLD)*PGT1GMVS(1:KLON,JFLD)
-  PGT1GMVS(1:KLON,JFLD)=(1.0_JPRB-PALFAGMVS(1:KLON,JFLD))*PGT1GMVS(1:KLON,JFLD)
-ENDDO
-
-! GFL:
-DO JFLD=1,KDIMCPL_GFL
-  DO JLEV=1,KFLEV
-    PGT3GFL(1:KLON,JLEV,JFLD)=PALFAGFL(1:KLON,JFLD)*PGT1GFL(1:KLON,JLEV,JFLD)
-    PGT1GFL(1:KLON,JLEV,JFLD)=(1.0_JPRB-PALFAGFL(1:KLON,JFLD))*PGT1GFL(1:KLON,JLEV,JFLD)
-  ENDDO
-ENDDO
-
-!----------------------------------------------------------------------
+!---------------------------------------------------------------------- 
 IF (LHOOK) CALL DR_HOOK('ESRLXT1AD',1,ZHOOK_HANDLE)
 END SUBROUTINE ESRLXT1AD

@@ -13,6 +13,7 @@ CONTAINS
 SUBROUTINE FITSPECTRUM(KSMAX,KSPEC2G,PSPEC,KSTRUNK,PBETA0,PBETA1)
 
 
+#ifdef DOC
 
 !**** *FITSPECTRUM*  - linear fit of spectrum to (n*(n+1))**P
 
@@ -72,6 +73,7 @@ SUBROUTINE FITSPECTRUM(KSMAX,KSPEC2G,PSPEC,KSTRUNK,PBETA0,PBETA1)
 !       Modified 02-04-03 Y. Tremolet  : Resolution different from NSMAX
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
+#endif
 
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC2G 

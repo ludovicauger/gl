@@ -24,19 +24,19 @@ SUBROUTINE PREGPRH (KNUMB,PT,PQ,PSP,PQP,PRSH,PRSF,PES,PQRH,KLTROP)
 
 !     Modifications:
 !     --------------
-!       10-Jul-2006  ORIGINAL:  Used by JBCHVAR* change of control variable.
-!       14-Dec-2007  E. Holm :  Include tropopause calculation and
+!     ORIGINAL     06-07-10   Used by JBCHVAR* change of control variable.
+!     E. Holm      07-12-14   Include tropopause calculation and
 !                             modify relative humidity in stratosphere
-!     END MODIFICATIONS
 !     ------------------------------------------------------------------
 
 USE PARKIND1   , ONLY : JPIM     ,JPRB
 USE YOMHOOK    , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM     , ONLY : NFLEVG   ,NPROMA
-USE YOMGEM     , ONLY : YRVAB
-USE YOMJG      , ONLY : JB_STRUCT ! LJB_SUPSAT, JBCHVAR
-USE YOMJBCHVAR_FUNCTIONS , ONLY : FQT
+USE YOMGEM     , ONLY : VBH      ,VAH
+USE YOMJG      , ONLY : LJB_SUPSAT
 USE YOMCST     , ONLY : RETV
+USE YOMJBCHVAR , ONLY : RQS, RQT, RQTBAL, RQLMIN, RQLMAX,&
+ & RQLSTD, RQHMIN, RQHMAX, RQHSTD, RO3MIN, RO3STD
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN) :: KNUMB
 INTEGER(KIND=JPIM),INTENT(OUT):: KLTROP(NPROMA)
@@ -52,7 +52,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZQSSTR, ZQSTRO, ZQSMIX, ZRHMAX
 #include "gppre.intfb.h"
 #include "troplev.intfb.h"
 #include "qneglim.intfb.h"
-!#include "fjbchvar.h"
+#include "fjbchvar.h"
 #include "gprh.intfb.h"
 !     ------------------------------------------------------------------
 
@@ -68,7 +68,7 @@ ENDDO
 
 !              P(ETA)
 
-CALL GPPRE(NPROMA,IST,IEND,NFLEVG,YRVAB%VAH,YRVAB%VBH,PRSH,PRSF)
+CALL GPPRE(NPROMA,IST,IEND,NFLEVG,VAH,VBH,PRSH,PRSF)
 
 !              TROPOPAUSE
 
@@ -76,7 +76,7 @@ CALL TROPLEV(NPROMA,IST,IEND,NFLEVG,PT,PQ,PRSF,KLTROP)
 
 !              RELATIVE HUMIDITY
 
-IF (JB_STRUCT%CONFIG%LJB_SUPSAT) THEN
+IF (LJB_SUPSAT) THEN
   ZRHMAX = 2.0_JPRB
 ELSE
   ZRHMAX = 1.0_JPRB
@@ -88,13 +88,13 @@ CALL GPRH(.FALSE.,NPROMA,IST,IEND,NFLEVG,ZRHMAX,0.0_JPRB,&
 
 !              MODIFY RH IN STRATOSPHERE ( --> q/q_sref, q_sref=4.0E-6 )
 
-IF (JB_STRUCT%CONFIG%LJB_SUPSAT) THEN
+IF (LJB_SUPSAT) THEN
   ZQSSTR=4.0E-6_JPRB
   DO JROF=1,IEND
     DO JLEV=1,NFLEVG
       JLEVM = MAX(JLEV,KLTROP(JROF))
       ZQSTRO = PES(JROF,JLEVM)/(PRSF(JROF,JLEVM)*(1.0_JPRB+RETV)-PES(JROF,JLEVM)*RETV)
-      ZQSMIX= ZQSTRO+FQT(KLTROP(JROF)-JLEV,JB_STRUCT%JBCHVAR)*(ZQSSTR-ZQSTRO)
+      ZQSMIX= ZQSTRO+FQT(KLTROP(JROF)-JLEV)*(ZQSSTR-ZQSTRO)
       PQRH(JROF,JLEV) = PQP(JROF,JLEV)/ZQSMIX
       PES(JROF,JLEV) = ZQSMIX*PRSF(JROF,JLEV)*(1.0_JPRB+RETV)/(1.0_JPRB+RETV*ZQSMIX)
     ENDDO

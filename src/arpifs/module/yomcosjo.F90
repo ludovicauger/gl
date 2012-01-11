@@ -24,9 +24,7 @@ SAVE
 !            Quikscat)
 !            K. Scipal 08/05/05 added scat soil moisture
 !        Y.Tremolet    29-May-2008 Print Jo table by bins
-!        C.Payan       Feb-2011 37t1 SIGMAO_COEF defined now by obstype
-!        P. Lopez      07-Oct-2010 Added ln(rain+1) variable
-!        A. Geer       22-Nov-2010 Event summary table 
+!            C.Payan   Feb-2011 37t1 SIGMAO_COEF defined now by obstype
 
 !*
 
@@ -76,7 +74,6 @@ INTEGER(KIND=JPIM), PARAMETER :: NVAR_DOW=44
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_SM =45 !soil moisture
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_SMN=46 !normalised soil moisture
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_SFR=47 !L-band brightness temperature
-INTEGER(KIND=JPIM), PARAMETER :: NVAR_LRR=48 !log transform of precipitation
 
 INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  &  NVAR_U  ,NVAR_U10,NVAR_DD ,NVAR_FF ,NVAR_H  &
@@ -88,7 +85,7 @@ INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  & ,NVAR_LRA,NVAR_GRG,NVAR_GHG,NVAR_COD&
  & ,NVAR_RAO,NVAR_RFA,NVAR_ODA&
  & ,NVAR_DOW&
- & ,NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR /)  
+ & ,NVAR_SM, NVAR_SMN, NVAR_SFR /)  
 
  CHARACTER(len=3), PARAMETER  :: &
  & CVAR_GRG(JPGRG)=(/'NOX',    'SO2',    'CO ',    'For',    'GO3'  /)
@@ -104,8 +101,7 @@ CHARACTER(len=3), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
  & ,    'S0 ',    'X  ',    'PWC',    'TO3',    'TCW'&
  & ,    'RFL',    'APD',    'RO ',    'HLS',    'AOD'&
  & ,    'LRA',CVAR_GRG,CVAR_GHG ,     'COD',    'RAO'&
- & ,    'RFA',    'ODA',    'DOW',    'SM ',    'SMN'&
- & ,    'SFR',    'LRR' /)
+ & ,    'RFA',    'ODA',    'DOW',    'SM ',    'SMN', 'SFR' /)
 
 INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR
 
@@ -153,6 +149,7 @@ LOGICAL :: LVARQCG
 LOGICAL :: LQVARQC
 LOGICAL :: LVARQC(JPXVAR,JPNOTP)
 LOGICAL :: LVARQC_RAD1C(0:MXSENSOR)
+LOGICAL :: LOW_MODIS_AMV_ERR
 
 !* Variational Quality Control with Huber
 !     RHUBERLEFT            R    LEFT HUBER CUTOFF VALUES 
@@ -315,20 +312,15 @@ REAL(KIND=JPRB), ALLOCATABLE :: FJOADJB(:)
 LOGICAL :: LADJOBS = .false.                    ! Save obs dep for adjoint test
 INTEGER(KIND=JPIM) :: MOBSENS=0
 
-INTEGER(KIND=JPIM), PARAMETER :: JPST = 4       ! number of basic statuses (AJGDB!)
-
 !       JOT JO table, derived type
 TYPE jotsub_t
   CHARACTER(len=32) :: sname                    ! name of sub-table
   REAL(KIND=JPRB)   , POINTER :: cost(:,:)      ! cost function value
-  INTEGER(KIND=JPIM), POINTER :: count(:,:)     ! data count (where fg_depar /= RMDI)
-  INTEGER(KIND=JPIM), POINTER :: countall(:,:)  ! data count (ALL data)
+  INTEGER(KIND=JPIM), POINTER :: count(:,:)     ! data count
   REAL(KIND=JPRB)   , POINTER :: obimpact(:,:)  ! obs impact
   REAL(KIND=JPRB)             :: obserr(JPXVAR) ! Sum of (obs error)**2
   REAL(KIND=JPRB)             :: bgerr(JPXVAR)  ! Sum of (bg error)**2
   INTEGER(KIND=JPIM)          :: codetype       ! obs codetype from ODB
-  INTEGER(KIND=JPIM)          :: status(JPXVAR,JPST) ! datum status summary 
-  INTEGER(KIND=JPIM), POINTER :: event1(:,:)    ! datum event1 summary 
 END TYPE jotsub_t
 
 TYPE jot_t

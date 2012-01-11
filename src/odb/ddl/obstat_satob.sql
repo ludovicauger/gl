@@ -16,11 +16,11 @@ SELECT
 //   1     2    3     4
   obsvalue, fg_depar, an_depar, obs_error, fg_error,
 //   5        6          7          8         9
-  hires@update_2,
+  final@update_1, hires@update_2, final@update_2,
 //   10              11               12
-  qc_pge, qc_l, biascorr, statid, biascorr_fg,
+  qc_pge, qc_l, biascorr, statid, biasctrl,
 //   13          14         15        16      17
-  qi_fc@satob, qi_nofc@satob,
+  qi_1@satob, qi_3@satob,
 //   18           19
 // --------- Integer part of sql request -------------
   codetype, obstype, subtype, sensor,datastream@sat, time, date,

@@ -174,9 +174,9 @@ LVL_NEW_KPP = .TRUE.       ! new vertical level definition
 LGEO_KPP     = .TRUE.     ! geostrophic flow decomposition
 
 RVC_KPP     = 8.0_JPRB    ! PDO = ZA*ZX1 + ZB*(ZX2**RVC_KPP) + RVD_KPP*(ZX2**RVE_KPP)
-RVD_KPP     = 10.0_JPRB
+RVD_KPP     = 20.0_JPRB
 RVE_KPP     = 2.0_JPRB                          
-RVDEL_KPP   = 0.25_JPRB     ! thickness of the top layer
+RVDEL_KPP   = 1.0_JPRB     ! thickness of the top layer
 
 NOCNSTEP_KPP = 1           ! The number of the time step. A time step of AGCM 
                            ! is smaller than KPP needs, so usually set to 1.

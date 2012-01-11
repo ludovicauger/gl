@@ -11,7 +11,7 @@ SUBROUTINE SCATRA_GEMS_TL(ptamoy, ptamoyd, ptray, ptodaer, ptodaerd, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE RT6SVALUES, ONLY:  KMU, KNANG, KNT
+USE rt6svalues
 
 IMPLICIT NONE
 
@@ -86,6 +86,7 @@ IMPLICIT NONE
   REAL(KIND=JPRB), INTENT(OUT) :: psphalbtd
 ! LOCAL VARIABLES
 ! ---------------
+!INTEGER(KIND=JPIM),PARAMETER  :: KMU=25, KMU2=48, KNP=49, KNANG=80, KNBMU=83, KNT=20
   REAL(KIND=JPRB) :: z_prmd(-kmu:kmu)
   REAL(KIND=JPRB) :: z_ptrans(-1:1)
   REAL(KIND=JPRB) :: z_ptransd(-1:1)

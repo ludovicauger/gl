@@ -21,7 +21,6 @@ module AuxClim_DataStructure
   !     21-Feb-2008  J. de Kloe  removed this workaround again since it was
   !                              caused by a misunderstanding on L1B side
   !     23-Apr-2009  D. Tan      Type fix for HP-UX
-  !     12-Jul-2010  J. de Kloe  added error handlers on some write statements
   !
   !  #]
   !  #[ modules used 
@@ -1425,10 +1424,9 @@ contains
 
     error_flag = no_error
 
-    write(fileunit,"(a)",err=999) "=================================="
-    write(fileunit,"(a)",err=999) &
-         "contents of the "//trim(prefix)//" datastructure:"
-    write(fileunit,"(a)",err=999) "=================================="
+    write(fileunit,"(a)") "=================================="
+    write(fileunit,"(a)") "contents of the "//trim(prefix)//" datastructure:"
+    write(fileunit,"(a)") "=================================="
 
     call AsciiWrite_FH(AuxClimData%FH, fileunit,prefix=trim(prefix)//"%FH",&
                        error_flag=error_flag)
@@ -1444,12 +1442,6 @@ contains
                                prefix=trim(prefix)//"%AuxClim_DS",&
                                PrintAll=PrintAll,error_flag=error_flag)
     IF(error_flag .ne. no_error) return
-
-    return
-
-999 call logmsg(log_error,"error writing to ascii output file")
-    error_flag = error_writing_file
-    return
 
   end subroutine AsciiWrite_AuxClim_DataStruct
     !  #]

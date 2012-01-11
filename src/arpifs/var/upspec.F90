@@ -47,15 +47,23 @@ USE YOMCT0   , ONLY : NSTART   ,LOBSC1
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMNMIA  , ONLY : NITNMI
+USE YOMVAR   , ONLY : NUPTRA, LMODERR, LREABVEC
+USE YOMMODEL_ERROR, ONLY : NTYPE_MODERR, L_WARM_START_MODERR, &
+  & NVE3GP, NVE2GP, NGRBMERRGP, NSERR, NVE3SP,NVE2SP, NGRBMERRSP
+USE GRIDPOINT_FIELDS_MIX
+USE SPECTRAL_FIELDS_MOD
 
-USE YOMVAR   , ONLY : NUPTRA, LREABVEC
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE(GRIDPOINT_FIELD) :: YLGRID
+TYPE(SPECTRAL_FIELD) :: YLSPEC
 
 #include "abor1.intfb.h"
 #include "rdfpinc.intfb.h"
 #include "stepo.intfb.h"
+#include "rdmoderr.intfb.h"
+#include "model2moderr.intfb.h"
 !      -----------------------------------------------------------
 
 !*       1.    Read/write spectral arrays from previous variational file.
@@ -67,6 +75,16 @@ IF (.NOT.LOBSC1) CALL ABOR1('UPSPEC: ONLY LOBSC1=TRUE SUPPORTED')
 NSTEP=NSTART-NITNMI
 
 IF (LECMWF) THEN
+  IF (NUPTRA <= 1 .AND. LMODERR .AND. NTYPE_MODERR==5 .AND. L_WARM_START_MODERR) THEN
+!   replace initial field by the model error field from previous cycle valid at same time
+!   for overlapping long windows; already first traj may differ from bckgr
+    CALL ALLOCATE_GRID(YLGRID,NVE3GP,NVE2GP,NGRBMERRGP)
+    CALL ALLOCATE_SPEC(YLSPEC,NSERR,0,NVE3SP,NVE2SP,0,NGRBMERRSP)
+    CALL RDMODERR('spmoderr_bg_ini_01',YLSPEC,YLGRID)
+    CALL MODEL2MODERR(-1,YLSPEC,YLGRID)
+    CALL DEALLOCATE_SPEC(YLSPEC)
+    CALL DEALLOCATE_GRID(YLGRID)
+  ENDIF
   IF (NUPTRA>0) CALL rdfpinc
 ELSE
   IF (NUPTRA>0) THEN

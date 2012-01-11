@@ -45,7 +45,6 @@ SUBROUTINE SUSPSP(PSPSP)
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 B-level distribution
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        E. Bazile 29-08-2011: threshold value for pressure.
 !     ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,7 +88,7 @@ ENDIF
 
 !*  2. Change surface pressure if needed
 
-IF (ZSPW0(1) > 5.E+4_JPRB) THEN
+IF (ZSPW0(1) > 8.E+4_JPRB) THEN
   WRITE(NULOUT,*) ' *** SUSPSP PS ----> LN(PS) ***'
   IF (LELAM) THEN
     CALL ESP2LNSP(PSPSP)

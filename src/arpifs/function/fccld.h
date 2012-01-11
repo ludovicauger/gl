@@ -1,5 +1,6 @@
 !*
 !     ------------------------------------------------------------------
+#ifdef DOC
 !     This COMDECK defines functions to be used in the cloud scheme
 !       other than the standard saturation vapour pressure
 !
@@ -14,5 +15,6 @@
 !     **********************************************
 !
 !               INPUT : PTARE = TEMPERATURE 
+#endif
 REAL(KIND=JPRB) :: FOKOOP 
 FOKOOP (PTARE) = MIN(RKOOP1-RKOOP2*PTARE,FOEELIQ(PTARE)/FOEEICE(PTARE))

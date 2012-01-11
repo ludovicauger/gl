@@ -40,9 +40,8 @@ CREATE VIEW robhdr_mwave_put_ssmi AS
          ob_p19, fg_p19, an_p19,      // MDB_OB_P19, MDB_FG_P19, MDB_AN_P19
          ob_p37, fg_p37, an_p37,      // MDB_OB_P37, MDB_FG_P37, MDB_AN_P37
          satellite_identifier@sat,    // MDB_satid_AT_hdr
-         sensor@hdr,
-         report_tbcloud,
   FROM   timeslot_index, index, hdr, sat, radiance, allsky
   WHERE  (timeslot@timeslot_index BETWEEN $hdr_min AND $hdr_max) AND codetype == 215 AND obstype == 7 
-  ORDERBY seqno
+     AND (sensor == 6 OR sensor == 10 OR sensor == 9 OR sensor == 17 OR sensor
+== 43 OR sensor == 30)
 ;

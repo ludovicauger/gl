@@ -10,6 +10,7 @@ USE YOMLUN    ,ONLY : NULNAM, NULOUT, NULUSR3, NULUSR4, NULUSR5
 
 IMPLICIT NONE
 
+#ifdef DOC
 !**** *SUCHET
 
 !     Purpose.
@@ -36,12 +37,12 @@ IMPLICIT NONE
 !   Author
 !   ------
 !   2004-03-01: T.Kovacic, J.M.Piriou, F.Bouyssel
-!   2011-06: M. Jerczynski - some cleaning to meet norms
 
 !   Modifications
 !   -------------
 
 !----------------------------------------------------------------
+#endif
 
 !     Local variables
 

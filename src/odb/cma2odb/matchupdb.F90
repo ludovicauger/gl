@@ -164,6 +164,7 @@ if (LLmkcmarpl) then
   CALL PUTDB('MATCHUP_SENSORLIST', 0, iret, info, 0, ZINFO, 0)
 endif
 
+if (LDsink .and. itsl_sensor_len == 0) goto 9999 ! Nothing else to do
 
 !*AF We do both matchup and matchup of sink variables
 !*AF if (.not.LDsink) then
@@ -220,59 +221,6 @@ endif
   CALL PUTDB('MATCHUP_HDR', 0, iret, info, 0, ZINFO, 0)
 
  enddo HDR_LOOP
-
- !== GBRAD contributions
-GBRAD_LOOP: do jt=jt1,jt2
-  itslot = jt
-  if (ODBMP_myproc == 1) then
-    CALL cODB_datetime(aDate, aTime)
-    write(0,'(1x,i8.8,1x,i6.6,a,i5,a,i5)') &
-    & aDate, aTime, ' : Processing MATCHUP_GBRAD, timeslot#',jt,' of ',jt2
-  endif
-
- !== Grab my PE's CCMA (all pools that belong to me) to ROBSU
-
-  CALL setactivedb(dbCCMA)
-
-  iret = 0
-  info(1) = iprocid_offset
-  info(2) = npools_ecma
-  CALL GETDB('MATCHUP_GBRAD', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
-
-  CACTIVERETR = ' '
-  LACTIVERETR = .FALSE.
-
-  if (iret == 0 .and. associated(ROBSU)) then
-    deallocate(ROBSU)
-    nullify(ROBSU)
-  endif
-
-  if (iret == 0) cycle GBRAD_LOOP
-
- !== Grab my PE's ECMA (all pools that belong to me) to ROBODY
-
-  CALL setactivedb(dbECMA)
-
-  iret = 0
-  info(1) = iprocid_offset
-  info(2) = npools_ecma
-  CALL GETDB('MATCHUP_GBRAD', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
-
-  if (iret == 0) then
-    CACTIVERETR = 'MATCHUP_GBRAD'
-    LACTIVERETR = .TRUE.
-  endif
-  CALL matchup_gbrad()
-  if (associated(ROBSU)) then
-    deallocate(ROBSU)
-    nullify(ROBSU)
-  endif
-  iret = 0
-  CALL PUTDB('MATCHUP_GBRAD', 0, iret, info, 0, ZINFO, 0)
-
- enddo GBRAD_LOOP
 
  !== BODY-contributions
 
@@ -477,7 +425,6 @@ else
   CLmatchup_sat = 'MATCHUP_SAT'
 endif
 
-if (LDsink .and. itsl_sensor_len == 0) goto 9999 ! Nothing else to do
 if (LLmkcmarpl) then ! Ok, for LDsink == .TRUE., too
  ! new-way : sweep over *active* ATOVS (tslot,sensor)-pairs found from CCMA
   iobstype = NSATEM
@@ -700,64 +647,6 @@ do jcol=1,NCOLS_ROBHDR
 enddo
 IF (LHOOK) CALL DR_HOOK('MATCHUP_HDR',1,ZHOOK_HANDLE)
 END SUBROUTINE matchup_hdr
-
-SUBROUTINE matchup_gbrad()
-implicit none
-INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,2)
-INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBHDR,3)
-INTEGER(KIND=JPIM) :: jCcma, jEcma, ikey, icount, jrow, jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('MATCHUP_GBRAD',0,ZHOOK_HANDLE)
-ikey = 1
-
-do jCcma=1,NROWS_ROBSU
-  seqno_Ccma(jCcma,1) = ROBSU(jCcma, MDBONM)
-  seqno_Ccma(jCcma,2) = jCcma
-enddo
-
-CALL keysort(iret, seqno_Ccma, size(seqno_Ccma,dim=1), &
- & key=ikey) 
-
-do jEcma=1,NROWS_ROBHDR
-  seqno_Ecma(jEcma,1) = ROBHDR(jEcma, MDBONM)
-  seqno_Ecma(jEcma,2) = jEcma
-  seqno_Ecma(jEcma,3) = 0
-enddo
-
-CALL keysort(iret, seqno_Ecma, size(seqno_Ecma,dim=1), &
- & key=ikey) 
-
-jEcma = 0
-do jCcma=1,NROWS_ROBSU
-  INNER: do while (jEcma < NROWS_ROBHDR)
-    jEcma = jEcma + 1
-    if (seqno_Ccma(jCcma,1) == seqno_Ecma(jEcma,1)) then 
-      seqno_Ecma(jEcma,3) = seqno_Ccma(jCcma,2)
-      exit INNER
-    endif
-  enddo INNER
-enddo
-
-icount = count(seqno_Ecma(:,3) > 0)
-
-do jcol=1,NCOLS_ROBHDR
-!*AF Change to allow matchup of any ODB columns except seqno
-!*AF Be careful to have only bitfield as we ior
-  if (jcol /= MDBONM) then
-!            seqno@hdr             
-!OCL NOVREC
-    do jrow=1,NROWS_ROBHDR
-      jEcma = seqno_Ecma(jrow,2)
-      jCcma = seqno_Ecma(jrow,3)
-      if (jCcma > 0) then
-        ROBHDR(jEcma,jcol) = IOR(int(ROBHDR(jEcma,jcol)), int(ROBSU(jCcma,jcol)))
-      endif
-    enddo
-  endif
-enddo
-IF (LHOOK) CALL DR_HOOK('MATCHUP_GBRAD',1,ZHOOK_HANDLE)
-END SUBROUTINE matchup_gbrad
 
 SUBROUTINE matchup_allsky_body()
 implicit none

@@ -9,6 +9,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOS_SOIL  , ONLY : RSIMP
 
+#ifdef DOC
 !**** *SRFWDIF* -  DOES THE IMPLICIT CALCULATION FOR SOIL MOISTURE
 
 !     PURPOSE.
@@ -64,6 +65,7 @@ USE YOS_SOIL  , ONLY : RSIMP
 !                      (GENERALIZATION FOR WATER, TEMPERATURE AND ICE)  
 !      J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

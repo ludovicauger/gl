@@ -40,7 +40,6 @@ SUBROUTINE HVNMTLT(KMXVAR,CDLV,KVARL,PLAYL)
 !     R. Engelen      20-Jun-06: Introduce GHG information
 !     T. Montmerle    09-Oct-07: Introduce Doppler radar information
 !     K. Scipal       10-Sep-07: Introduced ASCAT soil moisture
-!     P. Lopez        06-Aug-10: Introduced log transform of precipitation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,7 +52,7 @@ USE YOMCOSJO , ONLY : NVAR_T,NVAR_Z,NVAR_U,NVAR_DZ,NVAR_H,&
  & NVAR_HLS,NVAR_AOD,&
  & NVAR_LRA,NVAR_GHG,CVAR_GHG,NVAR_GRG,CVAR_GRG,NVAR_RFL,&
  & NVAR_COD,NVAR_RAO,NVAR_RFA,NVAR_ODA,NVAR_DOW,&
- & NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR
+ & NVAR_SM, NVAR_SMN, NVAR_SFR
 
 IMPLICIT NONE
 
@@ -221,10 +220,6 @@ KVARL(95)=NVAR_GHG(2)
 
 CDLV(97)='SFR'
 KVARL(97)=NVAR_SFR
-
-! Log transform of precipitation (ground-based radars)
-CDLV(100)='LRR'
-KVARL(100)=NVAR_LRR
 
 IF (LHOOK) CALL DR_HOOK('HVNMTLT',1,ZHOOK_HANDLE)
 END SUBROUTINE HVNMTLT

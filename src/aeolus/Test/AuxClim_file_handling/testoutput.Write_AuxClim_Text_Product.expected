@@ -10,10 +10,10 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading AuxC
 AuxClim%SPH%AuxClim_DSD%DS_NAME                = AuxClim_ADS
 AuxClim%SPH%AuxClim_DSD%DS_TYPE                = A
 AuxClim%SPH%AuxClim_DSD%FILENAME               = <THIS DSD HAS NO FILE>
-AuxClim%SPH%AuxClim_DSD%DS_OFFSET              = +00000000000000001733 [bytes]
-AuxClim%SPH%AuxClim_DSD%DS_SIZE                = +0000192634 [bytes]
+AuxClim%SPH%AuxClim_DSD%DS_OFFSET              = +00000000000000001733
+AuxClim%SPH%AuxClim_DSD%DS_SIZE                = +0000192634
 AuxClim%SPH%AuxClim_DSD%NUM_DSR                = +0000000001
-AuxClim%SPH%AuxClim_DSD%DSR_SIZE               = +0000192634 [bytes]
+AuxClim%SPH%AuxClim_DSD%DSR_SIZE               = +0000192634
 AuxClim%SPH%AuxClim_DSD%BYTE_ORDER             = 3210
 AuxClim%SPH%AuxClim_DSD%start_of_ds            = +00000000000000001734
 AuxClim%SPH%AuxClim_DSD%end_of_ds              = +00000000000000194367

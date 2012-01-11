@@ -14,43 +14,43 @@ SUBROUTINE ACDRAGLAD (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
   & PSTRDU,PSTRDV,PRAPTRAJ)
 !**** *ACDRAGLAD * - ADJOINT COMPUTATION OF SIMPLIFIED EFFECT OF OROGRAPHIC
 !                    GRAVITY-WAVES.
-
+!
 !     Subject.
 !     --------
 !     Adjoint computation of:
 !     - COMPUTATION OF OROGRAPHIC GRAVITY-WAVES' BREAKING EFFECTS ON
 !       MOMENTUM - LINEAR PART OF COMPUTATION
-
+!
 !**   Interface.
 !     ----------
 !        *CALL* *ACDRAGLAD*
-
+!
 ! -   ARGUMENTS FOR INPUT
 !     -------------------
-
+!
 ! - DIMENSIONAL PARAMETERS OF PHYSICS
-
+!
 ! KIDIA      : START OF HORIZONTAL LOOP (IST in CPG).
 ! KFDIA      : END OF HORIZONTAL LOOP (IEND in CPG).
 ! KLON       : HORIZONTAL DIMENSIONAL.
 ! KTDIA      : START OF THE VERTICAL LOOP IN THE PHYSIC (1 IN GENERAL).
 ! KLEV       : END OF VERTICAL LOOP AND VERTICAL DIMENSION "FULL LEVEL".
 !              (NFLEVG in CPG).
-
+!
 ! - THE NAME OF THE PHYSICAL VARIABLES
-
+!
 ! - 2D (0:KLEV) .
-
+!
 ! PAPRS      : PRESSURE ON HALF LEVELS.
 ! PAPHI      : GEOPOTENTIAL ON HALF LEVELS.
-
+!
 ! The same but for trajectory
 ! ---------------------------
 ! PAPRS5     : PRESSURE ON HALF LEVELS.
 ! PAPHI5     : GEOPOTENTIAL ON HALF LEVELS.
-
+!
 ! - 2D (1:KLEV) .
-
+!
 ! PAPHIF     : GEOPOTENTIAL ON FULL LEVELS.
 ! PAPRSF     : PRESSURE ON FULL LEVELS.
 ! PDELP      : LAYER THICKNESS IN PRESSURE UNITS.
@@ -59,7 +59,7 @@ SUBROUTINE ACDRAGLAD (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PV         : Y COMPONENT OF WIND.
 ! PT         : TEMPERATURE.
 ! PQ         : SPECIFIC HUMIDITY OF WATER VAPOUR.
-
+!
 ! The same but for trajectory
 ! ---------------------------
 ! PAPHIF5    : GEOPOTENTIAL ON FULL LEVELS.
@@ -70,61 +70,60 @@ SUBROUTINE ACDRAGLAD (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PV5        : Y COMPONENT OF WIND.
 ! PT5        : TEMPERATURE.
 ! PQ5        : SPECIFIC HUMIDITY OF WATER VAPOUR.
-
+!
 ! - 1D (GEOGRAPHIC) .
-
+!
 ! PGETRL     : STANDARD DEVIATION OF OROGRAPHY (unit J/KG).
 ! PVRLAN     : ANISOTROPY OF THE RELIEF (1 = ISOTROPY).
 ! PVRLDI     : ANGLE OF MAXIMAL GRADIENT OF RELIEF WITH X-AXIS.
-
+!
 ! - 1D (PROGNOSTIC) .
-
+!
 ! PTS        : SURFACE TEMPERATURE.
 ! PQS        : SURFACE SPECIFIC HUMIDITY.
-
+!
 !-----------------------------------------------------------------------
-
+!
 ! -   ARGUMENTS FOR OUTPUT.
 !     ----------------------
-
+!
 ! - 2D (0:KLEV) .
-
+!
 ! PSTRDU     : FLUX "GRAVITY WAVE DRAG" "U".
 ! PSTRDV     : FLUX "GRAVITY WAVE DRAG" "V".
-
+!
 ! The same but for trajectory
 ! ---------------------------
 ! PSTRDU5    : FLUX "GRAVITY WAVE DRAG" "U".
 ! PSTRDV5    : FLUX "GRAVITY WAVE DRAG" "V".
-
+!
 !-----------------------------------------------------------------------
-
+!
 ! -   IMPLICIT ARGUMENTS.
 !     ---------------------
-
+!
 !-----------------------------------------------------------------------
-
+!
 !     Externals.
 !     ----------
-
+!
 !     Method.
 !     -------
-
+!
 !     Author.
 !     -------
 !      95-10, M.Janiskova
-
+!
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      Oct 09 O.Riviere new option LGWDSPNL: retrieves ZRAPP from traj.
-!      2011-06: M. Jerczynski - some cleaning to meet norms
 !-----------------------------------------------------------------------
-
+!
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+!
 USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RV       ,&
   & RCPD     ,RCPV     ,RKAPPA   ,RETV     ,RCW      ,&
   & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
@@ -134,11 +133,11 @@ USE YOMPHY   , ONLY : LCVPP    ,LNEIGE
 USE YOMPHY0  , ONLY : GWDBC    ,GWDCD    ,GWDSE    ,HOBST
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMSIMPHL, ONLY : LSMOOTHB,LGWDSPNL
-
+!
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
-
+!
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
@@ -187,10 +186,10 @@ REAL(KIND=JPRB) :: ZGWDCS(KLON),ZCP(KLON),ZFACS(KLON)&
   & ,ZSUMD(KLON),ZSUMF(KLON),ZSUMU(KLON),ZSUMV(KLON)&
   & ,ZSUSR(KLON),ZUSR(KLON),ZUSUR(KLON),ZVSUR(KLON)&
   & ,ZAA(KLON),ZBB(KLON)
-
+!
 REAL(KIND=JPRB) ::Z_PSTRDU15(KLON,0:KLEV),Z_PSTRDU25(KLON,0:KLEV)&
   & ,Z_PSTRDV15(KLON,0:KLEV),Z_PSTRDV25(KLON,0:KLEV)
-
+!
 REAL(KIND=JPRB) :: ZNBVNO5(KLON,0:KLEV),ZRAPP5(KLON,0:KLEV)&
   & ,ZRAPP15(KLON,0:KLEV),ZRAPP25(KLON,0:KLEV)&
   & ,ZRAPPH5(KLON,0:KLEV),ZRAPP115(KLON,0:KLEV)&
@@ -210,15 +209,15 @@ REAL(KIND=JPRB) :: ZNBVNO5(KLON,0:KLEV),ZRAPP5(KLON,0:KLEV)&
   & ,ZSUMD5(KLON,KLEV),ZDU5(KLON,KLEV),ZDV5(KLON,KLEV)&
   & ,ZDX5(KLON,KLEV),ZX5(KLON,KLEV),ZALPHA5(KLON,KLEV)&
   & ,ZRZ5(KLON,KLEV),ZRZ15(KLON,KLEV)
-
+!
 REAL(KIND=JPRB) :: ZGWDCS5(KLON),ZFACS5(KLON),ZOBST5(KLON),ZVA5(KLON)&
   & ,ZSTUS5(KLON),ZSTVS5(KLON),ZSUSR5(KLON),ZUSR5(KLON)&
   & ,ZUSUR5(KLON),ZVSUR5(KLON),ZSUMD15(KLON),ZSUMD25(KLON)&
   & ,ZUSTAR5(KLON),ZVSTAR5(KLON),ZVB5(KLON),ZVC5(KLON)&
   & ,ZAA5(KLON),ZBB5(KLON),ZTUNE5(KLON),ZBB15(KLON)
-
+!
 INTEGER(KIND=JPIM) :: JLEV, JLON
-
+!
 REAL(KIND=JPRB) :: Z_XXXX, Z_YYYY, ZA, ZALP1, ZALP2, ZALPHA, ZAUSR,&
   & ZAUX, ZBB1, ZCIS, ZD, ZDEL1, ZDEL2, ZDELTA, &
   & ZDPHI, ZDTETA, ZDU, ZDV, ZDX, ZEPS1, ZEPS2, &
@@ -228,57 +227,57 @@ REAL(KIND=JPRB) :: Z_XXXX, Z_YYYY, ZA, ZALP1, ZALP2, ZALPHA, ZAUSR,&
   & ZWA, ZX, ZXX, ZXZX, ZXZX1, ZZB, ZZC, ZZD, &
   & ZZP, ZZPA, ZZX, ZZX1, ZZX2, ZZZB, ZZZR, ZZZRZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
+!
 !-----------------------------------------------------------------------
-
+!
 #include "fcttrm.h"
 #include "fcttrmad.h"
-
+!
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRAGLAD',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
-
+!
 !*
 !     ------------------------------------------------------------------
 !     I - COMPUTATION OF DERIVED PARAMETERS, SECURITY CONSTANTS (FOR THE
 !     ANISOTROPY FACTOR, THE SQUARE OF THE WIND SPEED, THE NORMALISED
 !     STATIC STABILITY AND A PRECISION THRESHOLD FOR RECOMPUTED
 !     PRESSURES) AS WELL AS LIMIT ARGUMENT FOR THE SINE FUNCTION.
-
+!
 ZGDT=RG*TSPHY
 ZGDTI=1.0_JPRB/ZGDT
-
+!
 !     THE 'ALP' AND 'DEL' VALUES ARE RESULTING FROM ANALYTICAL FITS OF
 !     ELLIPTIC INTEGRALS FOR THE ANISOTROPIC CASE.
-
+!
 ZALP1=0.75_JPRB+0.25_JPRB*LOG(16._JPRB)
 ZALP2=3.5_JPRB*RPI-LOG(16._JPRB)-8._JPRB
 ZDEL1=2.75_JPRB-0.75_JPRB*LOG(16._JPRB)
 ZDEL2=-0.25_JPRB*RPI-LOG(16._JPRB)+4._JPRB
-
+!
 ZEPS1=1.E-06_JPRB
 ZEPS2=1.E-04_JPRB
 ZEPS3=1.E-09_JPRB
 ZEPS5=1.E-06_JPRB
 ZEPS6=1.E-08_JPRB
-
+!
 !*
 !     ----------------------------------------------------------------
 !     0. 2 - Computation of specific humidity of saturation and
 !     effective ratio of L and Cp for condensation/evaporation,
 !     computation of gass constant for air
-
+!
 ! For trajectory
 ! ---------------------------
 ! - TEMPORARY(S) 2D (1:KLEV) .
-
+!
 ! ZLH5      : LATENT HEAT
 ! ZQSAT5    : SPECIFIC HUMIDITY OF SATURATION
 ! ZLSCPE5   : EFFECTIVE RATIO OF L AND Cp FOR CONDENSATION/EVAPORATION
 ! ZR5       : GASS CONSTANT FOR AIR
-
+!
 ! ZCP5      : VALUE OF ATMOSPHERIC Cp
-
+!
 DO JLEV=KTDIA,KLEV
   DO JLON=KIDIA,KFDIA
     !
@@ -315,25 +314,25 @@ DO JLEV=KTDIA,KLEV
     ENDIF
   ENDDO
 ENDDO
-
+!
 !*
 !     -----------------------------------------------------------------
 !     0. 3 - Computation of one over G time the Brunt-Vaisala frequency
 !     divided by density the whole being squared as well as density
 !     for G.W.D.
-
+!
 ! For trajectory
 ! --------------
 ! - TEMPORARY(S) 2D (0:KLEV) .
-
+!
 ! ZNBVNO5   : SQUARE OF BRUNT-VAISALA FR. DIVIDED BY G AND DENSITY
-
+!
 ! - TEMPORARY 1D
-
+!
 ! ZGWDCS5   : DENSITY AT THE SURFACE FOR OROGRAPHIC DRAG.
-
+!
 ZRVMD=RV-RD
-
+!
 IF (.NOT.LGWDSPNL) THEN
   DO JLEV=KTDIA,KLEV-1
     DO JLON=KIDIA,KFDIA
@@ -396,7 +395,7 @@ IF (.NOT.LGWDSPNL) THEN
   ENDDO
   !
 ENDIF
-
+!
 DO JLON=KIDIA,KFDIA
   !
   ZDPHI5(JLON,KLEV)=PAPHIF5(JLON,KLEV)-PAPHI5(JLON,KLEV)
@@ -428,22 +427,22 @@ DO JLON=KIDIA,KFDIA
   ZGWDCS5(JLON)=PAPRS5(JLON,KLEV)*ZRTI5(JLON,KLEV)
   !
 ENDDO
-
+!
 !*
 !     ------------------------------------------------------------------
 !     0. 4 - Preliminary computations for the layer's pressure thickness
 !     divided by G*DT and its inverse for all levels as well as setting
 !     to zero the weights for the integral over the depth of the
 !     orographic obstacle.
-
+!
 ! For trajectory
 ! --------------
 ! - TEMPORARY(S) 2D (1:KLEV) .
-
+!
 ! ZPOID5    : DP/(RG*DT) FOR A GIVEN LEVEL AND A GIVEN TIME STEP.
 ! ZIPOI5    : INVERSE OF ZPOID.
 ! ZWGHT5    : WEIGHTS FOR THE INTEGRAL OVER THE DEPTH OF THE OBSTACLE.
-
+!
 DO JLEV=KTDIA,KLEV
   DO JLON=KIDIA,KFDIA
     !
@@ -453,40 +452,40 @@ DO JLEV=KTDIA,KLEV
     !
   ENDDO
 ENDDO
-
+!
 !*
 !     ------------------------------------------------------------------
 !     0. 5 - Surface computations and initialization for the ascending
 !     loop.
-
+!
 ! For trajectory
 ! --------------
 ! - TEMPORARY(S) 2D (0:KLEV) .
-
+!
 ! ZNFNO5    : NORMALISED EFECTIVE BRUNT-VAISALA FREQUENCY (N/RHO/G).
 ! ZRAPP5    : RATIO OF THE UPPER AIR FLUX TO THE SURFACE ONE.
 ! ZU5       : X COMPONENT OF THE EFFECTIVE WIND.
 ! ZV5       : Y COMPONENT OF THE EFFECTIVE WIND.
-
+!
 !     Vertical averaging over the thickness of the orographic obstacle
 !     and calculation of the effective values (wind and stability)
 !     through linear combinations between the averages (chosen at the
 !     surface) and the original values (obtained again at the effective
 !     height of the obstacles.
-
+!
 ! For trajectory
 ! --------------
 ! - TEMPORARY 1D .
-
+!
 ! ZOBST5    : EFFECTIVE HEIGHT OF THE OBSTACLE IN PRESSURE COORDINATE.
-
+!
 ! - TEMPORARY(S) 2D .
 ! ZSUMF5    : AVERAGED VALUE FOR A SQUARED "N/RHO/G" (<0 ACCEPTED).
 ! ZSUMU5    : AVERAGED VALUE FOR THE "U" WIND.
 ! ZSUMV5    : AVERAGED VALUE FOR THE "V" WIND.
-
+!
 !     Weighted summation.
-
+!
 DO JLON=KIDIA,KFDIA
   ZOBST5(JLON)=MIN(PAPRS5(JLON,KLEV)&
     & -PAPRSF5(JLON,KTDIA),MAX(PAPRS5(JLON,KLEV)&
@@ -507,7 +506,7 @@ DO JLON=KIDIA,KFDIA
   ZSUMV5(JLON,KLEV)=ZWGHT5(JLON,KLEV)*PV5(JLON,KLEV)
   ZSUMF5(JLON,KLEV)=ZWGHT5(JLON,KLEV)*ZNBVNO5(JLON,KLEV)
 ENDDO
-
+!
 DO JLEV=KLEV-1,KTDIA,-1
   !
   DO JLON=KIDIA,KFDIA
@@ -532,9 +531,9 @@ DO JLEV=KLEV-1,KTDIA,-1
   ENDDO
   !
 ENDDO
-
+!
 !     Linear combination.
-
+!
 IF(.NOT.LGWDSPNL) THEN
   DO JLON=KIDIA,KFDIA
     ZNFNO5(JLON,KLEV)=SQRT(MAX(0.0_JPRB,ZSUMF5(JLON,KTDIA)))
@@ -566,7 +565,7 @@ IF(.NOT.LGWDSPNL) THEN
   ENDDO
   !
 ENDIF
-
+!
 DO JLON=KIDIA,KFDIA
   !
   ! Computation of a fictitious wind that would correspond, in the
@@ -638,8 +637,8 @@ DO JLON=KIDIA,KFDIA
     !
   ENDIF
 ENDDO
-
-
+!
+!
 IF (.NOT.LGWDSPNL) THEN
   ! *
   ! ------------------------------------------------------------------
@@ -775,11 +774,11 @@ ELSE
     ENDDO
   ENDDO
 ENDIF
-
-
+!
+!
 !     Numerical security (use of an algorithm inspired by the one of the
 !     mass-flux type deep convection routines).
-
+!
 IF (.NOT.LGWDSPNL) THEN
   !
   DO JLEV=KTDIA,KLEV
@@ -819,9 +818,9 @@ IF (.NOT.LGWDSPNL) THEN
   ENDDO
 ENDIF
 !*
-
+!
 !     INITIALIZATION OF THE LOCAL VARIABLES
-
+!
 ZGWDCS(:)=0.0_JPRB
 ZCP(:)=0.0_JPRB
 ZFACS(:)=0.0_JPRB
@@ -838,7 +837,7 @@ ZUSUR(:)=0.0_JPRB
 ZVSUR(:)=0.0_JPRB
 ZAA(:)=0.0_JPRB
 ZBB(:)=0.0_JPRB
-
+!
 ZLSCPE(:,:)=0.0_JPRB
 ZQSAT(:,:)=0.0_JPRB
 ZR(:,:)=0.0_JPRB
@@ -847,28 +846,28 @@ ZIPOI(:,:)=0.0_JPRB
 ZPOID(:,:)=0.0_JPRB
 ZU(:,:)=0.0_JPRB
 ZV(:,:)=0.0_JPRB
-
+!
 ZNBVNO(:,:)=0.0_JPRB
 ZRAPP(:,:)=0.0_JPRB
 ZNFNO(:,:)=0.0_JPRB
 ZWGHT(:,:)=0.0_JPRB
 ZRAPPH(:,:)=0.0_JPRB
-
+!
 !*
 !     ------------------------------------------------------------------
 !     VII - DESCENDING LOOP FOR THE COMBINATION OF EFFECTS AND THE
 !     NUMERICAL SECURITIES LEADING TO THE FINAL FLUX CALCULATION.
-
+!
 !     PSEUDO-IMPLICIT ALGORITHM WITH RESPECT TO THE EFFECTIVE SURFACE
 !     WIND PROJECTED ON THE STRESS DIRECTION.
-
+!
 ! - TEMPORARY(S) 1D .
-
+!
 ! ZSUMD     : AVERAGED WIND TENDENCIES PROJECTED ON THE STRESS' DIREC..
-
+!
 !     NUMERICAL SECURITY (USE OF AN ALGORITHM INSPIRED BY THE ONE OF THE
 !     MASS-FLUX TYPE DEEP CONVECTION ROUTINES).
-
+!
 IF (.NOT.LGWDSPNL) THEN
   DO JLEV=KLEV,KTDIA,-1
     DO JLON=KIDIA,KFDIA
@@ -949,7 +948,7 @@ ELSE
   PSTRDV(:,:)=0.0
   !
 ENDIF
-
+!
 IF(.NOT.LGWDSPNL) THEN
   !
   ! FINAL AVERAGED VALUE, LINEAR REDUCTION FACTOR AND ITS USE.
@@ -1165,32 +1164,32 @@ IF(.NOT.LGWDSPNL) THEN
   ENDDO
   !
 ENDIF
-
+!
 !*
 !     ------------------------------------------------------------------
 !     V - SURFACE COMPUTATIONS AND INITIALIZATION FOR THE ASCENDING
 !     LOOP.
-
+!
 ! - TEMPORARY(S) 2D (0:KLEV) .
-
+!
 ! ZNFNO     : NORMALISED EFECTIVE BRUNT-VAISALA FREQUENCY (N/RHO/G).
 ! ZRAPP     : RATIO OF THE UPPER AIR FLUX TO THE SURFACE ONE.
 ! ZU        : X COMPONENT OF THE EFFECTIVE WIND.
 ! ZV        : Y COMPONENT OF THE EFFECTIVE WIND.
-
+!
 !     VERTICAL AVERAGING OVER THE THICKNESS OF THE OROGRAPHIC OBSTACLE
 !     AND CALCULATION OF THE EFFECTIVE VALUES (WIND AND STABILITY)
 !     THROUGH LINEAR COMBINATIONS BETWEEN THE AVERAGES (CHOSEN AT THE
 !     SURFACE) AND THE ORIGINAL VALUES (OBTAINED AGAIN AT THE EFFECTIVE
 !     HEIGHT OF THE OBSTACLE).
-
+!
 ! - TEMPORARY(S) 1D .
-
+!
 ! ZOBST     : EFFECTIVE HEIGHT OF THE OBSTACLE IN PRESSURE COORDINATE.
 ! ZSUMF     : AVERAGED VALUE FOR A SQUARED "N/RHO/G" (<0 ACCEPTED).
 ! ZSUMU     : AVERAGED VALUE FOR THE "U" WIND.
 ! ZSUMV     : AVERAGED VALUE FOR THE "V" WIND.
-
+!
 DO JLON=KIDIA,KFDIA
   ZTUNE=0.0_JPRB
   ZBB1=0.0_JPRB
@@ -1308,7 +1307,7 @@ DO JLON=KIDIA,KFDIA
   ZSUMV(JLON)=ZSUMV(JLON)+ZUSTAR*SIN(2.0_JPRB*PVRLDI(JLON))
   !
 ENDDO
-
+!
 IF (.NOT.LGWDSPNL) THEN
   !
   ! LINEAR COMBINATION.
@@ -1401,9 +1400,9 @@ IF (.NOT.LGWDSPNL) THEN
     ENDIF
   ENDDO
 ENDIF
-
+!
 !     WEIGHTED SUMMATION.
-
+!
 DO JLEV=KTDIA,KLEV-1
   !
   DO JLON=KIDIA,KFDIA
@@ -1445,7 +1444,7 @@ DO JLEV=KTDIA,KLEV-1
     ENDIF
   ENDDO
 ENDDO
-
+!
 DO JLON=KIDIA,KFDIA
   ZVA=0.0_JPRB
   ZVB=0.0_JPRB
@@ -1489,20 +1488,20 @@ DO JLON=KIDIA,KFDIA
   PAPRS(JLON,KLEV)=PAPRS(JLON,KLEV)+ZVA
   PAPRSF(JLON,KLEV)=PAPRSF(JLON,KLEV)-ZVA
 ENDDO
-
+!
 !*
 !     ------------------------------------------------------------------
 !     IV - PRELIMINARY COMPUTATIONS FOR THE LAYER'S PRESSURE THICKNESS
 !     DIVIDED BY G*DT AND ITS INVERSE FOR ALL LEVELS AS WELL AS SETTING
 !     TO ZERO THE WEIGHTS FOR THE INTEGRAL OVER THE DEPTH OF THE
 !     OROGRAPHIC OBSTACLE.
-
+!
 ! - TEMPORARY(S) 2D (1:KLEV) .
-
+!
 ! ZPOID     : DP/(RG*DT) FOR A GIVEN LEVEL AND A GIVEN TIME STEP.
 ! ZIPOI     : INVERSE OF ZPOID.
 ! ZWGHT     : WEIGHTS FOR THE INTEGRAL OVER THE DEPTH OF THE OBSTACLE.
-
+!
 DO JLEV=KLEV,KTDIA,-1
   DO JLON=KIDIA,KFDIA
     ZWGHT(JLON,JLEV)=0.0_JPRB
@@ -1514,24 +1513,24 @@ DO JLEV=KLEV,KTDIA,-1
     ZPOID(JLON,JLEV)=0.0_JPRB
   ENDDO
 ENDDO
-
+!
 !*
 !     -----------------------------------------------------------------
 !     III - COMPUTATION OF ONE OVER G TIME THE BRUNT-VAISALA FREQUENCY
 !     DIVIDED BY DENSITY THE WHOLE BEING SQUARED AS WELL AS DENSITY
 !     FOR G.W.D.
-
+!
 ! - TEMPORARY(S) 2D (0:KLEV) .
-
+!
 ! ZNBVNO    : SQUARE OF BRUNT-VAISALA FR. DIVIDED BY G AND DENSITY
-
+!
 ! - TEMPORARY 1D
-
+!
 ! ZGWDCS    : DENSITY AT THE SURFACE FOR OROGRAPHIC DRAG.
 ! ZRS       : GASSCONSTANT FOR AIRAT THE SURFACE
-
+!
 ZRVMD=RV-RD
-
+!
 DO JLON=KIDIA,KFDIA
   ZRTI=0.0_JPRB
   ZSTA=0.0_JPRB
@@ -1595,8 +1594,8 @@ DO JLON=KIDIA,KFDIA
   PAPHIF(JLON,KLEV)=PAPHIF(JLON,KLEV)+ZDPHI
   PAPHI(JLON,KLEV)=PAPHI(JLON,KLEV)-ZDPHI
 ENDDO
-
-
+!
+!
 IF (.NOT.LGWDSPNL) THEN
   DO JLEV=KLEV-1,KTDIA,-1
     DO JLON=KIDIA,KFDIA
@@ -1700,24 +1699,24 @@ IF (.NOT.LGWDSPNL) THEN
     ENDDO
   ENDDO
 ENDIF
-
+!
 !*
 !     ----------------------------------------------------------------
 !     II - COMPUTATION OF SPECIFIC HUMIDITY OF SATURATION AND
 !     EFFECTIVE RATIO OF L AND Cp FOR CONDENSATION/EVAPORATION,
 !     COMPUTATION OF GASS CONSTANT FOR AIR
-
+!
 ! - TEMPORARY(S) 2D (1:KLEV) .
-
+!
 ! ZLH       : LATENT HEAT
 ! ZQSAT     : SPECIFIC HUMIDITY OF SATURATION
 ! ZLSCPE    : EFFECTIVE RATIO OF L AND Cp FOR CONDENSATION/EVAPORATION
 ! ZR        : GASS CONSTANT FOR AIR
-
+!
 ! - TEMPORARY 1D
-
+!
 ! ZCP       : VALUE OF ATMOSPHERIC Cp
-
+!
 DO JLEV=KLEV,KTDIA,-1
   DO JLON=KIDIA,KFDIA
     ZESP=0.0_JPRB
@@ -1772,7 +1771,7 @@ DO JLEV=KLEV,KTDIA,-1
     ZR(JLON,JLEV)=0.0_JPRB
   ENDDO
 ENDDO
-
+!
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRAGLAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDRAGLAD

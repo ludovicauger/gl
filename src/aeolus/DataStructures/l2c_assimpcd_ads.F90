@@ -5,8 +5,8 @@ module L2C_AssimPCD_ADS
   !
   !     a module to handle the 
   !     L2C AssimilationProduct Confidence Data Annotation dataset
-  !     as defined in AE-IF_ECMWF-L2BP-001 (L2B/L2C IODD), version 1.40 
-  !     section 4.3.5  (dated 28-Feb-2009)
+  !     as defined in AE-IF_ECMWF-L2BP-001 (L2B/L2C IODD), version ... 
+  !     sec. ..., 
   !
   !     Written by D. Tan, ECMWF 
   !     created:     17-Oct-2006
@@ -23,11 +23,6 @@ module L2C_AssimPCD_ADS
   !     26-Jun-2007 J. de Kloe  remove some unused variables
   !     16-Jan-2008 J. de Kloe  phase out integer kind i_ 
   !     30-Sep-2008 J. de Kloe  remove several unused routines and parameters
-  !     25-Jan-2011 J. de Kloe  change the looping in 
-  !                             AsciiWrite_L2C_AssimPCD_ADS to print the actual
-  !                             number of profiles in stead of the complete
-  !                             datastructure
-  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -255,6 +250,15 @@ contains
 
   end subroutine Init_L2B_Input_Screening
     !  #]
+! todo: remove this one
+!  subroutine Delete_L2B_Input_Screening(L2B_Input_Scr)
+!    !  #[
+!    TYPE(L2B_Input_Screening_Type), intent(inout) :: L2B_Input_Scr
+!
+!    ! No pointers so nothing to do
+!
+!  end subroutine Delete_L2B_Input_Screening
+!    !  #]
   subroutine AsciiWrite_L2B_Input_Screening(&
                                       L2B_Input_Screening,&
                                       fileunit,prefix,&
@@ -473,6 +477,15 @@ contains
 
   end subroutine Init_HLOS_Observation_Errors
     !  #]
+! todo: remove this one
+!  subroutine Delete_HLOS_Observation_Errors(HLOS_Observation_Errors)
+!    !  #[
+!    TYPE(HLOS_Observation_Errors_Type), intent(inout) :: HLOS_Observation_Errors
+!
+!    ! No pointers so nothing to do
+!
+!  end subroutine Delete_HLOS_Observation_Errors
+!    !  #]
   subroutine AsciiWrite_HLOS_Obs_Errors(HLOS_Observation_Errors,&
                                         fileunit,prefix,error_flag)
     !  #[
@@ -919,6 +932,15 @@ contains
 
   end subroutine Init_L2B_Mie_Obs_Screening
     !  #]
+! todo: remove this one
+!  subroutine Delete_L2B_Mie_Obs_Screening(L2B_Mie_Obs_Screening)
+!    !  #[
+!    TYPE(L2B_Mie_Obs_Screening_Type), intent(inout) :: L2B_Mie_Obs_Screening
+!
+!    ! No pointers so nothing to do
+!
+!  end subroutine Delete_L2B_Mie_Obs_Screening
+!    !  #]
   subroutine AsciiWrite_L2B_Mie_Obs_Screen(&
                                       L2B_Mie_Obs_Screening,&
                                       fileunit,prefix,&
@@ -1446,6 +1468,15 @@ contains
 
   end subroutine Init_L2B_Rayleigh_Obs_Screening
     !  #]
+!todo: remove this one
+!  subroutine Delete_L2B_Rayl_Obs_Screening(L2B_Rayleigh_Obs_Screening)
+!    !  #[
+!    TYPE(L2B_Rayleigh_Obs_Screening_Type), intent(inout) :: L2B_Rayleigh_Obs_Screening
+!
+!    ! No pointers so nothing to do
+!
+!  end subroutine Delete_L2B_Rayl_Obs_Screening
+!    !  #]
   subroutine AsciiWrite_L2B_Rayl_Obs_Screen(L2B_Rayleigh_Obs_Screening,&
                                             fileunit,prefix,error_flag)
     !  #[
@@ -2082,7 +2113,7 @@ contains
     integer,                intent(in)  :: fileunit         ! input
     character(len=*),       intent(in)  :: prefix           ! input
     logical,                intent(in)  :: PrintAll         ! input
-    integer,                intent(out) :: error_flag       ! output
+    integer,                 intent(out) :: error_flag       ! output
 
     ! local variables
     integer :: i, s, step
@@ -2122,7 +2153,7 @@ contains
     IF (error_flag .ne. no_error) goto 999
 
     IF (associated(L2C_AssimPCD_ADS%L2C_Mie_Quality_Params)) THEN
-       s=L2C_AssimPCD_ADS%N_Obs_Mie_Actual
+       s=size(L2C_AssimPCD_ADS%L2C_Mie_Quality_Params)
        IF (PrintAll .or. (s .le. 1)) THEN
           step=1
        ELSE
@@ -2142,7 +2173,7 @@ contains
     END IF
 
     IF (associated(L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params)) THEN
-       s=L2C_AssimPCD_ADS%N_Obs_Rayleigh_Actual
+       s=size(L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params)
        IF (PrintAll .or. (s .le. 1)) THEN
           step=1
        ELSE

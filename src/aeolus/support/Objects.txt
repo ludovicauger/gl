@@ -18,5 +18,4 @@ OBJECTS_SUPPORT = \
    $(DEP_SUPPORT)latlon_handling.o \
    $(DEP_SUPPORT)tempfile_handling.o \
    $(DEP_SUPPORT)gnuplot_module.o \
-   $(DEP_SUPPORT)binning.o \
-   $(DEP_SUPPORT)lexer.o
+   $(DEP_SUPPORT)binning.o

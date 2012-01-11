@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     25-Feb-2005              #
-#    last change: 05-Oct-2010              #
+#    last change: 13-Jan-2010              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -111,6 +111,7 @@ MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
 EXECUTABLE1          = L2B_processor
+EXECUTABLE2          = Dummy_L2C_processor
 
 # objects needed by the executables
 DEP_OBJECTS = $(OBJECTS_SUPPORT) \
@@ -138,9 +139,15 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
 #              $(OBJECTS_PREPROC)
 
 OBJECTS1 = $(DEP_OBJECTS) l2bp_module.o
+OBJECTS2 = $(OBJECTS_SUPPORT) \
+           $(OBJECTS_DATASTRUCTURES) \
+           $(OBJECTS_XML) \
+           $(OBJECTS_KVT_MODULE) \
+           $(OBJECTS_DIRECTBINARYIO) \
+           $(OBJECTS_L2BC_FILE_HANDLING)
 
 # make the main program when make is used without options
-all: $(EXECUTABLE1)
+all: $(EXECUTABLE1) $(EXECUTABLE2)
 
 # link the executables
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -149,8 +156,16 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
                 $(EXECUTABLE1).o $(OBJECTS1) \
                 $(XML_LIBS_DIR) $(XML_LIBS)
 
+$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
+                $(EXECUTABLE2).o $(OBJECTS2) \
+                $(XML_LIBS_DIR) $(XML_LIBS)
+
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
+
+$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
 
 # make the L2BP_module
 l2bp_module.o: l2bp_module.F90 $(DEP_OBJECTS)
@@ -253,5 +268,5 @@ clean:
 	@$(RM) $(RMFLAGS) *.o
 	@$(RM) $(RMFLAGS) *~
 	@$(RM) $(RMFLAGS) NWPmetaData.*
-	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
 #--------------------------------------------------------------------

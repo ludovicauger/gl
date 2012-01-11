@@ -1,9 +1,4 @@
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L2B header file
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] Warning in ReadL2BCfile: L2B filename differs from the name specified in the Fixed Header.Possibly this file was renamed?
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L2B binary file: AE_TEST_ALD_U_N_2B_20010312T123456_20010312T123700_0003.DBL
  Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
  Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
  Read_L2BC_SPH_from_KVT: reading and comparing L2B SPH-KVT
@@ -32,36 +27,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 fr
  DSD order is OK
  DS distance check OK
  Num_BRC, BRC_Start, BRC_Stop =  2 1 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L2B binary file: AE_TEST_ALD_U_N_2B_20010312T123456_20010312T123700_0003.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Geoloc_ADS dataset nr. 1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Geoloc_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%PCD_ADS dataset nr. 1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Mie_MDS dataset nr. 1
+ trying to read the binary Geoloc_ADS nr.  1
+ trying to read the binary PCD_ADS nr.  1
+ pos_start= 5585
+ trying to read the binary Mie_MDS nr.  1
+ pos_start= 23017
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
  Read_Meas_Map: N_Meas= 8
  Read_Meas_Map: N_Range_Bins= 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Rayleigh_MDS dataset nr. 1
+ trying to read the binary Rayleigh_MDS nr.  1
+ pos_start= 24205
  Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
  [missing]                  
  Read_Meas_Map: N_Meas= 8
  Read_Meas_Map: N_Range_Bins= 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #2 from L2B binary file: AE_TEST_ALD_U_N_2B_20010312T123456_20010312T123700_0003.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Geoloc_ADS dataset nr. 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Geoloc_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%PCD_ADS dataset nr. 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Mie_MDS dataset nr. 2
+ trying to read the binary Geoloc_ADS nr.  2
+ trying to read the binary PCD_ADS nr.  2
+ pos_start= 14301
+ trying to read the binary Mie_MDS nr.  2
+ pos_start= 23611
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
  Read_Meas_Map: N_Meas= 8
  Read_Meas_Map: N_Range_Bins= 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Rayleigh_MDS dataset nr. 2
+ trying to read the binary Rayleigh_MDS nr.  2
+ pos_start= 24799
  Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
  [missing]                  
  Read_Meas_Map: N_Meas= 8
  Read_Meas_Map: N_Range_Bins= 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_MDS
  Conversion to ASCII was successfull

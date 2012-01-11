@@ -14,7 +14,6 @@ CREATE VIEW sathdr_screen_satob AS
          satellite_identifier@sat READONLY,               // r/o
          comp_method READONLY,             // r/o
          tb@satob READONLY,                // r/o
-         height_assignment_method READONLY,  // r/o
          t@satob,                 // possibly updated
          zenith,            // possibly updated
          shear@satob,             // possibly updated
@@ -29,11 +28,7 @@ CREATE VIEW sathdr_screen_satob AS
          p_old@satob,             // possibly updated
          u_old@satob,             // possibly updated
          v_old@satob,             // possibly updated
-         tracking_error_u,        // possibly updated
-         tracking_error_v,        // possibly updated
-         h_assignment_error_u,    // possibly updated
-         h_assignment_error_v,    // possibly updated
-         error_in_h_assignment,   // possibly updated
+         weight[1:$mx_satob_weight],            // possibly updated
     FROM index, hdr, sat, satob
    WHERE kset = $kset
      AND obstype = $satob 

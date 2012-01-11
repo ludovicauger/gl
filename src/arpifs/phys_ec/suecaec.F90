@@ -27,7 +27,7 @@ SUBROUTINE SUECAEC ( KINDAT, KMINUT )
 ! RTAESS : SEA SALT AEROSOL
 ! RTAESU : SULFATE AEROSOL
 
-!-- GISS HISTORY OF STRATOSPHERIC VOLCANIC AEROSOLS
+!-- GISS HISTORY OF VOLCANIC AEROSOLS
 
 ! RTAEVO : VOLCANIC AEROSOL
 
@@ -57,15 +57,12 @@ SUBROUTINE SUECAEC ( KINDAT, KMINUT )
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
 !      JJ.Morcrette 20080206 revision handling GISS volcanic aerosols
-!      H.Hersbach  08-11-2010 Option for reading GISS volcanic aerosols from file
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMLUN   , ONLY : NULOUT, FOPEN
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOEAERC   ,ONLY : RAERBC, RAEROR, RAERSD, RAERSS, RAERSU,&
- & REPAER, RTAEBC, RTAEOR, RTAESD, RTAESS, RTAESU, RTAEVO,&
- & LVOLCDATA,CVOLCDATA  
+ & REPAER, RTAEBC, RTAEOR, RTAESD, RTAESS, RTAESU, RTAEVO  
 
 IMPLICIT NONE
 
@@ -74,112 +71,35 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KMINUT
 
 !     -----------------------------------------------------------------
 
-INTEGER(KIND=JPIM),PARAMETER    :: ISHIST=1850, IEHIST=2100, INLAT=24
-REAL(KIND=JPRB),SAVE :: ZLATV(INLAT) , ZAERV(INLAT,ISHIST:IEHIST,12)
+REAL(KIND=JPRB),SAVE :: ZLATV(24) , ZAERV(24,1957:2010,12)
 REAL(KIND=JPRB),SAVE :: ZYTIME(12), ZMDAY(12) 
 
 INTEGER(KIND=JPIM) :: IDY, IM, IM1, IM2, IMN, IYR, IYR1, IYR2, JI, JL
 INTEGER(KIND=JPIM) :: IDYADD, IDAYMIN, IT1, IT2, INYR, INMN, INDY, IMV1, IMV2
 INTEGER(KIND=JPIM) :: ILMO(12)
 
-INTEGER(KIND=JPIM) :: IU,INLEV,IYEAR,ILAT,IDUM
-REAL(KIND=JPRB)    :: Z_GRID, ZINT, ZLAT, ZRES, ZRESM, ZRESP, ZTIMI, ZXTIME
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE, ZW1, ZW2, ZAERVY(12)
-CHARACTER(LEN=1000):: CLINE
+REAL(KIND=JPRB) :: Z_GRID, ZINT, ZLAT, ZRES, ZRESM, ZRESP, ZTIMI, ZXTIME
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZW1, ZW2
 
-INTEGER(KIND=JPIM),SAVE :: ISYEAR=IEHIST, IEYEAR=ISHIST
-LOGICAL           ,SAVE :: LLFIRSTCALL = .TRUE.
+LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.
 
 #include "abor1.intfb.h"
 #include "updcal.intfb.h"
-#include "fcttim.h"      
 
+#include "fcttim.h"      
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECAEC',0,ZHOOK_HANDLE)
 
 IF(LLFIRSTCALL) THEN
 
-  ZMDAY = (/&
-   & 31._JPRB,    59.25_JPRB,  90.25_JPRB, 120.25_JPRB, 151.25_JPRB, 181.25_JPRB &
-   & ,  212.25_JPRB, 243.25_JPRB, 273.25_JPRB, 304.25_JPRB, 334.25_JPRB, 365.25_JPRB &
-   & /)
-  ZYTIME= (/&
-   & 22320._JPRB,  64980._JPRB, 107640._JPRB, 151560._JPRB, 195480._JPRB, 239400._JPRB &
-   & , 283320._JPRB, 327960._JPRB, 371880._JPRB, 415800._JPRB, 459720._JPRB, 503640._JPRB &
-   & /)
-
-  INLEV=0
-  ZAERV(:,:,:)=0.0_JPRB
-
-  IF(TRIM(CVOLCDATA)=="")LVOLCDATA=.FALSE.
-  IF (LVOLCDATA) THEN
-!- Read Volcanic GISS data from file, in ascii format as originally provided:
-!
-!    Optical Thickness in <xx1>to<yy1> km Level
-!    Year/Lat Jan   Feb   Mar   Apr   May   Jun   Jul   Aug   Sep   Oct   Nov   Dec 
-!    <year1> <lat1>  <optical thickness, Jan> ... <optical thickness, Dec> 
-!            <lat2>  <optical thickness, Jan> ... <optical thickness, Dec>
-!             .....
-!            <lat24> <optical thickness, Jan> ... <optical thickness, Dec>
-!    <year2> <lat1>  <optical thickness, Jan> ... <optical thickness, Dec> 
-!             .....
-!    Optical Thickness in <xx2>to<yy2> km Level
-!             .....
-
-     CALL FOPEN(KUNIT=IU,CDFILE=TRIM(CVOLCDATA),CDFORM='FORMATTED',CDTEXT="SUECAEC VOLCANIC HISTORY FILE")
-
-     ILAT=1
-     DO IDUM=1,100*INLAT*(IEHIST-ISHIST+1)  ! Dummy counter up to 100 levels to prevent endless loop
-       READ(IU,'(A1000)',END=999)CLINE
-       IF (INDEX(CLINE,"Optical")/=0) THEN
-          INLEV=INLEV+1
-          WRITE(NULOUT,'(A,I2,":",X,A)')"SUECAEC: INLEV=",INLEV,TRIM(CLINE)
-          CYCLE
-       ENDIF
-       IF (INDEX(CLINE,"Year")   /=0) CYCLE
-
-       IF (ILAT==1) THEN
-          READ(CLINE,*)IYEAR,ZLATV(ILAT),ZAERVY(1:12)
-          ISYEAR=MIN(ISYEAR,IYEAR)
-          IEYEAR=MAX(IEYEAR,IYEAR)
-       ELSE
-          READ(CLINE,*)      ZLATV(ILAT),ZAERVY(1:12)
-       ENDIF
-
-!    - Sum all vertical levels to get total optical thickness
-!    - In future one might wish to retain level-dependent info
-       ZAERV(ILAT,IYEAR,1:12)=ZAERV(ILAT,IYEAR,1:12)+ZAERVY(1:12)
-
-       ILAT=MOD(ILAT,INLAT)+1
-     ENDDO
-     CALL ABOR1('SUECAEC: GISS HISTORY FILE TOO LONG')
-999  CONTINUE
-     CLOSE (IU)
-
-!  - Write out some statistics
-     DO IYEAR=ISYEAR,IEYEAR
-       WRITE(NULOUT,*)"SUECAEC: AVERAGE VOLCANIC OPTICAL DEPTH FOR YEAR ",&
-       &               IYEAR,":, ",SUM(ZAERV(1:INLAT,IYEAR,1:12))/(INLAT*12)
-     ENDDO
-
-
-!- Use hard-coded Volcanic GISS data; runs from 1957 only; not latest available set
-  ELSE
-    ISYEAR=1957
-    IEYEAR =2010
-    CALL PART1
-    CALL PART2
-    CALL PART3
-    CALL PART4
-    CALL PART5
-    CALL PART6
-    CALL PART7
-!   - Rescale to optical depth
-    ZAERV(:,:,:)=1.E-04_JPRB*ZAERV(:,:,:)
-  ENDIF
-
-  WRITE(NULOUT,'(A,I3,2I6)')"SUECAEC: INLEV,ISYEAR,IEYEAR=",INLEV,ISYEAR,IEYEAR
+  CALL PART1
+  CALL PART2
+  CALL PART3
+  CALL PART4
+  CALL PART5
+  CALL PART6
+  CALL PART7
  
 ENDIF
 !     ------------------------------------------------------------------
@@ -265,11 +185,11 @@ ELSE
   IT1=16-ILMO(IMV1)
   IT2=16
 ENDIF
-! Ensure date within range as provided in data set
-IYR1=MAX(IYR1,ISYEAR)
-IYR2=MAX(IYR2,ISYEAR)
-IYR1=MIN(IYR1,IEYEAR)
-IYR2=MIN(IYR2,IEYEAR)
+! Ensure date within 1957-2010 range
+IYR1=MAX(IYR1,1957)
+IYR2=MAX(IYR2,1957)
+IYR1=MIN(IYR1,2010)
+IYR2=MIN(IYR2,2010)
 
 ZW1=REAL(IT2*1440-(INDY*1440+IDAYMIN),JPRB)/REAL((IT2-IT1)*1440,JPRB)
 ZW2=1.0_JPRB-ZW1
@@ -316,11 +236,9 @@ DO JI=1,46
       ZRES=ZRESP-ZINT*(ZRESP-ZRESM)
     ENDIF
   ENDDO
-  RTAEVO(JI)=ZRES
+!  RTAEVO(JI) is now total optical thickness
+  RTAEVO(JI)=ZRES*1.E-04_JPRB
 ENDDO
-
-WRITE(NULOUT,*)"SUECAEC: GLOBAL AVERAGE VOLCANIC SULPHATE FOR (KINDAT,KMINUT) ", &
-    & KINDAT, KMINUT, SUM(RTAEVO)/46._JPRB 
 
 !-- security for aerosol optical thickness
 REPAER=1.E-12_JPRB
@@ -340,6 +258,16 @@ SUBROUTINE PART1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUECAEC:PART1',0,ZHOOK_HANDLE)
+
+
+ZMDAY = (/&
+ & 31._JPRB,    59.25_JPRB,  90.25_JPRB, 120.25_JPRB, 151.25_JPRB, 181.25_JPRB &
+ & ,  212.25_JPRB, 243.25_JPRB, 273.25_JPRB, 304.25_JPRB, 334.25_JPRB, 365.25_JPRB &
+ & /)  
+ZYTIME= (/&
+ & 22320._JPRB,  64980._JPRB, 107640._JPRB, 151560._JPRB, 195480._JPRB, 239400._JPRB &
+ & , 283320._JPRB, 327960._JPRB, 371880._JPRB, 415800._JPRB, 459720._JPRB, 503640._JPRB &
+ & /)  
 
 !     ------------------------------------------------------------------
 

@@ -34,12 +34,7 @@ module L2B_AuxPar_DataStructure
   !     11-Jan-2010 J. de Kloe implement method Scat_Ratio_from_L1B_refined
   !     19-Jan-2010 J. de Kloe implement additional switches and screening pars
   !     23-Mar-2010 J. de Kloe various format and unit changes
-  !     30-Jun-2010 J. de Kloe added Copy_L1B_Mie_Core_Algorithm_Params 
-  !                            and Maximum_Altitude_for_Assuming_Rho_1
-  !     09-Jul-2010 J. de Kloe renamed Maximum_Altitude_for_Assuming_Rho_1
-  !                            to Minimum_Altitude_for_Assuming_Rho_1
-  !     12-Jul-2010 J. de Kloe added error handlers on some write statements
-  ! 
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -168,7 +163,6 @@ module L2B_AuxPar_DataStructure
      integer(IntAuc) :: ScatRatio_Method2
      integer(IntAuc) :: PartExt_Method
      integer(IntAuc) :: MolExt_Method
-     real(FAdoxy)    :: Min_Altitude_for_Assuming_Rho_1 ! [km]
   END TYPE Optical_Properties_Params_type
 
   ! allowed enum values for ScatRatio_Method and ScatRatio_Method2
@@ -294,7 +288,6 @@ module L2B_AuxPar_DataStructure
 
   TYPE Mie_Algorithm_Params_type
      !                  1234567890123456789012345678901
-     logical         :: Copy_L1B_Mie_Core_Algo_Params
      integer(IntAuc) :: Mie_Height_Assignment_Method
      real(FAdoxy)    :: Mie_Height_Weight_Upper
      logical         :: Skip_Mie_Non_Linearity_Corr
@@ -1038,7 +1031,7 @@ contains
     integer            :: s,i
     character(len=2)   :: str_cntr
     character(len=256) :: txt
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=25)  :: str_FAdoxy
 
     error_flag = no_error
 
@@ -1276,8 +1269,6 @@ contains
     Optical_Properties_Params%ScatRatio_Method2 = Scat_Ratio_Undefined
     Optical_Properties_Params%PartExt_Method    = PartExt_Method_Undefined
     Optical_Properties_Params%MolExt_Method     = MolExt_Method_Undefined
-    Optical_Properties_Params%Min_Altitude_for_Assuming_Rho_1 = &
-         missing_indicator_FAdoxy
 
   end subroutine Init_Optical_Properties_Params
     !  #]
@@ -1494,7 +1485,6 @@ contains
 
     ! local variables
     character(len=256)          :: txt
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
 
     error_flag = no_error
 
@@ -1502,37 +1492,25 @@ contains
          Optical_Properties_Params%ScatRatio_Method,txt,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Scat_Ratio_Method               = "//trim(txt)
+         trim(prefix)//"%Scat_Ratio_Method  = "//trim(txt)
 
     call Get_Scat_Ratio_Method_Text(&
          Optical_Properties_Params%ScatRatio_Method2,txt,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Scat_Ratio_Method2              = "//trim(txt)
+         trim(prefix)//"%Scat_Ratio_Method2 = "//trim(txt)
 
     call Get_PartExt_Method_Text(&
          Optical_Properties_Params%PartExt_Method,txt,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%PartExt_Method                  = "//trim(txt)
+         trim(prefix)//"%PartExt_Method     = "//trim(txt)
 
     call Get_MolExt_Method_Text(&
          Optical_Properties_Params%MolExt_Method,txt,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%MolExt_Method                   = "//trim(txt)
-    
-    write(fileunit,"(a)",err=999) "REALACC(12)"
-
-    call SetFAdoFull_or_Missing(&
-         Optical_Properties_Params%Min_Altitude_for_Assuming_Rho_1,&
-         str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Min_Altitude_for_Assuming_Rho_1 = "//&
-         trim(str_FAdoxy)//" [km]"
-
-    write(fileunit,"(a)",err=999) "ENDREALACC"
+         trim(prefix)//"%MolExt_Method      = "//trim(txt)
 
     return
 
@@ -1596,11 +1574,6 @@ contains
     IF (error_flag .ne. no_error) return
     call Get_MolExt_Method_Code(text,&
          Optical_Properties_Params%MolExt_Method,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    path = trim(xml_path)//"/Minimum_Altitude_for_Assuming_Rho_1"
-    call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         Optical_Properties_Params%Min_Altitude_for_Assuming_Rho_1,error_flag)
     IF (error_flag .ne. no_error) return
 
     return
@@ -1844,8 +1817,8 @@ contains
     integer,                   intent(out) :: error_flag
 
     ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
-    character(len=maxlen_IntAs)       :: str_IntAs
+    character(len=25)           :: str_FAdoxy
+    character(len=maxlen_IntAs) :: str_IntAs
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
 
@@ -1955,8 +1928,8 @@ contains
     integer,          intent(out) :: error_flag
 
     ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
-    character(len=maxlen_IntAs)       :: str_IntAs
+    character(len=25)           :: str_FAdoxy
+    character(len=maxlen_IntAs) :: str_IntAs
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
 
@@ -2518,10 +2491,9 @@ contains
     !  #[
     TYPE(Mie_Algorithm_Params_type), intent(out) :: Mie_Algorithm_Params
 
-    Mie_Algorithm_Params%Copy_L1B_Mie_Core_Algo_Params   = .false.
-    Mie_Algorithm_Params%Mie_Height_Assignment_Method    = &
+    Mie_Algorithm_Params%Mie_Height_Assignment_Method = &
          Mie_HghtAss_Meth_Undefined
-    Mie_Algorithm_Params%Mie_Height_Weight_Upper         = &
+    Mie_Algorithm_Params%Mie_Height_Weight_Upper      = &
          missing_indicator_FAdoxy
     Mie_Algorithm_Params%Skip_Mie_Non_Linearity_Corr     = .false.
     Mie_Algorithm_Params%Extrapolate_Mie_CalibrationData = .false.
@@ -2548,27 +2520,19 @@ contains
     character(len=256)                :: txt, i_txt
     integer                           :: i,num_thresholds
 
-    IF (Mie_Algorithm_Params%Copy_L1B_Mie_Core_Algo_Params) THEN
-       txt = "true"
-    ELSE
-       txt = "false"
-    END IF
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Copy_L1B_Mie_Core_Algo_Params    = "//trim(txt)
-
     call Get_Mie_Height_Assignm_Meth_Txt(&
               Mie_Algorithm_Params%Mie_Height_Assignment_Method,&
               txt, error_flag)
 
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Mie_Height_Assignment_Method     = "//trim(txt)
+         trim(prefix)//"%Mie_Height_Assignment_Method = "//trim(txt)
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
     
     value_FAdoxy = Mie_Algorithm_Params%Mie_Height_Weight_Upper
     call SetFAdoFull_or_Missing(value_FAdoxy,str_value_FAdoxy,error_flag)
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Mie_Height_Weight_Upper          = "//&
+         trim(prefix)//"%Mie_Height_Weight_Upper      = "//&
          trim(str_value_FAdoxy)
     write(fileunit,"(a)",err=999) "ENDREALACC"
 
@@ -2578,7 +2542,7 @@ contains
        txt = "false"
     END IF
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Skip_Mie_Non_Linearity_Corr      = "//trim(txt)
+         trim(prefix)//"%Skip_Mie_Non_Linearity_Corr  = "//trim(txt)
 
     IF (Mie_Algorithm_Params%Extrapolate_Mie_CalibrationData) THEN
        txt = "true"
@@ -2594,7 +2558,7 @@ contains
        txt = "false"
     END IF
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Use_Ref_Pulse_Zero_Freq          = "//trim(txt)
+         trim(prefix)//"%Use_Ref_Pulse_Zero_Freq      = "//trim(txt)
 
     IF (Mie_Algorithm_Params%Use_Meas_Zero_Freq) THEN
        txt = "true"
@@ -2602,14 +2566,14 @@ contains
        txt = "false"
     END IF
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Use_Meas_Zero_Freq               = "//trim(txt)
+         trim(prefix)//"%Use_Meas_Zero_Freq           = "//trim(txt)
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
 
     value_FAdoxy = Mie_Algorithm_Params%Offset_Subtr_Col20_Weight
     call SetFAdoFull_or_Missing(value_FAdoxy,str_value_FAdoxy,error_flag)
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Offset_Subtr_Col20_Weight        = "//&
+         trim(prefix)//"%Offset_Subtr_Col20_Weight    = "//&
          trim(str_value_FAdoxy)
 
     if (associated(Mie_Algorithm_Params%SNR_Threshold)) then
@@ -2625,8 +2589,7 @@ contains
        end do
     else
        write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%SNR_Threshold                    = "//&
-         "[seems not associated]"
+         trim(prefix)//"%SNR_Threshold                = [seems not associated]"
     end if
 
     write(fileunit,"(a)",err=999) "ENDREALACC"
@@ -2723,11 +2686,7 @@ contains
     !------------------------------
     ! copying the Mie_Algorithm_Params XML elements
     !------------------------------
-    path = trim(xml_path)//"/Copy_L1B_Mie_Core_Algorithm_Params"
-    call GetBoolean_from_xml_tree(xml_tree,path,&
-             Mie_Algorithm_Params%Copy_L1B_Mie_Core_Algo_Params,error_flag)
-    IF (error_flag .ne. no_error) return
-    
+
     path = trim(xml_path)//"/Mie_Height_Assignment_Method"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
@@ -3233,7 +3192,7 @@ contains
 
     ! local variables
     character(len=256) :: txt
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=25)  :: str_FAdoxy
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
 
@@ -3476,7 +3435,7 @@ contains
    
     ! local variables
     character(len=256)          :: txt
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=25)           :: str_FAdoxy
     character(len=maxlen_IntAs) :: str_IntAs
 
     error_flag = no_error
@@ -3748,7 +3707,7 @@ contains
     integer,          intent(out) :: error_flag
     
     ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=25)           :: str_FAdoxy
 
     error_flag = no_error
     
@@ -4069,7 +4028,7 @@ contains
     integer,                       intent(out) :: error_flag
     
     ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=25)           :: str_FAdoxy
     character(len=maxlen_IntAl) :: str_IntAl
 
     error_flag = no_error
@@ -4461,7 +4420,7 @@ contains
     integer,          intent(out) :: error_flag
     
     ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=25)             :: str_FAdoxy
     character(len=maxlen_IntAl)   :: str_IntAl
     character(len=maxlen_IntAs)   :: str_IntAs
     character(len=maxlen_BoolXML) :: str_Bool
@@ -4853,7 +4812,7 @@ contains
     integer,          intent(out) :: error_flag
     
     ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=25)             :: str_FAdoxy
     character(len=maxlen_IntAl)   :: str_IntAl
     character(len=maxlen_IntAs)   :: str_IntAs
     character(len=maxlen_BoolXML) :: str_Bool
@@ -5158,7 +5117,7 @@ contains
     integer,          intent(out) :: error_flag
     
     ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=25)             :: str_FAdoxy
 
     error_flag = no_error
     
@@ -5273,7 +5232,7 @@ contains
     integer,          intent(out) :: error_flag
     
     ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=25)             :: str_FAdoxy
 
     error_flag = no_error
     
@@ -5643,7 +5602,7 @@ contains
     integer,          intent(out) :: error_flag
     
     ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=25)             :: str_FAdoxy
 
     error_flag = no_error
     
@@ -5918,7 +5877,7 @@ contains
     integer,          intent(out) :: error_flag
     
     ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=25)           :: str_FAdoxy
 
     error_flag = no_error
     
@@ -6279,10 +6238,9 @@ contains
     
     error_flag = no_error
 
-    write(fileunit,"(a)",err=999) "=================================="
-    write(fileunit,"(a)",err=999) &
-         "contents of the "//trim(prefix)//" datastructure:"
-    write(fileunit,"(a)",err=999) "=================================="
+    write(fileunit,"(a)") "=================================="
+    write(fileunit,"(a)") "contents of the "//trim(prefix)//" datastructure:"
+    write(fileunit,"(a)") "=================================="
 
     call AsciiWrite_FH( L2B_AuxPar%FH, fileunit,&
                         prefix=trim(prefix)//"%FH",error_flag=error_flag)
@@ -6299,12 +6257,6 @@ contains
                                     prefix=trim(prefix)//"%Data",&
                                     error_flag=error_flag)
     IF(error_flag .ne. no_error) return
-
-    return
-
-999 call logmsg(log_error,"error writing to ascii file")
-    error_flag = error_writing_file
-    return
 
   end subroutine AsciiWrite_L2B_AuxPar
     !  #]

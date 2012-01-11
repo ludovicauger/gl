@@ -35,13 +35,14 @@ integer (kind=jpim), parameter :: iodb_mwave_p_obs = 1  ! observed value
 integer (kind=jpim), parameter :: iodb_mwave_p_fg  = 2  ! first guess value
 integer (kind=jpim), parameter :: iodb_mwave_p_tbv = 3  ! working value; eventually == analysis 
 
+
 real (kind=jprb), parameter :: rmissing_angle= -999.0_JPRB
 
-! could be set to 0.02 to safely allow a lot more island and coastal data
-! to be assimilated:
-real (kind=jprb), parameter :: rmostly_ocean = 0.0_JPRB
+real (kind=jprb), parameter :: zenangle_ssmi   = 53.1_JPRB ! SSM/I,SSMIS zenith angle
+real (kind=jprb), parameter :: zenangle_amsre  = 55.2_JPRB ! AMSR-E zenith angle
+real (kind=jprb), parameter :: zenangle_mwri   = 53.2_JPRB ! MWRI zenith angle
 
-! Wavenumber above which snow is a problem (1cm-1 = approx. 30GHz)
+! Wavenumber above which snow is a problem (1cm=-1 approx. 30GHz)
 real (kind=jprb), parameter :: wn_snow_rt_problem = 1.0_JPRB 
 
 ! Emissivity value that turns off emissivity estimation and uses

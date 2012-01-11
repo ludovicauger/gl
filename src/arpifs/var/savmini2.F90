@@ -1,4 +1,4 @@
-SUBROUTINE SAVMINI2(YDVAZX,CDFILE,kstart,kend)
+SUBROUTINE SAVMINI2(YDVAZX,CDFILE,kvec_start,kvec_end)
 
 !***  *SAVMINI2* save minimisation algorithm information.
 
@@ -59,10 +59,10 @@ USE YOMGETMINI, ONLY : MIOPROC, MBUF, RZVAZX, NUM_PROCS_PER_IO_PROC
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), INTENT(IN)  :: kstart 
-INTEGER(KIND=JPIM), INTENT(IN)  :: kend
-TYPE(CONTROL_VECTOR),INTENT(IN) :: YDVAZX(kstart:kend)
+TYPE(CONTROL_VECTOR),INTENT(IN) :: YDVAZX(:)
 CHARACTER(LEN=*),INTENT(IN)     :: CDFILE 
+INTEGER(KIND=JPIM), INTENT(IN)  :: kvec_start 
+INTEGER(KIND=JPIM), INTENT(IN)  :: kvec_end
 
 CHARACTER :: CLFN*128
 CHARACTER :: CLFS*128
@@ -82,7 +82,7 @@ IF (LHOOK) CALL DR_HOOK('SAVMINI2',0,ZHOOK_HANDLE)
 
 CLFN = CDFILE
 
-jvec = kstart
+jvec = kvec_start
 
 DO JROC = 1,NPROC,NUM_PROCS_PER_IO_PROC
   MIOPROC(jvec) = JROC
@@ -90,13 +90,13 @@ DO JROC = 1,NPROC,NUM_PROCS_PER_IO_PROC
     WRITE(CLFN(7:),'(I3.3)') jvec
   ENDIF
   jvec = jvec + 1
-  IF (jvec > kend) EXIT
+  IF (jvec > kvec_end) EXIT
 ENDDO
 
 CLFS = CLFN
 CLFE = CLFN
-WRITE(CLFS(7:9),'(I3.3)') kstart
-WRITE(CLFE(7:9),'(I3.3)') kend
+WRITE(CLFS(7:9),'(I3.3)') kvec_start
+WRITE(CLFE(7:9),'(I3.3)') kvec_end
 WRITE(NULOUT,*) 'SAVMINI2 - I/O parallel - write to files :',CLFS(1:9),' to ',CLFE(1:9)
 
 !     --------------------------------------------------
@@ -105,9 +105,9 @@ WRITE(NULOUT,*) 'SAVMINI2 - I/O parallel - write to files :',CLFS(1:9),' to ',CL
 !*    1.  WRITE THE CONTROL VARIABLE
 !     -------------------------------
 
-! write(0,*)'SAVMINI2 - MIOPROC - GATHER',kstart,kend,MIOPROC(kstart:kend)
+! write(0,*)'SAVMINI2 - MIOPROC - GATHER',kvec_start,kvec_end,MIOPROC(kvec_start:kvec_end)
 
-DO jvec = kstart, kend
+DO jvec = kvec_start, kvec_end
   IF(MYPROC == MIOPROC(jvec)) THEN
     MBUF(1) = YDVAZX(jvec)%NSIZEG
     MBUF(2) = YDVAZX(jvec)%NSMAX
@@ -118,12 +118,12 @@ DO jvec = kstart, kend
   ENDIF
 ENDDO
 
-CALL MULTIGATHER_CTLVEC(YDVAZX,MIOPROC(kstart:kend),RZVAZX,kstart,kend)
+CALL MULTIGATHER_CTLVEC(YDVAZX,MIOPROC,RZVAZX,kvec_start,kvec_end)
 
 
-! write(0,*)'SAVMINI2 - MIOPROC - WRITE',kstart,kend,MIOPROC(kstart:kend)
+! write(0,*)'SAVMINI2 - MIOPROC - WRITE',kvec_start,kvec_end,MIOPROC(kvec_start:kvec_end)
 
-CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFN),CDMODE='w',KIOPROCS=MIOPROC(kstart:kend))
+CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFN),CDMODE='w',KIOPROCS=MIOPROC(kvec_start:kvec_end))
 CALL SETUP_IOREQUEST(YL_IOREQUEST,'RAW')
 
 CALL IO_PUT(YL_IOSTREAM,YL_IOREQUEST,KR1=MBUF)

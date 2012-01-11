@@ -1,5 +1,6 @@
-SUBROUTINE ELARMES(KST,KPROF,YDSL,KSTABUF,LDSETTLS,PGMDTX,PGMDTY,PB1,PB2,&
- & PLSDEPI,YDGSGEOM,YDCSGEOM,&
+SUBROUTINE ELARMES(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
+ & PB1,PB2,&
+ & PLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & KVSEPC,KVSEPL,&
  & PSCO,PLEV,PCCO,PUF,PVF,&
  & KL0,KLH0,KLEV,PLSCAW,PRSCAW)  
@@ -26,44 +27,51 @@ SUBROUTINE ELARMES(KST,KPROF,YDSL,KSTABUF,LDSETTLS,PGMDTX,PGMDTY,PB1,PB2,&
 !        --------------------
 
 !        INPUT:
-!          KST      - first element of arrays where computations are performed.
-!          KPROF    - depth of work.
-!          YDSL     - SL_STRUCT definition.
-!          KSTABUF  - for a latitude IGL, KSTABUF(IGL) is the
-!                     address of the element corresponding to
-!                     (ILON=1,IGL) in the NPROMA arrays.
-!          LDSETTLS - .T./.F.: Stable/Conventional algorithm of trajectory
-!                     research in the 2TLSL scheme.
-!          PGMDTX   - m * DELTA t / DELTA x.
-!          PGMDTY   - m * DELTA t / DELTA y.
-!          PB1      - SLBUF1-buffer for interpolations.
-!          PB2      - SLBUF2-buf to communicate info from non lag. to lag. dyn.
-!          PLSDEPI  - (Number of points by latitude) / (2 * PI) .
-!          YDGSGEOM - grid point geometry.
-!          YDCSGEOM - computational sphere geometry.
+!          KST     - first element of arrays where computations are performed.
+!          KPROF   - depth of work.
+!          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
+!                    address of the element corresponding to
+!                    (ILON=1,IGL) in the NPROMA arrays.
+!          LDSETTLS- .T./.F.: Stable/Conventional algorithm of trajectory
+!                    research in the 2TLSL scheme.
+!          PINDX   - x coordinate on the plane.
+!          PINDY   - y coordinate on the plane.
+!          PGMDTX  - m * DELTA t / DELTA x.
+!          PGMDTY  - m * DELTA t / DELTA y.
+!          PB1     - SLBUF1-buffer for interpolations.
+!          PB2     - SLBUF2-buf to communicate info from non lag. to lag. dyn.
+!          PLSDEPI - (Number of points by latitude) / (2 * PI) .
+!          PCOLON  - cosine of the grid-point longitude on the
+!                    computational sphere.
+!          PSILON  - sine of the grid-point longitude on the
+!                    computational sphere.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
 
 !        INPUT/OUTPUT:
-!          KVSEPC   - vertical separation (used in S/L adjoint, cubic interp.)
-!          KVSEPL   - vertical separation (used in S/L adjoint, linear interp.)
+!          KVSEPC  - vertical separation (used in S/L adjoint, cubic interp.)
+!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 
 !        OUTPUT:
-!          PSCO     - information about geographic position of interpol. point.
-!          PLEV     - vertical coordinate of the interpolation point.
-!          PCCO     - information about comput. space position of interpol. point.
-!          PUF      - U-comp of "(a/rs)*wind" necessary to
-!                     find the position of the origin point,
-!                     in a local repere linked to computational sphere.
-!          PVF      - V-comp of "(a/rs)*wind" necessary to
-!                     find the position of the origin point,
-!                     in a local repere linked to computational sphere.
-!          KL0      - index of the four western points
-!                     of the 16 points interpolation grid.
-!          KLH0     - second value of index of the four western points
-!                     of the 16 points interpolation grid if needed.
-!          KLEV     - lower level of the vertical interpolation
-!                     grid needed for vertical interpolations.
-!          PLSCAW   - linear weights (distances) for interpolations.
-!          PRSCAW   - non-linear weights for interpolations.
+!          PSCO    - information about geographic position of interpol. point.
+!          PLEV    - vertical coordinate of the interpolation point.
+!          PCCO    - information about comput. space position of interpol. point.
+!          PUF     - U-comp of "(a/rs)*wind" necessary to
+!                    find the position of the origin point,
+!                    in a local repere linked to computational sphere.
+!          PVF     - V-comp of "(a/rs)*wind" necessary to
+!                    find the position of the origin point,
+!                    in a local repere linked to computational sphere.
+!          KL0     - index of the four western points
+!                    of the 16 points interpolation grid.
+!          KLH0    - second value of index of the four western points
+!                    of the 16 points interpolation grid if needed.
+!          KLEV    - lower level of the vertical interpolation
+!                    grid needed for vertical interpolations.
+!          PLSCAW  - linear weights (distances) for interpolations.
+!          PRSCAW  - non-linear weights for interpolations.
 
 !        Implicit arguments :
 !        --------------------
@@ -76,6 +84,9 @@ SUBROUTINE ELARMES(KST,KPROF,YDSL,KSTABUF,LDSETTLS,PGMDTX,PGMDTY,PB1,PB2,&
 !     ----------
 !        Calls  LARCINA.
 !        Is called by LAPINEA (3D model)
+!       !Attention: some input dummies apparently relevant to the spherical
+!        geometry are still present due to the call to LARCINA, even if they
+!        are not really used.
 
 !     Reference.
 !     ----------
@@ -113,8 +124,6 @@ SUBROUTINE ELARMES(KST,KPROF,YDSL,KSTABUF,LDSETTLS,PGMDTX,PGMDTY,PB1,PB2,&
 !        K. Yessad (Nov 2009): keep LLO.OR.LELTRA=T only in SL2TL.
 !        K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !        F. Vana      : 23-Feb-2011  LARCINA arguments update
-!        G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
-!        G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -129,15 +138,14 @@ USE YOMDIM    , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
 USE YOMDYNA   , ONLY : LRWSDLR  
 USE YOMDYN    , ONLY : NITMP    ,VMAX1    ,VMAX2    ,LELTRA   ,NCURRENT_ITER,&
  & VETAON   ,VETAOX
-USE YOMGEM    , ONLY : TCSGEOM  ,YRVETA
-USE YOMGC     , ONLY : TGSGEOM
+USE YOMGEM    , ONLY : VETAH    ,VETAF
 USE YOMLUN    , ONLY : NULERR
+USE YOMMP     , ONLY : NASLB1
 USE YOMRIP    , ONLY : RTDT
 USE YOMSC2    , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMSEP    , ONLY : LFINDVSEP
 USE PTRSLB1   , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1WRA
 USE PTRSLB2   , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL
-USE EINT_MOD  , ONLY : SL_STRUCT
 USE INTDYN_MOD, ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAW ,YYTLSCAW
 
 !     ------------------------------------------------------------------
@@ -146,16 +154,21 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
-TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH)
 LOGICAL           ,INTENT(IN)    :: LDSETTLS
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMDTX(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMDTY(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(YDSL%NASLB1,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH)
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCO(NPROMA,NFLEVG,YYTSCO%NDIM)
@@ -168,7 +181,6 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(NPROMA,NFLEVG,0:3)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLSCAW(NPROMA,NFLEVG,YYTLSCAW%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRSCAW(NPROMA,NFLEVG,YYTRSCAW%NDIM)
-
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IHVI
@@ -240,9 +252,9 @@ ZVMAX1=VMAX1*VMAX1
 ZVMAX2=VMAX2*VMAX2
 ZEPS=1.E-6_JPRB
 DO JROF=KST,KPROF
-  ZINEZV(JROF)=MAX(0.0_JPRB,SIGN(1.0_JPRB,(YDCSGEOM%RINDX(JROF)-ZDLUN)*&
-   & (ZDLUX-YDCSGEOM%RINDX(JROF))))*&
-   & MAX(0.0_JPRB,SIGN(1.0_JPRB,(YDCSGEOM%RINDY(JROF)-ZDGUN)*(ZDGUX-YDCSGEOM%RINDY(JROF))))  
+  ZINEZV(JROF)=MAX(0.0_JPRB,SIGN(1.0_JPRB,(PINDX(JROF)-ZDLUN)*&
+   & (ZDLUX-PINDX(JROF))))*&
+   & MAX(0.0_JPRB,SIGN(1.0_JPRB,(PINDY(JROF)-ZDGUN)*(ZDGUX-PINDY(JROF))))  
 ENDDO
 
 DO JLEV=1,NFLEVG
@@ -320,8 +332,8 @@ IF (ZNOR > ZVMAX2) THEN
     WRITE(NULERR,*) ' V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
   ENDIF
   WRITE(NULERR,*) ' LEVEL= ',ILEVEXP,' POINT= ',IROFEXP
-  WRITE(NULERR,*) ' YDCSGEOM%RCOLON= ',YDCSGEOM%RCOLON(IROFEXP)
-  WRITE(NULERR,*) ' YDGSGEOM%GEMU = ',YDGSGEOM%GEMU(IROFEXP)
+  WRITE(NULERR,*) ' PCOLON= ',PCOLON(IROFEXP)
+  WRITE(NULERR,*) ' PGEMU = ',PGEMU(IROFEXP)
   IF (LVERCOR) THEN
     CALL ABOR1(' !(a/rs)*V WIND TOO STRONG, EXPLOSION!!!')
   ELSEIF (LRWSDLR) THEN
@@ -350,8 +362,8 @@ IF (ZEW > ZVMAX2) THEN
     WRITE(NULERR,*) ' U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
   ENDIF
   WRITE(NULERR,*) ' LEVEL= ',ILEVEXP,' POINT= ',IROFEXP
-  WRITE(NULERR,*) ' YDCSGEOM%RCOLON= ',YDCSGEOM%RCOLON(IROFEXP)
-  WRITE(NULERR,*) ' YDGSGEOM%GEMU = ',YDGSGEOM%GEMU(IROFEXP)
+  WRITE(NULERR,*) ' PCOLON= ',PCOLON(IROFEXP)
+  WRITE(NULERR,*) ' PGEMU = ',PGEMU(IROFEXP)
   IF (LVERCOR) THEN
     CALL ABOR1(' !(a/rs)*U WIND TOO STRONG, EXPLOSION!!!')
   ELSEIF (LRWSDLR) THEN
@@ -376,25 +388,25 @@ IF(LSVTSM) THEN
   !*     SMOOTH INTERPOLATION AT ARRIVAL POINT
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      ZSCO(JROF,JLEV,YYTSCO%M_SINLA)=YDGSGEOM%GEMU(JROF)-ZEPS
-      ZSCO(JROF,JLEV,YYTSCO%M_COSCO)=YDGSGEOM%GSQM2(JROF)
+      ZSCO(JROF,JLEV,YYTSCO%M_SINLA)=PGEMU(JROF)-ZEPS
+      ZSCO(JROF,JLEV,YYTSCO%M_COSCO)=PGSQM2(JROF)
       ZSCO(JROF,JLEV,YYTSCO%M_SINCO)=ZEPS
       ZSCO(JROF,JLEV,YYTSCO%M_COPHI)=1.0_JPRB-ZEPS
-      ZPLEV(JROF,JLEV)=YRVETA%VETAF(JLEV)
+      ZPLEV(JROF,JLEV)=VETAF(JLEV)
     ENDDO
   ENDDO
   IHVI=0
   IROT=0
   ITIP=1
   LLINTV=.FALSE.
-  CALL LARCINA(KST,KPROF,YDSL,IHVI,KSTABUF,LFINDVSEP,LLSLHD,LLSLHDQUAD,LLINTV,&
+  CALL LARCINA(KST,KPROF,IHVI,KSTABUF,LFINDVSEP,LLSLHD,LLSLHDQUAD,LLINTV,&
    & ITIP,IROT,.TRUE.,PLSDEPI,&
-   & YDGSGEOM,YDCSGEOM,ZSCO,ZPLEV,&
+   & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,ZSCO,ZPLEV,&
    & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WRA),&
    & KVSEPC,KVSEPL,PCCO,&
    & PUF,PVF,ZWF,ZWFASM,&
    & IL0A,KLH0,KLEV,PLSCAW,PRSCAW,IDEP)  
-  CALL LAISMOA(YDSL%NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
+  CALL LAISMOA(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
    & NFLEN,PLSCAW(1,1,YYTLSCAW%M_WDLO),IL0A,PLSCAW(1,1,YYTLSCAW%M_WDVER),PB1(1,MSLB1WRA),ZWFASM)  
 ENDIF
 
@@ -411,10 +423,10 @@ DO JITER=1,NITMP
   ! If (LLO=T or LELTRA=T) the origin point "O" is computed
   ! instead of the medium point "M".
 
-  ZLEVT=YRVETA%VETAF(0)
-  ZLEVB=YRVETA%VETAF(NFLEVG+1)
-  ZVETAON=(1.0_JPRB-VETAON)*YRVETA%VETAH(0)+VETAON*YRVETA%VETAF(1)
-  ZVETAOX=(1.0_JPRB-VETAOX)*YRVETA%VETAH(NFLEVG)+VETAOX*YRVETA%VETAF(NFLEVG)
+  ZLEVT=VETAF(0)
+  ZLEVB=VETAF(NFLEVG+1)
+  ZVETAON=(1.0_JPRB-VETAON)*VETAH(0)+VETAON*VETAF(1)
+  ZVETAOX=(1.0_JPRB-VETAOX)*VETAH(NFLEVG)+VETAOX*VETAF(NFLEVG)
   ISTEST=0
   ISTESB=0
 
@@ -425,8 +437,8 @@ DO JITER=1,NITMP
 
         ! * computations on horizontal plans.
 
-        ZINDX=YDCSGEOM%RINDX(JROF)
-        ZINDY=YDCSGEOM%RINDY(JROF)
+        ZINDX=PINDX(JROF)
+        ZINDY=PINDY(JROF)
         ZINEZ=ZINEZV(JROF)
 
         !   - Compute the relative coordinates of departure point of trajectory
@@ -464,14 +476,14 @@ DO JITER=1,NITMP
         ELSE
           ZWF(JROF,JLEV)=ZWFASM(JROF,JLEV)
         ENDIF
-        ZLEVO=YRVETA%VETAF(JLEV)-RTDT*ZWF(JROF,JLEV)*ZINEZ
+        ZLEVO=VETAF(JLEV)-RTDT*ZWF(JROF,JLEV)*ZINEZ
         ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5_JPRB)))
         ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5_JPRB)))
         ZLEVO=MIN(ZVETAOX,MAX(ZVETAON,ZLEVO))
         IF(LLO.OR.LELTRA) THEN
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
-          PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+YRVETA%VETAF(JLEV))
+          PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+VETAF(JLEV))
         ENDIF
 
       ENDDO
@@ -485,8 +497,8 @@ DO JITER=1,NITMP
         ! * ZPU,ZPV are the coordinates of VM in the local repere
         !   related to F.
 
-        ZINDX=YDCSGEOM%RINDX(JROF)
-        ZINDY=YDCSGEOM%RINDY(JROF)
+        ZINDX=PINDX(JROF)
+        ZINDY=PINDY(JROF)
         ZINEZ=ZINEZV(JROF)
 
         !   - Compute the relative coordinates of departure point of trajectory
@@ -541,14 +553,14 @@ DO JITER=1,NITMP
 
         ! * computations on a vertical.
 
-        ZLEVO=YRVETA%VETAF(JLEV)-RTDT*ZWF(JROF,JLEV)*ZINEZ
+        ZLEVO=VETAF(JLEV)-RTDT*ZWF(JROF,JLEV)*ZINEZ
         ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5_JPRB)))
         ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5_JPRB)))
         ZLEVO=MIN(ZVETAOX,MAX(ZVETAON,ZLEVO))
         IF(LLO.OR.LELTRA) THEN
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
-          PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+YRVETA%VETAF(JLEV))
+          PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+VETAF(JLEV))
         ENDIF
 
       ENDDO
@@ -579,9 +591,9 @@ DO JITER=1,NITMP
     ITIP=1
     LLINTV=.TRUE.
 
-    CALL LARCINA(KST,KPROF,YDSL,IHVI,KSTABUF,LFINDVSEP,LLSLHD,LLSLHDQUAD,LLINTV,&
+    CALL LARCINA(KST,KPROF,IHVI,KSTABUF,LFINDVSEP,LLSLHD,LLSLHDQUAD,LLINTV,&
      & ITIP,IROT,.TRUE.,PLSDEPI,&
-     & YDGSGEOM,YDCSGEOM,PSCO,PLEV,&
+     & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PSCO,PLEV,&
      & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
      & KVSEPC,KVSEPL,PCCO,&
      & PUF,PVF,ZWF,ZWFSM,&
@@ -600,19 +612,19 @@ IF (.NOT.(LLO.OR.LELTRA)) THEN
   ! this case may occur only for SL3TL scheme.
   IF (LTWOTL) CALL ABOR1(' ELARMES 3 ')
 
-  ZVETAON=(1.0_JPRB-VETAON)*YRVETA%VETAH(0)+VETAON*YRVETA%VETAF(1)
-  ZVETAOX=(1.0_JPRB-VETAOX)*YRVETA%VETAH(NFLEVG)+VETAOX*YRVETA%VETAF(NFLEVG)
+  ZVETAON=(1.0_JPRB-VETAON)*VETAH(0)+VETAON*VETAF(1)
+  ZVETAOX=(1.0_JPRB-VETAOX)*VETAH(NFLEVG)+VETAOX*VETAF(NFLEVG)
 
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
 
       ! computations on horizontal plans.
-      PSCO(JROF,JLEV,YYTSCO%M_SINCO)=2.0_JPRB*PSCO(JROF,JLEV,YYTSCO%M_SINCO)-YDCSGEOM%RINDY(JROF)
-      PSCO(JROF,JLEV,YYTSCO%M_COSCO)=2.0_JPRB*PSCO(JROF,JLEV,YYTSCO%M_COSCO)-YDCSGEOM%RINDX(JROF)
+      PSCO(JROF,JLEV,YYTSCO%M_SINCO)=2.0_JPRB*PSCO(JROF,JLEV,YYTSCO%M_SINCO)-PINDY(JROF)
+      PSCO(JROF,JLEV,YYTSCO%M_COSCO)=2.0_JPRB*PSCO(JROF,JLEV,YYTSCO%M_COSCO)-PINDX(JROF)
 
       ! computations on a vertical.
 
-      PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)-YRVETA%VETAF(JLEV)
+      PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)-VETAF(JLEV)
       PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
 
     ENDDO

@@ -1,7 +1,7 @@
 SUBROUTINE HRADP_ML_AD(KDLEN,KLEN,KSET,&
  & PPRESH ,PTF ,PQF,&
  & PPS ,PTS ,PT2M ,PQ2M ,PCTOP , PCAMT ,&
- & PTS5,PTS5_REF,YDGOM)
+ & PTS5,PTS5_REF)  
 
 !****  HRADP_ML_AD  - PREPARATION FOR THE RADIANCE INTERPOLATION
 
@@ -39,17 +39,16 @@ SUBROUTINE HRADP_ML_AD(KDLEN,KLEN,KSET,&
 !     -------------
 !     E.Andersson 990104 : Original
 !     N. Bormann  20071215 : Renamed and revamped for RTTOV-9
-!     J. Hague    21-Mar-2011: YDGOM Derived type added
 !     V. Guidard  20110824 : Enable AD without model O3 for MF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE GOMS_MIX  ,ONLY : TYPE_GOMALL
+USE GOMS_MIX     , ONLY : LGOMUA,YGOMV
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMTVRAD , ONLY : SATGRP_TABLE, TOVSCVX
-USE YOMVAR   , ONLY : LTOVSCV, LCLDSINK
+USE YOMVAR   , ONLY : LTOVSCV, LCO2, LCLDSINK
 USE YOMCOCTP , ONLY : NGTHRB   
 USE YOMOBSET , ONLY : MTYPOB
 USE YOMDB
@@ -68,7 +67,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT2M(KDLEN)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ2M(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS5_REF(KDLEN) 
-TYPE(TYPE_GOMALL) ,INTENT(INOUT) :: YDGOM
 
 INTEGER(KIND=JPIM) :: ICDTYP_TOVS,IGRP,IOBSTYPE
 INTEGER(KIND=JPIM) :: JOBS
@@ -109,7 +107,7 @@ ENDIF
 !*          1.3   Replace ozone with climatology, if not avalable as
 !                 model field.
 
-IF(.NOT.YDGOM%LGOMUA(IOBSTYPE,YDGOM%YGOMV%MO3)) THEN
+IF(.NOT.LGOMUA(IOBSTYPE,YGOMV%MO3)) THEN
   IF (LECMWF) THEN
     CALL ABOR1('HRADP_ML_AD: No ozone and internal RTTOV interpolation not implemented')
   ENDIF
@@ -140,6 +138,12 @@ IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
   ENDDO
 ENDIF
 
+
+!*          1.2a   Fill the TOVSCVX array with the grad with respect to CO2
+
+IF(LTOVSCV .AND. LLRAD1C .AND. LCO2) THEN
+  CALL ABOR1('HRADP_ML_AD: CO2 as sink variable and internal RTTOV interpolation not implemented.')
+ENDIF
 
 4 CONTINUE
 

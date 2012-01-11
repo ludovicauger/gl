@@ -1,11 +1,10 @@
 SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out,   &
-                     & force_writable, force_swapout, &
+                     & force_writable, force_swapout,force_all, &
                      & kandat, kantim, knmxupd,       &
                      & ktbmar, ktfmar,                &
                      & num_time_slots,                &
                      & kprocA, kprocB,                &
-                     & KWTMETHOD, LdWTINDEP, LdWTREMAP, LIFS, &
-                     & force_all) 
+                     & KWTMETHOD, LdWTINDEP, LdWTREMAP, LIFS) 
 
 !== The main driver to shuffle observational data using ODB software
 !  R. El Khatib 21-Jan-2011 Env.variable force_all <=> force selection of all observations
@@ -61,18 +60,15 @@ INTEGER(KIND=JPIM), intent(in) :: log_io, kprocA, kprocB
 INTEGER(KIND=JPIM), intent(inout) :: kandat, kantim, num_time_slots  !XXX num_time_slots (out)
 INTEGER(KIND=JPIM), intent(in) :: ktbmar, ktfmar, knmxupd
 INTEGER(KIND=JPIM), intent(in) :: KWTMETHOD
-logical  , intent(in) :: force_writable, force_swapout, LdWTINDEP, LdWTREMAP, LIFS
-logical  , intent(in), optional :: force_all
+logical  , intent(in) :: force_writable, force_swapout,force_all, LdWTINDEP, LdWTREMAP, LIFS
 character(len=*), intent(in) :: dbase_in, dbase_out
 INTEGER(KIND=JPIM) :: iall, iret, npools, j, iuptra, imxupd
 INTEGER(KIND=JPIM) :: i_hour, i_min, i_sec
 INTEGER(KIND=JPIM) :: i_start_time, i_start_date, i_time_delta
 INTEGER(KIND=JPIM) :: i_yyyy,     i_mm,     i_day,     i_day_incr
 INTEGER(KIND=JPIM) :: i_yyyy_new, i_mm_new, i_day_new
-INTEGER(KIND=JPIM) :: ihandle, imxupd_db, imxenkf_db, imxfcdiag_db, inumtsl
+INTEGER(KIND=JPIM) :: ihandle, imxupd_db, imxenkf_db, inumtsl
 INTEGER(KIND=JPIM) :: init_ref_time, i_end_time, i_end_date, iend_ref_time  
-INTEGER(KIND=JPIM) :: nmypools, irows, ipoolno, jpool
-INTEGER(KIND=JPIM), allocatable :: mypools(:)
 logical :: opened_here, is_writable, LLtransform, LLshuffle, LLddr_init, LLmake_tslotindex
 logical :: LLfeedback
 logical :: LL_ecmwf
@@ -107,14 +103,11 @@ write (log_io,*) 'shuffle_odb called with kandat=',kandat, &
 cltransmode = trim(dbase_in)//' --> '//trim(dbase_out)
 LLshuffle = (dbase_in /= dbase_out)
 iversion=0
-if(PRESENT(force_all))then
-  if(force_all)then
-    iall=1
-  else
-    iall=0
-  endif
-else if (LECMWF) then
+if (force_all) then
+  iall = 1
+elseif (LECMWF) then
   iall = 0
+  if (dbase_out == 'ECMA') iall = 1
 else
   if (dbase_out == 'ECMA') then
     if (.not.L_reduc) then
@@ -165,51 +158,11 @@ else
   ihandle = getactivedb()
   imxupd_db = ODB_getval(ihandle, '$nmxupd')
   imxenkf_db = ODB_getval(ihandle, '$nmxenkf')
-  imxfcdiag_db = ODB_getval(ihandle, '$nmxfcdiag')
   if (imxupd == -1) imxupd = imxupd_db        ! Got it right now ... uh ?
-  CALL ctxinitdb(dbase_in, ' ', 0, imxupd_db, imxenkf_db, imxfcdiag_db) ! Need *TRUE* $NMXUPD here ?!
+  CALL ctxinitdb(dbase_in, ' ', 0, imxupd_db, imxenkf_db) ! Need *TRUE* $NMXUPD here ?!
   npools = NPOOLSDB(j)
   opened_here = .FALSE.
 endif
-
-if(iall==1)then
-  ihandle = getactivedb()
-  nmypools = ODB_poolinfo(ihandle)
-  allocate(mypools(nmypools))
-  nmypools = ODB_poolinfo(ihandle, mypools)
-
-  do jpool=1,nmypools
-    ipoolno = mypools(jpool)
-
-    iret = 0
-    iversion = 0
-    CALL GETDB('SIZE_HDR', iversion, iret, info, 0, ZINFO, 0, &
-              & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB)
-
-    irows = iret
-    CALL PUTDB('SIZE_HDR', iversion, iret, info, 0, ZINFO, 0)
-!
-! How many rows in index table for this pool? --> same than in hdr table
-! create table @index to be able to set distribtype = 1 for SSMI RAIN
-!-- Index (initial & unsorted) --
-    iret = ODB_remove(ihandle, '@index', poolno=IPOOLNO)
-    INFO(1) = irows
-    INFO(2) = IPOOLNO
-    INFO(3) = -1  ! means we do not want to sort data by tslot_at_index
-    INFO(4) = 1  ! means we want to set links
-    CALL GETATDB('@INDEX', -1, INFO, 2)
-    DO J=1,irows
-      ROBHDR(J,MDB_PROCID_AT_INDEX) = IPOOLNO
-      ROBHDR(J,MDB_ABNOB_AT_INDEX) = -abs(MDIDB)
-      ROBHDR(J,MDB_MAPOMM_AT_INDEX) = -abs(MDIDB)
-      ROBHDR(J,MLNK_INDEX2HDR(1)) = 0  ! initialise offset to 0; will be rest in putatdb
-      ROBHDR(J,MLNK_INDEX2HDR(2)) = 1
-    ENDDO
-    CALL PUTATDB('@INDEX', -1, INFO, 4)
-  end do
-  deallocate(mypools)
-endif
-
 
 !== Initialize obsproc (routine is in ODB-lib)
 
@@ -259,18 +212,15 @@ if (LL_ECMWF) then   !  internal read on DDRS if parameter not present
     iret=0
 !*AF BEGIN CHANGES 13/04/2010
     CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
-    if (kandat == 0) then
-      kandat = int(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
-      kantim = int(ROBDDR(1, MDB_ANTIME_AT_DESC))
-    endif
-    i_start_date=int(ROBDDR(1, MDB_INIDATE_AT_DESC))
-    i_start_time=int(ROBDDR(1, MDB_INITIME_AT_DESC))
-    num_time_slots=int(ROBDDR(1, MDB_NUMTSL_AT_DESC))
-    CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
-    iret=0
-    CALL GETDB('TIME_INFO',1,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
     if (iret > 0) then
+      if (kandat == 0) then
+        kandat = int(ROBHDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
+        kantim = int(ROBHDR(1, MDB_ANTIME_AT_DESC))
+      endif
       if (num_time_slots <= 0) then
+         num_time_slots=int(maxval(ROBHDR(:, MDB_TIMESLOT_AT_TIMESLOT_INDEX)))
+         i_start_date=int(ROBHDR(1, MDB_INIDATE_AT_DESC))
+         i_start_time=int(ROBHDR(1, MDB_INITIME_AT_DESC))
          CALL ref_time(i_start_date,i_start_time,init_ref_time)
          i_end_date=int(ROBHDR(iret, MDB_ENDDATE_AT_TIMESLOT_INDEX)) ! last row contains last timeslot because it is ordered in time_info.sql
          i_end_time=int(ROBHDR(iret, MDB_ENDTIME_AT_TIMESLOT_INDEX))
@@ -282,27 +232,23 @@ if (LL_ECMWF) then   !  internal read on DDRS if parameter not present
          endif
       endif
 
-    CALL PUTDB('TIME_INFO',1,iret,info,0,ZINFO,0)
+    CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
     endif
   endif
 else ! .not.LECMWF
   iret=0
 !*AF BEGIN CHANGES 13/04/2010
   CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
-  kandat = int(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
-  kantim = int(ROBDDR(1, MDB_ANTIME_AT_DESC))
-  i_start_date=int(ROBDDR(1, MDB_INIDATE_AT_DESC))
-  i_start_time=int(ROBDDR(1, MDB_INITIME_AT_DESC))
-  num_time_slots=int(ROBDDR(1, MDB_NUMTSL_AT_DESC))
-  CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
-  iret=0
-  CALL GETDB('TIME_INFO',1,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
   if (iret > 0) then
+    kandat = int(ROBHDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
+    kantim = int(ROBHDR(1, MDB_ANTIME_AT_DESC))
     if (num_time_slots <= 0) then
 !MTO  num_time_slots=int(maxval(ROBHDR(:, MDB_TIMESLOT_AT_TIMESLOT_INDEX))) !PB ???
       allocate(itnumtsl(ubound(ROBHDR,1))) 
         itnumtsl(:)=int(ROBHDR(:,MDB_TIMESLOT_AT_TIMESLOT_INDEX))
         num_time_slots=maxval(itnumtsl) ; deallocate(itnumtsl)
+      i_start_date=int(ROBHDR(1, MDB_INIDATE_AT_DESC))
+      i_start_time=int(ROBHDR(1, MDB_INITIME_AT_DESC))
       CALL ref_time(i_start_date,i_start_time,init_ref_time)
       i_end_date=int(ROBHDR(iret, MDB_ENDDATE_AT_TIMESLOT_INDEX)) ! last row contains last timeslot because it is ordered in time_info.sql
       i_end_time=int(ROBHDR(iret, MDB_ENDTIME_AT_TIMESLOT_INDEX))
@@ -314,7 +260,7 @@ else ! .not.LECMWF
       endif
     endif
 
-    CALL PUTDB('TIME_INFO',1,iret,info,0,ZINFO,0)
+    CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
   endif
   info(1)=-1
   CALL GETATDB('@DESC', -1, INFO, 1)
@@ -438,12 +384,6 @@ endif
 
 if (.not.LLshuffle) goto 100
 
-if (iall==1) then
-!*AF data is in degrees
-  LLtransform = .TRUE.
-  DUPLICATE_CHECK=.FALSE.
-endif
-
 !== Establish destination processors
 
 info(:) =  0
@@ -464,8 +404,6 @@ endif
 
 iret = 0
 info(4) = 0
-info(6) = iall
-info(7) = ipes
 CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
  & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
@@ -486,13 +424,14 @@ endif
 !     The answer: ODB now allocates more pools (up to ODBMP_nproc) automatically !!
 
 !!write(0,*)'SHUFFLE/DEBUG: vnproc=',vnproc
-if (LECMWF .and. iall /= 1 ) then
+if (LECMWF) then
   info(1) = 0  ! The actual no. of pools upon return
   CALL OPENDB(dbase_out, 'OLD', info, 1)
 else
   if(.not.LIFS) info(1)=vnproc  ! MTO
   CALL OPENDB(dbase_out, 'NEW', info, 1)
 end if
+!!write(0,*)'SHUFFLE/DEBUG: info(1)=',info(1)
 
 !== Do the actual shuffle
 !   Here we need the *TRUE* '$NMXUPD' as defined in data layout
@@ -501,7 +440,6 @@ end if
 ihandle = getactivedb()
 imxupd_db = ODB_getval(ihandle, '$nmxupd')
 imxenkf_db = ODB_getval(ihandle, '$nmxenkf')
-imxfcdiag_db = ODB_getval(ihandle, '$nmxfcdiag')
 CALL GSTATS(1773,2)
 CALL GSTATS(535,0)
 CALL SHUFFLEDB(dbase_in, dbase_out, iall, kandat, kantim, imxupd_db, ipes)

@@ -1,6 +1,3 @@
-#ifdef RS6K        
-#pragma options nocheck
-#endif
 /* bindproc.c */
 
 /* by Anne Fouilloux, ECMWF 

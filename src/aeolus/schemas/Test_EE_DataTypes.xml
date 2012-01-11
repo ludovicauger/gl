@@ -10,7 +10,6 @@
       J. de Kloe  18-Sep-2008 added tests for new types
                               introduced by Christophe Caspar
       J. de Kloe  27-Jan-2010 added test for type FAdoxy_deg
-      J. de Kloe  15-Dec-2010 added test for type IntAul_ps
 
 ==========================================================================-->
 
@@ -33,7 +32,6 @@
   <IntAusTest_PixelLevel unit="PixelLevel">12345</IntAusTest_PixelLevel>
   <IntAsTest_PixelLevel  unit="PixelLevel">12345</IntAsTest_PixelLevel>
   <IntAulTest_s          unit="s"         >12345</IntAulTest_s>
-  <IntAulTest_ps         unit="ps"        >12345</IntAulTest_ps>
   <IntAulTest_km         unit="km"        >12345</IntAulTest_km>
   <IntAulTest_a_u        unit="A.U."      >12345</IntAulTest_a_u>
   <IntAlTest_bytes       unit="bytes"     >12345</IntAlTest_bytes>

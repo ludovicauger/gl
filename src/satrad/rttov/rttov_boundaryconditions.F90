@@ -59,6 +59,9 @@ Subroutine rttov_boundaryconditions (&
   ! Modules used:
   ! Imported Type Definitions:
  
+#ifdef _RTTOV_ECMWF 
+  USE YOMLUN , ONLY: NULOUT, NULERR  
+#endif
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
   
   Use rttov_types, Only :    &
@@ -89,28 +92,19 @@ Subroutine rttov_boundaryconditions (&
 ! Coefficients from boundary conditions
   Real (Kind=jprb), Intent (out), dimension (nchannels,nlevels) :: dp, dm
 
-!INTF_END
+!INTF
 
 !* Local variables
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p, lh_m, bh
 
-  Real    (Kind=jprb),  allocatable :: b(:)
-#ifdef _RTTOV_ECMWF 
-  Real    (Kind=jprb),  allocatable :: dx(:)
-#else
-  Double Precision,     allocatable :: dx(:)
-#endif
+  Real    (Kind=jprb) , allocatable :: b(:), dx(:)
 
   Real    (Kind=jprb) :: ztmp
   Integer (Kind=jpim) :: ilayer, jlayer, klayer, ilin, icol, iband, uband
-  Integer (Kind=jpim) :: ndim, nmaxdim, iprof, ichan, mcly
+  Integer (Kind=jpim) :: ndim, nmaxdim, iprof, ichan, jj, ii, mcly
   
 !* Lapack/ESSL
-#ifdef _RTTOV_ECMWF 
-  Real      (Kind=jprb), allocatable :: ab (:,:)
-#else
-  Double Precision,      allocatable :: ab (:,:)
-#endif
+  Real      (Kind=jprb), allocatable :: ab   (:,:)
   Integer   (Kind=jpim), allocatable :: ipiv (:)
   Integer   (Kind=jpim)              :: kl, ku, ldab, info, nrhs
   Character (len=1)                  :: trans
@@ -140,21 +134,21 @@ Subroutine rttov_boundaryconditions (&
   allocate ( b(nmaxdim), dx(nmaxdim))
   allocate ( ab(ldab, nmaxdim), ipiv(nmaxdim) )
      
-  !* Reset      
+!* Reset      
   dp (:,:) = 0.0_JPRB
   dm (:,:) = 0.0_JPRB
 
-  !* Channels * Profiles      
-  do ilayer=1,nlevels
-    do ichan = 1, nchannels
-      iprof = lprofiles (ichan)
+!* Channels * Profiles      
+ do ilayer=1,nlevels
+  do ichan = 1, nchannels
+    iprof = lprofiles (ichan)
       if( scatt_aux % cfrac (iprof) > ccthres .and. ilayer >= scatt_aux % mclayer(ichan)) then 
-        bh   (ichan,ilayer) = scatt_aux % b1 (iprof,ilayer) / scatt_aux % h (ichan,ilayer)
-        lh_p (ichan,ilayer) = (1.0_JPRB + scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer))
-        lh_m (ichan,ilayer) = (1.0_JPRB - scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer))
-      endif
-    enddo
+      bh   (ichan,ilayer) = scatt_aux % b1 (iprof,ilayer) / scatt_aux % h (ichan,ilayer)
+      lh_p (ichan,ilayer) = (1.0_JPRB + scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer))
+      lh_m (ichan,ilayer) = (1.0_JPRB - scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer))
+    endif
   enddo
+ enddo
 
   do ichan = 1, nchannels
     iprof = lprofiles (ichan)
@@ -207,7 +201,7 @@ Subroutine rttov_boundaryconditions (&
      
 !* From boundary conditions at top of the atmosphere 
       ztmp = exp (scatt_aux % lambda (ichan,mcly) * scatt_aux % dz (iprof,mcly))
-
+     
       ab (iband+3,ndim-2) = 0.0_JPRB     
       ab (iband+2,ndim-1) = lh_p (ichan,mcly) * ztmp
       ab (iband+1,ndim  ) = lh_m (ichan,mcly) / ztmp
@@ -215,7 +209,7 @@ Subroutine rttov_boundaryconditions (&
       b (ndim) = ftop (ichan) - scatt_aux % bn (iprof,mcly) - bh (ichan,mcly)
 
 !* Solve equations A * DX = B          
-
+ 
 #ifdef _RTTOV_ECMWF 
       call dgbf   (ab, ldab, ndim, kl, ku, ipiv)
 #else

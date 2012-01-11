@@ -117,6 +117,13 @@ IF(LDWORK) THEN
       IF(LLO1) THEN
         PDMFEN(JL)=PENTR(JL)*ZENTR
         PDMFDE(JL)=DETRPEN*ZENTR
+
+      !used in Cy32r3-Cy36r3, since only zoentr in cuascn
+      ! IK1=MAX(1,KCBOT(JL))
+      ! ZENTR2=PQSEN(JL,KK)/PQSEN(JL,IK1)
+      ! ZENTR2=MIN(1.0_JPRB,ZENTR2)
+      ! ZENTR2=4.0_JPRB*ZENTR2**2
+      ! PDMFEN(JL)=PDMFEN(JL)*ZENTR2
       ENDIF
     ENDIF
   ENDDO

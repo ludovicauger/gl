@@ -43,13 +43,11 @@ USE YOMANEB  , ONLY : ANEBUF
 USE YOMVRTL  , ONLY : L131TL
 USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,SPA3     ,SPA2
 USE YOMLUN   , ONLY : NULOUT
-USE YOMJG, ONLY : JB_STRUCT ! WJBCONF%CINBGSTATES, WJBCONF%N_BGMEMBERS,
-                            ! WJBCONF%N_BGDATES
+USE YOMWAVELET, ONLY : CINBGSTATES  ,N_BGMEMBERS, N_BGDATES
 USE TRAJECTORY_MOD, ONLY: ltrajgp, get_traj_spec
 USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
 USE RANDOM_NUMBERS_MIX
 USE CONTROL_VECTORS
-!USE YOMWAVELET, ONLY : N_BGMEMBERS
 
 !-----------------------------------------------------------------------
 
@@ -93,8 +91,8 @@ IF (LHOOK) CALL DR_HOOK('BGEVECS',0,ZHOOK_HANDLE)
 
 ! Allocate memory to store the vectors
 
-ALLOCATE (ZSP3MEM(NFLEVL,NSPEC2,NS3D,JB_STRUCT%WJBCONF%N_BGMEMBERS))
-ALLOCATE (ZSP2MEM(NSPEC2,NS2D,JB_STRUCT%WJBCONF%N_BGMEMBERS))
+ALLOCATE (ZSP3MEM(NFLEVL,NSPEC2,NS3D,N_BGMEMBERS))
+ALLOCATE (ZSP2MEM(NSPEC2,NS2D,N_BGMEMBERS))
 
 ALLOCATE (ZSP3MEAN(NFLEVL,NSPEC2,NS3D))
 ALLOCATE (ZSP2MEAN(NSPEC2,NS2D))
@@ -130,14 +128,14 @@ ENDIF
 CALL SETRAN (96753,KOUTSEED=ISEED)
 
 !--- loop over ensemble vectors
-DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
+DO jdate=1,N_BGDATES
   ZSP3MEAN(:,:,:) = 0.0_JPRB
   ZSP2MEAN(:,:)   = 0.0_JPRB
-  DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
+  DO jmember=1,N_BGMEMBERS
 
 !--- read a background
 
-    clfile = JB_STRUCT%WJBCONF%CINBGSTATES
+    clfile = CINBGSTATES
     WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
     WRITE (NULOUT,*) 'reading member ',jmember,' date ',jdate,' from file ',clfile
     CALL READVEC  (clfile,LDJB=.FALSE.)
@@ -158,14 +156,14 @@ DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
     ZSP3MEM(:,:,:,jmember)     = SPA3(:,:,:)
     ZSP2MEM(:,1:NFD2D,jmember) = SPA2(:,1:NFD2D)
 
-    ZSP3MEAN(:,:,:)     = ZSP3MEAN(:,:,:)     + ZSP3MEM(:,:,:,jmember)/JB_STRUCT%WJBCONF%N_BGMEMBERS
-    ZSP2MEAN(:,1:NFD2D) = ZSP2MEAN(:,1:NFD2D) + ZSP2MEM(:,1:NFD2D,jmember)/JB_STRUCT%WJBCONF%N_BGMEMBERS
+    ZSP3MEAN(:,:,:)     = ZSP3MEAN(:,:,:)     + ZSP3MEM(:,:,:,jmember)/N_BGMEMBERS
+    ZSP2MEAN(:,1:NFD2D) = ZSP2MEAN(:,1:NFD2D) + ZSP2MEM(:,1:NFD2D,jmember)/N_BGMEMBERS
 
   ENDDO
 
 !--- calculate difference from mean state and accumulate variances
 
-  DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
+  DO jmember=1,N_BGMEMBERS
     SPA3(:,:,:)     = ZSP3MEM(:,:,:,jmember)     - ZSP3MEAN(:,:,:)
     SPA2(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,jmember) - ZSP2MEAN(:,1:NFD2D)
     write (nulout,*) 'in bgvecs, after difference: SPA norms are:'

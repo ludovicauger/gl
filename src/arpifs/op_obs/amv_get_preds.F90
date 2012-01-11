@@ -1,12 +1,11 @@
 SUBROUTINE AMV_GET_PREDS(kdlen,klen,kobstype, porog, &
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,pclwf5,pciwf5,pccf5, &
- & ptstar5,pt05,plnpr5,palph5,plat,plon,pu,pv,pdp,YDGOM)
+ & ptstar5,pt05,plnpr5,palph5,plat,plon,pu,pv,pdp)  
 
 !**** *AMV_GET_PREDS - Calculate predictors for AMV/SATOBs 
 !                      pressure reassignment
 
 !  Niels Bormann        ECMWF   22/06/2001
-!  J. Hague: 21-Mar-2011 YDGOM Derived type added
 
 !  Routine to calculate a suite of predictors for AMV height reassignment.
 !  The predictors are derived from first guess information and other
@@ -58,10 +57,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB                
 USE YOMANCS  , ONLY : RMDI
-USE yomlun   , ONLY : nulout, nulerr
+USE yomlun   , ONLY : nulout
 USE yomdim   , ONLY : nflevg, nppm
 USE yomcst   , ONLY : rg, rpi
-USE GOMS_MIX , ONLY : TYPE_GOMALL
 
 !----------------------------------------------------------------------
 
@@ -92,7 +90,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KDLEN) ! Longitude of profile/obs
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KDLEN) ! U of AMV/SATOB
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KDLEN) ! V of AMV/SATOB
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KDLEN) ! Assigned pressure of obs [Pa]
-TYPE(TYPE_GOMALL) ,INTENT(INOUT) :: YDGOM
 
 !----------------------------------------------------------------------
 
@@ -170,7 +167,7 @@ IF(ANY(zfff5(1:klen,1:nflevg) > 200._JPRB    &
   WRITE(nulout,*) 'WARNING amv_get_preds: some zfff5 unreasonable.'
 ENDIF
 IF(ANY(pdp(1:klen) < 10000._JPRB .OR. pdp(1:klen) > 110000._JPRB))THEN
-  WRITE(nulerr,*) 'WARNING amv_get_preds: some pdp unreasonable.'
+  WRITE(nulout,*) 'WARNING amv_get_preds: some pdp unreasonable.'
 ENDIF
 
 !*  2   Calculate predictors
@@ -182,10 +179,10 @@ icount = 1
 ALLOCATE(zpres(kdlen,imxcount))
 zpres(1:klen,1) = pdp(1:klen)
 ALLOCATE(zresult(kdlen,1,1))
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,nflevg,nppm,zpres,porog,&
+CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 1,zresult,YDGOM)  
+ & 1,zresult)  
 SATHDR(1:klen,MDB_T_AT_SATOB) = zresult(1:klen,1,1)
 
 IF(ANY(SATHDR(1:klen,MDB_T_AT_SATOB) >  1000._JPRB &
@@ -195,29 +192,26 @@ ENDIF
 
 !   2.2 Temperature at 200 hPa [K]          
 zpres(1:klen,1) = 20000._JPRB
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,nflevg,nppm, &
- & zpres,porog,&
+CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 1,zresult,YDGOM)  
+ & 1,zresult)  
 SATHDR(1:klen,MDB_T200_AT_SATOB) = zresult(1:klen,1,1)
 
 !   2.3 Temperature at 500 hPa [K]                          
 zpres(1:klen,1) = 50000._JPRB
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,nflevg,nppm, &
- & zpres,porog,&
+CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 1,zresult,YDGOM)  
+ & 1,zresult)  
 SATHDR(1:klen,MDB_T500_AT_SATOB) = zresult(1:klen,1,1) 
 
 !   2.4 Integrated water vapour above p (currently not SI units)   
 zpres(1:klen,1) = pdp(1:klen)
-CALL ppobsa(kdlen,klen,imxcount,'Q',kobstype,icount,nflevg,nppm, &
- & zpres,porog,&
+CALL ppobsa(kdlen,klen,imxcount,'Q',kobstype,icount,zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 1,zresult,YDGOM)  
+ & 1,zresult)  
 DO jobs = 1, klen
   iabove(jobs:jobs) = MAXLOC(presf5(jobs,1:nflevg-1),    &
    & MASK = presf5(jobs,1:nflevg-1) <= pdp(jobs)         &
@@ -243,11 +237,10 @@ ALLOCATE(zpres(kdlen,imxcount))
 zpres(1:klen,1) = pdp(1:klen) 
 zpres(1:klen,2) = 8000._JPRB
 ALLOCATE(zresult(kdlen,imxcount,1))
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,nflevg,nppm, &
- & zpres,porog,&
+CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 1,zresult,YDGOM)  
+ & 1,zresult)  
 DO jobs = 1, klen
   i80(jobs:jobs) = MINLOC(presf5(jobs,:),    &
    & MASK = presf5(jobs,:) >= 8000._JPRB)  
@@ -276,11 +269,10 @@ WHERE ( zpres(1:klen,1) > presf5(1:klen,nflevg) )
   zpres(1:klen,1) = presf5(1:klen,nflevg)
 ENDWHERE
 WHERE ( zpres(1:klen,2) < 5000.0_JPRB ) zpres(1:klen,2) = 5000.0_JPRB
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,nflevg,nppm, &
- & zpres,porog,&
+CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 1,zresult,YDGOM)  
+ & 1,zresult)  
 SATHDR(1:klen,MDB_DT_BY_DP_AT_SATOB) =     &
  & zresult(1:klen,2,1) - zresult(1:klen,1,1)  
 DEALLOCATE(zresult)
@@ -289,11 +281,10 @@ DEALLOCATE(zresult)
 imxcount = 2
 icount = 2
 ALLOCATE(zresult(kdlen,imxcount,2))
-CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,nflevg,nppm, &
- & zpres,porog,&
+CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 2,zresult,YDGOM)  
+ & 2,zresult)  
 SATHDR(1:klen,MDB_SHEAR_AT_SATOB) =     &
  & SQRT(zresult(1:klen,2,1)*zresult(1:klen,2,1)   &
  & + zresult(1:klen,2,2)*zresult(1:klen,2,2))  &
@@ -381,33 +372,29 @@ imxcount = 1
 icount = 1
 ALLOCATE(zpres(kdlen,imxcount))
 zpres(1:klen,1) = SATHDR(1:klen,MDB_P_BEST_AT_SATOB)
-WHERE(     SATHDR(1:klen,MDB_P_BEST_AT_SATOB) == RMDI &
- &    .OR. SATHDR(1:klen,MDB_P_BEST_AT_SATOB) <= 0.0_JPRB) 
-  zpres(1:klen,1) = 50000.0_JPRB    ! Result ignored anyway
+WHERE(SATHDR(1:klen,MDB_P_BEST_AT_SATOB) == RMDI) 
+  zpres(1:klen,1) = pdp(jobs)
 ENDWHERE
 ALLOCATE(zresult(kdlen,1,2))
-CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,nflevg,nppm, &
- & zpres,porog,&
+CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 2,zresult,YDGOM)  
-WHERE(     SATHDR(1:klen,MDB_P_BEST_AT_SATOB) == RMDI &
- &    .OR. SATHDR(1:klen,MDB_P_BEST_AT_SATOB) <= 0.0_JPRB)
-  SATHDR(1:klen,MDB_U_BEST_AT_SATOB) = RMDI
-  SATHDR(1:klen,MDB_V_BEST_AT_SATOB) = RMDI
-ELSEWHERE
+ & 2,zresult)  
+WHERE(SATHDR(1:klen,MDB_P_BEST_AT_SATOB) /= RMDI)
   SATHDR(1:klen,MDB_U_BEST_AT_SATOB) = zresult(1:klen,1,1)
   SATHDR(1:klen,MDB_V_BEST_AT_SATOB) = zresult(1:klen,1,2)
+ELSEWHERE
+  SATHDR(1:klen,MDB_U_BEST_AT_SATOB) = RMDI
+  SATHDR(1:klen,MDB_V_BEST_AT_SATOB) = RMDI
 ENDWHERE
 
 !   2.11 Store old values before reassignment
 !SATHDR(1:klen,MDB_P_OLD_AT_SATOB) = pdp(1:klen)
 !zpres(1:klen,1) = pdp(1:klen)
-!CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,nflevg,nppm, &
-! & zpres,porog,&
+!CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,zpres,porog,&
 ! & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
 ! & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
-! & 2,zresult,YDGOM)  
+! & 2,zresult)  
 !SATHDR(1:klen,MDB_U_OLD_AT_SATOB) = zresult(1:klen,1,1)
 !SATHDR(1:klen,MDB_V_OLD_AT_SATOB) = zresult(1:klen,1,2)
 DEALLOCATE(zpres,zresult)

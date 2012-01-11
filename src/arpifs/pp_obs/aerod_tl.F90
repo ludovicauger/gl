@@ -1,4 +1,4 @@
-SUBROUTINE AEROD_TL(KDLEN,KLEN,KMXCOUNT,KDF,KFLEVG,PTF5,PTF,PAEROD_PRIME)  
+SUBROUTINE AEROD_TL(KDLEN,KLEN,KMXCOUNT,KDF,PTF5,PTF,PAEROD_PRIME)  
 
 !**** *aerod_tl* - Tangent linear operator routine for aerosol optical depth observations.
 
@@ -15,7 +15,6 @@ SUBROUTINE AEROD_TL(KDLEN,KLEN,KMXCOUNT,KDF,KFLEVG,PTF5,PTF,PAEROD_PRIME)
 !    CALL AEROD_TL(KDLEN,ILEN,IMXCOUNT,IDF,ZTF5,ZTF,ZXPP)  
 !     WHERE KDLEN            = First dimension: Max number of observations, this set (INPUT)
 !           KLEN             = Number of aerosol optcal depth observations (INPUT)
-!           KFLEVG           = Number of model levels (NFLEVG)
 !           PTF5             = Temperature on full levels (INPUT)
 !           PTF              = Temperature perturbation (INPUT)
 !           PAEROD_PRIME     = Aerosol optical depth perturbation (OUTPUT)  
@@ -39,13 +38,14 @@ SUBROUTINE AEROD_TL(KDLEN,KLEN,KMXCOUNT,KDF,KFLEVG,PTF5,PTF,PAEROD_PRIME)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMDIM, ONLY : NFLEVG
 USE YOMDB
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN, KLEN, KMXCOUNT, KDF, KFLEVG
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:KFLEVG) ! TEMPERATURE (TRAJECTORY)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF(KDLEN,0:KFLEVG)  ! TEMPERATURE PERTURBATION
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN, KLEN, KMXCOUNT, KDF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:NFLEVG) ! TEMPERATURE (TRAJECTORY)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF(KDLEN,0:NFLEVG)  ! TEMPERATURE PERTURBATION
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAEROD_PRIME(KDLEN,KMXCOUNT,KDF) ! AEROSOL OPTICAL DEPTH
 
 ! local variables           
@@ -65,7 +65,7 @@ PAEROD_PRIME(:,:,:) = 0.0_JPRB
 ! loop through each obs 
 DO I = 1, KLEN
 
-  ZTSFC = PTF(I,KFLEVG) 
+  ZTSFC = PTF(I,NFLEVG) 
       
 ! Now store the "aerosol optical depth" 
 

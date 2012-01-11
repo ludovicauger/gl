@@ -8,6 +8,7 @@ USE YOMPHY2  , ONLY : FACRAF, HTKERAF,LRAFTKE
 USE YOMCST   , ONLY : RG
 USE YOMXFU   , ONLY : LXTGST, LXXGST, LXCLP
 USE YOMTOPH  , ONLY : NTCOET
+#ifdef DOC
 
 !**** *AROCLDIA*  - Compute some PBL Diags  -
 
@@ -66,8 +67,8 @@ USE YOMTOPH  , ONLY : NTCOET
 !        S. Riette    : 2009-03-25 HTKERAF and FACRAF are introduced
 !        E. Bazile et Y. Seity : 2009-07-16 vectorisation
 !        E. Bazile et Y. Seity : 2010-05-16 add PBL Height
-!        2011-06: M. Jerczynski - some cleaning to meet norms
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

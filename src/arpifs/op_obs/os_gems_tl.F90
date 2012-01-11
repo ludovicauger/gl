@@ -8,8 +8,7 @@ SUBROUTINE OS_GEMS_TL(ptamoy, ptamoyd, ptray, pizmoy, pizmoyd, phirad, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE RT6SVALUES, ONLY: KNP, KMU, KNT, KNANG, ACCU, ACCU2, ACCU3, ACCU4,  &
-     &                DELTA, NORD, NFOUR, ZPI, ZEPS
+USE rt6svalues
 
   IMPLICIT NONE
 !  IF ((Z <= 0.001_JPRB).OR.(JPLEG >= IPLEG)) THEN
@@ -87,6 +86,7 @@ USE RT6SVALUES, ONLY: KNP, KMU, KNT, KNANG, ACCU, ACCU2, ACCU3, ACCU4,  &
 
 ! LOCAL VARIABLES
 ! ---------------
+!INTEGER(KIND=JPIM),PARAMETER  :: KMU=25, KMU2=48, KNP=49, KNANG=80, KNBMU=83, KNT=20
   INTEGER(KIND=JPIM) :: jlev, jpleg, jmu, ipleg, jmu2, jmum1, ig, jnp, j
   REAL(KIND=JPRB) :: zh(0:knt), zch(0:knt), zydel(0:knt), zxdel(0:knt)
   REAL(KIND=JPRB) :: zhd(0:knt), zchd(0:knt), zydeld(0:knt), zxdeld(0:&

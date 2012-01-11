@@ -71,10 +71,8 @@ LCOUPLO4_ENV = (CLOASIS4 == 'yes')
 
 IF ( LCOUPLO4_ENV ) THEN 
   WRITE(*,'(2A)')'OASIS4 environment variable           : ',TRIM(CLOASIS4)
-#ifdef RS6K
 ! to allow multiple openMP thread number for mpmd jobs
-  call jfh_bind()
-#endif
+!call jfh_bind()
 
   WRITE ( 0 , * ) 'BEFORE PRISM_INIT in IFS '
   CALL PRISM_INIT (COMP_NAME, IERROR )

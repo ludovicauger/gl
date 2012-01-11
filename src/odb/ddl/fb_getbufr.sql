@@ -19,7 +19,7 @@ READONLY;
 CREATE VIEW fb_getbufr AS // Assumes data gathering from one pool at a time
   SELECT msg, bufr.len
 UNIQUEBY bufr.offset
-    FROM hdr, sat, bufr
+    FROM hdr, bufr
    WHERE (subtype  = $subtype  OR $subtype  = -1)
      AND (bufrtype = $bufrtype OR $bufrtype = -1)
      AND (satellite_instrument   = $satinst   OR $satinst   = -1)

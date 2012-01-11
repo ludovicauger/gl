@@ -1,22 +1,5 @@
   module mod_rttovscatt_test  
-
-! Copyright:
-!    This software was developed within the context of
-!    the EUMETSAT Satellite Application Facility on
-!    Numerical Weather Prediction (NWP SAF), under the
-!    Cooperation Agreement dated 25 November 1998, between
-!    EUMETSAT and the Met Office, UK, by one or more partners
-!    within the NWP SAF. The partners in the NWP SAF are
-!    the Met Office, ECMWF, KNMI and MeteoFrance.
-!
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date        Comment
-! -------   ----        -------
-
+  
   Use parkind1, only: jpim  ,jprb
   
   Use rttov_types, only : rttov_coef, rttov_scatt_coef 
@@ -26,11 +9,10 @@
   integer (kind=jpim), parameter :: nulout = 5
   integer (kind=jpim), parameter :: nulerr = 6
   integer (kind=jpim), parameter :: kproma = 3
-  integer (kind=jpim), parameter :: kflevg = 61
+  integer (kind=jpim), parameter :: kflevg = 60
   
-  integer (kind=jpim), parameter :: ioin   = 10
-  integer (kind=jpim), parameter :: ioout  = 20
-  integer (kind=jpim), parameter :: ioout2 = 21
+  integer (kind=jpim), parameter :: ioin  = 10
+  integer (kind=jpim), parameter :: ioout = 20
   
   integer (kind=jpim), parameter :: inproc  = 1
   integer (kind=jpim), parameter :: imyproc = 1

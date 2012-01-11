@@ -15,16 +15,8 @@ Function rttov_cmpuc (String1, String2)
   !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
-  ! Current Code Owner: SAF NWP
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  
-  use parkind1, Only: jplm
-!INTF_OFF
-  use parkind1, Only: jpim
-!INTF_ON
+  Use parkind1, Only : jpim     ,jprb
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Implicit None
   !
   ! Method:
@@ -50,9 +42,9 @@ Function rttov_cmpuc (String1, String2)
   !   Scalar arguments with intent(in):
   Character (len=*) , Intent (in) :: string1
   Character (len=*) , Intent (in) :: string2
-  Logical(Kind=jplm) :: rttov_cmpuc
+  Logical :: rttov_cmpuc
 
-!INTF_END
+!INTF
 
   ! Local variables
   Character (len = Len(string1)) :: wstr1  ! working string 1
@@ -63,8 +55,10 @@ Function rttov_cmpuc (String1, String2)
   Integer(Kind=jpim) :: amaj               ! ASCII indice for 'A'
   Integer(Kind=jpim) :: zmin               ! ASCII indice for 'z'
   Integer(Kind=jpim) :: i                  ! loop indice
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header --------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('RTTOV_CMPUC',0_jpim,ZHOOK_HANDLE)
   amin = Ichar('a')
   zmin = Ichar('z')
   amaj = Ichar('A')
@@ -105,6 +99,7 @@ Function rttov_cmpuc (String1, String2)
 
   ! compare the 2 working strings
   rttov_cmpuc = wstr2 .Eq. wstr1
+IF (LHOOK) CALL DR_HOOK('RTTOV_CMPUC',1_jpim,ZHOOK_HANDLE)
 
 
 

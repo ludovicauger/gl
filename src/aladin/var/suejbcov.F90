@@ -32,14 +32,13 @@ SUBROUTINE SUEJBCOV
 !      01-03-16 : C. Fischer: SUEJBBAL and SUJBWAVELET now called directly from SU0YOMB.
 !      02-03-26 : M. Jerczynski : removal of LNONSEP
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      T. Montmerle: May 2011      oopsimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-USE YOMJG    , ONLY : JB_STRUCT ! NJBVERB, LJBTEST
+USE YOMJG    , ONLY : NJBVERB   ,LJBTEST
 USE YOMLUN   , ONLY : NULOUT
 
 !     ------------------------------------------------------------------
@@ -101,17 +100,17 @@ CALL GSTATS(1887,1)
 !     Also compute the P->(T,Ps) operator when converting covTPs into covP
 
 IF (CLJBTYPE == 'STABAL96') THEN
-  CALL SUEJBDAT96(CLJBTYPE,JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,&
+  CALL SUEJBDAT96(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,&
    & ZCOVQ,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 ENDIF
 
 !        2. Set up error covariance operator
 
 !     Set up main correlation operator (spectral)
-CALL SUEJBCOR(CLJBTYPE,JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
+CALL SUEJBCOR(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
  & SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 !     Set up standard error profiles
-CALL SUEJBSTD(CLJBTYPE,JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
+CALL SUEJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
  & SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 
 !  4 routines bellow are NOT DEVELOPPED for ALADIN yet !
@@ -139,7 +138,7 @@ WRITE(NULOUT,*) ' '
 
 !        4. Debugging
 !     Test the correctness of Jb code (activate by hand)
-IF (JB_STRUCT%CONFIG%LJBTEST) CALL SUEJBTEST(JB_STRUCT%CONFIG%NJBVERB)
+IF (LJBTEST) CALL SUEJBTEST(NJBVERB)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBCOV',1,ZHOOK_HANDLE)

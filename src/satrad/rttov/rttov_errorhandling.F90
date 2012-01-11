@@ -1,5 +1,6 @@
 !
-Subroutine rttov_errorhandling (Err_unit, verbosity_level)
+Subroutine rttov_errorhandling (Err_unit, verbosity_level, print_checkinput_warnings)
+
   ! Description:
   ! Handling of error messages.
   ! Error messages will be sent on the optional unit number errunit.
@@ -45,34 +46,34 @@ Subroutine rttov_errorhandling (Err_unit, verbosity_level)
   ! Global variables:
   ! Modules used:
   !
+  Use rttov_const, Only :   &
+        & errorstatus_info    ,&
+        & errorstatus_success ,&
+        & errorstatus_fatal   ,&
+        & errorstatus_warning ,&
+        & ErrorStatus_text,    &
+        & NerrorStatus,        &
+        & default_err_unit 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+  Use rttov_global, Only: &
+        & verbose_message,     &
+        & err_init,            &
+        & error_unit,          & 
+        & verbose_checkinput_warnings
 
-
-
-  Use parkind1, Only : jpim
-
-!INTF_OFF
-Use rttov_const, Only : &
-    errorstatus_info,&
-    errorstatus_success,&
-    errorstatus_fatal,&
-    errorstatus_warning,&
-    default_err_unit
-Use rttov_global, Only : &
-    verbose_message,&
-    err_init,&
-    error_unit
-!INTF_ON
-
-
+  Use parkind1, Only : jpim     ,jprb
+USE PARKIND1  ,ONLY : JPRB
   Implicit None
   !
   ! Subroutine arguments
   !   Scalar arguments with intent(in):
   Integer(Kind=jpim), Intent (in) :: Err_Unit       ! Logical error unit
   Integer(Kind=jpim), Intent (in) :: verbosity_level
-!INTF_END
+  Logical, Optional,  Intent (in) :: print_checkinput_warnings
+!INTF
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
   ! local
@@ -82,6 +83,7 @@ Use rttov_global, Only : &
   ! According to the user defined verbosity level
   ! defines the verbose flag for each error level
   ! Default is to output all messages
+IF (LHOOK) CALL DR_HOOK('RTTOV_ERRORHANDLING',0_jpim,ZHOOK_HANDLE)
   Select Case ( verbosity_level )
   Case ( 0_jpim )
      verbose_message( errorstatus_success ) = .false.
@@ -118,8 +120,13 @@ Use rttov_global, Only : &
      error_unit = default_err_unit
   EndIf
 
+  If(present (print_checkinput_warnings) ) Then
+    verbose_checkinput_warnings = print_checkinput_warnings
+  EndIf
+
   ! setup initialisation flag
   ! This flag is tested by errorreprt subroutine
   err_init = .true.
+IF (LHOOK) CALL DR_HOOK('RTTOV_ERRORHANDLING',1_jpim,ZHOOK_HANDLE)
 
 End Subroutine rttov_errorhandling

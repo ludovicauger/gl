@@ -1,9 +1,4 @@
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L2C header file
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] Warning in ReadL2BCfile: L2C filename differs from the name specified in the Fixed Header.Possibly this file was renamed?
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L2C binary file: AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0004.DBL
  Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
  Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
  Read_L2BC_SPH_from_KVT: reading and comparing L2C SPH-KVT
@@ -41,5 +36,5 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 fr
  -------------------------------------------------
  DSD order is OK
  DS distance check OK
- Num_BRC, BRC_Start, BRC_Stop =  0 1 0
+ Num_BRC, BRC_Start, BRC_Stop =             0            1            0
  File validation was successfull

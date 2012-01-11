@@ -1,11 +1,6 @@
  L2B_Path_and_FileName = AE_TEST_ALD_U_N_2B_20101002T000002_20101002T000136_0001
  Path                  = 
  L2B_FileName          = AE_TEST_ALD_U_N_2B_20101002T000002_20101002T000136_0001
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L2B header file
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L2B binary file: AE_TEST_ALD_U_N_2B_20101002T000002_20101002T000136_0001.DBL
  Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
  Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
  Read_L2BC_SPH_from_KVT: reading and comparing L2B SPH-KVT
@@ -35,84 +30,76 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 fr
  DS distance check OK
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully read L2B file headers
  Num_BRC =  4
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L2B binary file: AE_TEST_ALD_U_N_2B_20101002T000002_20101002T000136_0001.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Geoloc_ADS dataset nr. 1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Geoloc_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%PCD_ADS dataset nr. 1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Mie_MDS dataset nr. 1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 02-OCT-2010 00:00:02.041152
+ trying to read the binary Geoloc_ADS nr.  1
+ trying to read the binary PCD_ADS nr.  1
+ pos_start= 17241
+ trying to read the binary Mie_MDS nr.  1
+ pos_start= 112753
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 02-OCT-2010 00:00:02.009384
  Read_Meas_Map: N_Meas= 20
  Read_Meas_Map: N_Range_Bins= 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Rayleigh_MDS dataset nr. 1
+ trying to read the binary Rayleigh_MDS nr.  1
+ pos_start= 118585
  Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
- 02-OCT-2010 00:00:02.041152
+ 02-OCT-2010 00:00:02.009384
  Read_Meas_Map: N_Meas= 20
  Read_Meas_Map: N_Range_Bins= 24
  Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
  Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_MDS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully read L2B DSR 1
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully added dummy L2C DSR 1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #2 from L2B binary file: AE_TEST_ALD_U_N_2B_20101002T000002_20101002T000136_0001.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Geoloc_ADS dataset nr. 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Geoloc_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%PCD_ADS dataset nr. 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Mie_MDS dataset nr. 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 02-OCT-2010 00:00:29.970901
+ trying to read the binary Geoloc_ADS nr.  2
+ trying to read the binary PCD_ADS nr.  2
+ pos_start= 41119
+ trying to read the binary Mie_MDS nr.  2
+ pos_start= 114211
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 02-OCT-2010 00:00:29.931701
  Read_Meas_Map: N_Meas= 20
  Read_Meas_Map: N_Range_Bins= 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Rayleigh_MDS dataset nr. 2
+ trying to read the binary Rayleigh_MDS nr.  2
+ pos_start= 121317
  Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
- 02-OCT-2010 00:00:29.970901
+ 02-OCT-2010 00:00:29.931701
  Read_Meas_Map: N_Meas= 20
  Read_Meas_Map: N_Range_Bins= 24
  Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
  Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_MDS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully read L2B DSR 2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully added dummy L2C DSR 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #3 from L2B binary file: AE_TEST_ALD_U_N_2B_20101002T000002_20101002T000136_0001.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Geoloc_ADS dataset nr. 3
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Geoloc_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%PCD_ADS dataset nr. 3
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Mie_MDS dataset nr. 3
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 02-OCT-2010 00:00:58.088409
+ trying to read the binary Geoloc_ADS nr.  3
+ trying to read the binary PCD_ADS nr.  3
+ pos_start= 64997
+ trying to read the binary Mie_MDS nr.  3
+ pos_start= 115669
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 02-OCT-2010 00:00:57.946945
  Read_Meas_Map: N_Meas= 20
  Read_Meas_Map: N_Range_Bins= 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Rayleigh_MDS dataset nr. 3
+ trying to read the binary Rayleigh_MDS nr.  3
+ pos_start= 124049
  Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
- 02-OCT-2010 00:00:58.088409
+ 02-OCT-2010 00:00:57.946945
  Read_Meas_Map: N_Meas= 20
  Read_Meas_Map: N_Range_Bins= 24
  Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
  Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_MDS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully read L2B DSR 3
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully added dummy L2C DSR 3
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #4 from L2B binary file: AE_TEST_ALD_U_N_2B_20101002T000002_20101002T000136_0001.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Geoloc_ADS dataset nr. 4
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Geoloc_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%PCD_ADS dataset nr. 4
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Mie_MDS dataset nr. 4
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 02-OCT-2010 00:01:25.933761
+ trying to read the binary Geoloc_ADS nr.  4
+ trying to read the binary PCD_ADS nr.  4
+ pos_start= 88875
+ trying to read the binary Mie_MDS nr.  4
+ pos_start= 117127
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 02-OCT-2010 00:01:26.154006
  Read_Meas_Map: N_Meas= 20
  Read_Meas_Map: N_Range_Bins= 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Rayleigh_MDS dataset nr. 4
+ trying to read the binary Rayleigh_MDS nr.  4
+ pos_start= 126781
  Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
- 02-OCT-2010 00:01:25.933761
+ 02-OCT-2010 00:01:26.154006
  Read_Meas_Map: N_Meas= 20
  Read_Meas_Map: N_Range_Bins= 24
  Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
  Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_MDS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully read L2B DSR 4
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully added dummy L2C DSR 4
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully read L2B file: AE_TEST_ALD_U_N_2B_20101002T000002_20101002T000136_0001

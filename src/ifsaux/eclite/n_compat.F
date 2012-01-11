@@ -77,10 +77,14 @@ C*****************************************************************************
 C
 
       INTEGER FUNCTION NR_COMPAT_EC(value)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       REAL                   value(2)
       REAL                   val(2)
       INTEGER                n_precision,   nval,   nvalue
       
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('NR_COMPAT_EC',0,ZHOOK_HANDLE)
       val(1) = 1.0
       val(2) = 1.0
       
@@ -91,6 +95,7 @@ C
          PRINT *, 'ROUTINE: ', 'NR_COMPAT_EC',
      1            ': INTERNAL ERROR'
          NR_COMPAT_EC = 0
+         IF (LHOOK) CALL DR_HOOK('NR_COMPAT_EC',1,ZHOOK_HANDLE)
          RETURN
       ENDIF
       
@@ -98,11 +103,13 @@ C
          PRINT *, 'ROUTINE: ', 'NR_COMPAT_EC',
      1            ': CALLED WITH WRONG PARAMETER'
          NR_COMPAT_EC = 0
+         IF (LHOOK) CALL DR_HOOK('NR_COMPAT_EC',1,ZHOOK_HANDLE)
          RETURN
       ENDIF
 
       IF (nvalue .EQ. nval) THEN
          NR_COMPAT_EC = nvalue
+         IF (LHOOK) CALL DR_HOOK('NR_COMPAT_EC',1,ZHOOK_HANDLE)
          RETURN 
       ENDIF         
       
@@ -111,11 +118,14 @@ C
      2         nvalue, 'Bytes, should be ', nval, ')'
      
       NR_COMPAT_EC = -nval
+      IF (LHOOK) CALL DR_HOOK('NR_COMPAT_EC',1,ZHOOK_HANDLE)
       RETURN
-      
+      IF (LHOOK) CALL DR_HOOK('NR_COMPAT_EC',1,ZHOOK_HANDLE)
       END
       
       INTEGER FUNCTION ND_COMPAT_EC(value)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       DOUBLE PRECISION   value(2)
       DOUBLE PRECISION   val(2)
@@ -125,6 +135,8 @@ C
 
       INTEGER            n_precision,   nval,   nvalue
       
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ND_COMPAT_EC',0,ZHOOK_HANDLE)
       val(1) = 1.0
       val(2) = 1.0
       
@@ -135,6 +147,7 @@ C
          PRINT *, 'ROUTINE: ', 'ND_COMPAT_EC',
      1            ': INTERNAL ERROR'
          ND_COMPAT_EC = 0
+         IF (LHOOK) CALL DR_HOOK('ND_COMPAT_EC',1,ZHOOK_HANDLE)
          RETURN
       ENDIF
       
@@ -142,11 +155,13 @@ C
          PRINT *, 'ROUTINE: ', 'ND_COMPAT_EC',
      1            ': CALLED WITH WRONG PARAMETER'
          ND_COMPAT_EC = 0
+         IF (LHOOK) CALL DR_HOOK('ND_COMPAT_EC',1,ZHOOK_HANDLE)
          RETURN
       ENDIF
 
       IF (nvalue .EQ. nval) THEN
          ND_COMPAT_EC = nvalue
+         IF (LHOOK) CALL DR_HOOK('ND_COMPAT_EC',1,ZHOOK_HANDLE)
          RETURN 
       ENDIF         
       
@@ -155,4 +170,5 @@ C
      2         nvalue, 'Bytes, should be ', nval, ')'
      
       ND_COMPAT_EC = -nval
+      IF (LHOOK) CALL DR_HOOK('ND_COMPAT_EC',1,ZHOOK_HANDLE)
       END

@@ -30,7 +30,6 @@ SUBROUTINE SUFPWFPDS
 !   14-Jun-2001 R. El Khatib LFPLAKE => NFPLAKE
 !   01-Oct-2003 M.Hamrud     Cleaning
 !   19-May-2005 R. El Khatib Substantial rewrite
-!   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -44,8 +43,7 @@ USE YOMFPG    , ONLY : LFPOSHOR, LFPOSBUF
 USE YOEPHY    , ONLY : LEPHYS
 USE YOMPHY    , ONLY : LMPHYS
 USE YOMWFPDS  , ONLY : LQUAD    ,LWSTD04  ,LWLAN04  ,LWSEA04  ,LWSTD12  ,&
- & LWLAN12  ,LWSEA12  ,LWIC
-USE EINT_MOD  , ONLY : YRFP
+ & LWLAN12  ,LWSEA12  ,LWIC     ,NFPWIDE
 
 IMPLICIT NONE
 
@@ -89,9 +87,9 @@ LWLAN04 = LWLAN04 .OR. (LLSEA00 .AND. .NOT.LWSEA12)
 !    ----------
 
 IF (LFPOSBUF) THEN
-  YRFP%NSLWIDE=3
+  NFPWIDE=3
 ELSE
-  YRFP%NSLWIDE=0
+  NFPWIDE=0
 ENDIF
 
 ! 4. Lake/Island index
@@ -118,8 +116,8 @@ IF(LTRACEFP) THEN
    & '' LWSEA04 = '',L2)') LWSTD04, LWLAN04, LWSEA04
   WRITE(UNIT=NULOUT,FMT='('' LWSTD12 = '',L2,'' LWLAN12 = '',L2, &
    & '' LWSEA12 = '',L2)') LWSTD12, LWLAN12, LWSEA12
-  WRITE(UNIT=NULOUT,FMT='('' LQUAD = '',L2,'' LWIC = '',L2,'' YRFP%NSLWIDE = '', &
-   & I2)') LQUAD, LWIC, YRFP%NSLWIDE
+  WRITE(UNIT=NULOUT,FMT='('' LQUAD = '',L2,'' LWIC = '',L2,'' NFPWIDE = '', &
+   & I2)') LQUAD, LWIC, NFPWIDE
 ENDIF
 
 

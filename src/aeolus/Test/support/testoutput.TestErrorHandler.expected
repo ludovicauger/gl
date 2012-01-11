@@ -1,12 +1,15 @@
  The Error Handler program_abort routine is set to 
  return after each error,
  in order to try and resume the program...
- testing: get_error_text
- an error was reported from within subroutine: dummy_module_name1;error while allocating memory
+ testing: report_error
+ an error was reported from within subroutine: dummy_module_name1
+ error while allocating memory
  testing: program_abort (with abort_on_error = .false.)
- an error was reported from within subroutine: dummy_module_name2;error while allocating memory
+ an error was reported from within subroutine: dummy_module_name2
+ error while allocating memory
  ==> trying to resume the program ...
  The Error Handler program_abort routine is set to 
  abort on first error...
  testing: program_abort (with abort_on_error = .true.)
- an error was reported from within subroutine: dummy_module_name2;error while allocating memory
+ an error was reported from within subroutine: dummy_module_name2
+ error while allocating memory

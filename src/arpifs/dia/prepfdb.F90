@@ -36,7 +36,6 @@ SUBROUTINE PREPFDB
 !       Modified : 01-05-03  D. Richardson - multi-analysis stream
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.Buizza : 10-03-2005 VAREPS
-!        M.Leutbecher  30-Mar-2011 Correct computation of VAREPS date/time
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -123,12 +122,31 @@ IF(LVAREPS.AND.(NLEG >= 2)) THEN
 
   IFCDA_INI=NFCHO_TRUNC_INI/IHDAY
   IFCHO_RES=NFCHO_TRUNC_INI-IFCDA_INI*IHDAY
-  IHOUR1=IHOURS-IFCHO_RES
-  IF (IHOUR1<0) THEN
-    IHOUR1=IHOUR1+24
-    IFCDA_INI=IFCDA_INI+1
+  IF(IFCHO_RES == 0) THEN
+
+!   VAREPS: if the shift is a full number of days, then:
+!           - subtract IFCDA_INI days to date
+
+    CALL UPDCAL(IDD,IMM,IYYYY,-IFCDA_INI,ID1,IM1,IYYYY1,ILMO,NULOUT)
+    IHOUR1=IHOURS
+  ELSE
+
+!   VAREPS: if the shift is NOT a full number of days, then:
+!           - add IFCHO_RES to the initial time IHOURS
+!           - if IHOURS+IFCHO_RES is more than 24, then:
+!             - add 1 to IFCDA_INI
+!             - redefine initial time as IHOURS-24
+!           - subtract IFCDA_INI days to date, and 
+
+    IHOUR1=IHOURS+IFCHO_RES
+    IF(IHOUR1 >= IHDAY) THEN
+      IFCDA_INI=IFCDA_INI+1
+      IHOUR1=IHOUR1-IHDAY
+      CALL UPDCAL(IDD,IMM,IYYYY,-IFCDA_INI,ID1,IM1,IYYYY1,ILMO,NULOUT)
+    ELSE
+      CALL UPDCAL(IDD,IMM,IYYYY,-IFCDA_INI,ID1,IM1,IYYYY1,ILMO,NULOUT)
+    ENDIF
   ENDIF
-  CALL UPDCAL(IDD,IMM,IYYYY,-IFCDA_INI,ID1,IM1,IYYYY1,ILMO,NULOUT)
 
 !   VAREPS: 
 !   - change forecast step: add NFCHO_TRUNC_INI to IHOUR 

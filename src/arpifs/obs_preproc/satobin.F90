@@ -78,7 +78,7 @@ INTEGER(KIND=JPIM) :: IOBDATE, &
  & IOBTIME, &
  & IVNM, JDDFF,&
  & ISTID, INSTYP, ISCHAN, ISINS, ISDPT, IREPST, &
- & ISATID, ICOMPMTH, INSDATUIP, IDATPTU
+ & ISATID, ICOMPMTH, INSDATUIP, IDATPTU, IQI1, IQI2, IQI3  
 
 INTEGER(KIND=JPIM) :: IDD, &
  & IDDSTAT, IDDEVEN1, IDDEVEN2, IDDRDBFL, IDDANFLG, &
@@ -137,7 +137,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppvafl.intfb.h"
 #include "prlmchk.intfb.h"
 #include "satobbe.intfb.h"
-#include "finoerev.intfb.h"
+#include "finoerr.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -231,6 +231,12 @@ INSDATUIP= SATHDR(KSTBP,MDBSBIUP)
 !*          3.2.1.4     DATA PROCESSING TECHNIQUE USED
 
 IDATPTU  = SATHDR(KSTBP,MDBSBDPT)
+
+!*          3.2.1.5     QIs
+
+IQI1     = SATHDR(KSTBP,MDBSBQI1)
+IQI2     = SATHDR(KSTBP,MDBSBQI2)
+IQI3     = SATHDR(KSTBP,MDBSBQI3)
 
 !*          3.3         BODY PARAMETERS
 
@@ -429,7 +435,7 @@ DDFF_LOOP: DO JDDFF = MLNKH2B(KSTBP),MLNKH2B(KSTBP+1)-1
       ZFFPERR  = 1.0_JPRB ! Rough first estimate of persistence error
     ENDIF
     ZFFOERR  = 2.0_JPRB ! Rough first estimate of obs. error =2 m/s
-    CALL FINOEREV(ZFFPERR,ZFFOERR,RMDI,ZFFFERR)
+    CALL FINOERR(ZFFPERR,ZFFOERR,ZFFFERR)
 
 !*          4.3.4       STATUS, EVENTS, FLAGS
 

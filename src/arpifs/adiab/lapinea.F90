@@ -1,6 +1,8 @@
 SUBROUTINE LAPINEA( &
  ! --- INPUT ------------------------------------------------------------------
- & KST,KPROF,YDSL,YDGSGEOM,YDCSGEOM,PB1,PB2, &
+ & KST,KPROF,&
+ & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL,PGNORDM,PINDX,PINDY,&
+ & PB1,PB2, &
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & KVSEPC,KVSEPL,&
  ! --- OUTPUT -----------------------------------------------------------------
@@ -24,17 +26,25 @@ SUBROUTINE LAPINEA( &
 !        Explicit arguments :
 !        --------------------
 !        INPUT:
-!          KST       - first element of arrays where computations are performed.
-!          KPROF     - depth of work.
-!          YDSL      - SL_STRUCT definition.
-!          YDGSGEOM  - grid point geometry.
-!          YDCSGEOM  - computational sphere geometry.
-!          PB1       - SLBUF1-buffer for interpolations.
-!          PB2       - SLBUF2-buf to communicate info from non lag. to lag. dyn.
+!          KST     - first element of arrays where computations are performed.
+!          KPROF   - depth of work.
+!          PCOLON  - cos(computational sphere longitude).
+!          PSILON  - sin(computational sphere longitude).
+!          PGM     - mapping factor.
+!          PGEMU   - sin(geographical latitude).
+!          PGSQM2  - cos(geographical latitude).
+!          PGECLO  - cos(geographical longitude).
+!          PGESLO  - sin(geographical longitude).
+!          PGNORDL - zonal component of the vector directed towards the true North pole.
+!          PGNORDM - meridian component of the vector directed towards the true North pole.
+!          PINDX   - x coordinate on the plane.
+!          PINDY   - y coordinate on the plane.
+!          PB1     - SLBUF1-buffer for interpolations.
+!          PB2     - SLBUF2-buf to communicate info from non lag. to lag. dyn.
 
 !        INPUT AND OUTPUT:
-!          KVSEPC    - vertical separation (used in S/L adjoint of cubic interp.)
-!          KVSEPL    - vertical separation (used in S/L adjoint, linear interp.)
+!          KVSEPC  - vertical separation (used in S/L adjoint of cubic interp.)
+!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 
 !        OUTPUT:
 
@@ -112,8 +122,6 @@ SUBROUTINE LAPINEA( &
 !   K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   F. Vana 21-Feb-2011: Extended dimensions of weights for hor. turbulence
-!   G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
-!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -128,16 +136,14 @@ USE YOMDYNA  , ONLY : LGWADV   ,LSLHD    ,LSLHDQUAD,LNH_PDVD ,LSLDIA
 USE YOMDYN   , ONLY : LSETTLST ,LELTRA   ,LADVF    ,NCURRENT_ITER, NSITER
 USE YOMCVER  , ONLY : LVFE_GW
 USE YOMCST   , ONLY : RPI
-USE YOMGEM   , ONLY : TCSGEOM  ,NLOENG
-USE YOMGC    , ONLY : TGSGEOM
+USE YOMGEM   , ONLY : NLOENG
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMRIP   , ONLY : RTDT
-USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
-USE YOMMP    , ONLY : NFRSTLOFF
+USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB1 ,NFLDSLB2
+USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF,NASLB1
 USE YOMSEP   , ONLY : LFINDVSEP
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YSLDIA   ,NSLDIA   ,NSLDIAGP
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YSLDIA   ,YSLDIA_NL,NSLDIA   ,NSLDIAGP
 USE PTRSLB2  , ONLY : MSLB2KAPPA,MSLB2KAPPAM, MSLB2KAPPAH
-USE EINT_MOD , ONLY : SL_STRUCT
 USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAW,YYTRSCAWH,YYTLSCAWH,YYTLSCAW
 
 !    -------------------------------------------------------------
@@ -146,10 +152,18 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
-TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(YDSL%NASLB1,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL
@@ -165,7 +179,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLSCAWH(NPROMA,0:NFLEVG-1,YYTLSCAWH%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRSCAWH(NPROMA,0:NFLEVG-1,YYTRSCAWH%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSCO(NPROMA,NFLEVG,YYTSCO%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
-
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ILEV(NPROMA,NFLEVG)
@@ -210,14 +223,14 @@ IF (LHOOK) CALL DR_HOOK('LAPINEA',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!*       1.    PRELIMINARY INITIALISATIONS:
+!*       1.    PRELIMINAR INITIALISATIONS:
 !              ---------------------------
 
 ! The following are now only used by ELARMES:
 ZDEPI=2.0_JPRB*RPI
 
-DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-YDSL%NSLWIDE)-NFRSTLOFF,&
-   & MIN(NDGENG,NDGENL+NFRSTLOFF+YDSL%NSLWIDE)-NFRSTLOFF  
+DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
+   & MIN(NDGENG,NDGENL+NFRSTLOFF+NSLWIDE)-NFRSTLOFF  
   IGLGLO=JGL+NFRSTLOFF
   ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
 ENDDO
@@ -233,13 +246,13 @@ ENDDO
 
 IF(LRPLANE) THEN
   DO JROF = KST, KPROF
-    ZGMDTX (JROF)=0.5_JPRB*YDGSGEOM%GM(JROF)*RTDT/EDELX
-    ZGMDTY (JROF)=0.5_JPRB*YDGSGEOM%GM(JROF)*RTDT/EDELY
+    ZGMDTX (JROF)=0.5_JPRB*PGM(JROF)*RTDT/EDELX
+    ZGMDTY (JROF)=0.5_JPRB*PGM(JROF)*RTDT/EDELY
   ENDDO
 ENDIF
 
-DO JGL=MAX(NDGSAH,LBOUND(YDSL%NSLOFF,1)),MIN(NDGENH,UBOUND(YDSL%NSLOFF,1))
-  ISTALAT(JGL)=YDSL%NSLOFF(JGL)
+DO JGL=MAX(NDGSAH,LBOUND(NSLOFF,1)),MIN(NDGENH,UBOUND(NSLOFF,1))
+  ISTALAT(JGL)=NSLOFF(JGL)
 ENDDO
 
 !     ------------------------------------------------------------------
@@ -251,45 +264,45 @@ LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
 
 IF (LRPLANE) THEN
 
-  CALL ELARMES(KST,KPROF,YDSL,ISTALAT,LLSETTLST,ZGMDTX,ZGMDTY,PB1,PB2,&
-   & ZLSDEPI,YDGSGEOM,YDCSGEOM,&
+  CALL ELARMES(KST,KPROF,ISTALAT,LLSETTLST,PINDX,PINDY,ZGMDTX,ZGMDTY,PB1,PB2,&
+   & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & KVSEPC,KVSEPL,PSCO,ZLEV,PCCO,PUF,PVF,&
    & KL0,KLH0,ILEV,PLSCAW,PRSCAW)  
 
 ELSE
 
-  CALL LARMES(KST,KPROF,YDSL,ISTALAT,LLSETTLST,PB1,PB2,&
-   & ZLSDEPI,YDGSGEOM,YDCSGEOM,&
+  CALL LARMES(KST,KPROF,ISTALAT,LLSETTLST,PB1,PB2,&
+   & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL,PGNORDM,&
    & KVSEPC,KVSEPL,PSCO,ZLEV,PCCO,PUF,PVF,ZWF,&
    & KL0,KLH0,ILEV,PLSCAW,PRSCAW)
 
   ! diagnostics for semi-Lagrangian scheme
   IF( LSLDIA .AND. ( LPC_CHEAP.OR.(NCURRENT_ITER == NSITER) )) THEN
     DO JGFL=NSLDIAGP+1,NSLDIA
-      IF (TRIM(YSLDIA(JGFL)%CNAME) == 'UTRAJ           ') THEN
+      IF (YSLDIA_NL(JGFL)%CNAME == 'UTRAJ           ') THEN
         PGFLT1(KST:KPROF,1:NFLEVG,YSLDIA(JGFL)%MP1)=PUF(KST:KPROF,1:NFLEVG)
       ENDIF
-      IF (TRIM(YSLDIA(JGFL)%CNAME) == 'VTRAJ           ') THEN     
+      IF (YSLDIA_NL(JGFL)%CNAME == 'VTRAJ           ') THEN     
         PGFLT1(KST:KPROF,1:NFLEVG,YSLDIA(JGFL)%MP1)=PVF(KST:KPROF,1:NFLEVG)
       ENDIF
-      IF (TRIM(YSLDIA(JGFL)%CNAME) == 'WTRAJ           ') THEN     
+      IF (YSLDIA_NL(JGFL)%CNAME == 'WTRAJ           ') THEN     
         PGFLT1(KST:KPROF,1:NFLEVG,YSLDIA(JGFL)%MP1)=ZWF(KST:KPROF,1:NFLEVG)
       ENDIF
-      IF (TRIM(YSLDIA(JGFL)%CNAME) == 'LAMBDA0         ') THEN
+      IF (YSLDIA_NL(JGFL)%CNAME == 'LAMBDA0         ') THEN
         DO JLEV=1,NFLEVG
           DO JROF=KST,KPROF     
             PGFLT1(JROF,JLEV,YSLDIA(JGFL)%MP1)=SIN(PCCO(JROF,JLEV,YYTCCO%M_RLON))
           ENDDO
         ENDDO
       ENDIF
-      IF (TRIM(YSLDIA(JGFL)%CNAME) == 'THETA0          ') THEN     
+      IF (YSLDIA_NL(JGFL)%CNAME == 'THETA0          ') THEN     
         DO JLEV=1,NFLEVG
           DO JROF=KST,KPROF     
             PGFLT1(JROF,JLEV,YSLDIA(JGFL)%MP1)=SIN(PCCO(JROF,JLEV,YYTCCO%M_RLAT))
           ENDDO
         ENDDO
       ENDIF
-      IF (TRIM(YSLDIA(JGFL)%CNAME) == 'ETA0            ') THEN  
+      IF (YSLDIA_NL(JGFL)%CNAME == 'ETA0            ') THEN  
         PGFLT1(KST:KPROF,1:NFLEVG,YSLDIA(JGFL)%MP1)=ZLEV(KST:KPROF,1:NFLEVG)
       ENDIF
     ENDDO
@@ -313,9 +326,9 @@ LLINTV=.FALSE.
 !  Warning: ZURL0,ZVRL0,ZWRL0,ZUF0,ZVF0,ZWF0,ZWFSM are not
 !           used in this call to LARCINA.
 
-CALL LARCINA(KST,KPROF,YDSL,IHVI,ISTALAT,LFINDVSEP,LSLHD,LSLHDQUAD,LLINTV,&
+CALL LARCINA(KST,KPROF,IHVI,ISTALAT,LFINDVSEP,LSLHD,LSLHDQUAD,LLINTV,&
  & ITIP,IROT,LRPLANE,ZLSDEPI,&
- & YDGSGEOM,YDCSGEOM,&
+ & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PSCO,ZLEV,&
  & PB2(1,MSLB2KAPPA),PB2(1,MSLB2KAPPAM),PB2(1,MSLB2KAPPAH),ZURL0,ZVRL0,ZWRL0,&
  & KVSEPC,KVSEPL,PCCO,&
@@ -339,8 +352,8 @@ IF (LNHDYN.AND.LNH_PDVD.AND.LGWADV.AND.(.NOT.LVFE_GW)) THEN
   IROT=0
   ITIP=2
 
-  CALL LARCINHA(KST,KPROF,YDSL,IHVI,ISTALAT,ITIP,IROT,ZLSDEPI,&
-   & YDGSGEOM,YDCSGEOM,&
+  CALL LARCINHA(KST,KPROF,IHVI,ISTALAT,ITIP,IROT,ZLSDEPI,&
+   & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PSCO,ZLEV,PB2(1,MSLB2KAPPA),PB2(1,MSLB2KAPPAM),PB2(1,MSLB2KAPPAH),KL0H,PLSCAWH,PRSCAWH)
 
 ENDIF

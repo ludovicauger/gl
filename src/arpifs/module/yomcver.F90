@@ -69,6 +69,9 @@ REAL(KIND=JPRB),ALLOCATABLE :: RDDERI(:,:)
 ! RVSPTRI,RVSPC      : are used to re-profile the field to be interpolated
 !                      in routine VSPLTRANS.
 ! RFAA,RFBB,RFCC,RFDD: are used in the computation of the vertical weights.
+! VRDETAR            : ratio (eta(lbar)-eta(lbar-1))/(eta(lbar-1)-eta(lbar-2)),
+!                      is used in the interpolation routine LAITVSPCQM to
+!                      ensure monotonicity and conservation properties.
 LOGICAL :: LVSPLIP
 REAL(KIND=JPRB),ALLOCATABLE :: RVSPTRI(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RVSPC(:)
@@ -76,6 +79,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: RFAA(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RFBB(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RFCC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RFDD(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: VRDETAR(:)
 
 ! -----------------------------------------------------------------------------
 

@@ -6,8 +6,6 @@ OBJECTS_DATASTRUCTURES = \
   $(DEP_DATASTRUCTURES)l1b_pcd_ads.o \
   $(DEP_DATASTRUCTURES)l1b_gwd_ads.o \
   $(DEP_DATASTRUCTURES)l1b_meas_ads.o \
-  $(DEP_DATASTRUCTURES)l1b_miecorepars_ads.o \
-  $(DEP_DATASTRUCTURES)l1b_cal_ads.o \
   $(DEP_DATASTRUCTURES)l1b_us_mds.o \
   $(DEP_DATASTRUCTURES)l1b_wv_mds.o \
   $(DEP_DATASTRUCTURES)fixedheader.o \
@@ -33,6 +31,7 @@ OBJECTS_DATASTRUCTURES = \
   $(DEP_DATASTRUCTURES)amd_met_mds.o \
   $(DEP_DATASTRUCTURES)rbc_datastructure.o \
   $(DEP_DATASTRUCTURES)rbc_sph.o \
+  $(DEP_DATASTRUCTURES)l1b_cal_ads.o \
   $(DEP_DATASTRUCTURES)l2b_auxpar_sph.o \
   $(DEP_DATASTRUCTURES)l2b_auxpar_datastructure.o \
   $(DEP_DATASTRUCTURES)auxclim_sph.o \

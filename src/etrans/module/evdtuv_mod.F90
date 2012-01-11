@@ -10,6 +10,7 @@ USE TPM_FIELDS
 USE TPMALD_FIELDS
 USE TPMALD_GEO
 USE TPMALD_DISTR
+#ifdef DOC
 
 !**** *VDTUV* - Compute U,V in  spectral space
 
@@ -65,6 +66,7 @@ USE TPMALD_DISTR
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

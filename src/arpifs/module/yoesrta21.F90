@@ -36,15 +36,14 @@ EQUIVALENCE (KA(1,1,1,1),ABSA(1,1)), (KB(1,1,13,1),ABSB(1,1))
 
 !  NAME     TYPE     PURPOSE
 !  ----   : ----   : ---------------------------------------------------
-! KA      : REAL     absorption coefficient of major absorber
-! KB      : REAL     absorption coefficient of secondary absorber
-! SELFREF : REAL     self brodening coefficient for water vapour
-! FORREF  : REAL     foreign broadening coefficient for water vapour
-! SFLUXREF: REAL     Incident solar radiation in the spectral interval
-! RAYL    : REAL     Rayleigh scattering parameter
-! STRRAT  : REAL     weighting factor for the transition between tropospheric 
-!                    and stratospheric computations
-! LAYREFFR: INTEGER  reference level for the transition
+! KA      : REAL 
+! KB      : REAL    
+! SELFREF : REAL 
+! FORREF  : REAL    
+! SFLUXREF: REAL
+! RAYL    : REAL
+! STRRAT  : REAL
+! LAYREFFR: INTEGER
 ! KAC     : REAL     Reduced g-point array for KA
 ! KBC     : REAL     Reduced g-point array for KB
 ! SELFREFC: REAL     Reduced g-point array for SELFREF

@@ -49,6 +49,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEAERSRC ,ONLY : NINDAER
+!USE YOEAERSNK ,ONLY : RVSEDOCE, RVSEDSIC, RVSEDLND, RVSEDLIC
 USE YOEAERSNK ,ONLY : RVSEDOCE
 USE YOMCST    ,ONLY : RG, RD
 
@@ -142,15 +143,7 @@ DO JK=1, KLEV
     ZGDP=RG/(PAPH(JL,JK+1)-PAPH(JL,JK))
     ZDTGDP=PTSPHY*ZGDP
 
-!- at this stage, with only source fluxes and (simple) dry deposition (by reduction of 
-!  source fluxes) having been applied, the initial 3D-field is PAERO=PCEN
-
-!   ZAERI(JL,JK) = PAERO(JL,JK)
-
-!-- In the future (?) with more sophisticated treatment of dry deposition, it will be 
-!  necessary to get 
-    ZAERI(JL,JK) = PAERO(JL,JK) + PTSPHY * PTAERI(JL,JK) 
-!  with PTAERI containing the tendencies from dry deposition
+    ZAERI(JL,JK) = PAERO(JL,JK)
 
 ! source from above
     IF (JK>1) THEN 
@@ -178,7 +171,7 @@ DO JK=1, KLEV
 
 !-NB: tendencies from sedimentation is added to original tendencies
     PTAERO(JL,JK)=ZTAERO(JL,JK)+PTAERI(JL,JK)
-!
+!    PTAERO(JL,JK)=ZTAERO(JL,JK)
   ENDDO
 ENDDO
 

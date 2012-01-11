@@ -4,6 +4,7 @@ Subroutine rttov_iniedd_tl (&
      & nprofiles ,    &! in
      & lprofiles ,    &! in
      & angles    ,    &! in
+     & coef_scatt,    &! in
      & scatt_aux,     &! inout
      & scatt_aux_tl)   ! inout 
 
@@ -60,6 +61,7 @@ Subroutine rttov_iniedd_tl (&
   
   Use rttov_types, Only :    &
        & geometry_Type        ,&
+       & rttov_scatt_coef     ,&
        & profile_scatt_aux 
 
   Use rttov_const, Only : min_ssa, ccthres
@@ -75,10 +77,11 @@ Subroutine rttov_iniedd_tl (&
   Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
   Type (geometry_Type),     Intent (in)    :: angles (nprofiles) ! Zenith angles
+  Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt         ! RTTOV_SCATT Coefficients
   Type (profile_scatt_aux), Intent (inout) :: scatt_aux          ! Auxiliary profile variables
   Type (profile_scatt_aux), Intent (inout) :: scatt_aux_tl       ! Auxiliary profile variables
 
-!INTF_END
+!INTF
 
 !* Local variables
   Integer(Kind=jpim) :: ilayer, iprof, ichan, ii
@@ -87,7 +90,7 @@ Subroutine rttov_iniedd_tl (&
 
   !- End of header --------------------------------------------------------
 
-  if (lhook) call dr_hook('RTTOV_INIEDD_TL',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INIEDD_TL',0_jpim,zhook_handle)
 
   scatt_aux_tl % delta   = 0.0_JPRB
   scatt_aux_tl % lambda  = 0.0_JPRB
@@ -220,6 +223,6 @@ Subroutine rttov_iniedd_tl (&
     end do
   end do
  
-  if (lhook) call dr_hook('RTTOV_INIEDD_TL',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INIEDD_TL',1_jpim,zhook_handle)
   
 End subroutine rttov_iniedd_tl

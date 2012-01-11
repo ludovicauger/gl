@@ -21,10 +21,10 @@ CREATE VIEW pre_thinn_robody_2 AS
          fg_depar,                     // r/o
          vertco_reference_1,           // r/o
          vertco_reference_2,           // r/o
-         csr_pclear,                   // r/o
-  FROM   timeslot_index, index, hdr, body, errstat, radiance, radiance_body
+  FROM   timeslot_index, index, hdr, body, errstat
   WHERE	 (report_status.passive@hdr + report_status.rejected@hdr + report_status.blacklisted@hdr == 0)
     AND  (obstype = $satem)
+//WHERE  (obstype = $satem)
     AND  (codetype = $atovs)
     AND  (in_vector(sensor, $ksensor_v))
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR

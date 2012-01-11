@@ -10,7 +10,7 @@ SUBROUTINE ISO_GEMS_AD(ptamoy, ptamoyb, ptray, pizmoy, pizmoyb, pbetal, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE RT6SVALUES, ONLY: KMU, KNANG, KNT, NORD, ACCU, ACCU2, ACCU4, DELTA
+USE rt6svalues
 
 IMPLICIT NONE
 
@@ -73,6 +73,7 @@ IMPLICIT NONE
   REAL(KIND=JPRB), INTENT(INOUT) :: pxfb(-1:1)
 ! LOCAL VARIABLES
 ! ---------------
+!INTEGER(KIND=JPIM),PARAMETER  :: KMU=25, KNP=49, KNANG=80, KNT=20
   INTEGER(KIND=JPIM) :: jlev, jmu, jmu2, ig
   REAL(KIND=JPRB) :: zh(0:knt), zydel(0:knt), zxdel(0:knt)
   REAL(KIND=JPRB) :: zhb(0:knt), zydelb(0:knt), zxdelb(0:knt)
@@ -474,6 +475,19 @@ IMPLICIT NONE
         zi3(jmu) = zi3(jmu) + zin(jmu)
       ENDDO
       zro = zro + zro0
+!!
+!! STOP IF ORDER N IS LESS THAN 1% OF THE SUM
+!!
+!    Z=0.0_JPRB
+!    DO JMU=-KMU,KMU
+!      IF (ZI3(JMU) /= 0.0_JPRB) THEN
+!        ZY=ABS(ZIN(JMU)/ZI3(JMU))
+!        Z=MAX(Z,ZY)
+!      ENDIF
+!    ENDDO
+!    IF ((Z <  ACCU5).OR.(IG >  SCATORD)) THEN
+!      EXIT
+!    ENDIF
       CALL PUSHINTEGER4(2)
     ELSE
       CALL PUSHINTEGER4(1)

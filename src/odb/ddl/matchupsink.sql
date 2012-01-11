@@ -13,8 +13,8 @@ SET $hdr_max = 0; // Here: the number of pools in (output) ECMA-database
 UPDATABLE;
 CREATE VIEW matchupsink AS
   SELECT seqno  READONLY,        // r/o
-         skintemp[1:$NMXUPD]@radiance,
-    FROM timeslot_index, index, hdr, sat, radiance
+         "*@atovs_pred"          // update all non-MDIs
+    FROM timeslot_index, index, hdr, sat, atovs, atovs_pred
    WHERE target > 0
      AND 1 <= procid - $hdr_min + 1 <= $hdr_max
      AND (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))

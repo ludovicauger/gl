@@ -8,9 +8,7 @@ SUBROUTINE OS_GEMS_AD(ptamoy, ptamoyb, ptray, pizmoy, pizmoyb, phirad, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE RT6SVALUES, ONLY: KNP, KMU, KNT, KNANG, ACCU, ACCU2, ACCU4, &
-     &                DELTA, NORD, NFOUR, ZPI, ZEPS
-
+USE rt6svalues
 
 IMPLICIT NONE
 
@@ -88,6 +86,7 @@ IMPLICIT NONE
 
 ! LOCAL VARIABLES
 ! ---------------
+!INTEGER(KIND=JPIM),PARAMETER  :: KMU=25, KMU2=48, KNP=49, KNANG=80, KNBMU=83, KNT=20
   INTEGER(KIND=JPIM) :: jlev, jpleg, jmu, jmu2, jmum1, ig, jnp, j
   REAL(KIND=JPRB) :: zh(0:knt), zch(0:knt), zydel(0:knt), zxdel(0:knt)
   REAL(KIND=JPRB) :: zhb(0:knt), zchb(0:knt), zydelb(0:knt), zxdelb(0:knt)

@@ -18,7 +18,7 @@ READONLY;
 
 CREATE VIEW fb_getupdate[7] AS // Assumes data gathering from one pool at a time
   SELECT bufr, "/.*@update.*/"
-    FROM hdr, sat, update[min(7,$nmxupd)]
+    FROM hdr, update[min(7,$nmxupd)]
    WHERE (subtype  = $subtype  OR $subtype  = -1)
      AND (bufrtype = $bufrtype OR $bufrtype = -1)
      AND (satellite_instrument   = $satinst   OR $satinst   = -1)

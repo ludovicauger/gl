@@ -1,5 +1,5 @@
-SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,KFLEVG,PALTI,POROG,&
- & PTF5,PTSF5,KDPP,PXPP,YDGOM)
+SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,PALTI,POROG,&
+ & PTF5,PTSF5,KDPP,PXPP)  
 !****-------------------------------------------------------------------
 !****   PPOBSN : CANARI SURFACE POST-PROCESSING FOR SNOW
 !****-------------------------------------------------------------------
@@ -38,16 +38,16 @@ SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,KFLEVG,PALTI,POROG,&
 !     --------------
 !      R. El Khatib : 01-08-07 Pruning options
 !      F. Taillefer : 30-04-10 Delete BU snow clim operator (for CY36T2)
-!      J.Hague      : 21-04-11 YDGOM Derived Type added
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LCANARI
 USE YOMDB
-USE GOMS_MIX , ONLY : TYPE_GOMALL
+USE GOMS_MIX , ONLY : YGOMS    ,YGOMCAN
 
 !-----------------------------------------------------------------------
 
@@ -56,16 +56,14 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPAR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALTI(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:KFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSF5(KDLEN) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDPP
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPP(KDLEN,KDCOUNT,KDPP) 
-TYPE(TYPE_GOMALL) ,INTENT(INOUT) :: YDGOM
 
 !-----------------------------------------------------------------------
 !     ZSNS    : HAUTEUR DE NEIGE.
@@ -103,9 +101,9 @@ ENDIF
 
 DO JROF = IST , ILEN
   IPOSM = ROBHDR(JROF,MDB_MAPOMM_AT_INDEX)
-  ZSNS(JROF)= YDGOM%YS(IPOSM)%SN
-  ZRRRR(JROF) = YDGOM%YCAN(IPOSM)%ECPRWA
-  ZRRSN(JROF) = YDGOM%YCAN(IPOSM)%ECPRSN
+  ZSNS(JROF)= YGOMS(IPOSM)%SN
+  ZRRRR(JROF) = YGOMCAN(IPOSM)%ECPRWA
+  ZRRSN(JROF) = YGOMCAN(IPOSM)%ECPRSN
 ENDDO
 
 !**---------------------------------------------------------------------

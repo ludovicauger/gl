@@ -1,15 +1,15 @@
-SUBROUTINE COPGFL(YDGFL,PGFL)
+SUBROUTINE COPGFL(YGFL,PGFL)
 !     PURPOSE :  Copy a specific PGFL field into gloabl GFL field
 !     -------
 
 !     INTERFACE :
 !     ---------
-!       *CALL* *COPGFL(YDGFL,PGFL)
+!       *CALL* *COPGFL(YGFL,PGFL)
 
 !    Explicit arguments :
 !       ------------------
 !         PGFL :  input GFL array
-!         YDGFL :  pointer to the specific target GFL structure
+!         YGFL :  pointer to the specific target GFL structure
 
 
 !       ------------------
@@ -40,7 +40,7 @@ USE TYPE_GFLS ,ONLY : TYPE_GFL_COMP
 
 IMPLICIT NONE
 
-TYPE(TYPE_GFL_COMP),POINTER   :: YDGFL
+TYPE(TYPE_GFL_COMP),POINTER   :: YGFL
 REAL(KIND=JPRB),INTENT(IN) :: PGFL(NGPTOT,NFLEVG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: JROF,IST,IEND,JLEV,JKGLO,IBL
@@ -58,7 +58,7 @@ DO JKGLO=1,NGPTOT,NPROMA
    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
    DO JLEV=1,NFLEVG
       DO JROF=IST,IEND
-         GFL(JROF,JLEV,YDGFL%MP,IBL)=PGFL(JROF+JKGLO-1,JLEV)
+         GFL(JROF,JLEV,YGFL%MP,IBL)=PGFL(JROF+JKGLO-1,JLEV)
       ENDDO
    ENDDO
 ENDDO

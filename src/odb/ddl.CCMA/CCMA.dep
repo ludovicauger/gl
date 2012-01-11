@@ -40,7 +40,6 @@ VIEWS=\
 	matchup_hdr \
 	mkglobstab \
 	mkglobstab_atovs \
-	mkglobstab_gpsro \
 	mobhdrca_obsort \
 	obatabs_robhdr \
 	obatabs_robody \
@@ -72,67 +71,26 @@ VIEWS=\
 	prtdpst_robody \
 	matchup_rtovs_pred \
 	caifc1 \
-	camelo_robhdr \
-	camelo_robody \
-	canaco_robhdr \
-	canaco_robody \
-	cancer_robhdr \
-	cancer_robody \
-	cantik_robhdr \
-	cantik_robody \
-	carcfo \
-	castor \
-	caviso_robhdr \
-	caviso_robody \
-	cavodk_robhdr \
-	cavodk_robody \
-	hop_canari_robhdr \
-	hop_canari_robody \
+        camelo_robhdr \
+        camelo_robody \
+        canaco_robhdr \
+        canaco_robody \
+        cancer_robhdr \
+        cancer_robody \
+        cantik_robhdr \
+        cantik_robody \
+        carcfo \
+        castor \
+        caviso_robhdr \
+        caviso_robody \
+        cavodk_robhdr \
+        cavodk_robody \
+        hop_canari_robhdr \
+        hop_canari_robody \
 	satbody_radar \
 	sathdr_radar \
 	obsort_hdr2radar_body \
 	obstat_radrefl \
 	obstat_radhure \
-	sat_radar \
-	time_numtsl \
-	setup_tovscv \
-	setup_tovscv_cloud_sink \
-	getsatid_resat \
-	hop_canari_conv \
-	robhdr_screen_conv \
-	ak_resat_averaging_kernel \
-	conv_hdr \
-	data_radar_station \
-	ecmwf_matchup_gbrad \
-	fixresatlen \
-	gbrad_body_rr \
-	gbrad_rr \
-	getgbradid \
-	getsfcobsid \
-	get_soe_resat \
-	hretr_canari_satbody \
-	obsdist_gbrad_body \
-	obsdist_gbrad \
-	obsdist_hdr2gbrad_body \
-	obsdist_hdr2radiance_body \
-	obsdist_hdr2resat_averaging_kernel \
-	obsdist_radiance_body \
-	obsdist_resat_averaging_kernel \
-	obsdist_resat \
-	obsdist_windows \
-	obsort_hdr2gbrad_body \
-	robhdr_gbrad_get_rr \
-	robhdr_gbrad_put_rr \
-	robhdr_rad \
-	robody_gbrad_get_rr \
-	robody_gbrad_put_rr \
-	robody_rad \
-	sat_aeolus \
-	satbody_atovs \
-	satbody_gpsro \
-	sat_gpsro \
-	varbc_gbrad_robhdr \
-	varbc_gbrad_robody \
-	varbc_sfcobs_robhdr \
-	varbc_sfcobs_robody
+	sat_radar
 

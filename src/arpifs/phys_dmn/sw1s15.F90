@@ -52,7 +52,6 @@ SUBROUTINE SW1S15 ( KIDIA, KFDIA, KLON, KLEV , KAER , KNU,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias       19-09-2005 Sulfate aerosols (Hu Rong Ming)
 !        K.Yessad (Dec 2010): cleanings
-!        2011-06: M. Jerczynski - some cleaning to meet norms
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

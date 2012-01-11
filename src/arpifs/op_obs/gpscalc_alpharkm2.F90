@@ -304,14 +304,14 @@ OBLOOP: DO in=1,kobs
 ! first calculation of derivs
 
                CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-             & zrtan,zamult,prefrac,pradius,zyt,zdydht(:,1)) 
+               zrtan,zamult,prefrac,pradius,zyt,zdydht(:,1)) 
          
                zyt(:) = zy(:) + zdydht(:,1)*zh2
 
 ! second call at new yt
             
                CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan,&
-             & zrtan,zamult,prefrac,pradius,zyt,zdydht(:,2)) 
+               zrtan,zamult,prefrac,pradius,zyt,zdydht(:,2)) 
  
                zyt(:) = zy(:) + zdydht(:,2)*zh2
             

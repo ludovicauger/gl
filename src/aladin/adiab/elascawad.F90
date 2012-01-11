@@ -5,7 +5,7 @@ SUBROUTINE ELASCAWAD(&
  & KPROMB,KST,KPROF,KFLEV,&
  & KDLUN,KDLUX,&
  & KFLDN,KWIS,KHOR,&
- & LDSLHD,LDSLHDQUAD,LDSLHD_OLD,&
+ & LDSLHD,LDSLHDQUAD,&
  ! --- OUTPUT (input in TL) ----------------------------------
  & PLON,PLAT,PLEV,PKAPPA,&
  ! --- INPUT -------------------------------------------------
@@ -49,9 +49,8 @@ SUBROUTINE ELASCAWAD(&
 !                       of a 3D variable.
 !                    1: Interpolation for all origin points corresponding
 !                       to a final point of a 2D variable.
-!          LDSLHD  - key activating SLHD weights precomputation.
-!          LDSLHDQUAD - key activating quadratic weights precomputation.
-!          LDSLHD_OLD - use old SLHD interpolator
+!          LDSLHD  - key activating SLHD weights precomputation
+!          LDSLHDQUAD - key activating quadratic weights precomputation
 !  ------------------- Trajectory variables ------------------------
 !          PLON5   - x-coordinate of the interpolation point
 !                    (in the fractional system <NDLUNG;NDLON>)
@@ -130,6 +129,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMMP    , ONLY : NFRSTLOFF
+USE YOMDYNA  , ONLY : LSLHD_OLD
 USE YOMLASCAW, ONLY : KPDUP
 USE YOMPLDSW , ONLY : LOPT_SCALAR
 
@@ -149,7 +149,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KWIS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHOR 
 LOGICAL           ,INTENT(IN)    :: LDSLHD
 LOGICAL           ,INTENT(IN)    :: LDSLHDQUAD
-LOGICAL           ,INTENT(IN)    :: LDSLHD_OLD
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(KPROMB,KFLEV) 
@@ -161,7 +160,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUT(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLDW(3,3,0:KFLEV-1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(KPROMB,KFLEV)
@@ -216,7 +215,7 @@ LLSLHDQUAD=LDSLHDQUAD.AND. &
  & (KWIS==103.OR.KWIS==203)
 
 ! switch for old SLHD scheme
-LLSLHD_OLD=LLSLHD.AND.LDSLHD_OLD
+LLSLHD_OLD=LLSLHD.AND.LSLHD_OLD
 
 LLT_SLHD(1)=LLSLHD
 LLT_SLHD(2)=LLSLHDQUAD
@@ -306,7 +305,7 @@ IF (KWIS == 102) THEN
     IF (KHOR == 0) ILEV=JLEV
     IF (KHOR == 1) ILEV=KFLDN
 
-    ! * AD calculation of linear weights.
+    ! * AD calculation of linear weights. 
 !CDIR NODEP
     DO JROF=KST,KPROF
       IJ_ = MOD(JROF+1-KST,KPDUP)+1
@@ -321,7 +320,7 @@ IF (KWIS == 102) THEN
       IF(ILEVV < IFLVM2.AND.&
        & (PLEV5(JROF,JLEV)-ZVETAF_(IJ_,ILEVV+2)) > 0.0_JPRB) ILEVV=ILEVV+1  
 
-      PLEV(JROF,JLEV)=PLEV(JROF,JLEV)+PDVER(JROF,JLEV)/&
+      PLEV(JROF,JLEV)=PLEV(JROF,JLEV)+PDVER(JROF,JLEV)/ &
        & (ZVETAF_(IJ_,ILEVV+2)-ZVETAF_(IJ_,ILEVV+1))  
 
     ENDDO

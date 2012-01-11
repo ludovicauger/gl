@@ -89,7 +89,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDYNA  , ONLY : LSLHD_STATIC
 USE YOMDYN   , ONLY : SLHDB    ,SLHDDIV  ,SLHDRATDDIV,SLHDHOR
-USE YOMGEM   , ONLY : YRVAB
+USE YOMGEM   , ONLY : VBH
 
 !     ------------------------------------------------------------------
 
@@ -137,7 +137,7 @@ IF (LSLHD_STATIC) THEN
 ELSE
 
   DO JLEV=1,KFLEV
-    ZC=0.5_JPRB*SLHDHOR*(YRVAB%VBH(JLEV)+YRVAB%VBH(JLEV-1))
+    ZC=0.5_JPRB*SLHDHOR*(VBH(JLEV)+VBH(JLEV-1))
     DO JROF=KSTART,KPROF
 
       ! diagnose wind derivatives along pressure levels (quasi horizontal)

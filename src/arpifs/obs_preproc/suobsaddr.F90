@@ -30,7 +30,6 @@ SUBROUTINE SUOBSADDR(KTSLOTNO)
 !        S.Saarinen 2002-06-19 : ORIGINAL (ECMWF)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      15-Feb-2005 New-style GOM arrays
-!        J.Hague       21-Mar-2011 YGOM Derived Type added
 
 !     ------------------------------------------------------------------
 
@@ -41,6 +40,7 @@ USE YOMDB
 USE YOMECTAB , ONLY : NTSLTOBOFF,  NTSLTOB , NOBSPROFS    
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE GOMS_MIX     , ONLY : NGOMS,NGOMS1D,NGOMS2D
 
 IMPLICIT NONE
 
@@ -62,7 +62,6 @@ END INTERFACE
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('SUOBSADDR',0,ZHOOK_HANDLE)
-
 write(nulout,*)'suobsaddr: KTSLOTNO, NACTIM=',KTSLOTNO, NACTIM
 
 IF (KTSLOTNO == -1) THEN
@@ -155,7 +154,9 @@ DO JOBS=1,IRET
   ROBSU(JOBS,MDB_MAPOMM_AT_INDEX) = IMAPOMM
 ENDDO
 
-!J---Code to set YGOM vars moved  to sugoms--------
+NGOMS = IRET
+NGOMS1D = ICOUNT_1D
+NGOMS2D = ICOUNT_2D
 
 CALL PUTDB('SUOBSADDR', 0, IRET, INFO, 0, ZINFO, 0)
 
@@ -165,5 +166,5 @@ IF (ICOUNT > 0) THEN
   CALL ABORTDB('SUOBSADDR','Not all SATEMs got MAPOMM assignment correctly',ICOUNT)
 ENDIF
 IF (LHOOK) CALL DR_HOOK('SUOBSADDR',1,ZHOOK_HANDLE)
-
+    
 END SUBROUTINE SUOBSADDR

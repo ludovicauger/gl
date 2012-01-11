@@ -1,14 +1,11 @@
 SUBROUTINE SURFEXCDRIVER    (CDCONF &
- & , KIDIA, KFDIA, KLON, KLEVS, KTILES, KVTYPES, KSTEP &
+ & , KIDIA, KFDIA, KLON, KLEVS, KTILES, KSTEP &
  & , KLEVSN, KLEVI, KDHVTLS, KDHFTLS, KDHVTSS, KDHFTSS &
  & , KDHVTTS, KDHFTTS, KDHVTIS, KDHFTIS, K_VMASS &
- & , KDHVCO2S,KDHFCO2S,KDHVVEGS,KDHFVEGS &
  & , PTSTEP, PRVDIFTS &
 ! input data, non-tiled
  & , KTVL, KTVH, PCVL, PCVH &
  & , PLAIL, PLAIH &
- & , PMSN , PDSN &
- & , PMU0,  PCARDI &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
  & , PHLICE,PTLICE,PTLWML & 
@@ -19,7 +16,6 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
  & , PFRTI, PALBTI &
 ! updated data, tiled
  & , PUSTRTI, PVSTRTI, PAHFSTI, PEVAPTI, PTSKTI &
- & , PANDAYVT,PANFMVT &
 ! updated data, non-tiled
  & , PZ0M, PZ0H &
 ! output data, tiled
@@ -27,11 +23,8 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
 ! output data, non-tiled
  & , PKHLEV, PCFMLEV, PKMFL, PKHFL, PKQFL, PEVAPSNW &
  & , PZ0MW, PZ0HW, PZ0QW, PBLENDPP, PCPTSPP, PQSAPP, PBUOMPP, PZDLPP &
-! output data, non-tiled CO2
- & , PAN,PAG,PRD,PRSOIL_STR,PRECO,PCO2FLUX &
 ! output data, diagnostics
  & , PDHTLS, PDHTSS, PDHTTS, PDHTIS &
- & , PDHVEGS, PDHCO2S &
  & )
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -56,7 +49,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !  REVISION HISTORY:
 !    E. Dutra/G. Balsamo May 2008 Add lake tile
 !    S. Boussetta/G.Balsamo May 2009 Add lai
-!    S. Boussetta/G.Balsamo May 2010 Add CTESSEL
 
 !  INTERFACE: 
 
@@ -69,7 +61,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      KLON     :    Length of arrays
 !      KLEVS    :    Number of soil layers
 !      KTILES   :    Number of tiles
-!      KVTYPES  :    Number of biomes for carbon
 !      KSTEP    :    Time step index
 !      KLEVSN   :    Number of snow layers (diagnostics) 
 !      KLEVI    :    Number of sea ice layers (diagnostics)
@@ -87,12 +78,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      KTVH     :    Dominant high vegetation type
 !      KSOTY    :    SOIL TYPE                                        (1-7)
 
-!    *KDHVCO2S*     Number of variables for CO2
-!    *KDHFCO2S*     Number of fluxes for CO2
-!    *KDHVVEGS*     Number of variables for vegetation
-!    *KDHFVEGS*     Number of fluxes for vegetation
-
-
 !    Reals (In):
 !      PTSTEP   :    Timestep
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
@@ -100,12 +85,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      PCVH     :    High vegetation fraction
 !      PLAIL    :    Low vegetation LAI
 !      PLAIH    :    High vegetation LAI
-
-!     PMSN      :       SNOW MASS (per unit area)                   kg/m**2
-!     PDSN      :      SNOW DENSITY                                 kg/m**3
-
-!      PMU0          : COS SOLAR angle
-!      PCARDI        : CONCENTRATION ATMOSPHERIC CO2
 
 !    Reals with tile index (In): 
 !      PFRTI    :    TILE FRACTIONS                                   (0-1)
@@ -146,11 +125,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      PAHFSTI  :    SURFACE SENSIBLE HEAT FLUX                       W/m2
 !      PEVAPTI  :    SURFACE MOISTURE FLUX                            KG/m2/s
 !      PTSKTI   :    SKIN TEMPERATURE                                 K
-
-!    	UPDATED PARAMETERS FOR VEGETATION TYPES (REAL):
-!      PANDAYVT :    DAILY NET CO2 ASSIMILATION OVER CANOPY           kg_CO2/m**2
-!      PANFMVT  :    MAXIMUM LEAF ASSIMILATION                        kg_CO2/kg_Air m/s
-
 
 !    Reals independent of tiles (In/Out):
 !      PZ0M     :    AERODYNAMIC ROUGHNESS LENGTH                     m
@@ -194,9 +168,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      PDHTIS   :    Diagnostic array for ice T (see module yomcdh)
 !                      (Wm-2 for fluxes)
 
-!     *PDHVEGS*      Diagnostic array for vegetation (see module yomcdh) 
-!     *PDHCO2S*      Diagnostic array for CO2 (see module yomcdh)
-
 
 !     EXTERNALS.
 !     ----------
@@ -204,7 +175,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !     ** SURFEXCDRIVER_CTL CALLS SUCCESSIVELY:
 !         *VUPDZ0*
 !         *VSURF*
-!         *CO2* 
 !         *VEXCS*
 !         *VEVAP*
 !         *VSFLX*
@@ -225,7 +195,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES
-INTEGER(KIND=JPIM),INTENT(IN)    :: KVTYPES
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVSN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVI 
@@ -240,21 +209,14 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTIS
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_VMASS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
+
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVCO2S
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFCO2S
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVVEGS
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFVEGS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMSN(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSN(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCARDI
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:)
@@ -284,9 +246,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSTRTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSTRTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVAPTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKTI(:,:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PANDAYVT(:,:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PANFMVT(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0M(:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0H(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSRFLTI(:,:) 
@@ -311,18 +271,11 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTSPP(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSAPP(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUOMPP(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZDLPP(:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAN(:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAG(:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRD(:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRSOIL_STR(:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRECO(:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCO2FLUX(:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHVEGS(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHCO2S(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:) 
+
 
 !------------------------------------------------------------------------
 

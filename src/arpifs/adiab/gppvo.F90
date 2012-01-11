@@ -164,7 +164,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RATM
-USE YOMGEM   , ONLY : YRVAB
+USE YOMGEM   , ONLY : VBH
 
 !     ------------------------------------------------------------------
 
@@ -249,7 +249,7 @@ ENDIF
 !              ------------------------------------------
 
 DO JLEV=1,KFLEV
-  ZVBF=(YRVAB%VBH(JLEV-1)+YRVAB%VBH(JLEV))*0.5_JPRB
+  ZVBF=(VBH(JLEV-1)+VBH(JLEV))*0.5_JPRB
   DO JROF=KSTART,KPROF
     ZPRESM(JROF,JLEV) = ZVBF*PSPM(JROF)
     ZPRESL(JROF,JLEV) = ZVBF*PSPL(JROF)

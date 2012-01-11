@@ -2,8 +2,8 @@ SUBROUTINE CP_FORCING( &
  ! --- INPUT -----------------------------------------------------------------
  & KST,KEND, &
  & PDT, &
- & PFORC, &
- & PUT0, PVT0, PTT0, PQT0, &
+ & PFORC, PGFL,KNBGFL,&
+ & PUT0, PVT0, &
  ! --- OUTPUT ----------------------------------------------------------------  
  & PUT1,PVT1,PTT1,PQT1 )
 
@@ -87,19 +87,17 @@ SUBROUTINE CP_FORCING( &
 !     Modifications.
 !     --------------
 !        Original : 06-06-06
-!        E. Bazile and I. Beau 2011-01-18 : Nudging forcing.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
 USE YOMDIM   , ONLY : NFLEVG ,NPROMA
-USE YOM_YGFL , ONLY : NGFL_FORC
+USE YOM_YGFL , ONLY : NGFL_FORC, YFORC
 USE YOMRIP   , ONLY : RSTATI
-USE YOMPHY2  , ONLY : TSPHY
-USE YOMTOPH  , ONLY : NTRELAXT, NTRELAXQ, NTRELAXU
-
 USE YOMLSFORC
+
+USE YOMLUN , ONLY : NULOUT
 
 !     ------------------------------------------------------------------
 
@@ -109,10 +107,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORC(NPROMA,NFLEVG,NGFL_FORC) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,KNBGFL) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(NPROMA,NFLEVG)
@@ -121,18 +118,18 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQT1(NPROMA,NFLEVG)
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JROF, JLEV,JT  
-INTEGER(KIND=JPIM) ::  IINDECH, IINDA, IINDB                              
-REAL(KIND=JPRB)    :: ZA, ZB, ZINT, ZSTATI
+INTEGER(KIND=JPIM) ::  IINDECH, IINDA, IINDB , KNBGFL                             
+REAL(KIND=JPRB)    :: ZA, ZB, ZINT
 REAL(KIND=JPRB)    :: ZFU(NPROMA,NFLEVG),ZFV(NPROMA,NFLEVG)
 REAL(KIND=JPRB)    :: ZFT(NPROMA,NFLEVG),ZFQ(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 #include "abor1.intfb.h"
-#include "wrscmr.intfb.h"
+
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CP_FORCING',0,ZHOOK_HANDLE)
-ZSTATI=RSTATI-TSPHY*0.5_JPRB
+
 !     ------------------------------------------------------------------
 
 !*  Geostrophic forcing
@@ -157,7 +154,7 @@ IF(LGEOST_UV_FRC) THEN
     ! forcing are known with a constant time interval
     ! from the beginning to the end of the simulation
     ! time interpolation of the two forcings surrounding time t
-    IINDECH= INT(ZSTATI / NGEOST_UV_FREQ)
+    IINDECH= INT(RSTATI / NGEOST_UV_FREQ)
     IINDA = NGEOST_U_DEB + IINDECH
     IINDB = NGEOST_U_DEB + IINDECH+1
 
@@ -166,7 +163,7 @@ IF(LGEOST_UV_FRC) THEN
         ZA = ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
          &   / REAL(NGEOST_UV_FREQ,JPRB)
         ZB = PFORC(JROF,JLEV,IINDA)
-        ZFU(JROF,JLEV) = ZA*(ZSTATI-REAL(IINDECH,JPRB)*REAL(NGEOST_UV_FREQ,JPRB))+ZB
+        ZFU(JROF,JLEV) = ZA*(RSTATI-REAL(IINDECH,JPRB)*REAL(NGEOST_UV_FREQ,JPRB))+ZB
         PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-RCORIO_FORC*(PUT0(JROF,JLEV)-ZFU(JROF,JLEV))*PDT
       ENDDO
     ENDDO
@@ -177,9 +174,9 @@ IF(LGEOST_UV_FRC) THEN
       IINDA = 1
       IINDB = 1
     DO JT=2,NGEOST_U_NUM
-!!! Compute tendency for ZSTATI (current time) in between 
+!!! Compute tendency for RSTATI (current time) in between 
 !!! NGEOST_UV_TIME(JT-1) and NGEOST_UV_TIME(JT)
-      IF (  NGEOST_UV_TIME(JT)>=INT(ZSTATI)) THEN
+      IF (  NGEOST_UV_TIME(JT)>=INT(RSTATI)) THEN
       IINDA = NGEOST_U_DEB + JT-2
       IINDB = NGEOST_U_DEB + JT-1
       ZINT=REAL(NGEOST_UV_TIME(JT),JPRB)-REAL(NGEOST_UV_TIME(JT-1),JPRB)
@@ -188,7 +185,7 @@ IF(LGEOST_UV_FRC) THEN
           ZA = ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
            &   / ZINT
           ZB = PFORC(JROF,JLEV,IINDA)
-          ZFU(JROF,JLEV) = ZA*(ZSTATI-REAL(NGEOST_UV_TIME(JT-1),JPRB))+ZB
+          ZFU(JROF,JLEV) = ZA*(RSTATI-REAL(NGEOST_UV_TIME(JT-1),JPRB))+ZB
           PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-RCORIO_FORC*(PUT0(JROF,JLEV)-ZFU(JROF,JLEV))*PDT
         ENDDO
       ENDDO
@@ -226,7 +223,7 @@ IF(LGEOST_UV_FRC) THEN
         ZA = ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
          &   / REAL(NGEOST_UV_FREQ,JPRB)
         ZB = PFORC(JROF,JLEV,IINDA)
-        ZFV(JROF,JLEV) = ZA*(ZSTATI-REAL(IINDECH,JPRB)*REAL(NGEOST_UV_FREQ,JPRB))+ZB
+        ZFV(JROF,JLEV) = ZA*(RSTATI-REAL(IINDECH,JPRB)*REAL(NGEOST_UV_FREQ,JPRB))+ZB
         PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+RCORIO_FORC*(PVT0(JROF,JLEV)-ZFV(JROF,JLEV))*PDT
       ENDDO
     ENDDO
@@ -237,11 +234,9 @@ IF(LGEOST_UV_FRC) THEN
       IINDA = 1
       IINDB = 1
     DO JT=2,NGEOST_U_NUM
-!!! Compute tendency for ZSTATI (current time) in between 
+!!! Compute tendency for RSTATI (current time) in between 
 !!! NGEOST_UV_TIME(JT-1) and NGEOST_UV_TIME(JT)
-      IF (  NGEOST_UV_TIME(JT)>=INT(ZSTATI)) THEN
-!      PRINT*,'JT=',JT
-!      PRINT*,'NGEOST_UV_TIME(JT)=',NGEOST_UV_TIME(JT)
+      IF (  NGEOST_UV_TIME(JT)>=INT(RSTATI)) THEN
       IINDA = NGEOST_V_DEB + JT-2
       IINDB = NGEOST_V_DEB + JT-1
       ZINT=REAL(NGEOST_UV_TIME(JT),JPRB)-REAL(NGEOST_UV_TIME(JT-1),JPRB)
@@ -250,7 +245,7 @@ IF(LGEOST_UV_FRC) THEN
           ZA = ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
            &   / ZINT
           ZB = PFORC(JROF,JLEV,IINDA)
-          ZFV(JROF,JLEV) = ZA*(ZSTATI-REAL(NGEOST_UV_TIME(JT-1),JPRB))+ZB
+          ZFV(JROF,JLEV) = ZA*(RSTATI-REAL(NGEOST_UV_TIME(JT-1),JPRB))+ZB
           PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+RCORIO_FORC*(PVT0(JROF,JLEV)-ZFV(JROF,JLEV))*PDT
         ENDDO
       ENDDO
@@ -263,8 +258,6 @@ IF(LGEOST_UV_FRC) THEN
      ENDIF
 
   ENDIF
-  IF (LMUSCLFA) CALL WRSCMR(86,'ZFUGEO',ZFU,NPROMA,NFLEVG)
-  IF (LMUSCLFA) CALL WRSCMR(86,'ZFVGEO',ZFV,NPROMA,NFLEVG)
 ENDIF
 
 !*  Large scale advection of wind
@@ -288,7 +281,7 @@ IF(LUV_ADV_FRC) THEN
     ! forcing are known with a constant time interval
     ! from the beginning to the end of the simulation
     ! time interpolation of the two forcings surrounding time t
-    IINDECH= INT(ZSTATI / NUV_ADV_FREQ)
+    IINDECH= INT(RSTATI / NUV_ADV_FREQ)
     IINDA = NU_ADV_DEB + IINDECH
     IINDB = NU_ADV_DEB + IINDECH+1
 
@@ -297,7 +290,7 @@ IF(LUV_ADV_FRC) THEN
         ZA= ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
          &   / REAL(NUV_ADV_FREQ,JPRB)
         ZB= PFORC(JROF,JLEV,IINDA)
-        ZFU(JROF,JLEV) = ZA*(ZSTATI-REAL(IINDECH,JPRB)*REAL(NUV_ADV_FREQ,JPRB))+ZB
+        ZFU(JROF,JLEV) = ZA*(RSTATI-REAL(IINDECH,JPRB)*REAL(NUV_ADV_FREQ,JPRB))+ZB
         PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+PDT*ZFU(JROF,JLEV)
       ENDDO
     ENDDO
@@ -308,9 +301,9 @@ IF(LUV_ADV_FRC) THEN
       IINDA = 1
       IINDB = 1
     DO JT=2,NU_ADV_NUM
-!!! Compute tendency for ZSTATI (current time) in between 
+!!! Compute tendency for RSTATI (current time) in between 
 !!! NUV_ADV_TIME(JT-1) and NUV_ADV_TIME(JT)
-      IF (  NUV_ADV_TIME(JT)>=INT(ZSTATI)) THEN
+      IF (  NUV_ADV_TIME(JT)>=INT(RSTATI)) THEN
       IINDA = NU_ADV_DEB + JT-2
       IINDB = NU_ADV_DEB + JT-1
       ZINT=REAL(NUV_ADV_TIME(JT),JPRB)-REAL(NUV_ADV_TIME(JT-1),JPRB)
@@ -319,7 +312,7 @@ IF(LUV_ADV_FRC) THEN
           ZA = ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
            &   / ZINT
           ZB = PFORC(JROF,JLEV,IINDA)
-          ZFU(JROF,JLEV) = ZA*(ZSTATI-REAL(NUV_ADV_TIME(JT-1),JPRB))+ZB
+          ZFU(JROF,JLEV) = ZA*(RSTATI-REAL(NUV_ADV_TIME(JT-1),JPRB))+ZB
           PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+PDT*ZFU(JROF,JLEV)
         ENDDO
       ENDDO
@@ -349,7 +342,7 @@ IF(LUV_ADV_FRC) THEN
     ! forcing are known with a constant time interval
     ! from the beginning to the end of the simulation
     ! time interpolation of the two forcings surrounding time t
-    IINDECH= INT(ZSTATI / NUV_ADV_FREQ)
+    IINDECH= INT(RSTATI / NUV_ADV_FREQ)
     IINDA = NV_ADV_DEB + IINDECH
     IINDB = NV_ADV_DEB + IINDECH+1
 
@@ -358,7 +351,7 @@ IF(LUV_ADV_FRC) THEN
         ZA= ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
          &   / REAL(NUV_ADV_FREQ,JPRB)
         ZB= PFORC(JROF,JLEV,IINDA)
-        ZFV(JROF,JLEV) = ZA*(ZSTATI-REAL(IINDECH,JPRB)*REAL(NUV_ADV_FREQ,JPRB))+ZB
+        ZFV(JROF,JLEV) = ZA*(RSTATI-REAL(IINDECH,JPRB)*REAL(NUV_ADV_FREQ,JPRB))+ZB
         PVT1(JROF,JLEV)=PVT1(JROF,JLEV)+PDT*ZFV(JROF,JLEV)
       ENDDO
     ENDDO
@@ -369,9 +362,9 @@ IF(LUV_ADV_FRC) THEN
       IINDA = 1
       IINDB = 1
     DO JT=2,NU_ADV_NUM
-!!! Compute tendency for ZSTATI (current time) in between 
+!!! Compute tendency for RSTATI (current time) in between 
 !!! NUV_ADV_TIME(JT-1) and NUV_ADV_TIME(JT)
-      IF (  NUV_ADV_TIME(JT)>=INT(ZSTATI)) THEN
+      IF (  NUV_ADV_TIME(JT)>=INT(RSTATI)) THEN
       IINDA = NV_ADV_DEB + JT-2
       IINDB = NV_ADV_DEB + JT-1
       ZINT=REAL(NUV_ADV_TIME(JT),JPRB)-REAL(NUV_ADV_TIME(JT-1),JPRB)
@@ -380,7 +373,7 @@ IF(LUV_ADV_FRC) THEN
           ZA = ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
            &   / ZINT
           ZB = PFORC(JROF,JLEV,IINDA)
-          ZFV(JROF,JLEV) = ZA*(ZSTATI-REAL(NUV_ADV_TIME(JT),JPRB))+ZB
+          ZFV(JROF,JLEV) = ZA*(RSTATI-REAL(NUV_ADV_TIME(JT),JPRB))+ZB
           PVT1(JROF,JLEV)=PVT1(JROF,JLEV)+PDT*ZFV(JROF,JLEV)
         ENDDO
       ENDDO
@@ -393,8 +386,6 @@ IF(LUV_ADV_FRC) THEN
     ENDIF 
 
  ENDIF
- IF (LMUSCLFA) CALL WRSCMR(86,'ZFU',ZFU,NPROMA,NFLEVG)
- IF (LMUSCLFA) CALL WRSCMR(86,'ZFV',ZFV,NPROMA,NFLEVG)
 ENDIF
 
 !*  Large scale advection of temperature
@@ -418,7 +409,7 @@ IF(LT_ADV_FRC) THEN
     ! forcing are known with a constant time interval
     ! from the beginning to the end of the simulation
     ! time interpolation of the two forcings surrounding time t
-    IINDECH= INT(ZSTATI / NT_ADV_FREQ)
+    IINDECH= INT(RSTATI / NT_ADV_FREQ)
     IINDA = NT_ADV_DEB + IINDECH
     IINDB = NT_ADV_DEB + IINDECH+1
 
@@ -427,7 +418,7 @@ IF(LT_ADV_FRC) THEN
         ZA= ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
          &   / REAL(NT_ADV_FREQ,JPRB)
         ZB= PFORC(JROF,JLEV,IINDA)
-        ZFT(JROF,JLEV) = ZA*(ZSTATI-REAL(IINDECH,JPRB)*REAL(NT_ADV_FREQ,JPRB))+ZB
+        ZFT(JROF,JLEV) = ZA*(RSTATI-REAL(IINDECH,JPRB)*REAL(NT_ADV_FREQ,JPRB))+ZB
         PTT1(JROF,JLEV)=PTT1(JROF,JLEV)+PDT*ZFT(JROF,JLEV)
       ENDDO
     ENDDO
@@ -438,35 +429,30 @@ IF(LT_ADV_FRC) THEN
       IINDA = 1
       IINDB = 1
     DO JT=2,NT_ADV_NUM
-!!! Compute tendency for ZSTATI (current time) in between 
+!!! Compute tendency for RSTATI (current time) in between 
 !!! NT_ADV_TIME(JT-1) and NT_ADV_TIME(JT)
-!      PRINT*,'JT=',JT
-!      PRINT*,'NT_ADV_TIME(JT)=',NT_ADV_TIME(JT)
-!      PRINT*,'ZSTATI=',ZSTATI
-      IF (  NT_ADV_TIME(JT)>INT(ZSTATI)) THEN
+      IF (  NT_ADV_TIME(JT)>INT(RSTATI)) THEN
       IINDA = NT_ADV_DEB + JT-2
       IINDB = NT_ADV_DEB + JT-1
-!      PRINT*,'IINDA=',IINDA 
-!      PRINT*,'IINDB=',IINDB
       ZINT=REAL(NT_ADV_TIME(JT),JPRB)-REAL(NT_ADV_TIME(JT-1),JPRB)
       DO JROF=KST,KEND
         DO JLEV=1,NFLEVG
           ZA = ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
            &   / ZINT
           ZB = PFORC(JROF,JLEV,IINDA)
-          ZFT(JROF,JLEV) = ZA*(ZSTATI-REAL(NT_ADV_TIME(JT-1),JPRB))+ZB
+          ZFT(JROF,JLEV) = ZA*(RSTATI-REAL(NT_ADV_TIME(JT-1),JPRB))+ZB
           PTT1(JROF,JLEV)=PTT1(JROF,JLEV)+PDT*ZFT(JROF,JLEV)
         ENDDO
       ENDDO
       EXIT
       ENDIF
     ENDDO
+
 !!!
     ELSE
         CALL ABOR1('Problem in the time definition of the forcing T_ADV')
     ENDIF 
  ENDIF
- IF (LMUSCLFA) CALL WRSCMR(86,'ZFT',ZFT,NPROMA,NFLEVG)
 ENDIF
 
 !*  Large scale advection of specific humidity
@@ -490,7 +476,7 @@ IF(LQV_ADV_FRC) THEN
     ! forcing are known with a constant time interval
     ! from the beginning to the end of the simulation
     ! time interpolation of the two forcings surrounding time t
-    IINDECH= INT(ZSTATI / NQV_ADV_FREQ)
+    IINDECH= INT(RSTATI / NQV_ADV_FREQ)
     IINDA = NQV_ADV_DEB + IINDECH
     IINDB = NQV_ADV_DEB + IINDECH+1
 
@@ -499,7 +485,7 @@ IF(LQV_ADV_FRC) THEN
         ZA= ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
          &   / REAL(NQV_ADV_FREQ,JPRB)
         ZB= PFORC(JROF,JLEV,IINDA)
-        ZFQ(JROF,JLEV) = ZA*(ZSTATI-REAL(IINDECH,JPRB)*REAL(NQV_ADV_FREQ,JPRB))+ZB
+        ZFQ(JROF,JLEV) = ZA*(RSTATI-REAL(IINDECH,JPRB)*REAL(NQV_ADV_FREQ,JPRB))+ZB
         PQT1(JROF,JLEV)=PQT1(JROF,JLEV)+PDT*ZFQ(JROF,JLEV)
       ENDDO
     ENDDO
@@ -510,74 +496,33 @@ IF(LQV_ADV_FRC) THEN
       IINDA = 1
       IINDB = 1
     DO JT=2,NQV_ADV_NUM
-!!! Compute tendency for ZSTATI (current time) in between 
+!!! Compute tendency for RSTATI (current time) in between 
 !!! NQV_ADV_TIME(JT-1) and NQV_ADV_TIME(JT)
-!      PRINT*,'JT=',JT
-!      PRINT*,'NQV_ADV_TIME(JT)=',NQV_ADV_TIME(JT)
-!      PRINT*,'ZSTATI=',ZSTATI
-      IF (  NQV_ADV_TIME(JT)>=INT(ZSTATI)) THEN
+      IF (  NQV_ADV_TIME(JT)>=INT(RSTATI)) THEN
       IINDA = NQV_ADV_DEB + JT-2
       IINDB = NQV_ADV_DEB + JT-1
-!      PRINT*,'IINDA=',IINDA 
-!      PRINT*,'IINDB=',IINDB
       ZINT=REAL(NQV_ADV_TIME(JT),JPRB)-REAL(NQV_ADV_TIME(JT-1),JPRB)
       DO JROF=KST,KEND
         DO JLEV=1,NFLEVG
           ZA = ( PFORC(JROF,JLEV,IINDB)-PFORC(JROF,JLEV,IINDA) ) &
            &   / ZINT
           ZB = PFORC(JROF,JLEV,IINDA)
-          ZFQ(JROF,JLEV) = ZA*(ZSTATI-REAL(NQV_ADV_TIME(JT-1),JPRB))+ZB
+          ZFQ(JROF,JLEV) = ZA*(RSTATI-REAL(NQV_ADV_TIME(JT-1),JPRB))+ZB
           PQT1(JROF,JLEV)=PQT1(JROF,JLEV)+PDT*ZFQ(JROF,JLEV)
         ENDDO
       ENDDO
       EXIT
       ENDIF
     ENDDO
-!!!
+
     ELSE
         CALL ABOR1('Problem in the time definition of the forcing QV_ADV')
      ENDIF
 
   ENDIF
 
-  IF (LMUSCLFA) CALL WRSCMR(86,'ZFQ',ZFQ,NPROMA,NFLEVG)
 ENDIF
 
-! NUDGING PART !
-IF(LT_NUDG) THEN
-    DO JROF=KST,KEND
-      DO JLEV=1,NTRELAXT
-        PTT1(JROF,JLEV)=PTT1(JROF,JLEV)+(PFORC(JROF,JLEV,NT_NUDG)-PTT0(JROF,JLEV)) &
-             & *PDT/RELAX_TAUT
-      ENDDO
-    ENDDO
-ENDIF
-IF(LQV_NUDG) THEN
-    DO JROF=KST,KEND
-      DO JLEV=1,NTRELAXQ
-        PQT1(JROF,JLEV)=PQT1(JROF,JLEV)+(PFORC(JROF,JLEV,NQV_NUDG)-PQT0(JROF,JLEV)) &
-             & *PDT/RELAX_TAUQ
-      ENDDO
-    ENDDO
-ENDIF
-IF(LUV_NUDG) THEN
-    IF (NU_NUDG > 0 ) THEN
-      DO JROF=KST,KEND
-      DO JLEV=1,NTRELAXU
-        PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+(PFORC(JROF,JLEV,NU_NUDG)-PUT0(JROF,JLEV)) &
-             & *PDT/RELAX_TAUU
-      ENDDO
-      ENDDO
-    ENDIF
-    IF (NV_NUDG > 0 ) THEN
-      DO JROF=KST,KEND
-      DO JLEV=1,NTRELAXU
-        PVT1(JROF,JLEV)=PVT1(JROF,JLEV)+(PFORC(JROF,JLEV,NV_NUDG)-PVT0(JROF,JLEV)) &
-             & *PDT/RELAX_TAUU
-      ENDDO
-      ENDDO
-    ENDIF
-ENDIF
 
 !     ------------------------------------------------------------------
 

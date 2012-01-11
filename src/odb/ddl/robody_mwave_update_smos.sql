@@ -8,13 +8,12 @@ SET $all     = -1;
 
 CREATE VIEW robody_mwave_update_smos AS
 
-  SELECT seqno,                // r/o MUST BE FIRST hdr
-         entryno,              //     
-         varno,                //     MDBVNM   body
-         obsvalue,             //     MDBVAR   body
-         fg_depar,             //     MDBOMF   body
-         datum_status@body,    //     MDBDSTA  body
-         obs_error,            //     MDBOER   errstat
+  SELECT seqno,               // r/o MUST BE FIRST hdr
+         entryno,            //     
+         varno,              //     MDBVNM   body
+         obsvalue,           //     MDBVAR   body
+         datum_status@body,        //     MDBDSTA  body
+         obs_error,          //     MDBOER   errstat
 
   FROM   timeslot_index, index, hdr, body, errstat, smos
 

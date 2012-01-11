@@ -105,7 +105,6 @@ program TestClassification
   character(len=256) :: current_argument
   logical            :: use_noclouds
   integer(IntAuc)    :: ScatRatio_Method, ScatRatio_Method2
-  real(r8_)          :: Min_Altitude_for_Assuming_Rho_1
 
   ! define how the measurements are organised
   ! (in 67 profiles consisting of 24 range gates each)
@@ -133,7 +132,6 @@ program TestClassification
   ! set defaults
   ScatRatio_Method  = Scat_Ratio_from_MieRayl
   ScatRatio_Method2 = Scat_Ratio_Dont_Use
-  Min_Altitude_for_Assuming_Rho_1 = 10. ! [km]
 
   ! read commandline arguments
   nr_of_arguments = iargc_aeolus()
@@ -257,9 +255,7 @@ program TestClassification
 
      call Calc_BackscatterRatio(L1B, WorkingData, error_flag,      &
                                 Method         = ScatRatio_Method, &
-                                FallbackMethod = ScatRatio_Method2, &
-                                Min_Altitude_for_Assuming_Rho_1 = &
-                                Min_Altitude_for_Assuming_Rho_1 )
+                                FallbackMethod = ScatRatio_Method2 )
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"Calc_BackscatterRatio")
 

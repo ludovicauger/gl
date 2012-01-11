@@ -25,7 +25,6 @@ program TestReadL1Bdata
   !                                 of Init_L1B_BRC_DataStructure
   !        16-Apr-2009 J. de Kloe   added some lat,lon debug prints
   !        22-Jun-2009 J. de Kloe   added option -AllowOldL1Bfiles
-  !        18-Nov-2010 J. de Kloe   activate reading of l1b_miecorepars_ads
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -154,8 +153,8 @@ program TestReadL1Bdata
      call ReadL1Bfile(L1B_Headers, filename,error_flag, &
           L1B=L1B, Which_DSR=iBRC, &
           ReadHeaders=.false., ReadGeoloc=.true., ReadPCD=.true., & 
-          ReadGWD=.true., ReadMeas=.true., ReadMieCorePars=.true.,&
-          ReadCal=.true., ReadUS=.true., ReadWV=.true., &
+          ReadGWD=.true., ReadMeas=.true., ReadUS=.true., ReadWV=.true., &
+          ReadCal=.true.,&
           Allow_Old_L1B_FileFormats=Allow_Old_L1B_FileFormats)
      !     ReadAll=.true., ReadPCD=.false.)
      IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadL1Bfile")

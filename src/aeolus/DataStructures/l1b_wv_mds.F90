@@ -26,63 +26,47 @@ module L1B_WV_MDS
   !                             to have identical integer type, to prevent 
   !                             44 ANSI warnings on SUNOS
   !      20-Mar-2009 J. de Kloe change i1_ and r8_ to IntAc and FAdoxy to make
-  !                             the module more in line with the rest of our 
-  !                             code
-  !      25-Jun-2010 J. de Kloe added workaround to enforce checking bits 
-  !                             4 upto 8 of the Mie_ref_pulse_quality_flag
-  !                             to always be zero in Read_Wind_Profile()
-  !      18-Nov-2010 J. de Kloe adapted to IODD v3.11, used by L1B v5.06
-  !      04-Jan-2011 J. de Kloe corrected a remark to express a clarification
-  !                             made in L1B IODD v3.12 
-  !                             (see sec. 6.3.8, p.117, table 6-102)
-  ! 
+  !                             the module more in line with the rest of our code
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: real2txt
   USE DataSetDescriptor, only: DSD_type
-  USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime,&
-       InitDateTime,  &
-       read_DateTime_from_bin_file, maxlen_DateTime_KVT, &
-       maxlen_IntAc, &
-       read_IntAuc_from_bin_file, SetIntAc_or_missing, &
-       read_IntAus_from_bin_file, &
-       IntAuc, IntAc, IntAus, IntAd, &
-       read_FAdoxy_from_bin_file, FAdoxy, missing_indicator_FAdoxy, &
-       int2txt, read_IntAc_from_bin_file
+  USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime,InitDateTime,  &
+                              read_DateTime_from_bin_file, maxlen_DateTime_KVT, &
+                              maxlen_IntAc, &
+                              read_IntAuc_from_bin_file, SetIntAc_or_missing, &
+                              IntAuc, IntAc, IntAd, &
+                              read_FAdoxy_from_bin_file, FAdoxy, missing_indicator_FAdoxy, &
+                              int2txt, read_IntAc_from_bin_file
   USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer
                             
-  USE ErrorHandler, only: no_error, error_programming, error_allocate, &
-       error_reading_file
+  USE ErrorHandler, only: no_error, error_programming, error_allocate, error_reading_file
   !  #]
   !  #[ type definitions
 
   implicit none
 
-  TYPE Alt_bin_wind_info_type ! see sec. 6.3.8, table 6-209, of L1B_iodd 3.11
-     ! in IODD 3.11 changed from IntAuc to IntAus type
-     integer(IntAus) :: bin_quality_flag
+  TYPE Alt_bin_wind_info_type ! see sec. 6.3.5, table 6-32+6-33, of L1B_iodd 
+     integer(IntAuc) :: bin_quality_flag
+!     integer(IntAuc) :: bin_wind_reliability_flag
      real(FAdoxy)    :: wind_velocity
   END TYPE Alt_bin_wind_info_type
 
-  TYPE Wind_Profile_type ! see sec. 6.3.8, table 6-205+6-207, of L1B_iodd 3.11
+  TYPE Wind_Profile_type ! see sec. 6.3.5, table 6-27+6-29, of L1B_iodd 
      integer(IntAuc) :: Mie_ref_pulse_quality_flag
      integer(IntAuc) :: Rayleigh_ref_pulse_quality_flag
-     TYPE(Alt_bin_wind_info_type), &
-          dimension(:), pointer :: Mie_alt_bin_wind_info
-     TYPE(Alt_bin_wind_info_type), &
-          dimension(:), pointer :: Rayleigh_alt_bin_wind_info
+     TYPE(Alt_bin_wind_info_type), dimension(:), pointer :: Mie_alt_bin_wind_info
+     TYPE(Alt_bin_wind_info_type), dimension(:), pointer :: Rayleigh_alt_bin_wind_info
+     !                  1234567890123456789012345678901
   END TYPE Wind_Profile_type
 
-  ! Line_of_Sight_wind_flag is a 1-byte enum field and can have
-  ! the numerical values "0": indicates a HLOS wind is computed
-  ! and                  "1": indicates a LOS wind is computed
-
-  TYPE L1B_WV_MDS_type ! see sec. 6.3.8, table 6-203, of L1B_iodd 3.11
+  TYPE L1B_WV_MDS_type ! see sec. 6.3.5, table 6-26, of L1B_iodd 
      type(DateTimeType)  :: start_of_obs_datetime    ! UTC
-     integer(IntAc)      :: Line_of_Sight_wind_flag  ! Enum of 1 byte
+     integer(IntAc)      :: Line_of_Sight_wind_flag
      TYPE(Wind_Profile_type)                        :: Obs_Wind_Profile
      TYPE(WInd_Profile_type), dimension(:), pointer :: Meas_Wind_Profile
+     !                      1234567890123456789012345678901
   END TYPE L1B_WV_MDS_type
 
   !  #]
@@ -97,20 +81,18 @@ contains
 
   end subroutine Init_alt_bin_wind_info
     !  #]
-  subroutine Print_alt_bin_wind_info(Alt_bin_wind_info, PrintingRayleigh, &
-                                     workaround_pre_5_06)
+  subroutine Print_alt_bin_wind_info(Alt_bin_wind_info)
     !  #[
     TYPE(Alt_bin_wind_info_type), intent(in) :: Alt_bin_wind_info
-    logical, intent(in) :: PrintingRayleigh ! input
-    logical, intent(in) :: workaround_pre_5_06
-
-    ! local variable
     character(len=13) :: txt
 
     print *,"...%bin_quality_flag = ",Alt_bin_wind_info%bin_quality_flag
     IF (Alt_bin_wind_info%bin_quality_flag .ne. 0) &
-         call Print_alt_bin_Quality_Flags(Alt_bin_wind_info%bin_quality_flag,&
-                                          PrintingRayleigh, workaround_pre_5_06)
+         call Print_alt_bin_Quality_Flags(Alt_bin_wind_info%bin_quality_flag)
+
+!    print *,"...%bin_wind_reliability_flag = ",Alt_bin_wind_info%bin_wind_reliability_flag
+!    IF (Alt_bin_wind_info%bin_wind_reliability_flag .ne. 0) &
+!         call Print_alt_bin_Wind_Reliab_Flags(Alt_bin_wind_info%bin_wind_reliability_flag)
 
     txt = real2txt(Alt_bin_wind_info%wind_velocity)
     print *,"...%wind_velocity    = ",txt
@@ -118,37 +100,26 @@ contains
   end subroutine Print_alt_bin_wind_info
     !  #]
   subroutine Read_Alt_Bin_Wind_Info(alt_bin_wind_info, fileunit, &
-                                    error_flag, ReadingRayleigh, &
-                                    workaround_pre_5_06)
+                                    error_flag, ReadingRayleigh)
     !  #[
     TYPE(Alt_bin_wind_info_type), intent(out) :: alt_bin_wind_info ! result
     integer, intent(in)  :: fileunit        ! input
     integer, intent(out) :: error_flag      ! result
     logical, intent(in)  :: ReadingRayleigh ! input
-    logical, intent(in)  :: workaround_pre_5_06 ! input
 
     ! local variables
     integer(IntAuc) :: value_IntAuc
-    integer(IntAus) :: value_IntAus
     real(FAdoxy)    :: value_FAdoxy
 
     error_flag = no_error
 
-    if (workaround_pre_5_06) then
-       ! read the single byte holding the 8 data quality flags
-       call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
-       IF (error_flag .ne. no_error) return
-       alt_bin_wind_info%bin_quality_flag = value_IntAuc
-    else
-       ! read the 2 bytes holding the 16 data quality flags
-       call read_IntAus_from_bin_file(fileunit,value_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       alt_bin_wind_info%bin_quality_flag = value_IntAus
-    end if
+    ! read the byte holding the 8 data quality flags
+    call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
+    IF (error_flag .ne. no_error) return
+    alt_bin_wind_info%bin_quality_flag = value_IntAuc
 
     ! bit 1: overall validity. Data invalid 1, otherwise 0
-    ! bit 2: for Mie: peak not found 1, otherwise 0; 
-    !        for Rayleigh: response not found 1, otherwise 0
+    ! bit 2: for Mie: peak not found 1, otherwise 0; for Rayleigh always 0
     ! bit 3: Data saturation found 1, otherwise 0
     ! bit 4: Data spike found 1, otherwise 0
     ! bit 5: Reference pulse invalid 1, otherwise 0
@@ -157,40 +128,45 @@ contains
     ! bit 8: Spacecraft attitude not on target 1, otherwise 0
 
     ! check to make sure that bit 2 is zero (for Rayleigh)
-    ! (no longer applicable)
+    IF (ReadingRayleigh) THEN
+       IF (btest(value_IntAuc, int(2 - 1,IntAuc))) THEN
+          print *,"Error in Read_Alt_Bin_Wind_Info:"
+          print *,"bit 2 of alt_bin_wind_info%bin_quality_flag was"
+          print *,"expected to be 0, but this flags seems to be set to 1 !!!"
 
-    !IF (ReadingRayleigh) THEN
-    !   IF (btest(value_IntAuc, int(2 - 1,IntAuc))) THEN
-    !      print *,"Error in Read_Alt_Bin_Wind_Info:"
-    !      print *,"bit 2 of alt_bin_wind_info%bin_quality_flag was"
-    !      print *,"expected to be 0, but this flags seems to be set to 1 !!!"
-    !
-    !      ! test prints
-    !      print *,"8bit_flag = ",value_IntAuc
-    !      IF (value_IntAuc .ne. 0) THEN
-    !         print *,"btest(value_IntAuc, 1 - 1) = ",&
-    !              btest(value_IntAuc, int(1 - 1,IntAuc))
-    !         print *,"btest(value_IntAuc, 2 - 1) = ",&
-    !              btest(value_IntAuc, int(2 - 1,IntAuc))
-    !         print *,"btest(value_IntAuc, 3 - 1) = ",&
-    !              btest(value_IntAuc, int(3 - 1,IntAuc))
-    !         print *,"btest(value_IntAuc, 4 - 1) = ",&
-    !              btest(value_IntAuc, int(4 - 1,IntAuc))
-    !         print *,"btest(value_IntAuc, 5 - 1) = ",&
-    !              btest(value_IntAuc, int(5 - 1,IntAuc))
-    !         print *,"btest(value_IntAuc, 6 - 1) = ",&
-    !              btest(value_IntAuc, int(6 - 1,IntAuc))
-    !         print *,"btest(value_IntAuc, 7 - 1) = ",&
-    !              btest(value_IntAuc, int(7 - 1,IntAuc))
-    !         print *,"btest(value_IntAuc, 8 - 1) = ",&
-    !              btest(value_IntAuc, int(8 - 1,IntAuc))
-    !         print *,"value_IntAuc = ",value_IntAuc
-    !      END IF
-    !
-    !      error_flag = error_reading_file
-    !      return
-    !   END IF
-    !END IF
+          ! test prints
+          print *,"8bit_flag = ",value_IntAuc
+          IF (value_IntAuc .ne. 0) THEN
+             print *,"btest(value_IntAuc, 1 - 1) = ",&
+                  btest(value_IntAuc, int(1 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 2 - 1) = ",&
+                  btest(value_IntAuc, int(2 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 3 - 1) = ",&
+                  btest(value_IntAuc, int(3 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 4 - 1) = ",&
+                  btest(value_IntAuc, int(4 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 5 - 1) = ",&
+                  btest(value_IntAuc, int(5 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 6 - 1) = ",&
+                  btest(value_IntAuc, int(6 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 7 - 1) = ",&
+                  btest(value_IntAuc, int(7 - 1,IntAuc))
+             print *,"btest(value_IntAuc, 8 - 1) = ",&
+                  btest(value_IntAuc, int(8 - 1,IntAuc))
+             print *,"value_IntAuc = ",value_IntAuc
+          END IF
+
+          error_flag = error_reading_file
+          return
+       END IF
+    END IF
+
+!    ! read the byte holding the 8 data wind reliability flags
+!    call read_int1_from_bin_file(fileunit,value_IntAc,error_flag)
+!    IF (error_flag .ne. no_error) return
+!    alt_bin_wind_info%bin_wind_reliability_flag = value_IntAc
+
+   ! Check the bits (when suitably defined).
 
     ! read the wind velocity
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
@@ -200,69 +176,35 @@ contains
   end subroutine Read_Alt_Bin_Wind_Info
     !  #]
   !---------------------------------
-  subroutine Print_alt_bin_Quality_Flags(Flags, PrintingRayleigh, &
-                                         workaround_pre_5_06)
+  subroutine Print_alt_bin_Quality_Flags(Flags)
     !  #[
-    integer(IntAus), intent(in) :: Flags
-    logical, intent(in) :: PrintingRayleigh ! input
-    logical, intent(in) :: workaround_pre_5_06
+    integer(IntAuc), intent(in) :: Flags
 
-    ! if workaround_pre_5_06
-    !    bit 1: overall validity. Data invalid 1, otherwise 0
-    !    bit 2: for Mie: peak not found 1, otherwise 0; for Rayleigh always 0
-    !    bit 3: Data saturation found 1, otherwise 0
-    !    bit 4: Data spike found 1, otherwise 0
-    !    bit 5: Reference pulse invalid 1, otherwise 0
-    !    bit 6: Source packet invalid 1, otherwise 0
-    !    bit 7: Laser Frequency not locked 1, otherwise 0
-    !    bit 8: Spacecraft attitude not on target 1, otherwise 0
-    ! else
-    !    bit 1: overall validity. Data invalid 1, otherwise 0
-    !    bit 2: SNR below SNR threshold 1, default 0
-    !    bit 3: Data saturation found 1, otherwise 0
-    !    bit 4: Data spike found 1, otherwise 0
-    !    bit 5: Reference pulse invalid 1, otherwise 0
-    !    bit 6: Source packet invalid 1, otherwise 0
-    !    bit 7: Laser Frequency not locked 1, otherwise 0
-    !    bit 8: Spacecraft attitude not on target 1, otherwise 0
-    !    bit 9: for Mie: peak not found 1, otherwise 0;
-    !           for Rayleigh: rayleigh response not found 1, otherwise 0
-    !    bit 10: absolute wind above wind velocity threshold 1, default 0
-    !    bits 11-16: reserved for later use
+    ! bit 1: overall validity. Data invalid 1, otherwise 0
+    ! bit 2: for Mie: peak not found 1, otherwise 0; for Rayleigh always 0
+    ! bit 3: Data saturation found 1, otherwise 0
+    ! bit 4: Data spike found 1, otherwise 0
+    ! bit 5: Reference pulse invalid 1, otherwise 0
+    ! bit 6: Source packet invalid 1, otherwise 0
+    ! bit 7: Laser Frequency not locked 1, otherwise 0
+    ! bit 8: Spacecraft attitude not on target 1, otherwise 0
 
-    IF (btest(Flags, int(1 - 1,IntAus))) &
+    IF (btest(Flags, int(1 - 1,IntAuc))) &
          print *,"flag 1: overall validity. Data invalid"
-    IF (btest(Flags, int(2 - 1,IntAus))) then
-       if (workaround_pre_5_06) then
-          print *,"flag 2: Mie peak not found"
-       else
-          print *,"flag 2: over SNR below SNR threshold"
-       end if
-    END IF
-    IF (btest(Flags, int(3 - 1,IntAus))) &
+    IF (btest(Flags, int(2 - 1,IntAuc))) &
+         print *,"flag 2: Mie peak not found"
+    IF (btest(Flags, int(3 - 1,IntAuc))) &
          print *,"flag 3: data saturation found"
-    IF (btest(Flags, int(4 - 1,IntAus))) &
+    IF (btest(Flags, int(4 - 1,IntAuc))) &
          print *,"flag 4: data spike found"
-    IF (btest(Flags, int(5 - 1,IntAus))) &
+    IF (btest(Flags, int(5 - 1,IntAuc))) &
          print *,"flag 5: ref. pulse invalid"
-    IF (btest(Flags, int(6 - 1,IntAus))) &
+    IF (btest(Flags, int(6 - 1,IntAuc))) &
          print *,"flag 6: source packet invalid"
-    IF (btest(Flags, int(7 - 1,IntAus))) &
+    IF (btest(Flags, int(7 - 1,IntAuc))) &
          print *,"flag 7: laser frequency not locked"
-    IF (btest(Flags, int(8 - 1,IntAus))) &
+    IF (btest(Flags, int(8 - 1,IntAuc))) &
          print *,"flag 8: spacecraft attitude not on target"
-
-    if (.not. workaround_pre_5_06) then
-       IF (btest(Flags, int(9 - 1,IntAus))) THEN
-          if (PrintingRayleigh) then
-             print *,"flag 9: Rayleigh response not found"
-          else
-             print *,"flag 9: Mie peak not found"
-          end if
-       END IF
-       IF (btest(Flags, int(10 - 1,IntAus))) &
-            print *,"flag 10: absolute wind above wind velocity threshold"
-    end if
 
   end subroutine Print_alt_bin_Quality_Flags
     !  #]
@@ -355,14 +297,12 @@ contains
 
   end subroutine Delete_Wind_Profile
     !  #]
-  subroutine Print_Wind_Profile(Wind_Profile, workaround_pre_5_06)
+  subroutine Print_Wind_Profile(Wind_Profile)
     !  #[
     TYPE(Wind_Profile_type), intent(in) :: Wind_Profile
-    logical, intent(in) :: workaround_pre_5_06
 
     ! local variables
     integer :: r, s
-    logical :: PrintingRayleigh
 
     print *,"...%Mie_ref_pulse_quality_flag      = ",&
          Wind_Profile%Mie_ref_pulse_quality_flag
@@ -383,9 +323,7 @@ contains
             " [printing first and last one]"
        DO r=1,s,s-1
           print "(' Wind_Profile%Mie_alt_bin_wind_info(',i2.2,')%...')",r
-          PrintingRayleigh = .false.
-          call Print_Alt_bin_wind_info(Wind_Profile%Mie_alt_bin_wind_info(r),&
-                                       PrintingRayleigh, workaround_pre_5_06)
+          call Print_Alt_bin_wind_info(Wind_Profile%Mie_alt_bin_wind_info(r))
        END DO
     ELSE
        print *,"Wind_Profile%Mie_alt_bin_wind_info [seems not associated]"
@@ -398,9 +336,7 @@ contains
             " [printing first and last one]"
        DO r=1,s,s-1
           print "(' Wind_Profile%Rayleigh_alt_bin_wind_info(',i2.2,')%...')",r
-          PrintingRayleigh = .true.
-          call Print_Alt_bin_wind_info(Wind_Profile%Rayleigh_alt_bin_wind_info(r),&
-                                       PrintingRayleigh, workaround_pre_5_06)
+          call Print_Alt_bin_wind_info(Wind_Profile%Rayleigh_alt_bin_wind_info(r))
        END DO
     ELSE
        print *,"Wind_Profile%Rayleigh_alt_bin_wind_info [seems not associated]"
@@ -408,19 +344,15 @@ contains
 
   end subroutine Print_Wind_Profile
     !  #]
-  subroutine Read_Wind_Profile(Wind_Profile,fileunit,N_range_gates,&
-                               workaround_pre_5_00, workaround_pre_5_06, error_flag)
+  subroutine Read_Wind_Profile(Wind_Profile,fileunit,N_range_gates,error_flag)
     !  #[
     TYPE(Wind_Profile_type), intent(inout) :: Wind_Profile ! result
-    integer,   intent(in)  :: fileunit            ! input
-    integer,   intent(in)  :: N_range_gates       ! input
-    logical,   intent(in)  :: workaround_pre_5_00 ! input
-    logical,   intent(in)  :: workaround_pre_5_06 ! input
-    integer,   intent(out) :: error_flag          ! result
+    integer,   intent(in)  :: fileunit      ! input
+    integer,   intent(in)  :: N_range_gates ! input
+    integer,   intent(out) :: error_flag    ! result
 
     ! local variables
     logical         :: invalid_flag_found
-    logical         :: ReadingRayleigh
     integer         :: r
     integer(IntAuc) :: value_IntAuc
 
@@ -458,15 +390,12 @@ contains
     IF (value_IntAuc .ne. 0) THEN
        ! check to make sure that bits 4 upto 8 are zero
        invalid_flag_found = .false.
-
-       if (.not. workaround_pre_5_00) then
-          IF (btest(value_IntAuc, 4 - 1)) invalid_flag_found = .true.
-          IF (btest(value_IntAuc, 5 - 1)) invalid_flag_found = .true.
-          IF (btest(value_IntAuc, 6 - 1)) invalid_flag_found = .true.
-          IF (btest(value_IntAuc, 7 - 1)) invalid_flag_found = .true.
-          IF (btest(value_IntAuc, 8 - 1)) invalid_flag_found = .true.
-       end if
-
+!       IF (btest(value_IntAuc, 4 - 1)) invalid_flag_found = .true.
+!       IF (btest(value_IntAuc, 5 - 1)) invalid_flag_found = .true.
+!       IF (btest(value_IntAuc, 6 - 1)) invalid_flag_found = .true.
+!       IF (btest(value_IntAuc, 7 - 1)) invalid_flag_found = .true.
+!       IF (btest(value_IntAuc, 8 - 1)) invalid_flag_found = .true.
+       
        IF (invalid_flag_found) THEN
           print *,"Error in read_Wind_Profile:"
           print *,"invalid bit value found in:"
@@ -506,14 +435,12 @@ contains
     IF (value_IntAuc .ne. 0) THEN
        ! check to make sure that bits 4 upto 8 are zero
        invalid_flag_found = .false.
-       if (.not. workaround_pre_5_00) then
-          IF (btest(value_IntAuc, 4 - 1)) invalid_flag_found = .true.
-          IF (btest(value_IntAuc, 5 - 1)) invalid_flag_found = .true.
-          IF (btest(value_IntAuc, 6 - 1)) invalid_flag_found = .true.
-          IF (btest(value_IntAuc, 7 - 1)) invalid_flag_found = .true.
-          IF (btest(value_IntAuc, 8 - 1)) invalid_flag_found = .true.
-       end if
-
+!       IF (btest(value_IntAuc, 4 - 1)) invalid_flag_found = .true.
+!       IF (btest(value_IntAuc, 5 - 1)) invalid_flag_found = .true.
+!       IF (btest(value_IntAuc, 6 - 1)) invalid_flag_found = .true.
+!       IF (btest(value_IntAuc, 7 - 1)) invalid_flag_found = .true.
+!       IF (btest(value_IntAuc, 8 - 1)) invalid_flag_found = .true.
+       
        IF (invalid_flag_found) THEN
           print *,"Error in read_Wind_Profile:"
           print *,"invalid bit value found in:"
@@ -559,10 +486,8 @@ contains
 
     ! read the alt_bin_wind_info structure for the 24 Mie rangegates
     DO r=1,N_range_gates ! 24
-       ReadingRayleigh=.false.
        call read_Alt_Bin_Wind_Info(Wind_Profile%Mie_alt_bin_wind_info(r),&
-                                   fileunit,error_flag,ReadingRayleigh,&
-                                   workaround_pre_5_06)
+                                   fileunit,error_flag,ReadingRayleigh=.false.)
        IF (error_flag .ne. no_error) return
     END DO
 
@@ -579,10 +504,8 @@ contains
 
     ! read the alt_bin_wind_info structure for the 24 Rayleigh rangegates
     DO r=1,N_range_gates ! 24
-       ReadingRayleigh=.true.
        call read_Alt_Bin_Wind_Info(Wind_Profile%Rayleigh_alt_bin_wind_info(r),&
-                                   fileunit,error_flag,ReadingRayleigh,&
-                                   workaround_pre_5_06)
+                                   fileunit,error_flag,ReadingRayleigh=.true.)
        IF (error_flag .ne. no_error) return
     END DO
 
@@ -678,10 +601,9 @@ contains
 
   end subroutine Delete_L1B_WV_MDS
     !  #]
-  subroutine Print_L1B_WV_MDS(WV_MDS,workaround_pre_5_06)
+  subroutine Print_L1B_WV_MDS(WV_MDS)
     !  #[
-    TYPE(L1B_WV_MDS_type), pointer :: WV_MDS ! input
-    logical, intent(in) :: workaround_pre_5_06 ! input
+    TYPE(L1B_WV_MDS_type), pointer :: WV_MDS
 
     ! local variables
     integer           :: m, s, error_flag_local
@@ -703,7 +625,7 @@ contains
     print *,"...%Line_of_Sight_wind_flag = ", txt
 
     print *,"...%Obs_Wind_Profile%..."
-    call Print_Wind_Profile(WV_MDS%Obs_Wind_Profile,workaround_pre_5_06)
+    call Print_Wind_Profile(WV_MDS%Obs_Wind_Profile)
 
     IF (associated(WV_MDS%Meas_Wind_Profile)) THEN
        s = size(WV_MDS%Meas_Wind_Profile)
@@ -711,7 +633,7 @@ contains
             " [printing first and last one]"
        DO m=1,s,s-1
           print "(' WV_MDS%Meas_Wind_Profile(',i2.2,')%...')",m
-          call Print_Wind_Profile(WV_MDS%Meas_Wind_Profile(m),workaround_pre_5_06)
+          call Print_Wind_Profile(WV_MDS%Meas_Wind_Profile(m))
        END DO
     ELSE
        print *,"...%Meas_Wind_Profile(:) = [NOT ASSOCIATED]"
@@ -720,8 +642,7 @@ contains
   end subroutine Print_L1B_WV_MDS
     !  #]
   subroutine Read_L1B_WV_MDS(WV_DSD,fileunit,which_DS,N_Meas_Max,&
-                             N_range_gates,WV_MDS, workaround_pre_5_00,&
-                             workaround_pre_5_06, error_flag)
+                             N_range_gates,WV_MDS,error_flag)
     !  #[
 
     TYPE(DSD_type),        pointer     :: WV_DSD       ! input
@@ -732,8 +653,6 @@ contains
     integer,               intent(in)  :: N_range_gates ! input
     !                      (used for checking validity of the dataset !)
     TYPE(L1B_WV_MDS_type), pointer     :: WV_MDS       ! result
-    logical,               intent(in)  :: workaround_pre_5_00 ! input
-    logical,               intent(in)  :: workaround_pre_5_06 ! input
     integer,               intent(out) :: error_flag   ! result    
 
     ! local variables
@@ -777,8 +696,7 @@ contains
     WV_MDS%Line_of_Sight_wind_flag = value_IntAc
     
     call Read_Wind_Profile(WV_MDS%Obs_Wind_Profile, fileunit, &
-                           N_range_gates, workaround_pre_5_00, &
-                           workaround_pre_5_06, error_flag)
+                           N_range_gates, error_flag)
     IF (error_flag .ne. no_error) return
 
     IF (.not. associated(WV_MDS%Meas_Wind_Profile)) THEN
@@ -802,8 +720,7 @@ contains
 
     DO m=1,size(WV_MDS%Meas_Wind_Profile)
        call Read_Wind_Profile(WV_MDS%Meas_Wind_Profile(m), fileunit, &
-                              N_range_gates, workaround_pre_5_00, &
-                              workaround_pre_5_06, error_flag)
+                              N_range_gates, error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 

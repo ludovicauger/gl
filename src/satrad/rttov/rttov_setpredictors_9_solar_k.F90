@@ -1,1302 +1,1195 @@
 !
-SUBROUTINE rttov_setpredictors_9_solar_k( &
-            & opts,         &
-            & chanprof,     &
-            & prof,         &
-            & prof_k,       &
-            & coef,         &
-            & predictors,   &
-            & predictors_k, &
-            & raytracing,   &
-            & raytracing_k)
-! Description
-! RTTOV-8 Model
-! K of rttov_setpredictors_88_solar
-! To calculate and store the profile variables (predictors) required
-! in subsequent transmittance calculations.
-!
-! Copyright:
-!    This software was developed within the context of
-!    the EUMETSAT Satellite Application Facility on
-!    Numerical Weather Prediction (NWP SAF), under the
-!    Cooperation Agreement dated 25 November 1998, between
-!    EUMETSAT and the Met Office, UK, by one or more partners
-!    within the NWP SAF. The partners in the NWP SAF are
-!    the Met Office, ECMWF, KNMI and MeteoFrance.
-!
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
-!
-! Method:
-! see RTTOV7 science and validation report pages 18/19
-! variable names are close to the documentation
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0   17/08/2006  Roger Saunders
-!           --       New routine based on rttov_setpredictors_k.F90.
-!           --       Variable trace gases CO2, N2O,CO and CH4
-!           --       introduced for IASI and AIRS.
-!           --       Altitude dependent local zenith angle also
-!           --       introduced.
-!  1.1   12/02/2007  Removed polarisation index (R Saunders)
-!  1.2   15/09/2009  User defined ToA. Layers distinct from levels (P.Rayer)
-!  1.3   02/12/2009  Pathsat, Pathsun and related quantities are now
-!                    layer arrays (Marco Matricardi).
-!  1.4   05/07/2010  Remove addsolar flag from profiles structure (J Hocking)
-!  1.5   04/08/2010  Move addsolar check to calling routine (J Hocking)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Parameters:
-! Imported Type Definitions:
-  USE rttov_types, ONLY :  &
-       & rttov_options,   &
-       & rttov_chanprof,  &
-       & rttov_coef,      &
-       & profile_Type,    &
-       & predictors_Type, &
-       & raytracing_type
-  USE parkind1, ONLY : jpim
-!INTF_OFF
-  USE yomhook, ONLY : LHOOK, DR_HOOK
-  USE parkind1, ONLY : jprb
-  USE rttov_const, ONLY : max_sol_zen
-!INTF_ON
-  IMPLICIT NONE
-!subroutine arguments:
-  TYPE(rttov_options)  , INTENT(IN)    :: opts
-  TYPE(rttov_chanprof ), INTENT(IN)    :: chanprof(:)
-  TYPE(profile_Type   ), INTENT(IN)    :: prof    (:)
-  TYPE(profile_Type   ), INTENT(INOUT) :: prof_k  (size(chanprof))
-  TYPE(predictors_Type), INTENT(IN)    :: predictors
-  TYPE(predictors_Type), INTENT(INOUT) :: predictors_k
-  TYPE(rttov_coef     ), INTENT(IN)    :: coef
-  TYPE(raytracing_type), INTENT(IN)    :: raytracing
-  TYPE(raytracing_type), INTENT(INOUT) :: raytracing_k
-!INTF_END
-!local variables:
-  INTEGER(KIND=jpim) :: level, layer
-  INTEGER(KIND=jpim) :: i, j
-! user profile
-  REAL   (KIND=Jprb) :: t(prof(1)%nlayers, size(prof))
-  REAL   (KIND=Jprb) :: w(prof(1)%nlayers, size(prof))
-  REAL   (KIND=Jprb) :: o(prof(1)%nlayers, size(prof))
-  REAL   (KIND=Jprb) :: co2  (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: co   (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: n2o  (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: ch4  (prof(1)%nlayers, size(prof))
-! reference profile
-  REAL   (KIND=Jprb) :: tr   (prof(1)%nlayers, size(prof))
-  REAL   (KIND=Jprb) :: tro  (prof(1)%nlayers, size(prof))
-  REAL   (KIND=Jprb) :: wr   (prof(1)%nlayers, size(prof))
-  REAL   (KIND=Jprb) :: or   (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: co2r (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: n2or (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: cor  (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: ch4r (prof(1)%nlayers, size(prof))
-! user - reference
-  REAL   (KIND=Jprb) :: dt   (prof(1)%nlayers, size(prof))
-  REAL   (KIND=Jprb) :: dto  (prof(1)%nlayers, size(prof))
-  REAL   (KIND=Jprb) :: dtabs(prof(1)%nlayers, size(prof))
-! pressure weighted
-  REAL   (KIND=Jprb) :: tw   (prof(1)%nlayers, size(prof))
-  REAL   (KIND=Jprb) :: twr  (prof(1)%nlayers, size(prof))
-  REAL   (KIND=Jprb) :: tuw  (prof(1)%nlayers, size(prof))
-  REAL   (KIND=Jprb) :: tuwr (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: ww   (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: ow   (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: co2w (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: n2ow (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: cow  (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: ch4w (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: n2owr(prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: cowr (prof(1)%nlayers, size(prof))
-  REAL   (KIND=jprb) :: ch4wr(prof(1)%nlayers, size(prof))
-! intermediate variables
-  REAL   (KIND=Jprb) :: sum1, sum2
-  REAL   (KIND=Jprb) :: sum2_ww   (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: sum2_wwr  (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: sum2_ow   (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: sum2_twr  (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: sum2_tuw  (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: sum2_co2w (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: sum2_ch4w (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: sum2_ch4wr(prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: sum2_n2ow (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: sum2_n2owr(prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: sum2_cow  (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: sum2_cowr (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: tr_sq     (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=Jprb) :: tr_4      (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=jprb) :: sec_wrwr  (prof(1)%nlayers, size(prof)    )
-  REAL   (KIND=jprb) :: sec_wr    (prof(1)%nlayers, size(prof)    )
-! K variables
-  REAL   (KIND=Jprb) :: t_k       (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: w_k       (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: o_k       (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: co2_k     (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: n2o_k     (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: co_k      (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: ch4_k     (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: tr_k      (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: tro_k     (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: wr_k      (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: or_k      (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: wwr_k     (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: co2r_k    (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: n2or_k    (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: cor_k     (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: ch4r_k    (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: twr_k     (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: tuw_k     (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: tuwr_k    (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: dt_k      (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: dto_k     (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: tw_k      (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: ww_k      (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: ow_k      (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: co2w_k    (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: n2ow_k    (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: cow_k     (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: ch4w_k    (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: n2owr_k   (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: cowr_k    (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: ch4wr_k   (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: sec_or_k  (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: sec_wr_k  (prof(1)%nlayers, size(chanprof))
-  REAL   (KIND=Jprb) :: sec_wrwr_k(prof(1)%nlayers, size(chanprof))
-  INTEGER(KIND=jpim) :: nprofiles                          ! Number of profiles
-  INTEGER(KIND=jpim) :: nchannels                          ! Number of radiances computed (channels used * profiles)
-  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K', 0_jpim, ZHOOK_HANDLE)
-  nprofiles = size(prof)
-  nchannels = size(chanprof)
-!-------------------------------------------------------------------------------
-! Recompute Direct variables
-!-------------------------------------------------------------------------------
-!1) Profile layer quantities
-!-------------------------------------------------------------------------------
-! layer N-1 lies between levels N-1 and N
+Subroutine rttov_setpredictors_9_solar_k( &
+      & nchannels,     &! in
+      & nprofiles,     &! in
+      & nlevels,       &! in
+      & lprofiles,     &! in
+      & prof,          &! in
+      & prof_k,        &! inout   
+      & coef,          &! in
+      & predictors,    &! in
+      & predictors_k,  &
+      & raytracing,    &
+      & raytracing_k ) ! inout  
 
-  DO j = 1, nprofiles
-    IF (prof(j)%sunzenangle < 0.0 .OR. &
-        prof(j)%sunzenangle >= max_sol_zen) CYCLE
+  ! Description
+  ! RTTOV-8 Model
+  ! K of rttov_setpredictors_88_solar
+  ! To calculate and store the profile variables (predictors) required
+  ! in subsequent transmittance calculations.
+  !
+  ! Copyright:
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
+  !    the Met Office, ECMWF, KNMI and MeteoFrance.
+  !
+  !    Copyright 2002, EUMETSAT, All Rights Reserved.
+  !
+  ! Method:
+  ! see RTTOV7 science and validation report pages 18/19
+  ! variable names are close to the documentation
+  !
+  ! Current Code Owner: SAF NWP
+  !
+  ! History:
+  ! Version   Date     Comment
+  ! -------   ----     -------
+  !  1.0   17/08/2006  Roger Saunders
+  !           --       New routine based on rttov_setpredictors_k.F90.
+  !           --       Variable trace gases CO2, N2O,CO and CH4
+  !           --       introduced for IASI and AIRS.
+  !           --       Altitude dependent local zenith angle also
+  !           --       introduced.
+  !  1.1   12/02/2007  Removed polarisation index (R Saunders)
+  !
+  ! Code Description:
+  !   Language:           Fortran 90.
+  !   Software Standards: "European Standards for Writing and
+  !     Documenting Exchangeable Fortran 90 Code".
+  !
+  ! Declarations:
+  ! Modules used:
+  ! Imported Parameters:
+  Use rttov_const, Only :   &
+       & gravity    ,&
+       & sensor_id_mw  
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-    DO layer = 1, prof(j)%nlayers
-      level       = layer + 1
+  ! Imported Type Definitions:
+  Use rttov_types, Only : &
+       & rttov_coef     ,&
+       & profile_Type   ,&
+       & geometry_Type  ,&
+       & predictors_Type,&
+       & raytracing_type  
+
+  Use parkind1, Only : jpim     ,jprb
+  Implicit None
+
+  !subroutine arguments:
+  Integer(Kind=jpim),    Intent(in)    :: nchannels               ! Number of output radiances
+  Integer(Kind=jpim),    Intent(in)    :: nprofiles               ! Number of profiles
+  Integer(Kind=jpim),    Intent(in)    :: nlevels                 ! Number of levels 
+  Integer(Kind=jpim),    Intent(in)    :: lprofiles(nchannels)    ! Profiles indices
+  Type(profile_Type),    Intent(in)     :: prof(nprofiles)
+  Type(profile_Type),    Intent(inout)  :: prof_k(nchannels)
+  Type(predictors_Type), Intent(in)     :: predictors
+  Type(predictors_Type), Intent(inout)  :: predictors_k
+  Type(rttov_coef),      Intent(in)     :: coef
+  Type(raytracing_type), Intent(in)     :: raytracing
+  Type(raytracing_type), Intent(inout)  :: raytracing_k
+
+!INTF
+
+  !local variables:
+  Integer(Kind=jpim) :: level
+  Integer(Kind=jpim) :: i
+  Integer(Kind=jpim) :: j
+  ! user profile
+  Real(Kind=Jprb) :: t(nlevels,nprofiles)
+  Real(Kind=Jprb) :: w(nlevels,nprofiles)
+  Real(Kind=Jprb) :: o(nlevels,nprofiles)
+  Real(Kind=Jprb) :: co2(nlevels,nprofiles)
+  Real(Kind=jprb) :: co(nlevels,nprofiles)
+  Real(Kind=jprb) :: n2o(nlevels,nprofiles)
+  Real(Kind=jprb) :: ch4(nlevels,nprofiles)
+
+  ! reference profile
+  Real(Kind=Jprb) :: tr(nlevels,nprofiles)
+  Real(Kind=Jprb) :: tro(nlevels,nprofiles)
+  Real(Kind=Jprb) :: wr(nlevels,nprofiles)
+  Real(Kind=Jprb) :: or(nlevels,nprofiles)
+  Real(Kind=jprb) :: co2r(nlevels,nprofiles)
+  Real(Kind=jprb) :: n2or(nlevels,nprofiles)
+  Real(Kind=jprb) :: cor(nlevels,nprofiles)
+  Real(Kind=jprb) :: ch4r(nlevels,nprofiles)
+  Real(Kind=Jprb) :: wwr(nlevels,nprofiles)
+
+  ! user - reference
+  Real(Kind=Jprb) :: dt(nlevels,nprofiles)
+  Real(Kind=Jprb) :: dto(nlevels,nprofiles)
+  Real(Kind=Jprb) :: dtabs(nlevels,nprofiles)
+
+  ! pressure weighted
+  Real(Kind=Jprb) :: tw(nlevels,nprofiles)
+  Real(Kind=Jprb) :: twr(nlevels,nprofiles)
+  Real(Kind=Jprb) :: tuw(nlevels,nprofiles)
+  Real(Kind=Jprb) :: tuwr(nlevels,nprofiles)
+  Real(Kind=jprb) :: ww(nlevels,nprofiles)
+  Real(Kind=jprb) :: ow(nlevels,nprofiles)
+  Real(Kind=jprb) :: co2w(nlevels,nprofiles)
+  Real(Kind=jprb) :: n2ow(nlevels,nprofiles)
+  Real(Kind=jprb) :: cow(nlevels,nprofiles)
+  Real(Kind=jprb) :: ch4w(nlevels,nprofiles)
+  Real(Kind=jprb) :: n2owr(nlevels,nprofiles)
+  Real(Kind=jprb) :: cowr(nlevels,nprofiles)
+  Real(Kind=jprb) :: ch4wr(nlevels,nprofiles)
+
+  ! intermediate variables
+  Real(Kind=Jprb) :: sum1,sum2
+  Real(Kind=Jprb) :: deltac(nlevels)
+  Real(Kind=Jprb) :: sum2_ww(nlevels,nprofiles)
+  Real(Kind=Jprb) :: sum2_wwr(nlevels,nprofiles)
+  Real(Kind=Jprb) :: sum2_ow(nlevels,nprofiles)
+  Real(Kind=Jprb) :: sum2_twr(nlevels,nprofiles)
+  Real(Kind=Jprb) :: sum2_tuw(nlevels,nprofiles)
+  Real(Kind=Jprb) :: sum2_co2w(nlevels,nprofiles)
+  Real(Kind=Jprb) :: sum2_ch4w(nlevels,nprofiles)
+  Real(Kind=Jprb) :: sum2_ch4wr(nlevels,nprofiles)
+  Real(Kind=Jprb) :: sum2_n2ow(nlevels,nprofiles)
+  Real(Kind=Jprb) :: sum2_n2owr(nlevels,nprofiles)
+  Real(Kind=Jprb) :: sum2_cow(nlevels,nprofiles)
+  Real(Kind=Jprb) :: sum2_cowr(nlevels,nprofiles)
+  Real(Kind=Jprb) :: tr_sq(nlevels,nprofiles)
+  Real(Kind=Jprb) :: tr_sqrt(nlevels,nprofiles)
+  Real(Kind=Jprb) :: tr_4(nlevels,nprofiles)
+  Real(Kind=jprb) :: sec_wrwr(nlevels,nprofiles)
+  Real(Kind=jprb) :: sec_wr(nlevels,nprofiles)
+
+  ! K variables
+  Real(Kind=Jprb) :: t_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: w_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: o_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: co2_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: n2o_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: co_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: ch4_k(nlevels,nchannels)
+
+  Real(Kind=Jprb) :: tr_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: tro_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: wr_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: or_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: wwr_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: co2r_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: n2or_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: cor_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: ch4r_k(nlevels,nchannels)
+
+  Real(Kind=Jprb) :: twr_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: tuw_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: tuwr_k(nlevels,nchannels)
+
+  Real(Kind=Jprb) :: dt_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: dto_k(nlevels,nchannels)
+
+  Real(Kind=Jprb) :: tw_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: ww_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: ow_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: co2w_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: n2ow_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: cow_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: ch4w_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: n2owr_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: cowr_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: ch4wr_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: sec_or_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: sec_wr_k(nlevels,nchannels)
+  Real(Kind=Jprb) :: sec_wrwr_k(nlevels,nchannels)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  !-------------------------------------------------------------------------------
+  ! Recompute Direct variables
+  !-------------------------------------------------------------------------------
+  !1) Profile layer quantities
+  !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
+ Do j = 1, nprofiles
+ 
+   If( .not. prof(j) % addsolar ) cycle
+ 
 !-Temperature--------------------------------------------------------------------
-      t(layer, j) = (prof(j)%t(level - 1) + prof(j)%t(level)) / 2._JPRB
+  t(1,j) = prof(j) % t(1)
+  t(2 : prof(j) % nlevels ,j) = ( prof(j) % t(1 : prof(j) % nlevels-1) + &
+           & prof(j) % t(2 : prof(j) % nlevels  ) ) / 2._JPRB  
+
 !-H2O----------------------------------------------------------------------------
-      w(layer, j) = (prof(j)%q(level - 1) + prof(j)%q(level)) / 2._JPRB
+  w(1,j) = prof(j) % q(1)
+  w(2 : prof(j) % nlevels,j ) = ( prof(j) % q(1 : prof(j) % nlevels-1) + &
+           & prof(j) % q(2 : prof(j) % nlevels  ) ) / 2._JPRB  
+
 !-O3-----------------------------------------------------------------------------
-      IF (opts%ozone_Data .AND. coef%nozone > 0) o(layer, j)   = (prof(j)%o3(level - 1) + prof(j)%o3(level)) / 2._JPRB
+  If ( prof(j) % ozone_Data .And. coef % nozone > 0 ) Then
+     o(1,j) = prof(j) % o3(1)
+     o(2 : prof(j) % nlevels,j ) = ( prof(j) % o3(1 : prof(j) % nlevels-1) + &
+              & prof(j) % o3(2 : prof(j) % nlevels  ) ) / 2._JPRB  
+  Endif
+
 !-CO2----------------------------------------------------------------------------
-      IF (opts%co2_Data .AND. coef%nco2 > 0    ) co2(layer, j) = (prof(j)%co2(level - 1) + prof(j)%co2(level)) / 2._JPRB
+  If ( prof(j) % co2_Data .And. coef % nco2 > 0 ) Then
+     co2(1,j) = prof(j) % co2(1)
+     co2(2 : prof(j) % nlevels,j) = ( prof(j) % co2(1 : prof(j) % nlevels-1) + &
+              & prof(j) % co2(2 : prof(j) % nlevels  ) ) / 2._JPRB  
+  Endif
+
 !-N2O----------------------------------------------------------------------------
-      IF (opts%n2o_Data .AND. coef%nn2o > 0    ) n2o(layer, j) = (prof(j)%n2o(level - 1) + prof(j)%n2o(level)) / 2._JPRB
+  If ( prof(j) % n2o_Data .And. coef % nn2o > 0 ) Then
+     n2o(1,j) = prof(j) % n2o(1)
+     n2o(2 : prof(j) % nlevels,j ) = ( prof(j) % n2o(1 : prof(j) % nlevels-1) + &
+              & prof(j) % n2o(2 : prof(j) % nlevels  ) ) / 2._JPRB 
+  Endif
+
 !-CO-----------------------------------------------------------------------------
-      IF (opts%co_Data .AND. coef%nco > 0      ) co(layer, j)  = (prof(j)%co(level - 1) + prof(j)%co(level)) / 2._JPRB
+  If ( prof(j) % co_Data .And. coef % nco > 0 ) Then
+     co(1,j) = prof(j) % co(1)
+     co(2 : prof(j) % nlevels,j ) = ( prof(j) % co(1 : prof(j) % nlevels-1) + &
+              & prof(j) % co(2 : prof(j) % nlevels  ) ) / 2._JPRB 
+  Endif
+
 !-CH4----------------------------------------------------------------------------
-      IF (opts%ch4_Data .AND. coef%nch4 > 0    ) ch4(layer, j) = (prof(j)%ch4(level - 1) + prof(j)%ch4(level)) / 2._JPRB
-    ENDDO
+  If ( prof(j) % ch4_Data .And. coef % nch4 > 0 ) Then
+     ch4(1,j) = prof(j) % ch4(1)
+     ch4(2 : prof(j) % nlevels,j ) = ( prof(j) % ch4(1 : prof(j) % nlevels-1) + &
+              & prof(j) % ch4(2 : prof(j) % nlevels  ) ) / 2._JPRB 
+  Endif
 
-!------------------------------------------------------------------------------
-!2) calculate deviations from reference profile (layers)
-!------------------------------------------------------------------------------
-! All assignments 1:prof(1) % nlayers
-    dt(:, j)      = t(:, j) - coef%tstar(:)
-    dtabs(:, j)   = Abs(dt(:, j))
-!------------------------------------------------------------------------------
-!3) calculate (profile / reference profile) ratios; tr wr or
-! if no input O3 profile, set to reference value (or =1)
-!------------------------------------------------------------------------------
-! All assignments 1:prof(1) % nlayers
-    tr(:, j)      = t(:, j) / coef%tstar(:)
-    tr_sq(:, j)   = tr(:, j) * tr(:, j)
-    tr_4(:, j)    = tr_sq(:, j) * tr_sq(:, j)
-    wr(:, j)      = w(:, j) / coef%wstar(:)
+  !------------------------------------------------------------------------------
+  !2) calculate deviations from reference profile (layers)
+  !------------------------------------------------------------------------------
+  dt(:,j)  = t(:,j) - coef % tstar(:)
+  dtabs(:,j) = Abs(dt(:,j))
+  !------------------------------------------------------------------------------
+  !3) calculate (profile / reference profile) ratios; tr wr or
+  ! if no input O3 profile, set to reference value (or =1)
+  !------------------------------------------------------------------------------
+  tr(:,j) = t(:,j) / coef % tstar(:)
+  tr_sq(:,j) = tr(:,j) * tr(:,j)
+  tr_4(:,j) = tr_sq(:,j) * tr_sq(:,j)
+  tr_sqrt(:,j) = Sqrt(tr(:,j))
+  wr(:,j) = w(:,j) / coef % wstar(:)
 
-    IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-      tro(:, j) = t(:, j) / coef%to3star(:)
-      or(:, j)  = o(:, j) / coef%ostar(:)
-      dto(:, j) = t(:, j) - coef%to3star(:)
-    ELSE
-      or(:, j)  = 1._JPRB
-      tro(:, j) = 1._JPRB
-      dto(:, j) = 1._JPRB
-    ENDIF
+  If ( prof(j) % ozone_Data .And. coef % nozone > 0 ) Then
+    tro(:,j) = t(:,j) / coef % to3star(:)
+    or(:,j) = o(:,j) / coef % ostar(:)
+    dto(:,j)  = t(:,j) - coef % to3star(:)
+  else
+    or(:,j) = 1._JPRB
+    tro(:,j) = 1._JPRB
+    dto(:,j) = 1._JPRB
+  endif
 
 !-CO2----------------------------------------------------------------------------
-
-    IF (opts%co2_Data .AND. coef%nco2 > 0) THEN
-      co2r(:, j) = co2(:, j) / coef%co2star(:)
-    ELSE
-      co2r(:, j) = 1._JPRB
-    ENDIF
+  If ( prof(j) % co2_Data .And. coef % nco2 > 0 ) Then
+    co2r(:,j) = co2(:,j) / coef % co2star(:)
+  else 
+    co2r(:,j) = 1._JPRB  
+  endif
 
 !-N2O----------------------------------------------------------------------------
-
-    IF (opts%n2o_Data .AND. coef%nn2o > 0) THEN
-      n2or(:, j) = n2o(:, j) / coef%n2ostar(:)
-    ELSE
-      n2or(:, j) = 1._JPRB
-    ENDIF
+  If ( prof(j) % n2o_Data .And. coef % nn2o > 0 ) Then
+    n2or(:,j) = n2o(:,j) / coef % n2ostar(:)
+  else
+    n2or(:,j) = 1._JPRB
+  endif
 
 !-CO----------------------------------------------------------------------------
-
-    IF (opts%co_Data .AND. coef%nco > 0) THEN
-      cor(:, j) = co(:, j) / coef%costar(:)
-    ELSE
-      cor(:, j) = 1._JPRB
-    ENDIF
+  If ( prof(j) % co_Data .And. coef % nco > 0 ) Then
+    cor(:,j) = co(:,j) / coef % costar(:)
+  else
+    cor(:,j) = 1._JPRB
+  endif
 
 !-CH4---------------------------------------------------------------------------
+  If ( prof(j) % ch4_Data .And. coef % nch4 > 0 ) Then
+    ch4r(:,j) = ch4(:,j) / coef % ch4star(:)
+  else
+    ch4r(:,j) = 1._JPRB
+  endif
+  !-------------------------------------------------------------------
+  ! 4. calculate profile / reference profile sums: tw wwr
+  !--------------------------------------------------------------------
+  tw(1,j) = 0.
+  Do level = 2 , prof(j) % nlevels
+     tw( level,j ) = tw( level-1,j ) + coef % dpp( level ) * tr ( level -1,j )
+  End Do
 
-    IF (opts%ch4_Data .AND. coef%nch4 > 0) THEN
-      ch4r(:, j) = ch4(:, j) / coef%ch4star(:)
-    ELSE
-      ch4r(:, j) = 1._JPRB
-    ENDIF
+  sum1 = 0._JPRB
+  sum2 = 0._JPRB
+  Do level = 1, prof(j) % nlevels
+      sum1 = sum1 +  t        ( level,j )
+      sum2 = sum2 +  coef % tstar ( level )
+      sum2_tuw(level,j ) =  sum2
+      tuw ( level,j ) = sum1 / sum2 
+  End Do
 
-!-------------------------------------------------------------------
-! 4. calculate profile / reference profile sums: tw wwr
-!--------------------------------------------------------------------
-    tw(1, j) = 0._jprb
+  tuwr(1,j)=coef % dpp( 1 ) *     t        ( 1,j )  / &
+      & (coef % dpp( 1 ) * coef % tstar ( 1 )) 
+  tuwr(2:prof(j) % nlevels,j)=tuw (2:prof(j) % nlevels,j)
 
-    DO layer = 2, prof(j)%nlayers
-      tw(layer, j) = tw(layer - 1, j) + coef%dpp(layer - 1) * tr(layer - 1, j)
-    ENDDO
-
+  If ( prof(j) % co2_Data .And. coef % nco2 > 0.OR.     &
+    & prof(j) % n2o_Data .And. coef % nn2o > 0.OR.       &
+    & prof(j) % co_Data  .And. coef % nco  > 0.OR.       &
+    & prof(j) % ch4_Data .And. coef % nch4 > 0)then 
     sum1 = 0._JPRB
     sum2 = 0._JPRB
+    Do level = 1, prof(j) % nlevels
+      sum1 = sum1 + coef % dpp( level ) *     t ( level,j )
+      sum2 = sum2 + coef % dpp( level ) * coef % tstar ( level )
+      sum2_twr ( level,j ) =  sum2
+      twr ( level,j ) = sum1 / sum2
+    End Do
+  Else
+    twr ( :, : )=1._JPRB
+  Endif
 
-    DO layer = 1, prof(j)%nlayers
-      sum1 = sum1 + t(layer, j)
-      sum2 = sum2 + coef%tstar(layer)
-      sum2_tuw(layer, j) = sum2
-      tuw(layer, j)      = sum1 / sum2
-    ENDDO
+  sum1 = 0._JPRB
+  sum2 = 0._JPRB
+  Do level = 1, prof(j) % nlevels
+    sum1 = sum1 + coef % dpp( level ) *      w ( level,j ) * t ( level,j )
+    sum2 = sum2 + coef % dpp( level ) * coef % wstar (level) * coef % tstar (level)
+    sum2_wwr ( level,j ) = sum2
+    wwr(level,j) = sum1 / sum2
+  End Do
+  sum1 = 0._JPRB
+  sum2 = 0._JPRB
+  Do level = 1, prof(j) % nlevels
+    sum1 = sum1 + coef % dpp( level ) *      w ( level,j )
+    sum2 = sum2 + coef % dpp( level ) * coef % wstar ( level )
+    sum2_ww( level,j ) = sum2
+    ww(level,j )=sum1/sum2
+  End Do
 
-    tuwr(1, j)                 = coef%dpp(0) * t(1, j) / (coef%dpp(0) * coef%tstar(1))
-    tuwr(2:prof(j)%nlayers, j) = tuw(2:prof(j)%nlayers, j)
+  If ( prof(j) % ozone_Data .And. coef % nozone > 0 ) Then
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(j) % nlevels
+        sum1 = sum1 + coef % dpp( level ) * o ( level,j )
+        sum2 = sum2 + coef % dpp( level ) * coef % ostar ( level )
+        sum2_ow( level,j ) = sum2
+        ow ( level,j ) = sum1 / sum2
+     End Do
+  Else
+     ow(:,:) = 1._JPRB
+  Endif
 
-    IF (opts%co2_Data .AND. coef%nco2 > 0 .OR. opts%n2o_Data .AND. coef%nn2o > 0 .OR. opts%co_Data .AND. coef%nco > 0     &
-      &  .OR. opts%ch4_Data .AND. coef%nch4 > 0) THEN
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
-
-      DO layer = 1, prof(j)%nlayers
-        sum1 = sum1 + coef%dpp(layer - 1) * t(layer, j)
-        sum2 = sum2 + coef%dpp(layer - 1) * coef%tstar(layer)
-        sum2_twr(layer, j) = sum2
-        twr(layer, j)      = sum1 / sum2
-      ENDDO
-
-    ELSE
-      twr(:,:) = 1._JPRB
-    ENDIF
-
-    sum1 = 0._JPRB
-    sum2 = 0._JPRB
-
-    DO layer = 1, prof(j)%nlayers
-      sum1 = sum1 + coef%dpp(layer - 1) * w(layer, j) * t(layer, j)
-      sum2 = sum2 + coef%dpp(layer - 1) * coef%wstar(layer) * coef%tstar(layer)
-      sum2_wwr(layer, j) = sum2
-    ENDDO
-
-    sum1 = 0._JPRB
-    sum2 = 0._JPRB
-
-    DO layer = 1, prof(j)%nlayers
-      sum1 = sum1 + coef%dpp(layer - 1) * w(layer, j)
-      sum2 = sum2 + coef%dpp(layer - 1) * coef%wstar(layer)
-      sum2_ww(layer, j) = sum2
-      ww(layer, j)      = sum1 / sum2
-    ENDDO
-
-
-    IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
-
-      DO layer = 1, prof(j)%nlayers
-        sum1 = sum1 + coef%dpp(layer - 1) * o(layer, j)
-        sum2 = sum2 + coef%dpp(layer - 1) * coef%ostar(layer)
-        sum2_ow(layer, j) = sum2
-        ow(layer, j)      = sum1 / sum2
-      ENDDO
-
-    ELSE
-      ow(:,:) = 1._JPRB
-    ENDIF
-
-
-    IF (opts%co2_Data .AND. coef%nco2 > 0) THEN
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
-
-      DO layer = 1, prof(j)%nlayers
-        sum1 = sum1 + coef%dpp(layer - 1) * co2(layer, j)
-        sum2 = sum2 + coef%dpp(layer - 1) * coef%co2star(layer)
-        sum2_co2w(layer, j) = sum2
-        co2w(layer, j)      = sum1 / sum2
-      ENDDO
-
-    ELSE
-      co2w(:,:) = 1._JPRB
-    ENDIF
+  If ( prof(j) % co2_Data .And. coef % nco2 > 0 ) Then
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(j) % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     co2 ( level,j )
+        sum2 = sum2 + coef % dpp( level ) * coef % co2star ( level )
+        sum2_co2w ( level,j ) = sum2
+        co2w( level,j ) =sum1/sum2
+     End Do
+  Else
+     co2w(:,:) = 1._JPRB
+  Endif
 
 !-N2O---------------------------------------------------------------------------
-
-    IF (opts%n2o_Data .AND. coef%nn2o > 0) THEN
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
-
-      DO layer = 1, prof(j)%nlayers
-        sum1 = sum1 + coef%dpp(layer - 1) * n2o(layer, j)
-        sum2 = sum2 + coef%dpp(layer - 1) * coef%n2ostar(layer)
-        sum2_n2ow(layer, j) = sum2
-        n2ow(layer, j)      = sum1 / sum2
-      ENDDO
-
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
-
-      DO layer = 1, prof(j)%nlayers
-        sum1 = sum1 + coef%dpp(layer - 1) * n2o(layer, j) * t(layer, j)
-        sum2 = sum2 + coef%dpp(layer - 1) * coef%n2ostar(layer) * coef%tstar(layer)
-        sum2_n2owr(layer, j) = sum2
-        n2owr(layer, j)      = sum1 / sum2
-      ENDDO
-
-    ELSE
-      n2ow(:,:)  = 1._JPRB
-      n2owr(:,:) = 1._JPRB
-    ENDIF
+  If ( prof(j) % n2o_Data .And. coef % nn2o > 0 ) Then
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(j) % nlevels
+        sum1 = sum1 + coef % dpp( level ) * n2o( level,j )
+        sum2 = sum2 + coef % dpp( level ) * coef % n2ostar ( level )
+        sum2_n2ow(level,j)=sum2
+        n2ow ( level,j ) = sum1 / sum2
+     End Do
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(j) % nlevels
+       sum1 = sum1 + coef % dpp( level ) * n2o( level,j ) * t ( level,j )
+       sum2 = sum2 + coef % dpp( level ) * coef % n2ostar ( level )  * coef % tstar ( level )
+       sum2_n2owr(level,j)=sum2
+       n2owr ( level,j ) = sum1 / sum2
+     End Do
+  Else
+     n2ow(:,:) = 1._JPRB
+     n2owr(:,:) = 1._JPRB
+  Endif
 
 !-CO---------------------------------------------------------------------------
-
-    IF (opts%co_Data .AND. coef%nco > 0) THEN
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
-
-      DO layer = 1, prof(j)%nlayers
-        sum1 = sum1 + coef%dpp(layer - 1) * co(layer, j)
-        sum2 = sum2 + coef%dpp(layer - 1) * coef%costar(layer)
-        sum2_cow(layer, j) = sum2
-        cow(layer, j)      = sum1 / sum2
-      ENDDO
-
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
-
-      DO layer = 1, prof(j)%nlayers
-        sum1 = sum1 + coef%dpp(layer - 1) * co(layer, j) * t(layer, j)
-        sum2 = sum2 + coef%dpp(layer - 1) * coef%costar(layer) * coef%tstar(layer)
-        sum2_cowr(layer, j) = sum2
-        cowr(layer, j)      = sum1 / sum2
-      ENDDO
-
-    ELSE
-      cow(:,:)  = 1._JPRB
-      cowr(:,:) = 1._JPRB
-    ENDIF
+  If ( prof(j) % co_Data .And. coef % nco > 0 ) Then
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(j) % nlevels
+        sum1 = sum1 + coef % dpp( level ) * co( level,j )
+        sum2 = sum2 + coef % dpp( level ) * coef % costar ( level )
+        sum2_cow(level,j)=sum2
+        cow ( level,j ) = sum1 / sum2
+     End Do
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(j) % nlevels
+       sum1 = sum1 + coef % dpp( level ) *      co( level,j )* t ( level,j )
+       sum2 = sum2 + coef % dpp( level ) * coef % costar ( level ) * coef % tstar ( level )
+       sum2_cowr(level,j)=sum2
+       cowr ( level,j ) = sum1 / sum2
+     End Do
+  Else
+     cow(:,:) = 1._JPRB
+     cowr(:,:) = 1._JPRB
+  Endif
 
 !-CH4---------------------------------------------------------------------------
+  If ( prof(j) % ch4_Data .And. coef % nch4 > 0 ) Then
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(j) % nlevels 
+        sum1 = sum1 + coef % dpp( level ) *     ch4 ( level,j ) 
+        sum2 = sum2 + coef % dpp( level ) * coef % ch4star ( level )
+        sum2_ch4w(level,j)=sum2
+        ch4w ( level,j ) = sum1 / sum2
+     End Do 
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(j) % nlevels
+       sum1 = sum1 + coef % dpp( level ) * ch4( level,j ) * t ( level,j )
+       sum2 = sum2 + coef % dpp( level ) * coef % ch4star ( level ) * coef % tstar ( level )
+       sum2_ch4wr(level,j)=sum2
+       ch4wr ( level,j ) = sum1 / sum2
+     End Do
+  Else
+     ch4w(:,:) = 1._JPRB
+     ch4wr(:,:) = 1._JPRB
+  Endif
+ Enddo
+  !-------------------------------------------------------------------------
+  ! K code
+  !-------------------------------------------------------------------------
+  w_k(:,:)       = 0._JPRB
+  wr_k(:,:)      = 0._JPRB
+  ww_k(:,:)      = 0._JPRB
+  wwr_k(:,:)     = 0._JPRB
+  sec_wr_k(:,:)  = 0._JPRB
+  sec_wrwr_k(:,:)= 0._JPRB
+  dt_k(:,:)      = 0._JPRB
+  dto_k(:,:)     = 0._JPRB
+  t_k(:,:)       = 0._JPRB
+  tr_k(:,:)      = 0._JPRB
+  tro_k(:,:)     = 0._JPRB
+  tw_k(:,:)      = 0._JPRB
+  twr_k(:,:)     = 0._JPRB
+  tuw_k(:,:)     = 0._JPRB
+  tuwr_k(:,:)    = 0._JPRB
+  o_k(:,:)       = 0._JPRB
+  or_k(:,:)      = 0._JPRB
+  ow_k(:,:)      = 0._JPRB
+  sec_or_k(:,:)  = 0._JPRB
+  ch4_k(:,:)     = 0._JPRB
+  ch4r_k(:,:)    = 0._JPRB
+  ch4w_k(:,:)    = 0._JPRB
+  ch4wr_k(:,:)   = 0._JPRB
+  co_k(:,:)      = 0._JPRB
+  cor_k(:,:)     = 0._JPRB
+  cow_k(:,:)     = 0._JPRB
+  cowr_k(:,:)    = 0._JPRB
+  n2o_k(:,:)     = 0._JPRB
+  n2or_k(:,:)    = 0._JPRB
+  n2ow_k(:,:)    = 0._JPRB
+  n2owr_k(:,:)   = 0._JPRB
+  co2_k(:,:)     = 0._JPRB
+  co2r_k(:,:)    = 0._JPRB
+  co2w_k(:,:)    = 0._JPRB
+  !-------------------------------------------------
+  !5.9 ch4            transmittance based on RTIASI
+  !-------------------------------------------------
+   Do i = 1, nchannels
+    j = lprofiles( i )
+    If( .not. prof(j) % addsolar ) cycle
+    If ( coef % nch4 > 0 ) Then
+    Do level = 1,prof_k(i) % nlevels
+      ch4r_k(level,i) = ch4r_k(level,i)+predictors_k%ch4_sun(11,level,i) *1.5* &
+                 & predictors%ch4_sun(2,level,j)/ ch4w(level,j)    
+      ch4w_k(level,i) = ch4w_k(level,i) - predictors_k%ch4_sun(11,level,i)* &
+                 & predictors%ch4_sun(2,level,j)**3/(raytracing%patheff(level,j)* &
+                 & ch4w(level,j)**2) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+                 & predictors_k%ch4_sun(11,level,i)*0.5*ch4r(level,j)**1.5 / &
+                 & (raytracing%patheff(level,j)**0.5*ch4w(level,j)) 
+      ch4w_k(level,i) = ch4w_k(level,i)+raytracing%patheff(level,j)*  &
+                 & predictors_k%ch4_sun(10,level,i) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+                 & predictors_k%ch4_sun(10,level,i)*ch4w(level,j) 
+      ch4w_k(level,i) = ch4w_k(level,i) + predictors_k%ch4_sun(9,level,i)*   &
+                 & predictors%ch4_sun(10,level,j)* 2*raytracing%patheff(level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+                 & predictors_k%ch4_sun(9,level,i)*2*predictors%ch4_sun(10,level,j)*&
+                 & ch4w(level,j) 
+      ch4wr_k(level,i)= ch4wr_k(level,i)+predictors_k%ch4_sun(8,level,i) 
+      ch4wr_k(level,i)= ch4wr_k(level,i)+predictors_k%ch4_sun(7,level,i)* &
+                 & raytracing%patheff(level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+                 & predictors_k%ch4_sun(7,level,i)*ch4wr(level,j) 
+      ch4r_k(level,i) = ch4r_k(level,i) + predictors_k%ch4_sun(6,level,i)* &
+                 & raytracing%patheff(level,j)* 0.25 /predictors%ch4_sun(6,level,j)**3 
+      raytracing_k%patheff(level,i)= raytracing_k%patheff(level,i) + &
+                 & predictors_k%ch4_sun(6,level,i)*ch4r(level,j) * 0.25 / &
+                 & predictors%ch4_sun(6,level,j)**3  
+      dt_k(level,i) = dt_k(level,i) + predictors_k%ch4_sun(5,level,i)*ch4r(level,j)
+      ch4r_k(level,i) = ch4r_k(level,i) + predictors_k%ch4_sun(5,level,i)*dt(level,j)
+      ch4r_k(level,i) = ch4r_k(level,i) + predictors_k%ch4_sun(4,level,i)*  &
+                 & predictors%ch4_sun(1,level,j)* raytracing%patheff(level,j)*2 
+      raytracing_k%patheff(level,i)  = raytracing_k%patheff(level,i) + &
+                 & predictors_k%ch4_sun(4,level,i)*2 * predictors%ch4_sun(1,level,j) *  &
+                 & ch4r(level,j) 
+      dt_k(level,i) = dt_k(level,i) + predictors_k%ch4_sun(3,level,i)* &
+                 & predictors%ch4_sun(1,level,j) 
+      ch4r_k(level,i) = ch4r_k(level,i) + predictors_k%ch4_sun(3,level,i)* &
+                 & raytracing%patheff(level,j)*dt(level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+                 & predictors_k%ch4_sun(3,level,i)*ch4r(level,j)*dt(level,j) 
+      ch4r_k(level,i) = ch4r_k(level,i)+predictors_k%ch4_sun(2,level,i)*0.5* &
+                 & raytracing%patheff(level,j) / predictors%ch4_sun(2,level,j)  
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+                 & predictors_k%ch4_sun(2,level,i)*0.5*ch4r(level,j) / &
+                 & predictors%ch4_sun(2,level,j) 
+      ch4r_k(level,i) = ch4r_k(level,i) + predictors_k%ch4_sun(1,level,i)* &
+                 & raytracing%patheff(level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+                 & predictors_k%ch4_sun(1,level,i)*ch4r(level,j) 
+    Enddo
+   Endif
+  Enddo
+  !------------------------------------------------
+  !5.8 CO             transmittance based on RTIASI
+  !-------------------------------------------------
+  !
+   Do i = 1, nchannels
+     j = lprofiles( i )
+     If( .not. prof(j) % addsolar ) cycle
+     If ( coef % nco > 0 ) Then
+     Do level = 1,prof_k(i) % nlevels
+      cowr_k(level,i) = cowr_k(level,i)+predictors_k%co_sun(12,level,i)*0.25*  &
+          & raytracing%patheff(level,j)*(raytracing%patheff(level,j)*cowr(level,j))**(-0.75) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k%co_sun(12,level,i)*0.25*cowr(level,j)* &
+          & (raytracing%patheff(level,j)*cowr(level,j))**(-0.75) 
+      cowr_k(level,i)= cowr_k(level,i) +predictors_k%co_sun(11,level,i)* &
+          & raytracing%patheff(level,j)*0.4*(raytracing%patheff(level,j)*cowr(level,j))**(-0.6) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k%co_sun(11,level,i)*cowr(level,j)*0.4    * &
+          & (raytracing%patheff(level,j)*cowr(level,j))**(-0.6) 
+      cor_k(level,i) = cor_k(level,i) + predictors_k%co_sun(10,level,i)*2* &
+          & predictors%co_sun(1,level,j) / cow(level,j)**0.5 
+      cow_k(level,i) = cow_k(level,i) - predictors_k%co_sun(10,level,i)*0.5* &
+          & predictors%co_sun(10,level,j) / cow(level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)  + &
+          & predictors_k%co_sun(10,level,i)*cor(level,j)**2 / SQRT(cow(level,j)) 
+      cor_k(level,i) = cor_k(level,i) + predictors_k%co_sun(9,level,i)*1.5*  &
+          & predictors%co_sun(2,level,j) / cow(level,j)  
+      cow_k(level,i) = cow_k(level,i) - predictors_k%co_sun(9,level,i)* &
+          & predictors%co_sun(2,level,j)**3 /(raytracing%patheff(level,j)*cow(level,j)**2) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k%co_sun(9,level,i)*0.5*cor(level,j)**1.5 / &
+          & (raytracing%patheff(level,j)**0.5*cow(level,j)) 
+      cor_k(level,i) = cor_k(level,i) + predictors_k%co_sun(8,level,i)*2* &
+          & predictors%co_sun(1,level,j) / cow(level,j)  
+      cow_k(level,i) = cow_k(level,i) - predictors_k%co_sun(8,level,i)* &
+          & predictors%co_sun(8,level,j)/cow(level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k%co_sun(8,level,i)*cor(level,j)**2/cow(level,j) 
+      cor_k(level,i)=cor_k(level,i)+predictors_k % co_sun(7,level,i)*dtabs(level,j)* &
+          & raytracing%patheff(level,j)*dt(level,j) 
+      dt_k(level,i)=dt_k(level,i)+predictors_k % co_sun(7,level,i)*dtabs(level,j)* &
+          & predictors% co_sun(1,level,j)*2 
+      raytracing_k%patheff(level,i)=raytracing_k%patheff(level,i)+ &
+          & predictors_k % co_sun(7,level,i)* dtabs(level,j)*cor(level,j)*dt(level,j) 
+      cor_k(level,i) = cor_k(level,i) + predictors_k%co_sun(6,level,i)* &
+          & raytracing%patheff(level,j)*0.25 / predictors%co_sun(6,level,j)**3 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k%co_sun(6,level,i)*cor(level,j)*0.25/predictors%co_sun(6,level,j)**3 
+      dt_k(level,i) = dt_k(level,i) + predictors_k%co_sun(5,level,i)* &
+          & predictors%co_sun(2,level,j) 
+      cor_k(level,i) = cor_k(level,i) + predictors_k%co_sun(5,level,i)*0.5*dt(level,j)* &
+          & raytracing%patheff(level,j)/predictors%co_sun(2,level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k%co_sun(5,level,i)*0.5*dt(level,j)*cor(level,j)/  &
+          & predictors%co_sun(2,level,j) 
+      cor_k(level,i) = cor_k(level,i) + predictors_k%co_sun(4,level,i)*2* &
+          & predictors%co_sun(1,level,j) * raytracing%patheff(level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k%co_sun(4,level,i)*2*predictors%co_sun(1,level,j)*cor(level,j) 
+      dt_k(level,i) = dt_k(level,i)+ predictors_k%co_sun(3,level,i)*  &
+          & predictors%co_sun(1,level,j) 
+      cor_k(level,i) = cor_k(level,i) + predictors_k%co_sun(3,level,i)*dt(level,j) * &
+          & raytracing%patheff(level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k%co_sun(3,level,i)*cor(level,j)*dt(level,j) 
+      cor_k(level,i) = cor_k(level,i) + predictors_k%co_sun(2,level,i)*0.5*&
+          & raytracing%patheff(level,j) / predictors%co_sun(2,level,j)  
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k%co_sun(2,level,i)*0.5*cor(level,j)/predictors%co_sun(2,level,j) 
+      cor_k(level,i) = cor_k(level,i) + predictors_k%co_sun(1,level,i)* &
+          & raytracing%patheff(level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k%co_sun(1,level,i)*cor(level,j) 
+     Enddo
+   Endif
+  Enddo
+  !-------------------------------------------------
+  !5.7 N2O            transmittance based on RTIASI
+  !-------------------------------------------------
+  !
+   Do i = 1, nchannels
+     j = lprofiles( i )
+     If( .not. prof(j) % addsolar ) cycle
+     If ( coef % nn2o > 0 ) Then
+     Do level = 1,prof_k(i) % nlevels
+      dt_k(level,i) = dt_k(level,i)+predictors_k%n2o_sun(12,level,i)* &
+         & raytracing%patheff(level,j)**2 * n2owr(level,j) 
+      n2owr_k(level,i)= n2owr_k(level,i)+predictors_k%n2o_sun(12,level,i)* &
+         & raytracing%patheff(level,j)**2* dt(level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+ &
+         & predictors_k%n2o_sun(12,level,i)*2*raytracing%patheff(level,j)* &
+         & n2owr(level,j)*dt(level,j) 
+       n2owr_k(level,i)= n2owr_k(level,i)+predictors_k%n2o_sun(11,level,i)*3 * &
+         & predictors%n2o_sun(8,level,j)**2*raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+         & predictors_k%n2o_sun(11,level,i)*3*predictors%n2o_sun(8,level,j)**2*n2owr(level,j) 
+       n2or_k(level,i) = n2or_k(level,i) + predictors_k%n2o_sun(10,level,i)* &
+         & 1.5*predictors%n2o_sun(2,level,j)/ n2ow(level,j) 
+       n2ow_k(level,i) = n2ow_k(level,i) - predictors_k%n2o_sun(10,level,i) * &
+         & predictors%n2o_sun(2,level,j)**3/(raytracing%patheff(level,j)*n2ow(level,j)**2) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+         & predictors_k%n2o_sun(10,level,i)*0.5*n2or(level,j)**1.5 / &
+         & (raytracing%patheff(level,j)**0.5*n2ow(level,j)) 
+       n2owr_k(level,i)= n2owr_k(level,i)+predictors_k%n2o_sun(9,level,i)*2 * &
+         & predictors%n2o_sun(8,level,j)*raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+         & predictors_k%n2o_sun(9,level,i)*predictors%n2o_sun(8,level,j)*2*n2owr(level,j) 
+       n2owr_k(level,i)= n2owr_k(level,i)+ predictors_k%n2o_sun(8,level,i)*  &
+         & raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+         & predictors_k%n2o_sun(8,level,i)*n2owr(level,j) 
+       n2ow_k(level,i) = n2ow_k(level,i) + predictors_k%n2o_sun(7,level,i)*  &
+         & raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+         & predictors_k%n2o_sun(7,level,i)*n2ow(level,j) 
+       n2or_k(level,i) = n2or_k(level,i) + predictors_k%n2o_sun(6,level,i) * &
+         & raytracing%patheff(level,j)*0.25  / predictors%n2o_sun(6,level,j)**3 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+         & predictors_k%n2o_sun(6,level,i)*n2or(level,j)*0.25/predictors%n2o_sun(6,level,j)**3 
+       dt_k(level,i) = dt_k(level,i) + predictors_k%n2o_sun(5,level,i)*n2or(level,j)
+       n2or_k(level,i) = n2or_k(level,i) + predictors_k%n2o_sun(5,level,i)*dt(level,j)
+       n2or_k(level,i) = n2or_k(level,i) + predictors_k%n2o_sun(4,level,i)*2* &
+         & predictors%n2o_sun(1,level,j) * raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+         & predictors_k%n2o_sun(4,level,i)*2 * predictors%n2o_sun(1,level,j)*n2or(level,j) 
+       dt_k(level,i) = dt_k(level,i)+predictors_k%n2o_sun(3,level,i)*predictors%n2o_sun(1,level,j)
+       n2or_k(level,i) = n2or_k(level,i) + predictors_k%n2o_sun(3,level,i)* &
+         & raytracing%patheff(level,j)*dt(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+         & predictors_k%n2o_sun(3,level,i)*n2or(level,j)*dt(level,j) 
+       n2or_k(level,i) = n2or_k(level,i) +predictors_k%n2o_sun(2,level,i)* &
+         & 0.5*raytracing%patheff(level,j)/ predictors%n2o_sun(2,level,j)  
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+         & predictors_k%n2o_sun(2,level,i)*0.5 *n2or(level,j)/predictors%n2o_sun(2,level,j) 
+       n2or_k(level,i) = n2or_k(level,i) + predictors_k%n2o_sun(1,level,i) * &
+         & raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+         & predictors_k%n2o_sun(1,level,i)*n2or(level,j) 
+      Enddo
+     Endif
+   Enddo
+  !------------------------------------------------------------------------------------
+  !5.6 CO2
+  !------------------------------------------------------------------------------------
+   Do i = 1, nchannels
+     j = lprofiles( i )
+     If( .not. prof(j) % addsolar ) cycle
+     If ( coef % nco2 > 0 ) Then
+     Do level = 1,prof_k(i) % nlevels
+       tr_k(level,i) = tr_k(level,i)+predictors_k % co2_sun(14,level,i)*2  * &
+          & SQRT(predictors% co2_sun(14,level,j))*twr(level,j) 
+       twr_k(level,i) = twr_k(level,i)+predictors_k % co2_sun(14,level,i)*2 * &
+          & SQRT(predictors% co2_sun(14,level,j))*tr(level,j) 
+       twr_k(level,i) = twr_k(level,i)+predictors_k % co2_sun(13,level,i)*3 * &
+          & twr(level,j)**2*tr(level,j)**2*raytracing%patheff(level,j)**0.5  
+       tr_k(level,i) = tr_k(level,i)+predictors_k % co2_sun(13,level,i)*2*tr(level,j) * &
+          & twr(level,j)**3*SQRT(raytracing%patheff(level,j)) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k % co2_sun(13,level,i)*tr(level,j)**2 * &
+          & twr(level,j)**3 *0.5/SQRT(raytracing%patheff(level,j)) 
+       tr_k(level,i) = tr_k(level,i)+predictors_k % co2_sun(12,level,i)*3 * &
+          & tr(level,j)**2*raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k % co2_sun(12,level,i)*tr(level,j)**3 
+       tr_k(level,i) = tr_k(level,i)+predictors_k % co2_sun(11,level,i)*3*tr(level,j)**2   
+       co2r_k(level,i) = co2r_k(level,i)+predictors_k % co2_sun(10,level,i)*0.5 * &
+          & raytracing%patheff(level,j)/SQRT(predictors% co2_sun(1,level,j)) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k % co2_sun(10,level,i)*0.5*co2r(level,j) / &
+          & SQRT(predictors% co2_sun(1,level,j)) 
+       twr_k(level,i) = twr_k(level,i) + predictors_k % co2_sun(9,level,i) * &
+          & raytracing%patheff(level,j)*SQRT(predictors% co2_sun(5,level,j)) 
+       tr_k(level,i) = tr_k(level,i) + predictors_k % co2_sun(9,level,i)*0.5 * &
+          & predictors% co2_sun(6,level,j)/SQRT(predictors% co2_sun(5,level,j)) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k % co2_sun(9,level,i)*twr(level,j)*tr(level,j)**0.5 
+       raytracing_k%patheff(level,i)=raytracing_k%patheff(level,i)+  &
+          & predictors_k%co2_sun(8,level,i) * cor(level,j) 
+       cor_k(level,i) = cor_k(level,i)+predictors_k % co2_sun(8,level,i)* &
+          & raytracing%patheff(level,j) 
+       co2w_k(level,i) = co2w_k(level,i) + predictors_k % co2_sun(7,level,i)*2 * &
+          & raytracing%patheff(level,j)*SQRT(predictors% co2_sun(7,level,j)) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k%co2_sun(7,level,i)*2*co2w(level,j)*SQRT(predictors% co2_sun(7,level,j)) 
+       twr_k(level,i) = twr_k(level,i) + predictors_k % co2_sun(6,level,i)*  &
+          & raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+ &
+          & predictors_k % co2_sun(6,level,i)*twr(level,j) 
+       tr_k(level,i) = tr_k(level,i) + predictors_k % co2_sun(5,level,i) 
+       tr_k(level,i) = tr_k(level,i) + predictors_k % co2_sun(4,level,i)*2* &
+          & predictors% co2_sun(3,level,j)  
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k % co2_sun(4,level,i)*tr(level,j)**2 
+       tr_k(level,i) = tr_k(level,i) + predictors_k % co2_sun(3,level,i)*  &
+          & raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+          & predictors_k % co2_sun(3,level,i)*tr(level,j) 
+       tr_k(level,i) = tr_k(level,i) + predictors_k%co2_sun(2,level,i)*2* &
+          & predictors% co2_sun(5,level,j) 
+       co2r_k(level,i) = co2r_k(level,i) + predictors_k % co2_sun(1,level,i)* &
+          & raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i) + &
+                 & predictors_k % co2_sun(1,level,i)*co2r(level,j) 
+     Enddo
+    Endif
+  Enddo
+  !----------------------------------------------------------------------------------
+  !5.4 ozone
+  !----------------------------------------------------------------------------------
+  ! One can pack all ow_k lines in one longer statement
+  ! same for sec_or_k and dto_k
+   Do i = 1, nchannels
+     j = lprofiles( i )
+     If( .not. prof(j) % addsolar ) cycle
+     If ( coef % nozone > 0 ) Then
+     Do level = 1,prof_k(i) % nlevels
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+  &
+          & predictors_k % ozone_sun(13,level,i)*tro(level,j)**3 
+       tro_k(level,i) = tro_k(level,i)+predictors_k % ozone_sun(13,level,i)*3* &
+          & tro(level,j)**2 * raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+  &
+          & predictors_k%ozone_sun(12,level,i)*0.5*raytracing%patheff(level,j)**(-0.5)*&
+          & ow(level,j)**2*dto(level,j) 
+       ow_k(level,i) = ow_k(level,i)+predictors_k % ozone_sun(12,level,i)*2*ow(level,j)* &
+          & raytracing%patheff(level,j)**0.5 *dto(level,j) 
+       dto_k(level,i)=dto_k(level,i)+predictors_k%ozone_sun(12,level,i)*  &
+          & raytracing%patheff(level,j)**0.5 * ow(level,j)**2 
+       ow_k(level,i) = ow_k(level,i) + predictors_k % ozone_sun(11,level,i)*2 * &
+          & raytracing%patheff(level,j)* predictors% ozone_sun(10,level,j)  
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+  &
+          & predictors_k % ozone_sun(11,level,i)*2 *ow(level,j) * &
+          & predictors% ozone_sun(10,level,j)  
+       ow_k(level,i) = ow_k(level,i) + predictors_k % ozone_sun(10,level,i)* &
+          & raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+  &
+          & predictors_k % ozone_sun(10,level,i)*ow(level,j) 
+       or_k(level,i)= or_k(level,i) + predictors_k % ozone_sun(9,level,i)* &
+          & SQRT(raytracing%patheff(level,j)* ow(level,j))*raytracing%patheff(level,j) 
+       ow_k(level,i) = ow_k(level,i) + predictors_k % ozone_sun(9,level,i)*&
+          & predictors% ozone_sun(1,level,j)*0.5 * &
+          & raytracing%patheff(level,j)/SQRT(raytracing%patheff(level,j)*ow(level,j)) 
+       raytracing_k%patheff(level,i)=raytracing_k%patheff(level,i)+&
+          & predictors_k % ozone_sun(9,level,i)*1.5*or(level,j) * &
+          & SQRT(predictors% ozone_sun(10,level,j)) 
+       ow_k(level,i) = ow_k(level,i)+predictors_k % ozone_sun(8,level,i)*1.75*&
+          & raytracing%patheff(level,j)* (raytracing%patheff(level,j)*ow(level,j))**0.75 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+  &
+          & predictors_k % ozone_sun(8,level,i)*1.75*ow(level,j) * &
+          & (raytracing%patheff(level,j) *ow(level,j))**0.75 
+       or_k(level,i)=or_k(level,i) + predictors_k%ozone_sun(7,level,i)*1.5*&
+          & predictors% ozone_sun(2,level,j)/ ow(level,j)  
+       ow_k(level,i) = ow_k(level,i) - predictors_k % ozone_sun(7,level,i)*&
+          & predictors% ozone_sun(7,level,j)/ ow(level,j)  
+       raytracing_k%patheff(level,i)=raytracing_k%patheff(level,i)+   &
+          & predictors_k % ozone_sun(7,level,i)* 0.5*or(level,j)**1.5 / &
+          & (raytracing%patheff(level,j)**0.5*ow(level,j)) 
+       or_k(level,i)=or_k(level,i) + predictors_k % ozone_sun(6,level,i)*2*&
+          & predictors% ozone_sun(1,level,j) * ow(level,j)  
+       ow_k(level,i) = ow_k(level,i) + predictors_k % ozone_sun(6,level,i)*&
+          & predictors% ozone_sun(4,level,j)/raytracing%patheff(level,j) 
+       raytracing_k%patheff(level,i)=raytracing_k%patheff(level,i)+ &
+          & predictors_k % ozone_sun(6,level,i)*or(level,j)**2*ow(level,j) 
+       sec_or_k(level,i)=sec_or_k(level,i)+predictors_k % ozone_sun(5,level,i)*&
+          & 0.5_JPRB* dto(level,j) / ( predictors% ozone_sun(2,level,j)) 
+       dto_k(level,i)=dto_k(level,i)+predictors_k % ozone_sun(5,level,i)*&
+          & predictors% ozone_sun(2,level,j)  
+       sec_or_k(level,i)=sec_or_k(level,i)+ predictors_k% ozone_sun(4,level,i)*&
+          & 2*predictors% ozone_sun(1,level,j) 
+       raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+&
+          & predictors_k % ozone_sun(3,level,i)*or(level,j) / ow(level,j) 
+       or_k(level,i)= or_k(level,i)+predictors_k %ozone_sun(3,level,i)* &
+          & raytracing%patheff(level,j)/ ow(level,j) 
+       ow_k(level,i) = ow_k(level,i)-predictors_k % ozone_sun(3,level,i)*or(level,j)* &
+          & raytracing%patheff(level,j)/ow(level,j)**2 
+       sec_or_k(level,i)=sec_or_k(level,i)+predictors_k % ozone_sun(2,level,i)*&
+          & 0.5_JPRB/ predictors% ozone_sun(2,level,j) 
+       sec_or_k(level,i)=sec_or_k(level,i)+predictors_k % ozone_sun(1,level,i)
+       or_k(level,i)=or_k(level,i)+sec_or_k(level,i) *raytracing%patheff(level,j)
+       raytracing_k%patheff(level,i)=raytracing_k%patheff(level,i)+&
+          & sec_or_k(level,i)*or(level,j) 
+     Enddo
+    Endif
+  Enddo
+  !-------------------------------------------------
+  !5.3 Water Vapour Continuum based on RTIASI
+  !-------------------------------------------------
+  If ( coef % nwvcont > 0 ) Then
+   Do i = 1, nchannels
+     j = lprofiles( i )
+     If( .not. prof(j) % addsolar ) cycle
+     Do level = 1,prof_k(i) % nlevels
+      sec_wr_k(level,i)=sec_wr_k(level,i)+predictors_k%wvcont_sun(4,level,i)/tr_sq(level,j)
+      tr_k(level,i) = tr_k(level,i) - 2 * predictors_k % wvcont_sun(4,level,i)* &
+            & predictors% watervapour_sun(7,level,j) / (tr_sq(level,j) * tr(level,j))  
+      sec_wr_k(level,i) = sec_wr_k(level,i)+predictors_k%wvcont_sun(3,level,i) / tr(level,j)
+      tr_k(level,i) = tr_k(level,i) - predictors_k % wvcont_sun(3,level,i) * &
+            & predictors% watervapour_sun(7,level,j) / tr_sq(level,j)  
+      sec_wrwr_k(level,i)=sec_wrwr_k(level,i)+predictors_k%wvcont_sun(2,level,i)/tr_4(level,j)
+      tr_k(level,i) = tr_k(level,i) - 4 * predictors_k % wvcont_sun(2,level,i) * &
+            & predictors% wvcont_sun(1,level,j) / tr_4(level,j)  
+      sec_wrwr_k(level,i)=sec_wrwr_k(level,i)+predictors_k%wvcont_sun(1,level,i)/tr(level,j)
+      tr_k(level,i) = tr_k(level,i) - predictors_k % wvcont_sun(1,level,i) * &
+            & predictors% wvcont_sun(1,level,j) / tr(level,j)  
+    Enddo
+   Enddo
+  Endif
+  !------------------------------------------------------------------
+  !5.2 water vapour based on RTIASI
+  !------------------------------------------------------------------
+   Do i = 1, nchannels
+     j = lprofiles( i )
+     If( .not. prof(j) % addsolar ) cycle
+     Do level = 1,prof_k(i) % nlevels
+      sec_wr(level,j)  = raytracing%patheff(level,j) * wr(level,j)
+      sec_wrwr(level,j) = sec_wr(level,j) * wr(level,j)
+      wr_k(level,i) = wr_k(level,i)+predictors_k % watervapour_sun(15,level,i)*2*&
+        & predictors% watervapour_sun(7,level,j) / ww(level,j) 
+      ww_k(level,i) = ww_k(level,i)-predictors_k % watervapour_sun(15,level,i)* &
+        & predictors% watervapour_sun(1,level,j)/(raytracing%patheff(level,j)*ww(level,j)**2) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+ &
+        & predictors_k % watervapour_sun(15,level,i)*wr(level,j)**2 /ww(level,j) 
+      dt_k(level,i) = dt_k(level,i)+predictors_k % watervapour_sun(14,level,i)* &
+        & predictors% watervapour_sun(7,level,j)**1.5 
+      wr_k(level,i) = wr_k(level,i)+predictors_k % watervapour_sun(14,level,i)*1.5 * &
+        & predictors% watervapour_sun(5,level,j)*raytracing%patheff(level,j)*dt(level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+ &
+        & predictors_k % watervapour_sun(14,level,i) *1.5 * &
+        & predictors% watervapour_sun(5,level,j)*wr(level,j)*dt(level,j) 
+      wr_k(level,i) = wr_k(level,i)+predictors_k %  watervapour_sun(13,level,i)*1.5* &
+        & predictors% watervapour_sun(5,level,j) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+&
+        & predictors_k % watervapour_sun(13,level,i)*0.5 * &
+        & wr(level,j)**1.5/raytracing%patheff(level,j)**0.5 
+      ww_k(level,i) = ww_k(level,i)+predictors_k % watervapour_sun(12,level,i)*1.25* &
+        & raytracing%patheff(level,j) * (predictors% watervapour_sun(2,level,j))**0.25 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+  &
+        & predictors_k % watervapour_sun(12,level,i)*1.25*ww(level,j) * &
+        & (predictors% watervapour_sun(2,level,j))**0.25 
+      dt_k(level,i) = dt_k(level,i) + predictors_k % watervapour_sun(11,level,i) *&
+        & predictors% watervapour_sun(5,level,j)  
+      sec_wr_k(level,i) = sec_wr_k(level,i)+0.5_JPRB * predictors_k%watervapour_sun(11,level,i)*&
+        & dt(level,j) / predictors% watervapour_sun(5,level,j)  
+      sec_wr_k(level,i) = sec_wr_k(level,i) + predictors_k % watervapour_sun(10,level,i) *&
+        & dtabs(level,j) * dt(level,j) 
+      dt_k(level,i) = dt_k(level,i) + 2 * predictors_k % watervapour_sun(10,level,i) *&
+        & predictors% watervapour_sun(7,level,j) * dtabs(level,j) 
+      wr_k(level,i) = wr_k(level,i)+predictors_k % watervapour_sun(9,level,i)*1.5* &
+        & raytracing%patheff(level,j)*SQRT(predictors% watervapour_sun(7,level,j)) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+  &
+        & predictors_k % watervapour_sun(9,level,i)*1.5*wr(level,j)   * &
+        & SQRT(predictors% watervapour_sun(7,level,j)) 
+      ww_k(level,i) = ww_k(level,i)+predictors_k % watervapour_sun(8,level,i)*1.5*&
+        & raytracing%patheff(level,j)*SQRT(predictors% watervapour_sun(2,level,j)) 
+      raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+ &
+        & predictors_k % watervapour_sun(8,level,i)*1.5*ww(level,j)  * &
+        & SQRT(predictors% watervapour_sun(2,level,j)) 
+      sec_wr_k(level,i) = sec_wr_k(level,i) + predictors_k % watervapour_sun(7,level,i)
+      sec_wr_k(level,i) = sec_wr_k(level,i) + 0.25_JPRB *  &
+        & predictors_k % watervapour_sun(6,level,i) / predictors% watervapour_sun(6,level,j)**3  
+      sec_wr_k(level,i) = sec_wr_k(level,i) + 0.5_JPRB*predictors_k%watervapour_sun(5,level,i)/&
+        & predictors% watervapour_sun(5,level,j)  
+      dt_k(level,i) = dt_k(level,i) + predictors_k % watervapour_sun(4,level,i) *&
+        & predictors% watervapour_sun(7,level,j)  
+      sec_wr_k(level,i) = sec_wr_k(level,i) + predictors_k%watervapour_sun(4,level,i)*dt(level,j)
+      ww_k(level,i)=ww_k(level,i)+predictors_k % watervapour_sun(3,level,i)*2 *&
+        & predictors% watervapour_sun(2,level,j) * raytracing%patheff(level,j) 
+      raytracing_k%patheff(level,i)=raytracing_k%patheff(level,i)+&
+        & predictors_k % watervapour_sun(3,level,i)*2 * predictors%watervapour_sun(2,level,j)*&
+        & ww(level,j) 
+      ww_k(level,i)=ww_k(level,i)+predictors_k%watervapour_sun(2,level,i)*raytracing%patheff(level,j)
+      raytracing_k%patheff(level,i)=raytracing_k%patheff(level,i)+ &
+        & predictors_k % watervapour_sun(2,level,i)*ww(level,j) 
+      sec_wr_k(level,i) = sec_wr_k(level,i) + 2 * predictors_k % watervapour_sun(1,level,i) * &
+        & predictors% watervapour_sun(7,level,j)  
+      sec_wr_k(level,i)=sec_wr_k(level,i)+sec_wrwr_k(level,i)*wr(level,j)
+      wr_k(level,i)=wr_k(level,i)+sec_wrwr_k(level,i)*predictors%watervapour_sun(7,level,j)
+      wr_k(level,i)=wr_k(level,i)+ sec_wr_k(level,i)*raytracing%patheff(level,j)
+      raytracing_k%patheff(level,i)=raytracing_k%patheff(level,i)+sec_wr_k(level,i)*wr(level,j)
+     Enddo
+   Enddo
+  !-------------------------------------------------------------------------------------------
+  !5.1 mixed gases
+  !-------------------------------------------------------------------------------------------
+   Do i = 1, nchannels
+     j = lprofiles( i )
+     If( .not. prof(j) % addsolar ) cycle
+     Do level = 1,prof_k(i) % nlevels
+  ! X10
+       tr_k(level,i) = tr_k(level,i)+predictors_k % mixedgas_sun(10,level,i)*0.5 * &
+         & raytracing % patheff(level,j)**1.5/SQRT(tr(level,j)) 
+       raytracing_k % patheff(level,i) = raytracing_k % patheff(level,i)+  &
+         & predictors_k % mixedgas_sun(10,level,i)*1.5* SQRT(predictors% mixedgas_sun(3,level,j)) 
+  ! X9
+       tr_k(level,i) = tr_k(level,i)+predictors_k%mixedgas_sun(9,level,i)*3*  &
+         & raytracing%patheff(level,j)* tr(level,j)**2 
+       raytracing_k % patheff(level,i) = raytracing_k%patheff(level,i)+  &
+         & predictors_k% mixedgas_sun(9,level,i)*tr(level,j)**3 
+  ! X8
+       tuwr_k(level,i)=tuwr_k(level,i)+predictors_k % mixedgas_sun(8,level,i)*&
+         & raytracing % patheff(level,j) 
+       raytracing_k % patheff(level,i)=raytracing_k % patheff(level,i)+ &
+         & predictors_k % mixedgas_sun(8,level,i)*tuwr(level,j) 
+  ! X7
+       tuw_k(level,i)=tuw_k(level,i)+predictors_k % mixedgas_sun(7,level,i)* &
+         & raytracing % patheff(level,j) 
+       raytracing_k % patheff(level,i)=raytracing_k % patheff(level,i)+  &
+         & predictors_k % mixedgas_sun(7,level,i)*tuw(level,j) 
+  ! X6
+       tr_k(level,i) = tr_k(level,i) + predictors_k % mixedgas_sun(6,level,i)* &
+         & 2*predictors% mixedgas_sun(5,level,j) 
+  ! X5
+       tr_k(level,i) = tr_k(level,i) + predictors_k % mixedgas_sun(5,level,i) 
+  ! X4
+       tr_k(level,i) = tr_k(level,i) + predictors_k % mixedgas_sun(4,level,i)* &
+         & 2*predictors% mixedgas_sun(3,level,j)  
+       raytracing_k % patheff(level,i)= raytracing_k % patheff(level,i)+&
+         & predictors_k % mixedgas_sun(4,level,i)*predictors% mixedgas_sun(5,level,j)**2 
+  ! X3
+       tr_k(level,i) = tr_k(level,i) + predictors_k % mixedgas_sun(3,level,i)*&
+         & raytracing % patheff(level,j) 
+       raytracing_k % patheff(level,i) = raytracing_k % patheff(level,i)+ &
+         & predictors_k % mixedgas_sun(3,level,i)*tr(level,j) 
+  ! X2
+       raytracing_k % patheff(level,i)=raytracing_k % patheff(level,i)+ &
+         & predictors_k % mixedgas_sun(2,level,i)*2*raytracing % patheff(level,j) 
+  ! X1
+       raytracing_k % patheff(level,i)=raytracing_k % patheff(level,i)+ &
+         & predictors_k % mixedgas_sun(1,level,i) 
+       raytracing_k % pathsat(level,i)=raytracing_k % pathsat(level,i)+ &
+         & raytracing_k % patheff(level,i)  
+       raytracing_k % pathsun(level,i)=raytracing_k % pathsun(level,i)+ &
+         & raytracing_k % patheff(level,i) 
+     Enddo
+   Enddo
+  !-------------------------------------------------------------------
+  !   calc adjoint of profile/reference sums
+  !-------------------------------------------------------------------
+  Do i = 1 , nchannels
+     j = lprofiles( i )
+     If( .not. prof(j) % addsolar ) cycle
+     If ( prof(j) % ch4_Data .And. coef % nch4 > 0 ) Then
+       sum1 = 0._JPRB
+       Do level = prof_k(i) % nlevels, 1 , -1
+         sum1 = sum1 + ch4w_k(level,i) / sum2_ch4w(level,j)
+         ch4_k( level,i ) = ch4_k( level,i ) + sum1 * coef % dpp( level )
+       End Do
+       sum1 = 0._JPRB
+       Do level = prof_k(i) % nlevels, 1, -1
+         sum1 = sum1 + ch4wr_k ( level,i ) / sum2_ch4wr(level,j)
+         ch4_k( level,i ) = ch4_k( level,i ) + sum1 * coef % dpp( level ) * t( level,j )
+         t_k( level,i ) = t_k( level,i ) + sum1 * coef % dpp( level ) * ch4( level,j )
+       End Do
+     Else
+      ch4_k(:,i) = 0._JPRB
+     Endif
 
-    IF (opts%ch4_Data .AND. coef%nch4 > 0) THEN
+     If ( prof(j) % co_Data .And. coef % nco > 0 ) Then
       sum1 = 0._JPRB
-      sum2 = 0._JPRB
-
-      DO layer = 1, prof(j)%nlayers
-        sum1 = sum1 + coef%dpp(layer - 1) * ch4(layer, j)
-        sum2 = sum2 + coef%dpp(layer - 1) * coef%ch4star(layer)
-        sum2_ch4w(layer, j) = sum2
-        ch4w(layer, j)      = sum1 / sum2
-      ENDDO
-
+      Do level = prof_k(i) % nlevels, 1 , -1
+        sum1 = sum1 + cow_k(level,i) / sum2_cow(level,j)
+        co_k( level,i ) = co_k( level,i ) + sum1 * coef % dpp( level )
+      End Do
       sum1 = 0._JPRB
-      sum2 = 0._JPRB
+      Do level = prof_k(i) % nlevels, 1, -1
+        sum1 = sum1 + cowr_k ( level,i ) / sum2_cowr(level,j)
+        co_k( level,i ) = co_k( level,i ) + sum1 * coef % dpp( level ) * t( level,j )
+        t_k( level,i ) = t_k( level,i ) + sum1 * coef % dpp( level ) * co( level,j )
+      End Do
+     Else
+      co_k(:,i) = 0._JPRB
+     Endif
 
-      DO layer = 1, prof(j)%nlayers
-        sum1 = sum1 + coef%dpp(layer - 1) * ch4(layer, j) * t(layer, j)
-        sum2 = sum2 + coef%dpp(layer - 1) * coef%ch4star(layer) * coef%tstar(layer)
-        sum2_ch4wr(layer, j) = sum2
-        ch4wr(layer, j)      = sum1 / sum2
-      ENDDO
-
-    ELSE
-      ch4w(:,:)  = 1._JPRB
-      ch4wr(:,:) = 1._JPRB
-    ENDIF
-
-  ENDDO
-
-!-------------------------------------------------------------------------
-! K code
-!-------------------------------------------------------------------------
-  w_k(:,:)        = 0._JPRB
-  wr_k(:,:)       = 0._JPRB
-  ww_k(:,:)       = 0._JPRB
-  wwr_k(:,:)      = 0._JPRB
-  sec_wr_k(:,:)   = 0._JPRB
-  sec_wrwr_k(:,:) = 0._JPRB
-  dt_k(:,:)       = 0._JPRB
-  dto_k(:,:)      = 0._JPRB
-  t_k(:,:)        = 0._JPRB
-  tr_k(:,:)       = 0._JPRB
-  tro_k(:,:)      = 0._JPRB
-  tw_k(:,:)       = 0._JPRB
-  twr_k(:,:)      = 0._JPRB
-  tuw_k(:,:)      = 0._JPRB
-  tuwr_k(:,:)     = 0._JPRB
-  o_k(:,:)        = 0._JPRB
-  or_k(:,:)       = 0._JPRB
-  ow_k(:,:)       = 0._JPRB
-  sec_or_k(:,:)   = 0._JPRB
-  ch4_k(:,:)      = 0._JPRB
-  ch4r_k(:,:)     = 0._JPRB
-  ch4w_k(:,:)     = 0._JPRB
-  ch4wr_k(:,:)    = 0._JPRB
-  co_k(:,:)       = 0._JPRB
-  cor_k(:,:)      = 0._JPRB
-  cow_k(:,:)      = 0._JPRB
-  cowr_k(:,:)     = 0._JPRB
-  n2o_k(:,:)      = 0._JPRB
-  n2or_k(:,:)     = 0._JPRB
-  n2ow_k(:,:)     = 0._JPRB
-  n2owr_k(:,:)    = 0._JPRB
-  co2_k(:,:)      = 0._JPRB
-  co2r_k(:,:)     = 0._JPRB
-  co2w_k(:,:)     = 0._JPRB
-!-------------------------------------------------
-!5.9 ch4            transmittance based on RTIASI
-!-------------------------------------------------
-
-  DO i = 1, nchannels
-    j = chanprof(i)%prof
-    IF (prof(j)%sunzenangle < 0.0 .OR. &
-        prof(j)%sunzenangle >= max_sol_zen) CYCLE
-
-    IF (coef%nch4 > 0) THEN
-
-      DO layer = 1, prof_k(i)%nlayers
-        level = layer + 1
-        ch4r_k(layer, i)               =      &
-          & ch4r_k(layer, i) + predictors_k%ch4_sun(11, layer, i) * 1.5 * predictors%ch4_sun(2, layer, j) / ch4w(layer, j)
-        ch4w_k(layer, i)               = ch4w_k(layer, i) -                              &
-          & predictors_k%ch4_sun(11, layer, i) * predictors%ch4_sun(2, layer, j) ** 3 /  &
-          & (raytracing%patheff(layer, j) * ch4w(layer, j) ** 2)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +       &
-          & predictors_k%ch4_sun(11, layer, i) * 0.5 * ch4r(layer, j) ** 1.5 /  &
-          & (raytracing%patheff(layer, j) ** 0.5 * ch4w(layer, j))
-        ch4w_k(layer, i)               =      &
-          & ch4w_k(layer, i) + raytracing%patheff(layer, j) * predictors_k%ch4_sun(10, layer, i)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%ch4_sun(10, layer, i) * ch4w(layer, j)
-        ch4w_k(layer, i)               = ch4w_k(layer, i) +      &
-          & predictors_k%ch4_sun(9, layer, i) * predictors%ch4_sun(10, layer, j) * 2 * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%ch4_sun(9, layer, i) * 2 * predictors%ch4_sun(10, layer, j) * ch4w(layer, j)
-        ch4wr_k(layer, i)              = ch4wr_k(layer, i) + predictors_k%ch4_sun(8, layer, i)
-        ch4wr_k(layer, i)              =      &
-          & ch4wr_k(layer, i) + predictors_k%ch4_sun(7, layer, i) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%ch4_sun(7, layer, i) * ch4wr(layer, j)
-        ch4r_k(layer, i)               = ch4r_k(layer, i) +      &
-          & predictors_k%ch4_sun(6, layer, i) * raytracing%patheff(layer, j) * 0.25 / predictors%ch4_sun(6, layer, j) ** 3
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%ch4_sun(6, layer, i) * ch4r(layer, j) * 0.25 / predictors%ch4_sun(6, layer, j) ** 3
-        dt_k(layer, i)                 = dt_k(layer, i) + predictors_k%ch4_sun(5, layer, i) * ch4r(layer, j)
-        ch4r_k(layer, i)               = ch4r_k(layer, i) + predictors_k%ch4_sun(5, layer, i) * dt(layer, j)
-        ch4r_k(layer, i)               = ch4r_k(layer, i) +      &
-          & predictors_k%ch4_sun(4, layer, i) * predictors%ch4_sun(1, layer, j) * raytracing%patheff(layer, j) * 2
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%ch4_sun(4, layer, i) * 2 * predictors%ch4_sun(1, layer, j) * ch4r(layer, j)
-        dt_k(layer, i)                 =      &
-          & dt_k(layer, i) + predictors_k%ch4_sun(3, layer, i) * predictors%ch4_sun(1, layer, j)
-        ch4r_k(layer, i)               =      &
-          & ch4r_k(layer, i) + predictors_k%ch4_sun(3, layer, i) * raytracing%patheff(layer, j) * dt(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%ch4_sun(3, layer, i) * ch4r(layer, j) * dt(layer, j)
-        ch4r_k(layer, i)               = ch4r_k(layer, i) +      &
-          & predictors_k%ch4_sun(2, layer, i) * 0.5 * raytracing%patheff(layer, j) / predictors%ch4_sun(2, layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%ch4_sun(2, layer, i) * 0.5 * ch4r(layer, j) / predictors%ch4_sun(2, layer, j)
-        ch4r_k(layer, i)               =      &
-          & ch4r_k(layer, i) + predictors_k%ch4_sun(1, layer, i) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%ch4_sun(1, layer, i) * ch4r(layer, j)
-      ENDDO
-
-    ENDIF
-
-  ENDDO
-
-!------------------------------------------------
-!5.8 CO             transmittance based on RTIASI
-!-------------------------------------------------
-!
-
-  DO i = 1, nchannels
-    j = chanprof(i)%prof
-    IF (prof(j)%sunzenangle < 0.0 .OR. &
-        prof(j)%sunzenangle >= max_sol_zen) CYCLE
-
-    IF (coef%nco > 0) THEN
-
-      DO layer = 1, prof_k(i)%nlayers
-        level = layer + 1
-        cowr_k(layer, i)               = cowr_k(layer, i) +                            &
-          & predictors_k%co_sun(12, layer, i) * 0.25 * raytracing%patheff(layer, j) *  &
-          & (raytracing%patheff(layer, j) * cowr(layer, j)) ** ( - 0.75)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%co_sun(12, layer, i) * 0.25 * cowr(layer, j) *        &
-          & (raytracing%patheff(layer, j) * cowr(layer, j)) ** ( - 0.75)
-        cowr_k(layer, i)               = cowr_k(layer, i) +                           &
-          & predictors_k%co_sun(11, layer, i) * raytracing%patheff(layer, j) * 0.4 *  &
-          & (raytracing%patheff(layer, j) * cowr(layer, j)) ** ( - 0.6)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%co_sun(11, layer, i) * cowr(layer, j) * 0.4 *         &
-          & (raytracing%patheff(layer, j) * cowr(layer, j)) ** ( - 0.6)
-        cor_k(layer, i)                =      &
-          & cor_k(layer, i) + predictors_k%co_sun(10, layer, i) * 2 * predictors%co_sun(1, layer, j) / cow(layer, j) ** 0.5
-        cow_k(layer, i)                =      &
-          & cow_k(layer, i) - predictors_k%co_sun(10, layer, i) * 0.5 * predictors%co_sun(10, layer, j) / cow(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%co_sun(10, layer, i) * cor(layer, j) ** 2 / SQRT(cow(layer, j))
-        cor_k(layer, i)                =      &
-          & cor_k(layer, i) + predictors_k%co_sun(9, layer, i) * 1.5 * predictors%co_sun(2, layer, j) / cow(layer, j)
-        cow_k(layer, i)                = cow_k(layer, i) -                            &
-          & predictors_k%co_sun(9, layer, i) * predictors%co_sun(2, layer, j) ** 3 /  &
-          & (raytracing%patheff(layer, j) * cow(layer, j) ** 2)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%co_sun(9, layer, i) * 0.5 * cor(layer, j) ** 1.5 /    &
-          & (raytracing%patheff(layer, j) ** 0.5 * cow(layer, j))
-        cor_k(layer, i)                =      &
-          & cor_k(layer, i) + predictors_k%co_sun(8, layer, i) * 2 * predictors%co_sun(1, layer, j) / cow(layer, j)
-        cow_k(layer, i)                =      &
-          & cow_k(layer, i) - predictors_k%co_sun(8, layer, i) * predictors%co_sun(8, layer, j) / cow(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%co_sun(8, layer, i) * cor(layer, j) ** 2 / cow(layer, j)
-        cor_k(layer, i)                = cor_k(layer, i) +      &
-          & predictors_k%co_sun(7, layer, i) * dtabs(layer, j) * raytracing%patheff(layer, j) * dt(layer, j)
-        dt_k(layer, i)                 =      &
-          & dt_k(layer, i) + predictors_k%co_sun(7, layer, i) * dtabs(layer, j) * predictors%co_sun(1, layer, j) * 2
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%co_sun(7, layer, i) * dtabs(layer, j) * cor(layer, j) * dt(layer, j)
-        cor_k(layer, i)                = cor_k(layer, i) +      &
-          & predictors_k%co_sun(6, layer, i) * raytracing%patheff(layer, j) * 0.25 / predictors%co_sun(6, layer, j) ** 3
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%co_sun(6, layer, i) * cor(layer, j) * 0.25 / predictors%co_sun(6, layer, j) ** 3
-        dt_k(layer, i)                 =      &
-          & dt_k(layer, i) + predictors_k%co_sun(5, layer, i) * predictors%co_sun(2, layer, j)
-        cor_k(layer, i)                = cor_k(layer, i) +                                          &
-          & predictors_k%co_sun(5, layer, i) * 0.5 * dt(layer, j) * raytracing%patheff(layer, j) /  &
-          & predictors%co_sun(2, layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%co_sun(5, layer, i) * 0.5 * dt(layer, j) * cor(layer, j) / predictors%co_sun(2, layer, j)
-        cor_k(layer, i)                = cor_k(layer, i) +      &
-          & predictors_k%co_sun(4, layer, i) * 2 * predictors%co_sun(1, layer, j) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%co_sun(4, layer, i) * 2 * predictors%co_sun(1, layer, j) * cor(layer, j)
-        dt_k(layer, i)                 =      &
-          & dt_k(layer, i) + predictors_k%co_sun(3, layer, i) * predictors%co_sun(1, layer, j)
-        cor_k(layer, i)                =      &
-          & cor_k(layer, i) + predictors_k%co_sun(3, layer, i) * dt(layer, j) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%co_sun(3, layer, i) * cor(layer, j) * dt(layer, j)
-        cor_k(layer, i)                = cor_k(layer, i) +      &
-          & predictors_k%co_sun(2, layer, i) * 0.5 * raytracing%patheff(layer, j) / predictors%co_sun(2, layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%co_sun(2, layer, i) * 0.5 * cor(layer, j) / predictors%co_sun(2, layer, j)
-        cor_k(layer, i)                =      &
-          & cor_k(layer, i) + predictors_k%co_sun(1, layer, i) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%co_sun(1, layer, i) * cor(layer, j)
-      ENDDO
-
-    ENDIF
-
-  ENDDO
-
-!-------------------------------------------------
-!5.7 N2O            transmittance based on RTIASI
-!-------------------------------------------------
-!
-
-  DO i = 1, nchannels
-    j = chanprof(i)%prof
-    IF (prof(j)%sunzenangle < 0.0 .OR. &
-        prof(j)%sunzenangle >= max_sol_zen) CYCLE
-
-    IF (coef%nn2o > 0) THEN
-
-      DO layer = 1, prof_k(i)%nlayers
-        level = layer + 1
-        dt_k(layer, i)                 =      &
-          & dt_k(layer, i) + predictors_k%n2o_sun(12, layer, i) * raytracing%patheff(layer, j) ** 2 * n2owr(layer, j)
-        n2owr_k(layer, i)              =      &
-          & n2owr_k(layer, i) + predictors_k%n2o_sun(12, layer, i) * raytracing%patheff(layer, j) ** 2 * dt(layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%n2o_sun(12, layer, i) * 2 * raytracing%patheff(layer, j) * n2owr(layer, j) * dt(layer, j)
-        n2owr_k(layer, i)              = n2owr_k(layer, i) +      &
-          & predictors_k%n2o_sun(11, layer, i) * 3 * predictors%n2o_sun(8, layer, j) ** 2 * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%n2o_sun(11, layer, i) * 3 * predictors%n2o_sun(8, layer, j) ** 2 * n2owr(layer, j)
-        n2or_k(layer, i)               =      &
-          & n2or_k(layer, i) + predictors_k%n2o_sun(10, layer, i) * 1.5 * predictors%n2o_sun(2, layer, j) / n2ow(layer, j)
-        n2ow_k(layer, i)               = n2ow_k(layer, i) -                              &
-          & predictors_k%n2o_sun(10, layer, i) * predictors%n2o_sun(2, layer, j) ** 3 /  &
-          & (raytracing%patheff(layer, j) * n2ow(layer, j) ** 2)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +       &
-          & predictors_k%n2o_sun(10, layer, i) * 0.5 * n2or(layer, j) ** 1.5 /  &
-          & (raytracing%patheff(layer, j) ** 0.5 * n2ow(layer, j))
-        n2owr_k(layer, i)              = n2owr_k(layer, i) +      &
-          & predictors_k%n2o_sun(9, layer, i) * 2 * predictors%n2o_sun(8, layer, j) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%n2o_sun(9, layer, i) * predictors%n2o_sun(8, layer, j) * 2 * n2owr(layer, j)
-        n2owr_k(layer, i)              =      &
-          & n2owr_k(layer, i) + predictors_k%n2o_sun(8, layer, i) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%n2o_sun(8, layer, i) * n2owr(layer, j)
-        n2ow_k(layer, i)               =      &
-          & n2ow_k(layer, i) + predictors_k%n2o_sun(7, layer, i) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%n2o_sun(7, layer, i) * n2ow(layer, j)
-        n2or_k(layer, i)               = n2or_k(layer, i) +      &
-          & predictors_k%n2o_sun(6, layer, i) * raytracing%patheff(layer, j) * 0.25 / predictors%n2o_sun(6, layer, j) ** 3
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%n2o_sun(6, layer, i) * n2or(layer, j) * 0.25 / predictors%n2o_sun(6, layer, j) ** 3
-        dt_k(layer, i)                 = dt_k(layer, i) + predictors_k%n2o_sun(5, layer, i) * n2or(layer, j)
-        n2or_k(layer, i)               = n2or_k(layer, i) + predictors_k%n2o_sun(5, layer, i) * dt(layer, j)
-        n2or_k(layer, i)               = n2or_k(layer, i) +      &
-          & predictors_k%n2o_sun(4, layer, i) * 2 * predictors%n2o_sun(1, layer, j) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%n2o_sun(4, layer, i) * 2 * predictors%n2o_sun(1, layer, j) * n2or(layer, j)
-        dt_k(layer, i)                 =      &
-          & dt_k(layer, i) + predictors_k%n2o_sun(3, layer, i) * predictors%n2o_sun(1, layer, j)
-        n2or_k(layer, i)               =      &
-          & n2or_k(layer, i) + predictors_k%n2o_sun(3, layer, i) * raytracing%patheff(layer, j) * dt(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%n2o_sun(3, layer, i) * n2or(layer, j) * dt(layer, j)
-        n2or_k(layer, i)               = n2or_k(layer, i) +      &
-          & predictors_k%n2o_sun(2, layer, i) * 0.5 * raytracing%patheff(layer, j) / predictors%n2o_sun(2, layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%n2o_sun(2, layer, i) * 0.5 * n2or(layer, j) / predictors%n2o_sun(2, layer, j)
-        n2or_k(layer, i)               =      &
-          & n2or_k(layer, i) + predictors_k%n2o_sun(1, layer, i) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%n2o_sun(1, layer, i) * n2or(layer, j)
-      ENDDO
-
-    ENDIF
-
-  ENDDO
-
-!------------------------------------------------------------------------------------
-!5.6 CO2
-!------------------------------------------------------------------------------------
-
-  DO i = 1, nchannels
-    j = chanprof(i)%prof
-    IF (prof(j)%sunzenangle < 0.0 .OR. &
-        prof(j)%sunzenangle >= max_sol_zen) CYCLE
-
-    IF (coef%nco2 > 0) THEN
-
-      DO layer = 1, prof_k(i)%nlayers
-        level = layer + 1
-        tr_k(layer, i)                 =      &
-          & tr_k(layer, i) + predictors_k%co2_sun(14, layer, i) * 2 * SQRT(predictors%co2_sun(14, layer, j)) * twr(layer, j)
-        twr_k(layer, i)                =      &
-          & twr_k(layer, i) + predictors_k%co2_sun(14, layer, i) * 2 * SQRT(predictors%co2_sun(14, layer, j)) * tr(layer, j)
-        twr_k(layer, i)                = twr_k(layer, i) +                                     &
-          & predictors_k%co2_sun(13, layer, i) * 3 * twr(layer, j) ** 2 * tr(layer, j) ** 2 *  &
-          & raytracing%patheff(layer, j) ** 0.5
-        tr_k(layer, i)                 = tr_k(layer, i) +      &
-          & predictors_k%co2_sun(13, layer, i) * 2 * tr(layer, j) * twr(layer, j) ** 3 * SQRT(raytracing%patheff(layer, j))
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +                        &
-          & predictors_k%co2_sun(13, layer, i) * tr(layer, j) ** 2 * twr(layer, j) ** 3 * 0.5 /  &
-          & SQRT(raytracing%patheff(layer, j))
-        tr_k(layer, i)                 =      &
-          & tr_k(layer, i) + predictors_k%co2_sun(12, layer, i) * 3 * tr(layer, j) ** 2 * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%co2_sun(12, layer, i) * tr(layer, j) ** 3
-        tr_k(layer, i)                 = tr_k(layer, i) + predictors_k%co2_sun(11, layer, i) * 3 * tr(layer, j) ** 2
-        co2r_k(layer, i)               = co2r_k(layer, i) +      &
-          & predictors_k%co2_sun(10, layer, i) * 0.5 * raytracing%patheff(layer, j) / SQRT(predictors%co2_sun(1, layer, j))
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%co2_sun(10, layer, i) * 0.5 * co2r(layer, j) / SQRT(predictors%co2_sun(1, layer, j))
-        twr_k(layer, i)                = twr_k(layer, i) +      &
-          & predictors_k%co2_sun(9, layer, i) * raytracing%patheff(layer, j) * SQRT(predictors%co2_sun(5, layer, j))
-        tr_k(layer, i)                 = tr_k(layer, i) +                                &
-          & predictors_k%co2_sun(9, layer, i) * 0.5 * predictors%co2_sun(6, layer, j) /  &
-          & SQRT(predictors%co2_sun(5, layer, j))
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%co2_sun(9, layer, i) * twr(layer, j) * tr(layer, j) ** 0.5
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%co2_sun(8, layer, i) * cor(layer, j)
-        cor_k(layer, i)                =      &
-          & cor_k(layer, i) + predictors_k%co2_sun(8, layer, i) * raytracing%patheff(layer, j)
-        co2w_k(layer, i)               = co2w_k(layer, i) +      &
-          & predictors_k%co2_sun(7, layer, i) * 2 * raytracing%patheff(layer, j) * SQRT(predictors%co2_sun(7, layer, j))
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%co2_sun(7, layer, i) * 2 * co2w(layer, j) * SQRT(predictors%co2_sun(7, layer, j))
-        twr_k(layer, i)                =      &
-          & twr_k(layer, i) + predictors_k%co2_sun(6, layer, i) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%co2_sun(6, layer, i) * twr(layer, j)
-        tr_k(layer, i)                 = tr_k(layer, i) + predictors_k%co2_sun(5, layer, i)
-        tr_k(layer, i)                 =      &
-          & tr_k(layer, i) + predictors_k%co2_sun(4, layer, i) * 2 * predictors%co2_sun(3, layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%co2_sun(4, layer, i) * tr(layer, j) ** 2
-        tr_k(layer, i)                 =      &
-          & tr_k(layer, i) + predictors_k%co2_sun(3, layer, i) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%co2_sun(3, layer, i) * tr(layer, j)
-        tr_k(layer, i)                 =      &
-          & tr_k(layer, i) + predictors_k%co2_sun(2, layer, i) * 2 * predictors%co2_sun(5, layer, j)
-        co2r_k(layer, i)               =      &
-          & co2r_k(layer, i) + predictors_k%co2_sun(1, layer, i) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%co2_sun(1, layer, i) * co2r(layer, j)
-      ENDDO
-
-    ENDIF
-
-  ENDDO
-
-!----------------------------------------------------------------------------------
-!5.4 ozone
-!----------------------------------------------------------------------------------
-! One can pack all ow_k lines in one longer statement
-! same for sec_or_k and dto_k
-
-  DO i = 1, nchannels
-    j = chanprof(i)%prof
-    IF (prof(j)%sunzenangle < 0.0 .OR. &
-        prof(j)%sunzenangle >= max_sol_zen) CYCLE
-
-    IF (coef%nozone > 0) THEN
-
-      DO layer = 1, prof_k(i)%nlayers
-        level = layer + 1
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%ozone_sun(13, layer, i) * tro(layer, j) ** 3
-        tro_k(layer, i)                =      &
-          & tro_k(layer, i) + predictors_k%ozone_sun(13, layer, i) * 3 * tro(layer, j) ** 2 * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +                                                &
-          & predictors_k%ozone_sun(12, layer, i) * 0.5 * raytracing%patheff(layer, j) ** ( - 0.5) * ow(layer, j) ** 2 *  &
-          & dto(layer, j)
-        ow_k(layer, i)                 = ow_k(layer, i) +      &
-          & predictors_k%ozone_sun(12, layer, i) * 2 * ow(layer, j) * raytracing%patheff(layer, j) ** 0.5 * dto(layer, j)
-        dto_k(layer, i)                =      &
-          & dto_k(layer, i) + predictors_k%ozone_sun(12, layer, i) * raytracing%patheff(layer, j) ** 0.5 * ow(layer, j) ** 2
-        ow_k(layer, i)                 = ow_k(layer, i) +      &
-          & predictors_k%ozone_sun(11, layer, i) * 2 * raytracing%patheff(layer, j) * predictors%ozone_sun(10, layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%ozone_sun(11, layer, i) * 2 * ow(layer, j) * predictors%ozone_sun(10, layer, j)
-        ow_k(layer, i)                 =      &
-          & ow_k(layer, i) + predictors_k%ozone_sun(10, layer, i) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%ozone_sun(10, layer, i) * ow(layer, j)
-        or_k(layer, i)                 = or_k(layer, i) +                                              &
-          & predictors_k%ozone_sun(9, layer, i) * SQRT(raytracing%patheff(layer, j) * ow(layer, j)) *  &
-          & raytracing%patheff(layer, j)
-        ow_k(layer, i)                 = ow_k(layer, i) +                                                                   &
-          & predictors_k%ozone_sun(9, layer, i) * predictors%ozone_sun(1, layer, j) * 0.5 * raytracing%patheff(layer, j) /  &
-          & SQRT(raytracing%patheff(layer, j) * ow(layer, j))
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%ozone_sun(9, layer, i) * 1.5 * or(layer, j) * SQRT(predictors%ozone_sun(10, layer, j))
-        ow_k(layer, i)                 = ow_k(layer, i) +                                &
-          & predictors_k%ozone_sun(8, layer, i) * 1.75 * raytracing%patheff(layer, j) *  &
-          & (raytracing%patheff(layer, j) * ow(layer, j)) ** 0.75
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%ozone_sun(8, layer, i) * 1.75 * ow(layer, j) *        &
-          & (raytracing%patheff(layer, j) * ow(layer, j)) ** 0.75
-        or_k(layer, i)                 =      &
-          & or_k(layer, i) + predictors_k%ozone_sun(7, layer, i) * 1.5 * predictors%ozone_sun(2, layer, j) / ow(layer, j)
-        ow_k(layer, i)                 =      &
-          & ow_k(layer, i) - predictors_k%ozone_sun(7, layer, i) * predictors%ozone_sun(7, layer, j) / ow(layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-          & predictors_k%ozone_sun(7, layer, i) * 0.5 * or(layer, j) ** 1.5 /  &
-          & (raytracing%patheff(layer, j) ** 0.5 * ow(layer, j))
-        or_k(layer, i)                 =      &
-          & or_k(layer, i) + predictors_k%ozone_sun(6, layer, i) * 2 * predictors%ozone_sun(1, layer, j) * ow(layer, j)
-        ow_k(layer, i)                 = ow_k(layer, i) +      &
-          & predictors_k%ozone_sun(6, layer, i) * predictors%ozone_sun(4, layer, j) / raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%ozone_sun(6, layer, i) * or(layer, j) ** 2 * ow(layer, j)
-        sec_or_k(layer, i)             = sec_or_k(layer, i) +      &
-          & predictors_k%ozone_sun(5, layer, i) * 0.5_JPRB * dto(layer, j) / (predictors%ozone_sun(2, layer, j))
-        dto_k(layer, i)                =      &
-          & dto_k(layer, i) + predictors_k%ozone_sun(5, layer, i) * predictors%ozone_sun(2, layer, j)
-        sec_or_k(layer, i)             =      &
-          & sec_or_k(layer, i) + predictors_k%ozone_sun(4, layer, i) * 2 * predictors%ozone_sun(1, layer, j)
-        raytracing_k%patheff(layer, i) =      &
-          & raytracing_k%patheff(layer, i) + predictors_k%ozone_sun(3, layer, i) * or(layer, j) / ow(layer, j)
-        or_k(layer, i)                 =      &
-          & or_k(layer, i) + predictors_k%ozone_sun(3, layer, i) * raytracing%patheff(layer, j) / ow(layer, j)
-        ow_k(layer, i)                 = ow_k(layer, i) -      &
-          & predictors_k%ozone_sun(3, layer, i) * or(layer, j) * raytracing%patheff(layer, j) / ow(layer, j) ** 2
-        sec_or_k(layer, i)             =      &
-          & sec_or_k(layer, i) + predictors_k%ozone_sun(2, layer, i) * 0.5_JPRB / predictors%ozone_sun(2, layer, j)
-        sec_or_k(layer, i)             = sec_or_k(layer, i) + predictors_k%ozone_sun(1, layer, i)
-        or_k(layer, i)                 = or_k(layer, i) + sec_or_k(layer, i) * raytracing%patheff(layer, j)
-        raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) + sec_or_k(layer, i) * or(layer, j)
-      ENDDO
-
-    ENDIF
-
-  ENDDO
-
-!-------------------------------------------------
-!5.3 Water Vapour Continuum based on RTIASI
-!-------------------------------------------------
-
-  IF (coef%nwvcont > 0) THEN
-
-    DO i = 1, nchannels
-      j = chanprof(i)%prof
-      IF (prof(j)%sunzenangle < 0.0 .OR. &
-          prof(j)%sunzenangle >= max_sol_zen) CYCLE
-
-      DO layer = 1, prof_k(i)%nlayers
-        level                = layer + 1
-        sec_wr_k(layer, i)   = sec_wr_k(layer, i) + predictors_k%wvcont_sun(4, layer, i) / tr_sq(layer, j)
-        tr_k(layer, i)       = tr_k(layer, i) -                                                   &
-          & 2 * predictors_k%wvcont_sun(4, layer, i) * predictors%watervapour_sun(7, layer, j) /  &
-          & (tr_sq(layer, j) * tr(layer, j))
-        sec_wr_k(layer, i)   = sec_wr_k(layer, i) + predictors_k%wvcont_sun(3, layer, i) / tr(layer, j)
-        tr_k(layer, i)       = tr_k(layer, i) -      &
-          & predictors_k%wvcont_sun(3, layer, i) * predictors%watervapour_sun(7, layer, j) / tr_sq(layer, j)
-        sec_wrwr_k(layer, i) = sec_wrwr_k(layer, i) + predictors_k%wvcont_sun(2, layer, i) / tr_4(layer, j)
-        tr_k(layer, i)       =      &
-          & tr_k(layer, i) - 4 * predictors_k%wvcont_sun(2, layer, i) * predictors%wvcont_sun(1, layer, j) / tr_4(layer, j)
-        sec_wrwr_k(layer, i) = sec_wrwr_k(layer, i) + predictors_k%wvcont_sun(1, layer, i) / tr(layer, j)
-        tr_k(layer, i)       =      &
-          & tr_k(layer, i) - predictors_k%wvcont_sun(1, layer, i) * predictors%wvcont_sun(1, layer, j) / tr(layer, j)
-      ENDDO
-
-    ENDDO
-
-  ENDIF
-
-!------------------------------------------------------------------
-!5.2 water vapour based on RTIASI
-!------------------------------------------------------------------
-
-  DO i = 1, nchannels
-    j = chanprof(i)%prof
-    IF (prof(j)%sunzenangle < 0.0 .OR. &
-        prof(j)%sunzenangle >= max_sol_zen) CYCLE
-
-    DO layer = 1, prof_k(i)%nlayers
-      level = layer + 1
-      sec_wr(layer, j)               = raytracing%patheff(layer, j) * wr(layer, j)
-      sec_wrwr(layer, j)             = sec_wr(layer, j) * wr(layer, j)
-      wr_k(layer, i)                 = wr_k(layer, i) +      &
-        & predictors_k%watervapour_sun(15, layer, i) * 2 * predictors%watervapour_sun(7, layer, j) / ww(layer, j)
-      ww_k(layer, i)                 = ww_k(layer, i) -                                           &
-        & predictors_k%watervapour_sun(15, layer, i) * predictors%watervapour_sun(1, layer, j) /  &
-        & (raytracing%patheff(layer, j) * ww(layer, j) ** 2)
-      raytracing_k%patheff(layer, i) =      &
-        & raytracing_k%patheff(layer, i) + predictors_k%watervapour_sun(15, layer, i) * wr(layer, j) ** 2 / ww(layer, j)
-      dt_k(layer, i)                 =      &
-        & dt_k(layer, i) + predictors_k%watervapour_sun(14, layer, i) * predictors%watervapour_sun(7, layer, j) ** 1.5
-      wr_k(layer, i)                 = wr_k(layer, i) +                                                 &
-        & predictors_k%watervapour_sun(14, layer, i) * 1.5 * predictors%watervapour_sun(5, layer, j) *  &
-        & raytracing%patheff(layer, j) * dt(layer, j)
-      raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +                                                &
-        & predictors_k%watervapour_sun(14, layer, i) * 1.5 * predictors%watervapour_sun(5, layer, j) * wr(layer, j) *  &
-        & dt(layer, j)
-      wr_k(layer, i)                 =      &
-        & wr_k(layer, i) + predictors_k%watervapour_sun(13, layer, i) * 1.5 * predictors%watervapour_sun(5, layer, j)
-      raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-        & predictors_k%watervapour_sun(13, layer, i) * 0.5 * wr(layer, j) ** 1.5 / raytracing%patheff(layer, j) ** 0.5
-      ww_k(layer, i)                 = ww_k(layer, i) +                                       &
-        & predictors_k%watervapour_sun(12, layer, i) * 1.25 * raytracing%patheff(layer, j) *  &
-        & (predictors%watervapour_sun(2, layer, j)) ** 0.25
-      raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +       &
-        & predictors_k%watervapour_sun(12, layer, i) * 1.25 * ww(layer, j) *  &
-        & (predictors%watervapour_sun(2, layer, j)) ** 0.25
-      dt_k(layer, i)                 =      &
-        & dt_k(layer, i) + predictors_k%watervapour_sun(11, layer, i) * predictors%watervapour_sun(5, layer, j)
-      sec_wr_k(layer, i)             = sec_wr_k(layer, i) +      &
-        & 0.5_JPRB * predictors_k%watervapour_sun(11, layer, i) * dt(layer, j) / predictors%watervapour_sun(5, layer, j)
-      sec_wr_k(layer, i)             =      &
-        & sec_wr_k(layer, i) + predictors_k%watervapour_sun(10, layer, i) * dtabs(layer, j) * dt(layer, j)
-      dt_k(layer, i)                 = dt_k(layer, i) +      &
-        & 2 * predictors_k%watervapour_sun(10, layer, i) * predictors%watervapour_sun(7, layer, j) * dtabs(layer, j)
-      wr_k(layer, i)                 = wr_k(layer, i) +                                     &
-        & predictors_k%watervapour_sun(9, layer, i) * 1.5 * raytracing%patheff(layer, j) *  &
-        & SQRT(predictors%watervapour_sun(7, layer, j))
-      raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-        & predictors_k%watervapour_sun(9, layer, i) * 1.5 * wr(layer, j) * SQRT(predictors%watervapour_sun(7, layer, j))
-      ww_k(layer, i)                 = ww_k(layer, i) +                                     &
-        & predictors_k%watervapour_sun(8, layer, i) * 1.5 * raytracing%patheff(layer, j) *  &
-        & SQRT(predictors%watervapour_sun(2, layer, j))
-      raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-        & predictors_k%watervapour_sun(8, layer, i) * 1.5 * ww(layer, j) * SQRT(predictors%watervapour_sun(2, layer, j))
-      sec_wr_k(layer, i)             = sec_wr_k(layer, i) + predictors_k%watervapour_sun(7, layer, i)
-      sec_wr_k(layer, i)             = sec_wr_k(layer, i) +      &
-        & 0.25_JPRB * predictors_k%watervapour_sun(6, layer, i) / predictors%watervapour_sun(6, layer, j) ** 3
-      sec_wr_k(layer, i)             = sec_wr_k(layer, i) +      &
-        & 0.5_JPRB * predictors_k%watervapour_sun(5, layer, i) / predictors%watervapour_sun(5, layer, j)
-      dt_k(layer, i)                 =      &
-        & dt_k(layer, i) + predictors_k%watervapour_sun(4, layer, i) * predictors%watervapour_sun(7, layer, j)
-      sec_wr_k(layer, i)             = sec_wr_k(layer, i) + predictors_k%watervapour_sun(4, layer, i) * dt(layer, j)
-      ww_k(layer, i)                 = ww_k(layer, i) +                                              &
-        & predictors_k%watervapour_sun(3, layer, i) * 2 * predictors%watervapour_sun(2, layer, j) *  &
-        & raytracing%patheff(layer, j)
-      raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-        & predictors_k%watervapour_sun(3, layer, i) * 2 * predictors%watervapour_sun(2, layer, j) * ww(layer, j)
-      ww_k(layer, i)                 =      &
-        & ww_k(layer, i) + predictors_k%watervapour_sun(2, layer, i) * raytracing%patheff(layer, j)
-      raytracing_k%patheff(layer, i) =      &
-        & raytracing_k%patheff(layer, i) + predictors_k%watervapour_sun(2, layer, i) * ww(layer, j)
-      sec_wr_k(layer, i)             =      &
-        & sec_wr_k(layer, i) + 2 * predictors_k%watervapour_sun(1, layer, i) * predictors%watervapour_sun(7, layer, j)
-      sec_wr_k(layer, i)             = sec_wr_k(layer, i) + sec_wrwr_k(layer, i) * wr(layer, j)
-      wr_k(layer, i)                 = wr_k(layer, i) + sec_wrwr_k(layer, i) * predictors%watervapour_sun(7, layer, j)
-      wr_k(layer, i)                 = wr_k(layer, i) + sec_wr_k(layer, i) * raytracing%patheff(layer, j)
-      raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) + sec_wr_k(layer, i) * wr(layer, j)
-    ENDDO
-
-  ENDDO
-
-!-------------------------------------------------------------------------------------------
-!5.1 mixed gases
-!-------------------------------------------------------------------------------------------
-
-  DO i = 1, nchannels
-    j = chanprof(i)%prof
-    IF (prof(j)%sunzenangle < 0.0 .OR. &
-        prof(j)%sunzenangle >= max_sol_zen) CYCLE
-
-    DO layer = 1, prof_k(i)%nlayers
-      level = layer + 1
-! X10
-      tr_k(layer, i)                 = tr_k(layer, i) +      &
-        & predictors_k%mixedgas_sun(10, layer, i) * 0.5 * raytracing%patheff(layer, j) ** 1.5 / SQRT(tr(layer, j))
-      raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-        & predictors_k%mixedgas_sun(10, layer, i) * 1.5 * SQRT(predictors%mixedgas_sun(3, layer, j))
-! X9
-      tr_k(layer, i)                 =      &
-        & tr_k(layer, i) + predictors_k%mixedgas_sun(9, layer, i) * 3 * raytracing%patheff(layer, j) * tr(layer, j) ** 2
-      raytracing_k%patheff(layer, i) =      &
-        & raytracing_k%patheff(layer, i) + predictors_k%mixedgas_sun(9, layer, i) * tr(layer, j) ** 3
-! X8
-      tuwr_k(layer, i)               =      &
-        & tuwr_k(layer, i) + predictors_k%mixedgas_sun(8, layer, i) * raytracing%patheff(layer, j)
-      raytracing_k%patheff(layer, i) =      &
-        & raytracing_k%patheff(layer, i) + predictors_k%mixedgas_sun(8, layer, i) * tuwr(layer, j)
-! X7
-      tuw_k(layer, i)                =      &
-        & tuw_k(layer, i) + predictors_k%mixedgas_sun(7, layer, i) * raytracing%patheff(layer, j)
-      raytracing_k%patheff(layer, i) =      &
-        & raytracing_k%patheff(layer, i) + predictors_k%mixedgas_sun(7, layer, i) * tuw(layer, j)
-! X6
-      tr_k(layer, i)                 =      &
-        & tr_k(layer, i) + predictors_k%mixedgas_sun(6, layer, i) * 2 * predictors%mixedgas_sun(5, layer, j)
-! X5
-      tr_k(layer, i)                 = tr_k(layer, i) + predictors_k%mixedgas_sun(5, layer, i)
-! X4
-      tr_k(layer, i)                 =      &
-        & tr_k(layer, i) + predictors_k%mixedgas_sun(4, layer, i) * 2 * predictors%mixedgas_sun(3, layer, j)
-      raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) +      &
-        & predictors_k%mixedgas_sun(4, layer, i) * predictors%mixedgas_sun(5, layer, j) ** 2
-! X3
-      tr_k(layer, i)                 =      &
-        & tr_k(layer, i) + predictors_k%mixedgas_sun(3, layer, i) * raytracing%patheff(layer, j)
-      raytracing_k%patheff(layer, i) =      &
-        & raytracing_k%patheff(layer, i) + predictors_k%mixedgas_sun(3, layer, i) * tr(layer, j)
-! X2
-      raytracing_k%patheff(layer, i) =      &
-        & raytracing_k%patheff(layer, i) + predictors_k%mixedgas_sun(2, layer, i) * 2 * raytracing%patheff(layer, j)
-! X1
-      raytracing_k%patheff(layer, i) = raytracing_k%patheff(layer, i) + predictors_k%mixedgas_sun(1, layer, i)
-      raytracing_k%pathsat(layer, i) = raytracing_k%pathsat(layer, i) + raytracing_k%patheff(layer, i)
-      raytracing_k%pathsun(layer, i) = raytracing_k%pathsun(layer, i) + raytracing_k%patheff(layer, i)
-    ENDDO
-
-  ENDDO
-
-!-------------------------------------------------------------------
-!   calc adjoint of profile/reference sums
-!-------------------------------------------------------------------
-
-  DO i = 1, nchannels
-    j = chanprof(i)%prof
-    IF (prof(j)%sunzenangle < 0.0 .OR. &
-        prof(j)%sunzenangle >= max_sol_zen) CYCLE
-
-    IF (opts%ch4_Data .AND. coef%nch4 > 0) THEN
+     If ( prof(j) % n2o_Data .And. coef % nn2o > 0 ) Then
       sum1 = 0._JPRB
-
-      DO layer = prof_k(i)%nlayers, 1,  - 1
-        sum1            = sum1 + ch4w_k(layer, i) / sum2_ch4w(layer, j)
-        ch4_k(layer, i) = ch4_k(layer, i) + sum1 * coef%dpp(layer - 1)
-      ENDDO
-
+      Do level = prof_k(i) % nlevels, 1 , -1
+        sum1 = sum1 + n2ow_k(level,i) / sum2_n2ow(level,j)
+        n2o_k( level,i ) = n2o_k( level,i ) + sum1 * coef % dpp( level )
+      End Do
       sum1 = 0._JPRB
+      Do level = prof_k(i) % nlevels, 1, -1
+        sum1 = sum1 + n2owr_k ( level,i ) / sum2_n2owr(level,j)
+        n2o_k( level,i ) = n2o_k( level,i ) + sum1 * coef % dpp( level ) * t( level,j )
+        t_k( level,i ) = t_k( level,i ) + sum1 * coef % dpp( level ) * n2o( level,j )
+      End Do
+     Else
+      n2o_k(:,i) = 0._JPRB
+     Endif
 
-      DO layer = prof_k(i)%nlayers, 1,  - 1
-        sum1            = sum1 + ch4wr_k(layer, i) / sum2_ch4wr(layer, j)
-        ch4_k(layer, i) = ch4_k(layer, i) + sum1 * coef%dpp(layer - 1) * t(layer, j)
-        t_k(layer, i)   = t_k(layer, i) + sum1 * coef%dpp(layer - 1) * ch4(layer, j)
-      ENDDO
-
-    ELSE
-      ch4_k(:, i) = 0._JPRB
-    ENDIF
-
-
-    IF (opts%co_Data .AND. coef%nco > 0) THEN
+     If ( prof(j) % co2_Data .And. coef % nco2 > 0 ) Then
       sum1 = 0._JPRB
-
-      DO layer = prof_k(i)%nlayers, 1,  - 1
-        sum1           = sum1 + cow_k(layer, i) / sum2_cow(layer, j)
-        co_k(layer, i) = co_k(layer, i) + sum1 * coef%dpp(layer - 1)
-      ENDDO
-
-      sum1 = 0._JPRB
-
-      DO layer = prof_k(i)%nlayers, 1,  - 1
-        sum1           = sum1 + cowr_k(layer, i) / sum2_cowr(layer, j)
-        co_k(layer, i) = co_k(layer, i) + sum1 * coef%dpp(layer - 1) * t(layer, j)
-        t_k(layer, i)  = t_k(layer, i) + sum1 * coef%dpp(layer - 1) * co(layer, j)
-      ENDDO
-
-    ELSE
-      co_k(:, i) = 0._JPRB
-    ENDIF
-
-
-    IF (opts%n2o_Data .AND. coef%nn2o > 0) THEN
-      sum1 = 0._JPRB
-
-      DO layer = prof_k(i)%nlayers, 1,  - 1
-        sum1            = sum1 + n2ow_k(layer, i) / sum2_n2ow(layer, j)
-        n2o_k(layer, i) = n2o_k(layer, i) + sum1 * coef%dpp(layer - 1)
-      ENDDO
-
-      sum1 = 0._JPRB
-
-      DO layer = prof_k(i)%nlayers, 1,  - 1
-        sum1            = sum1 + n2owr_k(layer, i) / sum2_n2owr(layer, j)
-        n2o_k(layer, i) = n2o_k(layer, i) + sum1 * coef%dpp(layer - 1) * t(layer, j)
-        t_k(layer, i)   = t_k(layer, i) + sum1 * coef%dpp(layer - 1) * n2o(layer, j)
-      ENDDO
-
-    ELSE
-      n2o_k(:, i) = 0._JPRB
-    ENDIF
-
-
-    IF (opts%co2_Data .AND. coef%nco2 > 0) THEN
-      sum1 = 0._JPRB
-
-      DO layer = prof_k(i)%nlayers, 1,  - 1
-        sum1            = sum1 + co2w_k(layer, i) / sum2_co2w(layer, j)
-        co2_k(layer, i) = co2_k(layer, i) + sum1 * coef%dpp(layer - 1)
-      ENDDO
-
-    ELSE
-      co2_k(:, i) = 0._JPRB
-    ENDIF
-
-!
-    sum1 = 0._JPRB
-
-    IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-
-      DO layer = prof_k(i)%nlayers, 1,  - 1
-        sum1          = sum1 + ow_k(layer, i) / sum2_ow(layer, j)
-        o_k(layer, i) = o_k(layer, i) + sum1 * coef%dpp(layer - 1)
-      ENDDO
-
-    ELSE
-      o_k(:, i) = 0._JPRB
-    ENDIF
-
-!
-    sum1 = 0._JPRB
-
-    DO layer = prof_k(i)%nlayers, 1,  - 1
-      sum1          = sum1 + wwr_k(layer, i) / sum2_wwr(layer, j)
-      w_k(layer, i) = w_k(layer, i) + sum1 * coef%dpp(layer - 1) * t(layer, j)
-      t_k(layer, i) = t_k(layer, i) + sum1 * coef%dpp(layer - 1) * w(layer, j)
-    ENDDO
-
-!
-    sum1 = 0._JPRB
-
-    DO layer = prof_k(i)%nlayers, 1,  - 1
-      sum1          = sum1 + ww_k(layer, i) / sum2_ww(layer, j)
-      w_k(layer, i) = w_k(layer, i) + sum1 * coef%dpp(layer - 1)
-    ENDDO
+      Do level = prof_k(i) % nlevels, 1 , -1
+        sum1 = sum1 + co2w_k(level,i) / sum2_co2w(level,j)
+        co2_k( level,i ) = co2_k( level,i ) + sum1 * coef % dpp( level )
+      End Do
+     Else
+      co2_k(:,i) = 0._JPRB
+     Endif
+ !
+     sum1 = 0._JPRB
+     If ( prof(j) % ozone_Data .And. coef % nozone > 0 ) Then
+       Do level = prof_k(i) % nlevels, 1, -1
+        sum1 = sum1 + ow_k ( level,i ) / sum2_ow(level,j)
+        o_k( level,i ) = o_k( level,i ) + sum1 * coef % dpp( level )
+       End Do
+     Else
+       o_k(:,i) = 0._JPRB
+     Endif
+ !
+     sum1 = 0._JPRB
+     Do level = prof_k(i) % nlevels, 1, -1
+       sum1 = sum1 + wwr_k ( level,i ) / sum2_wwr(level,j)
+       w_k( level,i ) = w_k( level,i ) + sum1 * coef % dpp( level ) * t( level,j )
+       t_k( level,i ) = t_k( level,i ) + sum1 * coef % dpp( level ) * w( level,j )
+     End Do
+ !
+     sum1 = 0._JPRB
+     Do level = prof_k(i) % nlevels, 1, -1
+       sum1 = sum1 + ww_k ( level,i ) / sum2_ww(level,j)
+       w_k( level,i ) = w_k( level,i ) + sum1 * coef % dpp( level )
+     End Do
 
     sum1 = 0._JPRB
+    If ( prof(j) % co2_Data .And. coef % nco2 > 0.OR.                   &
+         & prof(j) % n2o_Data .And. coef % nn2o > 0.OR.                   &
+         & prof(j) % co_Data  .And. coef % nco  > 0.OR.                   &
+         & prof(j) % ch4_Data .And. coef % nch4 > 0)then 
+      Do level = prof_k(i) % nlevels, 1, -1 
+        sum1=sum1+twr_k ( level,i)/sum2_twr(level,j) 
+        t_k ( level,i )=t_k ( level,i )+sum1*coef % dpp( level )
+      Enddo
+    Else
+      twr_k(:,i) = 0._JPRB
+    Endif
 
-    IF (opts%co2_Data .AND. coef%nco2 > 0 .OR. opts%n2o_Data .AND. coef%nn2o > 0 .OR. opts%co_Data .AND. coef%nco > 0     &
-      &  .OR. opts%ch4_Data .AND. coef%nch4 > 0) THEN
+    tuw_k (2:prof(j) % nlevels,i)=tuw_k (2:prof(j) % nlevels,i)+tuwr_k(2:prof(j) % nlevels,i)
+    t_k( 1,i )=t_k( 1,i )+tuwr_k(1,i)*coef % dpp( 1 )/(coef % dpp( 1 ) * coef % tstar ( 1 ))
 
-      DO layer = prof_k(i)%nlayers, 1,  - 1
-        sum1          = sum1 + twr_k(layer, i) / sum2_twr(layer, j)
-        t_k(layer, i) = t_k(layer, i) + sum1 * coef%dpp(layer - 1)
-      ENDDO
-
-    ELSE
-      twr_k(:, i) = 0._JPRB
-    ENDIF
-
-    tuw_k(2:prof(j)%nlayers, i) = tuw_k(2:prof(j)%nlayers, i) + tuwr_k(2:prof(j)%nlayers, i)
-    t_k(1, i)                   = t_k(1, i) + tuwr_k(1, i) * coef%dpp(0) / (coef%dpp(0) * coef%tstar(1))
     sum1 = 0._JPRB
+    Do level = prof_k(i) % nlevels, 1, -1
+      sum1=sum1+tuw_k ( level,i )/sum2_tuw(level,j)
+      t_k( level,i )=t_k( level,i )+sum1
+    End Do
 
-    DO layer = prof_k(i)%nlayers, 1,  - 1
-      sum1          = sum1 + tuw_k(layer, i) / sum2_tuw(layer, j)
-      t_k(layer, i) = t_k(layer, i) + sum1
-    ENDDO
+    Do level = prof_k(i) % nlevels, 2, -1
+     tw_k( level-1,i ) = tw_k( level-1,i ) + tw_k( level,i )
+     tr_k( level-1,i ) = tr_k( level-1,i ) + tw_k( level,i ) *&
+            & coef % dpp( level )  
+    End Do
+  !-------------------------------------------------------------------
+  !   calc adjoint of profile deviations
+  !-------------------------------------------------------------------
+    If ( prof(j) % ch4_Data .And. coef % nch4 > 0 ) Then
+     ch4_k(:,i) = ch4_k(:,i) + ch4r_k(:,i) / coef % ch4star(:)
+    else
+     ch4_k(:,i) =0._JPRB
+    Endif
 
+    If ( prof(j) % co_Data .And. coef % nco > 0 ) Then
+      co_k(:,i) = co_k(:,i) + cor_k(:,i) / coef % costar(:)
+    else
+      co_k(:,i) =0._JPRB
+    Endif
 
-    DO layer = prof_k(i)%nlayers, 2,  - 1
-      tw_k(layer - 1, i) = tw_k(layer - 1, i) + tw_k(layer, i)
-      tr_k(layer - 1, i) = tr_k(layer - 1, i) + tw_k(layer, i) * coef%dpp(layer - 1)
-    ENDDO
+    If ( prof(j) % n2o_Data .And. coef % nn2o > 0 ) Then
+      n2o_k(:,i) = n2o_k(:,i) + n2or_k(:,i) / coef % n2ostar(:)
+    else    
+      n2o_k(:,i) =0._JPRB
+    Endif
 
-!-------------------------------------------------------------------
-!   calc adjoint of profile deviations
-!-------------------------------------------------------------------
+    If ( prof(j) % co2_Data .And. coef % nco2 > 0 ) Then
+      co2_k(:,i) = co2_k(:,i) + co2r_k(:,i) / coef % co2star(:)
+    else
+      co2_k(:,i) =0._JPRB
+    Endif
 
-    DO layer = 1, prof_k(i)%nlayers
+    If ( prof(j) % ozone_Data .And. coef % nozone > 0 ) Then
+      o_k(:,i) = o_k(:,i) + or_k(:,i) / coef % ostar(:)
+      t_k(:,i) = t_k(:,i)+ tro_k(:,i)/coef % to3star(:)
+    else
+      o_k(:,i) = 0._JPRB
+    Endif
 
-      IF (opts%ch4_Data .AND. coef%nch4 > 0) THEN
-        ch4_k(layer, i) = ch4_k(layer, i) + ch4r_k(layer, i) / coef%ch4star(layer)
-      ELSE
-        ch4_k(layer, i) = 0._JPRB
-      ENDIF
+    w_k(:,i) = w_k(:,i) + wr_k(:,i) / coef % wstar(:)
+    t_k(:,i) = t_k(:,i) + tr_k(:,i) / coef % tstar(:)
+ 
+    If ( prof(j) % ozone_Data .And. coef % nozone > 0 ) Then
+      t_k(:,i) = t_k(:,i) + dto_k(:,i)
+    Endif
+    t_k(:,i) = t_k(:,i) + dt_k(:,i)
 
+  !-------------------------------------------------------------------
+  !   calc adjoint of profile layer means
+  !-------------------------------------------------------------------
 
-      IF (opts%co_Data .AND. coef%nco > 0) THEN
-        co_k(layer, i) = co_k(layer, i) + cor_k(layer, i) / coef%costar(layer)
-      ELSE
-        co_k(layer, i) = 0._JPRB
-      ENDIF
+    If ( prof(j) % ch4_Data .And. coef % nch4 > 0 ) Then
+     prof_k(i) % ch4(1 : prof_k(i) % nlevels-1) = prof_k(i) % ch4(1 : prof_k(i) % nlevels-1) +&
+            & 0.5_JPRB *ch4_k(2 : prof_k(i) % nlevels,i ) 
+     prof_k(i) % ch4(2 : prof_k(i) % nlevels)   = prof_k(i) % ch4(2 : prof_k(i) % nlevels) +&
+            & 0.5_JPRB *ch4_k(2 : prof_k(i) % nlevels,i ) 
+     prof_k(i) % ch4(1) = prof_k(i) % ch4(1) + ch4_k(1,i)
+    Endif
 
+    If ( prof(j) % n2o_Data .And. coef % nn2o > 0 ) Then
+     prof_k(i) % n2o(1 : prof_k(i) % nlevels-1) = prof_k(i) % n2o(1 : prof_k(i) % nlevels-1) +&
+            & 0.5_JPRB *n2o_k(2 : prof_k(i) % nlevels,i ) 
+     prof_k(i) % n2o(2 : prof_k(i) % nlevels)   = prof_k(i) % n2o(2 : prof_k(i) % nlevels) +&
+            & 0.5_JPRB *n2o_k(2 : prof_k(i) % nlevels,i ) 
+     prof_k(i) % n2o(1) = prof_k(i) % n2o(1) + n2o_k(1,i)
+    Endif
 
-      IF (opts%n2o_Data .AND. coef%nn2o > 0) THEN
-        n2o_k(layer, i) = n2o_k(layer, i) + n2or_k(layer, i) / coef%n2ostar(layer)
-      ELSE
-        n2o_k(layer, i) = 0._JPRB
-      ENDIF
+    If ( prof(j) % co_Data .And. coef % nco > 0 ) Then
+     prof_k(i) % co(1 : prof_k(i) % nlevels-1) = prof_k(i) % co(1 : prof_k(i) % nlevels-1) +&
+            & 0.5_JPRB *co_k(2 : prof_k(i) % nlevels,i ) 
+     prof_k(i) % co(2 : prof_k(i) % nlevels)   = prof_k(i) % co(2 : prof_k(i) % nlevels) +&
+            & 0.5_JPRB *co_k(2 : prof_k(i) % nlevels,i ) 
+     prof_k(i) % co(1) = prof_k(i) % co(1) + co_k(1,i)
+    Endif
 
+    If ( prof(j) % co2_Data .And. coef % nco2 > 0 ) Then
+     prof_k(i) % co2(1 : prof_k(i) % nlevels-1) = prof_k(i) % co2(1 : prof_k(i) % nlevels-1) +&
+            & 0.5_JPRB *co2_k(2 : prof_k(i) % nlevels,i )  
+     prof_k(i) % co2(2 : prof_k(i) % nlevels)   = prof_k(i) % co2(2 : prof_k(i) % nlevels) +&
+            & 0.5_JPRB *co2_k(2 : prof_k(i) % nlevels,i )  
+     prof_k(i) % co2(1) = prof_k(i) % co2(1) + co2_k(1,i)
+    Endif
 
-      IF (opts%co2_Data .AND. coef%nco2 > 0) THEN
-        co2_k(layer, i) = co2_k(layer, i) + co2r_k(layer, i) / coef%co2star(layer)
-      ELSE
-        co2_k(layer, i) = 0._JPRB
-      ENDIF
+    If ( prof(j) % ozone_Data .And. coef % nozone > 0 ) Then
+     prof_k(i) % o3(1 : prof_k(i) % nlevels-1) = prof_k(i) % o3(1 : prof_k(i) % nlevels-1) +&
+            & 0.5_JPRB *o_k(2 : prof_k(i) % nlevels,i )  
+     prof_k(i) % o3(2 : prof_k(i) % nlevels)   = prof_k(i) % o3(2 : prof_k(i) % nlevels) +&
+            & 0.5_JPRB *o_k(2 : prof_k(i) % nlevels,i )  
+     prof_k(i) % o3(1) = prof_k(i) % o3(1) + o_k(1,i)
+    Endif
 
-
-      IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-        o_k(layer, i) = o_k(layer, i) + or_k(layer, i) / coef%ostar(layer)
-        t_k(layer, i) = t_k(layer, i) + tro_k(layer, i) / coef%to3star(layer)
-      ELSE
-        o_k(layer, i) = 0._JPRB
-      ENDIF
-
-      w_k(layer, i) = w_k(layer, i) + wr_k(layer, i) / coef%wstar(layer)
-      t_k(layer, i) = t_k(layer, i) + tr_k(layer, i) / coef%tstar(layer)
-
-      IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-        t_k(layer, i) = t_k(layer, i) + dto_k(layer, i)
-      ENDIF
-
-      t_k(layer, i) = t_k(layer, i) + dt_k(layer, i)
-    ENDDO
-
-!-------------------------------------------------------------------
-!   calc adjoint of profile layer means
-!-------------------------------------------------------------------
-
-    IF (opts%ch4_Data .AND. coef%nch4 > 0) THEN
-
-      DO level = 2, prof_k(i)%nlevels
-        layer = level - 1
-        prof_k(i)%ch4(level - 1) = prof_k(i)%ch4(level - 1) + 0.5_JPRB * ch4_k(layer, i)
-        prof_k(i)%ch4(level)     = prof_k(i)%ch4(level) + 0.5_JPRB * ch4_k(layer, i)
-      ENDDO
-
-    ENDIF
-
-
-    IF (opts%n2o_Data .AND. coef%nn2o > 0) THEN
-
-      DO level = 2, prof_k(i)%nlevels
-        layer = level - 1
-        prof_k(i)%n2o(level - 1) = prof_k(i)%n2o(level - 1) + 0.5_JPRB * n2o_k(layer, i)
-        prof_k(i)%n2o(level)     = prof_k(i)%n2o(level) + 0.5_JPRB * n2o_k(layer, i)
-      ENDDO
-
-    ENDIF
-
-
-    IF (opts%co_Data .AND. coef%nco > 0) THEN
-
-      DO level = 2, prof_k(i)%nlevels
-        layer = level - 1
-        prof_k(i)%co(level - 1) = prof_k(i)%co(level - 1) + 0.5_JPRB * co_k(layer, i)
-        prof_k(i)%co(level)     = prof_k(i)%co(level) + 0.5_JPRB * co_k(layer, i)
-      ENDDO
-
-    ENDIF
-
-
-    IF (opts%co2_Data .AND. coef%nco2 > 0) THEN
-
-      DO level = 2, prof_k(i)%nlevels
-        layer = level - 1
-        prof_k(i)%co2(level - 1) = prof_k(i)%co2(level - 1) + 0.5_JPRB * co2_k(layer, i)
-        prof_k(i)%co2(level)     = prof_k(i)%co2(level) + 0.5_JPRB * co2_k(layer, i)
-      ENDDO
-
-    ENDIF
-
-    IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-
-      DO level = 2, prof_k(i)%nlevels
-        layer = level - 1
-        prof_k(i)%o3(level - 1) = prof_k(i)%o3(level - 1) + 0.5_JPRB * o_k(layer, i)
-        prof_k(i)%o3(level)     = prof_k(i)%o3(level) + 0.5_JPRB * o_k(layer, i)
-      ENDDO
-
-    ENDIF
-
-    DO level = 2, prof_k(i)%nlevels
-      layer = level - 1
-      prof_k(i)%q(level - 1) = prof_k(i)%q(level - 1) + 0.5_JPRB * w_k(layer, i)
-      prof_k(i)%q(level)     = prof_k(i)%q(level) + 0.5_JPRB * w_k(layer, i)
-      prof_k(i)%t(level - 1) = prof_k(i)%t(level - 1) + 0.5_JPRB * t_k(layer, i)
-      prof_k(i)%t(level)     = prof_k(i)%t(level) + 0.5_JPRB * t_k(layer, i)
-    ENDDO
-
-  ENDDO
-
-  IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K', 1_jpim, ZHOOK_HANDLE)
-END SUBROUTINE rttov_setpredictors_9_solar_k
+    prof_k(i) % q(1 : prof_k(i) % nlevels-1) = prof_k(i) % q(1 : prof_k(i) % nlevels-1) +&
+         & 0.5_JPRB *w_k(2 : prof_k(i) % nlevels,i )  
+    prof_k(i) % q(2 : prof_k(i) % nlevels)   = prof_k(i) % q(2 : prof_k(i) % nlevels) +&
+         & 0.5_JPRB *w_k(2 : prof_k(i) % nlevels,i )  
+    prof_k(i) % q(1) = prof_k(i) % q(1) + w_k(1,i)
+ 
+    prof_k(i) % t(1 : prof_k(i) % nlevels-1) = prof_k(i) % t(1 : prof_k(i) % nlevels-1) +&
+         & 0.5_JPRB *t_k(2 : prof_k(i) % nlevels,i )  
+    prof_k(i) % t(2 : prof_k(i) % nlevels)   = prof_k(i) % t(2 : prof_k(i) % nlevels) +&
+         & 0.5_JPRB *t_k(2 : prof_k(i) % nlevels,i )  
+    prof_k(i) % t(1) = prof_k(i) % t(1) + t_k(1,i)
+ Enddo
+IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',1_jpim,ZHOOK_HANDLE)
+  
+End Subroutine rttov_setpredictors_9_solar_k

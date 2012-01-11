@@ -26,7 +26,7 @@ use yomhook , only: lhook,   dr_hook
 
 !* IFS
 use yomdim  , only: nflevg                      
-use yomgem  , only: yrvab
+use yomgem  , only: vah, vbh
 
 implicit none
          
@@ -91,7 +91,7 @@ zphys_vs5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+5)
 !* Set up pressure at ML
 do i_proma = 1, kproma
    z_sfc (i_proma) = p1d_x_xt5 (i_proma,7*nflevg+9)
-   zphys_ph5 (i_proma,1:nflevg+1) = yrvab%vbh (0:nflevg) * z_sfc (i_proma) + yrvab%vah (0:nflevg)
+   zphys_ph5 (i_proma,1:nflevg+1) = vbh (0:nflevg) * z_sfc (i_proma) + vah (0:nflevg)
 enddo
     
 do i_lev =  nflevg, 1, -1
@@ -177,7 +177,7 @@ zphys_vs5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+5)
 !* Set up pressure at ML
 do i_proma = 1, kproma
    z_sfc (i_proma) = p1d_x_xt5 (i_proma,7*nflevg+9)
-   zphys_ph5 (i_proma,1:nflevg+1) = yrvab%vbh (0:nflevg) * z_sfc (i_proma) + yrvab%vah (0:nflevg)
+   zphys_ph5 (i_proma,1:nflevg+1) = vbh (0:nflevg) * z_sfc (i_proma) + vah (0:nflevg)
 enddo
     
 do i_lev =  nflevg, 1, -1
@@ -215,6 +215,8 @@ call phys_ad (i_flevg, kproma, &
  &   zphys_teq5                , &            ! in:  ten_q
  &   zphys_sh5                 , &            ! in:  sh_sfc
  &   zphys_lh5                 , &            ! in:  lh_sfc
+ &   zphys_us5                 , &            ! in:  u_star
+ &   zphys_vs5                 , &            ! in:  v_star
  &   zphys_rfl5                , &            ! inout: rain flux
  &   zphys_sfl5                , &            ! inout: snow flux
  &   zphys_cwc5                , &            ! inout: cloud water
@@ -230,6 +232,8 @@ call phys_ad (i_flevg, kproma, &
  &   zphys_teq                 , &            ! out: ten_q, inc.
  &   zphys_sh                  , &            ! out: sh_sfc, inc.
  &   zphys_lh                  , &            ! out: lh_sfc, inc.
+ &   zphys_us                  , &            ! out: u_star, inc.
+ &   zphys_vs                  , &            ! out: v_star, inc.
  &   zphys_rfl                 , &            ! out: rain flux, inc.
  &   zphys_sfl                 , &            ! out: snow flux, inc.
  &   zphys_cwc                 , &            ! out: cloud water, inc.

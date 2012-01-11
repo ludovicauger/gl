@@ -49,7 +49,7 @@ if (dbname == '') then
   dbname='ECMA'
 endif
 call setcomcm(6)
-call sucoctp(6)
+call sucmoctp(6)
 
 ! impressions
 !-------------------

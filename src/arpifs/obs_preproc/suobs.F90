@@ -44,8 +44,6 @@ SUBROUTINE SUOBS
 !     R. El Khatib 31-Aug-2007 : initialize NVCGLPC
 !     K. Scipal  10/04/2008 : Introduce call to ASCATSM_CDFPAR to set up ASCAT soil moisture obs.
 !     Tan/Poli   20080812   : Introduce call to SUAEOLUS
-!     P. Lopez   06/08/2010 : Introduce call to GBRAD_SETUP (ground-based radars).
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,11 +57,12 @@ USE YOMANA   , ONLY : NANDAT
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMVAR   , ONLY :    LAVCGL   ,LMPCGL, LAEOLUSL2BP
 USE YOMVCGL  , ONLY : NVCGLPC
-USE YOMECTAB , ONLY : YECVAR,  NTSLTOB, NTSLTOBOFF, NTSLTOV, &
- & NTSLTOVOFF, NTSLNTV, NTSLNTVOFF, NTSLSCA, NTSLSCAOFF
+USE YOMECTAB , ONLY :    NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,&
+ & NTSLTOVOFF,NTSLNTV  ,NTSLNTVOFF,NTSLSCA  ,NTSLSCAOFF,&
+ & NTSLOTNO  
 USE YOMSCC   , ONLY : LSRERUN
 USE YOMOBS   , ONLY : LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT, LMKCMARPL_OPENMP, &
-  &                   LRSTBIAS_ODB, LAIREP_DpDt
+  &                                 LRSTBIAS_ODB
 USE YOMMP    , ONLY : MYPROC
 USE YOMMKODB , ONLY : LSCATINT ,L_SCAT_BIASSIG ,NBIASCOR &
  & ,L_NEW_T_BIAS ,L_NEW_RH_BIAS, LASCATSM
@@ -71,11 +70,8 @@ USE YOMDB    , ONLY : NPOOLS_ECMA
 USE MPL_MODULE , ONLY : MPL_END
 USE OML_MOD, ONLY : OML_INIT, OML_INIT_LOCK
 USE YOMCOSJO   , ONLY : LOBSCOR,LOBSCORDIAG
-USE YOMSC2   , ONLY : NFLDOBB1,NFLDOBB,NFLDOBB1_TLAD,NFLDOBB_TLAD
-USE YOEPHY     , ONLY : LEGBRAD
-USE MODULE_OBB1_MIX,ONLY : SUOBB, SUOBB_TLAD
-USE YOMGLOBS  ,ONLY : YGLOB
-USE GOMS_MIX , ONLY : YGOM, YGOM5
+USE YOMSC2   , ONLY : NFLDOBB1
+USE MODULE_OBB1_MIX,ONLY : SUOBB
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IANCDY &
@@ -99,6 +95,7 @@ END INTERFACE
 #include "defrun.intfb.h"
 #include "depererr.intfb.h"
 #include "iniersca.intfb.h"
+#include "inissmip.intfb.h"
 #include "mkcmarpl.intfb.h"
 #include "mkglobstab.intfb.h"
 #include "obatabs.intfb.h"
@@ -107,7 +104,6 @@ END INTERFACE
 #include "readoba.intfb.h"
 #include "reini.intfb.h"
 #include "setcom.intfb.h"
-#include "setup_tovscv.intfb.h"
 #include "suaeolus.intfb.h"
 #include "suamv.intfb.h"
 #include "suanct.intfb.h"
@@ -122,11 +118,11 @@ END INTERFACE
 #include "susatret.intfb.h"
 #include "suscre0.intfb.h"
 #include "suvnmb.intfb.h"
+#include "windaux.intfb.h"
 #include "writeoba.intfb.h"
 #include "ascatsm_cdfpar.intfb.h"
-#include "gbrad_setup.intfb.h"
+
 #include "suobscor.intfb.h"
-#include "airep_flight_phase.intfb.h"
 !     ------------------------------------------------------------------
 !*       1.       PRE-SET OBSERVATION PROCESSING
 !                 ------------------------------
@@ -152,8 +148,7 @@ CALL SUVNMB(NULOUT)
 
 !*       1.2.2  set-up dimension and pointers for horizontal interpolation
 
-CALL SUOBB(YGOM,NFLDOBB1,NFLDOBB)
-CALL SUOBB_TLAD(YGOM,NFLDOBB1_TLAD,NFLDOBB_TLAD)
+CALL SUOBB(NFLDOBB1)
 
 !*       1.2.3  set-up observation flag constants
 
@@ -180,6 +175,7 @@ ENDIF
 !*       1.4      INITIALIZE:
 !                 1. OBS ERRORS
 !                 2. SCAT PROCESSING
+!                 3. SSMI PROCESSING
 
 LLMKCMARPL=ANY(LMKCMARPL)
 WRITE(NULOUT,'('' SUOBS; INITIALIZE ANY(LMKCMARPL): '',L1,1X,&
@@ -194,6 +190,8 @@ IF(ANY(LMKCMARPL))  THEN
     !*        1.4.1 before getting into the ODB, read parameters for the ASCAT soil moisture transformation
     IF (LASCATSM) CALL ascatsm_cdfpar
   ENDIF
+  WRITE(NULOUT,'(''        SSMI PROCESSING '')')
+  CALL INISSMIP
 ENDIF
 
 !*       1.5      PRINT RUN DESCRIPTION
@@ -244,12 +242,12 @@ IF (LECFIO) THEN
 !                   in ODB type db
 
         IF(LRSTBIAS_ODB) THEN
-          CALL GSTATS(1737,0)
+          CALL GSTATS(1709,0)
           CALL GET_RS_T_BIAS
           IF(L_NEW_T_BIAS.OR.L_NEW_RH_BIAS) THEN
             CALL GET_NEW_RS_TRH_BIAS
           ENDIF
-          CALL GSTATS(1737,1)
+          CALL GSTATS(1709,1)
         ENDIF
         
         IF (LRPLSWAPOUT) THEN
@@ -306,13 +304,7 @@ IF (LECFIO) THEN
         WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
          & 'MAKECMA REPLACEMENT finishd on ',imkcmarpl_Date,imkcmarpl_Time  
 
-!*          2.3.2    CALCULATE Dp/Dt for AIREPs; all time slots(-1) and all pools(-1)
-
-        if(LAIREP_DpDt) then
-          CALL AIREP_FLIGHT_PHASE(-1,-1)
-        ENDIF
-
-!*          2.3.3    SAVE MAKECMA REPLACEMENT PRODUCTS
+!*          1.3.3    SAVE MAKECMA REPLACEMENT PRODUCTS
 
         IF (LRPLSWAPOUT) THEN
           WRITE(NULOUT,'('' * SAVE MAKECMA REPLACEMENT PRODUCTS '')')
@@ -322,7 +314,7 @@ IF (LECFIO) THEN
           IF (.NOT.LMKCMARPLO) CALL READOBA          
         ENDIF
 
-!*          2.3.4    CLOSE DB
+!*          1.3.4    CLOSE DB
 
         IF (LMKCMARPLO)  THEN
           WRITE(NULOUT,'('' * MAKECMA REPLACEMENT RUN ONLY; CLOSE DB '')')
@@ -339,6 +331,7 @@ IF (LECFIO) THEN
     ENDIF
   ENDIF
 ENDIF
+IF (LSCREEN) CALL WINDAUX !-- Create (ff,dd)/(dd,ff) into aux_1 & aux_2 -entries for u/v
 
 !*       2.1   OBSERVATION POINTER TABLES
 !*             WITH LMESSP=.TRUE. (AND NO CMA-I/O) IT SHOULD BE
@@ -346,17 +339,17 @@ ENDIF
 !*             FROM OBSVAD AND EVCOST MAY BE UN-NECESSARY.
 
 DO JTSLOT=1,NACTIM
-  YECVAR%NTSLOTNO=JTSLOT
+  NTSLOTNO=JTSLOT
   ITSLOTNO=JTSLOT
-! IADDR   = NTSLPT(YECVAR%NTSLOTNO)
-  IOBTOT  = NTSLTOB(YECVAR%NTSLOTNO)
-  IOFFTOT = NTSLTOBOFF(YECVAR%NTSLOTNO)
-  IOBTOV  = NTSLTOV(YECVAR%NTSLOTNO)
-  IOFFTOV = NTSLTOVOFF(YECVAR%NTSLOTNO)
-  IOBNTV  = NTSLNTV(YECVAR%NTSLOTNO)
-  IOFFNTV = NTSLNTVOFF(YECVAR%NTSLOTNO)
-  IOBSCA  = NTSLSCA(YECVAR%NTSLOTNO)
-  IOFFSCA = NTSLSCAOFF(YECVAR%NTSLOTNO)
+! IADDR   = NTSLPT(NTSLOTNO)
+  IOBTOT  = NTSLTOB(NTSLOTNO)
+  IOFFTOT = NTSLTOBOFF(NTSLOTNO)
+  IOBTOV  = NTSLTOV(NTSLOTNO)
+  IOFFTOV = NTSLTOVOFF(NTSLOTNO)
+  IOBNTV  = NTSLNTV(NTSLOTNO)
+  IOFFNTV = NTSLNTVOFF(NTSLOTNO)
+  IOBSCA  = NTSLSCA(NTSLOTNO)
+  IOFFSCA = NTSLSCAOFF(NTSLOTNO)
   IF(IOBTOT /= 0) THEN
     CALL OBATABS(ITSLOTNO,&
      & IOBTOT ,IOBTOV ,IOBNTV ,IOBSCA ,&
@@ -381,14 +374,7 @@ CALL SUOBAREA(-1,NOBTOT)
 
 !*       2.6   CREATE GLOBAL OBSERVATION TABLES
 
-YGOM%YGLOB => YGLOB
-YGOM5%YGLOB => YGLOB
-
-IF(LECFIO) CALL MKGLOBSTAB(YGOM%YGLOB)
-
-!*       2.6.1 TOVS CONTROL VARIABLE
-
-IF(LECFIO) CALL SETUP_TOVSCV
+IF(LECFIO) CALL MKGLOBSTAB
 
 !     Preconditioner for minimization, etc.
 
@@ -409,10 +395,6 @@ IF (LOBSCOR .OR. LOBSCORDIAG) CALL SUOBSCOR
 !*       2.9      Set-up for Aeolus DWL HLoS
 
 IF (LAEOLUSL2BP) CALL SUAEOLUS
-
-!*       2.10     Set-up for ground-based radars
-
-IF (LEGBRAD) CALL GBRAD_SETUP
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUOBS',1,ZHOOK_HANDLE)

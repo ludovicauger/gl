@@ -36,7 +36,7 @@ SUBROUTINE RDCMEMIFS(klevs, kproma   ,& ! in: soil levels, profiles
 !------------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
-USE YOMLUN, ONLY : NULOUT
+USE YOMLUN, ONLY : NULOUT, NULTMP
 USE YOMCMEMTYPES
 USE YOMCMEMPAR, ONLY : CIDVEG, CITVEG, CIATM,  LGPRINT,CNAMEID, LOFIELDEXP, nobs_atm,PPG, &
                     & LOMASK_OCEAN, LOMASK_AUTO, CFINOUT
@@ -223,9 +223,6 @@ SELECT CASE (LOFIELDEXP)
               ENDIF
          ! Ad-hoc sand and clay fractions based on the Van-Genuchten triangle
          SELECT CASE (isoiltype)
-           CASE (0)  ! Sea
-              fsand(JJ) = 0 
-              fclay(JJ) = 0
            CASE (1)  ! Coarse
               fsand(JJ) = 82 
               fclay(JJ) = 10
@@ -307,11 +304,7 @@ SELECT CASE (CIDVEG)
     CASE ('Tessel')
     !
     CALL VEGTABLE (RVLAI,RVCOV,RVTV,b,VWC,b1,b2,b3,ZNrh,ZNrv,Ztth,Zttv,Zhr,Zw_eff)
-    DO JJ = 1,N
-      fs_laiL(JJ) = phys_lail_fw(JJ)
-      zlaiH       = phys_laih_fw(JJ)
-    ENDDO
-    !fs_laiL(:) = rvlai(fTVL(:))
+    fs_laiL(:) = rvlai(fTVL(:))
     ! TESSEL vegetation map needs to account for bare soil
     ! Once LAI is computed, convert to ECOCLIMAP
     cvegl(:) = rvcov(fTVL(:)) 

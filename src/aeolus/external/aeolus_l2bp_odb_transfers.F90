@@ -79,9 +79,6 @@ subroutine aeolus_l2bp_ODB_Transfers(JOBS,JMASTER,&
 !     16-Apr-2009 J. de Kloe added workaround to ensure lat,lon,alt with L1B v1.11 and newer
 !                            are filled correctly
 !     26-Apr-2010 D. Tan     Index range 1-numACCDCols (=20) for Mie spectra pixel index
-!     20-May-2010 D. Tan     Placeholders for Mie_Resp_Calib_Data
-!     24-May-2010 D. Tan     Placeholders for [Mie,Rayl]_ch_tot_zero_wind_corr
-!     16-Mar-2011 M Rennie   Change sonde_type@hdr to retrtype@hdr
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -244,8 +241,6 @@ INTEGER(KIND=JPIM) :: JL1B
     integer            :: date_l1b_centroid_odb
     real(r8_)          :: time_l1b_centroid_odb
     TYPE(DateTimeType) :: DateTime_l1b_centroid ! structure
-
-INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
 
 !End of local variables for odb2l1b
 
@@ -474,16 +469,6 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
                    l1b%GWD_ADS%Mie_grnd_corr_wght_factor      = &
                      JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_GWDHLSWT_AT_AEOLUS_HDR), RMDI) ! [no unit]
 
-                   ! TODO: HBE terms
-
-                   l1b%GWD_ADS%Mie_ch_tot_zero_wind_corr      = &
-                     0._r8_
-                     !TODO: JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_TOTZWC_AT_AEOLUS_HDR), RMDI) ! m/s
-
-                   l1b%GWD_ADS%Rayl_ch_tot_zero_wind_corr     = &
-                     0._r8_
-                     !TODO: JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_RAY_TOTZWC_AT_AEOLUS_HDR), RMDI) ! m/s
-
                    L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K1 = &
                      JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_ERRQUANT_AT_AEOLUS_HDR(1)), RMDI)
                    L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K2 = &
@@ -491,52 +476,19 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
                    L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K3 = &
                      JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_ERRQUANT_AT_AEOLUS_HDR(3)), RMDI)
 
+                   ! TODO: L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(i_FreqStep)%Mie_Freq_Step_Res
+
                    do i_tobs = 1, 16
                       l1b%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Tripod_Obscur_Corr(i_tobs) = &
                         JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_TRIPOD_CORRN_AT_AEOLUS_HDR(i_tobs)), RMDI)
                    enddo
 
-                   n_freqStep=40 ! TODO: generalize placeholder
-                   do i_freqStep = 1, n_FreqStep
-                      L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
-                         Freq_Offset = &
-                            0.5_r8_ + (i_freqStep-1) * ( -0.025_r8_ ) ! TODO: generalize placeholder
-                      L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
-                         Freq_Valid = &
-                            .true. ! TODO: generalize placeholder
-                      L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
-                         Meas_Resp_Valid = &
-                            .true. ! TODO: generalize placeholder
-                      L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
-                         Ref_Pulse_Resp_Valid = &
-                            .true. ! TODO: generalize placeholder
-                      L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
-                         Meas_Resp = &
-                            L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
-                               Freq_Offset * (-10.593939_r8_ ) + 8.500407_r8_ ! TODO: generalize placeholders
-                      L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
-                         Meas_Err_Mie_Resp = &
-                            0._r8_ ! TODO: generalize placeholder
-                      L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
-                         Ref_Pulse_Resp = &
-                            L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
-                               Freq_Offset * (-10.595521_r8_ ) + 8.500117_r8_ ! TODO: generalize placeholders
-                      L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
-                         Ref_Pulse_Err_Mie_Resp = &
-                            0._r8_ ! TODO: generalize placeholder
-                   enddo
-
-                   L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq = &
-                     0._r8_ ! TODO: JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_RPZRFREQ_AT_AEOLUS_HDR), RMDI)
-                   L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Zero_Freq = &
-                     JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_MSZRFREQ_AT_AEOLUS_HDR), RMDI)
+                   ! TODO: ? L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq
+                   ! TODO: ? L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Zero_Freq
                    L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity = &
                      JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_RPMNSENS_AT_AEOLUS_HDR), RMDI)
                    L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity = &
                      JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_MSMNSENS_AT_AEOLUS_HDR), RMDI)
-
-                   ! TODO: Check need for L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Meas_Calib_Valid
-                   ! TODO: Check need for L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Ref_Pulse_Calib_Valid
 
                  endif
 
@@ -717,18 +669,8 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
 
                 ! construct a date-time stamp from the analysis and timeslot 
                 ! information present in the IFS ODB (ascii input data file)
-
-                ! IFS experiments for 20041002, 12Z
-                !date_analysis_odb = 20041002 !TODO: int(ROBHDR(JOBS, MDB_ANDATE_AT_DESC))
-                !time_analysis_odb = 120000   !TODO: ROBHDR(JOBS, MDB_ANTIME_AT_DESC)
-
-                ! IFS experiments for 20040307, 00Z
-                date_analysis_odb = 20040307 !TODO: int(ROBHDR(JOBS, MDB_ANDATE_AT_DESC))
-                time_analysis_odb = 000000   !TODO: ROBHDR(JOBS, MDB_ANTIME_AT_DESC)
-
-                !WRITE(NULERR,*) 'dt-debug: JOBS, MDB_ANDATE_AT_DESC, MDB_ANTIME_AT_DESC, 
-                !WRITE(NULERR,*) 'dt-debug: JOBS, MDB_ANDATE_AT_DESC, int(ROBHDR(JOBS, MDB_ANDATE_AT_DESC)) = ', JOBS, MDB_ANDATE_AT_DESC, int(ROBHDR(JOBS, MDB_ANDATE_AT_DESC))
-                !WRITE(NULERR,*) 'dt-debug: JOBS, MDB_ANTIME_AT_DESC, ROBHDR(JOBS, MDB_ANTIME_AT_DESC) = ', JOBS, MDB_ANTIME_AT_DESC, ROBHDR(JOBS, MDB_ANTIME_AT_DESC)
+                date_analysis_odb = 20041002 !TODO: int(ROBHDR(JOBS, MDB_ANDATE_AT_DESC))
+                time_analysis_odb = 120000   !TODO: ROBHDR(JOBS, MDB_ANTIME_AT_DESC)
 
                 date = convert_int_to_date( date_analysis_odb)
                 time = convert_HHMMSS_to_time(time_analysis_odb)
@@ -925,7 +867,7 @@ IMPLICIT NONE
 !         i_aeolus_2b_offset  = ( JMASTER - 1 ) * ( 2 * jp_num_aeolus_rangebins * istep_l2b_obs_classes )! Offset test
 !
 !         IF( (i_l2b_channel == 0) .AND. (i_l2b_rangebin == 1) .AND. (i_l2b == 1) )THEN
-!          IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) == JP_RETRTYPE_BIN01_L1B )THEN
+!          IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == JP_SONDE_TYPE_BIN01_L1B )THEN
 !            WRITE (NULOUT,*) 'aeolus_l2bp_wrapper: i_aeolus_hdr, i_aeolus_2b_offset = ',&
 !                            &           i_aeolus_hdr, i_aeolus_2b_offset
 !            CALL FLUSH(NULOUT)
@@ -944,7 +886,7 @@ IMPLICIT NONE
 !         ENDIF
 !
 !         ! Sanity check of current values vs pre-filled values for channel, aeolus_bin2b and hlos_method
-!          IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) == JP_RETRTYPE_BIN01_L1B )THEN
+!          IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == JP_SONDE_TYPE_BIN01_L1B )THEN
 !            WRITE (NULOUT,*) 'dt-debug: i_aeolus_2b, i_l2b = ',&
 !                            & i_aeolus_2b, i_l2b
 !            CALL FLUSH(NULOUT)
@@ -963,13 +905,13 @@ IMPLICIT NONE
 !                            & i_l2b, SATBODY(i_aeolus_2b, MDB_HLOS_METHOD_AT_AEOLUS_2B )
 !            CALL FLUSH(NULOUT)
 !         else
-!          IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) == JP_RETRTYPE_BIN01_L1B )THEN
+!          IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == JP_SONDE_TYPE_BIN01_L1B )THEN
 !            WRITE(NULOUT,*) 'dt-debug: aeolus_2b table entries match correctly'
 !            CALL FLUSH(NULOUT)
 !          ENDIF
 !         endif
 !
-!       IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) == JP_RETRTYPE_BIN01_L1B )THEN
+!       IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == JP_SONDE_TYPE_BIN01_L1B )THEN
 !         ! Set some dummy values for outputs of L2B processor
 !         zdummy_cog_lat = ROBHDR(JOBS,MDBLAT) + i_l2b * 0.2_JPRB ! Latitude ! TODO: generalize placeholder
 !         zdummy_cog_lon = ROBHDR(JOBS,MDBLON) - i_l2b * 0.2_JPRB ! Longitude ! TODO: generalize placeholder

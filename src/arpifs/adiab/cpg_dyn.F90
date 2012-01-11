@@ -171,7 +171,6 @@ SUBROUTINE CPG_DYN( &
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   K. Yessad (Dec 2009): deep-layer NH dynamics for LGWADV=F.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
-!   E. Bazile  19-01-2011 : Modified CP_FORCING input.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -307,11 +306,9 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
   ! corrector step).
   IF (LSFORC) THEN
     INBGFL = YGFL%NUMFLDS
-    CALL CP_FORCING(KST,KEND,PDT,PGFL(1,1,YFORC(1)%MP), &
-     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
-     & PGMV(1,1,YT0%MT),PGFL(1,1,YQ%MP),&
-     & PGMVT1(1,1,YT1%MU), PGMVT1(1,1,YT1%MV),&
-     & PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP))
+    CALL CP_FORCING(KST,KEND,PDT,PGFL(1,1,YFORC(1)%MP),PGFL, INBGFL, &
+     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMVT1(1,1,YT1%MU),&
+     & PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP))
   ENDIF
 
 !*       2.3   Simple physics.
@@ -361,11 +358,9 @@ IF (.NOT.LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)))
   ! A centered scheme is used for EUL.
   IF (LSFORC) THEN
     INBGFL = YGFL%NUMFLDS
-    CALL CP_FORCING(KST,KEND,PDT,PGFL(1,1,YFORC(1)%MP), &
-     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
-     & PGMV(1,1,YT0%MT),PGFL(1,1,YQ%MP),&
-     & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),&
-     & PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP))
+    CALL CP_FORCING(KST,KEND,PDT,PGFL(1,1,YFORC(1)%MP),PGFL, INBGFL, &
+     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMVT1(1,1,YT1%MU),&
+     & PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP))
   ENDIF
 
 !*       3.3   Simple physics.

@@ -10,14 +10,7 @@ SAVE
 !     Parameters relevant to AER's RRTM-LW radiation scheme
 
 !     980714  JJMorcrette
-!     20110322 JJMorcrette : additional comments
 !     ------------------------------------------------------------------
-
-! JPG    : maximum possible number of g-points in each band of RRTM_LW
-! JPBAND : number of longwave spectral bands
-! JPXSEC : number of cross-sections for active trace gases
-! JPINPX : maximum dimension of the array of active trace gases 
-! JPGPT  : total number of g-points in the (operational) spectrally-reduced RRTM_LW
 
 INTEGER(KIND=JPIM), PARAMETER :: JPG    = 16
 INTEGER(KIND=JPIM), PARAMETER :: JPBAND = 16
@@ -25,7 +18,6 @@ INTEGER(KIND=JPIM), PARAMETER :: JPXSEC = 4
 INTEGER(KIND=JPIM), PARAMETER :: JPINPX = 35
 INTEGER(KIND=JPIM), PARAMETER :: JPGPT  = 140
 
-!-- NGnn : number of g-points in each longwave spectral band
 INTEGER(KIND=JPIM), PARAMETER :: NG1  = 8
 INTEGER(KIND=JPIM), PARAMETER :: NG2  = 14
 INTEGER(KIND=JPIM), PARAMETER :: NG3  = 16
@@ -43,7 +35,6 @@ INTEGER(KIND=JPIM), PARAMETER :: NG14 = 2
 INTEGER(KIND=JPIM), PARAMETER :: NG15 = 2
 INTEGER(KIND=JPIM), PARAMETER :: NG16 = 2
 
-!-- NGSnn: accumulated number of g-points at the beginning of spectral band nn+1
 INTEGER(KIND=JPIM), PARAMETER :: NGS1  = 8
 INTEGER(KIND=JPIM), PARAMETER :: NGS2  = 22
 INTEGER(KIND=JPIM), PARAMETER :: NGS3  = 38

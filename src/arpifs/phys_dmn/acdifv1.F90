@@ -138,7 +138,6 @@ SUBROUTINE ACDIFV1 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        2008-10, Suppresion correction humidite negative - F. Bouyssel
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !        2011-02, Treatment of the desert aerosols and introduction of the key LMDUST -M. Mokhtari 
-!        2011-06: M. Jerczynski - some cleaning to meet norms
 
 !-----------------------------------------------------------------------
 
@@ -552,7 +551,7 @@ IF (LMDUST.AND.(NGFL_EXT/=0)) THEN
         PCFASV(JLON,KLEV,JGFL)=-ZMUL*ZIPOI(JLON,KLEV)
         PCFBSV(JLON,KLEV,JGFL)=ZMUL*(PSV(JLON,KLEV,JGFL)+ZELIM*PCFBSV(JLON,KLEV-1,JGFL))
       ENDDO
-
+!
   ENDDO   !  ENDDO NGFL_EXT
 ENDIF     !  ENDIF (LMDUST & NGFL_EXT)
 

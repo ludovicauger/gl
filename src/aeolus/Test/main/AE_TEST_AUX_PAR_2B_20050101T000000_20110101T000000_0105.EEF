@@ -21,7 +21,6 @@ J. de Kloe         06-Jan-2010   add some new switches
 J. de Kloe         19-Jan-2010   add a number of new screening switches
 D. Tan             25-Jan-2010   Increase xmlns and ref_doc to 01.50
 J. de Kloe         23-Mar-2010   several new elements and unit corrections
-J. de Kloe         19-Nov-2010   added units in MPH and SPH
 =========================================================================-->
 <Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50">
   <Earth_Explorer_Header>
@@ -63,28 +62,28 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
         <Rel_Orbit>+00000</Rel_Orbit>
         <Abs_Orbit>+00000</Abs_Orbit>
         <State_Vector_Time></State_Vector_Time>
-        <Delta_UT1 unit="s">+.000000</Delta_UT1>
-        <X_Position unit="m">+0000000.000</X_Position>
-        <Y_Position unit="m">+0000000.000</Y_Position>
-        <Z_Position unit="m">+0000000.000</Z_Position>
-        <X_Velocity unit="m/s">+0000.000000</X_Velocity>
-        <Y_Velocity unit="m/s">+0000.000000</Y_Velocity>
-        <Z_Velocity unit="m/s">+0000.000000</Z_Velocity>
+        <Delta_UT1>+.000000</Delta_UT1>
+        <X_Position>+0000000.000</X_Position>
+        <Y_Position>+0000000.000</Y_Position>
+        <Z_Position>+0000000.000</Z_Position>
+        <X_Velocity>+0000.000000</X_Velocity>
+        <Y_Velocity>+0000.000000</Y_Velocity>
+        <Z_Velocity>+0000.000000</Z_Velocity>
         <Vector_Source></Vector_Source>
         <Spare_4></Spare_4>
         <Utc_Sbt_Time></Utc_Sbt_Time>
         <Sat_Binary_Time>+0000000000</Sat_Binary_Time>
-        <Clock_Step unit="ps">+0000000000</Clock_Step>
+        <Clock_Step>+0000000000</Clock_Step>
         <Spare_5></Spare_5>
         <Leap_Utc></Leap_Utc>
         <Leap_Sign>+000</Leap_Sign>
         <Leap_Err>false</Leap_Err>
         <Spare_6></Spare_6>
         <Product_Err>false</Product_Err>
-        <Tot_Size unit="bytes">+619001</Tot_Size>
-        <Sph_Size unit="bytes">+5144</Sph_Size>
+        <Tot_Size>+619001</Tot_Size>
+        <Sph_Size>+5144</Sph_Size>
         <Num_Dsd>+1</Num_Dsd>
-        <Dsd_Size unit="bytes">+288</Dsd_Size>
+        <Dsd_Size>+288</Dsd_Size>
         <Num_Data_Sets>+1</Num_Data_Sets>
         <Spare_7></Spare_7>
       </Main_Product_Header>
@@ -95,10 +94,10 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
             <Ds_Name>Level_2B_Proc_Params</Ds_Name>
             <Ds_Type>G</Ds_Type>
             <Filename>Unused</Filename>
-            <Ds_Offset unit="bytes">0</Ds_Offset>
-            <Ds_Size unit="bytes">6240</Ds_Size>
+            <Ds_Offset>0</Ds_Offset>
+            <Ds_Size>6240</Ds_Size>
             <Num_Dsr>1</Num_Dsr>
-            <Dsr_Size unit="bytes">6240</Dsr_Size>
+            <Dsr_Size>6240</Dsr_Size>
             <Byte_Order>3210</Byte_Order>
             <Spare_1></Spare_1>
           </Dsd>
@@ -167,7 +166,6 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
           <ScatRatio_Method2>Scat_Ratio_One_If_No_Mie</ScatRatio_Method2>
           <PartExt_Method>PartExt_Method_Old</PartExt_Method>
           <MolExt_Method>MolExt_Method_Proper</MolExt_Method>
-          <Minimum_Altitude_for_Assuming_Rho_1 unit="km">10.0</Minimum_Altitude_for_Assuming_Rho_1>
         </Optical_Properties_Params>
         <Error_Quantifier_Params>
           <ErrorQuantMethod_Mie>ErrorQuantMethod_Mie_1Bweighted</ErrorQuantMethod_Mie>
@@ -205,7 +203,6 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
           </Corrupt_Data_Detection_Params>
         </Common_Processing_Params>
         <Mie_Algorithm_Params>
-          <Copy_L1B_Mie_Core_Algorithm_Params>True</Copy_L1B_Mie_Core_Algorithm_Params>
           <Mie_Height_Assignment_Method>use_fixed_weight</Mie_Height_Assignment_Method>
           <Mie_Height_Weight_Upper>0.5</Mie_Height_Weight_Upper>
           <Skip_Mie_Non_Linearity_Correction>False</Skip_Mie_Non_Linearity_Correction>

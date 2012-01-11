@@ -29,7 +29,7 @@ SUBROUTINE cvarbcin
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
-USE YOMJG   , ONLY : JB_STRUCT ! LSUBBG
+USE YOMJG   , ONLY : LSUBBG
 USE varbc_setup, ONLY : YVARBC, NOBGROUP, JPMXNPARAM
 
 IMPLICIT NONE
@@ -49,7 +49,7 @@ DO jg = 1, NOBGROUP
     zp(jp) = SUM(YVARBC(jg)%ACVARIN(jp,:) * YVARBC(jg)%APARAMS(1:inp))
   ENDDO
 
-  IF (JB_STRUCT%JB_DATA%LSUBBG) THEN
+  IF (LSUBBG) THEN
     YVARBC(jg)%APARAMS = zp(1:inp) + YVARBC(jg)%APARAM0 - YVARBC(jg)%APARAM5  
   ELSE
     YVARBC(jg)%APARAMS = zp(1:inp)

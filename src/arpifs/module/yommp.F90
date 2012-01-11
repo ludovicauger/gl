@@ -218,6 +218,112 @@ LOGICAL            :: LWRGRIDOPENMP
 !  nlocalindex  : global data structure containing local index
 !                 an ngptotg array that maps the local index into a
 !                 ngptot array for the owning proc
+
+!  -- SLCSET and SLRSET variables (based on NSLWIDE).
+!  naslb1  :  local inner dimension of semi-Lagrangian buffer. It is
+!             the number of columns in the core+halo region on this
+!             processor.
+!  nslprocs   : semi-Lagrangian communication :  number of processors
+!             this processor needs to communicate with.
+!  nslrpt     : the number of columns received from other PE's when
+!             computing the halo for interpolations.
+!  nslspt     : the number of columns sent to other PE's when
+!             computing the halo for interpolations.
+!  nslsta(ndgsal-nslwide:ndgenl+nslwide)  :  Start position in semi-
+!             Lagrangian buffer ZSLBUF1 of grid columns for each local
+!             and halo latitude.
+!  nslonl(ndgsal-nslwide:ndgenl+nslwide)  :  number of grid columns on
+!             each local and halo latitude in the semi-Lagrangian
+!             buffer ZSLBUF1. Only used in dm version.
+!  nsloff(ndgsal-nslwide:ndgenl+nslwide)  :  offset to the start of each
+!             local and halo latitude in the semi-Lagrangian buffer
+!             ZSLBUF1. Only used in dm version.
+!  nslext(1-ndlon:ndlon+ndlon,1-nslwide:ndgenl+nslwide) in dm version
+!  and nslext(nslext(0:ndlon+2,ndgsag:ndgeng) in sm version : pointer
+!             that makes sure addressing of points in the east-west
+!             extension zone is correct. It also handles the half
+!             latitude shift of extension latitudes at the poles.
+!             In the sm version this array is just the identity, but
+!             used in order to keep sm and dm code in common.
+!  nslsendpos: the addresses within the semi-Lagrangian buffer of point sent 
+!            from this PE.
+!  nslrecvpos: the addresses within the semi-Lagrangian buffer of point 
+!            received on this PE.
+!  nsendptr  : pointer to the first point for each of the PE's that has to 
+!            receive semi-Lagrangian halo-data from this. 
+!            Used for addressing nslsendpos().
+!  nrecvptr  : pointer to the first point for each of the PE's that are sending
+!            semi-Lagrangian halo-data to this PE. 
+!            Used for addressing nslrecvpos().
+!  nsendnum(nproc+1) : Pointing at the first semi-Lagrangian
+!            halo data entry this processor is sending to each of the
+!            other processors. The number of columns sent is equal to
+!            nsendnum(irecver+1)-nsendnum(irecver), and might be zero.
+!  nrecvnum(nproc+1) : Pointing at the first semi-Lagrangian
+!            halo data entry this processor is receiving from each of
+!            the other processors. The number of columns received is
+!            equal to nrecvnum(isender+1)-nrecvnum(isender), it might
+!            be zero.
+!  nslcore(ngptot) :  Pointer to this processors core region points
+!            within the semi-Lagrangian buffer
+!  nslcomm(nslprocs)  : semi-Lagrangian communication : list of the
+!             processors this proceesor has to communicate with.
+!  lslcomm(nslprocs)  : semi-Lagrangian communication : flag indicating
+!             whether this processor needs to communicate with a specific processor
+
+!  -- SUFPCSET and SUFPRSET variables (based on NFPWIDE).
+!  nafpb1      : FULL-POS version of naslb1
+!  nfpprocs    : FULL-POS version of nslprocs
+!  nfprpt      : FULL-POS version of nslrpt
+!  nfpspt      : FULL-POS version of nslspt
+!  nfpsta      : FULL-POS version of nslsta
+!  nfponl      : FULL-POS version of nslonl
+!  nfpoff      : FULL-POS version of nsloff
+!  nfpext      : FULL-POS version of nslext
+!  nfpsendpos  : FULL-POS version of nslsendpos
+!  nfprecvpos  : FULL-POS version of nslrecvpos
+!  nfpsendptr  : FULL-POS version of nsendptr
+!  nfprecvptr  : FULL-POS version of nrecvptr
+!  nfpcore     : FULL-POS version of nslcore
+!  nfpcomm     : FULL-POS version of nslcomm
+
+!   -- SLCSET variables (based on NOBWIDE)
+!  nobsta      : observation version of nslsta
+!  nobonl      : observation version of nslonl
+!  noboff      : observation version of nsloff
+ 
+!  -- SLCSET variables (based on NRIWIDE - model grid).
+!  narib1      : Radiation input version of naslb1
+!  nriprocs    : Radiation input version of nslprocs
+!  nrirpt      : Radiation input version of nslrpt
+!  nrispt      : Radiation input version of nslspt
+!  nrista      : Radiation input version of nslsta
+!  nrionl      : Radiation input version of nslonl
+!  nrioff      : Radiation input version of nsloff
+!  nriext      : Radiation input version of nslext
+!  nrisendpos  : Radiation input version of nslsendpos
+!  nrirecvpos  : Radiation input version of nslrecvpos
+!  nrisendptr  : Radiation input version of nsendptr
+!  nrirecvptr  : Radiation input version of nrecvptr
+!  nricore     : Radiation input version of nslcore
+!  nricomm     : Radiation input version of nslcomm
+
+!  -- SLCSET variables (based on NROWIDE - radiation grid).
+!  narob1      : Radiation input version of naslb1
+!  nroprocs    : Radiation input version of nslprocs
+!  nrorpt      : Radiation input version of nslrpt
+!  nrospt      : Radiation input version of nslspt
+!  nrosta      : Radiation input version of nslsta
+!  nroonl      : Radiation input version of nslonl
+!  nrooff      : Radiation input version of nsloff
+!  nroext      : Radiation input version of nslext
+!  nrosendpos  : Radiation input version of nslsendpos
+!  nrorecvpos  : Radiation input version of nslrecvpos
+!  nrosendptr  : Radiation input version of nsendptr
+!  nrorecvptr  : Radiation input version of nrecvptr
+!  nrocore     : Radiation input version of nslcore
+!  nrocomm     : Radiation input version of nslcomm
+
 ! ------------------------------------------------------------------
 
 !  ncombflen : Size of communication buffer. This is the maximum per
@@ -262,6 +368,65 @@ LOGICAL,ALLOCATABLE:: LSPLITLAT(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: MYLATS(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NVMODIST(:,:)
 
+!     -- SLCSET and SLRSET variables (based on NSLWIDE).
+
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSLSTA(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSLONL(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSLOFF(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSLEXT(:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSLSENDPOS(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSLRECVPOS(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSENDPTR(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRECVPTR(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSLCORE(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSLCOMM(:)
+LOGICAL           ,ALLOCATABLE:: LSLCOMM(:,:)
+
+!     -- SUFPCSET and SUFPRSET variables (based on NFPWIDE).
+
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPSTA(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPONL(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPOFF(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPEXT(:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPSENDPOS(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPRECVPOS(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPSENDPTR(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPRECVPTR(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPCORE(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPCOMM(:)
+
+!     -- SLCSET variables (based on NOBWIDE)
+
+INTEGER(KIND=JPIM),ALLOCATABLE:: NOBSTA(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NOBONL(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NOBOFF(:)
+
+!     -- SLCSET variables (based on NRIWIDE).
+
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRISTA(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRIONL(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRIOFF(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRIEXT(:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRISENDPOS(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRIRECVPOS(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRISENDPTR(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRIRECVPTR(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRICORE(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRICOMM(:)
+
+!     -- SLCSET variables (based on NROWIDE).
+
+INTEGER(KIND=JPIM),ALLOCATABLE:: NROSTA(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NROONL(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NROOFF(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NROEXT(:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NROSENDPOS(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRORECVPOS(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NROSENDPTR(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NRORECVPTR(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NROCORE(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NROCOMM(:)
+
 INTEGER(KIND=JPIM) :: NUMXP
 INTEGER(KIND=JPIM) :: NPSP
 INTEGER(KIND=JPIM) :: NSPEC2V
@@ -277,6 +442,34 @@ INTEGER(KIND=JPIM) :: MYFRSTACTLAT
 INTEGER(KIND=JPIM) :: MYLSTACTLAT
 INTEGER(KIND=JPIM) :: NPTRFLOFF
 INTEGER(KIND=JPIM) :: NCOMBFLEN
+
+!     -- scalar integers depending on NSLWIDE.
+
+INTEGER(KIND=JPIM) :: NASLB1
+INTEGER(KIND=JPIM) :: NSLPROCS
+INTEGER(KIND=JPIM) :: NSLRPT
+INTEGER(KIND=JPIM) :: NSLSPT
+
+!     -- scalar integers depending on NFPWIDE.
+
+INTEGER(KIND=JPIM) :: NAFPB1
+INTEGER(KIND=JPIM) :: NFPPROCS
+INTEGER(KIND=JPIM) :: NFPRPT
+INTEGER(KIND=JPIM) :: NFPSPT
+
+!     -- scalar integers depending on NRIWIDE.
+
+INTEGER(KIND=JPIM) :: NARIB1
+INTEGER(KIND=JPIM) :: NRIPROCS
+INTEGER(KIND=JPIM) :: NRIRPT
+INTEGER(KIND=JPIM) :: NRISPT
+
+!     -- scalar integers depending on NROWIDE.
+
+INTEGER(KIND=JPIM) :: NAROB1
+INTEGER(KIND=JPIM) :: NROPROCS
+INTEGER(KIND=JPIM) :: NRORPT
+INTEGER(KIND=JPIM) :: NROSPT
 
 ! ----------------------------------------------------------------------
 

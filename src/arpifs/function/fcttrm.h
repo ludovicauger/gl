@@ -1,5 +1,6 @@
 !*
 !     ------------------------------------------------------------------
+#ifdef DOC
 
 !     CE COMDECK CONTIENT DEUX GROUPES DE FONCTIONS THERMODYNAMIQUES :
 
@@ -22,6 +23,7 @@
 !           TEST BINAIRE.
 
 !     ------------------------------------------------------------------
+#endif
 !     ABSOLUTE THERMODYNAMICAL FUNCTIONS .
 
 

@@ -71,7 +71,7 @@ use yomancs      , only: rmdi
 
 !* IFS
 use yomdim       , only: nflevg  
-use yomgem       , only: yrvab
+use yomgem       , only: vah, vbh
 use yomcst       , only: rg, rpi
       
 use paronedvar, only: npred_bias, rt_min, rt_max, rq_min, rq_max
@@ -213,7 +213,7 @@ if (onedvar_passive_ok(kid_dv)) then
 
   ! Construct Pressures & TCWV
   ptcwv_fg = 0.0_JPRB
-  ph_fg (1:nflevg+1) = yrvab%vbh (0:nflevg) * p_sfc + yrvab%vah (0:nflevg)      
+  ph_fg (1:nflevg+1) = vbh (0:nflevg) * p_sfc + vah (0:nflevg)      
   do i_lev = 1, nflevg
     p_fg (i_lev) = 0.5 * (ph_fg (i_lev+1) + ph_fg (i_lev))
     ptcwv_fg = ptcwv_fg + pq (i_lev) &

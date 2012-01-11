@@ -27,7 +27,6 @@ SUBROUTINE SUCOS
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      V. Guidard and C. Fischer 05-11-03: introduction of LEJK
 !      Y.Tremolet    29-May-2008 Print Jo table by bins
-!      A. Geer       22-Nov-2010 Event summary table 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,12 +63,9 @@ IF(.NOT.LSIMOB) THEN
     DO JCTP=1,JOT(JOTP)%size
       JOT(JOTP)%jost(JCTP)%cost(:,:)=0.0_JPRB
       JOT(JOTP)%jost(JCTP)%count(:,:)=0
-      JOT(JOTP)%jost(JCTP)%countall(:,:)=0
       JOT(JOTP)%jost(JCTP)%obserr(:)=0.0_JPRB
       JOT(JOTP)%jost(JCTP)%bgerr(:)=0.0_JPRB
       JOT(JOTP)%jost(JCTP)%obimpact(:,:)=0.0_JPRB
-      JOT(JOTP)%jost(JCTP)%status(:,:)=0
-      JOT(JOTP)%jost(JCTP)%event1(:,:)=0
     ENDDO
   ENDDO
 

@@ -16,7 +16,7 @@ CREATE VIEW obsort_hdr2allsky_body AS
     FROM index, hdr, sat, radiance, allsky, body, allsky_body
    WHERE (   ($all = 1)
 	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
-	  OR ($all = 2 ) )
+	  OR ($all = 2 AND zone@hdr = 1) )
      AND  paral($pe, target)
      AND (#allsky_body >= 1)
      AND (allsky_body.len@allsky > 0)

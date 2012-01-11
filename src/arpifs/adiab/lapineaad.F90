@@ -1,5 +1,6 @@
-SUBROUTINE LAPINEAAD(KST,KPROF,YDSL,KSTGLO,&
- & YDGSGEOM,YDCSGEOM,&
+SUBROUTINE LAPINEAAD(KST,KPROF,KSTGLO,&
+ & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,&
+ & PGNORDL,PGNORDM,PINDX,PINDY,&
  & PINC,KINC,KDIM1,KDIM2,&
  & PB1,PB2,PB15,&
  & PCCO,PCCO5,&
@@ -25,35 +26,43 @@ SUBROUTINE LAPINEAAD(KST,KPROF,YDSL,KSTGLO,&
 
 !        Explicit arguments :
 !        --------------------
-!          KST      - first element of arrays where computations are performed.
-!          KPROF    - depth of work.
-!          YDSL     - SL_STRUCT definition.
-!          KSTGLO   - global offset into nproma buffer.
-!          YDGSGEOM - grid point geometry.
-!          YDCSGEOM - computational sphere geometry.
+!          KST     - first element of arrays where computations are performed.
+!          KPROF   - depth of work.
+!          KSTGLO  - global offset into nproma buffer.
+!          PCOLON  - cos(computational sphere longitude).
+!          PSILON  - sin(computational sphere longitude).
+!          PGM     - mapping factor.
+!          PGEMU   - sin(geographical latitude).
+!          PGSQM2  - cos(geographical latitude).
+!          PGECLO  - cos(geographical longitude).
+!          PGESLO  - sin(geographical longitude).
+!          PGNORDL - zonal component of the vector directed towards the true North pole.
+!          PGNORDM - meridian component of the vector directed towards the true North pole.
+!          PINDX   - x coordinate on the plane.
+!          PINDY   - y coordinate on the plane.
 !          KDIM1,KDIM2 - dimensions of KINC, PINC
-!          KINC     - addresses of interpolation increments in global buffer
-!          PINC     - interpolation increments to global buffer (vector only)
-!          PB1      - SLBUF1-buffer for interpolations.
-!          PB2      - SLBUF2-buf to communicate info from non lag. to lag. dyn.
-!          PB15     - SLBUF1-buf traj for interpolations.
+!          KINC    - addresses of interpolation increments in global buffer
+!          PINC    - interpolation increments to global buffer (vector only)
+!          PB1     - SLBUF1-buffer for interpolations.
+!          PB2     - SLBUF2-buf to communicate info from non lag. to lag. dyn.
+!          PB15    - SLBUF1-buf traj for interpolations.
 
-!          PCCO     - information about comput. space position of interpol. point.
-!          PCCO5    - cf. PCCO (trajectory)
-!          KL0      - index of the four western points
-!                     of the 16 points interpolation grid.
-!          PLSCAW   - linear weights (distances) for interpolations.
-!          PRSCAW   - non-linear weights for interpolations.
-!          PLSCAW5  - linear weights (distances) for interpolations (trajectory).
-!          PSCO     - information about geographic position of interpol. point.
-!          PLEV     - vertical coordinate of the interpolation point.
-!          PSCO5    - cf. PSCO (trajectory)
-!          PLEV5    - cf. PLEV (trajectory)
-!          PUF5     - interpolated U-wind (trajectory)
-!          PVF5     - interpolated V-wind (trajectory)
-!          POUT5    - indicator of O point of the SL trajectory (for LAM only).
-!                     If O lays inside the domain, the value is zero.
-!          KLOCK    - ??? (used for OpenMP purposes).
+!          PCCO    - information about comput. space position of interpol. point.
+!          PCCO5   - cf. PCCO (trajectory)
+!          KL0     - index of the four western points
+!                    of the 16 points interpolation grid.
+!          PLSCAW  - linear weights (distances) for interpolations.
+!          PRSCAW  - non-linear weights for interpolations.
+!          PLSCAW5 - linear weights (distances) for interpolations (trajectory).
+!          PSCO    - information about geographic position of interpol. point.
+!          PLEV    - vertical coordinate of the interpolation point.
+!          PSCO5   - cf. PSCO (trajectory)
+!          PLEV5   - cf. PLEV (trajectory)
+!          PUF5    - interpolated U-wind (trajectory)
+!          PVF5    - interpolated V-wind (trajectory)
+!          POUT5   - indicator of O point of the SL trajectory (for LAM only).
+!                    If O lays inside the domain, the value is zero.
+!          KLOCK   - ??? (used for OpenMP purposes).
 
 !        Implicit arguments :
 !        --------------------
@@ -96,8 +105,6 @@ SUBROUTINE LAPINEAAD(KST,KPROF,YDSL,KSTGLO,&
 !   F. Vana     13-Jan-2009: TL/AD of SLHD
 !   K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
-!   G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
-!   G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -108,20 +115,18 @@ USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,NDGUNG   ,&
  & NDGUXG   ,NDLUNG   ,NDLUXG   ,NFLEVG   ,NDGSAH   ,&
  & NDGENH   ,NRLEVX   ,NPROMA   ,NFLSA    ,NFLEN
 USE YOMCT0   , ONLY : LRPLANE
-USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD,LSLHD_OLD
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD
 USE YOMDYN   , ONLY : NITMP    ,VETAON   ,VETAOX   ,LSETTLST ,LELTRA   ,LADVF
 USE YOMCST   , ONLY : RPI
-USE YOMGEM   , ONLY : TCSGEOM  ,NLOENG
-USE YOMGC    , ONLY : TGSGEOM
+USE YOMGEM   , ONLY : NLOENG
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMRIP   , ONLY : RTDT
-USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2 ,NFLDSLB15
-USE YOMMP    , ONLY : NFRSTLOFF
+USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB1 ,NFLDSLB2 ,NFLDSLB15
+USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF,NASLB1
 USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 USE PTRSLB1  , ONLY : MSLB1UR9 ,MSLB1VR9
 USE PTRSLB15 , ONLY : MSLB1UR95,MSLB1VR95
 USE PTRSLB2  , ONLY : MSLB2KAPPA,MSLB2KAPPA5
-USE EINT_MOD , ONLY : SL_STRUCT
 USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAW ,YYTLSCAW
 
 !------------------------------------------------------------------------------
@@ -130,17 +135,25 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
-TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(NPROMA)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KINC(KDIM1,KDIM2,NITMP)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PINC(KDIM1,KDIM2,NITMP)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM1
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM2
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(YDSL%NASLB1,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(YDSL%NASLB1,NFLDSLB15)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(NASLB1,NFLDSLB15)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO(NPROMA,NFLEVG,YYTCCO%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO5(NPROMA,NFLEVG,YYTCCO%NDIM,NITMP)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(NPROMA,NFLEVG,0:3,NITMP)
@@ -194,19 +207,19 @@ IF (LHOOK) CALL DR_HOOK('LAPINEAAD',0,ZHOOK_HANDLE)
 
 ZDEPI=2.0_JPRB*RPI
 
-DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-YDSL%NSLWIDE)-NFRSTLOFF,&
-   & MIN(NDGENG,NDGENL+NFRSTLOFF+YDSL%NSLWIDE)-NFRSTLOFF  
+DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
+   & MIN(NDGENG,NDGENL+NFRSTLOFF+NSLWIDE)-NFRSTLOFF  
   IGLGLO=JGL+NFRSTLOFF
   ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
 ENDDO
 
 IF(LRPLANE) THEN
-  ZGMDTX (KST:KPROF)=0.5_JPRB*YDGSGEOM%GM(KST:KPROF)*RTDT/EDELX
-  ZGMDTY (KST:KPROF)=0.5_JPRB*YDGSGEOM%GM(KST:KPROF)*RTDT/EDELY
+  ZGMDTX (KST:KPROF)=0.5_JPRB*PGM(KST:KPROF)*RTDT/EDELX
+  ZGMDTY (KST:KPROF)=0.5_JPRB*PGM(KST:KPROF)*RTDT/EDELY
 ENDIF
 
-DO JGL=MAX(NDGSAH,LBOUND(YDSL%NSLOFF,1)),MIN(NDGENH,UBOUND(YDSL%NSLOFF,1))
-  ISTALAT(JGL)=YDSL%NSLOFF(JGL)
+DO JGL=MAX(NDGSAH,LBOUND(NSLOFF,1)),MIN(NDGENH,UBOUND(NSLOFF,1))
+  ISTALAT(JGL)=NSLOFF(JGL)
 ENDDO
 
 !     ------------------------------------------------------------------
@@ -236,9 +249,9 @@ ITIP=3
 ! * Remark: IL0,ZLSCAW5,ZWRL0,ZWRL05,ZUF0,ZVF0,ZWF0
 !   are not used in this call of LARCINAAD.
 
-CALL LARCINAAD(IDIM,KSTGLO,KST,KPROF,YDSL,&
- & ISTALAT,LSLHD,LSLHDQUAD,LSLHD_OLD,ITIP,IROT,LRPLANE,LLOCK_UP,ZLSDEPI,&
- & YDGSGEOM,YDCSGEOM,&
+CALL LARCINAAD(IDIM,KSTGLO,KST,KPROF,&
+ & ISTALAT,LSLHD,LSLHDQUAD,ITIP,IROT,LRPLANE,LLOCK_UP,ZLSDEPI,&
+ & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PSCO,PLEV,&
  & PSCO5(1,1,1,NITMP),PLEV5(1,1,NITMP),&
  & PB2(1,MSLB2KAPPA),PB2(1,MSLB2KAPPA5),&
@@ -257,15 +270,16 @@ CALL LARCINAAD(IDIM,KSTGLO,KST,KPROF,YDSL,&
 
 LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
 IF (LRPLANE) THEN
-  CALL ELARMESAD(KSTGLO,KST,KPROF,YDSL,ISTALAT,LLSETTLST,ZGMDTX,ZGMDTY,PB1,PB15,PB2,&
+  CALL ELARMESAD(KSTGLO,KST,KPROF,ISTALAT,LLSETTLST,&
+   & PINDX,PINDY,ZGMDTX,ZGMDTY,PB1,PB15,PB2,&
    & PINC,KINC,KDIM1,KDIM2,&
-   & ZLSDEPI,YDGSGEOM,YDCSGEOM,&
+   & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PSCO,PLEV,PCCO,&
    & KL0,KLOCK,PSCO5,PLEV5,PCCO5,PLSCAW5,POUT5)
 ELSE
-  CALL LARMESAD(KSTGLO,KST,KPROF,YDSL,ISTALAT,LLSETTLST,PB1,PB15,PB2,&
+  CALL LARMESAD(KSTGLO,KST,KPROF,ISTALAT,LLSETTLST,PB1,PB15,PB2,&
    & PINC,KINC,KDIM1,KDIM2,&
-   & ZLSDEPI,YDGSGEOM,YDCSGEOM,&
+   & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL,PGNORDM,&
    & PSCO,PLEV,PCCO,&
    & KL0,KLOCK,PSCO5,PLEV5,PCCO5,PUF5,PVF5,PLSCAW5)  
 ENDIF

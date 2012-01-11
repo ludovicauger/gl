@@ -22,7 +22,8 @@ MODULE TRAJ_MAIN_MOD
 !        G. Desroziers and K. Yessad (sept 2005):
 !         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !         - adapt option LTRAJHR to METEO-FRANCE configurations.
-!        J.Haseler     27-Feb-2007 Simplify logic !        Y.Tremolet    27-Nov-2008 Long window 4D-Var
+!        J.Haseler     27-Feb-2007 Simplify logic
+!        Y.Tremolet    27-Nov-2008 Long window 4D-Var
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -38,6 +39,7 @@ USE YOMDIM, ONLY: NFLEVG, NFLEVL, NSPEC2, NS3D, NPROMA, NGPBLKS, &
 USE YOMMP , ONLY: NBSETLEV, NBSETSP, MYSETV
 USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, &
  & NGRBLNSP
+USE SPECTRAL_FIELDS_MOD
 USE YOMTRAJ, ONLY: TRAJ_SPEC, TRAJ_BUF, NSMAX_TRAJ, &
  & NSMAX_BACKGR00, NSMAX_BACKGR01, NSMAX_BACKGR02, NSMAX_BACKGR03, &
  & BCKG_SPEC, BCKG_GMV, BCKG_GMVS, BCKG_GFL, LPRTTRAJ,  &
@@ -52,7 +54,6 @@ USE YOMGMV, ONLY : YT5,YT0
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMCST   , ONLY : RD
 USE YOMOP    , ONLY : CFNTRAJHRGRID,CFNTRAJHRSPEC,CFNTRAJBGGRID,CFNTRAJBGSPEC
-USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 

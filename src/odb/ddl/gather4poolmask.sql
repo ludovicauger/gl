@@ -8,8 +8,8 @@ READONLY;
 
 CREATE VIEW gather4poolmask AS
   SELECT DISTINCT timeslot@index, obstype, codetype, sensor
-                 ,bufrtype, subtype
+                 ,bufrtype, subtype, satellite_instrument
     FROM index, hdr
  ORDERBY timeslot@index, obstype, codetype, sensor
-        ,bufrtype, subtype
+        ,bufrtype, subtype, satellite_instrument
 ;

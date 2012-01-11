@@ -18,11 +18,10 @@ typedef struct _Keyword {
   int   mdivar;
 } Keyword;
 
-#define MONTHLY            1 
-#define CONSTANT           2
-#define EXPERIMENTAL       3
-#define USE_EMISKF_ONLY    4
-#define WHITELIST          5
+#define MONTHLY      1 
+#define CONSTANT     2
+#define EXPERIMENTAL 3
+#define WHITELIST    4
 
 Keyword FAILCODE[] = {
   "! FAILCODE :", 0, 0,
@@ -30,7 +29,6 @@ Keyword FAILCODE[] = {
   "constant", CONSTANT, 0,
   "experimental", EXPERIMENTAL, 0,
   "whitelist", WHITELIST, 0,
-  "use_emiskf_only", USE_EMISKF_ONLY, 0,
   NULL
 };
 

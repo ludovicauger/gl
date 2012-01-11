@@ -1,4 +1,4 @@
-SUBROUTINE distributedb(cdname_in, kall, kpes, knmxupd, kidx, kobstype, kcodetype, ksensor, kwindow_offset, lpoolno)
+SUBROUTINE distributedb(cdname_in, kall, kpes, knmxupd, kidx, kobstype, kcodetype, ksensor, lpoolno)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -10,8 +10,8 @@ USE yomvirt  , ONLY : vnproc
 USE YOMCT0   , ONLY : NPROC 
 USE str, only       : toupper, tolower
 USE yomdb
-USE YOMCOCTP  ,only : NGTHRB, NSCAT2, NSTRESAT, NRADA1, NSATEM, NSSMI, &
-                    & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NSMOS
+USE YOMCOCTP  ,only : NGTHRB, NSCAT2, NSTRO3, NRADA1, NSATEM, NSSMI, &
+                    & NSCATT, NSATOB, NRADAR, NLIMB
 
 implicit none
 INTERFACE
@@ -19,11 +19,15 @@ INTERFACE
 #include "xchangedatadistdb.h"
 #include "append_num.h"
 #include "copie_radsta.h"
+
+#include "getdb.h"
+#include "putdb.h"
+
 END INTERFACE
 
 character(len=*), intent(in)                    :: cdname_in
 INTEGER(KIND=JPIM), intent(in)                  :: kall, kpes, knmxupd, kidx
-integer(kind=JPIM), dimension(:), intent(in)    :: kobstype, kcodetype, ksensor, kwindow_offset
+integer(kind=JPIM), dimension(:), intent(in)    :: kobstype, kcodetype, ksensor
 integer(kind=JPIM), dimension(:), intent(inout) :: lpoolno
 
 INTEGER(KIND=JPIM), parameter    :: imult = 100
@@ -35,7 +39,7 @@ character(len=80)                :: satparent(7), satchild(2)
 INTEGER(KIND=JPIM)               :: nsatobt(size(satparent)), nsatcdt(size(satparent))
 
 INTEGER(KIND=JPIM)               :: nradparent, nradchild
-character(len=80)                :: radparent(3), radchild(1)
+character(len=80)                :: radparent(2), radchild(1)
 INTEGER(KIND=JPIM)               :: nradobt(size(radparent)), nradcdt(size(radparent))
 
 character(len=80), allocatable   :: ctables(:)
@@ -60,22 +64,21 @@ if (ODBMP_myproc == 1) write(0,*) 'Entering DISTRIBUTE_ODB for '//trim(cdname_in
 nsatparent = size(satparent)
 !*AF Here you would need to add new tables which requires to be distributed on the model grid
 !*AF no aeolus no radar_station, etc.
-satparent(1) = 'resat'     ; nsatobt(1) = NSATEM ; nsatcdt(1) = NSTRESAT
+satparent(1) = 'reo3'     ; nsatobt(1) = NSATEM ; nsatcdt(1) = NSTRO3
 satparent(2) = 'scatt'    ; nsatobt(2) = NSCATT ; nsatcdt(2) = -1 ! i.e. any
 satparent(3) = 'satob'    ; nsatobt(3) = NSATOB ; nsatcdt(3) = -1 ! i.e. any
 satparent(4) = 'limb'     ; nsatobt(4) = NLIMB  ; nsatcdt(4) = -1 ! i.e. any
 satparent(5) = 'radar'    ; nsatobt(5) = NRADAR ; nsatcdt(5) = NRADA1
 satparent(6) = 'ssmi'     ; nsatobt(6) = NSATEM ; nsatcdt(6) = NSSMI
-satparent(7) = 'smos'     ; nsatobt(7) = NSATEM ; nsatcdt(7) = NSMOS
+satparent(7) = 'atovs'    ; nsatobt(7) = NSATEM ; nsatcdt(7) = NGTHRB
 
 nsatchild = size(satchild)
 satchild(1) = 'body'
-satchild(2) = 'averaging_kernel'
+satchild(2) = 'pred'
 
 nradparent = size(radparent)
-radparent(1) = 'allsky'     ; nradobt(1) = NSATEM ; nradcdt(1) = NSSMI
-radparent(2) = 'cloud_sink' ; nradobt(2) = NSATEM ; nradcdt(2) =  -1  ! i.e. any
-radparent(3) = 'collocated_imager_information'  ; nradobt(3) = NSATEM ; nradcdt(3) =  NGTHRB  ! i.e. any
+radparent(1) = 'allsky'     ; nradobt(1) = NSATEM ; nradcdt(1) = NSSMI 
+radparent(2) = 'surfemiss'  ; nradobt(2) = NSATEM ; nradcdt(2) =  -1  ! i.e. any
 
 nradchild = size(radchild)
 radchild(1) = 'body'
@@ -98,11 +101,11 @@ allnmypools = ODB_poolinfo(ihandle_in, allmypoolids)
 !== compute hdr_min i.e. the minimun poolno for this sub-database
 !== should be vnproc+1 for CCMA and any value for ECMA
 !== we assume CCMA --> CCMA.obs and CCMA.grid
-!if (trim(cdname_in) .eq. 'CCMA') then
-!   ihdr_min = vnproc +1 
-!else
+if (trim(cdname_in) .eq. 'CCMA') then
+   ihdr_min = vnproc +1 
+else
    ihdr_min = MINVAL ( lpoolno, lpoolno > 0)
-!end if
+end if
 !*AFwrite(0,*) 'DISTRIBUTEDB: ihdr_min = ', ihdr_min
 ! Need to find the list of pools we will have to use with lpoolno
 nmypools = 0
@@ -155,7 +158,7 @@ j = table_lookup(target, LLdone)
 if (j > 0) LLdone(j) = .true.
 
 
-!== Radiance children body-tables (allsky_body, etc.)
+!== Radiance children body-tables (allsky_body, surfemiss_body, etc.)
 do jloop=1,nradparent
     target = radparent(jloop)
     j = table_lookup(target, LLdone)
@@ -183,7 +186,7 @@ do jloop=1,nradparent
                                    & trim(obsdist_)//target,      &! cdview
                                    & cdname_in, ihandle_in,       &
                                    & kall, itype, kidx, kobstype, &
-                                   & kcodetype, ksensor, kwindow_offset, nmypools, mypoolids, kpes, ihdr_min)
+                                   & kcodetype, ksensor, nmypools, mypoolids, kpes, ihdr_min)
               if (L_swapout) then
                  iret = ODB_swapout(ihandle_in, ctables(j2), poolno=-1)
               endif
@@ -194,7 +197,7 @@ do jloop=1,nradparent
     end if
 enddo
 
-!== Radiance children hdr-tables (allsky, etc.)
+!== Radiance children hdr-tables (allsky, surfemiss, etc.)
 
 do jloop=1,nradparent
   target = radparent(jloop)
@@ -220,7 +223,7 @@ do jloop=1,nradparent
                            & trim(obsdist_)//target,          &! cdview
                            & cdname_in, ihandle_in,           &
                            & kall, itype, kidx,               &
-                           & kobstype, kcodetype, ksensor, kwindow_offset, &
+                           & kobstype, kcodetype, ksensor,     &
                            & nmypools, mypoolids, kpes, ihdr_min) 
 
       j2 = 0
@@ -255,8 +258,7 @@ do jloop=1,nsatparent
                                    & trim(obsdist_)//target,      &! cdview
                                    & cdname_in, ihandle_in,       &
                                    & kall, itype, kidx, kobstype, &
-                                   & kcodetype, ksensor, kwindow_offset, &
-                                   & nmypools, mypoolids, kpes, ihdr_min) 
+                                   & kcodetype, ksensor, nmypools, mypoolids, kpes, ihdr_min) 
               if (L_swapout) then
                  iret = ODB_swapout(ihandle_in, ctables(j2), poolno=-1)
               endif
@@ -286,7 +288,7 @@ do jloop=1,nsatparent
                            & trim(obsdist_)//target,          &! cdview
                            & cdname_in, ihandle_in,           &
                            & kall, itype, kidx,               &
-                           & kobstype, kcodetype, ksensor,kwindow_offset,     &
+                           & kobstype, kcodetype, ksensor,     &
                            & nmypools, mypoolids, kpes, ihdr_min) 
 
 !*AF problem when running interactively
@@ -316,21 +318,6 @@ do jloop=1,nsatparent
 enddo
 
 !== RADIANCE-table
-!- body-part first
-target = 'radiance_body'
-j = table_lookup(target, LLdone)
-if (j > 0) then
-  itype=0
-  if (trim(cdname_in) .eq. 'CCMA' .or. &
-      (kobstype(kidx) .eq. NSATEM .and.  &
-       (kcodetype(kidx) .eq. NSSMI .or. kcodetype(kidx) .eq. NGTHRB ))) then
-      CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,         &
-                           & cdname_in, ihandle_in,                               &
-                           & kall, itype, kidx, kobstype, kcodetype, ksensor,     &
-                           & kwindow_offset, nmypools, mypoolids, kpes, ihdr_min)
-  endif
-  LLdone(j) = .true.
-endif
 
 target = 'radiance'
 j = table_lookup(target, LLdone)
@@ -339,7 +326,7 @@ if (j > 0) then
   CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,         &
                        & cdname_in, ihandle_in,                               &
                        & kall, itype, kidx, kobstype, kcodetype, ksensor,     &
-                       & kwindow_offset, nmypools, mypoolids, kpes, ihdr_min)
+                       & nmypools, mypoolids, kpes, ihdr_min)
   LLdone(j) = .true.
 endif
 
@@ -352,39 +339,7 @@ if (j > 0) then
   CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,         &
                        & cdname_in, ihandle_in,                               &
                        & kall, itype, kidx, kobstype, kcodetype, ksensor,     &
-                       & kwindow_offset, nmypools, mypoolids, kpes, ihdr_min) 
-  LLdone(j) = .true.
-endif
-
-!== GBRAD -table
-!- body-part first
-target = 'gbrad_body'
-j = table_lookup(target, LLdone)
-if (j > 0) then
-  itype = NRADRR * imult + NGBRAD
-  if (trim(cdname_in) .eq. 'CCMA' .or. &
-      ((kobstype(kidx) .eq. NGBRAD) .and.  &
-      (kcodetype(kidx) .eq. NRADRR))) then
-  CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,         &
-                       & cdname_in, ihandle_in,                               &
-                       & kall, itype, kidx, kobstype, kcodetype, ksensor,     &
-                       & kwindow_offset, nmypools, mypoolids, kpes, ihdr_min)
-  endif
-  LLdone(j) = .true.
-endif
-
-target = 'gbrad'
-j = table_lookup(target, LLdone)
-if (j > 0) then
-  itype = NRADRR * imult + NGBRAD
-  if (trim(cdname_in) .eq. 'CCMA' .or. &
-      ((kobstype(kidx) .eq. NGBRAD) .and.  &
-      (kcodetype(kidx) .eq. NRADRR))) then
-  CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,         &
-                       & cdname_in, ihandle_in,                               &
-                       & kall, itype, kidx, kobstype, kcodetype, ksensor,     &
-                       & kwindow_offset, nmypools, mypoolids, kpes, ihdr_min)
-  endif
+                       & nmypools, mypoolids, kpes, ihdr_min) 
   LLdone(j) = .true.
 endif
 
@@ -397,7 +352,7 @@ if (j > 0) then
   CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,         &
                        & cdname_in, ihandle_in,                               &
                        & kall, itype, kidx, kobstype, kcodetype, ksensor,     &
-                       & kwindow_offset, nmypools, mypoolids, kpes, ihdr_min)
+                       & nmypools, mypoolids, kpes, ihdr_min)
   LLdone(j) = .true.
 endif
 
@@ -420,10 +375,10 @@ do jloop=1,n
     itype = 0
 !*AF    if (ODBMP_myproc == 1) &
 !*AF         write(0,*) 'xchangedatadistdb ', kidx,' for table ', target, trim(obsdist_)//target
-    CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,     &
-                         & cdname_in, ihandle_in,                           &
-                         & kall, itype, kidx, kobstype, kcodetype, ksensor, &
-                         & kwindow_offset, nmypools, mypoolids, kpes, ihdr_min) 
+    CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,          &
+                         & cdname_in, ihandle_in,                                &
+                         & kall, itype, kidx, kobstype, kcodetype, ksensor,      &
+                         & nmypools, mypoolids, kpes, ihdr_min) 
     LLdone(j) = .true.
     if (L_swapout) iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
   endif
@@ -444,7 +399,7 @@ if (j > 0) then
   CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,          &
                        & cdname_in, ihandle_in,                                &
                        & kall, itype, kidx, kobstype, kcodetype, ksensor,      &
-                       & kwindow_offset, nmypools, mypoolids, kpes, ihdr_min) 
+                       & nmypools, mypoolids, kpes, ihdr_min) 
   LLdone(j) = .true.
 endif
 
@@ -460,7 +415,7 @@ if (j > 0) then
   CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,          &
                        & cdname_in, ihandle_in,                                &
                        & kall, itype, kidx, kobstype, kcodetype, ksensor,      &
-                       & kwindow_offset, nmypools, mypoolids, kpes, ihdr_min) 
+                       & nmypools, mypoolids, kpes, ihdr_min) 
   LLdone(j) = .true.
 endif
 

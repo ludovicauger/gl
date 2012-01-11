@@ -5,7 +5,7 @@ Subroutine rttov_INTEX(    &
        & presi ,  &! in
        & presf ,  &! in
        & veci  ,  &! in
-       & vecf  )   ! out
+       & vecf  )   ! out 
 
   ! Description:
   ! To interpolate the array vec from the presi levels to presf levels
@@ -35,6 +35,7 @@ Subroutine rttov_INTEX(    &
   ! 1.0       04/12/2003  Optimisation (J Hague and D Salmond ECMWF)
 
   Use parkind1, Only : jpim     ,jprb
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Implicit None
 
   !
@@ -49,7 +50,7 @@ Subroutine rttov_INTEX(    &
   Real(Kind=jprb), Intent(in), Dimension(klevi)  :: veci  ! initial vec array
   Real(Kind=jprb), Intent(out), Dimension(klevf) :: vecf  ! final vec array
 
-!INTF_END
+!INTF
 
   !
 
@@ -60,9 +61,11 @@ Subroutine rttov_INTEX(    &
   Real(Kind=jprb)    :: slope, t1, t2, p1, p2, lp1, lp2
   Real(Kind=jprb), Dimension(klevi)  :: lpresi
   Real(Kind=jprb), Dimension(klevf)  :: lpresf
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !
   !- End of header --------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('RTTOV_INTEX',0_jpim,ZHOOK_HANDLE)
   vecf(:) = -1000._JPRB
   lpresi(:) = Log( presi(:) )
   lpresf(:) = Log( presf(:) )
@@ -133,6 +136,7 @@ Subroutine rttov_INTEX(    &
   End Do
 
   ENDIF
+IF (LHOOK) CALL DR_HOOK('RTTOV_INTEX',1_jpim,ZHOOK_HANDLE)
 
 
 End Subroutine rttov_INTEX

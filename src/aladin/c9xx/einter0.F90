@@ -37,7 +37,7 @@ USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG,&
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMGEM   , ONLY : NTSTAGP
 USE YEMGEO   , ONLY : ELAT1    ,ELAT2    ,EDELX    ,EDELY
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMGC    , ONLY : GM
 USE YOMCST   , ONLY : RPI      ,RA
 
 !    ---------------------------------------------------------------------
@@ -72,7 +72,7 @@ IF (LRPLANE) THEN
   ZM= 1.E10_JPRB
   DO JJ=NDGUNG,NDGUXG
     DO JI=NDLUNG,NDLUXG
-      ZM= MIN(ZM,YRGSGEOM_NB%GM(JI+IADL(JJ)))
+      ZM= MIN(ZM,GM(JI+IADL(JJ)))
     ENDDO
   ENDDO
   ZM= ZM*RA

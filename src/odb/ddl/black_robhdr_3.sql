@@ -27,9 +27,7 @@ CREATE VIEW black_robhdr_3 AS
          lat, lon,                     // r/o
          orography,                       // r/o
          statid,                       // r/o
-         reportype,
-         satellite_identifier,         // r/o
-  FROM   timeslot_index, index, hdr, modsurf, sat
+  FROM   timeslot_index, index, hdr, modsurf
   WHERE	 (obstype = $scatt)
     AND  (kset = $kset)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))

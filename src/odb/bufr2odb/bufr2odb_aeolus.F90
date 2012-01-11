@@ -40,20 +40,17 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     Modifications.
 !     --------------
-!     M.Rohn             (Jan 2006)   adopt bufr2odb for Aeolus 
-!     D.Tan              (Oct 2007)   Naming consistency for aeolus_2b table
-!     D.Tan              (Dec 2007)   NSPECTROMETER=20 for L1BP V1.04 onwards
-!     D.Tan              (Mar 2008)   Expand aeolus_2b table to include rows for L1B (hlos_method=0).
-!     D.Tan              (Sep 2008)   Dimension intermediate arrays with NSPECTROMETER for L1BP V1.04 onwards
-!     D.Tan              (Sep 2008)   Fix indexing i -> iaeolus_1b
-!     D.Tan              (Sep 2008)   Fix writing of Reference Pulses (bin 0, correct channel)
-!     D.Tan              (Sep 2008)   Fix searching for Measurement Bin Geolocation (start+1)
-!     D.Tan              (Nov 2008)   Shorten some variable names
-!     D.Tan              (Nov 2008)   Dem_Int_Alt@aeolus_hdr and SNR at aeolus_1b meas-bin level
-!     D.Tan              (Apr 2010)   Check for Missing before geoid subtraction
-!     D.Tan/B.Krzeminski (Jun 2010)   Update offsets and lengths for new elements
-!     D.Tan/B.Krzeminski (Aug 2010)   Fix indexing in section 4.1.2 and 4.1.3
-!     M. Rennie          (Mar 2011)   Change sonde_type@hdr -> retrtype@hdr, aux@body-> azimuth@sat
+!     M.Rohn   (Jan 2006)   adopt bufr2odb for Aeolus 
+!     D.Tan    (Oct 2007)   Naming consistency for aeolus_2b table
+!     D.Tan    (Dec 2007)   NSPECTROMETER=20 for L1BP V1.04 onwards
+!     D.Tan    (Mar 2008)   Expand aeolus_2b table to include rows for L1B (hlos_method=0).
+!     D.Tan    (Sep 2008)   Dimension intermediate arrays with NSPECTROMETER for L1BP V1.04 onwards
+!     D.Tan    (Sep 2008)   Fix indexing i -> iaeolus_1b
+!     D.Tan    (Sep 2008)   Fix writing of Reference Pulses (bin 0, correct channel)
+!     D.Tan    (Sep 2008)   Fix searching for Measurement Bin Geolocation (start+1)
+!     D.Tan    (Nov 2008)   Shorten some variable names
+!     D.Tan    (Nov 2008)   Dem_Int_Alt@aeolus_hdr and SNR at aeolus_1b meas-bin level
+!     D.Tan    (Apr 2010)   Check for Missing before geoid subtraction
 
 !---------------------------------------------------------------------------
 
@@ -112,50 +109,46 @@ INTEGER(KIND=JPIM)                       :: B_L1B_HDR_LENGTH     =  17
 ! NCHANNEL+1 = 3: (start of entire data section / start for channel 1:Mie / start for channel 2:Rayleigh )
 
 ! indices: obs scale geolocation section, Mie part, Rayleigh part
-INTEGER(KIND=JPIM), dimension(3):: B_OBS_GEO_START    = (/   18,   20,  221 /)
-INTEGER(KIND=JPIM)              :: B_OBS_GEO_LENGTH   =   8
+INTEGER(KIND=JPIM), dimension(3):: B_OBS_GEO_START    = (/   18,   20,  196 /)
+INTEGER(KIND=JPIM)              :: B_OBS_GEO_LENGTH   =   7
 
 ! indices: obs scale product confidence section, Mie part, Rayleigh part not yet included
-INTEGER(KIND=JPIM), dimension(3):: B_OBS_PCD_START    = (/  422,  498,  574 /)
+INTEGER(KIND=JPIM), dimension(3):: B_OBS_PCD_START    = (/  372,  423,  499 /)
 INTEGER(KIND=JPIM)              :: B_OBS_PCD_LENGTH   =   3
 
 ! indices: obs scale ground wind detection section, Mie part, Rayleigh part
-INTEGER(KIND=JPIM), dimension(3):: B_OBS_GWD_START    = (/  674,  675,  681 /)
+INTEGER(KIND=JPIM), dimension(3):: B_OBS_GWD_START    = (/  575,  576,  579 /)
 INTEGER(KIND=JPIM)              :: B_OBS_GWD_LENGTH   =   2
 
 ! indices: obs scale wind velocity section, Mie part, Rayleigh part
-INTEGER(KIND=JPIM), dimension(3):: B_OBS_WV_START     = (/  791,  792,  865 /)
+INTEGER(KIND=JPIM), dimension(3):: B_OBS_WV_START     = (/  683,  684,  757 /)
 INTEGER(KIND=JPIM)              :: B_OBS_WV_LENGTH    =   3
 
 ! indices: obs scale calibration/characterization section, Mie part, Rayleigh part
-INTEGER(KIND=JPIM), dimension(3):: B_OBS_CC_START     = (/  938,  965, 1335 /)
+INTEGER(KIND=JPIM), dimension(3):: B_OBS_CC_START     = (/  830,  857, 1227 /)
 INTEGER(KIND=JPIM)              :: B_OBS_CC_LENGTH    =   6 ! repeated for frequency steps
 
 
 
-! dimensions: measurement scale / only relative indices in replication block
+! dimensions: measurement scale / only relative indices in replicaton block
 INTEGER(KIND=JPIM) :: B_MEAS_MAXNUMBER      =   67
-INTEGER(KIND=JPIM) :: B_MEAS_START          = 1705
+INTEGER(KIND=JPIM) :: B_MEAS_START          = 1597
 !
 ! Settings for Bufr encoder from client_mam_CY31R1_Aug31_changes, suitable for DLR-L1BP V1.3
 !INTEGER(KIND=JPIM), PARAMETER :: B_MEAS_LENGTH_20060901 = 1296
 !INTEGER(KIND=JPIM), PARAMETER :: B_MEAS_LENGTH          = B_MEAS_LENGTH_20060901
 !
 ! Settings for Bufr encoder from client_dat_CY31R1_Nov25_bufr, suitable for MDA-L1BP V1.04 onwards
-!INTEGER(KIND=JPIM), PARAMETER :: B_MEAS_LENGTH_20061125 = 1348 ! Bufr encoder from client_dat_CY31R1_Nov25_bufr
-!INTEGER(KIND=JPIM), PARAMETER :: B_MEAS_LENGTH          = B_MEAS_LENGTH_20061125 ! Suitable for MDA-L1BP V1.04 onwards
-!
-! Settings for Bufr encoder from client_dat_CY36R3_May26_expected, suitable for L1BP-V5.05/L2BP-V1.50 onwards
-INTEGER(KIND=JPIM), PARAMETER :: B_MEAS_LENGTH_20100526 = 1356 ! Bufr encoder from client_dat_CY36R3_May26_expected
-INTEGER(KIND=JPIM), PARAMETER :: B_MEAS_LENGTH          = B_MEAS_LENGTH_20100526 ! Suitable for MDA-L1BP V5.05 onwards
+INTEGER(KIND=JPIM), PARAMETER :: B_MEAS_LENGTH_20061125 = 1348 ! Bufr encoder from client_dat_CY31R1_Nov25_bufr
+INTEGER(KIND=JPIM), PARAMETER :: B_MEAS_LENGTH          = B_MEAS_LENGTH_20061125 ! Suitable for MDA-L1BP V1.04 onwards
 
 ! indices: meas scale geolocation section, Mie part, Rayleigh part
 INTEGER(KIND=JPIM), dimension(3):: B_MEAS_GEO_START   = (/    2,    8,  109 /)
 INTEGER(KIND=JPIM)              :: B_MEAS_GEO_LENGTH  =   4
 
-! indices: meas scale product confidence section, Mie part, Rayleigh_A, Rayleigh_B part, first Scattering_Ratio_Mie
-INTEGER(KIND=JPIM), dimension(5):: B_MEAS_PCD_START             = (/  210,  277,  328,  379, 228 /)
-INTEGER(KIND=JPIM)              :: B_MEAS_PCD_LENGTH            =  2
+! indices: meas scale product confidence section, Mie part, Rayleigh_A, Rayleigh_B part
+INTEGER(KIND=JPIM), dimension(4):: B_MEAS_PCD_START   = (/  210,  269,  320,  371 /)
+INTEGER(KIND=JPIM)              :: B_MEAS_PCD_LENGTH  =   2
 
 ! indices: meas scale measurement data section, Mie part, Rayleigh_A, Rayleigh_B part, Mie-data
 !
@@ -165,12 +158,8 @@ INTEGER(KIND=JPIM)              :: B_MEAS_PCD_LENGTH            =  2
 !INTEGER(KIND=JPIM)              :: B_MEAS_MDS_LENGTH  =   19 ! repeated for Mie meas data
 !
 ! Settings for Bufr encoder from client_dat_CY31R1_Nov25_bufr, suitable for MDA-L1BP V1.04 onwards
-!INTEGER(KIND=JPIM), PARAMETER, dimension(5):: B_MEAS_MDS_START_20061125   = (/  422,  423,  444,  446, 448 /)
-!INTEGER(KIND=JPIM), PARAMETER, dimension(5):: B_MEAS_MDS_START            = B_MEAS_MDS_START_20061125
-!
-! Settings for Bufr encoder from client_dat_CY36R3_May26_expected, suitable for L1BP V5.05 onwards
-INTEGER(KIND=JPIM), PARAMETER, dimension(5):: B_MEAS_MDS_START_20100526   = (/  430,  431,  452,  454, 456 /)
-INTEGER(KIND=JPIM), PARAMETER, dimension(5):: B_MEAS_MDS_START            = B_MEAS_MDS_START_20100526
+INTEGER(KIND=JPIM), PARAMETER, dimension(5):: B_MEAS_MDS_START_20061125   = (/  422,  423,  444,  446, 448 /)
+INTEGER(KIND=JPIM), PARAMETER, dimension(5):: B_MEAS_MDS_START            = B_MEAS_MDS_START_20061125
 !
 INTEGER(KIND=JPIM)              :: B_MEAS_MDS_LENGTH  =   NSPECTROMETER + 1 ! repeated for Mie meas data
 
@@ -181,12 +170,8 @@ INTEGER(KIND=JPIM)              :: B_MEAS_MDS_LENGTH  =   NSPECTROMETER + 1 ! re
 !INTEGER(KIND=JPIM), PARAMETER, dimension(3):: B_MEAS_US_START            = B_MEAS_US_START_20060901
 !
 ! Settings for Bufr encoder from client_dat_CY31R1_Nov25_bufr, suitable for MDA-L1BP V1.04 onwards
-!INTEGER(KIND=JPIM), PARAMETER, dimension(3):: B_MEAS_US_START_20061125   = (/  974,  975,  1051 /)
-!INTEGER(KIND=JPIM), PARAMETER, dimension(3):: B_MEAS_US_START            = B_MEAS_US_START_20061125
-!
-! Settings for Bufr encoder from client_dat_CY36R3_May25_expected, suitable for L1BP V5.05 onwards
-INTEGER(KIND=JPIM), PARAMETER, dimension(3):: B_MEAS_US_START_20100526   = (/  982,  983,  1059 /)
-INTEGER(KIND=JPIM), PARAMETER, dimension(3):: B_MEAS_US_START            = B_MEAS_US_START_20100526
+INTEGER(KIND=JPIM), PARAMETER, dimension(3):: B_MEAS_US_START_20061125   = (/  974,  975,  1051 /)
+INTEGER(KIND=JPIM), PARAMETER, dimension(3):: B_MEAS_US_START            = B_MEAS_US_START_20061125
 !
 INTEGER(KIND=JPIM)              :: B_MEAS_US_LENGTH_MIE  =    3
 INTEGER(KIND=JPIM)              :: B_MEAS_US_LENGTH_RAY  =    6
@@ -277,7 +262,7 @@ REAL(KIND=JPRB)  , parameter :: eps=1.0E-6_JPRB
 
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
-REAL(KIND=JPRB), allocatable :: errstat(:,:)
+REAL(KIND=JPRB), allocatable :: bufr_tables(:,:)
 REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 
@@ -287,8 +272,11 @@ REAL(KIND=JPRB), allocatable :: aeolus_1b(:,:)
 REAL(KIND=JPRB), allocatable :: aeolus_auxmet(:,:)
 REAL(KIND=JPRB), allocatable :: aeolus_2b(:,:)
 
+REAL(KIND=JPRB), allocatable :: errstat(:,:)
+
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
+INTEGER(KIND=JPIM) :: nrows_bufr_tables, ncols_bufr_tables
 INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 
@@ -322,9 +310,9 @@ INTEGER(KIND=JPIM)                 :: iobs, iaeolus_1b, iaeolus_2b, iaeolus_auxm
 INTEGER(KIND=JPIM)                 :: number_of_subsets
 INTEGER(KIND=JPIM)                 :: number_of_measurements
 INTEGER(KIND=JPIM)                 :: number_of_model_level
-INTEGER(KIND=JPIM)                 :: sequence_number, retrieval_type,entry_number
+INTEGER(KIND=JPIM)                 :: sequence_number, subsequence_number,entry_number
 INTEGER(KIND=JPIM)                 :: total_bufr_size
-INTEGER(KIND=JPIM)                 :: start, delta, finish
+INTEGER(KIND=JPIM)                 :: start, delta
 
 ! indices to scroll the data 
 INTEGER(KIND=JPIM)                 :: iclass
@@ -392,10 +380,8 @@ INTEGER(KIND=JPIM), intent(inout)    :: h
 INTEGER(KIND=JPIM), intent(inout)    :: message_number
 INTEGER(KIND=JPIM), intent(inout)    :: kerr
 INTEGER(KIND=JPIM), intent(in)       :: kmodlev
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB)                      :: ZHOOK_HANDLE
-
-LOGICAL                              :: Lwrong_report
 
 !--------------------------------------------------------------------------------------
 
@@ -425,8 +411,6 @@ ibufr          = 0
 iaeolus_1b     = 0
 iaeolus_auxmet = 0
 iaeolus_2b     = 0
-
-Lwrong_report = .false.   ! We assume all reports are correct
 
 ierr=0
 ksec1(7)=0
@@ -548,6 +532,10 @@ rc = ODB_getsize(h, '@body', nrows_body, ncols_body,poolno=pool_number)
 !   write(0,*) 'No. of columns in "body"-table: ',ncols_body
 !   write(0,*) 'No. of rows    in "body"-table: ',nrows_body
 
+!   rc = ODB_getsize(h, '@bufr_tables', nrows_bufr_tables, ncols_bufr_tables,poolno=pool_number)
+!   write(0,*) 'No. of columns in "bufr_tables"-table: ',ncols_bufr_tables
+!   write(0,*) 'No. of rows    in "bufr_tables"-table: ',nrows_bufr_tables
+
 rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
 !   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
 !   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
@@ -594,6 +582,16 @@ aeolus_2b_offset=nrows_aeolus_2b
 !-- Create poolno=pool_number
 
 
+!   nrows_bufr_tables=1
+
+!   if(.not.allocated(bufr_tables)) allocate(bufr_tables(nrows_bufr_tables, 0:ncols_bufr_tables))
+!   bufr_tables=0
+
+
+!   fill in bufr_tables
+
+!   bufr_tables(1,1)=bcd_tables(1:bcd_len)    ! bcd_len in words
+
 !-- hdr
 
 number_of_subsets=ksec3(3)
@@ -612,7 +610,7 @@ body=0
 ! dimension: N variable for each HDR
 nrows_errstat=NVARIABLE*nrows_hdr
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
-errstat=-nvind
+errstat=0
 
 ! dimension: 1 for each BUFR message word
 nrows_bufr=iword
@@ -845,12 +843,12 @@ do i=1,ksec3(3)
 
 ! calculate indices
   start=B_OBS_CC_START(1) + i_templ_offset + 1
-  finish=start + B_OBS_CC_START(2) - B_OBS_CC_START(1)
+  delta=B_OBS_CC_START(2) - B_OBS_CC_START(1)
 
   B_obs_cc_idx(1:3) = 0
 
   do ix=1,3
-    do iy=start,finish
+    do iy=start,start+delta
       if( B_obs_cc(ix) == kboxr(iy) ) then
         B_obs_cc_idx(ix)=iy
         exit
@@ -894,13 +892,13 @@ do i=1,ksec3(3)
     endif
 
 ! calculate indices
-    start=B_OBS_GWD_START(ichan+1) + i_templ_offset + 1
-    finish=start + B_OBS_GWD_LENGTH - 1
+    start=B_OBS_GWD_START(ichan+1) + i_templ_offset
+    delta=B_OBS_PCD_LENGTH
 
     B_obs_gwd_idx = 0
 
     do ix=1,size(B_obs_gwd)
-      do iy=start,finish
+      do iy=start,start+delta
         if( B_obs_gwd(ix) == kboxr(iy) ) then
           B_obs_gwd_idx(ix)=iy
           exit
@@ -922,12 +920,12 @@ do i=1,ksec3(3)
 
 ! calculate indices
     start=B_OBS_CC_START(ichan+1) + i_templ_offset
-    finish=start + B_OBS_CC_START(3) - B_OBS_CC_START(2) - 1
+    delta=B_OBS_CC_START(3)-B_OBS_CC_START(2)
 
     B_obs_cc_idx( 4: 13) = 0
 
     do ix=4,13
-      do iy=start,finish
+      do iy=start,start+delta
         if( B_obs_cc(ix) == kboxr(iy) ) then
           B_obs_cc_idx(ix)=iy
           exit
@@ -986,13 +984,13 @@ do i=1,ksec3(3)
       isensor_value = vals( start )
 
 ! calculate indices
-      start=B_OBS_GEO_START(ichan+1) + (iprof-1) * B_OBS_GEO_LENGTH + i_templ_offset + 1
-      finish=start + B_OBS_GEO_LENGTH - 1
+      start=B_OBS_GEO_START(ichan+1) + (iprof-1) * B_OBS_GEO_LENGTH + i_templ_offset
+      delta=B_OBS_GEO_LENGTH
 
       B_obs_geo_idx(2:size(B_obs_geo)) = 0
 
       do ix=2,size(B_obs_geo)
-        do iy=start,finish
+        do iy=start,start+delta
           if( B_obs_geo(ix) == kboxr(iy) ) then
             B_obs_geo_idx(ix)=iy
             exit
@@ -1006,11 +1004,6 @@ do i=1,ksec3(3)
 
 ! fetch data
       ibin_value = vals( B_obs_geo_idx(2) )
-      if ( ibin_value /= (iprof - 1) ) then
-        print*,'bufr2odb_aeolus: unexpected bin value', ibin_value, ' for ichan=', ichan, ' iprof=', iprof
-        call bexit(2)
-      endif
-
       rheight    = vals( B_obs_geo_idx(3) )
       razimuth   = vals( B_obs_geo_idx(4) )
 
@@ -1032,13 +1025,13 @@ do i=1,ksec3(3)
         endif
 
 ! calculate indices
-        start=B_OBS_PCD_START(ichan+1) + (ibin_value-1) * B_OBS_PCD_LENGTH + i_templ_offset + 1
-        finish=start + B_OBS_PCD_LENGTH - 1
+        start=B_OBS_PCD_START(ichan+1) + (iprof-1) * B_OBS_PCD_LENGTH + i_templ_offset
+        delta=B_OBS_PCD_LENGTH
 
         B_obs_pcd_idx = 0
 
         do ix=1,size(B_obs_pcd)
-          do iy=start,finish
+          do iy=start,start+delta
             if( B_obs_pcd(ix) == kboxr(iy) ) then
               B_obs_pcd_idx(ix)=iy
               exit
@@ -1066,13 +1059,13 @@ do i=1,ksec3(3)
         endif
 
 ! calculate indices
-        start=B_OBS_WV_START(ichan+1) + (ibin_value-1) * B_OBS_WV_LENGTH + i_templ_offset + 1
-        finish=start + B_OBS_WV_LENGTH - 1
+        start=B_OBS_WV_START(ichan+1) + (iprof-1) * B_OBS_WV_LENGTH + i_templ_offset
+        delta=B_OBS_WV_LENGTH
 
         B_obs_wv_idx = 0
 
         do ix=1,size(B_obs_wv)
-          do iy=start,finish
+          do iy=start,start+delta
             if( B_obs_wv(ix) == kboxr(iy) ) then
               B_obs_wv_idx(ix)=iy
               exit
@@ -1120,6 +1113,7 @@ do i=1,ksec3(3)
           hdr(iobs,i_time)    = itime           ! time
           hdr(iobs,i_rdbflag) = irval           ! reports flags
           hdr(iobs,i_statid)  = transfer(csgn(i),str_real8)      ! statid
+          hdr(iobs,i_ident)   = isatid
           hdr(iobs,i_sensor)  = isensor_value
 
           hdr(iobs,i_lat)     = rlat_dem        ! latitude intersection with DEM
@@ -1133,20 +1127,20 @@ do i=1,ksec3(3)
 
 ! >>>> TODO:
   if ( iclass == 0 .and. iprof == 1 .and. ichan == 1 ) then
-    print*,' WARNING - TODO: adopt retrieval_type to generate unique seqno for benchmarking ! '
+    print*,' WARNING - TODO: adopt subsequence_number to generate unique seqno for benchmarking ! '
   endif
 ! "seqno" primary key which is re-calculated under certain conditions (bench marking)
 ! we have redundant entries for L2B classificaton, channel, and profile
 ! therefore we need an index to keep it unique
-          retrieval_type   =   iclass        * 10000 &
+          subsequence_number = iclass        * 10000 &
                              + isensor_value *   100 &
                              + ibin_value    *     1
 ! keep for now
-          hdr(iobs,i_retrtype) = retrieval_type
+          hdr(iobs,i_sonde_type ) = subsequence_number
 ! Sami will introduce in the future:
 !
-! --> retrieval_type
-!          hdr(iobs,i_subseqno )  = retrieval_type
+! --> subsequence_number
+!          hdr(iobs,i_subseqno )  = subsequence_number
 ! <<<< END TODO:
 
           if(ksec3(3) > 1 ) then
@@ -1155,7 +1149,8 @@ do i=1,ksec3(3)
             hdr(iobs,i_subsetno)= 0
           endif
       
-          !hdr(iobs,i_retrtype) = iclass ! L2B classification, do not overwrite new retrtype MPR
+          hdr(iobs,i_satinst)  = isatinst
+          hdr(iobs,i_retrtype) = iclass ! L2B classification
 
 
 ! ----------------------------
@@ -1187,16 +1182,17 @@ do i=1,ksec3(3)
 
           body(iobs,j_obsvalue)    = rlos
 
+          errstat(iobs, m_final_obs_error) = -nvind
+          errstat(iobs, m_obs_error      ) =  rlos_error
+          errstat(iobs, m_repres_error   ) = -nvind
+          errstat(iobs, m_pers_error     ) = -nvind
+          errstat(iobs, m_fg_error       ) = -nvind
+
+
 ! ----------------------------
 ! 5.3 Create sat
           sat(iobs,k_satid        ) = isatid
           sat(iobs,k_satinst      )  = isatinst
-          
-          if ( iclass == 0 ) then  
-            sat(iobs,k_azimuth      )  = razimuth   !fill for L1B
-          else
-            sat(iobs,k_azimuth      )  = 0.0_JPRB   !fill L2B with zero for now
-          endif
 
 ! ----------------------------
 ! 5.4. calculate links
@@ -1493,13 +1489,13 @@ do i=1,ksec3(3)
         isensor_value = vals( start )
 
 ! calculate indices
-        start=B_MEAS_START + B_MEAS_GEO_START(ichan+1) + (imeas-1) * B_MEAS_LENGTH + (iprof-1) * B_MEAS_GEO_LENGTH + i_templ_offset + 1
-        finish=start + B_MEAS_GEO_LENGTH - 1
+        start=B_MEAS_START + B_MEAS_GEO_START(ichan+1) + (imeas-1) * B_MEAS_LENGTH + (iprof-1) * B_MEAS_GEO_LENGTH + i_templ_offset
+        delta=B_MEAS_GEO_LENGTH
 
         B_meas_geo_idx( 3:size(B_meas_geo) ) = 0
 
         do ix=3,size(B_meas_geo)
-          do iy=start,finish
+          do iy=start+1,start+delta
             if( B_meas_geo(ix) == kboxr(iy) ) then
               B_meas_geo_idx(ix)=iy
               exit
@@ -1516,7 +1512,7 @@ do i=1,ksec3(3)
         if ( ichan == 1 ) then ! channel independant 
 
 !   fetch scattering_ratio 
-          start=B_MEAS_START + B_MEAS_PCD_START(5) + (imeas-1) * B_MEAS_LENGTH + (iprof-1) * B_MEAS_PCD_LENGTH + i_templ_offset
+          start=B_MEAS_START + B_MEAS_PCD_START(1) + (imeas-1) * B_MEAS_LENGTH + (iprof-1) * B_MEAS_PCD_LENGTH + i_templ_offset + 10
 
           B_meas_pcd_idx(1) =  start
 
@@ -1822,98 +1818,78 @@ enddo
 where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
   hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
 ENDWHERE
+rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
+deallocate(hdr)
 
-do i=1, nrows_hdr
-  if (hdr(i, i_lat) < -90.0 .or. hdr(i, i_lat) > 90.0) then
-    Lwrong_report=.true.
-    write(0,*) 'WARNING ***: some latitudes are incorrect - iobs = ', i
-  endif
-  if (hdr(i, i_lon) < -180.0 .or. hdr(i, i_lon) > 180.0) then
-    Lwrong_report=.true.
-    write(0,*) 'WARNING ***: some longitudes are incorrect - iobs = ', i
-  endif
-enddo
-
-if (Lwrong_report) then
-  write(0,*) ' WARNING ********** Wrong report found in BUFR file: data will not be written to ODB!!! '
-  deallocate(hdr)
-  deallocate(errstat)
-  deallocate(body)
-  deallocate(bufr)
-  deallocate(sat)
-  deallocate(aeolus_hdr)
-  deallocate(aeolus_hdr_cal)
-  deallocate(aeolus_1b)
-  deallocate(aeolus_auxmet)
-  deallocate(aeolus_2b)
-else
-  rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
-  deallocate(hdr)
+! errstat
+where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
+  errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
+ENDWHERE
+rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
+deallocate(errstat)
 
 ! body
-  where (body(1:nrows_body,1:ncols_body) == rvind)
-    body(1:nrows_body,1:ncols_body)=-nvind
-  ENDWHERE
-  rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
-  deallocate(body)
-
-  where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
-    errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
-  ENDWHERE
-
-  rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
-  deallocate(errstat)
+where (body(1:nrows_body,1:ncols_body) == rvind)
+  body(1:nrows_body,1:ncols_body)=-nvind
+ENDWHERE
+rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
+deallocate(body)
 
 ! bufr
-  rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
-  deallocate(bufr)
+rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
+deallocate(bufr)
 
 ! sat
-  where( sat(1:nrows_sat,1:ncols_sat) == rvind)
-    sat(1:nrows_sat,1:ncols_sat)=-nvind
-  ENDWHERE
-  rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
-  deallocate(sat)
+where( sat(1:nrows_sat,1:ncols_sat) == rvind)
+  sat(1:nrows_sat,1:ncols_sat)=-nvind
+ENDWHERE
+rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
+deallocate(sat)
 
 ! aeolus_hdr
-  where( aeolus_hdr(1:nrows_aeolus_hdr,1:ncols_aeolus_hdr) == rvind)
-    aeolus_hdr(1:nrows_aeolus_hdr,1:ncols_aeolus_hdr)=-nvind
-  ENDWHERE
-  rc = ODB_put(h, '@aeolus_hdr', aeolus_hdr, nrows_aeolus_hdr, poolno=pool_number)
-  deallocate(aeolus_hdr)
+where( aeolus_hdr(1:nrows_aeolus_hdr,1:ncols_aeolus_hdr) == rvind)
+  aeolus_hdr(1:nrows_aeolus_hdr,1:ncols_aeolus_hdr)=-nvind
+ENDWHERE
+rc = ODB_put(h, '@aeolus_hdr', aeolus_hdr, nrows_aeolus_hdr, poolno=pool_number)
+deallocate(aeolus_hdr)
 
 ! aeolus_hdr_cal
-  where( aeolus_hdr_cal(1:nrows_aeolus_hdr_cal,1:ncols_aeolus_hdr_cal) == rvind)
-    aeolus_hdr_cal(1:nrows_aeolus_hdr_cal,1:ncols_aeolus_hdr_cal)=-nvind
-  ENDWHERE
-  rc = ODB_put(h, '@aeolus_hdr_cal', aeolus_hdr_cal, nrows_aeolus_hdr_cal, poolno=pool_number)
-  deallocate(aeolus_hdr_cal)
+where( aeolus_hdr_cal(1:nrows_aeolus_hdr_cal,1:ncols_aeolus_hdr_cal) == rvind)
+  aeolus_hdr_cal(1:nrows_aeolus_hdr_cal,1:ncols_aeolus_hdr_cal)=-nvind
+ENDWHERE
+rc = ODB_put(h, '@aeolus_hdr_cal', aeolus_hdr_cal, nrows_aeolus_hdr_cal, poolno=pool_number)
+deallocate(aeolus_hdr_cal)
 
 ! aeolus_1b
 !            - we allowed maximum before, now keep only actual data
-  nrows_aeolus_1b = iaeolus_1b
-  where( aeolus_1b(1:nrows_aeolus_1b,1:ncols_aeolus_1b) == rvind)
-    aeolus_1b(1:nrows_aeolus_1b,1:ncols_aeolus_1b)=-nvind
-  ENDWHERE
-  rc = ODB_put(h, '@aeolus_1b', aeolus_1b, nrows_aeolus_1b, poolno=pool_number)
-  deallocate(aeolus_1b)
+nrows_aeolus_1b = iaeolus_1b
+where( aeolus_1b(1:nrows_aeolus_1b,1:ncols_aeolus_1b) == rvind)
+  aeolus_1b(1:nrows_aeolus_1b,1:ncols_aeolus_1b)=-nvind
+ENDWHERE
+rc = ODB_put(h, '@aeolus_1b', aeolus_1b, nrows_aeolus_1b, poolno=pool_number)
+deallocate(aeolus_1b)
 
 ! aeolus_auxmet
-  nrows_aeolus_auxmet = iaeolus_auxmet
-  where( aeolus_auxmet(1:nrows_aeolus_auxmet,1:ncols_aeolus_auxmet) == rvind)
-    aeolus_auxmet(1:nrows_aeolus_auxmet,1:ncols_aeolus_auxmet)=-nvind
-  ENDWHERE
-  rc = ODB_put(h, '@aeolus_auxmet', aeolus_auxmet, nrows_aeolus_auxmet, poolno=pool_number)
-  deallocate(aeolus_auxmet)
+nrows_aeolus_auxmet = iaeolus_auxmet
+where( aeolus_auxmet(1:nrows_aeolus_auxmet,1:ncols_aeolus_auxmet) == rvind)
+  aeolus_auxmet(1:nrows_aeolus_auxmet,1:ncols_aeolus_auxmet)=-nvind
+ENDWHERE
+rc = ODB_put(h, '@aeolus_auxmet', aeolus_auxmet, nrows_aeolus_auxmet, poolno=pool_number)
+deallocate(aeolus_auxmet)
 
 ! aeolus_2b
-  nrows_aeolus_2b = iaeolus_2b
-  where( aeolus_2b(1:nrows_aeolus_2b,1:ncols_aeolus_2b) == rvind)
-    aeolus_2b(1:nrows_aeolus_2b,1:ncols_aeolus_2b)=-nvind
-  ENDWHERE
-  rc = ODB_put(h, '@aeolus_2b', aeolus_2b, nrows_aeolus_2b, poolno=pool_number)
-  deallocate(aeolus_2b)
-endif
+nrows_aeolus_2b = iaeolus_2b
+where( aeolus_2b(1:nrows_aeolus_2b,1:ncols_aeolus_2b) == rvind)
+  aeolus_2b(1:nrows_aeolus_2b,1:ncols_aeolus_2b)=-nvind
+ENDWHERE
+rc = ODB_put(h, '@aeolus_2b', aeolus_2b, nrows_aeolus_2b, poolno=pool_number)
+deallocate(aeolus_2b)
+
+
+!   rc = ODB_put(h, '@bufr_tables', bufr_tables, nrows_bufr_tables, poolno=pool_number)
+!    deallocate(bufr_tables)
+
+
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_AEOLUS',1,ZHOOK_HANDLE)
 

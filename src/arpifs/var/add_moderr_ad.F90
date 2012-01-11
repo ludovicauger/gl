@@ -1,4 +1,4 @@
-SUBROUTINE ADD_MODERR_AD(YDSPERR,YDGPERR,KSTEP)
+SUBROUTINE ADD_MODERR_AD(YDSPERR,YDGPERR,KSTEP,YDSPERR1,YDGPERR1)
 
 !     Purpose.
 !     --------
@@ -23,16 +23,19 @@ USE YOMGEM  , ONLY: NGPTOT
 USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, MSTEPERR, &
                         & MERRSP3, MERRSP2, MERRGFL, MERRGMV, MERRGMVS, &
                         & NORDER_MODERR, NSTEP_MODERR, FSTEPERR
-USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=), GRIDPOINT_FIELD
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
+USE GRIDPOINT_FIELDS_MIX
+USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 
 TYPE(SPECTRAL_FIELD),  INTENT(INOUT) :: YDSPERR(:)
 TYPE(GRIDPOINT_FIELD), INTENT(INOUT) :: YDGPERR(:)
 INTEGER(KIND=JPIM), INTENT(IN) :: KSTEP
+TYPE(SPECTRAL_FIELD),  OPTIONAL,  INTENT(INOUT) :: YDSPERR1(:)
+TYPE(GRIDPOINT_FIELD), OPTIONAL,  INTENT(INOUT) :: YDGPERR1(:)
 INTEGER(KIND=JPIM) :: jj,jf,jl,jb,jg,ilen,ii,jorder
 REAL(KIND=JPRB) :: zz
+LOGICAL            :: llhyb
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -41,12 +44,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ADD_MODERR_AD',0,ZHOOK_HANDLE)
 
-IF (NTYPE_MODERR/=2) CALL ABOR1('ADD_MODERR_AD: Error NTYPE_MODERR')
+IF (NTYPE_MODERR/=2.AND.NTYPE_MODERR/=4.AND.NTYPE_MODERR/=5) &
+  & CALL ABOR1('ADD_MODERR_AD: Error NTYPE_MODERR')
 
 IF (MSTEPERR(KSTEP)>0) THEN
 
 ! Periodic forcing
-  IF (NORDER_MODERR>0) THEN
+  IF (NTYPE_MODERR==2.AND.NORDER_MODERR>0) THEN
     DO jorder=2*NORDER_MODERR,1,-1
       ii=MSTEPERR(KSTEP)+jorder*NSTEP_MODERR
       zz=FSTEPERR(kstep,jorder)
@@ -108,6 +112,7 @@ IF (MSTEPERR(KSTEP)>0) THEN
     ENDDO
   ENDIF
 
+  LLHYB= PRESENT(YDSPERR1)
   ii=MSTEPERR(KSTEP)
 
 ! Spectral fields
@@ -116,6 +121,10 @@ IF (MSTEPERR(KSTEP)>0) THEN
     DO jj=1,NSPEC2
       DO jl=1,NFLEVL
         YDSPERR(ii)%SP3D(jl,jj,jf) = YDSPERR(ii)%SP3D(jl,jj,jf) + SPA3(jl,jj,jg)
+        IF (LLHYB) THEN
+          SPA3(jl,jj,jg)=SPA3(jl,jj,jg)+YDSPERR1(ii)%SP3D(jl,jj,jf)
+          YDSPERR1(ii)%SP3D(jl,jj,jf)=0.0_JPRB
+        ENDIF
       ENDDO
     ENDDO
   ENDDO
@@ -124,6 +133,10 @@ IF (MSTEPERR(KSTEP)>0) THEN
     jg=MERRSP2(jf)
     DO jj=1,NSPEC2
       YDSPERR(ii)%SP2D(jj,jf) = YDSPERR(ii)%SP2D(jj,jf) + SPA2(jj,jg)
+      IF (LLHYB) THEN
+        SPA2(jj,jg)=SPA2(jj,jg)+YDSPERR1(ii)%SP2D(jj,jf)
+        YDSPERR1(ii)%SP2D(jj,jf)=0.0_JPRB
+      ENDIF
     ENDDO
   ENDDO
 
@@ -137,6 +150,10 @@ IF (MSTEPERR(KSTEP)>0) THEN
         DO jl=1,NFLEVG
           DO jj=1,ilen
             YDGPERR(ii)%GP3D(jj,jl,jf,jb)=YDGPERR(ii)%GP3D(jj,jl,jf,jb)+GMV(jj,jl,jg,jb)
+            IF (LLHYB) THEN
+              GMV(jj,jl,jg,jb)=GMV(jj,jl,jg,jb)+YDGPERR1(ii)%GP3D(jj,jl,jf,jb)
+              YDGPERR1(ii)%GP3D(jj,jl,jf,jb)=0.0_JPRB
+            ENDIF
           ENDDO
         ENDDO
       ELSEIF (MERRGFL(jf)>0) THEN
@@ -144,6 +161,10 @@ IF (MSTEPERR(KSTEP)>0) THEN
         DO jl=1,NFLEVG
           DO jj=1,ilen
             YDGPERR(ii)%GP3D(jj,jl,jf,jb)=YDGPERR(ii)%GP3D(jj,jl,jf,jb)+GFL(jj,jl,jg,jb)
+            IF (LLHYB) THEN
+              GFL(jj,jl,jg,jb)=GFL(jj,jl,jg,jb)+YDGPERR1(ii)%GP3D(jj,jl,jf,jb)
+              YDGPERR1(ii)%GP3D(jj,jl,jf,jb)=0.0_JPRB
+            ENDIF
           ENDDO
         ENDDO
       ELSE
@@ -156,6 +177,10 @@ IF (MSTEPERR(KSTEP)>0) THEN
         jg=MERRGMVS(jf)
         DO jj=1,ilen
           YDGPERR(ii)%GP2D(jj,jf,jb) = YDGPERR(ii)%GP2D(jj,jf,jb) + GMVS(jj,jg,jb)
+          IF (LLHYB) THEN
+            GMVS(jj,jg,jb)=GMVS(jj,jg,jb)+YDGPERR1(ii)%GP2D(jj,jf,jb)
+            YDGPERR1(ii)%GP2D(jj,jf,jb)=0._JPRB
+          ENDIF
         ENDDO
       ELSE
         CALL ABOR1('ADD_MODERR_AD: Field not found in GMVS')

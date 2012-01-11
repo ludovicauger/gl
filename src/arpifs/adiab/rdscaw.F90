@@ -4,17 +4,18 @@
 !ocl list_copy(32,PIPI0)
 !ocl list_copy(32,PIPI1)
 !ocl list_copy(32,PIPI2)
-SUBROUTINE RDSCAW(YDSL,KPROMB,KSTART,KPROF,KGLN,KGLX,&
- & KSTABUF,KWIS,KFRSTLOFF,&
+SUBROUTINE RDSCAW(KPROMB,KSTART,KPROF,KGLN,KGLX,&
+ & KSTABUF,KWIS,KFRSTLOFF,KEXT,K1,K2,K3,K4,&
  & P4JP,PIS2,PLSDEPI,PLATI,&
  & PIPI0,PIPI1,PIPI2,PLON,PLAT,&
- & PDLAT,PCLA,PDLO,PCLO,KL0)
+ & PDLAT,PCLA,PDLO,PCLO,KL0,&
+ & KARXB1,KMASK2)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMPRAD  , ONLY : LRADONDEM,LRADONDEM_ACTIVE
 USE YOMLASCAW, ONLY : KPDUP
-USE EINT_MOD , ONLY : SL_STRUCT
 
 !**** *RDSCAW  -  Interpolator for radiation scheme:
 !                 Storage of Coordinates And Weights.
@@ -38,7 +39,6 @@ USE EINT_MOD , ONLY : SL_STRUCT
 !        --------------------
 
 !        INPUT:
-!          YDSL    - SL_STRUCT definition
 !          KPROMB  - horizontal dimension for interpolation point quantities.
 !          KSTART  - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
@@ -50,6 +50,9 @@ USE EINT_MOD , ONLY : SL_STRUCT
 !          KWIS    - kind of interpolation.
 !          KFRSTLOFF   - offset for first lat of own a-set in grid-point space,
 !                        see NFRSTLOFF
+!          KEXT    - latitude extension mapping array (see NSLEXT)
+!          K1,K2,K3,K4 - for dimensioning KEXT
+!          KARXB1  - leading dimension of radiation buffer
 !          P4JP    - Approximative inverse of the differences of latitudes.
 !          PIS2    - PI / 2
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
@@ -71,6 +74,7 @@ USE EINT_MOD , ONLY : SL_STRUCT
 !                    longitude (latitude rows 1, 2)
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
+!          KMASK2  - mask for on-demand comms
 
 !        Implicit arguments :
 !        --------------------
@@ -100,20 +104,24 @@ USE EINT_MOD , ONLY : SL_STRUCT
 !        R. El Khatib 28-Jul-2006 Porting to NEC
 !        F. Vana  21-Aug-2008 - precomputation of longitudal interpolation 
 !                             - generalized support for memory conflicts
-!        G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K2 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K3 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K4 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KARXB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWIS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFRSTLOFF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEXT(K1:K2,K3:K4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
@@ -128,6 +136,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLA(KPROMB,3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO(KPROMB,0:3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLO(KPROMB,3,2)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(KPROMB,0:3) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KMASK2(KARXB1+4) 
 
 !     ------------------------------------------------------------------
 
@@ -209,12 +218,12 @@ IF (KWIS == 201) THEN
     ILO2  =INT(ZLO2)
     PDLO(JROF,2)=ZLO2-REAL(ILO2,JPRB)
 
-    KL0(JROF,1)=IADDR_(J_,ILA+1)+YDSL%NSLEXT(ILO1,ILA+1)
-    KL0(JROF,2)=IADDR_(J_,ILA+2)+YDSL%NSLEXT(ILO2,ILA+2)
+    KL0(JROF,1)=IADDR_(J_,ILA+1)+KEXT(ILO1,ILA+1)
+    KL0(JROF,2)=IADDR_(J_,ILA+2)+KEXT(ILO2,ILA+2)
 
-    IF( YDSL%LSLONDEM.AND..NOT.YDSL%LSLONDEM_ACTIVE )THEN
-      YDSL%MASK_SL2(KL0(JROF,1))=4
-      YDSL%MASK_SL2(KL0(JROF,2))=4
+    IF( LRADONDEM.AND..NOT.LRADONDEM_ACTIVE )THEN
+      KMASK2(KL0(JROF,1))=4
+      KMASK2(KL0(JROF,2))=4
     ENDIF
 
   ENDDO
@@ -265,16 +274,16 @@ IF (KWIS == 203) THEN
     PCLO(JROF,2,2)= FLAG2(PDLO(JROF,2))
     PCLO(JROF,3,2)= FLAG3(PDLO(JROF,2))
 
-    KL0(JROF,0)=IADDR_(J_,ILA  )+YDSL%NSLEXT(ILO ,ILA  )
-    KL0(JROF,1)=IADDR_(J_,ILA+1)+YDSL%NSLEXT(ILO1,ILA+1)
-    KL0(JROF,2)=IADDR_(J_,ILA+2)+YDSL%NSLEXT(ILO2,ILA+2)
-    KL0(JROF,3)=IADDR_(J_,ILA+3)+YDSL%NSLEXT(ILO3,ILA+3)
+    KL0(JROF,0)=IADDR_(J_,ILA  )+KEXT(ILO ,ILA  )
+    KL0(JROF,1)=IADDR_(J_,ILA+1)+KEXT(ILO1,ILA+1)
+    KL0(JROF,2)=IADDR_(J_,ILA+2)+KEXT(ILO2,ILA+2)
+    KL0(JROF,3)=IADDR_(J_,ILA+3)+KEXT(ILO3,ILA+3)
 
-    IF( YDSL%LSLONDEM.AND..NOT.YDSL%LSLONDEM_ACTIVE )THEN
-      YDSL%MASK_SL2(KL0(JROF,0))=4
-      YDSL%MASK_SL2(KL0(JROF,1))=4
-      YDSL%MASK_SL2(KL0(JROF,2))=4
-      YDSL%MASK_SL2(KL0(JROF,3))=4
+    IF( LRADONDEM.AND..NOT.LRADONDEM_ACTIVE )THEN
+      KMASK2(KL0(JROF,0))=4
+      KMASK2(KL0(JROF,1))=4
+      KMASK2(KL0(JROF,2))=4
+      KMASK2(KL0(JROF,3))=4
     ENDIF
 
   ENDDO

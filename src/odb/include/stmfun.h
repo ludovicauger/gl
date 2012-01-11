@@ -3,6 +3,7 @@
 
 !        JAN HASELER     ECMWF     19/3/92
 
+#ifdef DOC 
 !***********************************************************************
 
 !     THIS IS WHAT WE USED
@@ -49,6 +50,7 @@
 !     SVP(PC1,PC3,PC4,PT,PTMELT)=PC1*EXP(PC3*(PT-PTMELT)/(PT-PC4))
 !***********************************************************************
 
+#endif
 !     IBITS(KVAR,KBP,KOCC)  = AND(SHIFTR(KVAR,KBP),KOCC)
 !     INSERT(KVAR,KVAL,KBP) = KVAR .OR. SHIFTL(KVAL,KBP)
 INTEGER(KIND=JPIM) :: INSERT

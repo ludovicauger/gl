@@ -43,8 +43,10 @@ USE YOMHOOK    ,ONLY  : LHOOK,   DR_HOOK
  
 USE YOMDIM     , ONLY  : NFLEVG
 USE YOMLUN     , ONLY  : NULOUT
-USE YOMGEM     , ONLY  : YRVAB
-USE YOMJG      , ONLY  : JB_STRUCT ! LJB_SUPSAT, JBCHVAR
+USE YOMGEM     , ONLY  : VAH, VBH, VP00
+USE YOMJG      , ONLY  : LJB_SUPSAT
+USE YOMJBCHVAR , ONLY : RQS, RQT, RQTBAL, RQLMIN, RQLMAX, RQLSTD,&
+ & RQHMIN, RQHMAX, RQHSTD, RO3MIN, RO3STD
 
 IMPLICIT NONE
 
@@ -563,21 +565,21 @@ DATA ZO3STD91(:,5)/93*0./
 !--------------------------------------------------------------------
 !    1.1 Allocate output arrays
 !    ----------------------------------------------------------------
-ALLOCATE(JB_STRUCT%JBCHVAR%RQS(0:6))
-ALLOCATE(JB_STRUCT%JBCHVAR%RQT(0:6))
-ALLOCATE(JB_STRUCT%JBCHVAR%RQTBAL(NFLEVG,0:5))
-ALLOCATE(JB_STRUCT%JBCHVAR%RQLMIN(NFLEVG))
-ALLOCATE(JB_STRUCT%JBCHVAR%RQLMAX(NFLEVG))
-ALLOCATE(JB_STRUCT%JBCHVAR%RQLSTD(NFLEVG,0:5))
-ALLOCATE(JB_STRUCT%JBCHVAR%RQHMIN(NFLEVG))
-ALLOCATE(JB_STRUCT%JBCHVAR%RQHMAX(NFLEVG))
-ALLOCATE(JB_STRUCT%JBCHVAR%RQHSTD(NFLEVG,0:5))
-ALLOCATE(JB_STRUCT%JBCHVAR%RO3MIN(NFLEVG))
-ALLOCATE(JB_STRUCT%JBCHVAR%RO3STD(NFLEVG,0:5))
+ALLOCATE(RQS(0:6))
+ALLOCATE(RQT(0:6))
+ALLOCATE(RQTBAL(NFLEVG,0:5))
+ALLOCATE(RQLMIN(NFLEVG))
+ALLOCATE(RQLMAX(NFLEVG))
+ALLOCATE(RQLSTD(NFLEVG,0:5))
+ALLOCATE(RQHMIN(NFLEVG))
+ALLOCATE(RQHMAX(NFLEVG))
+ALLOCATE(RQHSTD(NFLEVG,0:5))
+ALLOCATE(RO3MIN(NFLEVG))
+ALLOCATE(RO3STD(NFLEVG,0:5))
 !    ----------------------------------------------------------------
 !    1.2 Allocate input arrays
 !    ----------------------------------------------------------------
-IF (JB_STRUCT%CONFIG%LJB_SUPSAT) THEN
+IF (LJB_SUPSAT) THEN
   ICOEFLEV = ICOEFLEV91
 ELSE
   ICOEFLEV = ICOEFLEV60
@@ -597,7 +599,7 @@ ALLOCATE(ZO3STD(0:ICOEFLEV+1,0:5))
 !    ----------------------------------------------------------------
 !    1.3 Assign input arrays
 !    ----------------------------------------------------------------
-IF (JB_STRUCT%CONFIG%LJB_SUPSAT) THEN
+IF (LJB_SUPSAT) THEN
   ZAH   (:)  =ZAH91   (:)
   ZBH   (:)  =ZBH91   (:)
   ZQTBAL(:,:)=ZQTBAL91(:,:)
@@ -626,21 +628,21 @@ ENDIF
 !--------------------------------------------------------------------
 ! 2. INTERPOLATION BETWEEN MODEL LEVELS (ICOEFLEV --> NFLEVG)
 !--------------------------------------------------------------------
-JB_STRUCT%JBCHVAR%RQT(:) = ZQT(:)
-JB_STRUCT%JBCHVAR%RQS(:) = ZQS(:)
+RQT(:) = ZQT(:)
+RQS(:) = ZQS(:)
 !    ----------------------------------------------------------------
 !    2.1 Same input and output level, no interpolation
 !    ----------------------------------------------------------------
 IF (ICOEFLEV==NFLEVG) THEN
-  JB_STRUCT%JBCHVAR%RQTBAL(1:NFLEVG,:)=ZQTBAL(1:NFLEVG,:)
-  JB_STRUCT%JBCHVAR%RQLMIN(1:NFLEVG)  =ZQLMIN(1:NFLEVG)
-  JB_STRUCT%JBCHVAR%RQLMAX(1:NFLEVG)  =ZQLMAX(1:NFLEVG)
-  JB_STRUCT%JBCHVAR%RQLSTD(1:NFLEVG,:)=ZQLSTD(1:NFLEVG,:)
-  JB_STRUCT%JBCHVAR%RQHMIN(1:NFLEVG)  =ZQHMIN(1:NFLEVG)
-  JB_STRUCT%JBCHVAR%RQHMAX(1:NFLEVG)  =ZQHMAX(1:NFLEVG)
-  JB_STRUCT%JBCHVAR%RQHSTD(1:NFLEVG,:)=ZQHSTD(1:NFLEVG,:)
-  JB_STRUCT%JBCHVAR%RO3MIN(1:NFLEVG)  =ZO3MIN(1:NFLEVG)
-  JB_STRUCT%JBCHVAR%RO3STD(1:NFLEVG,:)=ZO3STD(1:NFLEVG,:)
+  RQTBAL(1:NFLEVG,:)=ZQTBAL(1:NFLEVG,:)
+  RQLMIN(1:NFLEVG)  =ZQLMIN(1:NFLEVG)
+  RQLMAX(1:NFLEVG)  =ZQLMAX(1:NFLEVG)
+  RQLSTD(1:NFLEVG,:)=ZQLSTD(1:NFLEVG,:)
+  RQHMIN(1:NFLEVG)  =ZQHMIN(1:NFLEVG)
+  RQHMAX(1:NFLEVG)  =ZQHMAX(1:NFLEVG)
+  RQHSTD(1:NFLEVG,:)=ZQHSTD(1:NFLEVG,:)
+  RO3MIN(1:NFLEVG)  =ZO3MIN(1:NFLEVG)
+  RO3STD(1:NFLEVG,:)=ZO3STD(1:NFLEVG,:)
 ELSE
 !    ----------------------------------------------------------------
 !    2.2 Different input and output level, interpolation
@@ -651,17 +653,17 @@ ELSE
 !        2.2.1 Pressure of ICOEFLEV-level coefficient sets
 !        ------------------------------------------------------------
   ZPRHIN(0)  = 0._JPRB
-  ZPRHIN(ICOEFLEV+1) = YRVAB%VP00
+  ZPRHIN(ICOEFLEV+1) = VP00
   DO JLEVIN=1,ICOEFLEV
     ZPRHIN(JLEVIN) = 0.5_JPRB*(  ZAH(JLEVIN-1)+ZAH(JLEVIN)&
-     &                         +(ZBH(JLEVIN-1)+ZBH(JLEVIN))*YRVAB%VP00)
+     &                         +(ZBH(JLEVIN-1)+ZBH(JLEVIN))*VP00)
   ENDDO
 !        ------------------------------------------------------------
 !        2.2.2 Pressure of NFLEVG-level coefficient sets
 !        ------------------------------------------------------------
   DO JLEVOUT=1,NFLEVG
-    ZPRH(JLEVOUT) = 0.5_JPRB*(  YRVAB%VAH(JLEVOUT-1)+YRVAB%VAH(JLEVOUT)&
-     &                        +(YRVAB%VBH(JLEVOUT-1)+YRVAB%VBH(JLEVOUT))*YRVAB%VP00)
+    ZPRH(JLEVOUT) = 0.5_JPRB*(  VAH(JLEVOUT-1)+VAH(JLEVOUT)&
+     &                        +(VBH(JLEVOUT-1)+VBH(JLEVOUT))*VP00)
   ENDDO
 !        ------------------------------------------------------------
 !        2.2.3 Interpolation coefficients
@@ -683,26 +685,26 @@ ELSE
   DO JLEVOUT=1,NFLEVG
     JLEVIN = INDX(JLEVOUT)
 
-    JB_STRUCT%JBCHVAR%RQTBAL(JLEVOUT,:) = (1._JPRB-ZFRAC(JLEVOUT))*ZQTBAL(JLEVIN,:)&
+    RQTBAL(JLEVOUT,:) = (1._JPRB-ZFRAC(JLEVOUT))*ZQTBAL(JLEVIN,:)&
                       &+         ZFRAC(JLEVOUT) *ZQTBAL(JLEVIN+1,:)
 
-    JB_STRUCT%JBCHVAR%RQLMIN(JLEVOUT)   = (1._JPRB-ZFRAC(JLEVOUT))*ZQLMIN(JLEVIN)&
+    RQLMIN(JLEVOUT)   = (1._JPRB-ZFRAC(JLEVOUT))*ZQLMIN(JLEVIN)&
                       &+         ZFRAC(JLEVOUT) *ZQLMIN(JLEVIN+1)
-    JB_STRUCT%JBCHVAR%RQLMAX(JLEVOUT)   = (1._JPRB-ZFRAC(JLEVOUT))*ZQLMAX(JLEVIN)&
+    RQLMAX(JLEVOUT)   = (1._JPRB-ZFRAC(JLEVOUT))*ZQLMAX(JLEVIN)&
                       &+         ZFRAC(JLEVOUT) *ZQLMAX(JLEVIN+1)
-    JB_STRUCT%JBCHVAR%RQLSTD(JLEVOUT,:) = (1._JPRB-ZFRAC(JLEVOUT))*ZQLSTD(JLEVIN,:)&
+    RQLSTD(JLEVOUT,:) = (1._JPRB-ZFRAC(JLEVOUT))*ZQLSTD(JLEVIN,:)&
                       &+         ZFRAC(JLEVOUT) *ZQLSTD(JLEVIN+1,:)
 
-    JB_STRUCT%JBCHVAR%RQHMIN(JLEVOUT)   = (1._JPRB-ZFRAC(JLEVOUT))*ZQHMIN(JLEVIN)&
+    RQHMIN(JLEVOUT)   = (1._JPRB-ZFRAC(JLEVOUT))*ZQHMIN(JLEVIN)&
                       &+         ZFRAC(JLEVOUT) *ZQHMIN(JLEVIN+1)
-    JB_STRUCT%JBCHVAR%RQHMAX(JLEVOUT)   = (1._JPRB-ZFRAC(JLEVOUT))*ZQHMAX(JLEVIN)&
+    RQHMAX(JLEVOUT)   = (1._JPRB-ZFRAC(JLEVOUT))*ZQHMAX(JLEVIN)&
                       &+         ZFRAC(JLEVOUT) *ZQHMAX(JLEVIN+1)
-    JB_STRUCT%JBCHVAR%RQHSTD(JLEVOUT,:) = (1._JPRB-ZFRAC(JLEVOUT))*ZQHSTD(JLEVIN,:)&
+    RQHSTD(JLEVOUT,:) = (1._JPRB-ZFRAC(JLEVOUT))*ZQHSTD(JLEVIN,:)&
                       &+         ZFRAC(JLEVOUT) *ZQHSTD(JLEVIN+1,:)
 
-    JB_STRUCT%JBCHVAR%RO3MIN(JLEVOUT)   = (1._JPRB-ZFRAC(JLEVOUT))*ZO3MIN(JLEVIN)&
+    RO3MIN(JLEVOUT)   = (1._JPRB-ZFRAC(JLEVOUT))*ZO3MIN(JLEVIN)&
                       &+         ZFRAC(JLEVOUT) *ZO3MIN(JLEVIN+1)
-    JB_STRUCT%JBCHVAR%RO3STD(JLEVOUT,:) = (1._JPRB-ZFRAC(JLEVOUT))*ZO3STD(JLEVIN,:)&
+    RO3STD(JLEVOUT,:) = (1._JPRB-ZFRAC(JLEVOUT))*ZO3STD(JLEVIN,:)&
                       &+         ZFRAC(JLEVOUT) *ZO3STD(JLEVIN+1,:)
   ENDDO
 

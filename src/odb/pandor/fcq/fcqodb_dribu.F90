@@ -98,11 +98,11 @@ boucle_data : do jdata=1,3
             endif
           endif
         else
-!*AF          if ( ROBODY(jw,MDBIOMN(1)) /= RMDI ) then
-!*AF            icu = 1
-!*AF          else
+          if ( ROBODY(jw,MDBIOMN(1)) /= RMDI ) then
+            icu = 1
+          else
             icu = 2
-!*AF          endif
+          endif
         endif
       endif
   

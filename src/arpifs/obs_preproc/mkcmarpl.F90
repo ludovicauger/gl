@@ -45,7 +45,7 @@ USE YOMLUN    ,ONLY : NULOUT
 USE YOMOBS    ,ONLY : LMKCMARPL
 USE YOMCOCTP  ,ONLY : NSYNOPSQ ,NAIREPSQ ,NSATOBSQ &
                     &,NDRIBUSQ ,NTEMPSQ  ,NPILOTSQ &
-                    &,NSATEMSQ ,NSTMCDSQ ,NSTOVSSQ ,NGTHRBSQ ,NSTRESATSQ &
+                    &,NSATEMSQ ,NSTMCDSQ ,NSTOVSSQ ,NGTHRBSQ ,NSTRO3SQ &
                     &,NPAOBSQ  ,NSCATTSQ
 
 IMPLICIT NONE
@@ -121,11 +121,11 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       5.       RETRIEVAL OBS
+!*       5.       OZONE OBS
 !                 ---------
 
-IF (LMKCMARPL(NSTRESATSQ,NSATEMSQ)) THEN
-        WRITE(NULOUT,'(''     GET RETRIEVED OBS'')')
+IF (LMKCMARPL(NSTRO3SQ,NSATEMSQ)) THEN
+        WRITE(NULOUT,'(''     GET OZONE OBS'')')
         CALL FLUSH(NULOUT)
         CALL OZONE_OB       (KTSLOT, KPOOLNO)
 ENDIF

@@ -1,14 +1,11 @@
-#---------------------------------------------------------------#
-#    makefile to run the tests on the InputScreening            #
-#    module for the ADM L2B processor                           #
-#                                                               #
-#    Written by:  Jos de Kloe/David Tan                         #
-#    created:     12-Jun-2006                                   #
-#                                                               #
-#    Modifications:                                             #
-#    J. de Kloe 17-Mar-2011 adapted to new L1B v5.07 test files #
-#                                                               #
-#---------------------------------------------------------------#
+#------------------------------------------------------#
+#    makefile to run the tests on the InputScreening   #
+#    module for the ADM L2B processor                  #
+#                                                      #
+#    Written by:  Jos de Kloe/David Tan                #
+#    created:     12-Jun-2006                          #
+#    last change: 22-Jun-2009                          #
+#------------------------------------------------------#
 
 # General settings and compiler options
 include  ../../Makeoptions
@@ -27,16 +24,19 @@ TESTOUTPUT2         = testoutput2.$(EXECUTABLE2)
 EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
 EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
 
-# L1B testfile with N=67, NumBRC=2
-DATADIR_L1B = ../../input_data/l1b_current_version/Test_TN3_1_0054/
-DATAFILE_L1B   = AE_TEST_ALD_U_N_1B_20101002T000001988_000028051_017071_0001
-DATAFILE_L1B_HDR   = $(DATAFILE_L1B).HDR
-DATAFILE_L1B_DBL   = $(DATAFILE_L1B).DBL
+# L1B v1.04, N=67, NumBRC=2
+DATADIR_L1B = ../../input_data/l1bv104_postfat_example01_20061121_N_67/
+DATAFILEA   = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
+DATAFILE1   = $(DATAFILEA).HDR
+DATAFILE2   = $(DATAFILEA).DBL
 
 DATADIR_RBC = ../../RayleighBrillouinProcessing/
-DATAFILE_RBC   = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
-DATAFILE_RBC_HDR   = $(DATAFILE_RBC).HDR
-DATAFILE_RBC_DBL   = $(DATAFILE_RBC).DBL
+DATAFILEB   = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
+DATAFILE3   = $(DATAFILEB).HDR
+DATAFILE4   = $(DATAFILEB).DBL
+
+DATADIR_L2B_AUXPAR = ../../InputScreening/
+DATAFILE_AUXPAR = AE_TEST_AUX_PAR_2B_20060707T000000_20111231T000000_0000.EEF
 
 OPTIONSFILE1 = testinput.$(TESTNAME1)
 OPTIONSFILE2 = testinput.$(TESTNAME2)
@@ -53,7 +53,7 @@ TEST2 = test2.done
 
 all: $(TEST1) $(TEST2)
 
-$(TEST1): $(DATAFILE_L1B_HDR) $(DATAFILE_L1B_DBL)
+$(TEST1): $(DATAFILE1) $(DATAFILE2) $(DATAFILE_AUXPAR)
 	@-make -k -f ../Makefile.TestOneExecutable \
               TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE1) \
               TESTNAME=$(TESTNAME1)    OPTIONSFILE=$(OPTIONSFILE1) \
@@ -61,7 +61,7 @@ $(TEST1): $(DATAFILE_L1B_HDR) $(DATAFILE_L1B_DBL)
 	@-touch $(TEST1)
 	@-cat $(TEST1)
 
-$(TEST2): $(DATAFILE_RBC_HDR) $(DATAFILE_RBC_DBL)
+$(TEST2): $(DATAFILE3) $(DATAFILE4)
 	@-make -k -f ../Makefile.TestOneExecutable \
               TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE2) \
               TESTNAME=$(TESTNAME2)    OPTIONSFILE=$(OPTIONSFILE2) \
@@ -72,26 +72,29 @@ $(TEST2): $(DATAFILE_RBC_HDR) $(DATAFILE_RBC_DBL)
 #--------------------------------------------------------------------
 # make a symlink to the datafiles
 #--------------------------------------------------------------------
-$(DATAFILE_L1B_HDR):
-	@-../check_datafile_exists $(DATADIR_L1B)$(DATAFILE_L1B_HDR)
-	@$(LN) $(LNFLAGS) $(DATADIR_L1B)$(DATAFILE_L1B_HDR) $(DATAFILE_L1B_HDR)
-$(DATAFILE_L1B_DBL):
-	@-../check_datafile_exists $(DATADIR_L1B)$(DATAFILE_L1B_DBL)
-	@$(LN) $(LNFLAGS) $(DATADIR_L1B)$(DATAFILE_L1B_DBL) $(DATAFILE_L1B_DBL)
-$(DATAFILE_RBC_HDR):
-	@-../check_datafile_exists $(DATADIR_RBC)$(DATAFILE_RBC_HDR)
-	@$(LN) $(LNFLAGS) $(DATADIR_RBC)$(DATAFILE_RBC_HDR) $(DATAFILE_RBC_HDR)
-$(DATAFILE_RBC_DBL):
-	@-../check_datafile_exists $(DATADIR_RBC)$(DATAFILE_RBC_DBL)
-	@$(LN) $(LNFLAGS) $(DATADIR_RBC)$(DATAFILE_RBC_DBL) $(DATAFILE_RBC_DBL)
+$(DATAFILE1):
+	@-../check_datafile_exists $(DATADIR_L1B)$(DATAFILE1)
+	@$(LN) $(LNFLAGS) $(DATADIR_L1B)$(DATAFILE1) $(DATAFILE1)
+$(DATAFILE2):
+	@-../check_datafile_exists $(DATADIR_L1B)$(DATAFILE2)
+	@$(LN) $(LNFLAGS) $(DATADIR_L1B)$(DATAFILE2) $(DATAFILE2)
+$(DATAFILE3):
+	@-../check_datafile_exists $(DATADIR_RBC)$(DATAFILE3)
+	@$(LN) $(LNFLAGS) $(DATADIR_RBC)$(DATAFILE3) $(DATAFILE3)
+$(DATAFILE4):
+	@-../check_datafile_exists $(DATADIR_RBC)$(DATAFILE4)
+	@$(LN) $(LNFLAGS) $(DATADIR_RBC)$(DATAFILE4) $(DATAFILE4)
+$(DATAFILE_AUXPAR):
+	@$(LN) $(LNFLAGS) $(DATADIR_L2B_AUXPAR)$(DATAFILE_AUXPAR) .
 
 #--------------------------------------------------------------------
 # some code to clean up 
 #--------------------------------------------------------------------
 .PHONY : clean
 clean:
-	@$(RM) $(RMFLAGS) $(DATAFILE_L1B_HDR) $(DATAFILE_L1B_DBL)
-	@$(RM) $(RMFLAGS) $(DATAFILE_RBC_HDR) $(DATAFILE_RBC_DBL)
+	@$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2)
+	@$(RM) $(RMFLAGS) $(DATAFILE3) $(DATAFILE4)
+	@$(RM) $(RMFLAGS) $(DATAFILE_AUXPAR)
 	@-make -k -f ../Makefile.TestOneExecutable clean \
               TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE1) \
               TESTNAME=$(TESTNAME1)    COUNT=1 > /dev/null

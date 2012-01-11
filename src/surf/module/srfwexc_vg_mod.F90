@@ -20,6 +20,7 @@ USE YOS_SOIL  , ONLY : RSIMP    ,RPSFR    ,RDAW     ,&
 
 USE YOS_VEG   , ONLY : RVROOTSA
 
+#ifdef DOC
 !**** *SRFWEXC_VG* -  COMPUTES THE FLUXES BETWEEN THE SOIL LAYERS AND
 !                  THE RIGHT-HAND SIDE OF THE SOIL WATER EQUATIONS.
 !
@@ -123,6 +124,7 @@ USE YOS_VEG   , ONLY : RVROOTSA
 !     G. Balsamo    ECMWF    15-09-2009      protect surf-runoff for occasional overshooting
 !     G. Balsamo    ECMWF    12-05-2010      cleaning and unit fix in VIC
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

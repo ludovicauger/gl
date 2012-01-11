@@ -22,6 +22,7 @@ USE YOS_VEG   , ONLY : RVZ0M    ,RVZ0H
 USE YOS_FLAKE , ONLY : LEFLAKE  ,RH_ICE_MIN_FLK
 USE YOS_EXC   , ONLY : LSCMEC   ,LROUGH   ,REXTZ0M  ,REXTZ0H
 
+#ifdef DOC
 !     ------------------------------------------------------------------
 
 !**   *VUPDZ0* - COMPUTES Z0M,Z0H,Z0Q OVER SEA; SETS Z0H,Z0Q OVER LAND
@@ -102,6 +103,7 @@ USE YOS_EXC   , ONLY : LSCMEC   ,LROUGH   ,REXTZ0M  ,REXTZ0H
 !     SEE DOCUMENTATION
 
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

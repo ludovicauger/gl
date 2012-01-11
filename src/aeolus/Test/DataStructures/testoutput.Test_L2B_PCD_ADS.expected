@@ -516,7 +516,103 @@ REALACC(12)
 test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(24)%L2B_Reliability = [missing]
 ENDREALACC
 REALACC(12)
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Hlos_Error_Estimate = [missing] [m/s]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Reliability_Number  = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%flags               = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Fitting_Amplitude   = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Fitting_Residual    = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Fitting_Offset      = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Fitting_FWHM        = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Mie_SNR             = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Extinction          = [missing] [1/m]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Scattering_Ratio    = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Variability_Measure = [missing]
+ENDREALACC
+REALACC(12)
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Hlos_Error_Estimate = [missing] [m/s]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Reliability_Number  = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%flags               = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Fitting_Amplitude   = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Fitting_Residual    = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Fitting_Offset      = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Fitting_FWHM        = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Mie_SNR             = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Extinction          = [missing] [1/m]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Scattering_Ratio    = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Variability_Measure = [missing]
+ENDREALACC
+REALACC(12)
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Hlos_Error_Estimate = [missing] [m/s]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Reliability_Number  = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%flags               = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Fitting_Amplitude   = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Fitting_Residual    = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Fitting_Offset      = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Fitting_FWHM        = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Mie_SNR             = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Extinction          = [missing] [1/m]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Scattering_Ratio    = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Variability_Measure = [missing]
+ENDREALACC
+REALACC(12)
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Hlos_Error_Estimate = [missing] [m/s]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Reliability_Number  = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%flags               = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Fitting_Amplitude   = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Fitting_Residual    = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Fitting_Offset      = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Fitting_FWHM        = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Mie_SNR             = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Extinction          = [missing] [1/m]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Scattering_Ratio    = [missing]
+test_L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Variability_Measure = [missing]
+ENDREALACC
+REALACC(12)
 test_L2B_PCD_ADS%Mie_Processing_QC%Mie_Background_High = +000
+ENDREALACC
+REALACC(12)
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Hlos_Error_Estimate     = [missing] [m/s]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%flags1                  = FFFFFFFF
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%flags2                  = FFFFFFFF
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%flags3                  = FFFFFFFF
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Extinction              = [missing] [1/m]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Scattering_Ratio        = [missing]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Variability_Measure     = [missing]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Extinction_Method       = [mi]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Scattering_Ratio_Method = [mi]
+ENDREALACC
+REALACC(12)
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%Hlos_Error_Estimate     = [missing] [m/s]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%flags1                  = FFFFFFFF
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%flags2                  = FFFFFFFF
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%flags3                  = FFFFFFFF
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%Extinction              = [missing] [1/m]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%Scattering_Ratio        = [missing]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%Variability_Measure     = [missing]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%Extinction_Method       = [mi]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%Scattering_Ratio_Method = [mi]
+ENDREALACC
+REALACC(12)
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%Hlos_Error_Estimate     = [missing] [m/s]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%flags1                  = FFFFFFFF
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%flags2                  = FFFFFFFF
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%flags3                  = FFFFFFFF
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%Extinction              = [missing] [1/m]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%Scattering_Ratio        = [missing]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%Variability_Measure     = [missing]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%Extinction_Method       = [mi]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%Scattering_Ratio_Method = [mi]
+ENDREALACC
+REALACC(12)
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%Hlos_Error_Estimate     = [missing] [m/s]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%flags1                  = FFFFFFFF
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%flags2                  = FFFFFFFF
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%flags3                  = FFFFFFFF
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%Extinction              = [missing] [1/m]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%Scattering_Ratio        = [missing]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%Variability_Measure     = [missing]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%Extinction_Method       = [mi]
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%Scattering_Ratio_Method = [mi]
 ENDREALACC
 REALACC(12)
 test_L2B_PCD_ADS%Rayleigh_Processing_QC%Rayleigh_Background_High = +000

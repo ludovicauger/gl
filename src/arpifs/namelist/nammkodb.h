@@ -2,6 +2,7 @@
 
 !        D. VASILJEVIC   ECMWF     5/1/01
 
+#ifdef DOC
 
 !     NAME                            TYPE                  MEANING
 !     ----                            ----                  -------
@@ -165,6 +166,7 @@
 !     L_DRIBU_PS_BIAS                   L       DRIBU PS BIAS CORRECTION SWITCH
 !     L_SCAT_BIASSIG                    L       SIGMA BIAS CORRECTION FOR NSCAT2,NSCAT3 (ERS/ASCAT)
 
+#endif
 
 NAMELIST/NAMMKODB/&
 &LSPEHUM, LQERRFRH, LQERRFT, LQERRFP,&

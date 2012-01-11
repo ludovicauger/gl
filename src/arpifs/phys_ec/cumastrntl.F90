@@ -12,11 +12,12 @@ SUBROUTINE CUMASTRNTL &
  & PMFU5,    PMFD5,&
  & KTRAC,    PCEN5,    PTENC5,   PSCAV5,&
  & PTEN,     PQEN,     PUEN,     PVEN,&
- & PVERVEL,  PQSEN,&
- & PAPH,     PGEO,     PGEOH,&
+ & PVERVEL,  PQSEN,    PQHFL,    PAHFS,&
+ & PAP,      PAPH,     PGEO,     PGEOH,&
  & PTENT,    PTENQ,    PTENU,    PTENV,&
- & PTU,      PQU,      PLU,&
- & PMFU,&
+ & PTU,      PQU,      PLU,      PLUDE,&
+ & PENTH,    PMFLXR,   PMFLXS,   PRAIN,&
+ & PMFU,     PMFD,&
  & PCEN,     PTENC )
 
 !**** *CUMASTRNTL*  MASTER ROUTINE FOR CUMULUS MASSFLUX-SCHEME
@@ -104,6 +105,9 @@ SUBROUTINE CUMASTRNTL &
 !    *PVEN*         PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)       M/S
 !    *PVERVEL*      VERTICAL VELOCITY                             PA/S
 !    *PQSEN*        ENVIRONMENT SPEC. SATURATION HUMIDITY (T+1)   KG/KG
+!    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)        KG/(SM2)
+!    *PAHFS*        SENSIBLE HEAT FLUX                            W/M2
+!    *PAP*          PROVISIONAL PRESSURE ON FULL LEVELS             PA
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS             PA
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
@@ -150,11 +154,19 @@ SUBROUTINE CUMASTRNTL &
 !    *PRAIN5*       TOTAL PRECIP. PRODUCED IN CONV. UPDRAFTS     (Trajectory)    
 !                   (NO EVAPORATION IN DOWNDRAFTS)
 !    *PMFU*         MASSFLUX UPDRAFTS                            (Trajectory)
+!    *PMFD*         MASSFLUX DOWNDRAFTS                          (Trajectory)
 
 !    *PTU*          TEMPERATURE IN UPDRAFTS                         K
 !    *PQU*          SPEC. HUMIDITY IN UPDRAFTS                    KG/KG
 !    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS              KG/KG
+!    *PLUDE*        DETRAINED LIQUID WATER                        KG/(M2*S)
+!    *PENTH*        INCREMENT OF DRY STATIC ENERGY                 J/(KG*S)
+!    *PMFLXR*       CONVECTIVE RAIN FLUX                          KG/(M2*S)
+!    *PMFLXS*       CONVECTIVE SNOW FLUX                          KG/(M2*S)
+!    *PRAIN*        TOTAL PRECIP. PRODUCED IN CONV. UPDRAFTS      KG/(M2*S)
 !                   (NO EVAPORATION IN DOWNDRAFTS)
+!    *PMFU*         MASSFLUX UPDRAFTS                             KG/(M2*S)
+!    *PMFD*         MASSFLUX DOWNDRAFTS                           KG/(M2*S)
 
 !     EXTERNALS.
 !     ----------
@@ -273,6 +285,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQSEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
@@ -285,7 +300,13 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLUDE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PENTH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFLXR(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFLXS(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRAIN(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFD(KLON,KLEV) 
 REAL(KIND=JPRB) ::     ZTENH5(KLON,KLEV),      ZQENH5(KLON,KLEV),&
  & ZQSENH5(KLON,KLEV),&
  & ZTD5(KLON,KLEV),        ZQD5(KLON,KLEV),&
@@ -297,7 +318,7 @@ REAL(KIND=JPRB) ::     ZTENH5(KLON,KLEV),      ZQENH5(KLON,KLEV),&
  & ZUU5(KLON,KLEV),        ZVU5(KLON,KLEV),&
  & ZUD5(KLON,KLEV),        ZVD5(KLON,KLEV),&
  & ZKINEU5(KLON,KLEV),     ZKINED5(KLON,KLEV)
-REAL(KIND=JPRB) ::     ZENTR5(KLON),&
+REAL(KIND=JPRB) ::     ZENTR5(KLON),           ZHCBASE5(KLON),&
  & ZMFUB5(KLON),           ZMFUB15(KLON),&
  & ZDQCV5(KLON)  
 REAL(KIND=JPRB) ::                 ZDPMEL5(KLON,KLEV),ZLGLAC5(KLON,KLEV)
@@ -309,8 +330,14 @@ REAL(KIND=JPRB) ::     ZDMFEN5(KLON,KLEV),     ZDMFDE5(KLON,KLEV),&
 REAL(KIND=JPRB) ::     ZTENH(KLON,KLEV),       ZQENH(KLON,KLEV),&
  & ZQSENH(KLON,KLEV),&
  & ZTD(KLON,KLEV),         ZQD(KLON,KLEV),&
+ & ZMFUS(KLON,KLEV),       &
+ & ZMFUQ(KLON,KLEV),       &
+ & ZDMFUP(KLON,KLEV),      &
+ & ZMFUL(KLON,KLEV),       &
  & ZUU(KLON,KLEV),         ZVU(KLON,KLEV),&
  & ZUD(KLON,KLEV),         ZVD(KLON,KLEV)  
+REAL(KIND=JPRB) ::     ZENTR(KLON),&
+ & ZMFUB(KLON)  
 
 INTEGER(KIND=JPIM) ::  ILAB(KLON,KLEV),        IDTOP(KLON),ICTOP0(KLON),ILWMIN(KLON)
 INTEGER(KIND=JPIM) ::  IDPL(KLON) ! departure level for convection
@@ -401,7 +428,7 @@ CALL CUBASENTL &
  & ( KIDIA,    KFDIA,    KLON,     KLEV,&
  & ZTENH5,   ZQENH5,   PGEOH5,   PAPH5,&
  & pqhfl5,   pahfs5,&
- & PTEN5,    PQEN5,    PQSEN5,   PGEO5,&
+ & PTEN5,    PQEN5,    PGEO5,&
  & PUEN5,    PVEN5,&
  & PTU5,     PQU5,     PLU5,     ZUU5,     ZVU5,   zwubase5,&
  & ILAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC,&
@@ -435,6 +462,15 @@ ENDDO
 
 !DIR$ IVDEP
 !OCL NOVREC      
+DO JL=KIDIA,KFDIA
+  IF (LDCUM(JL)) then
+    IKB=KCBOT(JL)
+    ZHCBASE5(JL)=RCPD*PTU5(JL,IKB)+PGEOH5(JL,IKB)+RLVTT*PQU5(JL,IKB)
+    IF(.NOT.LDCUM(JL)) ICTOP0(JL)=-1
+  ELSE
+    ZHCBASE5(JL)=0.0_JPRB
+  ENDIF
+ENDDO
 
 !*                 SPECIFY INITIAL CLOUD TYPE
 !*
@@ -540,16 +576,23 @@ ENDDO
 CALL CUASCNTL &
  & ( KIDIA,    KFDIA,    KLON,    KLEV,&
  & PTSPHY,&
- & ZTENH5,   ZQENH5,&
+ & ZTENH5,   ZQENH5,   PUEN5,    PVEN5,&
  & PTEN5,    PQEN5,    PQSEN5,   PLITOT5,&
  & PGEO5,    PGEOH5,   PAP5,     PAPH5,&
- & PVERVEL5, zwubase5,&
+ & PVERVEL5, zwubase5, ILWMIN,&
  & LDLAND,   LDCUM,    KTYPE,    ILAB,&
  & PTU5,     PQU5,     PLU5,&
  & PMFU5,    ZMFUB5,   ZENTR5,   ZLGLAC5,&
  & ZMFUS5,   ZMFUQ5,   ZMFUL5,   PLUDE5,   ZDMFUP5,&
  & ZDMFEN5,  ZMFUDE_RATE5,       ZKINEU5,  ZWMEAN5,&
- & KCBOT,    KCTOP,    ICTOP0,   idpl)
+ & KCBOT,    KCTOP,    ICTOP0,   idpl,&
+ & ZTENH,    ZQENH,    PUEN,     PVEN,&
+ & PTEN,     PQEN,     PQSEN,&
+ & PGEO,     PGEOH,    PAPH,&
+ & PVERVEL,&
+ & PTU,      PQU,      PLU,&
+ & PMFU,     ZMFUB,    ZENTR,&
+ & ZMFUS,    ZMFUQ,    ZMFUL,    ZDMFUP  )  
 
 !*         (C) CHECK CLOUD DEPTH AND CHANGE ENTRAINMENT RATE ACCORDINGLY
 !              CALCULATE PRECIPITATION RATE (FOR DOWNDRAFT CALCULATION)
@@ -780,16 +823,23 @@ IF(LMFIT) THEN
   CALL CUASCNTL &
    & ( KIDIA,    KFDIA,    KLON,    KLEV,&
    & PTSPHY,&
-   & ZTENH5,   ZQENH5,&
+   & ZTENH5,   ZQENH5,   PUEN5,    PVEN5,&
    & PTEN5,    PQEN5,    PQSEN5,   PLITOT5,&
    & PGEO5,    PGEOH5,   PAP5,     PAPH5,&
-   & PVERVEL5, zwubase5,&
+   & PVERVEL5, zwubase5, ILWMIN,&
    & LDLAND,   LDCUM,    KTYPE,    ILAB,&
    & PTU5,     PQU5,     PLU5,&
    & PMFU5,    ZMFUB5,   ZENTR5,   ZLGLAC5,&
    & ZMFUS5,   ZMFUQ5,   ZMFUL5,   PLUDE5,   ZDMFUP5,&
    & ZDMFEN5,  ZMFUDE_RATE5,       ZKINEU5,  ZWMEAN5,&
-   & KCBOT,    KCTOP,    ICTOP0,   idpl)
+   & KCBOT,    KCTOP,    ICTOP0,   idpl,&
+   & ZTENH,    ZQENH,    PUEN,     PVEN,&
+   & PTEN,     PQEN,     PQSEN,&
+   & PGEO,     PGEOH,    PAPH,&
+   & PVERVEL,&
+   & PTU,      PQU,      PLU,&
+   & PMFU,     ZMFUB,    ZENTR,&
+   & ZMFUS,    ZMFUQ,    ZMFUL,    ZDMFUP )  
   
   DO JL=KIDIA,KFDIA
     IF (LDCUM(JL)) THEN

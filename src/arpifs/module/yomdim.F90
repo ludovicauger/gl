@@ -20,13 +20,13 @@ SAVE
 !          interpolations.
 ! NDGSAG = -NDGSUR+1
 ! NDGSAL = Local version of NDGSAG.
-! NDGSAH = 1-YRSL%NSLWIDE in DM version.
-! NDGSAFPH=1-YRFP%NSLWIDE in DM version.
+! NDGSAH = 1-NSLWIDE in DM version.
+! NDGSAFPH=1-NFPWIDE in DM version.
 ! NDGENG = NDGLG+NDGSUR
 ! NDGENL = Number of latitude rows for which this process has grid
 !          point calculations to perform.
-! NDGENH = NDGENL+YRSL%NSLWIDE in DM version.
-! NDGENFPH=NDGENL+YRFP%NSLWIDE in DM version.
+! NDGENH = NDGENL+NSLWIDE in DM version.
+! NDGENFPH=NDGENL+NFPWIDE in DM version.
 ! NDGUNG : first row of the area of interest in Aladin
 !        = NDGSAG in the global model
 ! NDGUXG : last  row of the area of interest in Aladin
@@ -46,7 +46,7 @@ SAVE
 ! NPROMA : working dimension for grid-point computations
 ! NPROMB : working dimension for a 2nd call to DMN physics
 ! NPROMC : working dimension for a 2nd call to DMN physics
-! NPROMM : working dimension for DMN physics computations
+! NPROMM : working dimension for DMN   physics computations
 ! NPROMNH: working dimension for non hydrostatic
 ! NPROMVC: working dimension for some g.p. arrays used only when LVERCOR=T
 ! NPROMDLW : working dimension for some g.p. arrays used only when LRWSDLW=T

@@ -62,7 +62,7 @@ USE YOMDYN   , ONLY : REPS1    ,REPS2    ,REPSM1   ,REPSM2
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
-USE YOMGMV   , ONLY : YT0, YT9, NDIMGMVS, NDIMGMV
+USE YOMGMV
 
 !     ------------------------------------------------------------------
 

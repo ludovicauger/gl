@@ -68,7 +68,7 @@ implicit none
 
 !  - 5 -  Initialisation yomcoctp
 
-!  NSATEM = 7
+  NSATEM = 7
 
 !  - 6 -  Fin du sous-programme
 

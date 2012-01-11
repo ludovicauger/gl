@@ -29,10 +29,10 @@ CREATE VIEW new_thinn_robhdr_2 AS
          scanline@radiance,            // r/o
          thinningkey[1:$NUMTHBOX],     // r/o
          thinningtimekey               // r/o
-  FROM   timeslot_index, index, hdr, sat, radiance
+  FROM   timeslot_index, index, hdr, sat, radiance, atovs
   WHERE	 (report_status.passive@hdr + report_status.rejected@hdr + report_status.blacklisted@hdr == 0)
     AND  (obstype = $satem)
-    AND   (codetype = $atovs)
+    AND   ((codetype = $atovs) OR (codetype = $atovs))
     AND  (in_vector(sensor, $ksensor_v))
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))

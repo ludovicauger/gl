@@ -1,6 +1,5 @@
 SUBROUTINE SU0YOMA
 
-
 !**** *SU0YOMA*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 1)
 
 !     PURPOSE.
@@ -62,7 +61,6 @@ SUBROUTINE SU0YOMA
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMJG, ONLY : JB_STRUCT
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
@@ -133,7 +131,7 @@ CLINE='----------------------------------'
 
 !*    Determine if message passing or shared memory version is used
 IF( .NOT.LFPART2 ) THEN
-  CALL SUMPINI
+  CALL SUMPINI(NULNAM)
 ELSE
   IF( NPROC > 1 )THEN
     CALL MPL_BARRIER(CDSTRING='SU0YOMA:')
@@ -141,7 +139,7 @@ ELSE
 ENDIF
 
 !*    Initialize YOMLUN
-CALL SULUN
+CALL SULUN(NULOUT)
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
 
 !*    Initialize machine-specific constants
@@ -255,8 +253,7 @@ CALL GSTATS(1934,1)
 WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
 ! Dirty fix! 
 IF (NCONF /= 201) THEN
-  ALLOCATE(JB_STRUCT)
-  CALL SUJB (JB_STRUCT)
+  CALL SUJB
 ENDIF
 CALL GSTATS(1934,0)
 

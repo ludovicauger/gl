@@ -1,15 +1,11 @@
-#-----------------------------------------------------------------#
-#    makefile to run the tests on the Tools directory             #
-#    for the ADM L2B processor                                    #
-#                                                                 #
-#    Written by:  Jos de Kloe/David Tan                           #
-#    created:     24-Aug-2005                                     #
-#-----------------------------------------------------------------#
-# Modifications:                                                  #
-# 07-Dec-2010 J. de Kloe  ensure all tests are compared now using #
-#                         our own difftool                        #
-#                                                                 #
-#-----------------------------------------------------------------#
+#------------------------------------------------------#
+#    makefile to run the tests on the Tools directory  #
+#    for the ADM L2B processor                         #
+#                                                      #
+#    Written by:  Jos de Kloe/David Tan                #
+#    created:     24-Aug-2005                          #
+#    last change: 22-Jul-2009                          #
+#------------------------------------------------------#
 
 # implemented tests:
 # run the difftool program on several testfiles
@@ -52,8 +48,6 @@ DATAFILE11a = testfile4.difftool1.txt
 DATAFILE11b = testfile4.difftool2.txt
 DATAFILE12a = testfile5.difftool1.txt
 DATAFILE12b = testfile5.difftool2.txt
-DATAFILE13a = testfile6.difftool1.txt
-DATAFILE13b = testfile6.difftool2.txt
 
 TESTOUTPUT0         = testoutput0.$(EXECUTABLE0)
 TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
@@ -68,7 +62,6 @@ TESTOUTPUT9         = testoutput9.$(EXECUTABLE3)
 TESTOUTPUT10        = testoutput10.$(EXECUTABLE1)
 TESTOUTPUT11        = testoutput11.$(EXECUTABLE1)
 TESTOUTPUT12        = testoutput12.$(EXECUTABLE1)
-TESTOUTPUT13        = testoutput13.$(EXECUTABLE1)
 
 EXPECTEDTESTOUTPUT0 = $(TESTOUTPUT0).expected
 EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
@@ -83,7 +76,6 @@ EXPECTEDTESTOUTPUT9 = $(TESTOUTPUT9).expected
 EXPECTEDTESTOUTPUT10 = $(TESTOUTPUT10).expected
 EXPECTEDTESTOUTPUT11 = $(TESTOUTPUT11).expected
 EXPECTEDTESTOUTPUT12 = $(TESTOUTPUT12).expected
-EXPECTEDTESTOUTPUT13 = $(TESTOUTPUT13).expected
 
 TEST0 = test0.done
 TEST1 = test1.done
@@ -98,23 +90,16 @@ TEST9 = test9.done
 TEST10 = test10.done
 TEST11 = test11.done
 TEST12 = test12.done
-TEST13 = test13.done
 
 all: $(TEST0) $(TEST1) $(TEST2) $(TEST3) $(TEST4) \
      $(TEST7) $(TEST8) $(TEST9) \
-     $(TEST10) $(TEST11) $(TEST12) $(TEST13)
+     $(TEST10) $(TEST11) $(TEST12)
 # $(TEST5) $(TEST6)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
 # and compare the generated outputfiles with the expected outputfiles
 #--------------------------------------------------------------------
-# NOTE: use our own difftool in all tests now, to catch the occasional 
-# linebreaks at the 80th character of a line that the ifort compiler introduces
-# (and which the normal diff command cannot handle)
-# The escape_commands() takes care of masking commands in the error prints
-# that might otherwise confuse the difftool.
-
 $(TEST0): $(TESTOUTPUT0)
 	@-../compare_result_reals $(TESTOUTPUT0) \
                           $(EXPECTEDTESTOUTPUT0).$(OSNAME)_$(F90) 0; \
@@ -146,20 +131,22 @@ $(TEST8): $(TESTOUTPUT8) $(TEST0)
 	@-../compare_result_reals $(TESTOUTPUT8) $(EXPECTEDTESTOUTPUT8) 8; \
         touch $(TEST8)
 $(TEST9): $(TESTOUTPUT9) $(TEST0)
-	@-../compare_result_reals $(TESTOUTPUT9) $(EXPECTEDTESTOUTPUT9) 9; \
+	@-../compare_result $(TESTOUTPUT9) $(EXPECTEDTESTOUTPUT9) 9; \
         touch $(TEST9)
+# NOTE: don't use compare_result_reals here, it will fail because the
+# expected error message has the string REALACC() in it (without number!)
 $(TEST10): $(TESTOUTPUT10) $(TEST0)
-	@-../compare_result_reals $(TESTOUTPUT10) $(EXPECTEDTESTOUTPUT10) 10; \
+	@-../compare_result $(TESTOUTPUT10) $(EXPECTEDTESTOUTPUT10) 10; \
         touch $(TEST10)
+# NOTE: don't use compare_result_reals here, it will fail because the
+# expected error message has the string ENDREALACC in it (without 
+# matching REALACC command)
 $(TEST11): $(TESTOUTPUT11) $(TEST0)
-	@-../compare_result_reals $(TESTOUTPUT11) $(EXPECTEDTESTOUTPUT11) 11; \
+	@-../compare_result $(TESTOUTPUT11) $(EXPECTEDTESTOUTPUT11) 11; \
         touch $(TEST11)
 $(TEST12): $(TESTOUTPUT12) $(TEST0)
 	@-../compare_result_reals $(TESTOUTPUT12) $(EXPECTEDTESTOUTPUT12) 12; \
         touch $(TEST12)
-$(TEST13): $(TESTOUTPUT13) $(TEST0)
-	@-../compare_result_reals $(TESTOUTPUT13) $(EXPECTEDTESTOUTPUT13) 13; \
-        touch $(TEST13)
 
 #--------------------------------------------------------------------
 # execute the executables to be tested
@@ -224,9 +211,6 @@ $(TESTOUTPUT11): $(EXECUTABLE1) $(DATAFILE11a) $(DATAFILE11b)
 $(TESTOUTPUT12): $(EXECUTABLE1) $(DATAFILE12a) $(DATAFILE12b)
 	@-echo "------------------------------------------" >  $(TESTOUTPUT12)
 	@-./$(EXECUTABLE1) $(DATAFILE12a) $(DATAFILE12b)    >> $(TESTOUTPUT12)
-$(TESTOUTPUT13): $(EXECUTABLE1) $(DATAFILE13a) $(DATAFILE13b)
-	@-echo "------------------------------------------" >  $(TESTOUTPUT13)
-	@-./$(EXECUTABLE1) $(DATAFILE13a) $(DATAFILE13b)    >> $(TESTOUTPUT13)
 
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles
@@ -288,12 +272,6 @@ $(DATAFILE12a):
 $(DATAFILE12b):
 	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE12b)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE12b) $(DATAFILE12b)
-$(DATAFILE13a):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE13a)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE13a) $(DATAFILE13a)
-$(DATAFILE13b):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE13b)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE13b) $(DATAFILE13b)
 
 #--------------------------------------------------------------------
 # a rule to make ../TestMakeoptions in case it is missing
@@ -308,11 +286,9 @@ $(DATAFILE13b):
 clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT0)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2) $(TESTOUTPUT3)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT4)
-#	@$(RM) $(RMFLAGS) $(TESTOUTPUT5) $(TESTOUTPUT6)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT4) $(TESTOUTPUT5) $(TESTOUTPUT6)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT7) $(TESTOUTPUT8) $(TESTOUTPUT9)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT10) $(TESTOUTPUT11) $(TESTOUTPUT12)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT13)
 	@$(RM) $(RMFLAGS) $(TEST0) $(TEST1) $(TEST2) $(TEST3) $(TEST4)
 	@$(RM) $(RMFLAGS) $(TEST5) $(TEST6) $(TEST7) $(TEST8) $(TEST9)
 	@$(RM) $(RMFLAGS) $(TEST10) $(TEST11) $(TEST12)

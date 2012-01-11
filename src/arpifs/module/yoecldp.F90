@@ -12,12 +12,10 @@ SAVE
 
 !     * E.C.M.W.F. PHYSICS PACKAGE *
 
-!     C. JAKOB     E.C.M.W.F.    94/02/07
-!     A. Tompkins  E.C.M.W.F.  2004/12/03 total water variance setup for
+!     C. JAKOB        E.C.M.W.F.          94/02/07
+!     A. Tompkins     E.C.M.W.F.        2004/12/03 total water variance setup for
 !                                                  moist advection-diffusion PBL
-!     A. Tompkins  E.C.M.W.F.  2004/09/02 Aerosol in microphysics switches
-!     JJMorcrette  ECMWF       20100813   Aerosol index for aerosol-cloud interactions
-!     R. Forbes    ECMWF       20110301   Added ice deposition parameters
+!     A. Tompkins     E.C.M.W.F.        2004/09/02 Aerosol in microphysics switches 
 
 !      NAME     TYPE      PURPOSE
 !      ----     ----      -------
@@ -29,8 +27,6 @@ SAVE
 !                         TURBULENT MIXING (IBID., EQU. 30)
 !     *RCLCRIT* REAL      BASE VALUE OF CRITICAL CLOUD WATER CONTENT 
 !                         FOR CONVERSION TO RAIN (SUNDQUIST, 1988)
-!     *RCLCRIT_SEA* REAL  BASE VALUE OF CRITICAL CLOUD WATER CONTENT FOR SEA
-!     *RCLCRIT_LAND* REAL BASE VALUE OF CRITICAL CLOUD WATER CONTENT FOR LAND
 !     *RKCONV*  REAL      BASE VALUE FOR CONVERSION COEFFICIENT (IBID.)
 !     *RPRC1*   REAL      COALESCENCE CONSTANT (IBID.)
 !     *RPRC2*   REAL      BERGERON-FINDEISEN CONSTANT (IBID.)
@@ -55,7 +51,6 @@ SAVE
 !                         (INCLUDES WATER VAPOUR AS DUMMY VARIABLE) 
 !      NAERCLD         INT  INDEX TO CONTROL SWITCHES FOR 
 !                           AEROSOL-MICROPHYSICS INTERACTION, LAER*
-!      NAECLxx         INT  INDEX OF GEMS AEROSOLS USED IN AEROSOL-CLOUD INTERACTIONS
 !      RCCN            REAL DEFAULT CCN (CM-3)
 !      RNICE           REAL DEFAULT ICE NUMBER CONCENTRATION (CM-3)
 !      LAERLIQAUTOLSP  LOG  AEROSOLS AFFECT RAIN AUTOCONVERSION IN LSP
@@ -63,18 +58,14 @@ SAVE
 !      LAERLIQCOLL     LOG  AEROSOLS AFFECT RAIN COLLECTION 
 !      LAERICESED      LOG  AEROSOLS AFFECT ICE SEDIMENTATION
 !      LAERICEAUTO     LOG  AEROSOLS AFFECT ICE AUTOCONVERSION
+
 !      RCCNOM          REAL CONSTANT IN MENON PARAM FOR ORGANIC MATTER -> CCN
 !      RCCNSS          REAL CONSTANT IN MENON PARAM SEA SALT -> CCN
 !      RCCNSU          REAL CONSTANT IN MENON PARAM FOR SULPHATE -> CCN
-!      RCLDTOPCF       REAL Cloud fraction threshold that defines cloud top 
-!      RDEPLIQREFRATE  REAL Fraction of deposition rate in cloud top layer
-!      RDEPLIQREFDEPTH REAL Depth of supercooled liquid water layer (m)
 
 REAL(KIND=JPRB) :: RAMID
 REAL(KIND=JPRB) :: RCLDIFF
 REAL(KIND=JPRB) :: RCLCRIT
-REAL(KIND=JPRB) :: RCLCRIT_SEA
-REAL(KIND=JPRB) :: RCLCRIT_LAND
 REAL(KIND=JPRB) :: RKCONV
 REAL(KIND=JPRB) :: RPRC1
 REAL(KIND=JPRB) :: RPRC2
@@ -102,15 +93,11 @@ REAL(KIND=JPRB) :: RNICE
 REAL(KIND=JPRB) :: RCCNOM
 REAL(KIND=JPRB) :: RCCNSS
 REAL(KIND=JPRB) :: RCCNSU
-REAL(KIND=JPRB) :: RCLDTOPCF
-REAL(KIND=JPRB) :: RDEPLIQREFRATE
-REAL(KIND=JPRB) :: RDEPLIQREFDEPTH
 
 LOGICAL :: LCLDEXTRA, LCLDBUDGET
 
 INTEGER(KIND=JPIM) :: NSSOPT
 INTEGER(KIND=JPIM) :: NCLDTOP
-INTEGER(KIND=JPIM) :: NAECLBC, NAECLDU, NAECLOM, NAECLSS, NAECLSU
 INTEGER(KIND=JPIM) :: NCLDDIAG
 INTEGER(KIND=JPIM),PARAMETER :: NCLV=5      ! number of microphysics variables
 INTEGER(KIND=JPIM),PARAMETER :: NCLDQL=1    ! liquid cloud water

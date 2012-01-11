@@ -91,7 +91,6 @@ SUBROUTINE SUPHY0(KULOUT)
 !        F. Bouyssel : 2011-01 Intro. GCVOMGE, GCVOMGQ
 !        F. Bouyssel : 2011-03 Intro. GCVOMGS, GCVOMGP
 !        O. Riviere  : 2011-06 Intro. RSMOOTHMELT
-!        S.Martinez  : 2011-09 put writes related to "Alaro TOUCANS/pTKE scheme" under key LCOEFKTKE
 ! ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -688,25 +687,23 @@ WRITE(UNIT=KULOUT,FMT='( '' ALFX    = '',E11.4  &
 !     - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 WRITE(UNIT=KULOUT,FMT='('' RLMLH1  = '',E10.4)') RLMLH1
 
-IF (LCOEFKTKE) THEN
-  WRITE(UNIT=KULOUT,FMT='(''  Alaro TOUCANS/pTKE scheme '')')
-  WRITE(UNIT=KULOUT,FMT='( '' NUPTKE = '',E11.4  &
-   & ,'' TKEMULT = '',E11.4,'' C_EPSILON = '',E11.4,'' ETKE_RIFC = '',E11.4 & 
-   & ,'' ETKE_LAM2 = '',E11.4,'' ETKE_LAM3 = '',E11.4,'' C3TKEFREE = '',E11.4,&
-   &'' ETKE_R = '',E11.4,'' ETKE_LAM4 = '',E11.4 ,'' ETKE_LAM1 = '',E11.4,&
-   &'' ETKE_CTHETA = '',E11.4,'' ETKE_CG0 = '',E11.4,'' ETKE_CG1 = '',E11.4,&
-   & '' ENT_LAMBDA = '',E11.4, '' ETKE_RIFC_MAF = '',E11.4)') &
-   & NUPTKE, TKEMULT, C_EPSILON, ETKE_RIFC, ETKE_LAM2, ETKE_LAM3, C3TKEFREE, &
-   & ETKE_R,ETKE_LAM4,ETKE_LAM1,ETKE_CTHETA,ETKE_CG0,ETKE_CG1,ENT_LAMBDA,&
-   & ETKE_RIFC_MAF
-  WRITE(UNIT=KULOUT,FMT='(''  Intermediate TOUCANS/pTKE constants '')')
-  WRITE(UNIT=KULOUT,FMT='( ''LAMBDA  = '',E11.4,  &
-   &'' F = '',E11.4,'' C4 = '',E11.4,'' gamma_1 = '',E11.4,'' Q = '',E11.4,'' SM0 = '',E11.4,&
-   & '' C_K = '',E11.4, '' C_H = '',E11.4, '' A/kappa = '',E11.4)') &
-   & ZLAMBDA,ZSF**2,3.0_JPRB*(1.0_JPRB-ZGAMMA_1),ZGAMMA_1,&
-   & 1.0_JPRB-3.0_JPRB*ETKE_LAM3+ETKE_LAM2,&
-   & ZSM0,ZNUPTKE4/C_EPSILON,ZNUPTKE4/C_EPSILON*C3TKEFREE,NUPTKE**3*C_EPSILON
-ENDIF
+WRITE(UNIT=KULOUT,FMT='(''  Alaro TOUCANS/pTKE scheme '')')
+WRITE(UNIT=KULOUT,FMT='( '' NUPTKE = '',E11.4  &
+ & ,'' TKEMULT = '',E11.4,'' C_EPSILON = '',E11.4,'' ETKE_RIFC = '',E11.4 & 
+ & ,'' ETKE_LAM2 = '',E11.4,'' ETKE_LAM3 = '',E11.4,'' C3TKEFREE = '',E11.4,&
+ &'' ETKE_R = '',E11.4,'' ETKE_LAM4 = '',E11.4 ,'' ETKE_LAM1 = '',E11.4,&
+ &'' ETKE_CTHETA = '',E11.4,'' ETKE_CG0 = '',E11.4,'' ETKE_CG1 = '',E11.4,&
+ & '' ENT_LAMBDA = '',E11.4, '' ETKE_RIFC_MAF = '',E11.4)') &
+ & NUPTKE, TKEMULT, C_EPSILON, ETKE_RIFC, ETKE_LAM2, ETKE_LAM3, C3TKEFREE, &
+ & ETKE_R,ETKE_LAM4,ETKE_LAM1,ETKE_CTHETA,ETKE_CG0,ETKE_CG1,ENT_LAMBDA,&
+ & ETKE_RIFC_MAF
+WRITE(UNIT=KULOUT,FMT='(''  Intermediate TOUCANS/pTKE constants '')')
+WRITE(UNIT=KULOUT,FMT='( ''LAMBDA  = '',E11.4,  &
+ &'' F = '',E11.4,'' C4 = '',E11.4,'' gamma_1 = '',E11.4,'' Q = '',E11.4,'' SM0 = '',E11.4,&
+ & '' C_K = '',E11.4, '' C_H = '',E11.4, '' A/kappa = '',E11.4)') &
+ & ZLAMBDA,ZSF**2,3.0_JPRB*(1.0_JPRB-ZGAMMA_1),ZGAMMA_1,&
+ & 1.0_JPRB-3.0_JPRB*ETKE_LAM3+ETKE_LAM2,&
+ & ZSM0,ZNUPTKE4/C_EPSILON,ZNUPTKE4/C_EPSILON*C3TKEFREE,NUPTKE**3*C_EPSILON
 
 WRITE(KULOUT,'(/'' PIL MICROPHYSICS : '')')
 WRITE(UNIT=KULOUT,FMT='('' RDPHIC = '',F8.2   &

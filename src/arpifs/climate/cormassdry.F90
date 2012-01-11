@@ -37,17 +37,16 @@ SUBROUTINE CORMASSDRY(PGP,KDIM3,KRET,KSTEP,LDGRID)
 !     --------------
 !       Original : 08-02-2008
 !       K. Yessad (Sep 2008): use array VFE_RDETAH.
-!       G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA, NFLEVG, NGPBLKS
-USE YOMGEM   , ONLY : YRVAB, YRVETA, NGPTOT
+USE YOMGEM   , ONLY : NGPTOT, VBH, VAH, VC, VDELB, VFE_RDETAH
 USE YOMSP    , ONLY : SPSP
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMGC    , ONLY : GM
 USE YOMMASS  , ONLY : LMASDRY, GMASSI, GMASS0, GMASSINC
 
 !     -----------------------------------------------------------------
@@ -125,8 +124,8 @@ DO JKGLO=1,NGPTOT,NPROMA
   IF( LMASDRY ) THEN
       
     ! calculate delta p
-    CALL GPPREH (NPROMA,IST,IEND,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRESH)
-    CALL GPXYB (NPROMA,IST,IEND,NFLEVG,YRVAB%VDELB,YRVAB%VC,ZPRESH,&
+    CALL GPPREH (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRESH)
+    CALL GPXYB (NPROMA,IST,IEND,NFLEVG,VDELB,VC,ZPRESH,&
      & ZDELP,ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRE,ZRPP)
     
     ! integrate total water vapour mass at each point
@@ -134,7 +133,7 @@ DO JKGLO=1,NGPTOT,NPROMA
       DO JF=1,NFLEVG
         DO JROF = IST,IEND
           ZIN(JROF,JF) = PGP(JROF,JF,KRET,IBL) &
-           & *ZDELP(JROF,JF)*YRVETA%VFE_RDETAH(JF)
+           & *ZDELP(JROF,JF)*VFE_RDETAH(JF)
         ENDDO
       ENDDO
       CALL VERINT(NPROMA,IST,IEND,NFLEVG,ZIN,ZOUT,0)
@@ -149,7 +148,7 @@ DO JKGLO=1,NGPTOT,NPROMA
     ENDIF    
     ! store current dry mass in zwork (apply map factor if necessary)
     DO JROF=IST,IEND
-      ZWORK1(JROF,1,IBL) = (ZPRESH(JROF,NFLEVG) - ZOUT(JROF,NFLEVG+1))/YRGSGEOM_NB%GM(JKGLO-1+JROF)**2
+      ZWORK1(JROF,1,IBL) = (ZPRESH(JROF,NFLEVG) - ZOUT(JROF,NFLEVG+1))/GM(JKGLO-1+JROF)**2
     ENDDO
 
   ELSE    
@@ -159,7 +158,7 @@ DO JKGLO=1,NGPTOT,NPROMA
     ! (at least without incurring a small error) to simply 
     ! maintain the mean ln(ps) as extracted from the 0-component in spectral space
     DO JROF=IST,IEND
-      ZWORK1(JROF,1,IBL) = ZPRESH(JROF,NFLEVG)/YRGSGEOM_NB%GM(JKGLO-1+JROF)**2
+      ZWORK1(JROF,1,IBL) = ZPRESH(JROF,NFLEVG)/GM(JKGLO-1+JROF)**2
     ENDDO
   ENDIF
   

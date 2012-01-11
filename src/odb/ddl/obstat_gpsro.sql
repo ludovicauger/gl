@@ -16,9 +16,9 @@ SELECT
 //   1     2    3     4
   obsvalue, fg_depar, an_depar, obs_error, fg_error,
 //   5        6          7          8         9   
-  hires@update[min(2,$nmxupd)], 
+  final@update_1, hires@update[min(2,$nmxupd)], final@update[min(2,$nmxupd)],
 //   10              11               12
-  qc_pge, qc_l, biascorr, statid, biascorr_fg,
+  qc_pge, qc_l, biascorr, statid, biasctrl,
 //   13          14         15        16      17
   vertco_reference_2,
 //   18
@@ -30,9 +30,9 @@ SELECT
   datum_anflag, datum_event1@body,
 //   27        28    
 // --------- Auxiliary part of sql request (only used in odbread.F90)
-  radcurv@gnssro, retrtype 
+  radcurv, retrtype
 //   29      30
-FROM hdr, modsurf, sat, gnssro, body, update[1:min(2,$nmxupd)], errstat
+FROM hdr, modsurf, body, update[1:min(2,$nmxupd)], errstat
 WHERE (($body_max == -1) OR
        (#body BETWEEN $body_min AND $body_max))   // delta-rows is $OBSTAT_BODY_CHUNK
       AND

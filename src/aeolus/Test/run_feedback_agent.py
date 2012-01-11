@@ -46,8 +46,6 @@
 # 07-Aug-2009 J. de Kloe  updated compiler version handling
 # 13-Aug-2009 J. de Kloe  updated compiler version handling to let it produce
 #                         some usefull results on the MF setup as well
-# 25-Jun-2010 J. de Kloe  updated number of tests
-# 11-Aug-2010 B.Krzeminski increased expected nr of tests by 4
 #
 #  #]
 #  #[ imported modules
@@ -64,8 +62,8 @@ from retrieve_compiler_versions import *
 #  #]
 #  #[ settings
 accumulated_file = "testresults.accumulated"
-expected_nr_of_testresults = 255
-contact_info = "kloedej@knmi.nl, or Michael.Rennie@ecmwf.int"
+expected_nr_of_testresults = 254
+contact_info = "kloedej@knmi.nl, David.Tan@ecmwf.int"
 #  #]
 #  #[ functions
 def CommandExists(cmd):

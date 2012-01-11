@@ -18,8 +18,6 @@ subroutine mwave_setup (knproc, kmyproc, kerror, kfile_id, ksatgrp_dim, knrtchan
 !     A. Geer       10-Jun-2009   Discover indices of channels at 19 and 37 GHz.
 !     AJG / WB      10-Nov-2009   Discover channel wavenumber   
 !     F. Karbou     16-Dec-2009   add ldmwave_land for land surface emissivity estimation.
-!     A. Geer       21-Sep-2010   All-sky AMSU-A
-
 !**** Modules
 use yomlun  , only: nulout,  nulnam
 
@@ -27,13 +25,12 @@ use yomlun  , only: nulout,  nulnam
 use parkind1, only: jpim, jprb
 use yomhook , only: lhook,   dr_hook
 
-use yommwave, only: rlimit_sd, rlimit_lat, ldmwave_test, &
+use yommwave, only: rlimit_sd, rlimit_lat, rlimit_ts, rlimit_tp, ldmwave_test, &
   & ldmwave_sens, n_satsens, mwave_id, rlimit_obs_err, &
-  & rsplit_obs_err, ldmwave_land, rscale_snow
-use parmwave, only: nmax_chan
+  & rsplit_obs_err, ldmwave_land
+use parmwave, only: zenangle_amsre, zenangle_ssmi, zenangle_mwri, nmax_chan
 
-use yomtvrad, only: satgrp_table, msensor_amsre, &
-  & msensor_amsua, msensor_amsub, msensor_mhs, mseries_eos
+use yomtvrad, only: satgrp_table, msensor_amsre, msensor_mwri
 use yomcoctp, only: nssmi
 
 implicit none      
@@ -77,45 +74,31 @@ allocate( mwave_id(n_satsens) )
 do isat=1,n_satsens
 
   ! Save satellite info in our own private table 
-  mwave_id(isat) % satgrp    = ind_sat(isat)                            ! Index in satgrp table
   mwave_id(isat) % bufr_id   = satgrp_table( ind_sat(isat) ) % bufrid   ! Sat BUFR ID, eg F08=241
   mwave_id(isat) % satseries = satgrp_table( ind_sat(isat) ) % rtseries ! Sat series. eg noaa=1, dmsp=2
   mwave_id(isat) % satid     = satgrp_table( ind_sat(isat) ) % rtid     ! Platform num. eg noaa17=17, f15=15
   mwave_id(isat) % sensid    = satgrp_table( ind_sat(isat) ) % sensor   ! Sensor num., eg ssmi=6, amsua=3
   mwave_id(isat) % nchannels = knrtchannels( ind_sat(isat) )            ! number of channels 
       
+  ! Usual conical scanner zenith angle    
+  mwave_id (isat) % zenith = zenangle_ssmi  
+     
   if (mwave_id(isat) % sensid == msensor_amsre) then
 
-    ! A fix to set number of channels to 12 (was 14)
+    ! AMSR-E zenith angle is unique
+    mwave_id (isat) % zenith = zenangle_amsre  
+
+    ! Fix for AMSR-E to get correct platform number.
+    mwave_id (isat) % satid = 2  
+
+    ! Another fix to set number of channels to 12 (was 14)
     ! Channels 11 and 12 are missing due to a bug (ask Niels Borman)
     ! and set to RMDI in the observation data.
     ! Channels 13 and 14 are ...where?
     mwave_id (isat) % nchannels = 12 
+  elseif (mwave_id(isat) % sensid == msensor_mwri) then
 
-  endif
-
-  if (mwave_id(isat) % satseries == mseries_eos) then
-  
-    ! Fix for EOS-AQUA (AMSU-A and AMSR-E) to get correct platform number.
-    mwave_id (isat) % satid = 2  
-  
-  endif
-
-  if ( mwave_id(isat) % sensid == msensor_amsua .or. &
-    &  mwave_id(isat) % sensid == msensor_amsub .or. &
-    &  mwave_id(isat) % sensid == msensor_mhs ) then
-
-    ! With variable zenith angles and strong sensitivity to temperature
-    ! interpolation, sounders must be treated in observation space
-    ! (i.e. one R/T sim per observation)
-    mwave_id (isat) % lgridpoint = .false. 
-
-  else
-
-    ! Conical sounders have constant zenith angles and can be
-    ! treated in grid-point space (i.e. one R/T sim per grid point, 
-    ! which is much faster in the lower resolution minimisations)
-    mwave_id (isat) % lgridpoint = .true.  
+    mwave_id (isat) % zenith = zenangle_mwri
   
   endif
 
@@ -131,7 +114,7 @@ allocate(zsats_ch_cwn(n_satsens,nmax_chan))
 
 call mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
   & n_satsens, nmax_chan, mwave_id(:) % satseries, mwave_id(:) % satid, mwave_id(:) % sensid, &
-  & mwave_id(:) % i37v, mwave_id(:) % i37h, &
+  & mwave_id(:) % i19v, mwave_id(:) % i19h, mwave_id(:) % i37v, mwave_id(:) % i37h, &
   & zsats_ch_cwn)
   
 if (kerror  /= 0) call abor1 ('MWAVE_SETUP: MWAVE_GET_RTCOEFF PROBLEM')
@@ -148,11 +131,12 @@ deallocate(zsats_ch_cwn)
 rlimit_sd        = 10000.0_JPRB
 rlimit_lat       = 0.866_JPRB
 
+rlimit_ts        = 1.0e-03_JPRB
+rlimit_tp        = 1.0e-03_JPRB
+
 rlimit_obs_err   = 80.0_JPRB
 
 rsplit_obs_err   = 1.0_JPRB
-
-rscale_snow      = 1.0_JPRB
 
 ldmwave_test     = .false.
 ldmwave_sens     = .false.
@@ -164,9 +148,10 @@ read (nulnam,NAMMWAVE)
 write (nulout,*) ' Namelist entries'
 write (nulout,*) ' Gridpoint-Obs. max. dist.:    ', rlimit_sd                   
 write (nulout,*) ' SIN(Latitude) limit:          ', rlimit_lat                     
+write (nulout,*) ' Frozen precipitation limit:   ', rlimit_ts                     
+write (nulout,*) ' Total precipitation limit:    ', rlimit_tp     
 write (nulout,*) ' Obs error computation limit:  ', rlimit_obs_err     
 write (nulout,*) ' Error fraction given to obs:  ', rsplit_obs_err                           
-write (nulout,*) ' Rescaling factor for snow:    ', rscale_snow                                                   
 write (nulout,*) ' Linearity/adjoint test:       ', ldmwave_test
 write (nulout,*) ' Sensitivity test:             ', ldmwave_sens
 write (nulout,*) ' land observations with surface emissivity: ', ldmwave_land

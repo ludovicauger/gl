@@ -32,7 +32,7 @@ module rttov_types
   !  1.7   02/06/2004  Add fast model version compatibility level in coef type (P. Brunel)
   !  1.8   17/05/2005  Add q to profile_cloud_type ( U O'Keeffe)
   !  1.9   12/01/2006  Marco Matricardi (ECMWF):
-  !           --       Added raytracing_type structure  for computation of variable
+  !           --       Added raytracing_type structure  for computation of variable 
   !           --       local zenith angle.
   !           --       Added N2O,CO and CH4 to profile_type structure.
   !           --       Modified type rttov_coef.
@@ -41,22 +41,11 @@ module rttov_types
   !                    o/p R Saunders
   ! 1.12   11/10/2007  Move iaernum & iaertyp profile members to profile_aux
   !                    P.Marguinaud
-  ! 1.13   05/07/2007  Added extra radiance outputs from cloud (R Saunders)
+  ! 1.13   05/07/2007  Added extra radiance outputs from cloud (R Saunders) 
   ! 1.14   22/11/2007  RTTOV-SCATT version 9 - remove cld_radiance_type; slim
   !                    down profile_cloud_type ( A Geer )
   ! 1.15   12/12/2007  add IncTop (R Saunders)
-  ! 1.16   12/08/2008  add IncZeeman, Be, cosbk (P. Rayer)
   ! 1.16   03/10/2008  RTTOV-SCATT revised cloud partitioning (A Geer)
-  ! 1.17   01/09/2009  Added salinity for FASTEM-4 (Mark Liu)
-  ! 1.19   03/11/2009  Transmittances / optical depths on levels (A Geer)
-  ! 1.20   02/12/2009  Added principal component capability (Marco Matricard)
-  ! 1.21   02/12/2009  Introduced new variables for the mixed cloud scheme (Marco Matricardi)
-  ! 1.22   17/06/2010  Introduced spacetop flag to zero opdeps at user's
-  !                    model-top in Zeeman channels (P Rayer)
-  ! 1.23   05/07/2010  Remove addsolar flag from profiles structure (J Hocking)
-  ! 1.24   14/10/2010  Remove rt8_mode (J Hocking)
-  !
-  ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -69,8 +58,8 @@ module rttov_types
   ! Imported Parameters:
   use rttov_const, only: &
         & fastem_sp,      &
-        & ncldtyp
-  Use parkind1, Only : jpim, jprb, jplm
+        & ncldtyp 
+  Use parkind1, Only : jpim     ,jprb
   Implicit None
 
   ! Surface skin
@@ -78,7 +67,6 @@ module rttov_types
   Integer(Kind=jpim) :: surftype        ! 0=land, 1=sea, 2=sea-ice
   Integer(Kind=jpim) :: watertype       ! 0=fresh water, 1=ocean water
   Real(Kind=jprb)    :: t               ! radiative skin temperature (K)
-  Real(Kind=jprb)    :: salinity        ! practical salinity unit %o
   Real(Kind=jprb)    :: fastem(fastem_sp)  ! land/sea-ice surface parameters for fastem-2
   End Type sskin_type
 
@@ -96,13 +84,17 @@ module rttov_types
 
   ! structure for atmospheric profiles on model pressure levels
   Type profile_type
-  Character(Len=128) :: id
-  Integer(Kind=jpim) :: date(3)  ! Year, Month, Day
-  Integer(Kind=jpim) :: time(3)  ! Hour, Minute, Second
-     ! number of atmospheric levels/layers
+     ! number of atmospheric levels
   Integer(Kind=jpim) :: nlevels
-  Integer(Kind=jpim) :: nlayers
      ! ozone, CO2 and cloud liquid water profiles available
+     logical :: ozone_data
+     logical :: co2_data
+     logical :: n2o_data
+     logical :: co_data
+     logical :: ch4_data
+     logical :: aer_data
+     logical :: cld_data
+     logical :: clw_data
      ! atmosphere defined on nlevels
   Real(Kind=jprb), Pointer :: p(:)      ! pressure (hPa)
   Real(Kind=jprb), Pointer :: t(:)      ! temperature (K)
@@ -113,9 +105,9 @@ module rttov_types
   Real(Kind=jprb), Pointer :: co(:)     ! co(ppmv)
   Real(Kind=jprb), Pointer :: ch4(:)    ! ch4(ppmv)
   Real(Kind=jprb), Pointer :: clw(:)    ! cloud liquid water (kg/kg)
-  Real(Kind=jprb), Pointer :: aerosols(:,:)
-  Real(Kind=jprb), Pointer :: cloud(:,:)
-  Real(Kind=jprb), Pointer :: cfrac(:,:)
+  Real(Kind=jprb), Pointer :: aerosols(:,:) 
+  Real(Kind=jprb), Pointer :: cloud(:,:)    
+  Real(Kind=jprb), Pointer :: cfrac(:,:)    
   Integer(Kind=jpim)       :: idg
   Integer(Kind=jpim)       :: ish
      ! surface
@@ -128,27 +120,23 @@ module rttov_types
   Real(Kind=jprb) :: sunazangle
   Real(Kind=jprb) :: elevation
   Real(Kind=jprb) :: latitude
-  Real(Kind=jprb) :: longitude
-  Real(Kind=jprb) :: snow_frac     ! snow coverage fraction for IR emissivity atlas (0 - 1)
-  Real(Kind=jprb) :: soil_moisture ! soil moisture (m^3/m^3)
-  ! Be - Earth magnetic field strength (Gauss)
-  ! cosbk - cosine of the angle between the Earth magnetic field and wave
-  !         propagation direction
-  Real(Kind=jprb) :: Be
-  Real(Kind=jprb) :: cosbk
+  logical         :: addsolar 
+  logical         :: addrefrac
+  logical         :: addaerosl
+  logical         :: addwatrcl
      ! Black body cloud
   Real(Kind=jprb) :: ctp               ! cloud top pressure  (hPa)
   Real(Kind=jprb) :: cfraction         ! cloud fraction (0 - 1) 1 for 100% cloud cover
   End Type profile_type
 
   ! structure for atmospheric profile additional input for RTTOV-SCATT,
-  ! with information on clouds and rain for each level. Full level pressures,
-  ! t, q etc. should be placed in the profile_type.
+  ! with information on clouds and rain for each level. Full level pressures, 
+  ! t, q etc. should be placed in the profile_type.  
 
   Type profile_cloud_type
-
+     
   Integer(Kind=jpim) :: nlevels ! number of atmospheric levels (nlevels+1 for ph)
-  logical(Kind=jplm) :: use_totalice ! False => separate ice and snow  True => total ice
+  logical :: use_totalice       ! False => separate ice and snow  True => total ice  
   Real(Kind=jprb) :: cfrac      ! Average cloud fraction (only used if lusercfrac = .true.)
 
   Real(Kind=jprb), Pointer :: ph(:)        ! nlevels+1 of half-level model pressures (hPa)
@@ -156,8 +144,8 @@ module rttov_types
   Real(Kind=jprb), Pointer :: clw(:)       ! nlevels of cloud liquid water (kg/kg)
   Real(Kind=jprb), Pointer :: ciw(:)       ! nlevels of cloud ice water (kg/kg)
   Real(Kind=jprb), Pointer :: totalice(:)  ! nlevels of total ice (kg/kg)
-  Real(Kind=jprb), Pointer :: rain(:)      ! nlevels of rain (kg/m2/s)
-  Real(Kind=jprb), Pointer :: sp(:)        ! nlevels of solid precipitation (kg/m2/s)
+  Real(Kind=jprb), Pointer :: rain(:)      ! nlevels of rain (kg/(m2._JPRBs))
+  Real(Kind=jprb), Pointer :: sp(:)        ! nlevels of solid precipitation (kg/(m2._JPRBs))
 
   End Type profile_cloud_type
 
@@ -194,6 +182,14 @@ module rttov_types
   Integer(Kind=jpim) :: nco       ! number of variables for CO
   Integer(Kind=jpim) :: nch4      ! number of variables for CH4
   Integer(Kind=jpim) :: ncloud    ! number of variables for MW Cloud
+  Integer(Kind=jpim) :: ncmixed   ! number of coefficients for Mixed Gases
+  Integer(Kind=jpim) :: ncwater   ! number of coefficients for Water Vapour
+  Integer(Kind=jpim) :: ncozone   ! number of coefficients for Ozone 
+  Integer(Kind=jpim) :: ncwvcont  ! number of coefficients for WV Continuum
+  Integer(Kind=jpim) :: ncco2     ! number of coefficients for CO2
+  Integer(Kind=jpim) :: ncn2o     ! number of coefficients for N2O
+  Integer(Kind=jpim) :: ncco      ! number of coefficients for CO
+  Integer(Kind=jpim) :: ncch4     ! number of coefficients for CH4
   Real(Kind=jprb), Pointer     :: mixedgas(:,:,:)          ! (nmixed,  nlevels, nprofiles )
   Real(Kind=jprb), Pointer     :: watervapour(:,:,:)       ! (nwater,  nlevels, nprofiles)
   Real(Kind=jprb), Pointer     :: ozone(:,:,:)             ! (nozone,  nlevels)
@@ -229,11 +225,9 @@ module rttov_types
      !  2 = Micro Wave
      !  3 = High resolution
   Integer(Kind=jpim) :: id_comp_lvl  ! RTTOV coefficient file version number
-  Integer(Kind=jpim) :: id_comp_pc   ! Principal component coefficient file version number
   Integer(Kind=jpim) ,Dimension(3) :: id_creation_date  ! YYYY MM DD
   Character (len=80)    :: id_creation    ! Creation comment
   Character (len=32)    :: id_Common_name  ! usual name of the satellite
-  Character (len=80)    :: line_by_line(20)
 
 
      !FAST_MODEL_VARIABLES section
@@ -257,8 +251,8 @@ module rttov_types
   Integer(Kind=jpim)               :: nco            ! number of variables/predictors for CO
   Integer(Kind=jpim)               :: nch4           ! number of variables/predictors for CH4
   Integer(Kind=jpim)               :: nlevels        ! number of levels(pres/absorber) same for all gases
-  Integer(Kind=jpim)               :: nlayers        ! number of layers(pres/absorber) nlevels-1
-  Logical(Kind=jplm)               :: IncZeeman      ! Flag to include Zeeman effect for this sensor
+  Integer(Kind=jpim)               :: nlayers        ! number of layers(pres/absorber) = nlevels except when IncTop set
+  Logical                          :: IncTop         ! Flag to use extra level at model top
   Integer(Kind=jpim)               :: ncmixed        ! number of coefficients for Mixed Gases
   Integer(Kind=jpim)               :: ncwater        ! number of coefficients for Water Vapour
   Integer(Kind=jpim)               :: ncozone        ! number of coefficients for Ozone
@@ -275,7 +269,7 @@ module rttov_types
   Integer(Kind=jpim)               :: nintn2o
   Integer(Kind=jpim)               :: nintco
   Integer(Kind=jpim)               :: nintch4
-
+  
 
      !GAZ_UNITS section
      ! gases are in the order of gas id codes
@@ -291,30 +285,30 @@ module rttov_types
   Real(Kind=jprb) ,Pointer :: ff_gam (:)         ! gamma factor transm. correction
 
      !TRANSMITTANCE_TRESHOLD section  array size is fmv_chn
-  Integer(Kind=jpim) ,Pointer :: tt_chn(:)
-  Integer(Kind=jpim) ,Pointer :: tt_val_chn(:)
-  Real(Kind=jprb)    ,Pointer :: tt_cwn (:)
-  Real(Kind=jprb)    ,Pointer :: tt_a0(:)
-  Real(Kind=jprb)    ,Pointer :: tt_a1(:)
+  Integer(Kind=jpim) ,Pointer :: tt_chn(:)     
+  Integer(Kind=jpim) ,Pointer :: tt_val_chn(:) 
+  Real(Kind=jprb)    ,Pointer :: tt_cwn (:)    
+  Real(Kind=jprb)    ,Pointer :: tt_a0(:)      
+  Real(Kind=jprb)    ,Pointer :: tt_a1(:)      
 
      !SOLAR_SPECTRUM section array size is fmv_chn
-  Integer(Kind=jpim) ,Pointer :: ss_chn(:)
-  Integer(Kind=jpim) ,Pointer :: ss_val_chn(:)
-  Real(Kind=jprb)    ,Pointer :: ss_cwn (:)
-  Real(Kind=jprb)    ,Pointer :: ss_solar_spectrum(:)
+  Integer(Kind=jpim) ,Pointer :: ss_chn(:)            
+  Integer(Kind=jpim) ,Pointer :: ss_val_chn(:)        
+  Real(Kind=jprb)    ,Pointer :: ss_cwn (:)           
+  Real(Kind=jprb)    ,Pointer :: ss_solar_spectrum(:) 
 
      !WATER_OPTICAL_CONSTANT section array size is fmv_chn
-  Integer(Kind=jpim) ,Pointer :: woc_chn(:)
-  Real(Kind=jprb)    ,Pointer :: woc_cwn (:)
-  Complex(Kind=jprb) ,Pointer :: woc_waopc_ow(:)
-  Complex(Kind=jprb) ,Pointer :: woc_waopc_fw(:)
+  Integer(Kind=jpim) ,Pointer :: woc_chn(:)      
+  Real(Kind=jprb)    ,Pointer :: woc_cwn (:)     
+  Complex(Kind=jprb) ,Pointer :: woc_waopc_ow(:) 
+  Complex(Kind=jprb) ,Pointer :: woc_waopc_fw(:) 
 
      !WAVE_SPECTRUM section array size is ws_nomega
      !Data used to compute the frequency spectrum of the JONSWAP
      !wave model surface wave.
-  Integer(Kind=jpim)          :: ws_nomega
-  Real(Kind=jprb)  ,Pointer   :: ws_npoint(:)
-  Real(Kind=jprb)  ,Pointer   :: ws_k_omega(:)
+  Integer(Kind=jpim)          :: ws_nomega 
+  Real(Kind=jprb)  ,Pointer   :: ws_npoint(:)   
+  Real(Kind=jprb)  ,Pointer   :: ws_k_omega(:)  
 
      !FUNDAMENTAL_CONSTANTS section
   Real(Kind=jprb) :: fc_speedl         ! speed of light (cm/s)
@@ -324,6 +318,8 @@ module rttov_types
 
      !FASTEM section
   Integer(Kind=jpim) :: fastem_ver      ! fastem version number
+  Integer(Kind=jpim) :: fastem_coef_nb  ! number of coefficients
+  Real(Kind=jprb), Pointer    :: fastem_coef(:)   ! coefficients (fastem_coef_nb)
   Integer(Kind=jpim), Pointer :: fastem_polar(:)  ! polarisation of each channel
      ! 0 = 0.5 V+H
      ! 1 = 90 - incident angle
@@ -375,14 +371,14 @@ module rttov_types
   Real(Kind=jprb), Pointer      :: n2o(:,:,:)          ! N2O coefs          (levels, channels, variables)
   Real(Kind=jprb), Pointer      :: co(:,:,:)           ! CO coefs           (levels, channels, variables)
   Real(Kind=jprb), Pointer      :: ch4(:,:,:)          ! CH4 coefs          (levels, channels, variables)
-  Real(Kind=jprb), Pointer      :: mixedgasint(:,:)
-  Real(Kind=jprb), Pointer      :: watervapourint(:,:)
-  Real(Kind=jprb), Pointer      :: ozoneint(:,:)
-  Real(Kind=jprb), Pointer      :: wvcontint(:,:)
-  Real(Kind=jprb), Pointer      :: co2int(:,:)
-  Real(Kind=jprb), Pointer      :: n2oint(:,:)
-  Real(Kind=jprb), Pointer      :: coint(:,:)
-  Real(Kind=jprb), Pointer      :: ch4int(:,:)
+  Real(Kind=jprb), Pointer      :: mixedgasint(:,:)    
+  Real(Kind=jprb), Pointer      :: watervapourint(:,:) 
+  Real(Kind=jprb), Pointer      :: ozoneint(:,:)       
+  Real(Kind=jprb), Pointer      :: wvcontint(:,:)      
+  Real(Kind=jprb), Pointer      :: co2int(:,:)         
+  Real(Kind=jprb), Pointer      :: n2oint(:,:)         
+  Real(Kind=jprb), Pointer      :: coint(:,:)          
+  Real(Kind=jprb), Pointer      :: ch4int(:,:)         
 
      ! Auxillary variables
   Real(Kind=jprb)               :: ratoe       ! ratio (H+R)/R  H=sat height, R=Earth radius
@@ -431,28 +427,23 @@ module rttov_types
 
   End Type rttov_scatt_coef
 
-
-  Type profile_aux_s
-  Integer(Kind=jpim) :: nearestlev_surf ! nearest model level above surface
-  Real(Kind=jprb)    :: pfraction_surf  ! pressure fraction of surface in model layer (hPa)
-  Integer(Kind=jpim) :: nearestlev_ctp  ! nearest model level above cloud top
-  Real(Kind=jprb) :: pfraction_ctp   ! pressure fraction of cloud top pressure in layer (hPa)
-  Real(Kind=jprb) :: cfraction       ! cloud fraction (0 - 1) 1 for 100% cloud cover
-  End Type
-
   ! Auxillary profile variables
   ! variables calculated by the model from profile
   type profile_aux
-  type(profile_aux_s), pointer :: s(:)
-  Real(Kind=jprb), pointer :: debye_prof(:,:,:)  ! Debye terms
-  Real(Kind=jprb), pointer :: relhum(:,:)        !Relative humidity
-  Real(Kind=jprb), pointer :: relhumref(:,:)
-  Real(Kind=jprb), pointer :: dg(:,:)            !Generalized effective diameter
-  Real(Kind=jprb), pointer :: fac1_dg(:,:)       !Intermediate variables used to compute the
-  Real(Kind=jprb), pointer :: fac2_dg(:,:)       !generalized diameter
-  Real(Kind=jprb), pointer :: fac3_dg(:,:)
-  Integer(Kind=jpim), Pointer :: iaertyp(:,:,:)
-  Integer(Kind=jpim), Pointer :: iaernum(:,:)
+  Integer(Kind=jpim) :: nearestlev_surf ! nearest model level above surface
+  Real(Kind=jprb)    :: pfraction_surf  ! pressure fraction of surface in model layer (hPa)
+  Integer(Kind=jpim) :: nearestlev_ctp  ! nearest model level above cloud top
+  Real(Kind=jprb)    :: pfraction_ctp   ! pressure fraction of cloud top pressure in layer (hPa)
+  Real(Kind=jprb)    :: cfraction       ! cloud fraction (0 - 1) 1 for 100% cloud cover
+  Real(Kind=jprb), pointer :: debye_prof(:,:)  ! Debye terms
+  Real(Kind=jprb), pointer :: relhum(:)        !Relative humidity
+  Real(Kind=jprb), pointer :: relhumref(:)    
+  Real(Kind=jprb), pointer :: dg(:)            !Generalized effective diameter
+  Real(Kind=jprb), pointer :: fac1_dg(:)       !Intermediate variables used to compute the 
+  Real(Kind=jprb), pointer :: fac2_dg(:)       !generalized diameter
+  Real(Kind=jprb), pointer :: fac3_dg(:)      
+  Integer(Kind=jpim), Pointer :: iaertyp(:,:) 
+  Integer(Kind=jpim), Pointer :: iaernum(:)   
   end type profile_aux
 
   ! Auxillary profile variables for RTTOV_SCATT
@@ -487,43 +478,39 @@ module rttov_types
 
   type opdp_path_type
      ! path optical depths as predicted or interpolated (unitless)
-  Real(Kind=jprb), pointer :: atm_level(:,:)   ! neg optical depth for thermal radiation (levels to space), size (levels, channels)
-  Real(Kind=jprb), pointer :: sun_level(:,:)   ! neg optical depth for solar radiation (levels to space), size (levels, channels)
+  Real(Kind=jprb), pointer :: atm_layer(:,:)       ! neg optical depth for thermal radiation (levels to space), size (levels, channels)
+  Real(Kind=jprb), pointer :: sun_layer(:,:)       ! neg optical depth for solar radiation (levels to space), size (levels, channels)
   end type opdp_path_type
 
   type transmission_type
-  Real(Kind=jprb), pointer  :: tau_total(:)       ! transmittance from surface (array size is of size nchannels)
-  Real(Kind=jprb), pointer  :: tau_levels(:,:)    ! transmittance from each standard pressure level array (levels,channels)
-  end type
-
-  type transmission_type_aux
      ! Transmissions and optical depths (unitless)
   Real(Kind=jprb), pointer  :: tau_surf(:,:)       ! transmittance from surface (array size is of size streams,nchannels)
-  Real(Kind=jprb), pointer  :: tau_level(:,:,:)    ! transmittance from each standard pressure level array (levels,streams,channels)
+  Real(Kind=jprb), pointer  :: tau_layer(:,:,:)    ! transmittance from each standard pressure level array (levels,streams,channels) 
 
+  Real(Kind=jprb), pointer  :: tau_total(:)       ! transmittance from surface (array size is of size nchannels)
+  Real(Kind=jprb), pointer  :: tau_layers(:,:)    ! transmittance from each standard pressure level array (levels,channels) 
 
-  Real(Kind=jprb), pointer  :: od_level(:,:,:)                ! op dep from each standard pressure level array 
-                                                              ! (levels,streams,channels)
+  Real(Kind=jprb), pointer  :: od_layer(:,:,:)                ! op dep from each standard pressure level array (levels,streams,channels) 
   Real(Kind=jprb), pointer  :: od_singlelayer(:,:,:)          ! single-layer optical depth
-  Real(Kind=jprb), pointer  :: odsun_singlelayer(:,:,:)
+  Real(Kind=jprb), pointer  :: odsun_singlelayer(:,:,:) 
   Real(Kind=jprb), pointer  :: tausun_surf(:,:)               ! transmittance from surface (array size is of size nchannels)
-  Real(Kind=jprb), pointer  :: tausun_level(:,:,:)            ! transmittance from each standard pressure level
+  Real(Kind=jprb), pointer  :: tausun_layer(:,:,:)            ! transmittance from each standard pressure level
                                                     !   (array size is of size (nlevels,nchannels))
-  Real(Kind=jprb), pointer  :: od_sfrac(:,:)
-  Real(Kind=jprb), pointer  :: odsun_sfrac(:,:)
-  Real(Kind=jprb), pointer  :: od_frac_ac(:,:)
-  Real(Kind=jprb), pointer  :: odsun_frac_ac(:,:)
-  Real(Kind=jprb), pointer  :: tau_surf_ac(:,:)
-  Real(Kind=jprb), pointer  :: tau_surf_acsun(:,:)
-  Real(Kind=jprb), pointer  :: tau_ref_surf_ac(:,:)
-  Real(Kind=jprb), pointer  :: tau_ref_surf_acsun(:,:)
-  Real(Kind=jprb), pointer  :: od_frac_t(:,:)
-  Real(Kind=jprb), pointer  :: odsun_frac_t(:,:)
-  Real(Kind=jprb), pointer  :: tau_surf_t(:,:)
-  Real(Kind=jprb), pointer  :: tausun_surf_t(:,:)
-  Real(Kind=jprb), pointer  :: tau_ref_surf_t(:,:)
-  Real(Kind=jprb), pointer  :: tausun_ref_surf_t(:,:)
-  end type transmission_type_aux
+  Real(Kind=jprb), pointer  :: od_sfrac(:,:)           
+  Real(Kind=jprb), pointer  :: odsun_sfrac(:,:)        
+  Real(Kind=jprb), pointer  :: od_frac_ac(:,:)         
+  Real(Kind=jprb), pointer  :: odsun_frac_ac(:,:)      
+  Real(Kind=jprb), pointer  :: tau_surf_ac(:,:)        
+  Real(Kind=jprb), pointer  :: tau_surf_acsun(:,:)     
+  Real(Kind=jprb), pointer  :: tau_ref_surf_ac(:,:)    
+  Real(Kind=jprb), pointer  :: tau_ref_surf_acsun(:,:) 
+  Real(Kind=jprb), pointer  :: od_frac_t(:,:)          
+  Real(Kind=jprb), pointer  :: odsun_frac_t(:,:)       
+  Real(Kind=jprb), pointer  :: tau_surf_t(:,:)         
+  Real(Kind=jprb), pointer  :: tausun_surf_t(:,:)      
+  Real(Kind=jprb), pointer  :: tau_ref_surf_t(:,:)     
+  Real(Kind=jprb), pointer  :: tausun_ref_surf_t(:,:)  
+  end type transmission_type
 
   type radiance_type
      ! Radiance and corresponding brightness temperature
@@ -532,9 +519,16 @@ module rttov_types
      ! unit for radiance is mw/cm-1/ster/sq.m
      ! unit for temperature is Kelvin
      !
+     logical :: lcloud  ! if true the last array is calculated
+                        ! if false it does not need to be allocated
+     !
   Real(Kind=jprb), pointer  :: clear(:)       ! clear sky radiance
+  Real(Kind=jprb), pointer  :: clear_out(:)   ! clear sky radiance
   Real(Kind=jprb), pointer  :: cloudy(:)      ! 100% cloudy radiance for given cloud
   Real(Kind=jprb), pointer  :: total(:)       ! cloudy radiance for given cloud
+  Real(Kind=jprb), pointer  :: total_out(:)   ! cloudy radiance for given cloud
+  Real(Kind=jprb), pointer  :: out(:)         ! BT equivalent to total radiance
+  Real(Kind=jprb), pointer  :: out_clear(:)   ! BT equivalent to clear radiance
   Real(Kind=jprb), pointer  :: bt(:)          ! Brightness temp equivalent to total radiance
   Real(Kind=jprb), pointer  :: bt_clear(:)    ! Brightness temp equivalent to clear radiance
   Real(Kind=jprb), pointer  :: upclear(:)     ! clear sky radiance without reflection term
@@ -542,44 +536,60 @@ module rttov_types
   Real(Kind=jprb), pointer  :: reflclear(:)   ! reflected clear sky downwelling radiance
   Real(Kind=jprb), pointer  :: overcast(:,:)  ! overcast radiance at given cloud
                                                        !   top  (levels,channels)
+  Real(Kind=jprb), pointer  :: downcld(:,:)   ! contribution to radiance of downward
+                                                       !   cloud emission at given cloud top
+                                                       !   (levels,channels)
   Real(Kind=jprb), pointer  :: up(:,:)        ! sum( B * dT ) above cloud upwelling radiance for each pressure level
   Real(Kind=jprb), pointer  :: down(:,:)      ! sum ( B / T**2 dT ) above cloud downwelling radiance for each pressure level
   Real(Kind=jprb), pointer  :: surf(:,:)      !radiance at surface emitted from a black cloud (levels,channels).
+! new entrees for emissivity calculation in the 4D-cloudy
+  Real(Kind=jprb), pointer  :: surfemiss(:)  ! input emissivity
+  Real(Kind=jprb), pointer  :: tbobs(:)      ! observed tb
+  Real(Kind=jprb), pointer  :: satemiss(:)  ! satellite emissivity
+  Real(Kind=jprb), pointer  :: modemiss(:)      ! model emissivity
+  Real(Kind=jprb), pointer  :: traemiss(:)      ! total atmospheric transmission
+
   end type radiance_type
 
   type radiance_aux
      ! auxillary calculation arrays for RTE integration
      ! Direct model arrays need to be passed to TL AD and K codes
      ! array size is of (nchannels) or (nlevels, nchannels)
-  Real(Kind=jprb), pointer :: air(:,:)
-  Real(Kind=jprb), pointer :: surfair(:)
-  Real(Kind=jprb), pointer :: skin(:)
-  Real(Kind=jprb), pointer :: cosmic(:)
+  Real(Kind=jprb), pointer :: layer(:,:)       
+  Real(Kind=jprb), pointer :: surfair(:)       
+  Real(Kind=jprb), pointer :: skin(:)          
+  Real(Kind=jprb), pointer :: cosmic(:)        
   Real(Kind=jprb), pointer :: up(:,:,:)               ! sum( B * dT )
   Real(Kind=jprb), pointer :: down(:,:,:)             ! sum ( B / T**2 dT )
-  Real(Kind=jprb), pointer :: down_ref(:,:,:)
-  Real(Kind=jprb), pointer :: FAC1_1(:,:)
-  Real(Kind=jprb), pointer :: FAC2_1(:,:)
-  Real(Kind=jprb), pointer :: FAC3_1(:,:)
-  Real(Kind=jprb), pointer :: FAC4_1(:,:)
-  Real(Kind=jprb), pointer :: FAC5_1(:,:)
-  Real(Kind=jprb), pointer :: FAC6_1(:,:)
-  Real(Kind=jprb), pointer :: FAC7_1(:,:)
-  Real(Kind=jprb), pointer :: FAC1_2(:,:,:)
-  Real(Kind=jprb), pointer :: FAC2_2(:,:,:)
-  Real(Kind=jprb), pointer :: FAC3_2(:,:,:)
-  Real(Kind=jprb), pointer :: FAC4_2(:,:,:)
-  Real(Kind=jprb), pointer :: FAC5_2(:,:,:)
-  Real(Kind=jprb), pointer :: FAC6_2(:,:,:)
-  Real(Kind=jprb), pointer :: FAC7_2(:,:,:)
-  Real(Kind=jprb), pointer :: FAC1_3(:,:)
-  Real(Kind=jprb), pointer :: FAC2_3(:,:)
-  Real(Kind=jprb), pointer :: FAC3_3(:,:)
-  Real(Kind=jprb), pointer :: FAC4_3(:,:)
-  Real(Kind=jprb), pointer :: FAC5_3(:,:)
-  Real(Kind=jprb), pointer :: FAC6_3(:,:)
-  Real(Kind=jprb), pointer :: FAC7_3(:,:)
-  Real(Kind=jprb), pointer :: cloudy(:,:)
+  Real(Kind=jprb), pointer :: down_ref(:,:,:)  
+  Real(Kind=jprb), pointer :: down_cloud(:,:)        
+  Real(Kind=jprb), pointer :: rad_tmp(:,:)            
+  Real(Kind=jprb), pointer :: meanrad_up(:,:)         
+  Real(Kind=jprb), pointer :: meanrad_up_2d(:,:,:)    
+  Real(Kind=jprb), pointer :: meanrad_down(:,:)       
+  Real(Kind=jprb), pointer :: meanrad_down_ref(:,:)   
+  Real(Kind=jprb), pointer :: FAC1_1(:,:)  
+  Real(Kind=jprb), pointer :: FAC2_1(:,:)  
+  Real(Kind=jprb), pointer :: FAC3_1(:,:)  
+  Real(Kind=jprb), pointer :: FAC4_1(:,:)  
+  Real(Kind=jprb), pointer :: FAC5_1(:,:)  
+  Real(Kind=jprb), pointer :: FAC6_1(:,:)  
+  Real(Kind=jprb), pointer :: FAC7_1(:,:)  
+  Real(Kind=jprb), pointer :: FAC1_2(:,:,:)  
+  Real(Kind=jprb), pointer :: FAC2_2(:,:,:)  
+  Real(Kind=jprb), pointer :: FAC3_2(:,:,:)  
+  Real(Kind=jprb), pointer :: FAC4_2(:,:,:)  
+  Real(Kind=jprb), pointer :: FAC5_2(:,:,:)  
+  Real(Kind=jprb), pointer :: FAC6_2(:,:,:)  
+  Real(Kind=jprb), pointer :: FAC7_2(:,:,:)  
+  Real(Kind=jprb), pointer :: FAC1_3(:,:)  
+  Real(Kind=jprb), pointer :: FAC2_3(:,:)  
+  Real(Kind=jprb), pointer :: FAC3_3(:,:)  
+  Real(Kind=jprb), pointer :: FAC4_3(:,:)  
+  Real(Kind=jprb), pointer :: FAC5_3(:,:)  
+  Real(Kind=jprb), pointer :: FAC6_3(:,:)  
+  Real(Kind=jprb), pointer :: FAC7_3(:,:)  
+  Real(Kind=jprb), pointer :: cloudy(:,:)  
   end type radiance_aux
 
   type raytracing_type
@@ -598,151 +608,71 @@ module rttov_types
   Real(Kind=jprb), pointer :: DISPCO2 (:,:)   !(levels,profiles)
   Real(Kind=jprb), pointer :: PATHSAT (:,:)   !(levels,profiles)
   Real(Kind=jprb), pointer :: PATHSUN (:,:)   !(levels,profiles)
-  Real(Kind=jprb), pointer :: PATHEFF (:,:)
+  Real(Kind=jprb), pointer :: PATHEFF (:,:)   
   end type raytracing_type
 
-  type sunglint_type_s
-  Real(Kind=jprb)          :: CSI
-  Real(Kind=jprb)          :: ALFA
-  Real(Kind=jprb)          :: C_SHAD
-  Real(Kind=jprb)          :: P_PRIME
-  Real(Kind=jprb)          :: PXY_GAMMAXY
-  Real(Kind=jprb)          :: GAMMA_O
-  Real(Kind=jprb)          :: GAMMA_P
-  Real(Kind=jprb)          :: G_SHAD
-  Real(Kind=jprb)          :: GAMMAX
-  Real(Kind=jprb)          :: Q_SHAD
-  Real(Kind=jprb)          :: ZENSAT
-  Real(Kind=jprb)          :: ZENSUN
-  Real(Kind=jprb)          :: DAZNG
-  Real(Kind=jprb)          :: FAC1
-  Real(Kind=jprb)          :: A_SHAD
-  Real(Kind=jprb)          :: B_SHAD
+  type sunglint_type
+  Real(Kind=jprb)          :: CSI     
+  Real(Kind=jprb)          :: ALFA    
+  Real(Kind=jprb)          :: C_SHAD  
+  Real(Kind=jprb)          :: P_PRIME 
+  Real(Kind=jprb)          :: PXY_GAMMAXY 
+  Real(Kind=jprb)          :: GAMMA_O 
+  Real(Kind=jprb)          :: GAMMA_P 
+  Real(Kind=jprb)          :: G_SHAD  
+  Real(Kind=jprb)          :: GAMMAX  
+  Real(Kind=jprb)          :: Q_SHAD  
+  Real(Kind=jprb)          :: ZENSAT  
+  Real(Kind=jprb)          :: ZENSUN  
+  Real(Kind=jprb)          :: DAZNG   
+  Real(Kind=jprb)          :: FAC1    
+  Real(Kind=jprb)          :: A_SHAD  
+  Real(Kind=jprb)          :: B_SHAD  
   Real(Kind=jprb)          :: LAMBDA_A
   Real(Kind=jprb)          :: LAMBDA_B
-  Real(Kind=jprb)          :: X_U
-  Real(Kind=jprb)          :: ALFA1
-  Real(Kind=jprb)          :: OMEGA_M
-  Real(Kind=jprb)          :: WINDSP
+  Real(Kind=jprb)          :: X_U     
+  Real(Kind=jprb)          :: ALFA1   
+  Real(Kind=jprb)          :: OMEGA_M 
+  Real(Kind=jprb),pointer  :: BETA (:)
+  Real(Kind=jprb),pointer  :: PSI  (:) 
+  Real(Kind=jprb)          :: WINDSP  
   Real(Kind=jprb)          :: WANGL
   Real(Kind=jprb)          :: GAMMA_SQ
   Real(Kind=jprb)          :: GLINT
   Real(Kind=jprb)          :: OMEGA
-  end type sunglint_type_s
-
-  type sunglint_type
-  type(sunglint_type_s), pointer :: s(:)
-  Real(Kind=jprb),pointer  :: BETA (:,:)
-  Real(Kind=jprb),pointer  :: PSI  (:,:)
-  end type sunglint_type
+  end type sunglint_type 
 
   type transmission_scatt_ir_type
-  Real(Kind=jprb)   , pointer  :: opdps         (:,:)
-  Real(Kind=jprb)   , pointer  :: opdpa         (:,:)
-  Real(Kind=jprb)   , pointer  :: gpar          (:,:)
-  Real(Kind=jprb)   , pointer  :: gpartot       (:,:)
-  Real(Kind=jprb)   , pointer  :: opdpscls      (:,:,:)
-  Real(Kind=jprb)   , pointer  :: opdpacls      (:,:,:)
-  Real(Kind=jprb)   , pointer  :: gparcls       (:,:,:)
-  Real(Kind=jprb)   , pointer  :: opdpaerla     (:,:)
-  Real(Kind=jprb)   , pointer  :: opdpcldla     (:,:)
-  Real(Kind=jprb)   , pointer  :: opdpsaer      (:,:)
-  Real(Kind=jprb)   , pointer  :: opdpaaer      (:,:)
-  Real(Kind=jprb)   , pointer  :: gparaera      (:,:)
-  Real(Kind=jprb)   , pointer  :: gparaer       (:,:)
-  Real(Kind=jprb)   , pointer  :: azphup        (:,:)
-  Real(Kind=jprb)   , pointer  :: azphdo        (:,:)
-  Real(Kind=jprb)   , pointer  :: azphupcls     (:,:,:)
-  Real(Kind=jprb)   , pointer  :: azphdocls     (:,:,:)
-  Real(Kind=jprb)   , pointer  :: azphuptot     (:,:)
-  Real(Kind=jprb)   , pointer  :: azphdotot     (:,:)
-  Real(Kind=jprb)   , pointer  :: azphaerup     (:,:)
-  Real(Kind=jprb)   , pointer  :: azphaerdo     (:,:)
-  Real(Kind=jprb)   , pointer  :: azphaerupa    (:,:)
-  Real(Kind=jprb)   , pointer  :: azphaerdoa    (:,:)
-  Real(Kind=jprb)   , pointer  :: phasintupref  (:,:,:)
-  Real(Kind=jprb)   , pointer  :: phasintdoref  (:,:,:)
-  Real(Kind=jprb)   , pointer  :: opdpabs       (:,:,:)
-  Real(Kind=jprb)   , pointer  :: opdpsca       (:,:,:)
-  Real(Kind=jprb)   , pointer  :: opdpac        (:,:,:)
-  Real(Kind=jprb)   , pointer  :: opdpacl       (:,:,:)
-  Real(Kind=jprb)   , pointer  :: opdpacsun     (:,:,:)
-  Real(Kind=jprb)   , pointer  :: opdpaclsun    (:,:,:)
-  Real(Kind=jprb)   , pointer  :: azphacup      (:,:,:)
-  Real(Kind=jprb)   , pointer  :: azphacdo      (:,:,:)
-  Real(Kind=jprb)   , pointer  :: bcksp         (:,:,:)
-  Real(Kind=jprb)   , pointer  :: opdpext       (:,:,:)
-  Real(Kind=jprb)   , pointer  :: ssa           (:,:,:)
+  Real(Kind=jprb)   , pointer  :: pha           (:,:,:)   
+  Real(Kind=jprb)   , pointer  :: opdps         (:,:)  
+  Real(Kind=jprb)   , pointer  :: opdpa         (:,:)  
+  Real(Kind=jprb)   , pointer  :: gpar          (:,:)  
+  Real(Kind=jprb)   , pointer  :: opdpaerla     (:,:)  
+  Real(Kind=jprb)   , pointer  :: opdpcldla     (:,:)  
+  Real(Kind=jprb)   , pointer  :: opdpsaer      (:,:)  
+  Real(Kind=jprb)   , pointer  :: opdpaaer      (:,:)  
+  Real(Kind=jprb)   , pointer  :: gparaera      (:,:)  
+  Real(Kind=jprb)   , pointer  :: gparaer       (:,:)  
+  Real(Kind=jprb)   , pointer  :: azphup        (:,:)  
+  Real(Kind=jprb)   , pointer  :: azphdo        (:,:)  
+  Real(Kind=jprb)   , pointer  :: azphaerup     (:,:)  
+  Real(Kind=jprb)   , pointer  :: azphaerdo     (:,:)  
+  Real(Kind=jprb)   , pointer  :: azphaerupa    (:,:)  
+  Real(Kind=jprb)   , pointer  :: azphaerdoa    (:,:)  
+  Real(Kind=jprb)   , pointer  :: phasintupref  (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: phasintdoref  (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: opdpabs       (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: opdpsca       (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: opdpac        (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: opdpacl       (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: opdpacsun     (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: opdpaclsun    (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: azphacup      (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: azphacdo      (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: bcksp         (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: opdpext       (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: ssa           (:,:,:)  
   end type transmission_scatt_ir_type
-
-
-  type rttov_pccomp
-  Real(Kind=jprb), pointer  :: pcscores(:)    ! Principal component scores
-  Real(Kind=jprb), pointer  :: bt_pccomp(:)   ! Brightness temp equivalent to radiances
-                                              ! reconstructed using principal components
-  Real(Kind=jprb), pointer  :: clear_pccomp(:)! Clear radiances reconstructed using principal
-                                              ! components
-  end type rttov_pccomp
-
-  type rttov_coef_pccomp1
-  Integer(Kind=jpim)           :: fmv_pc_npred          ! Number of predictors in the regression set
-  Integer(Kind=jpim), pointer  :: predictindex  (:)     ! Precitors channel indices
-  Real(Kind=jprb)   , pointer  :: coefficients  (:,:)   ! Regression coefficients
-  end type rttov_coef_pccomp1
-
-
-  type rttov_coef_pccomp
-    Integer(Kind=jpim)           :: fmv_pc_comp_pc
-    Integer(Kind=jpim)           :: fmv_pc_sets           ! Number of regression sets
-    Integer(Kind=jpim)           :: fmv_pc_mnum           ! Maximum number of eigenvectors
-    Integer(Kind=jpim)           :: fmv_pc_nchn           ! Number of channels for which eigenvectors are available
-    Integer(Kind=jpim)           :: fmv_pc_nchn_noise     ! Number of channels for which instrument noise is available
-    Integer(Kind=jpim)           :: fmv_pc_nche           ! Number of channels for which emissisity coefs are available
-    Integer(Kind=jpim)           :: fmv_pc_gas            ! Number of gases for which a reference profile is given
-    Real(Kind=jprb)   , pointer  :: eigenvectors  (:,:)   ! Eigenvectors
-    Integer(Kind=jpim), pointer  :: emiss_chn     (:)     ! Number of channels for which emissivity coefficients are
-    Real   (Kind=jprb), pointer  :: emiss_c1      (:)     ! Emissivity coefficient
-    Real   (Kind=jprb), pointer  :: emiss_c2      (:)     ! Emissivity coefficient
-    Real   (Kind=jprb), pointer  :: emiss_c3      (:)     ! Emissivity coefficient
-    Real   (Kind=jprb), pointer  :: emiss_c4      (:)     ! Emissivity coefficient
-    Real   (Kind=jprb), pointer  :: emiss_c5      (:)     ! Emissivity coefficient
-    Real   (Kind=jprb), pointer  :: emiss_c6      (:)     ! Emissivity coefficient
-    Real   (Kind=jprb), pointer  :: emiss_c7      (:)     ! Emissivity coefficient
-    Real   (Kind=jprb), pointer  :: emiss_c8      (:)     ! Emissivity coefficient
-    Real   (Kind=jprb), pointer  :: emiss_c9      (:)     ! Emissivity coefficient
-    Integer(Kind=jpim)           :: fmv_pc_nlev           ! Number of reference profile levels
-    Real(Kind=jprb), Pointer     :: ref_pc_prfl_p (:)     ! pressure  (hPa)       (levels)
-    Real(Kind=jprb), Pointer     :: ref_pc_prfl_mr(:,:)   ! mixing ratio (ppmv)   (levels)
-    Real(Kind=jprb), Pointer     :: lim_pc_prfl_tmin(:)   ! Profile limit :temperature
-    Real(Kind=jprb), Pointer     :: lim_pc_prfl_tmax(:)   ! Profile limit :temperature
-    Real(Kind=jprb), Pointer     :: lim_pc_prfl_qmin(:)   ! Profile limit :water vapour
-    Real(Kind=jprb), Pointer     :: lim_pc_prfl_qmax(:)   ! Profile limit :water vapour
-    Real(Kind=jprb), Pointer     :: lim_pc_prfl_ozmin(:)  ! Profile limit :ozone
-    Real(Kind=jprb), Pointer     :: lim_pc_prfl_ozmax(:)  ! Profile limit :ozone
-    Real(Kind=jprb)              :: lim_pc_prfl_pmin      ! Surface pressure
-    Real(Kind=jprb)              :: lim_pc_prfl_pmax      ! Surface pressure
-    Real(Kind=jprb)              :: lim_pc_prfl_tsmin     ! Surface temperature
-    Real(Kind=jprb)              :: lim_pc_prfl_tsmax     ! Surface temperature
-    Real(Kind=jprb)              :: lim_pc_prfl_skmin     ! Skin temperature
-    Real(Kind=jprb)              :: lim_pc_prfl_skmax     ! Skin temperature
-    Real(Kind=jprb)              :: lim_pc_prfl_wsmin     ! 10m wind speed
-    Real(Kind=jprb)              :: lim_pc_prfl_wsmax     ! 10m wind speed
-    Real(Kind=jprb), Pointer     :: co2_pc_ref    (:)     ! Fixed co2 profile to be used in the computation of PC's
-    Real(Kind=jprb), Pointer     :: n2o_pc_ref    (:)     ! Fixed n2o profile to be used in the computation of PC's
-    Real(Kind=jprb), Pointer     :: co_pc_ref     (:)     ! Fixed co  profile to be used in the computation of PC's
-    Real(Kind=jprb), Pointer     :: ch4_pc_ref    (:)     ! Fixed ch4 profile to be used in the computation of PC's
-    Real(Kind=jprb), Pointer     :: noise_in      (:)     ! Noise values for the channels whose radiances are
-                                                          ! reconstrucetd using principal components
-    Real(Kind=jprb), Pointer     :: noise         (:)     ! Noise values for the channels whose radiances are
-                                                          ! used as predictors in the computation of principal components
-    Integer(Kind=jpim), Pointer  :: ff_ori_chn_in(:)
-    Real(Kind=jprb),    Pointer  :: ff_cwn_in(:)          ! central wave number of reconstructed radiances
-    Real(Kind=jprb),    Pointer  :: ff_bco_in (:)         ! band correction offset (K)
-    Real(Kind=jprb),    Pointer  :: ff_bcs_in (:)         ! band correction slope (K/K)
-    Real(Kind=jprb),    pointer  :: planck1_in(:)         ! C1 * Nu**3
-    Real(Kind=jprb),    pointer  :: planck2_in(:)         ! C2 * Nu
-    type(rttov_coef_pccomp1), pointer:: pcreg         (:)
-  end type rttov_coef_pccomp
 
   type rttov_coef_scatt_ir
   Integer(Kind=jpim)           :: dim
@@ -768,75 +698,75 @@ module rttov_types
   Integer(Kind=jpim)           :: icl_nabs
   Integer(Kind=jpim)           :: icl_nsca
   Integer(Kind=jpim)           :: icl_nbpr
-  Integer(Kind=jpim), Pointer  :: fmv_aer_rh    (:)
-  Integer(Kind=jpim), Pointer  :: fmv_wcl_rh    (:)
-  Real   (Kind=jprb), Pointer  :: fmv_aer_rh_val(:)
-  Real   (Kind=jprb), Pointer  :: fmv_wcl_rh_val(:)
-  Real   (Kind=jprb), Pointer  :: fmv_wcl_ph_val_cos(:)
-  Real   (Kind=jprb)           :: fmv_wcl_ph_val_min
-  Integer(Kind=jpim), Pointer  :: ifmv_wcl_ph_val(:)
-  Real   (Kind=jprb), Pointer  :: fmv_aer_ph_val(:)
-  Real   (Kind=jprb), Pointer  :: fmv_aer_ph_val_cos(:)
-  Integer(Kind=jpim), Pointer  :: ifmv_aer_ph_val(:)
+  Integer(Kind=jpim), Pointer  :: fmv_aer_rh    (:) 
+  Integer(Kind=jpim), Pointer  :: fmv_wcl_rh    (:) 
+  Real   (Kind=jprb), Pointer  :: fmv_aer_rh_val(:) 
+  Real   (Kind=jprb), Pointer  :: fmv_wcl_rh_val(:) 
+  Real   (Kind=jprb), Pointer  :: fmv_wcl_ph_val_cos(:) 
+  Real   (Kind=jprb)           :: fmv_wcl_ph_val_min 
+  Integer(Kind=jpim), Pointer  :: ifmv_wcl_ph_val(:)    
+  Real   (Kind=jprb), Pointer  :: fmv_aer_ph_val(:)     
+  Real   (Kind=jprb), Pointer  :: fmv_aer_ph_val_cos(:) 
+  Integer(Kind=jpim), Pointer  :: ifmv_aer_ph_val(:)    
   Real   (Kind=jprb)           :: fmv_aer_ph_val_min
-  Real   (Kind=jprb), Pointer  :: fmv_wcl_ph_val(:)
-  Real   (Kind=jprb), Pointer  :: fmv_icl_ph_val(:)
-  Real   (Kind=jprb), Pointer  :: fmv_icl_ph_val_cos(:)
+  Real   (Kind=jprb), Pointer  :: fmv_wcl_ph_val(:)     
+  Real   (Kind=jprb), Pointer  :: fmv_icl_ph_val(:)     
+  Real   (Kind=jprb), Pointer  :: fmv_icl_ph_val_cos(:) 
   Real   (Kind=jprb)           :: fmv_icl_ph_val_min
-  Integer(Kind=jpim), Pointer  :: ifmv_icl_ph_val(:)
-  Real   (Kind=jprb), Pointer  :: fmv_icl_dg    (:,:)
-  Integer(Kind=jpim), Pointer  :: channels_solar(:)
-  Real(Kind=jprb)   , pointer  :: abs           (:,:)
-  Real(Kind=jprb)   , pointer  :: sca           (:,:)
-  Real(Kind=jprb)   , pointer  :: bpr           (:,:)
-  Real(Kind=jprb)   , pointer  :: pha           (:,:,:)
-  Real(Kind=jprb)   , pointer  :: confac        (:)
+  Integer(Kind=jpim), Pointer  :: ifmv_icl_ph_val(:)    
+  Real   (Kind=jprb), Pointer  :: fmv_icl_dg    (:,:)   
+  Integer(Kind=jpim), Pointer  :: channels_solar(:)     
+  Real(Kind=jprb)   , pointer  :: abs           (:,:)   
+  Real(Kind=jprb)   , pointer  :: sca           (:,:)   
+  Real(Kind=jprb)   , pointer  :: bpr           (:,:)   
+  Real(Kind=jprb)   , pointer  :: pha           (:,:,:) 
+  Real(Kind=jprb)   , pointer  :: confac        (:)     
   end type rttov_coef_scatt_ir
 
   type rttov_optpar_ir
-    type(rttov_coef_scatt_ir), pointer :: optpaer(:)
-    type(rttov_coef_scatt_ir), pointer :: optpwcl(:)
-    type(rttov_coef_scatt_ir), pointer :: optpicl(:)
+    type(rttov_coef_scatt_ir), pointer :: optpaer(:) 
+    type(rttov_coef_scatt_ir), pointer :: optpwcl(:) 
+    type(rttov_coef_scatt_ir), pointer :: optpicl(:) 
   end type rttov_optpar_ir
 
   type ircld_type
-  Integer(Kind=jpim), pointer  :: nstream(:)
-  Integer(Kind=jpim), pointer  :: nstreamref(:)
-  Integer(Kind=jpim), pointer  :: iloop(:)
-  Integer(Kind=jpim), pointer  :: icount(:)
-  Integer(Kind=jpim), pointer  :: icounstr(:)
-  Integer(Kind=jpim), pointer  :: icount1(:)
-  Real(Kind=jprb)   , pointer  :: xstrclr(:)
-  Integer(Kind=jpim), pointer  :: icldarr   (:,:,:)
-  Real(Kind=jprb)   , pointer  :: xstrref1  (:,:,:)
-  Real(Kind=jprb)   , pointer  :: xstrref2  (:,:,:)
-  Integer(Kind=jpim), pointer  :: cldtyp    (:,:,:)
-  Integer(Kind=jpim), pointer  :: indexstr  (:,:)
-  Integer(Kind=jpim), pointer  :: icount1ref(:,:)
-  Integer(Kind=jpim), pointer  :: iloopin   (:,:)
-  Integer(Kind=jpim), pointer  :: iflag     (:,:)
-  Real(Kind=jprb)   , pointer  :: xstr      (:,:)
-  Real(Kind=jprb)   , pointer  :: xstrminref(:,:)
-  Real(Kind=jprb)   , pointer  :: xstrref   (:,:)
-  Real(Kind=jprb)   , pointer  :: cldcfr    (:,:)
-  Real(Kind=jprb)   , pointer  :: maxcov    (:,:)
-  Real(Kind=jprb)   , pointer  :: xstrmax   (:,:)
-  Real(Kind=jprb)   , pointer  :: xstrmin   (:,:)
-  Real(Kind=jprb)   , pointer  :: a         (:,:)
-  Real(Kind=jprb)   , pointer  :: ntotref   (:,:)
+  Integer(Kind=jpim), pointer  :: nstream(:)  
+  Integer(Kind=jpim), pointer  :: nstreamref(:)  
+  Integer(Kind=jpim), pointer  :: iloop(:)  
+  Integer(Kind=jpim), pointer  :: icount(:)  
+  Integer(Kind=jpim), pointer  :: icounstr(:)  
+  Integer(Kind=jpim), pointer  :: icount1(:)  
+  Real(Kind=jprb)   , pointer  :: xstrclr(:)  
+  Integer(Kind=jpim), pointer  :: icldarr   (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: xstrref1  (:,:,:)  
+  Real(Kind=jprb)   , pointer  :: xstrref2  (:,:,:)  
+  Integer(Kind=jpim), pointer  :: cldtyp    (:,:)  
+  Integer(Kind=jpim), pointer  :: indexstr  (:,:)  
+  Integer(Kind=jpim), pointer  :: icount1ref(:,:)  
+  Integer(Kind=jpim), pointer  :: iloopin   (:,:)  
+  Integer(Kind=jpim), pointer  :: iflag     (:,:)  
+  Real(Kind=jprb)   , pointer  :: xstr      (:,:)  
+  Real(Kind=jprb)   , pointer  :: xstrminref(:,:)  
+  Real(Kind=jprb)   , pointer  :: xstrref   (:,:)  
+  Real(Kind=jprb)   , pointer  :: cldcfr    (:,:)  
+  Real(Kind=jprb)   , pointer  :: maxcov    (:,:)  
+  Real(Kind=jprb)   , pointer  :: xstrmax   (:,:)  
+  Real(Kind=jprb)   , pointer  :: xstrmin   (:,:)  
+  Real(Kind=jprb)   , pointer  :: a         (:,:)  
+  Real(Kind=jprb)   , pointer  :: ntotref   (:,:)  
 
-  Real(Kind=jprb)   , pointer  :: tave      (:,:)
-  Real(Kind=jprb)   , pointer  :: wmixave   (:,:)
-  Real(Kind=jprb)   , pointer  :: xpresave  (:,:)
-  Real(Kind=jprb)   , pointer  :: ppv       (:,:)
-  Real(Kind=jprb)   , pointer  :: esw       (:,:)
-  Real(Kind=jprb)   , pointer  :: esi       (:,:)
-  Logical(Kind=jplm), pointer  :: flag      (:,:)
+  Real(Kind=jprb)   , pointer  :: tave      (:,:)  
+  Real(Kind=jprb)   , pointer  :: wmixave   (:,:)  
+  Real(Kind=jprb)   , pointer  :: xpresave  (:,:)  
+  Real(Kind=jprb)   , pointer  :: ppv       (:,:)  
+  Real(Kind=jprb)   , pointer  :: esw       (:,:)  
+  Real(Kind=jprb)   , pointer  :: esi       (:,:)  
+  Logical           , pointer  :: flag      (:,:)  
   end type ircld_type
 
 
   Type blob_type
-
+  
     ! l = level
     ! a = aerosol
     ! p = profile
@@ -851,129 +781,85 @@ module rttov_types
     ! o = coef
     ! e = predictor
     ! lp1 = l + 1
-    !
+    ! 
+  
+    Real(Kind=jprb), pointer :: rlvp(:,:,:) 
+    Real(Kind=jprb), Pointer :: ralp(:,:,:)  
+    Real(Kind=jprb), Pointer :: rclp(:,:,:)  
+    Real(Kind=jprb), Pointer :: rtlp(:,:,:) 
+     
+    Real(Kind=jprb),    Pointer :: rllvi(:,:,:,:)  
+    Integer(Kind=jpim), Pointer :: illvi(:,:,:,:) 
+    Logical,            Pointer :: lllvi(:,:,:,:) 
+      
+    Real(Kind=jprb),    Pointer :: rlvi(:,:,:)    
+    Integer(Kind=jpim), Pointer :: ilvi(:,:,:)    
+    Logical,            Pointer :: llvi(:,:,:)   
+    
+    Real(Kind=jprb), pointer :: rhlv(:,:,:)     
+    Real(Kind=jprb), pointer :: rhlxv(:,:,:,:)  
+    
+    Real(Kind=jprb), pointer :: rshlv(:,:,:,:)  
 
-    Real(Kind=jprb), pointer :: rlvp(:,:,:)
-    Real(Kind=jprb), Pointer :: ralp(:,:,:)
-    Real(Kind=jprb), Pointer :: rclp(:,:,:)
-    Real(Kind=jprb), Pointer :: rtlp(:,:,:)
+    Real(Kind=jprb), pointer :: rlvr(:,:,:)     
+    Real(Kind=jprb), pointer :: rlp1vr(:,:,:)   
+    
+    Real(Kind=jprb), pointer :: role(:,:,:)               
+    Real(Kind=jprb), pointer :: predictors_mixed(:,:,:)   
+    Real(Kind=jprb), pointer :: predictors_water(:,:,:)   
+    Real(Kind=jprb), pointer :: predictors_clw(:,:)       
+    Real(Kind=jprb), pointer :: predictors_ozone(:,:,:)   
+    Real(Kind=jprb), pointer :: predictors_wvcont(:,:,:)  
+    Real(Kind=jprb), pointer :: predictors_co2(:,:,:)     
+    Real(Kind=jprb), pointer :: predictors_n2o(:,:,:)     
+    Real(Kind=jprb), pointer :: predictors_co(:,:,:)      
+    Real(Kind=jprb), pointer :: predictors_ch4(:,:,:)     
 
+    Real(Kind=jprb), pointer :: predictors_mixed_sun(:,:,:)   
+    Real(Kind=jprb), pointer :: predictors_water_sun(:,:,:)   
+    Real(Kind=jprb), pointer :: predictors_ozone_sun(:,:,:)   
+    Real(Kind=jprb), pointer :: predictors_wvcont_sun(:,:,:)  
+    Real(Kind=jprb), pointer :: predictors_co2_sun(:,:,:)     
+    Real(Kind=jprb), pointer :: predictors_n2o_sun(:,:,:)     
+    Real(Kind=jprb), pointer :: predictors_co_sun(:,:,:)      
+    Real(Kind=jprb), pointer :: predictors_ch4_sun(:,:,:)     
+
+    
+    Real(Kind=jprb), pointer :: rshv(:,:,:)     
+    Real(Kind=jprb), pointer :: rlshv(:,:,:,:)  
+
+    Real(Kind=jprb), pointer :: rlhv(:,:,:)     
+
+    Integer(Kind=jpim), Pointer :: ivi(:,:)     
+    Real(Kind=jprb),    Pointer :: rvi(:,:)     
   End Type blob_type
 
 
-  Type rttov_coefs
-    Type(rttov_coef)           :: coef
-    Type(rttov_coef_scatt_ir)  :: coef_scatt_ir
-    Type(rttov_optpar_ir)      :: optp
-    type(rttov_coef_pccomp)    :: coef_pccomp
-  End Type
-
-  Type rttov_options
-    Integer(Kind=jpim) :: ipcreg = -1_jpim
-    Real(Kind=jprb)    :: cldstr_threshold=0.05_jprb
-    Logical(Kind=jplm) :: addinterp  = .false.
-    Logical(Kind=jplm) :: addpc      = .false.
-    Logical(Kind=jplm) :: addradrec  = .false.
-    Logical(Kind=jplm) :: addsolar   = .false.
-    Logical(Kind=jplm) :: addaerosl  = .false.
-    Logical(Kind=jplm) :: addclouds  = .false.
-    Logical(Kind=jplm) :: switchrad  = .false.
-    Logical(Kind=jplm) :: spacetop   = .true.  ! treat user's model-top as space boundary
-    Logical(Kind=jplm) :: lgradp     = .true.
-    Logical(Kind=jplm) :: use_q2m    = .false. ! set to true to activate use of surface humidity
-    Logical(Kind=jplm) :: apply_reg_limits = .true. ! set to true makes rttov_checkinput reset the profiles
-                                                     ! variables to the regression limits if outside
-    Logical(Kind=jplm) :: verbose_checkinput_warnings = .true.
-    Logical(Kind=jplm) :: ozone_data = .false.
-    Logical(Kind=jplm) :: co2_data   = .false.
-    Logical(Kind=jplm) :: n2o_data   = .false.
-    Logical(Kind=jplm) :: co_data    = .false.
-    Logical(Kind=jplm) :: ch4_data   = .false.
-    Logical(Kind=jplm) :: clw_data   = .false.
-    logical(Kind=jplm) :: addrefrac  = .false.
-    Logical(Kind=jplm) :: do_checkinput = .true.
-  End Type
-
-
-  Type rttov_traj
-!
-! Hold RTTOV trajectory; these variables have counterparts in TL, AD, K,
-! and their dimensions are known before running RTTOV (nlevels, nprofiles, nchannels)
-! it is possible to allocate these variables from outside RTTOV
-!
-    Type(profile_Type), Pointer :: profiles_COEF(:)
+  Type rttov_temp
+    Type(profile_Type), Pointer :: profiles_COEF(:)     
     Type(blob_type)             :: profiles_COEF_blob
-    Type(predictors_Type)       :: predictors
-    Type(raytracing_type)       :: raytracing
-    Type(raytracing_type)       :: raytracing_COEF
+    Type(predictors_Type)       :: predictors          
+    Type(blob_type)             :: predictors_blob
+    Type(raytracing_type)       :: raytracing          
+    Type(blob_type)             :: raytracing_blob
+    Type(raytracing_type)       :: raytracing_COEF        
+    Type(blob_type)             :: raytracing_COEF_blob
     Type(ircld_type)            :: ircld
-    Type(opdp_path_type)        :: opdp_path
-    Type(opdp_path_type)        :: opdp_path_COEF
-
-    Real(Kind=jprb), Pointer :: reflectivity(:) ! channels
-    Real(Kind=jprb), Pointer :: fresnrefl(:)    ! channels
-    Type(profile_aux)  :: aux_prof
-    Type(profile_aux)  :: aux_prof_COEF
-    Type(transmission_scatt_ir_type)  :: transmission_scatt_ir
-    Type(sunglint_type):: sunglint
-
-    Type(rttov_coefs),         Pointer :: coefs
-    Integer(Kind=jpim)   :: nchannels
+    Type(blob_type)             :: ircld_blob
+    Type(opdp_path_type)        :: opdp_path                 
+    Type(blob_type)             :: opdp_path_blob
+    Type(opdp_path_type)        :: opdp_path_COEF            
+    Type(blob_type)             :: opdp_path_COEF_blob
+    
+    Type(rttov_coef),          Pointer :: coef
+    Type(rttov_coef_scatt_ir), Pointer :: coef_scatt_ir                
+    Type(rttov_optpar_ir),     Pointer :: optp   
+    Integer(Kind=jpim)   :: nchannels                    
+    Logical              :: addsolar
+    Logical              :: addaerosl                    
+    Logical              :: addclouds                    
+    Logical              :: addinterp                    
     Integer(Kind=jpim)   :: nlevels
-    Integer(Kind=jpim)   :: nlayers
-    Type(rttov_options)  :: opts
-  End Type
-
-  Type rttov_traj_dyn
-!
-! Hold RTTOV trajectory; these variables have counterparts in TL, AD, K,
-! but their dimensions are known when RTTOV starts running (nstreams)
-!
-    INTEGER(KIND=jpim)               :: nstreams
-    TYPE(radiance_aux              ) :: auxrad_stream
-    TYPE(transmission_scatt_ir_type) :: transmission_scatt_ir_stream
-    TYPE(transmission_type_aux     ) :: transmission_aux
-  End Type
-
-  Type rttov_traj_sta
-!
-! Hold RTTOV trajectory; these variables do not have counterparts in TL, AD, K
-!
-    LOGICAL(KIND=jplm),  POINTER :: sun(:)              ! solar switch located in channel sequence
-    REAL(KIND=jprb),     POINTER :: tau_ref          (:,:)
-    REAL(KIND=jprb),     POINTER :: tau_ref_surf     (:)
-    REAL(KIND=jprb),     POINTER :: tau_surf         (:)
-    REAL(KIND=jprb),     POINTER :: tausun_ref       (:,:)
-    REAL(KIND=jprb),     POINTER :: tausun_ref_surf  (:)
-    REAL(KIND=jprb),     POINTER :: tausun_level     (:,:)
-    REAL(KIND=jprb),     POINTER :: tausun_surf      (:)
-    REAL(KIND=jprb),     POINTER :: opdp_ref_COEF    (:,:)! layer optical depth before threshold
-    REAL(KIND=jprb),     POINTER :: od_level         (:,:)! sat to level optical depth
-    REAL(KIND=jprb),     POINTER :: tau_level        (:,:)! sat to level transmittance
-    REAL(KIND=jprb),     POINTER :: opdpsun_ref_COEF (:,:)! layer optical depth
-    REAL(KIND=jprb),     POINTER :: odsun_level      (:,:)! sat to level optical depth
-    REAL(KIND=jprb),     POINTER :: odsun_singlelayer(:,:)! single layer optical depth
-    REAL(KIND=jprb),     POINTER :: od_frac          (:)
-    TYPE(geometry_Type), POINTER :: angles           (:)! geometry angles
-    TYPE(geometry_Type), POINTER :: angles_COEF      (:)! geometry angles
-    TYPE(profile_Type),  POINTER :: profiles_COEF_ref(:)
-    TYPE(blob_type)              :: profiles_COEF_blob_ref
-    TYPE(radiance_aux)           :: auxrad
-    TYPE(rttov_chanprof), POINTER :: chanprof_in(:)
-    TYPE(rttov_chanprof), POINTER :: chanprof_pc(:)
-  End Type
-
-!
-  Type rttov_chanprof
-    Integer(Kind=jpim) :: chan
-    Integer(Kind=jpim) :: prof
-  End Type
-
-  Type rttov_lbl_check
-    Real(Kind=jprb), Pointer :: atm_layer(:,:)
-    Logical(Kind=jplm) :: plane_geometry
-  End Type
-
+  End Type 
 
 End Module rttov_types
-

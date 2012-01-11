@@ -155,7 +155,7 @@ DO i = 1, klen
 
   Z_LAT = ROBHDR(i,MDBLAT)*rdegrees
   
-  Z_ROC = SATHDR(i,MDB_RADCURV) + SATHDR(i,MDB_UNDULATION)
+  Z_ROC = ROBHDR(i,MDBRADCURV) + ROBHDR(i,MDB_UNDULATION)
  
 ! extract the impact parameters from ROBODY
 
@@ -278,7 +278,7 @@ DO i = 1, klen
      DO I_K = MLNKH2B(i),MLNKH2B(i+1) - 1
        IF (K_IVNMRQ(i,I_L) == nvnumb(76)) THEN
          ! copy the geopotential height value and QC check
-         Z_ZGT(j) = SATBODY(I_K,MDB_OBS_ZVALUE_AT_ROBODY)
+         Z_ZGT(j) = ROBODY(I_K,MDB_OBS_ZVALUE_AT_ROBODY)
          IF (Z_ZGT(j) < -1.e3 .or. Z_ZGT(j) > 8.e4) Z_ZGT(j) = RMDI
          j=j+1
        ENDIF

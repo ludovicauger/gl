@@ -6,9 +6,9 @@ Output to stdout was:
  (not using binary datasets)
  (except for the Useful Signal Dataset, which is used)
  BRC structure is initialised
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] ERROR: Geoloc_ADS [seems not associated] This should never happen
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] ERROR in AsciiWrite_L1B_PCD_ADS: L1B_PCD_ADS [seems not associated]
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] ERROR: GWD_ADS [seems not associated] This should never happen
+ Geoloc_ADS [seems not associated]
+ PCD_ADS [seems not associated]
+ GWD_ADS [seems not associated]
  US_MDS%...
  ...%start_of_obs_datetime: 
  ...%Obs_US%...

@@ -46,13 +46,13 @@ D. Tan             12-Apr-2010   Software_version 01.50
                <File_Type>ALD_U_N_1B</File_Type>
                <File_Name_Type>Stem</File_Name_Type>
                <List_of_File_Names count="1">
-                  <File_Name>../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001</File_Name>
+                  <File_Name>../../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S/AE_TEST_ALD_U_N_1B_20101002T000001974_000084142_017071_0001</File_Name>
                </List_of_File_Names>
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20011002_000000000000</Start>
                      <Stop>20171002_000441000000</Stop>
-                     <File_Name>../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001</File_Name>
+                     <File_Name>../../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S/AE_TEST_ALD_U_N_1B_20101002T000001974_000084142_017071_0001</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>
@@ -74,13 +74,13 @@ D. Tan             12-Apr-2010   Software_version 01.50
                <File_Type>AUX_MET_12</File_Type>
                <File_Name_Type>Stem</File_Name_Type>
                <List_of_File_Names count="1">
-                  <File_Name>../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
+                  <File_Name>../../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
                </List_of_File_Names>
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20011002_000000000000</Start>
                      <Stop>20171002_000441000000</Stop>
-                     <File_Name>../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
+                     <File_Name>../../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>

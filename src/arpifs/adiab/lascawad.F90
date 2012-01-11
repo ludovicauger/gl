@@ -5,7 +5,7 @@
 !ocl list_copy(32,PVCUICO)
 SUBROUTINE LASCAWAD(KPROMB,KST,KPROF,KFLEV,KGLN,KGLX,&
  & KFLDN,KWIS,KHOR,&
- & LDSLHD,LDSLHDQUAD,LDSLHD_OLD,&
+ & LDSLHD,LDSLHDQUAD,&
  & P4JP,PIS2,PLSDEPI,PLATI,&
  & PIPI,PSLD,PSLDW,&
  & PLON,PLAT,PLEV,PKAPPA,&
@@ -48,7 +48,6 @@ SUBROUTINE LASCAWAD(KPROMB,KST,KPROF,KFLEV,KGLN,KGLX,&
 !                       to a final point of a 2D variable.
 !          LDSLHD  - key activating SLHD weights precomputation.
 !          LDSLHDQUAD - key activating quadratic weights precomputation.
-!          LDSLHD_OLD - use old SLHD interpolator
 !          P4JP    - Approximative inverse of the differences of latitudes.
 !          PIS2    - PI / 2
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
@@ -88,7 +87,7 @@ SUBROUTINE LASCAWAD(KPROMB,KST,KPROF,KFLEV,KGLN,KGLX,&
 !          PVSLD   - auxiliary quantities for vertical SLHD interpolation
 !          PVSLDW  - weights for SLHD vertical Laplacian smoother
 !          KRLEVX  - Dimension of KVAUTF
-!          PVRLEVX - REAL(KRLEVX).
+!          PVRLEVX - FLOAT(KRLEVX).
 
 ! ------------ output variables (input in TL) ----------------------
 !          PLON    - Interpolation point longitude on the work sphere.
@@ -133,6 +132,7 @@ SUBROUTINE LASCAWAD(KPROMB,KST,KPROF,KFLEV,KGLN,KGLX,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
+USE YOMDYNA  , ONLY : LSLHD_OLD
 USE YOMMP    , ONLY : NFRSTLOFF
 USE YOMLASCAW, ONLY : KPDUP
 USE YOMPLDSW , ONLY : LOPT_SCALAR
@@ -153,7 +153,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KWIS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHOR 
 LOGICAL           ,INTENT(IN)    :: LDSLHD
 LOGICAL           ,INTENT(IN)    :: LDSLHDQUAD
-LOGICAL           ,INTENT(IN)    :: LDSLHD_OLD
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
@@ -175,14 +174,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLDW(3,3,0:KFLEV-1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(KPROMB,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMB,KFLEV,3)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(KPROMB,KFLEV,3)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(KPROMB,KFLEV,0:3)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(KPROMB,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMB,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(KPROMB,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(KPROMB,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(KPROMB,KFLEV,3,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(KPROMB,KFLEV,3,2)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMB,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMB,KFLEV,3)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMB,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMB,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(KPROMB,KFLEV,3)
 
 !     ------------------------------------------------------------------
@@ -242,7 +241,7 @@ LLSLHDQUAD=LDSLHDQUAD.AND. &
  & (KWIS==103.OR.KWIS==203)
 
 ! switch for old SLHD scheme
-LLSLHD_OLD=LLSLHD.AND.LDSLHD_OLD
+LLSLHD_OLD=LLSLHD.AND.LSLHD_OLD
 
 LLT_SLHD(1)=LLSLHD
 LLT_SLHD(2)=LLSLHDQUAD

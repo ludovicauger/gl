@@ -70,7 +70,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDYN   , ONLY : NDLNPR   ,RHYDR0
 USE YOMCST   , ONLY : RD       ,RCVD
-USE YOMGEM   , ONLY : YRVAB
+USE YOMGEM   , ONLY : VDELA    ,VAF      ,VBF      ,TOPPRES
 USE YOMCVER  , ONLY : LVERTFE  ,LRNHC1
 
 !     ------------------------------------------------------------------
@@ -137,12 +137,12 @@ ENDIF
 ! to compute geopotential at all model levels.
 ! The first block if is for economy (no do loop start up) and the second
 ! for safety.
-IF(PRES(KSTART,0) <= YRVAB%TOPPRES)THEN
+IF(PRES(KSTART,0) <= TOPPRES)THEN
   IFIRST=2
 ELSE
   IFIRST=1
   DO JLON=KSTART,KPROF
-    IF(PRES(JLON,0) <= YRVAB%TOPPRES)then
+    IF(PRES(JLON,0) <= TOPPRES)then
       IFIRST=2
       EXIT
     ENDIF
@@ -158,15 +158,15 @@ IF(INDLNPR == 0) THEN
   IF(LLVFE) THEN
     DO JLEV=1,KFLEV
       DO JLON=KSTART,KPROF
-        PDELP(JLON,JLEV)=YRVAB%VDELA(JLEV) + PVDELB(JLEV)*PRES(JLON,KFLEV)
+        PDELP(JLON,JLEV)=VDELA(JLEV) + PVDELB(JLEV)*PRES(JLON,KFLEV)
         PRDELP(JLON,JLEV)=1.0_JPRB/PDELP(JLON,JLEV)
-        ZPRESF =YRVAB%VAF(JLEV) + YRVAB%VBF(JLEV)*PRES(JLON,KFLEV)
+        ZPRESF =VAF(JLEV) + VBF(JLEV)*PRES(JLON,KFLEV)
         ZPRESFD=1.0_JPRB/ZPRESF
         PLNPR(JLON,JLEV)=PDELP(JLON,JLEV)*ZPRESFD
         ! * PRTGR needed for DDH and option LVERCOR=T.
         !   for finite element vertical discretisation,
         !   "prtgr_[layer]" is simply B_[layer]/prehyd_[layer]
-        PRTGR (JLON,JLEV)=YRVAB%VBF(JLEV)*ZPRESFD
+        PRTGR (JLON,JLEV)=VBF(JLEV)*ZPRESFD
         ! * PALPH needed for MF physics:
         PALPH(JLON,JLEV)=(PRES(JLON,JLEV)-ZPRESF)*ZPRESFD
       ENDDO
@@ -199,10 +199,10 @@ IF(INDLNPR == 0) THEN
       DO JLON=KSTART,KPROF
         PDELP (JLON,JLEV)=PRES(JLON,JLEV)-PRES(JLON,JLEV-1)
         PRDELP(JLON,JLEV)=1.0_JPRB/PDELP(JLON,JLEV)
-        PLNPR (JLON,JLEV)=LOG(PRES(JLON,1)/YRVAB%TOPPRES)
+        PLNPR (JLON,JLEV)=LOG(PRES(JLON,1)/TOPPRES)
         PRPRES(JLON,JLEV)=1.0_JPRB/PRES(JLON,1)
         PALPH (JLON,JLEV)=RHYDR0
-        PRPP  (JLON,JLEV)=1.0_JPRB/(PRES(JLON,1)*YRVAB%TOPPRES)
+        PRPP  (JLON,JLEV)=1.0_JPRB/(PRES(JLON,1)*TOPPRES)
         PRTGR (JLON,JLEV)=PRDELP(JLON,JLEV)*PVDELB(JLEV)
       ENDDO
     ENDDO

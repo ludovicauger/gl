@@ -44,7 +44,6 @@ SUBROUTINE EBALOMEGATL (PVOR,PT,PVOR7,PT7,PDIV)
 !        K. Yessad     08-Feb-2005 NH in ARPEGE
 !        G. Faure     25-sep-2008 optional scale-dependent relaxation of balance, 
 !        and removal of (small, but irrelevant for plane geometry) curvature terms 
-!        T. Montmerle (May 2011) : oopsimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,15 +51,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG, NSMAX, NMSMAX, NUMP
 USE YOMMP    , ONLY : NBSETLEV, NPTRSV, NSPEC2V, MYSETN
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMGC    , ONLY : YRGSGEOM
+USE YOMGC    , ONLY : GEMU, GSQM2
 USE YOMSTA   , ONLY : STPRE, STTEM
 USE YOMCST   , ONLY : RD, RKAPPA, ROMEGA, RA, RPI
 USE YOMLAP   , ONLY : NVALUE, MYMS
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMLUN   , ONLY : NULOUT
+!USE YOM_YGFL , ONLY : YGFL
 USE YEMLAP   , ONLY : RLEPDIM, NPME, MVALUE, NCPL4M, NESM0
 USE YEMGEO   , ONLY : ELY
-USE YOMJG    , ONLY : JB_STRUCT ! ELC, LJB_OMEGA_BALANCE_RELAX
+USE YOMJG    , ONLY : ELC, LJB_OMEGA_BALANCE_RELAX
 
 !     ------------------------------------------------------------------
 
@@ -159,26 +159,26 @@ DO JKGLO=1,NGPTOT,NPROMA
     ZGPNSU (1:ICEND,JLEV,IBL) =  ZGP (1:ICEND,JLEV+IOFF_EW_V,IBL) &
      & - ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)  
 !     & + ZGP (1:ICEND,JLEV+IOFF_U,IBL)    &
-!     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
-!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
+!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
     ZGPNSU7(1:ICEND,JLEV,IBL) =  ZGP7(1:ICEND,JLEV+IOFF_EW_V,IBL) &
      & - ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL)  
 !     & + ZGP7(1:ICEND,JLEV+IOFF_U,IBL)    &
-!     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
-!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
+!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
     ZGPNSV (1:ICEND,JLEV,IBL) =  ZGP (1:ICEND,JLEV+IOFF_DIV,IBL)  &
      & - ZGP (1:ICEND,JLEV+IOFF_EW_U,IBL) 
 !     & + ZGP (1:ICEND,JLEV+IOFF_V,IBL)    &
-!     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
-!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
+!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
     ZGPNSV7(1:ICEND,JLEV,IBL) =  ZGP7(1:ICEND,JLEV+IOFF_DIV,IBL)  &
      & - ZGP7(1:ICEND,JLEV+IOFF_EW_U,IBL) 
 !     & + ZGP7(1:ICEND,JLEV+IOFF_V,IBL)    &
-!     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
-!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
+!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
 !      3. Calculate Q-vector (and additional beta-effect term)
 
@@ -198,7 +198,7 @@ DO JKGLO=1,NGPTOT,NPROMA
 
     ZGP2(1:ICEND,2*NFLEVG+JLEV,IBL) = &
      & - ZGP (1:ICEND,IOFF_EW_T+JLEV,IBL) &
-     & *2.0_JPRB*ROMEGA*YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA &
+     & *2.0_JPRB*ROMEGA*GSQM2(JKGLO:JKGLO-1+ICEND)/RA &
      & *RD/STPRE(JLEV)  
   ENDDO
 ENDDO
@@ -308,11 +308,11 @@ CALL TRSTOM (PSPDIVG=ZDIVG, PSPDIV=PDIV)
 
 !      11. Apply optional scale-dependent relaxation of omega balance
 
-IF (JB_STRUCT%CONFIG%LJB_OMEGA_BALANCE_RELAX) THEN
+IF (LJB_OMEGA_BALANCE_RELAX) THEN
 
 ! Calculation of the associated total wave number,
 ! following the convention of the function FKSTAR
-IKSTAR_ELC=INT(ELY/JB_STRUCT%CONFIG%ELC+0.49)
+IKSTAR_ELC=INT(ELY/ELC+0.49)
 
 ! Note that the shape of the spectral relaxation function
 ! is inspired by the spectral filter used in fltbgerr.F90

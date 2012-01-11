@@ -1,5 +1,4 @@
-SUBROUTINE SMOS_PROCESS(PSMOS_OBS_BUF,KSMOS_BUF,PSMOS_ANGLE,&
-   & PSMOS_FARAD,PSMOS_GEOMET)
+SUBROUTINE SMOS_PROCESS(PSMOS_OBS_BUF,KSMOS_BUF,PSMOS_ANGLE)
 
 !**** *SMOS_PROCESS* - 
 !
@@ -17,163 +16,135 @@ SUBROUTINE SMOS_PROCESS(PSMOS_OBS_BUF,KSMOS_BUF,PSMOS_ANGLE,&
 !
 !     Modifications :
 !          J. Munoz Sabater  23-11-2009 : New dimension por polarisation 
-!          J. Munoz Sabater  11-06-2010 : Added angular configuration
-!          J. Munoz Sabater  July -2010 : New structure for smos_process
-!          J. Munoz Sabater  Oct  -2010 : Use new frame for ODB
 !     ------------------------------------------------------------------
 
  USE PARKIND1  ,ONLY : JPIM     ,JPRB
  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  USE YOMDB
- USE YOMANCS  , ONLY : RMDI
  USE YOMGEM    ,ONLY : NGPTOT
- USE YOMECTAB  ,ONLY : YECVAR
- USE YOMSMOS   ,ONLY : NPOL_MAX, NANG_MAX, SMOS_NO_OBS, SMOS_USE, SMOS_OBS_POS
- USE PARSMOS   ,ONLY : NSMOS_ANG, DELTA_ANG
- USE YOMLUN   , ONLY : NULERR 
-
+ USE YOMMP     ,ONLY : MYPROC
+ USE YOMECTAB  ,ONLY : NTSLOTNOS, NTSLOTNOE
+ USE YOMSMOS   ,ONLY : NPOL_MAX
+ 
  IMPLICIT NONE
 
- REAL(KIND=JPRB)    ,INTENT(INOUT) :: PSMOS_OBS_BUF (NGPTOT, 0:NPOL_MAX-1, NANG_MAX)
- REAL(KIND=JPRB)    ,INTENT(INOUT) :: PSMOS_ANGLE   (NGPTOT, 0:NPOL_MAX-1, NANG_MAX)
- REAL(KIND=JPRB)    ,INTENT(INOUT) :: PSMOS_FARAD   (NGPTOT, 0:NPOL_MAX-1, NANG_MAX)
- REAL(KIND=JPRB)    ,INTENT(INOUT) :: PSMOS_GEOMET  (NGPTOT, 0:NPOL_MAX-1, NANG_MAX)
- INTEGER(KIND=JPIM) ,INTENT(INOUT) :: KSMOS_BUF     (NGPTOT, 0:NPOL_MAX-1, NANG_MAX)
+ REAL(KIND=JPRB)    ,INTENT(INOUT) :: PSMOS_OBS_BUF (NGPTOT, 0:NPOL_MAX-1)
+ REAL(KIND=JPRB)    ,INTENT(INOUT) :: PSMOS_ANGLE   (NGPTOT, 0:NPOL_MAX-1)
+ INTEGER(KIND=JPIM) ,INTENT(INOUT) :: KSMOS_BUF     (NGPTOT, 0:NPOL_MAX-1)
 
+ REAL(KIND=JPRB)    ,ALLOCATABLE   :: ZLONOBS(:), ZLATOBS(:)
+ REAL(KIND=JPRB)    ,ALLOCATABLE   :: ZOB_DIST_TO_GP(:)
+ REAL(KIND=JPRB)    ,ALLOCATABLE   :: ZOBSV_OBS(:)
+ REAL(KIND=JPRB)    ,ALLOCATABLE   :: ZOBSV_ANG(:)
  REAL(KIND=JPRB)                   :: ZHOOK_HANDLE, ZINFO(0)
- REAL(KIND=JPRB)                   :: ZOBSANG
- INTEGER(KIND=JPIM)                :: i_count
- INTEGER(KIND=JPIM)                :: ILEN, JOBS
- INTEGER(KIND=JPIM)                :: IPOL, IANG, JJ 
- INTEGER(KIND=JPIM)                :: JBODY, INFO(3), IRET, IBODY, JROF
- INTEGER(KIND=JPIM)                :: ICMBDY 
- INTEGER(KIND=JPIM), DIMENSION(NGPTOT) :: IPOS_OBS
- REAL(KIND=JPRB),    DIMENSION(NGPTOT) :: ZDIST, ZSEQNO 
+ INTEGER(KIND=JPIM) ,ALLOCATABLE   :: ISMOS_OBS(:)
+ INTEGER(KIND=JPIM) ,ALLOCATABLE   :: ISEQNO(:)
+ INTEGER(KIND=JPIM)                :: ILEN, JOBS, INLENMAX
+ INTEGER(KIND=JPIM)                :: IPOL
+ INTEGER(KIND=JPIM)                :: JBODY, INFO(3), IRET, IBODY
+ INTEGER(KIND=JPIM) ,ALLOCATABLE   :: ICMBDY(:)
+
 
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
 !
+#include "smos_nearest.intfb.h"
+#include "smos_obs2gp.intfb.h"
+#include "smos_iobs2gp.intfb.h"
 #include "openmp_obs.h"
 
  IF (LHOOK) CALL DR_HOOK('SMOS_PROCESS',0,ZHOOK_HANDLE)
 
- ! Initialize local arrays
- PSMOS_OBS_BUF (:,:,:) = RMDI
- KSMOS_BUF     (:,:,:) = IBSET(0, SMOS_NO_OBS)
- PSMOS_ANGLE   (:,:,:) = RMDI
- PSMOS_FARAD   (:,:,:) = RMDI
- PSMOS_GEOMET  (:,:,:) = RMDI
+INLENMAX=0
+DO IPOL = 0, NPOL_MAX-1
+!Search with polarisation has maximum number of observations
+ INFO(1) =NTSLOTNOS
+ INFO(2) =NTSLOTNOE
+ INFO(3) =IPOL
+ CALL GETDB('MWAVE_COUNT_SMOS',1, ILEN, INFO, 3, ZINFO, 0, &
+             & -1, -1, -1, -1, -1, -1)
+ IF(ILEN > INLENMAX) INLENMAX=ILEN
+ CALL PUTDB('MWAVE_COUNT_SMOS',1, IRET, INFO, 0, ZINFO, 0)
 
- ! Start loop per polarisation
- DO IPOL = 0, NPOL_MAX-1
- 
-   INFO(1) =YECVAR%NTSLOTNOS
-   INFO(2) =YECVAR%NTSLOTNOE
-   INFO(3) =IPOL 
+ENDDO
 
-   CALL GETDB('MWAVE_PROCESS_SMOS',0, ILEN, INFO, 3, ZINFO, 0, &
+DO IPOL = 0, NPOL_MAX-1
+
+! This variables are not used in GETDB, since they are hardcoded in SQL request
+! IOBSTYPE= NSMOS    ! SMOS obstype
+! ICDTYP  = NSMOS     ! SMOS codetype
+! ISENSOR = 18        ! SMOS sensor identification number
+
+ INFO(1) =NTSLOTNOS
+ INFO(2) =NTSLOTNOE
+ INFO(3) =IPOL 
+
+ CALL GETDB('MWAVE_PROCESS_SMOS',0, ILEN, INFO, 3, ZINFO, 0, &
               & -1, -1, -1, -1, -1, -1)
 
-   WRITE(NULERR,*) 'SMOS_PROCESS: ILEN FROM GETDB,NGPTOT=',ipol,ILEN,NGPTOT
+ ALLOCATE(ICMBDY(ILEN))
+ ALLOCATE(ZOBSV_OBS(ILEN))
+ ALLOCATE(ZOBSV_ANG(ILEN))
+ ALLOCATE(ZLATOBS(ILEN))
+ ALLOCATE(ZLONOBS(ILEN))
+ ALLOCATE(ISEQNO(ILEN))
+ ALLOCATE(ZOB_DIST_TO_GP(ILEN))
+ ALLOCATE(ISMOS_OBS(ILEN))
 
-   ! Loop for incidence angles to be monitored
-   DO IANG = 1, NANG_MAX
-   
-    ! Initialize reference arrays
-    ZDIST   (:) = 99999999
-    IPOS_OBS(:) = -999 
-    ZSEQNO  (:) = 999999999
-    ZOBSANG     = 0.0_JPRB
-    i_count     = 0_JPIM
+ ZOBSV_OBS          =  0.0_JPRB
+ ZOBSV_ANG          =  0.0_JPRB
+ ZOB_DIST_TO_GP (:) = -1.0_JPRB
 
-    ! Start loop per observation in a processor
-    DO JOBS=1,ILEN
+ CALL GSTATS(2014,0)
 
-      ! Observation incidence angle
-      ZOBSANG = ROBHDR(JOBS,MDB_TB_ANG_SMOS)
+ DO JOBS=1,ILEN
+   ZLATOBS(JOBS)=ROBHDR(JOBS,MDBLAT)
+   ZLONOBS(JOBS)=ROBHDR(JOBS,MDBLON)
+   ISEQNO(JOBS)=ROBHDR(JOBS,MDBONM)
+   ICMBDY(JOBS)=MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
+   DO JBODY=1,ICMBDY(JOBS)
+     IBODY=MLNKH2B(JOBS)+(JBODY-1)
+     ZOBSV_OBS(JOBS)=ROBODY(IBODY,MDBVAR)
+     ZOBSV_ANG(JOBS)=ROBODY(IBODY,MDB_TB_ANG_SMOS)
+   ENDDO
+ ENDDO
 
-      ! Select observations in angular bins
-      IF (ZOBSANG >= (NSMOS_ANG (IANG) - DELTA_ANG) .AND. &
-        & ZOBSANG <= (NSMOS_ANG (IANG) + DELTA_ANG)) THEN 
-       
-        i_count = i_count + 1 
-        ! Grid point index and distance to gp
-        JROF = ROBHDR(JOBS,MDB_GP_NUMBER)
+ CALL GSTATS(2014,1)
 
-        IF (ROBHDR(JOBS,MDB_GP_DIST) < ZDIST(JROF)) THEN     ! Closer to gp
-          ZDIST(JROF)  = ROBHDR(JOBS,MDB_GP_DIST)
-          ZSEQNO(JROF) = ROBHDR(JOBS,MDBONM)
-          ! Position in array of the closest observation to a grid-point
-          IPOS_OBS(JROF) = JOBS 
+! Map from observation to grid point space
+! Compute distance to nearest point and store it in PUTDB
+  CALL SMOS_NEAREST(ZLATOBS, ZLONOBS, ZOB_DIST_TO_GP, &
+    & ISEQNO, ILEN, IPOL, INLENMAX, LDALL = .FALSE., LDSUM = .FALSE.)
 
-          ! Angular configuration of active observations
-          PSMOS_ANGLE  (JROF,IPOL,IANG) = ROBHDR(JOBS,MDB_TB_ANG_SMOS)
-          PSMOS_FARAD  (JROF,IPOL,IANG) = ROBHDR(JOBS,MDB_TB_FAR_SMOS)
-          PSMOS_GEOMET (JROF,IPOL,IANG) = ROBHDR(JOBS,MDB_TB_GEO_SMOS)
-       
-          ! Flag in grid point
-          KSMOS_BUF    (JROF,IPOL,IANG) = SMOS_USE
-             
-             ICMBDY=MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
-               
-               DO JBODY=1,ICMBDY
-               IBODY=MLNKH2B(JOBS)+(JBODY-1)
-               
-                    ! Observed brightness temperatures
-                    PSMOS_OBS_BUF(JROF,IPOL,IANG) = ROBODY(IBODY,MDBVAR)
+DO JOBS=1,ILEN
+  ROBHDR(JOBS,MDB_GP_DIST)=ZOB_DIST_TO_GP(JOBS)
+ENDDO
 
-               ENDDO
+! Initialise status flag in obs space
+ ISMOS_OBS(:) = 0
 
-        ELSEIF ((ROBHDR(JOBS,MDB_GP_DIST) == ZDIST(JROF)) .AND. &
-              & (ROBHDR(JOBS,MDBONM) < ZSEQNO(JROF))) THEN
+ CALL SMOS_OBS2GP(ZOBSV_OBS, PSMOS_OBS_BUF(:,IPOL), IPOL,&
+       & LDSUM = .FALSE., LDMEAN = .FALSE.)
+ CALL SMOS_OBS2GP(ZOBSV_ANG, PSMOS_ANGLE(:,IPOL),   IPOL,&
+       & LDSUM = .FALSE., LDMEAN = .FALSE.)  
+       ! LDSUM and LDMEAN always to FALSE, or angle averages !
+ CALL SMOS_IOBS2GP(ISMOS_OBS, KSMOS_BUF(:,IPOL),    IPOL)
 
-          ZDIST(JROF)  = ROBHDR(JOBS,MDB_GP_DIST)
-          ZSEQNO(JROF) = ROBHDR(JOBS,MDBONM)
-          ! Position in array of closest obs and lower SEQNO to a grid-point
-          IPOS_OBS(JROF) = JOBS   
+ DEALLOCATE(ZOBSV_OBS)
+ DEALLOCATE(ZOBSV_ANG)
+ DEALLOCATE(ICMBDY)
+ DEALLOCATE(ZLATOBS)
+ DEALLOCATE(ZLONOBS)
+ DEALLOCATE(ISEQNO)
+ DEALLOCATE(ZOB_DIST_TO_GP)
+ DEALLOCATE(ISMOS_OBS)
 
-          ! Angular configuration of active observations with SEQNO lower
-          PSMOS_ANGLE  (JROF,IPOL,IANG) = ROBHDR(JOBS,MDB_TB_ANG_SMOS)
-          PSMOS_FARAD  (JROF,IPOL,IANG) = ROBHDR(JOBS,MDB_TB_FAR_SMOS)
-          PSMOS_GEOMET (JROF,IPOL,IANG) = ROBHDR(JOBS,MDB_TB_GEO_SMOS)
-       
-          ! Flag in grid-point 
-          KSMOS_BUF    (JROF,IPOL,IANG) = SMOS_USE
-             !
-             ICMBDY=MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
-               !
-               DO JBODY=1,ICMBDY
-               IBODY=MLNKH2B(JOBS)+(JBODY-1)
+ CALL PUTDB('MWAVE_PROCESS_SMOS', 0, IRET, INFO, 0, ZINFO, 0)
 
-                  ! Observed brightness temperatures
-                    PSMOS_OBS_BUF(JROF,IPOL,IANG) = ROBODY(IBODY,MDBVAR)
-
-               ENDDO
-
-        ENDIF ! potential observation
-
-      ENDIF   ! angular condition
-
-    ENDDO  ! observations loop
-
-    ! Loop per grid-point
-    DO JJ=1,NGPTOT 
-      IF (IPOS_OBS(JJ)>0) THEN
-        ! Borrow a temporal flag for active observations in observation space 
-        ROBHDR(IPOS_OBS(JJ),MDB_TB_FLAG_SMOS) = SMOS_OBS_POS
-      ENDIF
-    ENDDO
-
-    WRITE(NULERR,*) 'SMOS_PROCESS: POL, ANGLEBIN, OBS:',IPOL, IANG, i_count
-
-  ENDDO ! iang-loop
-   
-  CALL PUTDB('MWAVE_PROCESS_SMOS', 0, IRET, INFO, 0, ZINFO, 0)
-
- ENDDO ! ipol-loop
-
+ENDDO ! ipol-loop
+ 
  IF (LHOOK) CALL DR_HOOK('SMOS_PROCESS',1,ZHOOK_HANDLE)
  
 END SUBROUTINE SMOS_PROCESS

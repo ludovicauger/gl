@@ -30,21 +30,24 @@ Subroutine rttov_skipcommentline( fileunit,readstatus )
   !     Documenting Exchangeable Fortran 90 Code".
   !
   ! Declarations:
-  Use parkind1, Only : jpim
+  Use parkind1, Only : jpim     ,jprb
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Implicit None
 
   !subroutine arguments:
   Integer(Kind=jpim),           Intent(in)  :: fileunit    ! logical unit of file
   Integer(Kind=jpim),           Intent(out) :: readstatus  ! I/O status
 
-!INTF_END
+!INTF
 
   !local variables:
   Character(len=80) :: line  ! input line
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
 
+IF (LHOOK) CALL DR_HOOK('RTTOV_SKIPCOMMENTLINE',0_jpim,ZHOOK_HANDLE)
   readfile: Do
 
      Read( unit=fileunit,fmt='(a)',iostat=readstatus ) line
@@ -60,6 +63,7 @@ Subroutine rttov_skipcommentline( fileunit,readstatus )
      End If
 
   End Do readfile
+IF (LHOOK) CALL DR_HOOK('RTTOV_SKIPCOMMENTLINE',1_jpim,ZHOOK_HANDLE)
 
 
 

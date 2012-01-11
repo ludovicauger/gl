@@ -5,7 +5,7 @@
 #    Written by:  Jos de Kloe/David Tan/    #
 #                 Michael Rohn              #
 #    created:     22-Jun-2005               #
-#    last change: 19-Nov-2010               #
+#    last change: 14-Aug-2009               #
 #-------------------------------------------#
 
 #-------------------------------------------#
@@ -149,32 +149,32 @@ L1B_BufrUtil.o: L1B_BufrUtil.F90 adm_bufr_descr_codes.o \
                 bufrwrapper.o bufr_ee_code_tables.o $(DEP_OBJECTS)
 
 bufr_ee_hdr.o: bufr_ee_hdr.F90 bufrwrapper.o adm_bufr_descr_codes.o \
-               bufr_ee_code_tables.o $(DEP_OBJECTS)
+               bufr_ee_code_tables.o $(OBJECTS_SUPPORT)
 
 bufr_l2b_geoloc.o: bufr_l2b_geoloc.F90 bufrwrapper.o \
                    adm_bufr_descr_codes.o bufr_ee_code_tables.o \
-                   $(DEP_OBJECTS)
+                   $(OBJECTS_SUPPORT)
 
 bufr_l2b_pcd.o: bufr_l2b_pcd.F90 bufrwrapper.o \
                 adm_bufr_descr_codes.o bufr_ee_code_tables.o \
-                $(DEP_OBJECTS)
+                $(OBJECTS_SUPPORT)
 
 bufr_l2b_wind.o: bufr_l2b_wind.F90 bufrwrapper.o \
                  adm_bufr_descr_codes.o bufr_ee_code_tables.o \
                  bufr_l2b_mie_mds.o bufr_l2b_rayleigh_mds.o \
-                 $(DEP_OBJECTS)
+                 $(OBJECTS_SUPPORT)
 
 bufr_l2b_mie_mds.o: bufr_l2b_mie_mds.F90 bufrwrapper.o \
                     adm_bufr_descr_codes.o bufr_ee_code_tables.o \
-                    $(DEP_OBJECTS)
+                    $(OBJECTS_SUPPORT)
 
 bufr_l2b_rayleigh_mds.o: bufr_l2b_rayleigh_mds.F90 bufrwrapper.o \
                          adm_bufr_descr_codes.o bufr_ee_code_tables.o \
-                         $(DEP_OBJECTS)
+                         $(OBJECTS_SUPPORT)
 
 bufr_ee_code_tables.o: bufr_ee_code_tables.F90
 
-bufrwrapper.o: bufrwrapper.F90 $(DEP_OBJECTS) verify_bufr_interface.o
+bufrwrapper.o: bufrwrapper.F90 $(OBJECTS_SUPPORT) verify_bufr_interface.o
 
 adm_bufr_descr_codes.o: adm_bufr_descr_codes.F90 $(OBJECTS_SUPPORT)
 

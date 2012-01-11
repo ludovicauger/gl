@@ -12,10 +12,10 @@ CREATE VIEW robody_tc AS     // Time correlation; READONLYBODY-part
          qc_a,      // possibly updated
          qc_l,      // possibly updated
          qc_pge,      // possibly updated
+         "/initial@update.*/" UPDATED, // possibly updated (needs to be revisited!!)
          vertco_reference_1  READONLY,   // r/o
          final_obs_error  READONLY,// r/o
          fg_error         READONLY,// r/o
-         actual_depar,  // use to store departure (massaged by qc)
     FROM index, hdr, body, update[1:$NMXUPD], errstat
    WHERE obstype = $synop
       OR obstype = $dribu

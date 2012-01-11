@@ -191,12 +191,28 @@
 #define MDBTLA o_(it)%mdbtla
 #define MDBTLO o_(it)%mdbtlo
 #define MDBREV2 o_(it)%mdbrev2
+!-- Due to the faster MAPVARDB, a column name must be mapped only once to a MDB-pointer
+#define MDBHOANS o_(it)%mdbhoans
+#define MDBHOAND o_(it)%mdbhoans
+#define MDBHOANT o_(it)%mdbhoans
+#define MDBHOANP o_(it)%mdbhoans
+!define MDBHOAND o_(it)%mdbhoand
+!define MDBHOANT o_(it)%mdbhoant
+!define MDBHOANP o_(it)%mdbhoanp
+!-- Due to the faster MAPVARDB, a column name must be mapped only once to a MDB-pointer
+#define MDBHOBAS o_(it)%mdbhobas
+#define MDBHOBAD o_(it)%mdbhobas
+#define MDBHOBAT o_(it)%mdbhobas
+#define MDBHOBAP o_(it)%mdbhobas
+!define MDBHOBAD o_(it)%mdbhobad
+!define MDBHOBAT o_(it)%mdbhobat
+!define MDBHOBAP o_(it)%mdbhobap
 #define MDBSBCMM o_(it)%mdbsbcmm
 #define MDBSBIUP o_(it)%mdbsbiup
 #define MDBSBDPT o_(it)%mdbsbdpt
-#define MDB_QI_FC_AT_SATOB o_(it)%mdb_qi_fc_at_satob
-#define MDB_RFF_AT_SATOB o_(it)%mdb_rff_at_satob
-#define MDB_QI_NOFC_AT_SATOB o_(it)%mdb_qi_nofc_at_satob
+#define MDBSBQI1 o_(it)%mdbsbqi1
+#define MDBSBQI2 o_(it)%mdbsbqi2
+#define MDBSBQI3 o_(it)%mdbsbqi3
 #define MDB_TB_AT_SATOB o_(it)%mdb_tb_at_satob
 #define MDB_T_AT_SATOB o_(it)%mdb_t_at_satob 
 #define MDB_CHAN_FREQ_AT_SATOB o_(it)%mdb_chan_freq_at_satob
@@ -212,10 +228,18 @@
 #define MDB_P_OLD_AT_SATOB o_(it)%mdb_p_old_at_satob
 #define MDB_U_OLD_AT_SATOB o_(it)%mdb_u_old_at_satob
 #define MDB_V_OLD_AT_SATOB o_(it)%mdb_v_old_at_satob
+#define MDB_WEIGHT_AT_SATOB o_(it)%mdb_weight_at_satob
 #define MDBSSIA o_(it)%mdbssia
 #define MDB1BCP3A o_(it)%mdb1bcp3a
+#define MDB1BCP5A o_(it)%mdb1bcp5a
+#define MDB1BCP9A o_(it)%mdb1bcp9a
+#define MDB1BCP10A o_(it)%mdb1bcp10a
+#define MDB1BCP11A o_(it)%mdb1bcp11a
+#define MDB1BCP12A o_(it)%mdb1bcp12a
 #define MDB1BCP13A o_(it)%mdb1bcp13a
 #define MDB1BCP14A o_(it)%mdb1bcp14a
+#define MDB1BCP15A o_(it)%mdb1bcp15a
+#define MDB1BCP16A o_(it)%mdb1bcp16a
 #define MDB1BCPTS1 o_(it)%mdb1bcpts1
 #define MDBSCSAT o_(it)%mdbscsat
 #define MDBSCCNO o_(it)%mdbsccno
@@ -247,35 +271,34 @@
 #define MLNK_HDR2BODY o_(it)%mlnk_hdr2body
 #define MLNK_HDR2UPDATE o_(it)%mlnk_hdr2update
 #define MLNK_HDR2ENKF o_(it)%mlnk_hdr2enkf
-#define MLNK_DESC2FCDIAG o_(it)%mlnk_desc2fcdiag
-#define MLNK_FCDIAG2FCDIAG_BODY o_(it)%mlnk_fcdiag2fcdiag_body
 #define MLNK_HDR2ERRSTAT o_(it)%mlnk_hdr2errstat
 #define MLNK_HDR2SAT o_(it)%mlnk_hdr2sat
+#define MLNK_SAT2ATOVS o_(it)%mlnk_sat2atovs
 #define MLNK_SAT2LIMB o_(it)%mlnk_sat2limb
-#define MLNK_SAT2RESAT o_(it)%mlnk_sat2resat
+#define MLNK_SAT2REO3 o_(it)%mlnk_sat2reo3
 #define MLNK_SAT2SMOS o_(it)%mlnk_sat2smos
 #define MLNK_SAT2SSMI o_(it)%mlnk_sat2ssmi
 #define MLNK_SAT2SCATT o_(it)%mlnk_sat2scatt
 #define MLNK_SAT2SATOB o_(it)%mlnk_sat2satob
 #define MLNK_SAT2RADAR_STATION o_(it)%mlnk_sat2radar_station
 #define MLNK_SAT2RADAR o_(it)%mlnk_sat2radar
+#define MLNK_ATOVS2ATOVS_PRED o_(it)%mlnk_atovs2atovs_pred
+#define MLNK_ATOVS2ATOVS_BODY o_(it)%mlnk_atovs2atovs_body
 #define MLNK_SSMI2SSMI_BODY o_(it)%mlnk_ssmi2ssmi_body
 #define MLNK_SCATT2SCATT_BODY o_(it)%mlnk_scatt2scatt_body
 #define MLNK_RADAR2RADAR_BODY o_(it)%mlnk_radar2radar_body
 !*AF new tables 
+#define MLNK_RADIANCE2SURFEMISS o_(it)%mlnk_radiance2surfemiss
 #define MLNK_RADIANCE2ALLSKY o_(it)%mlnk_radiance2allsky
 #define MLNK_ALLSKY2ALLSKY_BODY o_(it)%mlnk_allsky2allsky_body
-#define MLNK_HDR2GBRAD o_(it)%mlnk_hdr2gbrad
-#define MLNK_GBRAD2GBRAD_BODY o_(it)%mlnk_gbrad2gbrad_body
+#define MLNK_SURFEMISS2SURFEMISS_BODY o_(it)%mlnk_surfemiss2surfemiss_body
 #define MLNK_HDR2AUXILIARY o_(it)%mlnk_hdr2auxiliary
 #define MLNK_AUXILIARY2AUXILIARY_BODY o_(it)%mlnk_auxiliary2auxiliary_body
+#define MLNK_RADIANCE2CO2_SINK o_(it)%mlnk_radiance2co2_sink
 #define MLNK_RADIANCE2CLOUD_SINK o_(it)%mlnk_radiance2cloud_sink
-#define MLNK_RADIANCE2COLLOC_IM_INFO o_(it)%mlnk_radiance2colloc_im_info
+#define MLNK_RADIANCE2IASI o_(it)%mlnk_radiance2iasi
 #define MLNK_HDR2MODSURF o_(it)%mlnk_hdr2modsurf
 #define MLNK_SAT2RADIANCE o_(it)%mlnk_sat2radiance
-#define MLNK_RADIANCE2RADIANCE_BODY o_(it)%mlnk_radiance2radiance_body
-#define MLNK_SAT2GNSSRO o_(it)%mlnk_sat2gnssro
-#define MLNK_GNSSRO2GNSSRO_BODY o_(it)%mlnk_gnssro2gnssro_body
 !*AF END
 #define MDBVNM o_(it)%mdbvnm
 #define MDBVCO o_(it)%mdbvco
@@ -297,20 +320,24 @@
 #define MDBRER o_(it)%mdbrer
 #define MDBPER o_(it)%mdbper
 #define MDBFGE o_(it)%mdbfge
-#define MDB_ACTUAL_DEPAR o_(it)%mdb_actual_depar
 #define MDB_OBSCOREV_AT_ERRSTAT o_(it)%mdb_obscorev_at_errstat
 #define MDB_OBSCORMASK_AT_ERRSTAT o_(it)%mdb_obscormask_at_errstat
 #define MDB_QC_A o_(it)%mdb_qc_a
 #define MDB_QC_L o_(it)%mdb_qc_l
 #define MDB_QC_PGE o_(it)%mdb_qc_pge
+#define MDBIOM0 o_(it)%mdbiom0
 #define MDBIFC1 o_(it)%mdbifc1
 #define MDBIFC2 o_(it)%mdbifc2
-#define MDB_DATUM_TBFLAG_HIRES o_(it)%mdb_datum_tbflag_hires
-#define MDB_DATUM_STATUS_HIRES o_(it)%mdb_datum_status_hires
+#define MDBIOMN o_(it)%mdbiomn
 #define MDBRBVC o_(it)%mdbrbvc
 #define MDBRBPIO o_(it)%mdbrbpio
 #define MDBRBOE o_(it)%mdbrboe
 #define MDBDEV2 o_(it)%mdbdev2
+#define MDBSYPC o_(it)%mdbsypc
+!-- Due to the faster MAPVARDB, a column name must be mapped only once to a MDB-pointer
+#define MDBTELID o_(it)%mdbtelid
+#define MDBPILID o_(it)%mdbtelid
+!define MDBPILID o_(it)%mdbpilid
 !-- Due to the faster MAPVARDB, a column name must be mapped only once to a MDB-pointer
 #define MDBTORB o_(it)%mdbtorb
 #define MDBTORBA o_(it)%mdbtorb
@@ -340,28 +367,28 @@
 #define MDB_GEN_CENTRE_AT_SAT o_(it)%mdb_gen_centre_at_sat
 #define MDB_GEN_SUBCENTRE_AT_SAT o_(it)%mdb_gen_subcentre_at_sat
 #define MDB_DATASTREAM_AT_SAT o_(it)%mdb_datastream_at_sat
-#define MDB_CLDPTOP1_AT_RADIANCE o_(it)%mdb_cldptop1_at_radiance
-#define MDB_CLDNE1_AT_RADIANCE o_(it)%mdb_cldne1_at_radiance
-#define MDB_CLDPTOP2_AT_RADIANCE o_(it)%mdb_cldptop2_at_radiance
-#define MDB_CLDNE2_AT_RADIANCE o_(it)%mdb_cldne2_at_radiance
-#define MDB_CLDPTOP3_AT_RADIANCE o_(it)%mdb_cldptop3_at_radiance
-#define MDB_CLDNE3_AT_RADIANCE o_(it)%mdb_cldne3_at_radiance
-#define  MDBRESATIT  o_(it)%mdbresatit 
-#define  MDBRESATPT  o_(it)%mdbresatpt 
-#define  MDBRESATLA1  o_(it)%mdbresatla1 
-#define  MDBRESATLO1  o_(it)%mdbresatlo1 
-#define  MDBRESATLA2  o_(it)%mdbresatla2 
-#define  MDBRESATLO2  o_(it)%mdbresatlo2 
-#define  MDBRESATLA3  o_(it)%mdbresatla3 
-#define  MDBRESATLO3  o_(it)%mdbresatlo3 
-#define  MDBRESATLA4  o_(it)%mdbresatla4 
-#define  MDBRESATLO4  o_(it)%mdbresatlo4 
-#define  MDBRESATSOE  o_(it)%mdbresatsoe 
-#define  MDBRESATFOV  o_(it)%mdbresatfov 
-#define  MDBRESATCLC  o_(it)%mdbresatclc 
-#define  MDBRESATCP  o_(it)%mdbresatcp 
-#define  MDBRESATQR  o_(it)%mdbresatqr 
-#define  MDBRESATNL  o_(it)%mdbresatnl
+#define MDB_CLDPTOP1_AT_ATOVS o_(it)%mdb_cldptop1_at_atovs
+#define MDB_CLDNE1_AT_ATOVS o_(it)%mdb_cldne1_at_atovs
+#define MDB_CLDPTOP2_AT_ATOVS o_(it)%mdb_cldptop2_at_atovs
+#define MDB_CLDNE2_AT_ATOVS o_(it)%mdb_cldne2_at_atovs
+#define MDB_CLDPTOP3_AT_ATOVS o_(it)%mdb_cldptop3_at_atovs
+#define MDB_CLDNE3_AT_ATOVS o_(it)%mdb_cldne3_at_atovs
+#define   MDBRO3IT  o_(it)%mdbro3it 
+#define   MDBRO3PT  o_(it)%mdbro3pt 
+#define  MDBRO3LA1  o_(it)%mdbro3la1 
+#define  MDBRO3LO1  o_(it)%mdbro3lo1 
+#define  MDBRO3LA2  o_(it)%mdbro3la2 
+#define  MDBRO3LO2  o_(it)%mdbro3lo2 
+#define  MDBRO3LA3  o_(it)%mdbro3la3 
+#define  MDBRO3LO3  o_(it)%mdbro3lo3 
+#define  MDBRO3LA4  o_(it)%mdbro3la4 
+#define  MDBRO3LO4  o_(it)%mdbro3lo4 
+#define  MDBRO3SOE  o_(it)%mdbro3soe 
+#define  MDBRO3FOV  o_(it)%mdbro3fov 
+#define  MDBRO3CLC  o_(it)%mdbro3clc 
+#define   MDBRO3CP  o_(it)%mdbro3cp 
+#define   MDBRO3QR  o_(it)%mdbro3qr 
+#define   MDBRO3NL  o_(it)%mdbro3nl
 #define MDBAERSII   o_(it)%mdbaersii
 #define MDBAERSTF   o_(it)%mdbaerstf
 #define MDB_SOURCE_AT_DESC    o_(it)%mdb_source_at_desc   
@@ -394,10 +421,13 @@
 #define MLNK_HDR2OUTBUFR      o_(it)%mlnk_hdr2outbufr
 #define MDB_MSG_AT_OUTBUFR    o_(it)%mdb_msg_at_outbufr  
 !*** New items added due to direct BUFR2ODB conversion
+#define MDB_STATION_TYPE_AT_HDR      o_(it)%mdb_station_type_at_hdr
+#define MDB_SONDE_TYPE_AT_HDR        o_(it)%mdb_sonde_type_at_hdr
 #define MDB_MPC_AT_SCATT_BODY        o_(it)%mdb_mpc_at_scatt_body
 #define MDB_WVC_QF            o_(it)%mdb_wvc_qf
 #define MDB_NRETR_AMB         o_(it)%mdb_nretr_amb
 #define MDB_SUBSETNO_AT_HDR          o_(it)%mdb_subsetno_at_hdr
+#define MDB_FLIGHT_PHASE_AT_HDR o_(it)%mdb_flight_phase_at_hdr
 !*** New items added due to Poolmasking
 #define MLNK_DESC2POOLMASK        o_(it)%mlnk_desc2poolmask
 #define MDB_POOLNO_AT_POOLMASK    o_(it)%mdb_poolno_at_poolmask
@@ -433,22 +463,17 @@
 !*** Additional @satob entry requested by Iliana Stoyanova Genkova [22/10/2009]
 #define MDB_HEIGHT_ASSIGNMENT_METHOD_AT_SATOB   o_(it)%mdb_height_assignment_method_at_satob
 #define MDB_TRACER_CORRELATION_METHOD_AT_SATOB  o_(it)%mdb_tracer_correlation_method_at_satob
-!**** Observation error for AMV (u/v) in m/s
-#define MDB_TRACKING_ERROR_U_AT_SATOB o_(it)%mdb_tracking_error_u_at_satob
-#define MDB_TRACKING_ERROR_V_AT_SATOB o_(it)%mdb_tracking_error_v_at_satob
-#define MDB_H_ASSIGNMENT_ERROR_U_AT_SATOB o_(it)%mdb_h_assignment_error_u_at_satob
-#define MDB_H_ASSIGNMENT_ERROR_V_AT_SATOB o_(it)%mdb_h_assignment_error_v_at_satob
-#define MDB_ERROR_IN_H_ASSIGNMENT_AT_SATOB o_(it)%mdb_error_in_h_assignment_at_satob
 #define MDB_LAND_SEA_AT_SATOB   o_(it)%mdb_land_sea_at_satob
 !*** New item(s)
+#define MDB_ZONE_AT_HDR                 o_(it)%mdb_zone_at_hdr
+#define MDB_SATINST_AT_HDR      o_(it)%mdb_satinst_at_hdr 
+#define MDB_SATINST_AT_POOLMASK o_(it)%mdb_satinst_at_poolmask
 #define MDB_REPORT_DESCRIPTION_AT_HDR      o_(it)%mdb_report_description_at_hdr
 !*** New @body & @atovs entries proposed by Christina Koepken [26/11/2002]
-#define MDB_CLD_FG_DEPAR o_(it)%mdb_cld_fg_depar
-#define MDB_CSR_PCLEAR   o_(it)%mdb_csr_pclear
-!*** New @body entries pushed in by Milan Dragosavac [25/02/2011]
-#define MDB_CHANNEL_QC_AT_RADIANCE_BODY      o_(it)%mdb_channel_qc_at_radiance_body
-#define MDB_COLD_NEDT_AT_RADIANCE_BODY o_(it)%mdb_cold_nedt_at_radiance_body
-#define MDB_WARM_NEDT_AT_RADIANCE_BODY o_(it)%mdb_warm_nedt_at_radiance_body
+#define MDB_CLD_FG_DEPAR_AT_BODY o_(it)%mdb_cld_fg_depar_at_body
+#define MDB_SURFEMISS_AT_BODY    o_(it)%mdb_surfemiss_at_body
+#define MDB_CSR_PCLEAR_AT_BODY   o_(it)%mdb_csr_pclear_at_body
+#define MDB_CSR_PCLOUDY_AT_BODY  o_(it)%mdb_csr_pcloudy_at_body
 !*** New @desc & @hdr entries pushed in by Sami Saarinen [17/02/2004]
 #define MDB_MXUP_TRAJ_AT_DESC    o_(it)%mdb_mxup_traj_at_desc
 #define MDB_NUMTSL_AT_DESC       o_(it)%mdb_numtsl_at_desc
@@ -457,17 +482,26 @@
 #define MDB_THINNINGKEY_AT_HDR        o_(it)%mdb_thinningkey_at_hdr
 #define MDB_THINNINGTIMEKEY_AT_HDR        o_(it)%mdb_thinningtimekey_at_hdr
 !*** VarBC-related @body entries by Dick Dee [23/10/2007]
-#define MDB_BIASCORR_FG_AT_BODY     o_(it)%mdb_biascorr_fg_at_body
+#define MDB_BIASCTRL_AT_BODY     o_(it)%mdb_biasctrl_at_body
 #define MDB_VARBC_IX_AT_BODY     o_(it)%mdb_varbc_ix_at_body
+!*** Table @satem removed and items moved into @hdr with different names
+!    (for old SATEM) by Sami Saarinen [26/6/2003]
+#define MDB_SATEM_DATAPROC_AT_HDR         o_(it)%mdb_satem_dataproc_at_hdr
+#define MDB_SATEM_INSTDATA_AT_HDR         o_(it)%mdb_satem_instdata_at_hdr
+!*** MDB_AUX1_AT_BODY obsolete (except PREODB)
+!    Elsewhere replaced by (vector) of MDB_AUX_AT_BODY [23/1/04 SS]
+#define MDB_AUX_AT_BODY o_(it)%mdb_aux_at_body
+#define MDB_AUX1_AT_BODY o_(it)%mdb_aux1_at_body
 !*** latlon_rad@desc added to flag whether (lat,lon) are in radians or not [23/1/04 SS]
 #define MDB_LATLON_RAD_AT_DESC    o_(it)%mdb_latlon_rad_at_desc
-!    vector of MDB_OBSCORDIAG_AT_ERRSTAT [16/3/11 AF]
-#define MDB_OBSCORDIAG_AT_ERRSTAT o_(it)%mdb_obscordiag_at_errstat
 !*** SSM/I reorganization (Peter Bauer/Sami Saarinen) [11/3/04]
 #define MDB_PREC_ST_AT_SSMI o_(it)%mdb_prec_st_at_ssmi
 #define MDB_PREC_CV_AT_SSMI o_(it)%mdb_prec_cv_at_ssmi
 #define MDB_RAIN_AT_SSMI_BODY o_(it)%mdb_rain_at_ssmi_body
 #define MDB_SNOW_AT_SSMI_BODY o_(it)%mdb_snow_at_ssmi_body
+#define MDB_CLW_AT_SSMI_BODY o_(it)%mdb_clw_at_ssmi_body
+#define MDB_CIW_AT_SSMI_BODY o_(it)%mdb_ciw_at_ssmi_body
+#define MDB_CC_AT_SSMI_BODY o_(it)%mdb_cc_at_ssmi_body
 #define MDB1D_COST o_(it)%mdb1d_cost
 #define MDB1D_SFC_RAIN_3D_FG o_(it)%mdb1d_sfc_rain_3d_fg
 #define MDB1D_SFC_SNOW_3D_FG o_(it)%mdb1d_sfc_snow_3d_fg
@@ -534,7 +568,9 @@
 #define MDB_GP_DIST o_(it)%mdb_gp_dist  
 #define MDB_GP_NUMBER o_(it)%mdb_gp_number 
 !*** New item added for radio occultation SBH [27/10/2004]
-#define MDB_RADCURV                        o_(it)%mdb_radcurv
+#define MDBRADCURV                        o_(it)%mdbradcurv
+!*** New item added for limb measurements SBH [27/10/2004]
+#define MDB_LIMB_AZIMUTH o_(it)%mdb_limb_azimuth
 !*** New item added for radio occulation SBH [21/01/2006]
 #define MDB_UNDULATION o_(it)%mdb_undulation
 !*** New items for radar table
@@ -548,19 +584,32 @@
 #define MDB_CLOUD_INDEX_AT_LIMB o_(it)%mdb_cloud_index_at_limb
 #define MDB_WINDOW_RAD_AT_LIMB o_(it)%mdb_window_rad_at_limb
 !*** New @atovs entries proposed by Thomas Auligne [03/02/2005]
-!*** Moved to radiance table
-#define MDB_CLDCOVER_AT_RADIANCE o_(it)%mdb_cldcover_at_radiance
+#define MDB_CLDCOVER_AT_ATOVS o_(it)%mdb_cldcover_at_atovs
 !*** New @atovs entries proposed by Andrew Collard [29/09/2008]
-#define MDB_AVHRR_NUM_CLUSTERS o_(it)%mdb_avhrr_num_clusters
-#define MDB_AVHRR_MAX_CLUSTER o_(it)%mdb_avhrr_max_cluster
-#define MDB_AVHRR_MEAN_IR o_(it)%mdb_avhrr_mean_ir
-#define MDB_AVHRR_STDDEV_IR o_(it)%mdb_avhrr_stddev_ir
-#define MDB_AVHRR_MEAN_VIS o_(it)%mdb_avhrr_mean_vis
-#define MDB_AVHRR_STDDEV_VIS o_(it)%mdb_avhrr_stddev_vis
-#define MDB_AVHRR_COLD_CLUSTER o_(it)%mdb_avhrr_cold_cluster
-#define MDB_AVHRR_WARM_CLUSTER o_(it)%mdb_avhrr_warm_cluster
-#define MDB_AVHRR_LARG_CLUSTER o_(it)%mdb_avhrr_larg_cluster
-#define MDB_PROVIDER_QC o_(it)%mdb_provider_qc
+#define MDB_AVHRR_NUM_CLUSTERS_AT_IASI o_(it)%mdb_avhrr_num_clusters_at_iasi
+#define MDB_AVHRR_MAX_CLUSTER_AT_IASI o_(it)%mdb_avhrr_max_cluster_at_iasi
+#define MDB_AVHRR_MEAN_IR_AT_IASI o_(it)%mdb_avhrr_mean_ir_at_iasi
+#define MDB_AVHRR_STDDEV_IR_AT_IASI o_(it)%mdb_avhrr_stddev_ir_at_iasi
+#define MDB_AVHRR_MEAN_VIS_AT_IASI o_(it)%mdb_avhrr_mean_vis_at_iasi
+#define MDB_AVHRR_STDDEV_VIS_AT_IASI o_(it)%mdb_avhrr_stddev_vis_at_iasi
+#define MDB_AVHRR_COLD_CLUSTER_AT_IASI o_(it)%mdb_avhrr_cold_cluster_at_iasi
+#define MDB_AVHRR_WARM_CLUSTER_AT_IASI o_(it)%mdb_avhrr_warm_cluster_at_iasi
+#define MDB_AVHRR_LARG_CLUSTER_AT_IASI o_(it)%mdb_avhrr_larg_cluster_at_iasi
+#define MDB_PROVIDER_QC_AT_IASI o_(it)%mdb_provider_qc_at_iasi
+
+!*** New items for CO2 sink variable by Richard Engelen [09/06/2004]
+
+#define MDB_CO2BG_S_AT_CO2_SINK        o_(it)%mdb_co2bg_s_at_co2_sink
+#define MDB_CO2ER_S_AT_CO2_SINK        o_(it)%mdb_co2er_s_at_co2_sink
+#define MDB_CO2ANER_S_AT_CO2_SINK      o_(it)%mdb_co2aner_s_at_co2_sink
+#define MDB_CO2INC_S_AT_CO2_SINK       o_(it)%mdb_co2inc_s_at_co2_sink
+#define MDB_CO2_S_AT_CO2_SINK          o_(it)%mdb_co2_s_at_co2_sink
+#define MDB_CO2BG_T_AT_CO2_SINK        o_(it)%mdb_co2bg_t_at_co2_sink
+#define MDB_CO2ER_T_AT_CO2_SINK        o_(it)%mdb_co2er_t_at_co2_sink
+#define MDB_CO2ANER_T_AT_CO2_SINK      o_(it)%mdb_co2aner_t_at_co2_sink
+#define MDB_CO2INC_T_AT_CO2_SINK       o_(it)%mdb_co2inc_t_at_co2_sink
+#define MDB_CO2_T_AT_CO2_SINK          o_(it)%mdb_co2_t_at_co2_sink
+#define MDB_TROPO_AT_CO2_SINK          o_(it)%mdb_tropo_at_co2_sink
 
 !*** New items for cloud  sink variable from Tony Mc
 
@@ -578,12 +627,12 @@
 #define MDB_ENDA_COUNT_AT_HDR          o_(it)%mdb_enda_count_at_hdr
 #define MDB_ENDA_COUNT_AT_BODY         o_(it)%mdb_enda_count_at_body
 !*** New @body entries proposed by Richard Engelen [07/07/2006]
-#define MDB_TAUSFC     o_(it)%mdb_tausfc
-!*** Averaging kernels for resat data by Antje Dethof [20/02/2006]
-#define MDB_NAK_AT_RESAT_AK o_(it)%mdb_nak_at_resat_ak
-#define MDB_PAK_AT_RESAT_AK o_(it)%mdb_pak_at_resat_ak
-#define MDB_WAK_AT_RESAT_AK o_(it)%mdb_wak_at_resat_ak
-#define MLNK_RESAT2RESAT_AK  o_(it)%mlnk_resat2resat_ak
+#define MDB_TAUSFC_AT_BODY     o_(it)%mdb_tausfc_at_body
+!*** Averaging kernels for reo3 data by Antje Dethof [20/02/2006]
+#define MDB_NAK_AT_REO3_BODY o_(it)%mdb_nak_at_reo3_body
+#define MDB_PAK_AT_REO3_BODY o_(it)%mdb_pak_at_reo3_body
+#define MDB_WAK_AT_REO3_BODY o_(it)%mdb_wak_at_reo3_body
+#define MLNK_REO32REO3_BODY  o_(it)%mlnk_reo32reo3_body
 !** Yannick [22/02/2008] part of the update[] tables
 #define MDB_OBS_DIAGS o_(it)%mdb_obs_diags
 !*** Changes due to BoM/MetOffice -compatibility (by SS, from their odb_CY32R2.039.tgz around 21-Nov-2007)
@@ -591,23 +640,29 @@
 #define MDB_FF_BEST_AT_SATOB            o_(it)%mdb_ff_best_at_satob
 #define MDB_SEL_WND_INDX_AT_SCATT_BODY  o_(it)%mdb_sel_wnd_indx_at_scatt_body
 #define MDB_PRCP_PROB_AT_SCATT_BODY     o_(it)%mdb_prcp_prob_at_scatt_body
-!*** New entry to errstat table for extended GEMS resat bufr by A. Dethof [05/03/2007]
-#define MDB_RETRSOURCE_AT_RESAT  o_(it)%mdb_retrsource_at_resat
-!*** New entry to hdr table for extended GEMS resat bufr by A. Dethof [05/03/2007]
+!*** New entry to errstat table for extended GEMS reo3 bufr by A. Dethof [05/03/2007]
+#define MDB_RETRSOURCE_AT_REO3  o_(it)%mdb_retrsource_at_reo3
+!*** New entry to hdr table for extended GEMS reo3 bufr by A. Dethof [05/03/2007]
 #define MDBOERAK  o_(it)%mdb_obs_ak_error_at_errstat
-!*** New entry to resat table for Sciamachy CH4 correction factor by R. Engelen [11/02/2008]
-#define  MDB_CH4COR_AT_RESAT  o_(it)%mdb_ch4cor_at_resat
+!*** New entry to reo3 table for Sciamachy CH4 correction factor by R. Engelen [11/02/2008]
+#define  MDB_CH4COR_AT_REO3  o_(it)%mdb_ch4cor_at_reo3
 !*** New @atovs_body entries proposed by Fatima Karbou [16/04/2007]
-#define MDB_EMIS_ATLAS   o_(it)%mdb_emis_atlas
-#define MDB_EMIS_RETR    o_(it)%mdb_emis_retr
-#define MDB_EMIS_FG      o_(it)%mdb_emis_fg
-#define MDB_EMIS_RTIN    o_(it)%mdb_emis_rtin
-#define MDB_SKINTEMP_RETR o_(it)%mdb_skintemp_retr
-#define MDB_TSFC        o_(it)%mdb_tsfc
+#define MDB_MWEMIS_ATLAS1   o_(it)%mdb_mwemis_atlas1
+#define MDB_MWEMIS_ATLAS2   o_(it)%mdb_mwemis_atlas2
+#define MDB_MWEMIS_ATLAS3   o_(it)%mdb_mwemis_atlas3
+#define MDB_MWEMIS_ATLAS4   o_(it)%mdb_mwemis_atlas4
+#define MDB_MWEMIS_SAT1     o_(it)%mdb_mwemis_sat1
+#define MDB_MWEMIS_SAT2     o_(it)%mdb_mwemis_sat2
+#define MDB_MWSKIN1         o_(it)%mdb_mwskin1
+#define MDB_MWSKIN2         o_(it)%mdb_mwskin2
+#define MDB_MWATMO_TRANS    o_(it)%mdb_mwatmo_trans
 
-!*** Add prior to averaging kernels for resat data by Richard Engelen [22/10/2008]
-#define MDB_APAK_AT_RESAT_AK o_(it)%mdb_apak_at_resat_ak
-#define MDB_sfc_height_AT_RESAT  o_(it)%mdb_sfc_height_at_resat
+!*** Add prior to averaging kernels for reo3 data by Richard Engelen [22/10/2008]
+#define MDB_APAK_AT_REO3_BODY o_(it)%mdb_apak_at_reo3_body
+#define MDB_sfc_height_AT_REO3  o_(it)%mdb_sfc_height_at_reo3
+!*** New @atovs entries with model cloud water Blazej Krzeminski [07/08/2008]
+#define MDB_CLW_AT_ATOVS    o_(it)%mdb_clw_at_atovs
+#define MDB_CIW_AT_ATOVS    o_(it)%mdb_ciw_at_atovs
 !*** New entry to body table for layer number by R. Dragani [04/02/2009]
 #define MDB_NLAYER_AT_BODY     o_(it)%mdb_nlayer_at_body
 !*** AF [31/10/2008] new entry in hdr to keep a copy of seqno (subwindows --> Yannick)
@@ -616,22 +671,6 @@
 #define MDB_TB_FLAG_SMOS o_(it)%mdb_tb_flag_smos
 #define MDB_TB_ANG_SMOS  o_(it)%mdb_tb_ang_smos
 #define MDB_POLARISATION_AT_SMOS o_(it)%mdb_polarisation_at_smos
-!*** More @smos entries proposed by J. Munoz Sabater [05/2010]
-#define MDB_TB_SMOS  o_(it)%mdb_tb_smos
-#define MDB_TB_FAR_SMOS  o_(it)%mdb_tb_far_smos
-#define MDB_TB_GEO_SMOS  o_(it)%mdb_tb_geo_smos
-#define MDB_SNAPSHOT_ID_SMOS o_(it)%mdb_snapshot_id_smos
-#define MDB_GRID_PT_ID_SMOS o_(it)%mdb_grid_pt_id_smos
-#define MDB_ECOUNT_SMOS o_(it)%mdb_ecount_smos
-#define MDB_SUN_BT_SMOS o_(it)%mdb_sun_bt_smos
-#define MDB_SNAPSHOT_ACC_SMOS o_(it)%mdb_snapshot_acc_smos
-#define MDB_RAD_ACC_PURE_SMOS o_(it)%mdb_rad_acc_pure_smos 
-#define MDB_RAD_ACC_CROS_SMOS o_(it)%mdb_rad_acc_cros_smos
-#define MDB_FOOTPR_AX1_SMOS o_(it)%mdb_footpr_ax1_smos
-#define MDB_FOOTPR_AX2_SMOS o_(it)%mdb_footpr_ax2_smos
-#define MDB_WATER_FRAC_SMOS o_(it)%mdb_water_frac_smos
-#define MDB_INFO_SMOS o_(it)%mdb_info_smos
-#define MDB_SNAPSHOT_QLT_SMOS o_(it)%mdb_snapshot_qlt_smos
 
 !*** AF [07/04/2010] New entries in sat
 #define MDB_ZENITH_AT_SAT        o_(it)%mdb_zenith_at_sat
@@ -678,64 +717,29 @@
 #define MDB_TBVALUETL            o_(it)%mdb_tbvaluetl
 #define MDB_TBVALUEAD            o_(it)%mdb_tbvaluead
 #define MDB_DATUM_TBFLAG         o_(it)%mdb_datum_tbflag
-#define MDB_TBCLEAR              o_(it)%mdb_tbclear
-
-!*** New entries for radar rain rate
-#define MDB_REPORT_RRFLAG        o_(it)%mdb_report_rrflag
-#define MDB_RRVALUE              o_(it)%mdb_rrvalue
-#define MDB_RRVALUETL            o_(it)%mdb_rrvaluetl
-#define MDB_RRVALUEAD            o_(it)%mdb_rrvaluead
 
 !*AF modsurf table
 #define MDB_ALBEDO               o_(it)%mdb_albedo
 #define MDB_LSM                  o_(it)%mdb_lsm
-#define MDB_SEAICE               o_(it)%mdb_seaice
 #define MDB_OROGRAPHY            o_(it)%mdb_orography
 #define MDB_SNOW_DEPTH           o_(it)%mdb_snow_depth
 #define MDB_T2M                  o_(it)%mdb_t2m
 #define MDB_TSFC                 o_(it)%mdb_tsfc
 #define MDB_WINDSPEED10M         o_(it)%mdb_windspeed10m
-#define MDB_U10M                 o_(it)%mdb_u10m
-#define MDB_V10M                 o_(it)%mdb_v10m
-#define MDB_SURFACE_CLASS        o_(it)%mdb_surface_class
-
-!*AF Window offset
-#define MDB_WINDOW_OFFSET        o_(it)%mdb_window_offset
 
 !*AF auxiliary table
-#define MDB_AUX_AT_AUXILIARY                o_(it)%mdb_aux_at_auxiliary
-#define MDB_AUX_AT_AUXILIARY_BODY           o_(it)%mdb_aux_at_auxiliary_body
+#define MDB_AUX_AT_AUXILIARY o_(it)%mdb_aux_at_auxiliary
+#define MDB_AUX_AT_AUXILIARY_BODY o_(it)%mdb_aux_at_auxiliary_body
 !*AF new entry for MF
-#define MDB_LIKELIHOOD_AT_SCATT_BODY    o_(it)%mdb_likelihood_at_scatt_body
+#define MDB_LIKELIHOOD_AT_SCATT_BODY        o_(it)%mdb_likelihood_at_scatt_body
 !*AF new columns in radiance table
 #define MDB_SCANLINE_AT_RADIANCE        o_(it)%mdb_scanline_at_radiance
-#define MDB_SCANPOS_AT_RADIANCE         o_(it)%mdb_scanpos_at_radiance
-#define MDB_ORBIT_AT_RADIANCE           o_(it)%mdb_orbit_at_radiance
-#define MDB_TYPESURF_AT_RADIANCE            o_(it)%mdb_typesurf_at_radiance
-#define MDB_CORR_VERSION_AT_RADIANCE        o_(it)%mdb_corr_version_at_radiance
-#define MDB_TBCORR_AT_BODY                  o_(it)%mdb_tbcorr_at_body
-#define MDB_SKINTEMPER_AT_RADIANCE      o_(it)%mdb_skintemper_at_radiance
-#define MDB_SKINTEMP_AT_RADIANCE        o_(it)%mdb_skintemp_at_radiance
+#define MDB_SCANPOS_AT_RADIANCE        o_(it)%mdb_scanpos_at_radiance
+#define MDB_ORBIT_AT_RADIANCE        o_(it)%mdb_orbit_at_radiance
+#define MDB_TYPESURF_AT_RADIANCE        o_(it)%mdb_typesurf_at_radiance
 
-#define MDB_TBVALUE_SMOS                    o_(it)%mdb_tbvalue_smos
+#define MDB_TBVALUE_SMOS  o_(it)%mdb_tbvalue_smos
 
 !*** New @body entries proposed by Tony McNally [29/11/2002] TO BE CLEANED FOR AIRS AND IASI ONLY
-#define MDB_RANK_CLD     o_(it)%mdb_rank_cld
+#define MDB_RANK_CLD_AT_BODY     o_(it)%mdb_rank_cld_at_body
 
-!*** New entries for table forecast_diagnostic [23/07/2010] - aksed by Gabor Radnoti
-#define MDB_MAX_FCDIAG_AT_FCDIAG         o_(it)%mdb_max_fcdiag_at_fcdiag
-#define MDB_FC_DEPAR_AT_FCDIAG_BODY      o_(it)%mdb_fc_depar_at_fcdiag_body
-#define MDB_FC_STEP_AT_FCDIAG_BODY       o_(it)%mdb_fc_step_at_fcdiag_body
-
-!*** New entries for conv and conv_body tables
-#define MDB_ANEMOHT_AT_CONV o_(it)%mdb_anemoht_at_conv
-#define MDB_BAROHT_AT_CONV o_(it)%mdb_baroht_at_conv
-#define MDB_LEVEL_AT_CONV_BODY o_(it)%mdb_level_at_conv_body
-#define MDB_PPCODE_AT_CONV_BODY o_(it)%mdb_ppcode_at_conv_body
-#define MDB_DATUM_QCFLAG_AT_CONV_BODY o_(it)%mdb_datum_qcflag_at_conv_body
-#define MDB_SONDE_TYPE_AT_CONV o_(it)%mdb_sonde_type_at_conv
-#define MDB_FLIGHT_PHASE_AT_CONV o_(it)%mdb_flight_phase_at_conv
-#define MDB_FLIGHT_DP_O_DT_AT_CONV o_(it)%mdb_flight_dp_o_dt_at_conv
-#define MDB_STATION_TYPE_AT_CONV o_(it)%mdb_station_type_at_conv
-#define MLNK_HDR2CONV		   o_(it)%mlnk_hdr2conv             
-#define MLNK_CONV2CONV_BODY    o_(it)%mlnk_conv2conv_body

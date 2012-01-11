@@ -1,7 +1,5 @@
 program readsql
 
-!     2011-Mar-16   M Rennie          Change sonde_type@hdr to retrtype@hdr
-
 use odb_module
 
 implicit none
@@ -66,7 +64,7 @@ write(6,*) ' nrows ',nrows
 !! date@hdr, time@hdr, 
 !! andate@desc, antime@desc, 
 !! error_t@aeolus_auxmet, error_rh@aeolus_auxmet, error_p@aeolus_auxmet, 
-!! aeolus_hdrflag@aeolus_hdr, retrtype@hdr
+!! aeolus_hdrflag@aeolus_hdr, sonde_type@hdr
 
 data_loop: do j=1,nrows
 

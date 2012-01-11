@@ -18,7 +18,6 @@ SUBROUTINE SUELGES
 !     M.Hamrud                    01-Oct-2003 CY28 Cleaning
 !     R. El Ouaraini / L. Berre   18-Feb-2004 Bi-Fourier f for beta-plane
 !     A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
-!     T. Montmerle: May 2011      oopsimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -27,7 +26,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC2
-USE YOMJG    , ONLY : JB_STRUCT  ! SHUM, BFACT, SCORI_R, SCORI_I, LJBBALBETA
+USE YOMJG    , ONLY : SHUM     ,BFACT    ,SCORI_R    ,SCORI_I,    LJBBALBETA
 
 !     ------------------------------------------------------------------
 
@@ -47,20 +46,16 @@ IF( (ABS(NCONF)/100 == 1.AND..NOT.LSIMOB).OR.NCONF/100 == 6&
 
 !         1.1 Definition of the balance constraint
 
-  ALLOCATE(JB_STRUCT%JB_DATA%SHUM(NFLEVG,3*NFLEVG+1,0:NSMAX))
-  ALLOCATE(JB_STRUCT%JB_DATA%BFACT(NSPEC2))
-  WRITE(NULOUT,9990) 'SHUM     ',SIZE(JB_STRUCT%JB_DATA%SHUM), &
-                             &  SHAPE(JB_STRUCT%JB_DATA%SHUM)
-  WRITE(NULOUT,9990) 'BFACT    ',SIZE(JB_STRUCT%JB_DATA%BFACT), &
-                             &  SHAPE(JB_STRUCT%JB_DATA%BFACT)
+  ALLOCATE(SHUM(NFLEVG,3*NFLEVG+1,0:NSMAX))
+  ALLOCATE(BFACT(NSPEC2))
+  WRITE(NULOUT,9990) 'SHUM     ',SIZE(SHUM), SHAPE(SHUM)
+  WRITE(NULOUT,9990) 'BFACT    ',SIZE(BFACT),SHAPE(BFACT)
 
-  IF (JB_STRUCT%CONFIG%LJBBALBETA) THEN
-    ALLOCATE(JB_STRUCT%JB_DATA%SCORI_R(-NSMAX:NSMAX))
-    ALLOCATE(JB_STRUCT%JB_DATA%SCORI_I(-NSMAX:NSMAX))
-    WRITE(NULOUT,9990) 'SCORI_R ',SIZE(JB_STRUCT%JB_DATA%SCORI_R), &
-                           &     SHAPE(JB_STRUCT%JB_DATA%SCORI_R)
-    WRITE(NULOUT,9990) 'SCORI_I ',SIZE(JB_STRUCT%JB_DATA%SCORI_I), &
-                           &     SHAPE(JB_STRUCT%JB_DATA%SCORI_I)
+  IF (LJBBALBETA) THEN
+    ALLOCATE(SCORI_R(-NSMAX:NSMAX))
+    ALLOCATE(SCORI_I(-NSMAX:NSMAX))
+    WRITE(NULOUT,9990) 'SCORI_R ',SIZE(SCORI_R),SHAPE(SCORI_R)
+    WRITE(NULOUT,9990) 'SCORI_I ',SIZE(SCORI_I),SHAPE(SCORI_I)
   ENDIF
 
 ENDIF

@@ -18,6 +18,7 @@ USE YOS_SOIL  , ONLY :RWB      ,RCWPSIS  ,RWCONS   ,RWSAT    ,&
  & RWCAP  
 USE YOS_VEG   , ONLY : RVROOTSA
 
+#ifdef DOC
 !**** *SRFWEXC* -  COMPUTES THE FLUXES BETWEEN THE SOIL LAYERS AND
 !                  THE RIGHT-HAND SIDE OF THE SOIL WATER EQUATIONS.
 
@@ -111,6 +112,7 @@ USE YOS_VEG   , ONLY : RVROOTSA
 !     P. Viterbo    24-05-2004      Change surface units
 !     E. Dutra      07-07-2008      clean number of tiles dependence 
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

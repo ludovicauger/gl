@@ -15,14 +15,13 @@ SUBROUTINE EJBWAV_WAV2CV(PCV,KDIM)
 !     Modifications.
 !     --------------
 !      29-Sep-2008     Original
-!      19-May-2011     OOPS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
 USE YOMDIM    ,ONLY : NFLEVG
-USE YOMJG     ,ONLY : JB_STRUCT
+USE YEMWAVELET, ONLY: WAV_CV_VER, NWAVDIMY, NWAVLATS
 
 !     ------------------------------------------------------------------
 
@@ -53,11 +52,11 @@ WRITE(NULOUT,*) '---- EJBWAV_WAV2CV : inject wavelet coefficients into control v
 ! in the vertical stratification.
 
 II=0
-DO JX=1,JB_STRUCT%LAMWAVELET_INFO%NWAVLATS
-  DO JY=1,JB_STRUCT%LAMWAVELET_INFO%NWAVDIMY
-    DO JJ=1,4
-      II=II+1
-      PCV(II)=JB_STRUCT%LAMWAVELET_GRID%WAV_CV_VER%TMPSP(NFLEVG+1,JX,JY,JJ)
+DO jx=1,NWAVLATS
+  DO jy=1,NWAVDIMY
+    DO jj=1,4
+      ii=ii+1
+      PCV(ii)=WAV_CV_VER%tmpsp(NFLEVG+1,jx,jy,jj)
     ENDDO
   ENDDO
 ENDDO
@@ -65,48 +64,48 @@ ENDDO
 ! 3D fields
 ! ---------
 ! vorticity
-DO JX=1,JB_STRUCT%LAMWAVELET_INFO%NWAVLATS
-  DO JY=1,JB_STRUCT%LAMWAVELET_INFO%NWAVDIMY
-    DO JL=1,NFLEVG
-      DO JJ=1,4
-        II=II+1
-        PCV(II)=JB_STRUCT%LAMWAVELET_GRID%WAV_CV_VER%VOR(JL,JX,JY,JJ)
+DO jx=1,NWAVLATS
+  DO jy=1,NWAVDIMY
+    DO jl=1,NFLEVG
+      DO jj=1,4
+        ii=ii+1
+        PCV(ii)=WAV_CV_VER%vor(jl,jx,jy,jj)
       ENDDO    
     ENDDO
   ENDDO
 ENDDO
 
 ! divergence
-DO JX=1,JB_STRUCT%LAMWAVELET_INFO%NWAVLATS
-  DO JY=1,JB_STRUCT%LAMWAVELET_INFO%NWAVDIMY
-    DO JL=1,NFLEVG
-      DO JJ=1,4
-        II=II+1
-        PCV(II)=JB_STRUCT%LAMWAVELET_GRID%WAV_CV_VER%DIV(JL,JX,JY,JJ)
+DO jx=1,NWAVLATS
+  DO jy=1,NWAVDIMY
+    DO jl=1,NFLEVG
+      DO jj=1,4
+        ii=ii+1
+        PCV(ii)=WAV_CV_VER%div(jl,jx,jy,jj)
       ENDDO    
     ENDDO
   ENDDO
 ENDDO
 
 ! temperature
-DO JX=1,JB_STRUCT%LAMWAVELET_INFO%NWAVLATS
-  DO JY=1,JB_STRUCT%LAMWAVELET_INFO%NWAVDIMY
-    DO JL=1,NFLEVG
-      DO JJ=1,4
-        II=II+1
-        PCV(II)=JB_STRUCT%LAMWAVELET_GRID%WAV_CV_VER%TMPSP(JL,JX,JY,JJ)
+DO jx=1,NWAVLATS
+  DO jy=1,NWAVDIMY
+    DO jl=1,NFLEVG
+      DO jj=1,4
+        ii=ii+1
+        PCV(ii)=WAV_CV_VER%tmpsp(jl,jx,jy,jj)
       ENDDO    
     ENDDO
   ENDDO
 ENDDO
 
 ! humidity
-DO JX=1,JB_STRUCT%LAMWAVELET_INFO%NWAVLATS
-  DO JY=1,JB_STRUCT%LAMWAVELET_INFO%NWAVDIMY
-    DO JL=1,NFLEVG
-      DO JJ=1,4
-        II=II+1
-        PCV(II)=JB_STRUCT%LAMWAVELET_GRID%WAV_CV_VER%HUM(JL,JX,JY,JJ)
+DO jx=1,NWAVLATS
+  DO jy=1,NWAVDIMY
+    DO jl=1,NFLEVG
+      DO jj=1,4
+        ii=ii+1
+        PCV(ii)=WAV_CV_VER%hum(jl,jx,jy,jj)
       ENDDO    
     ENDDO
   ENDDO

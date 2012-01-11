@@ -781,14 +781,6 @@
  017225 ADM REFERENCE PULSE CALIBRATION FLAG                             FLAG TABLE                 0            0   5  
  017226 REFERENCE PULSES                                                 NUMERIC                    2            0  30  
  017227 SPECTROMETER COUNTS                                              NUMERIC                    0            0  16  
- 017228 ADM SATELLITE RANGE OF HEIGHT BIN                                M                          0       380000  18  
- 017229 ADM MIE SIGNAL TO NOISE RATIO                                    NUMERIC                    1            0  16  
- 017230 ADM REFERENCE PULSE QUALITY COUNT                                NUMERIC                    0            0  10  
- 017231 ADM MEASUREMENT QUALITY COUNT                                    NUMERIC                    0            0   7  
- 017232 ADM AVERAGE LASER FREQUENCY OFFSET                               Hz                        -4     -1048576  21  
- 017233 ADM AVERAGE UV ENERGY                                            J                          4            0  11  
- 017236 ADM MEAN EMITTED FREQUENCY                                       Hz                        -4      -131072  18  
- 017238 ADM INVALID MIE PEAK COUNT                                       NUMERIC                    0            0  11  
  017250 **************************************************************** *                          0            0   0  
  019001 TYPE OF SYNOPTIC FEATURE                                         CODE TABLE 019001          0            0   6  
  019002 EFFECTIVE RADIUS OF FEATURE                                      M                         -2            0  12  

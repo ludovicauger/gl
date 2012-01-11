@@ -13,6 +13,7 @@ SUBROUTINE radar_profs(plat,plon,kobtype,kprof,plat_2d,plon_2d,kerror)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOMCST   , ONLY : RPI      ,RA
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 

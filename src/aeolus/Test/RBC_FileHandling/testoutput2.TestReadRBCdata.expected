@@ -49,19 +49,19 @@ additional remarks</Notes>
       <Rel_Orbit>32767</Rel_Orbit>
       <Abs_Orbit>65535</Abs_Orbit>
       <State_Vector_Time></State_Vector_Time>
-      <Delta_UT1 unit="s">.999999</Delta_UT1>
-      <X_Position unit="m">9999999.999</X_Position>
-      <Y_Position unit="m">9999999.999</Y_Position>
-      <Z_Position unit="m">9999999.999</Z_Position>
-      <X_Velocity unit="m/s">9999.999999</X_Velocity>
-      <Y_Velocity unit="m/s">9999.999999</Y_Velocity>
-      <Z_Velocity unit="m/s">9999.999999</Z_Velocity>
+      <Delta_UT1>.999999</Delta_UT1>
+      <X_Position>9999999.999</X_Position>
+      <Y_Position>9999999.999</Y_Position>
+      <Z_Position>9999999.999</Z_Position>
+      <X_Velocity>9999.999999</X_Velocity>
+      <Y_Velocity>9999.999999</Y_Velocity>
+      <Z_Velocity>9999.999999</Z_Velocity>
       <Vector_Source></Vector_Source>
       <Spare_4>
 </Spare_4>
       <Utc_Sbt_Time></Utc_Sbt_Time>
       <Sat_Binary_Time>4294967295</Sat_Binary_Time>
-      <Clock_Step unit="ps">4294967295</Clock_Step>
+      <Clock_Step>4294967295</Clock_Step>
       <Spare_5>
 </Spare_5>
       <Leap_Utc></Leap_Utc>
@@ -70,10 +70,10 @@ additional remarks</Notes>
       <Spare_6>
 </Spare_6>
       <Product_Err>False</Product_Err>
-      <Tot_Size unit="bytes">35582507</Tot_Size>
-      <Sph_Size unit="bytes">1398</Sph_Size>
+      <Tot_Size>35582507</Tot_Size>
+      <Sph_Size>1398</Sph_Size>
       <Num_Dsd>2</Num_Dsd>
-      <Dsd_Size unit="bytes">288</Dsd_Size>
+      <Dsd_Size>288</Dsd_Size>
       <Num_Data_Sets>1</Num_Data_Sets>
       <Spare_7>
 </Spare_7>
@@ -113,10 +113,10 @@ additional remarks</Notes>
           <Ds_Name>Rayleigh_Brillouin_ADS</Ds_Name>
           <Ds_Type>A</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset unit="bytes">+00000000000000002645</Ds_Offset>
-          <Ds_Size unit="bytes">+0035579862</Ds_Size>
+          <Ds_Offset>+00000000000000002645</Ds_Offset>
+          <Ds_Size>+0035579862</Ds_Size>
           <Num_Dsr>+0000000001</Num_Dsr>
-          <Dsr_Size unit="bytes">+0035579862</Dsr_Size>
+          <Dsr_Size>+0035579862</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -125,10 +125,10 @@ additional remarks</Notes>
           <Ds_Name>Fabry_Perot_MDS</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>ISR_or_IAT_file</Filename>
-          <Ds_Offset unit="bytes">+00000000000035582507</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Ds_Offset>+00000000000035582507</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
           <Num_Dsr>+0000000001</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Dsr_Size>+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -154,13 +154,13 @@ RBC%FH%File_Version                   = 0001
 RBC%FH%Source%System                  = LOCAL
 RBC%FH%Source%Creator                 = L2BP
 RBC%FH%Source%Creator_Version         = 01.50
-RBC%FH%Source%Creation_Date           = UTC=2010-11-23T16:22:56
+RBC%FH%Source%Creation_Date           = UTC=2010-04-12T13:24:02
 RBC%MPH%Product             = AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001
 RBC%MPH%Proc_Stage          = T
 RBC%MPH%Ref_Doc             = RBC IODD Iss. 01.20
 RBC%MPH%Acquisition_Station = [empty]
 RBC%MPH%Proc_Center         = LOCAL
-RBC%MPH%Proc_Time           = 23-NOV-2010 16:22:56.299000
+RBC%MPH%Proc_Time           = 12-APR-2010 13:24:02.680000
 RBC%MPH%Software_Ver        = 01.50
 RBC%MPH%Sensing_Start       = 12-MAR-2001 12:34:56.000000
 RBC%MPH%Sensing_Stop        = 12-MAR-2002 12:34:55.999000
@@ -169,25 +169,25 @@ RBC%MPH%Cycle               = 255
 RBC%MPH%Rel_Orbit           = 32767
 RBC%MPH%Abs_Orbit           = 65535
 RBC%MPH%State_Vector_Time   = [missing]
-RBC%MPH%Delta_UT1           = .999999 [s]
-RBC%MPH%X_Position          = 9999999.999 [m]
-RBC%MPH%Y_Position          = 9999999.999 [m]
-RBC%MPH%Z_Position          = 9999999.999 [m]
-RBC%MPH%X_Velocity          = 9999.999999 [m/s]
-RBC%MPH%Y_Velocity          = 9999.999999 [m/s]
-RBC%MPH%Z_Velocity          = 9999.999999 [m/s]
-RBC%MPH%Vector_Source       = [empty] [m/s]
+RBC%MPH%Delta_UT1           = .999999
+RBC%MPH%X_Position          = 9999999.999
+RBC%MPH%Y_Position          = 9999999.999
+RBC%MPH%Z_Position          = 9999999.999
+RBC%MPH%X_Velocity          = 9999.999999
+RBC%MPH%Y_Velocity          = 9999.999999
+RBC%MPH%Z_Velocity          = 9999.999999
+RBC%MPH%Vector_Source       = [empty]
 RBC%MPH%UTC_SBT_Time        = [missing]
 RBC%MPH%Sat_Binary_Time     = 4294967295
-RBC%MPH%Clock_Step          = 4294967295 [ps]
+RBC%MPH%Clock_Step          = 4294967295
 RBC%MPH%Leap_Utc            = [missing]
 RBC%MPH%Leap_Sign           = 127
 RBC%MPH%Leap_Err            = 0
 RBC%MPH%Product_Err         = 0
-RBC%MPH%Tot_Size            = 35582507 [bytes]
-RBC%MPH%Sph_Size            = 1398 [bytes]
+RBC%MPH%Tot_Size            = 35582507
+RBC%MPH%Sph_Size            = 1398
 RBC%MPH%Num_Dsd             = 2
-RBC%MPH%Dsd_Size            = 288 [bytes]
+RBC%MPH%Dsd_Size            = 288
 RBC%MPH%Num_Data_Sets       = 1
  RBC%SPH%Sph_Descriptor = RBC look-up table file
  RBC%SPH%Ref_RBC_Suite  = Test RBC suite
@@ -215,10 +215,10 @@ RBC%MPH%Num_Data_Sets       = 1
 RBC%SPH%RBC_DSD%DS_NAME                = Rayleigh_Brillouin_ADS
 RBC%SPH%RBC_DSD%DS_TYPE                = A
 RBC%SPH%RBC_DSD%FILENAME               = <THIS DSD HAS NO FILE>
-RBC%SPH%RBC_DSD%DS_OFFSET              = +00000000000000002645 [bytes]
-RBC%SPH%RBC_DSD%DS_SIZE                = +0035579862 [bytes]
+RBC%SPH%RBC_DSD%DS_OFFSET              = +00000000000000002645
+RBC%SPH%RBC_DSD%DS_SIZE                = +0035579862
 RBC%SPH%RBC_DSD%NUM_DSR                = +0000000001
-RBC%SPH%RBC_DSD%DSR_SIZE               = +0035579862 [bytes]
+RBC%SPH%RBC_DSD%DSR_SIZE               = +0035579862
 RBC%SPH%RBC_DSD%BYTE_ORDER             = 3210
 RBC%SPH%RBC_DSD%start_of_ds            = +00000000000000002646
 RBC%SPH%RBC_DSD%end_of_ds              = +00000000000035582507
@@ -228,10 +228,10 @@ RBC%SPH%RBC_DSD%size_of_ds             = +0035579862
 RBC%SPH%FP_DSD%DS_NAME                = Fabry_Perot_MDS
 RBC%SPH%FP_DSD%DS_TYPE                = R
 RBC%SPH%FP_DSD%FILENAME               = ISR_or_IAT_file
-RBC%SPH%FP_DSD%DS_OFFSET              = +00000000000035582507 [bytes]
-RBC%SPH%FP_DSD%DS_SIZE                = +0000000000 [bytes]
+RBC%SPH%FP_DSD%DS_OFFSET              = +00000000000035582507
+RBC%SPH%FP_DSD%DS_SIZE                = +0000000000
 RBC%SPH%FP_DSD%NUM_DSR                = +0000000001
-RBC%SPH%FP_DSD%DSR_SIZE               = +0000000000 [bytes]
+RBC%SPH%FP_DSD%DSR_SIZE               = +0000000000
 RBC%SPH%FP_DSD%BYTE_ORDER             = 3210
 RBC%SPH%FP_DSD%start_of_ds            = +00000000000035582508
 RBC%SPH%FP_DSD%end_of_ds              = +00000000000035582507

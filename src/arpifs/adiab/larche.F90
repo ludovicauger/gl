@@ -1,10 +1,12 @@
 SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
- & PLOCEN,PMUCEN,YDGSGEOM,YDCSGEOM,&
+ & PLOCEN,PMUCEN,PCOLON,PSILON,&
+ & PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PSCO,KROT,PCCO)  
 
 !**** *LARCHE  -  semi-LAgrangian scheme:
-!                 Research of the Coordinates (of the medium or origin point).
+!                 Research of the Coordinates (of the medium or origin
+!                 point).
 
 !     Purpose.
 !     --------
@@ -24,27 +26,31 @@ SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
 !        --------------------
 
 !        INPUT:
-!          KPROMA   - horizontal dimension.
-!          KSTART   - first element of arrays where computations are performed.
-!          KPROF    - depth of work.
-!          KFLEV    - vertical dimension.
-!          KSTTYP   - 1: Not tilted pole;  2: Tilted pole.
-!          PDSTRET  - 2*c (where c is the stretching factor).
-!          PC2M1    - c*c-1.
-!          PC2P1    - c*c+1.
-!          PI       - number PI
-!          PDEPI    - 2 * PI
-!          PLOCEN   - geographic longitude of the stretching pole.
-!          PMUCEN   - sinus of the geographic latitude of the stretching pole.
-!          YDGSGEOM - grid point geometry.
-!          YDCSGEOM - computational sphere geometry.
-!          PSCO     - information about geographic position of interpol. point.
-!          KROT     - KROT=1: computation of the elements po and pq
-!                     of the wind displacement matrix.
-!                     KROT=0: no computation.
+!          KPROMA  - horizontal dimension.
+!          KSTART  - first element of arrays where computations are performed.
+!          KPROF   - depth of work.
+!          KFLEV   - vertical dimension.
+!          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
+!          PDSTRET - 2*c (where c is the stretching factor).
+!          PC2M1   - c*c-1.
+!          PC2P1   - c*c+1.
+!          PI      - number PI
+!          PDEPI   - 2 * PI
+!          PLOCEN  - geographic longitude of the stretching pole.
+!          PMUCEN  - sinus of the geographic latitude of the stretching pole.
+!          PCOLON  - cosinus of the g.p. longitude on the computational sphere.
+!          PSILON  - sinus of the g.p. longitude on the computational sphere.
+!          PGEMU   - sinus of the grid-point geographic latitude.
+!          PGSQM2  - cosinus of the grid-point geographic latitude.
+!          PGECLO  - cosinus of the grid-point geographic longitude.
+!          PGESLO  - sinus of the grid-point geographic longitude.
+!          PSCO    - information about geographic position of interpol. point.
+!          KROT    - KROT=1: computation of the elements po and pq
+!                    of the wind displacement matrix.
+!                    KROT=0: no computation.
 
 !        OUTPUT:
-!          PCCO     - information about comput. space position of interpol. point.
+!          PCCO    - information about comput. space position of interpol. point.
 
 !        Implicit arguments :
 !        --------------------
@@ -73,15 +79,12 @@ SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
 !        K.Yessad : Aug 2005 : Cleaning
 !        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !        K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
-!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGC    , ONLY : TGSGEOM 
-USE YOMGEM   , ONLY : TCSGEOM
-USE YOMJFH   , ONLY : N_VMASS
+USE YOMJFH, ONLY : N_VMASS
 USE INTDYN_MOD, ONLY: YYTCCO   ,YYTSCO
 
 !     ------------------------------------------------------------------
@@ -100,8 +103,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PI
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCO(KPROMA,KFLEV,YYTSCO%NDIM)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCCO(KPROMA,KFLEV,YYTCCO%NDIM)
@@ -165,8 +172,8 @@ IF(KSTTYP == 1) THEN
         ZSINCO= PSCO(JROF,JLEV,YYTSCO%M_SINCO)*ZFACT
         ZCOSLA= ZCOSLR*ZFACT
         ZSINLA= (PC2P1*PSCO(JROF,JLEV,YYTSCO%M_SINLA)-PC2M1)/(PC2P1-PC2M1*PSCO(JROF,JLEV,YYTSCO%M_SINLA))
-        ZXX   = YDCSGEOM%RCOLON(JROF)*ZCOSCO-YDCSGEOM%RSILON(JROF)*ZSINCO
-        ZYY   = YDCSGEOM%RSILON(JROF)*ZCOSCO+YDCSGEOM%RCOLON(JROF)*ZSINCO
+        ZXX   = PCOLON(JROF)*ZCOSCO-PSILON(JROF)*ZSINCO
+        ZYY   = PSILON(JROF)*ZCOSCO+PCOLON(JROF)*ZSINCO
         ZMU   = MAX(-1.0_JPRB,MIN(1.0_JPRB,ZSINLA))
         ZZW   = MAX(-1.0_JPRB,MIN(1.0_JPRB,ZXX/ZCOSLA))
         PCCO(JROF,JLEV,YYTCCO%M_RLAT)=ASIN(ZMU)
@@ -174,10 +181,10 @@ IF(KSTTYP == 1) THEN
         IF (KROT == 1) THEN
           ZDECO =1.0_JPRB/(1.0_JPRB+PSCO(JROF,JLEV,YYTSCO%M_COPHI))
           Z1ST  =1.0_JPRB/ZCOSLR
-          PCCO(JROF,JLEV,YYTCCO%M_RQX)=(YDGSGEOM%GSQM2(JROF)*ZCOSLR &
-           & +(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA))&
+          PCCO(JROF,JLEV,YYTCCO%M_RQX)=(PGSQM2(JROF)*ZCOSLR &
+           & +(1.0_JPRB+PGEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA))&
            & *PSCO(JROF,JLEV,YYTSCO%M_COSCO)*Z1ST )*ZDECO  
-          PCCO(JROF,JLEV,YYTCCO%M_RQY)=-(YDGSGEOM%GEMU(JROF)+PSCO(JROF,JLEV,YYTSCO%M_SINLA))&
+          PCCO(JROF,JLEV,YYTCCO%M_RQY)=-(PGEMU(JROF)+PSCO(JROF,JLEV,YYTSCO%M_SINLA))&
            & *(PSCO(JROF,JLEV,YYTSCO%M_SINCO)*Z1ST)*ZDECO  
         ENDIF
       ENDDO
@@ -204,8 +211,8 @@ IF(KSTTYP == 1) THEN
         ZSINCO= PSCO(JROF,JLEV,YYTSCO%M_SINCO)*ZFACT
         ZCOSLA= ZCOSLR*ZFACT
         ZSINLA= (PC2P1*PSCO(JROF,JLEV,YYTSCO%M_SINLA)-PC2M1)*ZTMP2(JROF-KSTART+1)
-        ZXX   = YDCSGEOM%RCOLON(JROF)*ZCOSCO-YDCSGEOM%RSILON(JROF)*ZSINCO
-        ZYY   = YDCSGEOM%RSILON(JROF)*ZCOSCO+YDCSGEOM%RCOLON(JROF)*ZSINCO
+        ZXX   = PCOLON(JROF)*ZCOSCO-PSILON(JROF)*ZSINCO
+        ZYY   = PSILON(JROF)*ZCOSCO+PCOLON(JROF)*ZSINCO
         PCCO(JROF,JLEV,YYTCCO%M_RLON)=SIGN(1.0_JPRB,ZYY)
         ZTMP2(JROF-KSTART+1)   =ZSINLA 
         ZTMP7(JROF-KSTART+1)  = ZXX/ZCOSLA
@@ -238,10 +245,10 @@ IF(KSTTYP == 1) THEN
           ZCOSLR=ZTMP5(JROF-KSTART+1)
           ZDECO =ZTMP1(JROF-KSTART+1)
           Z1ST  =ZTMP2(JROF-KSTART+1)
-          PCCO(JROF,JLEV,YYTCCO%M_RQX)=(YDGSGEOM%GSQM2(JROF)*ZCOSLR &
-           & +(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA))&
+          PCCO(JROF,JLEV,YYTCCO%M_RQX)=(PGSQM2(JROF)*ZCOSLR &
+           & +(1.0_JPRB+PGEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA))&
            & *PSCO(JROF,JLEV,YYTSCO%M_COSCO)*Z1ST )*ZDECO  
-          PCCO(JROF,JLEV,YYTCCO%M_RQY)=-(YDGSGEOM%GEMU(JROF)+PSCO(JROF,JLEV,YYTSCO%M_SINLA))&
+          PCCO(JROF,JLEV,YYTCCO%M_RQY)=-(PGEMU(JROF)+PSCO(JROF,JLEV,YYTSCO%M_SINLA))&
            & *(PSCO(JROF,JLEV,YYTSCO%M_SINCO)*Z1ST)*ZDECO  
 
         ENDDO
@@ -265,8 +272,8 @@ ELSEIF(KSTTYP == 2) THEN
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
 
-      ZZY   = YDGSGEOM%GESLO(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)+YDGSGEOM%GECLO(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINCO)
-      ZZX   = YDGSGEOM%GECLO(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)-YDGSGEOM%GESLO(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINCO)
+      ZZY   = PGESLO(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)+PGECLO(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINCO)
+      ZZX   = PGECLO(JROF)*PSCO(JROF,JLEV,YYTSCO%M_COSCO)-PGESLO(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINCO)
       ZCOSL2= ZZY*ZZY+ZZX*ZZX
       ZCOSLR= SQRT(ZCOSL2)
       ZCOSLR= MAX(ZEPS,ZCOSLR)
@@ -290,10 +297,10 @@ ELSEIF(KSTTYP == 2) THEN
         Z1ST  =1.0_JPRB/ZCOSLR
         Z1STT =Z1ST/ZCOSLA
 
-        ZP = (YDGSGEOM%GSQM2(JROF)*ZCOSLR &
-         & +(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA))&
+        ZP = (PGSQM2(JROF)*ZCOSLR &
+         & +(1.0_JPRB+PGEMU(JROF)*PSCO(JROF,JLEV,YYTSCO%M_SINLA))&
          & *PSCO(JROF,JLEV,YYTSCO%M_COSCO)*Z1ST )*ZDECO  
-        ZQ =-(YDGSGEOM%GEMU(JROF)+PSCO(JROF,JLEV,YYTSCO%M_SINLA))*(PSCO(JROF,JLEV,YYTSCO%M_SINCO)*Z1ST )*ZDECO
+        ZQ =-(PGEMU(JROF)+PSCO(JROF,JLEV,YYTSCO%M_SINLA))*(PSCO(JROF,JLEV,YYTSCO%M_SINCO)*Z1ST )*ZDECO
         ZCA=PDSTRET*ZDI*(ZPSLAP*ZCOSL2-ZPCLAP*PSCO(JROF,JLEV,YYTSCO%M_SINLA)*ZZZ)*Z1STT
         ZSA=-ZYY*ZPCLAP*Z1STT
         PCCO(JROF,JLEV,YYTCCO%M_RQX)=ZP*ZCA+ZQ*ZSA

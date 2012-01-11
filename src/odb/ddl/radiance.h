@@ -2,39 +2,18 @@
 // Table Definitions: radiance (header-like table for all radiances)
 //
 CREATE TABLE radiance AS (
-  scanline                                     pk1int,   // Scan line number
-  scanpos                                      pk1int,   // Position number along scan / Field of View number
-  orbit                                        pk1int,   // Orbit number
-  typesurf                                     pk1int,   // Type of surface
-  corr_version                                 pk1int,   // non linear correction version (a set of coefficients for each version)
-  cldcover                                     pk1int,   // CLOUD PERCENTAGE FROM VISNIR FOR AIRS
-  cldptop[1:3]                                 pk9real,  // CLOUD TOP PRESS. FROM TOVS HIRS RADIANCES: 3 values for 3 differents methods
-  cldne[1:3]                                   pk9real,  // CLOUD EMISSIVITY FROM TOVS HIRS RADIANCES: 3 values for 3 differents methods
-  skintemper                                   pk9real,  // skin temperture background error 
-  skintemp[$NMXUPD]                            pk9real,  // SKIN TEMPERATURE, per NRESUPD
+  scanline            pk1int,   // Scan line number
+  scanpos             pk1int,   // Position number along scan / Field of View number
+  orbit               pk1int,   // Orbit number
+  typesurf            pk1int,   // Type of surface
 
 // Children tables
-  allsky                                       @LINK,    // allsky/mwave processing
-  cloud_sink                                   @LINK,    // processing of cloud sink variables, still unclear...
-  collocated_imager_information                @LINK,    // specific entries (from bufr2odb) for IASI - for post-processing only
-  radiance_body                                @LINK,    // specific entries for all radiances boody-like table
-);
-
-
-CREATE TABLE radiance_body AS(
-  csr_pclear      pk9real,      // Percentage of clear pixels in mean CSR
-  cld_fg_depar    pk9real,      // FG departure for cloudy radiances
-  rank_cld        pk9real,      // channel ranking for cloud detection for AIRS and IASI only.
-  tausfc          pk9real,      // Surface transmittance for radiances - to be moved to radiance_body table
-  skintemp_retr   pk9real,      // Skin temperature retrieved from observations, emissivity atlas and FG
-
-  emis_rtin       pk9real,      // Input surface emissivity for RTTOV (can be outside 0-1 to prompt internal calculations)
-  emis_atlas      pk9real,      // Surface emissivity estimate from an atlas
-  emis_retr       pk9real,      // Surface emissivity retrieved from observations and FG
-  emis_fg         pk9real,      // Surface emissivity used in FG simulations (pre-set or RTTOV-internal)
-  cold_nedt             pk9real,                     //  NOISE-EQUIVALENT DELTA TEMPERATURE WHILE VIEWING COLD TARGET
-  warm_nedt             pk9real,                     //  NOISE-EQUIVALENT DELTA TEMPERATURE WHILE VIEWING COLD TARGET
-  channel_qc            pk1int,                      //  Channel quality 12 bits
-
+  allsky              @LINK,    // allsky/mwave processing
+  co2_sink            @LINK,    // CO2 sink variables (obsolete?)
+  cloud_sink          @LINK,    // processing of cloud sink variables, still unclear...
+#ifdef ECMA
+  iasi                @LINK,    // specific entries (from bufr2odb) for IASI - for post-processing only
+#endif
+  surfemiss           @LINK,    //  surface emissivity processing, still unclear...
 );
 

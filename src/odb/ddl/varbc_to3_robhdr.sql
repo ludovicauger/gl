@@ -7,10 +7,10 @@ READONLY;
 
 CREATE VIEW varbc_to3_robhdr AS
   SELECT seqno,    
-	 product_type@resat,
+	 product_type@reo3,
          body.len, 
          satellite_identifier@sat,
          sensor,   
-  FROM   index, hdr, sat, resat
-  WHERE  codetype = $resat
+  FROM   index, hdr, sat, reo3
+  WHERE  codetype = $reo3
 ;

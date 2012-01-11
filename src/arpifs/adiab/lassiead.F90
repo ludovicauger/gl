@@ -180,9 +180,9 @@ ENDIF
 
 !  - Computation of Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
 CALL SIGAMAD(NPROMA,1,PGAGT0L(KST,1),PGMV(KST,1,YT0%MTL),PGMVS(KST,YT0%MSPL),&
- & IPROFS,NFLEVG)
+ & IPROFS)
 CALL SIGAMAD(NPROMA,1,PGAGT0M(KST,1),PGMV(KST,1,YT0%MTM),PGMVS(KST,YT0%MSPM),&
- & IPROFS,NFLEVG)
+ & IPROFS)
 !  - Computation of Nu*D (SI term for continuity equation)
 !     and Tau*D (SI term for temperature equation).
 CALL SITNUAD(NPROMA,1,PGMV(KST,1,YT0%MDIV),PTOD0(KST,1),PSDIV0(KST),IPROFS)

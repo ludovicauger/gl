@@ -16,8 +16,7 @@ SUBROUTINE JBCHVARIAD (PSPT,PGP3)
 
 !     Modifications:
 !     --------------
-!       20-Oct-2008   ORIGINAL     :   Modularized by separating out from JGNRIAD.
-!     End Modifications
+!     ORIGINAL 08-10-20       Modularized by separating out from JGNRIAD.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -28,14 +27,14 @@ USE YOMCST   , ONLY :       RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD
-USE YOMJG    , ONLY : JB_STRUCT ! LJB_NONLINEAR_CVHUM
-                                !,LJB_NONLINEAR_CVO3
-                                !,N_SPJB_VARS, SPJB_VARS_INFO, JBCHVAR
-USE YOMJBCHVAR_FUNCTIONS , ONLY : FQSIGMA, FQTBAL, FO3SIGMA
+USE YOMJG    , ONLY : LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3,&
+ & N_SPJB_VARS, SPJB_VARS_INFO
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES   ,&
  & R5LES    ,R5IES   ,R5ALVCP  ,R5ALSCP  ,RALVDCP  ,RALSDCP ,&
  & RTWAT    ,RTICE   ,RTICECU  ,RTWAT_RTICE_R, RTWAT_RTICECU_R  
 USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
+USE YOMJBCHVAR , ONLY : RQS, RQT, RQTBAL, RQLMIN, RQLMAX,&
+ & RQLSTD, RQHMIN, RQHMAX, RQHSTD, RO3MIN, RO3STD
 USE YOMGRB  , ONLY : NGRBO3, NGRBQ, NGRBT
 USE YOMMP,     ONLY : NBSETLEV
 USE YOMGEM   , ONLY : NGPTOT
@@ -67,7 +66,7 @@ INTERFACE
 END INTERFACE
 #include "fcttre.h"
 #include "fcttrm.h"
-!#include "fjbchvar.h"
+#include "fjbchvar.h"
 #include "abor1.intfb.h"
 #include "pregprh.intfb.h"
 ! -------------------------------------------------------------------
@@ -79,13 +78,13 @@ IF (LHOOK) CALL DR_HOOK('JBCHVARIAD',0,ZHOOK_HANDLE)
 IT  = HUGE(IT)
 IQ  = HUGE(IQ)
 IO3 = HUGE(IO3)
-DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
-  IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBT) THEN
-    IT  = 1+NFLEVG*(JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB-1)
-  ELSEIF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ) THEN
-    IQ  = 1+NFLEVG*(JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB-1)
-  ELSEIF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBO3) THEN
-    IO3 = 1+NFLEVG*(JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB-1)
+DO JFIELD=1,N_SPJB_VARS
+  IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBT) THEN
+    IT  = 1+NFLEVG*(SPJB_VARS_INFO(JFIELD)%IPTJB-1)
+  ELSEIF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ) THEN
+    IQ  = 1+NFLEVG*(SPJB_VARS_INFO(JFIELD)%IPTJB-1)
+  ELSEIF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBO3) THEN
+    IO3 = 1+NFLEVG*(SPJB_VARS_INFO(JFIELD)%IPTJB-1)
   ENDIF
 ENDDO
 
@@ -135,31 +134,30 @@ DO JKGLO=1,NGPTOT,NPROMA
 
 !*         2.2  Adjoint inverse ozone transform (o3' <-- o3'/sigma(o3_b))
 
-  IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_CVO3) THEN
+  IF (LJB_NONLINEAR_CVO3) THEN
     IF (.NOT.YO3%LACTIVE) CALL ABOR1 ('JBCHVARI: Jb ozone requires YO3%LACTIVE')
     DO JLEV=1,NFLEVG
       DO JROF=1,ICEND
         PGP3(JROF,IO3+JLEV-1,IBL) =                       &
      &     PGP3(JROF,IO3+JLEV-1,IBL)                      &
-     &    *FO3SIGMA(JLEV,ZO3M(JROF,JLEV),JB_STRUCT%JBCHVAR)
+     &    *FO3SIGMA(JLEV,ZO3M(JROF,JLEV))
       ENDDO
     ENDDO
   ENDIF
 
 !*         2.3  Adjoint inverse humidity transform (q' <-- RH'/sigma(RH_b))
 
-  IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
+  IF (LJB_NONLINEAR_CVHUM) THEN
     DO JLEV=1,NFLEVG
       DO JROF=1,ICEND
         ZGPT(JROF,JLEV,IBL) = ZGPT(JROF,JLEV,IBL)               &
          &   + PGP3(JROF,IQ+JLEV-1,IBL)*ZQ5(JROF,JLEV)          &
          &      *FOETB(ZGMV5(JROF,JLEV,YT5%MT,IBL))             &
-         &      *FQTBAL(JLEV,ILTROPM(JROF),ZRHM(JROF,JLEV),     &
-         &              JB_STRUCT%JBCHVAR)
+         &      *FQTBAL(JLEV,ILTROPM(JROF),ZRHM(JROF,JLEV))
         PGP3(JROF,IQ+JLEV-1,IBL) = PGP3(JROF,IQ+JLEV-1,IBL)     &
          &      *(ZQ5(JROF,JLEV)/ZRH5(JROF,JLEV))               &
          &      *FQSIGMA(JLEV,ILTROPM(JROF),ZRHM(JROF,JLEV),    &
-         &               ZRHM(JROF,JLEV),JB_STRUCT%JBCHVAR)                        
+         &               ZRHM(JROF,JLEV))                        
       ENDDO
     ENDDO
   ENDIF

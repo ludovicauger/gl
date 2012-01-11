@@ -16,9 +16,6 @@
 #                            outputfiles, to prevent large amounts    #
 #                            of changes in the output due to the      #
 #                            differing date/time stamp after each run #
-#    J. de Kloe, 04-Aug-2010 added DIFFTOOLIGNORE switches in case    #
-#                            there is some output to stderr           #
-#                                                                     #
 #---------------------------------------------------------------------#
 
 SHELL = /bin/sh
@@ -86,19 +83,9 @@ $(TESTOUTPUT): $(EXECUTABLE)
 	@-echo "---------------------" >> $(TESTOUTPUT)
 	@-cat  $(TESTOUTPUT_STDOUT)    >> $(TESTOUTPUT) 
 	@-echo "---------------------" >> $(TESTOUTPUT)
-	@-if [ `wc -l < $(TESTOUTPUT_STDERR)` != "0" ] ; then \
-            echo "DIFFTOOLIGNORE"        >> $(TESTOUTPUT) ;\
-            echo "---------------------" >> $(TESTOUTPUT) ;\
-            echo "Output to stderr was:" >> $(TESTOUTPUT) ;\
-            echo "---------------------" >> $(TESTOUTPUT) ;\
-            cat  $(TESTOUTPUT_STDERR)    >> $(TESTOUTPUT) ;\
-            echo "---------------------" >> $(TESTOUTPUT) ;\
-            echo "DIFFTOOLENDIGNORE"     >> $(TESTOUTPUT) ;\
-          else \
-            echo "Output to stderr was:" >> $(TESTOUTPUT) ;\
-            echo "---------------------" >> $(TESTOUTPUT) ;\
-            cat  $(TESTOUTPUT_STDERR)    >> $(TESTOUTPUT) ;\
-          fi;
+	@-echo "Output to stderr was:" >> $(TESTOUTPUT)
+	@-echo "---------------------" >> $(TESTOUTPUT)
+	@-cat  $(TESTOUTPUT_STDERR)    >> $(TESTOUTPUT)
 	@-echo "---------------------" >> $(TESTOUTPUT)
 	@-cat  $(TESTOUTPUT_EXITSTATUS)>> $(TESTOUTPUT)
 	@-echo "---------------------" >> $(TESTOUTPUT)

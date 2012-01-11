@@ -43,7 +43,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMANCS  , ONLY : RMDI     
-!USE YOMNMEV  , ONLY :  NR1EVENT, ND1EVENT
+USE YOMNMEV  , ONLY :  NR1EVENT, ND1EVENT
 USE YOMDB
 USE YOMOBS
 USE ECSORT_MIX   , ONLY : KEYSORT
@@ -60,7 +60,7 @@ REAL(KIND=JPRB)   , ALLOCATABLE :: ZKEYPRE(:,:)
 INTEGER(KIND=JPIM) :: IDSTA(4)
 INTEGER(KIND=JPIM), PARAMETER   :: icolumns=4,ibx=2,itm=3,irn=4,ijo=1
 INTEGER(KIND=JPIM), PARAMETER   :: I_MKEY(icolumns-1)=(/ibx,itm,irn/)
-INTEGER(KIND=JPIM), PARAMETER   :: icolumns0=7,irn0=7!,ipo=1,idt0=2,itm0=3,ilt=4,iln=5,icom=6
+INTEGER(KIND=JPIM), PARAMETER   :: icolumns0=7,ipo=1,idt0=2,itm0=3,ilt=4,iln=5,icom=6,irn0=7
 INTEGER(KIND=JPIM) :: IOBS, IOBSTYPE, ILEN, IACTIVE, ICOUNT, INSTA,IREJ
 INTEGER(KIND=JPIM) :: IELEV
 INTEGER(KIND=JPIM) :: IRET,IOLDKEY,ITHINNED,IKEY
@@ -80,6 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*
 !     ------------------------------------------------------------------
 
+WRITE(NULOUT,*) "====>> NEW_THINN_RAD_REFLEC"
 
 !        0.       INITIALIZE
 !                 ----------
@@ -87,9 +88,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           0.1   LOCAL VARIABLES
 
 IF (LHOOK) CALL DR_HOOK('NEW_THINN_RAD_REFLEC',0,ZHOOK_HANDLE)
-
-WRITE(NULOUT,*) "====>> NEW_THINN_RAD_REFLEC"
-
 ILEN= KLEN
 
 !           0.2  PRESORT OBS PER DATE, TIME, LAT, LON AND ...
@@ -257,6 +255,7 @@ DO JACTIVE = 1,ICOUNT
 ENDDO
 
 !     ------------------------------------------------------------------
+!
 !        5.       SORT THE OBSERVATIONS
 !                 ---------------------
 !*

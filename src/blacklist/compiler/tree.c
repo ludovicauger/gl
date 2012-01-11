@@ -43,7 +43,6 @@ PRIVATE struct {
   "if", BL_IF,
   "{ /* then */", BL_THEN,
   "else {", BL_ELSE,
-  "else if", BL_ELIF,
   "} /* endif */", BL_ENDIF,
   "print", BL_PRINT,
   "=", BL_ASGN,
@@ -793,16 +792,6 @@ BL_Tree *BL_oper(int type, void *first, void *second, void *third)
     pnode->argv[3] = NULL;   /* resume point after IF i.e. ENDIF; 
 				to be filled later in BL_fix_cmd() */
     BL_nifs++;
-    break;
-
-  case BL_ELIF:
-    pnode->argc = 4;
-    pnode->argv = ALLOC(4, sizeof(void *));
-    pnode->argv[0] = first;  /* condition (BL_Tree) */
-    pnode->argv[1] = second; /* THEN-block (BL_Cmd_List) */
-    pnode->argv[2] = third;  /* ELSE-block or NULL (BL_Cmd_list) */
-    pnode->argv[3] = NULL;   /* resume point after IF i.e. ENDIF; 
-				to be filled later in BL_fix_cmd() */
     break;
 
   case BL_ELSE:  /* Marks end of IF-THEN -block */

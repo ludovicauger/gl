@@ -1,5 +1,7 @@
 SUBROUTINE cfcsens2obs
 
+#ifdef DOC
+
 !     *cfcsens2obs*  - Controls the forcast sensitivity to observation at 1 level.
 
 !     Purpose.
@@ -16,24 +18,27 @@ SUBROUTINE cfcsens2obs
 !     -------
 !        Carla Cardinali
 !     ------------------------------------------------------------------
+#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMVAR   , ONLY : NSIM4D, EVBCGL, LWRIEVEC, RCVGE, NITER, LJCDFI, &
+USE YOMVAR   , ONLY : NSIM4D, NUPTRA, EVBCGL, LWRIEVEC, RCVGE, NITER, LJCDFI, &
  &                    LFCOBS, NITER_MIN
-USE YOMCVA   , ONLY : YVAZX, YVAZG, YSCALPSQRT, NVA3D, NVA2D, NGRBVAR
-USE YOMCT0   , ONLY : LOBS
+USE YOMTNEWT , ONLY : LIDMODEL
+USE YOMCVA   , ONLY : YVAZX, YVAZG, YSCALPSQRT, YSCALP, NVA3D, NVA2D, NGRBVAR
+USE YOMCT0   , ONLY : NCONF, LGUESS, LOBS, NSTOP
 USE YOMLUN   , ONLY : NULOUT, NULERR 
-USE YOMDIM   , ONLY : NS3D , NS1D, NSPEC2, NFLSUR, NSMAX, NMSMAX
-USE YOMSP    , ONLY : SPA3, SPA2
+USE YOMCMA   , ONLY : NRESUPD
+USE YOMDIM   , ONLY : NFD2D , NS3D , NS2D, NS1D, NSPEC2, NFLSUR, NSMAX, NMSMAX
+USE YOMMP    , ONLY : NPSP
+USE YOMSP    , ONLY : SPA3, SPA2, SPQ, SPT, SPDIV, SPVOR, SPSP, SPO3
 USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBLNSP, NGRBQ
-USE YOMVRTL  , ONLY : LTLINT
-USE YOMJG    , ONLY : JB_STRUCT ! LSUBBG
+USE YOMVRTL  , ONLY : L131TL   ,LTLINT
+USE YOMJG    , ONLY : LSUBBG
+USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS_MOD
-
-!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -43,12 +48,12 @@ INTEGER(KIND=JPIM) :: INEVECS
 INTEGER(KIND=JPIM) :: igribsp3(4), igribsp2(1)
 CHARACTER(LEN=20) :: CL_CFILE, CL_CFILE1
 
-TYPE(control_vector) :: YL_ZLANCZOS, YL_ZVAZGTLS, YL_ZVAZG, YL_ZVAZG2, &
-   &  YL_YVAZX_SAVE
+TYPE(control_vector) :: YL_ZLANCZOS, YL_ZVAZGTLS, YL_ZVAZG, YL_ZVAZG2, YL_ZWEIGHTS, YL_SQRT_ZWEIGHTS, &
+                        & YVAZX_SAVE
 TYPE(control_vector) :: YLCGLWK(niter+1)
 TYPE(spectral_field) :: YL_T_SENGRAD, YLSP_X
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZSPA1(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSENSPA3(:,:,:), ZSENSPA2(:,:), ZSPA3(:,:,:), ZSPA2(:,:), ZSPA1(:,:)
 REAL(KIND=JPRB) :: zwork(niter+1,4)
 
 INTEGER(KIND=JPIM) :: IDUM, ITER, jj
@@ -56,11 +61,9 @@ INTEGER(KIND=JPIM) :: IDUM, ITER, jj
 REAL(KIND=JPRB) :: ZEPS, ZF, ZSAVELANCZOS, ZFI, ZVAZGNO, ZGI, ZGOLUBL_INV, ZGOLUBU_INV,&
  & ZGOLUBL_LOG, ZGOLUBU_LOG  
 
-LOGICAL :: LLGOLUB, LLSGTOBSS, LLASG, LLBASG
+LOGICAL :: LLGOLUB, LSGTOBSS, LASG, LBASG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB) :: zz1, zz1save
-
-!     ------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZNORM, zz1, zz1save
 
 #include "readvec.intfb.h"
 #include "cnt3tl.intfb.h"
@@ -77,23 +80,22 @@ REAL(KIND=JPRB) :: zz1, zz1save
 #include "state2spec.intfb.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CFCSENS2OBS',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 !        1.  Compute initial cost-function and gradient.
 !            -------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CFCSENS2OBS',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) '--- Variational job : initial call to ',&
  & 'simulator ----------------------------'  
 IDUM=-999
 ZF=0.0_JPRB
 NSIM4D=0
 LFCOBS=.false.
-!JB_STRUCT%JB_DATA%LSUBBG=.false.
+!LSUBBG=.false.
 
 WRITE(NULOUT,*) '-@@------cfcsen2obs----0'
 call spnorm(0)
-WRITE(NULOUT,*) '1)before SIM4D  LSUBBG=',JB_STRUCT%JB_DATA%LSUBBG
+WRITE(NULOUT,*) '1)before SIM4D  LSUBBG=',LSUBBG
 CALL SIM4D(4,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
 WRITE(NULOUT,*) '-@@------cfcsen2obs----1'
 call spnorm(0)
@@ -160,17 +162,17 @@ call spnorm(0)
 
 YL_ZLANCZOS%data = 0.0_JPRB
 
-JB_STRUCT%JB_DATA%LSUBBG=.false.
+LSUBBG=.false.
 CALL CHAVARINAD(YL_ZLANCZOS)
-JB_STRUCT%JB_DATA%LSUBBG=.true.
+LSUBBG=.true.
 
 !No projection on B (!CALL CHAVARINAD)
 !CALL CAININ(YL_ZLANCZOS)
 
 
 !===================================interpolate  Spectral Field   dj/dxa in Observation Space=======
-LLSGTOBSS=.false.
-IF(LLSGTOBSS) THEN
+LSGTOBSS=.false.
+IF(LSGTOBSS) THEN
 
   CALL ALLOCATE_CTLVEC(YL_ZVAZG)
   ALLOCATE(ZSPA1(NFLSUR,NS1D))
@@ -226,8 +228,8 @@ CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
  & LD_INFO_CONVERGENCE=.FALSE.)
 
 !save the solution
-call allocate_ctlvec (YL_YVAZX_SAVE)
-YL_YVAZX_SAVE%data = YVAZX%data
+call allocate_ctlvec (YVAZX_SAVE)
+YVAZX_SAVE%data = YVAZX%data
  
 DO jj=1,niter+1
   CALL deallocate_ctlvec(YLCGLWK(jj))
@@ -239,8 +241,8 @@ ZF = SQRT(DOT_PRODUCT (YL_ZVAZG,YL_ZVAZG))
 write (NULOUT,*) 'Norm after CONGRAD=',ZF
 
 !===================================WRITE Spectral Field   Adj/dxa=======
-LLASG=.false.
-IF(LLASG) THEN
+LASG=.false.
+IF(LASG) THEN
 
   ALLOCATE(ZSPA1(NFLSUR,NS1D))
   CALL ALLOCATE_CTLVEC(YL_ZVAZG2)
@@ -292,14 +294,14 @@ call deallocate_ctlvec(YL_ZVAZG)
 ! when A=I
 !YVAZX%data=YL_ZLANCZOS%data
 
-YVAZX%data = YL_YVAZX_SAVE%data
-call deallocate_ctlvec(YL_YVAZX_SAVE)
+YVAZX%data = YVAZX_SAVE%data
+call deallocate_ctlvec(YVAZX_SAVE)
 
 ! apply the back square root B trasformation before the interpolation
 
-JB_STRUCT%JB_DATA%LSUBBG=.false.
+LSUBBG=.false.
 CALL CHAVARIN(YVAZX)
-JB_STRUCT%JB_DATA%LSUBBG=.true.
+LSUBBG=.true.
 
 ! NO projection on the B matrix (!CALL CHAVARIN)
 !CALL CAIN(YVAZX)
@@ -327,8 +329,8 @@ CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
 CALL DEALLOCATE_SPEC(YLSP_X)
 
 !===================================WRITE Spectral Field   BAdj/dxa=======
-LLBASG=.false.
-IF(LLBASG) THEN
+LBASG=.false.
+IF(LBASG) THEN
 
   ALLOCATE(ZSPA1(NFLSUR,NS1D))
   igribsp3(1)=NGRBVO

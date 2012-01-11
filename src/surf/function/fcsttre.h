@@ -1,5 +1,6 @@
 !*
 !     ------------------------------------------------------------------
+#ifdef DOC
 
 !     This COMDECK includes the Thermodynamical functions for the cy39
 !       ECMWF Physics package.
@@ -24,9 +25,11 @@
 !                NO CONSIDERATION OF MIXED PHASES
 
 !     *****************************************************************
+#endif
 REAL(KIND=JPRB) :: FOEDELTA
 REAL(KIND=JPRB) :: PTARE
 FOEDELTA (PTARE) = MAX (0.0_JPRB,SIGN(1.0_JPRB,PTARE-RTT))
+#ifdef DOC
 
 !                  FOEDELTA = 1    water
 !                  FOEDELTA = 0    ice
@@ -35,6 +38,7 @@ FOEDELTA (PTARE) = MAX (0.0_JPRB,SIGN(1.0_JPRB,PTARE-RTT))
 
 !     Pressure of water vapour at saturation
 !        INPUT : PTARE = TEMPERATURE
+#endif
 REAL(KIND=JPRB) :: FOEEW, FOEDESU
 FOEEW ( PTARE ) = R2ES*EXP (&
   &(R3LES*FOEDELTA(PTARE)+R3IES*(1.0_JPRB-FOEDELTA(PTARE)))*(PTARE-RTT)&

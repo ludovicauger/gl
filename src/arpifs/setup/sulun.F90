@@ -1,4 +1,4 @@
-SUBROUTINE SULUN
+SUBROUTINE SULUN(KULOUT)
 
 !**** *SULUN * - Routine to initialize the common YOMLUN
 
@@ -10,11 +10,12 @@ SUBROUTINE SULUN
 !     ----------
 !        *CALL* *SULUN
 
-!        Explicit arguments :
+!        Explicit arguments : KULOUT - Unit used for diagnostic output (output)
 !        --------------------
 
 !        Implicit arguments :
 !        --------------------
+!        COMMON YOMLUN and QALOGO
 
 !     Method.
 !     -------
@@ -42,29 +43,30 @@ SUBROUTINE SULUN
 !      C. Larsson    08-May-2006 Added unit for xmlstats
 !      M. Ko"hler    06-Jun-2006 Single Column Model option (LSCMEC)
 !      K. Yessad (Aug 2009): prune conf 912.
-!      P. Marguinaud 01-Jan-2011 IO server LUN reservation.
+!      P. Marguinaud 01-Jan-2011 IO server LUN reservation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY :  NULOUT   ,NULNAM   ,NPOSSH   ,&
- & NTIDE    ,NTRJSH   ,NINISH   ,NINIGG   ,NFGISH   ,&
- & NPPPSH   ,NPODDH   ,NULCL1   ,NULCL2   ,&
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
+ & NTIDE    ,NTRJSH   ,NINMSH   ,NINISH   ,NINIGG   ,NFGISH   ,&
+ & NPPPSH   ,NULTMP   ,NPODDH   ,NULCL1   ,NULCL2   ,&
  & NULASE   ,NULASS   ,NULDILA  ,NULCONT  ,&
  & NULRCF   ,NULHWF   ,NULUSR1  ,NULUSR2  ,&
  & NULUSR3  ,NULUSR4  ,NULUSR5  ,NULCO    ,NEFLS    ,&
- & NEFLSS   ,&
+ & NEFLSS   ,NBIAS    ,NPDIRL   ,NULSTAT  ,&
  & NULFP01  ,NULFP02  ,NULFP03  ,NULFP04  ,NULFP05  ,&
  & NULFP06  ,NULFP07  ,NULFP08  ,NULFP09  ,NULFP10  ,&
  & NULFP11  ,NULFP12  ,NULFP13  ,NULFP14  ,NULFP15  ,&
- & NULFPOS  ,NSCRTCH  ,NULERR   ,&
- & NULRAD   ,NTCSR    ,NULRTL   ,&
- & NEGASH   ,NULTRAJHR,NULTRAJBG,&
- & NUIO_SERV_LOG, NUIO_SERV_WRT
+ & NULFPOS  ,NSCRTCH  ,NULERR   ,NULREF   ,&
+ & NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR    ,NULRTL   ,&
+ & NSCASPE  ,NSCASIG  ,NSCATAB  ,NEGASH   ,NULTRAJHR,NULTRAJBG
 USE YOMCT0   , ONLY : LSCMEC
 
 IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KULOUT 
 
 !     ------------------------------------------------------------------
 
@@ -73,6 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "sumpout.intfb.h"
+#include "sulunio_serv.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -83,28 +86,108 @@ IF (LHOOK) CALL DR_HOOK('SULUN',0,ZHOOK_HANDLE)
 !        1.    Initialize YOMLUN.
 !              ------------------
 
-NULOUT = 20 ! Note: NULOUT was set to 6 in YOMLUN_IFSAUX. Reset here.
+NULERR     =  0
+NULSTAT    =  1
 
 !     If DM version diagnostic output optionally only on subset of PEs
+!     NULNAM is set in sumpini.F to JPNULNAM defined in pardim.h  
+
+KULOUT   =  20
 ! KULOUT.XML => LUN=40, OPENS IN GSTAT !
 
 IF (.NOT. LSCMEC) THEN
-  CALL SUMPOUT
+  CALL SUMPOUT(KULOUT)
 ENDIF
+
+NSCRTCH    =  8
+NULFP10    =  9
+NULCL1     = 10
+NULCL2     = 11
+NULFP09    = 12
+NULFP08    = 13
+NULFP07    = 14
+NULASE     = 16
+NULASS     = 17
+NULFP06    = 18
+NULFP05    = 19
+NULREF     = 23
+NULRAD     = 25
+NULRTL     = 26
+NCMAFL( 1) = 20
+NCMAFL( 2) = 21
+NCMAFL( 3) = 22
+NCMAFL( 4) = 23
+NCMAFL( 5) = 24
+NCMAFL( 6) = 25
+NCMAFL( 7) = 26
+NCMAFL( 8) = 27
+NCMAFL( 9) = 28
+NCMAFL(10) = 29
+NULFP04    = 30
+NULFP03    = 43
+NULDILA    = 46
+NULCONT    = 47
+NULFP02    = 50
+NPOSSH     = 51
+NPODDH     = 53
+NULFP01    = 54
+NULCO      = 55
+NTIDE      = 66
+NTRJSH     = 71
+NULTRAJHR  = 72
+NEFLSS     = 73
+NULFPOS    = 74
+NULTMP     = 77
+NEFLS      = 78
+NINMSH     = 79
+NINISH     = 81
+NINIGG     = 82
+NFGISH     = 83
+NBIAS      = 90
+NPPPSH     = 91
+NPDIRL     = 92
+NULHWF     = 93
+NULRCF     = 94
+NULUSR1    = 95
+NULUSR2    = 96
+NULUSR3    = 97
+NULUSR4    = 98
+NULUSR5    = 99
+NULFP11    = 31
+NULFP12    = 32
+NULFP13    = 33
+NULFP14    = 34
+NULFP15    = 35
+
+NSCATAB    = 36
+NSCASIG    = 37
+NSCASPE    = 38
+
+NEGASH     = 39
+
+
+NTCSR  = 15
+NUO3CH1    = 16
+NUO3CH2    = 17
+
+NULTRAJBG  = NFGISH
+
+CALL SULUNIO_SERV
 
 !     ------------------------------------------------------------------
 
 !        2.    Print YOMLUN.
 !              -------------
 
-WRITE(UNIT=NULOUT,FMT='(&
+WRITE(UNIT=KULOUT,FMT='(&
  & '' NULOUT='',I3,'' NULNAM='',I3,/,&
+ & '' NCMAFL='',10(I2,1X),/,&
  & '' NPOSSH='',I3,'' NPODDH='',I3,'' NULCO='',I3,&
  & '' NTIDE ='',I3  )')&
- & NULOUT,NULNAM &
+ & KULOUT,NULNAM,NCMAFL &
  & ,NPOSSH,NPODDH,NULCO &
  & ,NTIDE  
-WRITE(UNIT=NULOUT,FMT='(&
+WRITE(UNIT=KULOUT,FMT='(&
  & '' NULDILA='',I3,'' NULCONT='',I3,&
  & '' NINISH='',I3,'' NINIGG='',I3,&
  & '' NFGISH='',I3,/,&
@@ -117,35 +200,36 @@ WRITE(UNIT=NULOUT,FMT='(&
  & ,NINISH,NINIGG,NFGISH &
  & ,NTRJSH,NPPPSH,NULCL1,NULCL2 &
  & ,NULASE,NULASS,NULRCF,NULHWF  
-WRITE(UNIT=NULOUT,FMT='(&
+WRITE(UNIT=KULOUT,FMT='(&
  & '' NULUSR1 = '',I3,'' NULUSR2 = '',I3,'' NULUSR3 = '',I3,&
  & '' NULUSR4 = '',I3,'' NULUSR5 = '',I3)')&
  & NULUSR1,NULUSR2,NULUSR3,NULUSR4,NULUSR5  
-WRITE(UNIT=NULOUT,FMT='(&
- & '' NEFLS = '',I3,'' NEFLSS = '',I3)')&
- & NEFLS,NEFLSS
-WRITE(UNIT=NULOUT,FMT='(&
+WRITE(UNIT=KULOUT,FMT='(&
+ & '' NEFLS = '',I3,'' NEFLSS = '',I3,'' NULTMP = '',I3)')&
+ & NEFLS,NEFLSS,NULTMP  
+WRITE(UNIT=KULOUT,FMT='(&
  & '' NULFP01 = '',I3,'' NULFP02 = '',I3,'' NULFP03 = '',I3,&
  & '' NULFP04 = '',I3,'' NULFP05 = '',I3,'' NULFP06 = '',I3)')&
  & NULFP01, NULFP02, NULFP03, NULFP04, NULFP05, NULFP06  
-WRITE(UNIT=NULOUT,FMT='(&
+WRITE(UNIT=KULOUT,FMT='(&
  & '' NULFP07 = '',I3,'' NULFP08 = '',I3,'' NULFP09 = '',I3,&
  & '' NULFP10 = '',I3,'' NULFPOS = '',I3,'' NSCRTCH = '',I3)')&
  & NULFP07, NULFP08, NULFP09, NULFP10, NULFPOS, NSCRTCH  
-WRITE(UNIT=NULOUT,FMT='(&
- & '' NULERR = '',I3,&
+WRITE(UNIT=KULOUT,FMT='(&
+ & '' NULERR = '',I3,'' NULREF = '',I3,&
  & '' NULRAD = '',I3,'' NULRTL = '',I3)')&
- & NULERR, NULRAD, NULRTL  
-WRITE(UNIT=NULOUT,FMT='(&
+ & NULERR, NULREF, NULRAD, NULRTL  
+WRITE(UNIT=KULOUT,FMT='(&
  & '' NULFP11 = '',I3,'' NULFP12 = '',I3,'' NULFP13 = '',I3,&
  & '' NULFP14 = '',I3,'' NULFP15 = '',I3)')&
  & NULFP11, NULFP12, NULFP13, NULFP14, NULFP15  
-WRITE(UNIT=NULOUT,FMT='('' NTCSR = '',I3)') NTCSR
-WRITE(UNIT=NULOUT,FMT='('' NEGASH = '',I3)') NEGASH
-WRITE(UNIT=NULOUT,FMT='('' NULTRAJHR = '',I3)') NULTRAJHR
-WRITE(UNIT=NULOUT,FMT='('' NULTRAJBG = '',I3)') NULTRAJBG
-WRITE(UNIT=NULOUT,FMT='('' NUIO_SERV_LOG = '',I3)') NUIO_SERV_LOG
-WRITE(UNIT=NULOUT,FMT='('' NUIO_SERV_WRT = '',10(1X,I3))') NUIO_SERV_WRT(1:10)
+WRITE(UNIT=KULOUT,FMT='('' NTCSR = '',I3)') NTCSR
+WRITE(UNIT=KULOUT,FMT='(&
+ & '' NUO3CH1 = '',I3,'' NUO3CH2 = '',I3)')&
+ & NUO3CH1,NUO3CH2  
+WRITE(UNIT=KULOUT,FMT='('' NEGASH = '',I3)') NEGASH
+WRITE(UNIT=KULOUT,FMT='('' NULTRAJHR = '',I3)') NULTRAJHR
+WRITE(UNIT=KULOUT,FMT='('' NULTRAJBG = '',I3)') NULTRAJBG
 
 !     ------------------------------------------------------------------
 

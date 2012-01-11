@@ -49,7 +49,6 @@ SUBROUTINE RELNEW(LDLSM,LDFIT,KPDG,PZR,PZM)
 !      F.Taillefer : 09-10-23 Read pdg orog from PGD file
 !      S. Riette   : 09-11-02 Build land/sea mask from PGD file
 !      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
-!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,9 +60,10 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGNH    ,&
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NQUAD    ,LELAM
 USE YOMCST   , ONLY : RG
-USE YOMGEM   , ONLY : YRVAB    ,NLOENG   ,NMENG    ,NSTAGP   ,NTSTAGP  ,&
- & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET 
-USE YOMLEG   , ONLY : YRCSGLEG
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTAGP   ,NTSTAGP  ,&
+ & VALH     ,VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,&
+ & RSTRET   ,VP00
+USE YOMLEG   , ONLY : RMU
 USE YOMCLA   , ONLY : LIPGD    ,NLISSP
 USE PTRSPOR  , ONLY : XRNM     ,XREV
 
@@ -197,7 +197,7 @@ ELSE
 ! ARPEGE
   IINF=-1
   CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,NDLON,&
-   & NLOENG,NMENG,YRCSGLEG%RMU,NHTYP,NFLEVG,YRVAB%VP00,YRVAB%VALH,YRVAB%VBH,&
+   & NLOENG,NMENG,RMU,NHTYP,NFLEVG,VP00,VALH,VBH,&
    & NQUAD,IINF,NDGSAG,NDGENG,ZEPS,LLFICP,NULOUT)  
   IF (LLFICP) IDEB= NLOENG(1)
 ENDIF
@@ -413,8 +413,8 @@ IF (LDLSM) THEN
       DO JY=NDGUXG,NDGUNG,-1
         DO JX=NDLUXG,NDLUNG,-1
           ZW((JY-1)*NDLON+JX)= &
-           & ANINT(1._JPRB-(ZW((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1) &
-           & +ZW2((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)))
+              ANINT(1._JPRB-(ZW((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1) &
+                     +ZW2((JY-NDGUNG)*(NDLUXG-NDLUNG+1)+JX-NDLUNG+1)))
 !!! this formula presumes that SMASK=0.5
         ENDDO
       ENDDO

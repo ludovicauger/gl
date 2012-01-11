@@ -49,14 +49,12 @@ SUBROUTINE SUCLDP
 !        P.Bechtold    19-Jan-2009 Changed RCLDIFF from 3.E-6 to 5.E-6
 !        A.Tompkins/RF  Jul 2009   Many new constants for multi-phase microphysics
 !                                  Addition of namcldp namelist
-!        R.Forbes       20110301   Added ice deposition parameters
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY :  JPIM     ,JPRB
 USE YOMHOOK   ,ONLY :  LHOOK,   DR_HOOK
 USE YOMCST   , ONLY :  RG       ,RTT        
-USE YOECLDP  , ONLY :  RAMID    ,RCLDIFF  ,RKCONV   ,&
- & RCLCRIT  ,RCLCRIT_SEA,  RCLCRIT_LAND ,& 
+USE YOECLDP  , ONLY :  RAMID    ,RCLDIFF  ,RCLCRIT  ,RKCONV   ,&
  & RPRC1    ,RPRC2    ,RCLDMAX  ,RPECONS  ,RTAUMEL  ,&
  & RAMIN    ,RLMIN    ,&
  & RKOOPTAU ,NSSOPT   ,&
@@ -67,8 +65,7 @@ USE YOECLDP  , ONLY :  RAMID    ,RCLDIFF  ,RKCONV   ,&
  & RBETAP1  ,NSHAPEP  ,NSHAPEQ  ,NBETA    ,RBETA    ,&
  & RTHOMO   ,RCOVPMIN, &   
  & RNICE    ,RCCN, &
- & RCLDTOPCF,RDEPLIQREFRATE, RDEPLIQREFDEPTH, &
- & NAERCLD  ,NAECLBC  ,NAECLDU  ,NAECLOM  ,NAECLSS  ,NAECLSU  ,&
+ & NAERCLD  ,&
  & LAERLIQAUTOLSP, LAERLIQAUTOCP, LAERLIQAUTOCPB, &
  & LAERLIQCOLL, LAERICESED, LAERICEAUTO, &
  & RCCNOM   ,RCCNSS   ,RCCNSU   ,&
@@ -115,10 +112,11 @@ RCLDIFF=3.E-6_JPRB
 
 !--------------------------------
 ! Rain auto conversion constants
+! Note: this is modified in cloudsc and cuascn for land/sea
 !--------------------------------
-RCLCRIT      = 4.E-4_JPRB ! critical autoconversion threshold
-RCLCRIT_SEA  = 3.E-4_JPRB ! critical autoconversion threshold over ocean
-RCLCRIT_LAND = 5.E-4_JPRB ! critical autoconversion threshold over land
+!RCLCRIT=0.3E-3_JPRB         ! was 0.3E-3 , critical autoconversion threshold
+!RKCONV=1._JPRB/7200._JPRB ! 1/autoconversion time scale
+RCLCRIT=0.4E-3_JPRB         ! critical autoconversion threshold
 RKCONV=1._JPRB/6000._JPRB   ! 1/autoconversion time scale (s)
 
 !--------------------------------
@@ -128,7 +126,7 @@ RKCONV=1._JPRB/6000._JPRB   ! 1/autoconversion time scale (s)
 ! where IWC values are low,
 RSNOWLIN1=1._JPRB/1000._JPRB ! 1000s = Lin et al. 83
 RSNOWLIN2=0.025_JPRB  ! 0.025 = Lin et al. 83
-RLCRITSNOW=3.0E-5_JPRB ! critical autoconversion threshold
+RLCRITSNOW=5.0E-5_JPRB ! critical autoconversion threshold
 
 !-----------------------------------
 ! Base hydrometeor fall speeds m/s
@@ -149,13 +147,6 @@ RICEHI2=1.0_JPRB/233._JPRB
 !---------------------------------------------------
 RNICE=0.027_JPRB 
 RCCN=125.0_JPRB
-
-!---------------------------------------------------
-! Default ice deposition variables
-!---------------------------------------------------
-RCLDTOPCF       = 0.01_JPRB   ! Cloud fraction threshold that defines cloud top 
-RDEPLIQREFRATE  = 0.1_JPRB    ! Fraction of deposition rate in cloud top layer
-RDEPLIQREFDEPTH = 500.0_JPRB  ! Depth of supercooled liquid water layer (m)
 
 !------------------------------
 ! initial mass of ice particle
@@ -180,7 +171,7 @@ RCOVPMIN=0.1_JPRB
 ! timescale for melting
 !----------------------
 ! RTAUMEL=5._JPRB*3600._JPRB in CY31R1
-RTAUMEL=2.0_JPRB*3.6E3_JPRB 
+RTAUMEL=0.005*3.6E3_JPRB
 
 !----------------------------------------------------
 ! Timescale for supersaturation to cause overcast sky
@@ -205,11 +196,6 @@ NCLDDIAG=0
 ! Aerosol-cloud indirect effects
 !-------------------------------
 NAERCLD=0 ! 0 = no aerosol interactions
-NAECLBC=9
-NAECLDU=4
-NAECLOM=7
-NAECLSS=1
-NAECLSU=11
 LAERLIQAUTOLSP = .FALSE.
 LAERLIQAUTOCP  = .FALSE.
 LAERLIQAUTOCPB = .FALSE.
@@ -261,8 +247,6 @@ LCLDBUDGET =BTEST(NCLDDIAG,1)
 !------------------------
 WRITE(NULOUT,'("SUCLDP: RCLDIFF =",E12.4)')    RCLDIFF
 WRITE(NULOUT,'("SUCLDP: RCLCRIT =",E12.4)')    RCLCRIT
-WRITE(NULOUT,'("SUCLDP: RCLCRIT_SEA =",E12.4)')  RCLCRIT_SEA
-WRITE(NULOUT,'("SUCLDP: RCLCRIT_LAND =",E12.4)') RCLCRIT_LAND
 WRITE(NULOUT,'("SUCLDP: RKCONV =",E12.4)')     RKCONV
 WRITE(NULOUT,'("SUCLDP: RLCRITSNOW =",E12.4)') RLCRITSNOW
 WRITE(NULOUT,'("SUCLDP: RSNOWLIN1 =",E12.4)')  RSNOWLIN1
@@ -279,9 +263,6 @@ WRITE(NULOUT,'("SUCLDP: RPECONS =",E12.4)')    RPECONS
 WRITE(NULOUT,'("SUCLDP: RTAUMEL =",E12.4)')    RTAUMEL
 WRITE(NULOUT,'("SUCLDP: RKOOPTAU =",E12.4)')   RKOOPTAU
 WRITE(NULOUT,'("SUCLDP: RPRECRHMAX =",E12.4)') RPRECRHMAX
-WRITE(NULOUT,'("SUCLDP: RCLDTOPCF =",E12.4)')  RCLDTOPCF    
-WRITE(NULOUT,'("SUCLDP: RDEPLIQREFRATE =",E12.4)')  RDEPLIQREFRATE
-WRITE(NULOUT,'("SUCLDP: RDEPLIQREFDEPTH =",E12.4)') RDEPLIQREFDEPTH
 WRITE(NULOUT,'("SUCLDP: NSSOPT =",I6)')   NSSOPT
 WRITE(NULOUT,'("SUCLDP: NCLDDIAG =",I6)') NCLDDIAG
 IF (LCLDEXTRA) WRITE(NULOUT,'("SUCLDP: LCLDEXTRA IS TRUE")') 
@@ -303,13 +284,11 @@ ENDIF
 WRITE(NULOUT,'("SUCLDP: NAERCLD=",I2)')NAERCLD
 IF (LAERLIQAUTOLSP) WRITE(NULOUT,'("SUCLDP: LAERLIQAUTOLSP ON")')
 IF (LAERLIQAUTOCP)  WRITE(NULOUT,'("SUCLDP: LAERLIQAUTOCP  ON")') 
-IF (LAERLIQAUTOCPB) WRITE(NULOUT,'("SUCLDP: LAERLIQAUTOCPB ON")') 
+IF (LAERLIQAUTOCPB) WRITE(NULOUT,'("SUCLDP: LAERLIQAUTOCPB  ON")') 
 IF (LAERLIQCOLL)    WRITE(NULOUT,'("SUCLDP: LAERLIQCOLL    ON")') 
 IF (LAERICESED)     WRITE(NULOUT,'("SUCLDP: LAERICESED     ON")') 
 IF (LAERICEAUTO)    WRITE(NULOUT,'("SUCLDP: LAERICEAUTO    ON")') 
 WRITE(NULOUT,'("SUCLDP: NCCNOM=",F8.3,2X,"NCCNSS=",F8.3,2X,"NCCNSU=",F8.3)') RCCNOM,RCCNSS,RCCNSU
-WRITE(NULOUT,'("SUCLDP: NAECLBC=",I2,1X,"NAECLDU=",I2,1X,"NAECLOM=",I2,1X,"NAECLSS=",I2,1X,&
-  & "NAECLSU=",I2)') NAECLBC,NAECLDU,NAECLOM,NAECLSS,NAECLSU
 
 !     -----------------------------------------------------------------
 

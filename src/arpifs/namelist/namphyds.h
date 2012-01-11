@@ -2,9 +2,9 @@
 !     NAMELIST DISCRIPTION OF PHYSICS FIELDS SETUP
 
 NAMELIST/NAMPHYDS/&
-                  &CEXTRP,  CVEXTRA,    CVEXRAD,  CVEXTR2, &
-                  &NEXTRPGB, NVEXTRAGB, NVEXRADGB,NVEXTR2GB, &
-                  &EXTRPDF,  VEXTRADF,  VEXRADDF, VEXTR2DF, &
+                  &CEXTRP,  CVEXTRA,  CVEXTR2, &
+                  &NEXTRPGB, NVEXTRAGB,NVEXTR2GB, &
+                  &EXTRPDF,  VEXTRADF, VEXTR2DF, &
                   &NSFORC, NSFLUX
 
 

@@ -8,7 +8,7 @@ SUBROUTINE ISO_GEMS_TL(ptamoy, ptamoyd, ptray, pizmoy, pizmoyd, pbetal, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE RT6SVALUES, ONLY: KMU, KNANG, KNT, NORD, ACCU, ACCU2, ACCU4, DELTA
+USE rt6svalues
 
   IMPLICIT NONE
 !****ISO*** COMPUTES ATMOSPHERIC TRANSMISSION
@@ -71,6 +71,7 @@ USE RT6SVALUES, ONLY: KMU, KNANG, KNT, NORD, ACCU, ACCU2, ACCU4, DELTA
   REAL(KIND=JPRB), INTENT(OUT) :: pxfd(-1:1)
 ! LOCAL VARIABLES
 ! ---------------
+!INTEGER(KIND=JPIM),PARAMETER  :: KMU=25, KNP=49, KNANG=80, KNT=20
   INTEGER(KIND=JPIM) :: jlev, jmu, jmu2, ig
   REAL(KIND=JPRB) :: zh(0:knt), zydel(0:knt), zxdel(0:knt)
   REAL(KIND=JPRB) :: zhd(0:knt), zydeld(0:knt), zxdeld(0:knt)
@@ -515,6 +516,19 @@ USE RT6SVALUES, ONLY: KMU, KNANG, KNT, NORD, ACCU, ACCU2, ACCU4, DELTA
       ENDDO
       zrod = zrod + zro0d
       zro = zro + zro0
+!!
+!! STOP IF ORDER N IS LESS THAN 1% OF THE SUM
+!!
+!    Z=0.0_JPRB
+!    DO JMU=-KMU,KMU
+!      IF (ZI3(JMU) /= 0.0_JPRB) THEN
+!        ZY=ABS(ZIN(JMU)/ZI3(JMU))
+!        Z=MAX(Z,ZY)
+!      ENDIF
+!    ENDDO
+!    IF ((Z <  ACCU5).OR.(IG >  SCATORD)) THEN
+!      EXIT
+!    ENDIF
     ENDIF
   ENDDO
 ! END LOOP ON SUCCESSIVE ORDERS 

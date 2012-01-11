@@ -157,7 +157,7 @@ IF (NFPCT0 /= 0) THEN
         FPINCR=-1.0_JPRB
         WRITE(NULOUT,FMT='('' NFPCT0 = '',I2,'' FPINCR = '',&
          & F4.1)') NFPCT0, FPINCR  
-        IF (.NOT.ASSOCIATED(SPA3)) THEN
+        IF (.NOT.ALLOCATED(SPA3)) THEN
           CALL SUALSPA
         ENDIF
         IFILE=9

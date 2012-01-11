@@ -86,13 +86,6 @@ program L2B_processor
   !                                (but only in standalone mode)
   !        23-Mar-2010  J. de Kloe changed handling of AuxCal and AuxClm
   !                                filenames
-  !        29-Jun-2010  J. de Kloe added little workaround in 
-  !                                inspect_luns_at_program_end to prevent
-  !                                unneeded warning on the logfile
-  !        08-Jul-2010  J. de Kloe changed again handling of AuxCal and AuxClm
-  !                                filenames, and add a check to let the program
-  !                                abort in case no input data is selected.
-  !
   !  #]
   !  #[ modules used
 
@@ -138,9 +131,8 @@ program L2B_processor
                               DateTimeType
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
-                     log_error, Close_Logging, UseOptionalLogFile, &
-                     OptionalLogFileUnit
-  USE ErrorHandler, only: no_error, program_abort, error_no_data_selected,&
+                     log_error, Close_Logging
+  USE ErrorHandler, only: no_error, program_abort,&
                           error_allocate, error_reading_file
   USE Numerics, only: r8_
   USE LunManager, only: inspect_luns_at_program_end,&
@@ -167,8 +159,8 @@ program L2B_processor
   integer(IntAuc)    :: M_Rayleigh0, N_Obs_Rayleigh_to_write
   character(len=256) :: filename_AuxClm
   character(len=256) :: filename_AuxCal
-  !logical            :: AuxClmFileUsed
-  !logical            :: AuxCalFileUsed
+  logical            :: AuxClmFileUsed
+  logical            :: AuxCalFileUsed
 
   ! a structure to hold the JobOrder settings
   TYPE(JobOrderData_type) :: JobOrderData
@@ -514,18 +506,6 @@ program L2B_processor
         !  #]
         END DO brc_loop
 
-        ! check if we did process anything at all, and make sure the processor
-        ! terminates and writes no product file in this case.
-        ! This was agreed with C. Caspar, see his email dated 27-May-2010,
-        ! titled "AI18.1 from L2B PM #18".
-        if (L2B_iBRC .eq. 0) then
-           call logmsg(log_error,"No BRCs where selected for processing, "//&
-                "therefore no level 2B product was generated. Please look at "//&
-                "the time intervals defined on the L1B and AUX_MET input files "//&
-                "in the current JobOrder file to find out what went wrong.")
-           call program_abort(error_no_data_selected,"no input data selected")
-        end if
-
         ! 2.3 gather statistics on the processed BRCs and fill L2B_Headers
 
         Num_L2B_BRCs = int(L2B_iBRC,IntAus)
@@ -566,17 +546,13 @@ program L2B_processor
         ! Write out file
         call logmsg(log_info,"L2BP_primary: Writing output")
      
-        !AuxClmFileUsed = .false.
-        !AuxCalFileUsed = .false.
+        AuxClmFileUsed = .false.
+        AuxCalFileUsed = .false.
         filename_AuxClm = signal_unused_file
         filename_AuxCal = signal_unused_file
         
-        ! These file types are currently not used by the L2BP
-        ! so signal this in the corresponding reference DSD's by filling
-        ! the filename fields with "NOT USED" (this string is defined as 
-        ! the constant string parameter signal_unused_file)
-        !if (AuxClmFileUsed) filename_AuxClm = L2BP_Settings%AuxClm_filename
-        !if (AuxCalFileUsed) filename_AuxCal = L2BP_Settings%AuxCal_filename
+        if (AuxClmFileUsed) filename_AuxClm = L2BP_Settings%AuxClm_filename
+        if (AuxCalFileUsed) filename_AuxCal = L2BP_Settings%AuxCal_filename
 
         call WriteL2BCfile(L2B_iBRC, L2B_Headers, L2B, N_Meas_to_write, &
                       N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write, &
@@ -720,13 +696,7 @@ program L2B_processor
 111 continue
   !  #]
   !  #[ Closing
-  if (UseOptionalLogFile) then
-     call inspect_luns_at_program_end(open_fileunit_found,lun_message,&
-                                      disregard_unit=OptionalLogFileUnit)
-  else
-     call inspect_luns_at_program_end(open_fileunit_found,lun_message)
-  end if
-
+  call inspect_luns_at_program_end(open_fileunit_found,lun_message)
   IF (open_fileunit_found) &
        call logmsg(log_warn,"Warning at end of L2B_Processor: "//&
                trim(lun_message)//". This looks like a programming mistake...")
@@ -735,10 +705,7 @@ program L2B_processor
 
   ! this one must be closed as last one, since it closes the optional
   ! logfile, that the other close routines might write to. No code should
-  ! follow this statement (at least no code that might issue a log message).
-  ! However, this conflicts with the inspect_luns_at_program_end routine
-  ! above (which verifies that no files are left open), so therefore
-  ! the logfile fileunti is passed as exception to that routine.
+  ! follow this statement (at least no code that might issue a log message)
   call Close_Logging()
 
   !  #]

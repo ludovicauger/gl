@@ -9,7 +9,6 @@
 #    29-Apr-2009 added Set_Permissions2 script               #
 #    14-Sep-2009 added call to retrieve_compiler_versions.sc #
 #    04-Dec-2009 added Scripts/build_echo.sc script          #
-#    18-Jun-2010 handle groundtrack directory                #
 #                                                            #
 #------------------------------------------------------------#
 
@@ -38,14 +37,13 @@ L2BP_VERSION=`grep software_version support/aeolusconstants.F90 | cut -s -d'"' -
 # because all modules should be independant, and may only depend on the
 # modules in support (untill we decide otherwise),
 #  except for "main" which may depend and everything.
-# groundtrack directory is also excluded (used only at ECMWF)
 
 #SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v TempObjectsDir | grep -v Scripts | grep -v BUFR_install | grep -v BUFR_file_handling | grep -v BUFR_tables | grep -v Matlab_Tools | cut -d/ -f1`
 #
 # no longer excluded: BUFR_install, BUFR_file_handling, BUFR_tables
 # Potential TODO: shell variable to control exclusion of BUFR_* directories
 #
-SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v Application_Client_Example | grep -v TempObjectsDir | grep -v Scripts | grep -v Matlab_Tools | grep -v schemas | grep -v external | grep -v Python_Tools | grep -v groundtrack | cut -d/ -f1`
+SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v Application_Client_Example | grep -v TempObjectsDir | grep -v Scripts | grep -v Matlab_Tools | grep -v schemas | grep -v external | grep -v Python_Tools | cut -d/ -f1`
 
 
 SUBDIRS2 = support $(SUBDIRS1) main Application_Client_Example

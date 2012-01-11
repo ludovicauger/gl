@@ -56,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('TIMDIF',0,ZHOOK_HANDLE)
 IDATE  = KDATE
-ITIME  = KTIME/100
+ITIME  = KTIME
 
 !*          1.1   CHECK OBSERVATION TIME AND DATE
 
@@ -83,8 +83,6 @@ PTIM        =     REAL(ICNDDIF*NHOUPDAY*NMINPHOU +&
  & ITIMO100*NMINPHOU +&
  & (ITIME-ITIMO100*100) -&
  & NANMIN                     )  
-
-PTIM = PTIM + REAL(KTIME-100*ITIME,JPRB)/60.0
 
 !*
 !-----------------------------------------------------------------------

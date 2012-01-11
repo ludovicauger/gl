@@ -43,7 +43,7 @@ SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 ! Modified : 02-11-25 D. Giard  new formulation for extension zone
 ! Modified : 04-01-07 D. Giard  XPDS set to 0 by default
 ! Modified : 05-04-04 D. Giard  old ARPEGE cost function removed
-! Modified : Feb 2011 G.Mozdzynski OOPS cleaning, use of derived type TCSGLEG
+! Modified ; 16-12-10 M. Hortal addition of LNOEXTZ option
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,7 +52,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG, &
  & NDLUXL  ,NDLUNL  ,NDGUNG  ,NDLUNG  ,LNOEXTZ
 USE PTRSPOR  , ONLY : XREV     ,XPDS     ,XEXT
-USE YOMLEG   , ONLY : YRCSGLEG
+USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NTSTAGP  ,RSTRET
 USE YOMCLA   , ONLY : QMAX     ,QMIN     ,HMIN     ,XINCOC   ,SCEXT    ,&
  & LNEWORO  ,LNEWORO2  
@@ -147,14 +147,11 @@ IF (LNEWORO) THEN
   IF(LNOEXTZ) THEN
     DO JL=NDGUNG,NDGUXG
       ZFAK= 1.0_JPRB
-    ELSE
-      ZMU= (YRCSGLEG%RMU(JL)-1.0_JPRB)/(ZC2P1+YRCSGLEG%RMU(JL)*ZC2M1)
-      ZFAK= 1.0_JPRB+ZC2*ZMU
-    ENDIF
-    DO JI=1,NLOENG(JL)
-      IADR= JI+IADL(JL)
-      XPDS(IADR)= QMIN +(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN)&
-       & *(1.0_JPRB+XINCOC*ZOCE(JI,JL))  
+      DO JI=NDLUNG,NDLUXG
+        IADR= JI+IADL(JL)
+        XPDS(IADR)= QMIN +(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN)&
+         & *(1.0_JPRB+XINCOC*ZOCE(JI,JL))
+      ENDDO
     ENDDO
   ELSE
     DO JL=1,NDGLG
@@ -182,13 +179,11 @@ ELSEIF (LNEWORO2) THEN
   IF(LNOEXTZ) THEN
     DO JL=NDGUNG,NDGUXG
       ZFAK= 1.0_JPRB
-    ELSE
-      ZFAK= 1.0_JPRB+ZC2*((YRCSGLEG%RMU(JL)-1.0_JPRB)/2.0_JPRB)
-    ENDIF
-    DO JI=1,NLOENG(JL)
-      IADR= JI+IADL(JL)
-      XPDS(IADR)= (QMIN+(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN))&
-       & *(1.0_JPRB+XINCOC*ZOCE(JI,JL))  
+      DO JI=NDLUNG,NDLUXG
+        IADR= JI+IADL(JL)
+        XPDS(IADR)= (QMIN+(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN))&
+         & *(1.0_JPRB+XINCOC*ZOCE(JI,JL))  
+      ENDDO
     ENDDO
   ELSE
     DO JL=1,NDGLG

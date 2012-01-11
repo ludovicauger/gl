@@ -1,20 +1,19 @@
-#----------------------------------------------------------------#
-#    makefile to run the tests on the ReadL1Bdata                #
-#    module for the ADM L2B processor                            #
-#                                                                #
-#    Written by:  Jos de Kloe/David Tan                          #
-#    created:     28-Jul-2005                                    #
-#                                                                #
-#    Modifications:                                              #
-#    17-Mar-2011 J. de Kloe  updated to new L1B v5.07 test files #
-#                                                                #
-#----------------------------------------------------------------#
+#------------------------------------------------------#
+#    makefile to run the tests on the ReadL1Bdata      #
+#    module for the ADM L2B processor                  #
+#                                                      #
+#    Written by:  Jos de Kloe/David Tan                #
+#    created:     28-Jul-2005                          #
+#    last change: 22-Jun-2009                          #
+#------------------------------------------------------#
 
 # implemented tests:
-# run the TestReadL1Bdata program with these input test datasets:
-# A: N=67 case taken from test TN3_1_0054
-# B: N=30 case taken from test TN3_1_0055
-# C: N=20 case taken from the L1B installtest dataset
+# run the TestReadL1Bdata program with 2 different
+# test datasets from MF (M.L.-D., L1BP V1.04 post-FAT, 20061121)
+#               omit 4brc cloudlayers (PP, L1BP V1.05)
+#               add  MDA (L1BP V1.06)
+# TODO: phase out older L1BP datasets when format is more stable and
+#       when Test/main is rationalized
 #
 # remark: the @ makes the commands silent
 #         the - makes the makefile continue, also in case of errors
@@ -32,110 +31,174 @@ TESTINGDIR  = ../../L1B_file_handling/
 # executable to be used for testing
 EXECUTABLE1 = TestReadL1Bdata
 
-# COMPATIBILITY_FLAG = -AllowOldL1Bfiles
+COMPATIBILITY_FLAG = -AllowOldL1Bfiles
 
 # data files to be used for testing
 
-# N=67, NumBRC=2, taken from TN3_1_0054
-DATADIR_A  = ../../input_data/l1b_current_version/Test_TN3_1_0054/
-DATAFILE_A = AE_TEST_ALD_U_N_1B_20101002T000001988_000028051_017071_0001
-DATAFILE_A_DBL = $(DATAFILE_A).DBL
-DATAFILE_A_HDR = $(DATAFILE_A).HDR
+# L1B v1.04, N=67, NumBRC=2
+DATADIR_A  = ../../input_data/l1bv104_postfat_example01_20061121_N_67/
+DATAFILE_A = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
+DATAFILE01 = $(DATAFILE_A).DBL
+DATAFILE02 = $(DATAFILE_A).HDR
 
-# N=30, NumBRC=2, taken from TN3_1_0055
-DATADIR_B  = ../../input_data/l1b_current_version/Test_TN3_1_0055/
-DATAFILE_B = AE_TEST_ALD_U_N_1B_20101002T000002088_000027977_017071_0001
-DATAFILE_B_DBL = $(DATAFILE_B).DBL
-DATAFILE_B_HDR = $(DATAFILE_B).HDR
+# L1B v1.04, N=30, NumBRC=2
+DATADIR_B  = ../../input_data/l1bv104_postfat_example01_20061121_N_30/
+DATAFILE_B = AE_TEST_ALD_U_N_1B_20071002T000007536_000028000_000004_0001
+DATAFILE03 = $(DATAFILE_B).DBL
+DATAFILE04 = $(DATAFILE_B).HDR
 
-# N=20, NumBRC=133, taken from the L1B installtest dataset
-DATADIR_C  = ../../input_data/l1b_current_install_test_file/
-DATAFILE_C = AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001
-DATAFILE_C_DBL = $(DATAFILE_C).DBL
-DATAFILE_C_HDR = $(DATAFILE_C).HDR
+# L1B v1.05, N=67, NumBRC=4
+DATADIR_C  = ../../input_data/l1bv105_example02_20070309_cloudlayers/
+DATAFILE_C = AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001
+DATAFILE05 = $(DATAFILE_C).DBL
+DATAFILE06 = $(DATAFILE_C).HDR
 
-TESTOUTPUT_NF       = testoutput_nf.$(EXECUTABLE1)
-TESTOUTPUT_A        = testoutput_A.$(EXECUTABLE1)
-TESTOUTPUT_B        = testoutput_B.$(EXECUTABLE1)
-TESTOUTPUT_C        = testoutput_C.$(EXECUTABLE1)
+# L1B v1.06, N=20, NumBRC=133
+DATADIR_D  = ../../input_data/l1bv106_test_12345_ref_N_20/
+DATAFILE_D = AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001
+DATAFILE07 = $(DATAFILE_D).DBL
+DATAFILE08 = $(DATAFILE_D).HDR
 
-EXPECTEDTESTOUTPUT_NF = $(TESTOUTPUT_NF).expected
-EXPECTEDTESTOUTPUT_A  = $(TESTOUTPUT_A).expected
-EXPECTEDTESTOUTPUT_B  = $(TESTOUTPUT_B).expected
-EXPECTEDTESTOUTPUT_C  = $(TESTOUTPUT_C).expected
+# NOTE, a v.1.07 file is not yet present in the datapack
+#       I think it should be added as well. JK
 
-TEST_NF = test_nf.done
-TEST_A  = test_A.done
-TEST_B  = test_B.done
-TEST_C  = test_C.done
+# L1B v1.07, N=20, NumBRC=133
+DATADIR_E  = ../../input_data/l1bv107_test_12345_ref_N_20/
+DATAFILE_E = AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001
+DATAFILE09 = $(DATAFILE_E).DBL
+DATAFILE10 = $(DATAFILE_E).HDR
 
-all: $(TEST_NF) $(TEST_A) $(TEST_B) $(TEST_C)
+# L1B v1.08, N=20, NumBRC=133
+DATADIR_F  = ../../input_data/l1bv108_test_12345_ref_N_20/
+DATAFILE_F = AE_OPER_ALD_U_N_1B_20071002T001842036_003696000_000005_0001
+DATAFILE11 = $(DATAFILE_F).DBL
+DATAFILE12 = $(DATAFILE_F).HDR
+
+TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
+TESTOUTPUT2         = testoutput2.$(EXECUTABLE1)
+TESTOUTPUT3         = testoutput3.$(EXECUTABLE1)
+TESTOUTPUT4         = testoutput4.$(EXECUTABLE1)
+TESTOUTPUT5         = testoutput5.$(EXECUTABLE1)
+TESTOUTPUT6         = testoutput6.$(EXECUTABLE1)
+TESTOUTPUT7         = testoutput7.$(EXECUTABLE1)
+EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
+EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
+EXPECTEDTESTOUTPUT3 = $(TESTOUTPUT3).expected
+EXPECTEDTESTOUTPUT4 = $(TESTOUTPUT4).expected
+EXPECTEDTESTOUTPUT5 = $(TESTOUTPUT5).expected
+EXPECTEDTESTOUTPUT6 = $(TESTOUTPUT6).expected
+EXPECTEDTESTOUTPUT7 = $(TESTOUTPUT7).expected
+
+TEST1 = test1.done
+TEST2 = test2.done
+TEST3 = test3.done
+TEST4 = test4.done
+TEST5 = test5.done
+TEST6 = test6.done
+TEST7 = test7.done
+
+all: $(TEST1) $(TEST2) $(TEST3) $(TEST4) $(TEST5) $(TEST7)
+# TEST6 omitted (for now)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
 #--------------------------------------------------------------------
-$(TEST_NF): $(TESTOUTPUT_NF)
-	@-../compare_result_reals $(TESTOUTPUT_NF) \
-                                  $(EXPECTEDTESTOUTPUT_NF) NF; touch $(TEST_NF)
-$(TEST_A): $(TESTOUTPUT_A)
-	@-../compare_result_reals $(TESTOUTPUT_A) \
-                                  $(EXPECTEDTESTOUTPUT_A) A; touch $(TEST_A)
-$(TEST_B): $(TESTOUTPUT_B)
-	@-../compare_result_reals $(TESTOUTPUT_B) \
-                                  $(EXPECTEDTESTOUTPUT_B) B; touch $(TEST_B)
-$(TEST_C): $(TESTOUTPUT_C)
-	@-../compare_result_reals $(TESTOUTPUT_C) \
-                                  $(EXPECTEDTESTOUTPUT_C) C; touch $(TEST_C)
+$(TEST1): $(TESTOUTPUT1)
+	@-../compare_result $(TESTOUTPUT1) $(EXPECTEDTESTOUTPUT1) 1; touch $(TEST1)
+
+$(TEST2): $(TESTOUTPUT2)
+	@-../compare_result_reals $(TESTOUTPUT2) $(EXPECTEDTESTOUTPUT2) 2; touch $(TEST2)
+
+$(TEST3): $(TESTOUTPUT3)
+	@-../compare_result_reals $(TESTOUTPUT3) $(EXPECTEDTESTOUTPUT3) 3; touch $(TEST3)
+
+$(TEST4): $(TESTOUTPUT4)
+	@-../compare_result_reals $(TESTOUTPUT4) $(EXPECTEDTESTOUTPUT4) 4; touch $(TEST4)
+
+$(TEST5): $(TESTOUTPUT5)
+	@-../compare_result_reals $(TESTOUTPUT5) $(EXPECTEDTESTOUTPUT5) 5; touch $(TEST5)
+
+$(TEST6): $(TESTOUTPUT6)
+	@-../compare_result_reals $(TESTOUTPUT6) $(EXPECTEDTESTOUTPUT6) 6; touch $(TEST6)
+
+$(TEST7): $(TESTOUTPUT7)
+	@-../compare_result_reals $(TESTOUTPUT7) $(EXPECTEDTESTOUTPUT7) 7; touch $(TEST7)
 
 #--------------------------------------------------------------------
 # execute the executable to be tested
 #--------------------------------------------------------------------
 # test without datafile
-$(TESTOUTPUT_NF): $(EXECUTABLE1)
+$(TESTOUTPUT1): $(EXECUTABLE1)
 	@echo "==>an error is expected at this position"
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT_NF).tmp
-	@-../simplify_logging_lines $(TESTOUTPUT_NF).tmp \
-                                    $(TESTOUTPUT_NF) > /dev/null
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT1).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1) > /dev/null
 
-# NOTE: (this is probably obsolete now, but keeping this doesn't hurt)
-# The links are created only just before running the actual test
+# NOTE: I changed the way the linking to the datafiles is done.
+# The links are now created only just before running the actual test
 # and deleted immediately afterwards. This is needed to allow several
 # datafiles having the same name (but with different versions).
 # Renaming them is not a good solution because then the filename becomes
 # inconsistent with the FixedHeader content. JK.
 
-# test with N=67, NumBRC=2; case A
-$(TESTOUTPUT_A): $(EXECUTABLE1)
-	@-../check_datafile_exists $(DATADIR_A)$(DATAFILE_A_DBL)
-	@-../check_datafile_exists $(DATADIR_A)$(DATAFILE_A_HDR)
-	@$(LN) $(LNFLAGS) $(DATADIR_A)$(DATAFILE_A_DBL) $(DATAFILE_A_DBL)
-	@$(LN) $(LNFLAGS) $(DATADIR_A)$(DATAFILE_A_HDR) $(DATAFILE_A_HDR)
-	@-./$(EXECUTABLE1) $(DATAFILE_A) > $(TESTOUTPUT_A).tmp
-	@-../simplify_logging_lines $(TESTOUTPUT_A).tmp \
-                                    $(TESTOUTPUT_A) > /dev/null
-	@$(RM) $(RMFLAGS) $(DATAFILE_A_DBL) $(DATAFILE_A_HDR)
+# test with L1B v1.04 N=67 datafile
+$(TESTOUTPUT2): $(EXECUTABLE1)
+	@-../check_datafile_exists $(DATADIR_A)$(DATAFILE01)
+	@-../check_datafile_exists $(DATADIR_A)$(DATAFILE02)
+	@$(LN) $(LNFLAGS)          $(DATADIR_A)$(DATAFILE01) $(DATAFILE01)
+	@$(LN) $(LNFLAGS)          $(DATADIR_A)$(DATAFILE02) $(DATAFILE02)
+	@-./$(EXECUTABLE1) $(DATAFILE_A) $(COMPATIBILITY_FLAG) > $(TESTOUTPUT2).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT2).tmp $(TESTOUTPUT2) > /dev/null
+	@$(RM) $(RMFLAGS) $(DATAFILE01) $(DATAFILE02)
 
-# test with N=30, NumBRC=2; case B
-$(TESTOUTPUT_B): $(EXECUTABLE1)
-	@-../check_datafile_exists $(DATADIR_B)$(DATAFILE_B_DBL)
-	@-../check_datafile_exists $(DATADIR_B)$(DATAFILE_B_HDR)
-	@$(LN) $(LNFLAGS) $(DATADIR_B)$(DATAFILE_B_DBL) $(DATAFILE_B_DBL)
-	@$(LN) $(LNFLAGS) $(DATADIR_B)$(DATAFILE_B_HDR) $(DATAFILE_B_HDR)
-	@-./$(EXECUTABLE1) $(DATAFILE_B) > $(TESTOUTPUT_B).tmp
-	@-../simplify_logging_lines $(TESTOUTPUT_B).tmp \
-                                    $(TESTOUTPUT_B) > /dev/null
-	@$(RM) $(RMFLAGS) $(DATAFILE_B_DBL) $(DATAFILE_B_HDR)
+# test with L1B v1.04 N=30 datafile
+$(TESTOUTPUT3): $(EXECUTABLE1)
+	@-../check_datafile_exists $(DATADIR_B)$(DATAFILE03)
+	@-../check_datafile_exists $(DATADIR_B)$(DATAFILE04)
+	@$(LN) $(LNFLAGS)          $(DATADIR_B)$(DATAFILE03) $(DATAFILE03)
+	@$(LN) $(LNFLAGS)          $(DATADIR_B)$(DATAFILE04) $(DATAFILE04)
+	@-./$(EXECUTABLE1) $(DATAFILE_B) $(COMPATIBILITY_FLAG) > $(TESTOUTPUT3).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT3).tmp $(TESTOUTPUT3) > /dev/null
+	@$(RM) $(RMFLAGS) $(DATAFILE03) $(DATAFILE04)
 
-# test with N=20, NumBRC=133; case C
-$(TESTOUTPUT_C): $(EXECUTABLE1)
-	@-../check_datafile_exists $(DATADIR_C)$(DATAFILE_C_DBL)
-	@-../check_datafile_exists $(DATADIR_C)$(DATAFILE_C_HDR)
-	@$(LN) $(LNFLAGS) $(DATADIR_C)$(DATAFILE_C_DBL) $(DATAFILE_C_DBL)
-	@$(LN) $(LNFLAGS) $(DATADIR_C)$(DATAFILE_C_HDR) $(DATAFILE_C_HDR)
-	@-./$(EXECUTABLE1) $(DATAFILE_C) > $(TESTOUTPUT_C).tmp
-	@-../simplify_logging_lines $(TESTOUTPUT_C).tmp \
-                                    $(TESTOUTPUT_C) > /dev/null
-	@$(RM) $(RMFLAGS) $(DATAFILE_C_DBL) $(DATAFILE_C_HDR)
+# test with L1B V1.05 N=67 datafile
+$(TESTOUTPUT4): $(EXECUTABLE1)
+	@-../check_datafile_exists $(DATADIR_C)$(DATAFILE05)
+	@-../check_datafile_exists $(DATADIR_C)$(DATAFILE06)
+	@$(LN) $(LNFLAGS)          $(DATADIR_C)$(DATAFILE05) $(DATAFILE05)
+	@$(LN) $(LNFLAGS)          $(DATADIR_C)$(DATAFILE06) $(DATAFILE06)
+	@-./$(EXECUTABLE1) $(DATAFILE_C) $(COMPATIBILITY_FLAG) > $(TESTOUTPUT4).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT4).tmp $(TESTOUTPUT4) > /dev/null
+	@$(RM) $(RMFLAGS) $(DATAFILE05) $(DATAFILE06)
+
+# test with L1B V1.06 N=20 datafile, NumBRC reduced from 133 to 4
+$(TESTOUTPUT5): $(EXECUTABLE1)
+	@-../check_datafile_exists $(DATADIR_D)$(DATAFILE07)
+	@-../check_datafile_exists $(DATADIR_D)$(DATAFILE08)
+	@$(LN) $(LNFLAGS)          $(DATADIR_D)$(DATAFILE07) $(DATAFILE07)
+	@$(LN) $(LNFLAGS)          $(DATADIR_D)$(DATAFILE08) $(DATAFILE08)
+	@-./$(EXECUTABLE1) $(DATAFILE_D) -NumBRC 4 $(COMPATIBILITY_FLAG) > $(TESTOUTPUT5).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT5).tmp $(TESTOUTPUT5) > /dev/null
+	@$(RM) $(RMFLAGS) $(DATAFILE07) $(DATAFILE08)
+
+# test with L1B V1.07 N=20 datafile, NumBRC reduced from 133 to 4
+$(TESTOUTPUT6): $(EXECUTABLE1)
+	@-../check_datafile_exists $(DATADIR_E)$(DATAFILE09)
+	@-../check_datafile_exists $(DATADIR_E)$(DATAFILE10)
+	@$(LN) $(LNFLAGS)          $(DATADIR_E)$(DATAFILE09) $(DATAFILE09)
+	@$(LN) $(LNFLAGS)          $(DATADIR_E)$(DATAFILE10) $(DATAFILE10)
+	@-./$(EXECUTABLE1) $(DATAFILE_E) -NumBRC 4 $(COMPATIBILITY_FLAG) > $(TESTOUTPUT6).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT6).tmp $(TESTOUTPUT6) > /dev/null
+	@$(RM) $(RMFLAGS) $(DATAFILE09) $(DATAFILE10)
+
+# test with L1B V1.08 N=20 datafile
+$(TESTOUTPUT7): $(EXECUTABLE1)
+	@-../check_datafile_exists $(DATADIR_F)$(DATAFILE11)
+	@-../check_datafile_exists $(DATADIR_F)$(DATAFILE12)
+	@$(LN) $(LNFLAGS)          $(DATADIR_F)$(DATAFILE11) $(DATAFILE11)
+	@$(LN) $(LNFLAGS)          $(DATADIR_F)$(DATAFILE12) $(DATAFILE12)
+	@-./$(EXECUTABLE1) $(DATAFILE_F) $(COMPATIBILITY_FLAG) > $(TESTOUTPUT7).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT7).tmp $(TESTOUTPUT7) > /dev/null
+	@$(RM) $(RMFLAGS) $(DATAFILE11) $(DATAFILE12)
 
 #--------------------------------------------------------------------
 # make a symlink to the executable
@@ -149,14 +212,20 @@ $(EXECUTABLE1): $(DATAFILE1) $(DATAFILE2)
 #--------------------------------------------------------------------
 .PHONY : clean
 clean:
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT_NF)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT_A)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT_B)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT_C)
-	@$(RM) $(RMFLAGS) $(TEST_NF)
-	@$(RM) $(RMFLAGS) $(TEST_A)
-	@$(RM) $(RMFLAGS) $(TEST_B)
-	@$(RM) $(RMFLAGS) $(TEST_C)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT1)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT2)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT3)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT4)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT5)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT6)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT7)
+	@$(RM) $(RMFLAGS) $(TEST1)
+	@$(RM) $(RMFLAGS) $(TEST2)
+	@$(RM) $(RMFLAGS) $(TEST3)
+	@$(RM) $(RMFLAGS) $(TEST4)
+	@$(RM) $(RMFLAGS) $(TEST5)
+	@$(RM) $(RMFLAGS) $(TEST6)
+	@$(RM) $(RMFLAGS) $(TEST7)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
 	@$(RM) $(RMFLAGS) *.tmp
 #--------------------------------------------------------------------

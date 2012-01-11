@@ -1,10 +1,12 @@
 ! ---------------------------------------------------------------
+#ifdef DOC
 
 ! These functions are used to compute the relaxation coefficient:
 
 ! FEZBP and FEZBM are the profiles of the relaxation coefficient
 
 ! FEZE is the exponent e of z**e=x**e+y**e
+#endif
 
 REAL(KIND=JPRB) :: FEZBP, FEZBM, FEZE
 REAL(KIND=JPRB) :: PZ, PEPA, PALP

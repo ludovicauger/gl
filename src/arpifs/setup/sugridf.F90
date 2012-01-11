@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NGPBLKS
 USE YOMGEM   , ONLY : NGPTOT 
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMGC    , ONLY : GEMU, GELAM
 USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF ,LCANARI
 USE SURFACE_FIELDS_MIX, ONLY : GPOPER, &
  & YSP_SBD, SP_SB, YSP_RRD, SP_RR, YSD_WSD, SD_WS, &
@@ -67,7 +67,6 @@ USE YOMDYNCORE, ONLY: LAQUA
 !      06-01-06 A. Alias Sulfate and volcano aerosols added
 !      M.Hamrud      01-Jul-2006 Revised surface fields
 !      R. El Khatib  26-Nov-2008  Cleaning
-!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !     ----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -141,7 +140,7 @@ IF (.NOT.LARPEGEF.AND.(N3DINI == 0 .OR. N3DINI == 3 )) THEN
 ENDIF
 
 IF (LAQUA) THEN
-  CALL GP_SSTAQUA(YRGSGEOM_NB%GEMU,YRGSGEOM_NB%GELAM,SP_SB,SP_SG,SP_RR,SD_VF)
+  CALL GP_SSTAQUA(GEMU,GELAM,SP_SB,SP_SG,SP_RR,SD_VF)
 ENDIF
 
 !*       7.    GRID-POINT NORMS

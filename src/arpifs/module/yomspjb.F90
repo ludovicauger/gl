@@ -1,10 +1,17 @@
 MODULE YOMSPJB
 
 USE PARKIND1  ,ONLY : JPRB
+USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 
 SAVE
+
+!     ------------------------------------------------------------------
+
+!*    Spectral Jb arrays
+
+TYPE(SPECTRAL_FIELD) :: SPJB
 
 !     ------------------------------------------------------------------
 

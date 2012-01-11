@@ -1,357 +1,413 @@
 
-SUBROUTINE rttov_opdep_9_solar( &
-            & nlayers,     &
-            & chanprof,    &
-            & profiles,    &
-            & sun,         &
-            & predictors,  &
-            & coef,        &
-            & opdp_path,   &
-            & opdpsun_ref)
-!
-! Description:
-!  To calculate optical depths for a number of channels
-!  and profiles from every pressure level to space.
-! To interpolate optical depths on to levels of radiative transfer model
-! (which, at present, entails only surface transmittance, as
-! other optical depths are on *rt* levels) and to convert
-! optical depths to transmittances.
-!
-! Code based on OPDEP and RTTAU from previous versions of RTTOV
-! Only one profile per call
-!
-! Copyright:
-!    This software was developed within the context of
-!    the EUMETSAT Satellite Application Facility on
-!    Numerical Weather Prediction (NWP SAF), under the
-!    Cooperation Agreement dated 25 November 1998, between
-!    EUMETSAT and the Met Office, UK, by one or more partners
-!    within the NWP SAF. The partners in the NWP SAF are
-!    the Met Office, ECMWF, KNMI and MeteoFrance.
-!
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
-!
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0    01/06/2005  Marco Matricardi (ECMWF):
-!            --       New routine based on rttov_transmit.F90.
-!                     Variable trace gases, CO2, N2O,CO and CH4
-!                     have been introduced for AIRS and IASI
-!  1.1    29/01/2007  Modified to remove polarisation (R Saunders)
-!  1.2    27/02/2009  Profile levels to include ToA. Distinguish between
-!                     layer arrays and level arrays - size, index
-!                     labels, looping (P. Rayer)
-!  1.3    30/06/2009  Use rttov9 constant intervals from rttov_const
-!                     and change test on upper bounds from <= to <
-!                     Philippe Marguinaud
-!  1.4    03/11/2009  Transmittances / optical depths on levels (A Geer)
-!  1.5    05/07/2010  Remove addsolar flag from profiles structure (J Hocking)
-!  1.6    04/08/2010  Move addsolar check to calling routine (J Hocking)
-!  1.7    14/12/2010  Use traj0_sta%sun array to flag channels for which solar calculations
-!                     should be performed (J Hocking)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Parameters:
-! Imported Type Definitions:
-  USE rttov_types, ONLY :  &
-       & rttov_chanprof,  &
-       & rttov_coef,      &
-       & predictors_Type, &
-       & opdp_path_Type,  &
-       & profile_Type
-  USE parkind1, ONLY : jpim, jprb, jplm
-!INTF_OFF
-  USE rttov_const, ONLY :  &
-       & rttov9_wv2000_00, &
-       & rttov9_wv2295_25, &
-       & rttov9_wv2360_00, &
-       & max_sol_zen
-  USE yomhook, ONLY : LHOOK, DR_HOOK
-!INTF_ON
-  IMPLICIT NONE
-!subroutine arguments:
-  INTEGER(KIND=jpim)   , INTENT(IN)    :: nlayers                             ! Number of pressure levels
-  TYPE(rttov_chanprof ), INTENT(IN)    :: chanprof(:)                         ! Channel indices
-  TYPE(profile_Type   ), INTENT(IN)    :: profiles(:)                         ! Atmospheric profiles
-  LOGICAL(KIND=jplm)   , INTENT(IN)    :: sun(size(chanprof))
-  TYPE(predictors_Type), INTENT(IN)    :: predictors                          ! Predictors
-  TYPE(rttov_coef     ), INTENT(IN)    :: coef                                ! Coefficients
-  TYPE(opdp_path_Type ), INTENT(INOUT) :: opdp_path
-  REAL(KIND=jprb)      , INTENT(OUT)   :: opdpsun_ref(nlayers, size(chanprof))! layer optical depth
-!INTF_END
-!local variables:
-  REAL   (KIND=jprb) :: opticaldepth(nlayers, size(chanprof))    ! raw layer optical depth
-  REAL   (KIND=jprb) :: chanx
-  INTEGER(KIND=jpim) :: lev         , lay, chan, j, prof, nlevels! loop variables
-! cloud liquid water local variables
-  INTEGER(KIND=jpim) :: ii
-  INTEGER(KIND=jpim) :: nchannels                                ! Number of radiances computed (channels used * profiles)
-  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
-!- End of header --------------------------------------------------------
-  IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_9_SOLAR', 0_jpim, ZHOOK_HANDLE)
-  nchannels = size(chanprof)
-  nlevels   = nlayers + 1
-!-----------------------------------------
-!1. calculate layer gaseous optical depths
-!-----------------------------------------
-!--------------------------
-!1.1 start with mixed gases
-!--------------------------
-  DO j = 1, nchannels
-    chan  = chanprof(j)%chan
-    prof  = chanprof(j)%prof
-    IF (sun(j)) THEN
-      DO lay = 1, nlayers
-        opticaldepth(lay, j) = coef%mixedgas(lay, chan, 1) * predictors%mixedgas_sun(1, lay, prof)
-        DO ii = 2, 8
-          opticaldepth(lay, j) =      &
-            & opticaldepth(lay, j) + coef%mixedgas(lay, chan, ii) * predictors%mixedgas_sun(ii, lay, prof)
-        ENDDO
-        opticaldepth(lay, j) =      &
-          & opticaldepth(lay, j) + coef%mixedgas(lay, chan, 9) * predictors%mixedgas_sun(9, lay, prof)
-        opticaldepth(lay, j) =      &
-          & opticaldepth(lay, j) + coef%mixedgas(lay, chan, 10) * predictors%mixedgas_sun(10, lay, prof)
-      ENDDO
-    ENDIF
-  ENDDO
-!--------------------
-!1.2 add water vapour
-!--------------------
-  DO j = 1, nchannels
-    chan  = chanprof(j)%chan
-    chanx = coef%ff_cwn(chan)
-    prof  = chanprof(j)%prof
-    IF (sun(j)) THEN
-      IF (chanx >= rttov9_wv2000_00 .AND. chanx < rttov9_wv2295_25) THEN
-        DO lay = 1, nlayers
-          DO ii = 1, 13
-            opticaldepth(lay, j) =      &
-              & opticaldepth(lay, j) + coef%watervapour(lay, chan, ii) * predictors%watervapour_sun(ii, lay, prof)
-          ENDDO
-          IF (coef%nco2 > 0) THEN
-            opticaldepth(lay, j) =      &
-              & opticaldepth(lay, j) + coef%watervapour(lay, chan, 14) * predictors%co2_sun(1, lay, prof)
-          ENDIF
-          IF (coef%nco > 0) THEN
-            opticaldepth(lay, j) =      &
-              & opticaldepth(lay, j) + coef%watervapour(lay, chan, 15) * predictors%co_sun(1, lay, prof)
-          ENDIF
-        ENDDO
-      ELSE IF (chanx >= rttov9_wv2295_25 .AND. chanx < rttov9_wv2360_00) THEN
-        DO lay = 1, nlayers
-          DO ii = 1, 9
-            opticaldepth(lay, j) =      &
-              & opticaldepth(lay, j) + coef%watervapour(lay, chan, ii) * predictors%watervapour_sun(ii, lay, prof)
-          ENDDO
-          opticaldepth(lay, j) =      &
-            & opticaldepth(lay, j) + coef%watervapour(lay, chan, 10) * predictors%watervapour_sun(14, lay, prof)
-          opticaldepth(lay, j) =      &
-            & opticaldepth(lay, j) + coef%watervapour(lay, chan, 11) * predictors%watervapour_sun(11, lay, prof)
-          opticaldepth(lay, j) =      &
-            & opticaldepth(lay, j) + coef%watervapour(lay, chan, 12) * predictors%watervapour_sun(12, lay, prof)
-          opticaldepth(lay, j) =      &
-            & opticaldepth(lay, j) + coef%watervapour(lay, chan, 13) * predictors%watervapour_sun(13, lay, prof)
-        ENDDO
-      ELSE
-        DO lay = 1, nlayers
-          DO ii = 1, 9
-            opticaldepth(lay, j) =      &
-              & opticaldepth(lay, j) + coef%watervapour(lay, chan, ii) * predictors%watervapour_sun(ii, lay, prof)
-          ENDDO
-          opticaldepth(lay, j) =      &
-            & opticaldepth(lay, j) + coef%watervapour(lay, chan, 10) * predictors%watervapour_sun(14, lay, prof)
-          opticaldepth(lay, j) =      &
-            & opticaldepth(lay, j) + coef%watervapour(lay, chan, 11) * predictors%watervapour_sun(11, lay, prof)
-          opticaldepth(lay, j) =      &
-            & opticaldepth(lay, j) + coef%watervapour(lay, chan, 12) * predictors%watervapour_sun(12, lay, prof)
-          opticaldepth(lay, j) =      &
-            & opticaldepth(lay, j) + coef%watervapour(lay, chan, 13) * predictors%watervapour_sun(15, lay, prof)
-          IF (coef%nch4 > 0) THEN
-            opticaldepth(lay, j) =      &
-              & opticaldepth(lay, j) + coef%watervapour(lay, chan, 14) * predictors%ch4_sun(1, lay, prof) ** 1.25
-            opticaldepth(lay, j) = opticaldepth(lay, j) +                                     &
-              & coef%watervapour(lay, chan, 15) * predictors%ch4_sun(1, lay, prof) ** 0.25 *  &
-              & predictors%ch4_sun(3, lay, prof)
-          ENDIF
-        ENDDO
-      ENDIF
-    ENDIF
-  ENDDO
-!-------------
-!1.3 add ozone
-!-------------
-  IF (coef%nozone > 0) THEN
-    DO j = 1, nchannels
-      chan  = chanprof(j)%chan
-      prof  = chanprof(j)%prof
-      IF (sun(j)) THEN
-        DO lay = 1, nlayers
-          DO ii = 1, 13
-            opticaldepth(lay, j) =      &
-              & opticaldepth(lay, j) + coef%ozone(lay, chan, ii) * predictors%ozone_sun(ii, lay, prof)
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDDO
-  ENDIF
-!------------------------------
-!1.4 add Water Vapour Continuum
-!------------------------------
-  IF (coef%nwvcont > 0) THEN
-    DO j = 1, nchannels
-      chan = chanprof(j)%chan
-      prof = chanprof(j)%prof
-      IF (sun(j)) THEN
-        DO lay = 1, nlayers
-          DO ii = 1, coef%nwvcont
-            opticaldepth(lay, j) =      &
-              & opticaldepth(lay, j) + coef%wvcont(lay, chan, ii) * predictors%wvcont_sun(ii, lay, prof)
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDDO
-  ENDIF
-!-----------
-!1.5 add CO2
-!-----------
-  IF (coef%nco2 > 0) THEN
-    DO j = 1, nchannels
-      chan  = chanprof(j)%chan
-      chanx = coef%ff_cwn(chan)
-      prof  = chanprof(j)%prof
-      IF (sun(j)) THEN
-        IF (chanx >= rttov9_wv2000_00 .AND. chanx < rttov9_wv2295_25) THEN
-          DO lay = 1, nlayers
-            DO ii = 1, 14
-              opticaldepth(lay, j) =      &
-                & opticaldepth(lay, j) + coef%co2(lay, chan, ii) * predictors%co2_sun(ii, lay, prof)
-            ENDDO
-          ENDDO
-        ELSE
-          DO lay = 1, nlayers
-            DO ii = 1, 7
-              opticaldepth(lay, j) =      &
-                & opticaldepth(lay, j) + coef%co2(lay, chan, ii) * predictors%co2_sun(ii, lay, prof)
-            ENDDO
-            opticaldepth(lay, j) = opticaldepth(lay, j) + coef%co2(lay, chan, 8) * predictors%co2_sun(9, lay, prof)
-            opticaldepth(lay, j) = opticaldepth(lay, j) + coef%co2(lay, chan, 9) * predictors%co2_sun(10, lay, prof)
-            opticaldepth(lay, j) = opticaldepth(lay, j) + coef%co2(lay, chan, 10) * predictors%co2_sun(11, lay, prof)
-            opticaldepth(lay, j) = opticaldepth(lay, j) + coef%co2(lay, chan, 11) * predictors%co2_sun(12, lay, prof)
-            opticaldepth(lay, j) = opticaldepth(lay, j) + coef%co2(lay, chan, 12) * predictors%co2_sun(13, lay, prof)
-            opticaldepth(lay, j) = opticaldepth(lay, j) + coef%co2(lay, chan, 13) * predictors%co2_sun(14, lay, prof)
-          ENDDO
-        ENDIF
-      ENDIF
-    ENDDO
-  ENDIF
-!-----------
-!1.6 add N2O
-!-----------
-  IF (coef%nn2o > 0) THEN
-    DO j = 1, nchannels
-      chan  = chanprof(j)%chan
-      chanx = coef%ff_cwn(chan)
-      prof  = chanprof(j)%prof
-      IF (sun(j)) THEN
-        IF (chanx >= rttov9_wv2000_00 .AND. chanx < rttov9_wv2295_25) THEN
-          DO lay = 1, nlayers
-            DO ii = 1, 10
-              opticaldepth(lay, j) =      &
-                & opticaldepth(lay, j) + coef%n2o(lay, chan, ii) * predictors%n2o_sun(ii, lay, prof)
-            ENDDO
-            IF (coef%nco > 0) THEN
-              opticaldepth(lay, j) = opticaldepth(lay, j) + coef%n2o(lay, chan, 11) * predictors%co_sun(1, lay, prof)
-              opticaldepth(lay, j) = opticaldepth(lay, j) +      &
-                & coef%n2o(lay, chan, 12) * predictors%co_sun(1, lay, prof) ** 3 / predictors%co_sun(8, lay, prof)
-            ENDIF
-            opticaldepth(lay, j) = opticaldepth(lay, j) + coef%n2o(lay, chan, 13) * predictors%n2o_sun(11, lay, prof)
-            opticaldepth(lay, j) = opticaldepth(lay, j) + coef%n2o(lay, chan, 14) * predictors%n2o_sun(12, lay, prof)
-          ENDDO
-        ELSE
-          DO lay = 1, nlayers
-            DO ii = 1, 12
-              opticaldepth(lay, j) =      &
-                & opticaldepth(lay, j) + coef%n2o(lay, chan, ii) * predictors%n2o_sun(ii, lay, prof)
-            ENDDO
-          ENDDO
-        ENDIF
-      ENDIF
-    ENDDO
-  ENDIF
-!-----------
-!1.7 add CO
-!-----------
-  IF (coef%nco > 0) THEN
-    DO j = 1, nchannels
-      chan  = chanprof(j)%chan
-      prof  = chanprof(j)%prof
-      IF (sun(j)) THEN
-        DO lay = 1, nlayers
-          DO ii = 1, 12
-            opticaldepth(lay, j) = opticaldepth(lay, j) + coef%co(lay, chan, ii) * predictors%co_sun(ii, lay, prof)
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDDO
-  ENDIF
-!-----------
-!1.8 add CH4
-!-----------
-  IF (coef%nch4 > 0) THEN
-    DO j = 1, nchannels
-      chan = chanprof(j)%chan
-      prof = chanprof(j)%prof
-      IF (sun(j)) THEN
-        DO lay = 1, nlayers
-          DO ii = 1, coef%nch4
-            opticaldepth(lay, j) = opticaldepth(lay, j) + coef%ch4(lay, chan, ii) * predictors%ch4_sun(ii, lay, prof)
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDDO
-  ENDIF
-!----------------------------------------
-!2. Assemble layer optical depths
-!----------------------------------------
-! note that optical depth in the calculations is negative
-! gamma correction done in rttov_transmit_9_solar
-! single layer
-! put raw opticaldepth in reference array for TL, AD and K calculations
-! then check if opticaldepth is sensible and constrain if necessary.
-  DO j = 1, nchannels
-    IF (sun(j)) THEN
-      DO lay = 1, nlayers
-        opdpsun_ref(lay, j) = opticaldepth(lay, j)
-        IF (opticaldepth(lay, j) > 0.0_JPRB) THEN
-          opticaldepth(lay, j) = 0.0_JPRB
-        ENDIF
-      ENDDO
-    ENDIF
-  ENDDO
-! path to space
-  opdp_path%sun_level = 0.0_jprb
-  DO j = 1, nchannels
-    IF (sun(j)) THEN
-      opdp_path%sun_level(1, j) = 0.0_jprb
-      DO lev = 2, nlevels
-        lay = lev - 1
-        opdp_path%sun_level(lev, j) = opdp_path%sun_level(lev - 1, j) + opticaldepth(lay, j)
-      ENDDO
-    ENDIF
-  ENDDO
-  IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_9_SOLAR', 1_jpim, ZHOOK_HANDLE)
-END SUBROUTINE rttov_opdep_9_solar
+Subroutine rttov_opdep_9_solar( &
+      & nchannels,            &! in
+      & nprofiles,            &! in
+      & nlevels,              &! in
+      & channels,             &! in
+      & lprofiles,            &! in
+      & profiles,             &! in    ! for solar switch 
+      & predictors,           &! in
+      & aux,                  &! in
+      & coef,                 &! in
+      & opdp_path,            &! inout
+      & opdpsun_ref)           ! out
+ !
+  ! Description:
+  !  To calculate optical depths for a number of channels
+  !  and profiles from every pressure level to space.
+  ! To interpolate optical depths on to levels of radiative transfer model
+  ! (which, at present, entails only surface transmittance, as
+  ! other optical depths are on *rt* levels) and to convert
+  ! optical depths to transmittances.
+  !
+  ! Code based on OPDEP and RTTAU from previous versions of RTTOV
+  ! Only one profile per call
+  !
+  ! Copyright:
+  !    This software was developed within the context of 
+  !    the EUMETSAT Satellite Application Facility on 
+  !    Numerical Weather Prediction (NWP SAF), under the 
+  !    Cooperation Agreement dated 25 November 1998, between 
+  !    EUMETSAT and the Met Office, UK, by one or more partners 
+  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    the Met Office, ECMWF, KNMI and MeteoFrance.
+  ! 
+  !    Copyright 2002, EUMETSAT, All Rights Reserved.
+  !
+  ! Method:
+  !
+  ! Current Code Owner: SAF NWP
+  !
+  ! History:
+  ! Version   Date     Comment
+  ! -------   ----     -------
+  !  1.0    01/06/2005  Marco Matricardi (ECMWF):                        
+  !            --       New routine based on rttov_transmit.F90.
+  !                     Variable trace gases, CO2, N2O,CO and CH4
+  !                     have been introduced for AIRS and IASI
+  !  1.1    29/01/2007  Modified to remove polarisation (R Saunders)
+  !
+  ! Code Description:
+  !   Language:           Fortran 90.
+  !   Software Standards: "European Standards for Writing and
+  !     Documenting Exchangeable Fortran 90 Code".
+  !
+  ! Declarations:
+  ! Modules used:
+
+  ! Imported Parameters:
+  Use rttov_const, Only: &
+        & sensor_id_mw   ,&
+        & max_optical_depth  
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+  ! Imported Type Definitions:
+  Use rttov_types, Only :    &
+        & rttov_coef         ,&
+        & predictors_Type    ,&
+        & opdp_path_Type  ,&
+        & profile_aux        ,&
+        & profile_Type  
+
+  Use parkind1, Only : jpim     ,jprb
+  Implicit None
+
+  !subroutine arguments:
+  Integer(Kind=jpim),     Intent(in)    :: nchannels                               ! Number of output radiances
+  Integer(Kind=jpim),     Intent(in)    :: nprofiles                               ! Number of profiles
+  Integer(Kind=jpim),     Intent(in)    :: nlevels                                 ! Number of pressure levels
+  Integer(Kind=jpim),     Intent(in)    :: channels(nchannels)                     ! Channel indices
+  Integer(Kind=jpim),     Intent(in)    :: lprofiles(nchannels)                    ! Profiles indices
+  Type(predictors_Type),  Intent(in)    :: predictors                 ! Predictors
+  Type(rttov_coef),       Intent(in)    :: coef                                    ! Coefficients
+  Type(opdp_path_Type),   Intent(inout) :: opdp_path
+  Type(profile_aux),      Intent(in)    :: aux( nprofiles )                        ! auxillary profiles informations
+  Type(profile_Type),     Intent(in)    :: profiles(nprofiles)                     ! Atmospheric profiles
+  Real(Kind=jprb),Intent(out)           :: opdpsun_ref(nlevels,nchannels)              ! layer optical depth 
+
+!INTF
+
+  !local variables:
+  Real(Kind=jprb) :: opticaldepth(nlevels,nchannels)       ! raw layer optical depth 
+  Real(Kind=jprb) :: chanx
+  Real(Kind=jprb),  Pointer :: debye_prof(:,:)                ! pointer on Debye profiles
+  Integer(Kind=jpim) :: lev, chan,j, prof, ist     ! loop variables
+
+  ! cloud liquid water local variables
+  Real(Kind=jprb) :: zf, zf_sq, z34_dif, z45_dif, z1_sq, z2_sq, z1_div, z2_div
+  Real(Kind=jprb) :: z1_den, z2_den, zastar, z1_prod, z2_prod, z3_prod, z4_prod
+  Real(Kind=jprb) :: zbstar, zbstar_sq, za2star, za2star_sq, zdiv, zgstar
+  Real(Kind=jprb) :: z1f_sq_z1_sq, z2f_sq_z2_sq
+  Integer(Kind=jpim) :: ii,i,levsurf
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  !- End of header --------------------------------------------------------
+
+  !-----------------------------------------
+  !1. calculate layer gaseous optical depths
+  !-----------------------------------------
+  !--------------------------
+  !1.1 start with mixed gases
+  !--------------------------
+IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_9_SOLAR',0_jpim,ZHOOK_HANDLE)
+
+  Do j = 1, nchannels
+     chan = channels(j)
+     chanx= coef%ff_cwn(chan)
+     prof = lprofiles(j)
+     if(profiles(prof)%addsolar)then
+       if(coef%ss_val_chn(chan)==1)then
+         Do lev=1,nlevels
+           opticaldepth(lev,j)=  &
+           & coef%mixedgas(lev,chan,1) * predictors % mixedgas_sun(1,lev,prof)  
+           Do ii=2,8
+             opticaldepth(lev,j)= opticaldepth(lev,j) + &
+             & coef%mixedgas(lev,chan,ii) * predictors % mixedgas_sun(ii,lev,prof)   
+           End Do
+             opticaldepth(lev,j)= opticaldepth(lev,j) + &
+             & coef%mixedgas(lev,chan,9) * predictors % mixedgas_sun(9,lev,prof) 
+             opticaldepth(lev,j)= opticaldepth(lev,j) + &
+             & coef%mixedgas(lev,chan,10) * predictors % mixedgas_sun(10,lev,prof) 
+         End Do
+       End if
+     End if
+  End Do
+  !--------------------
+  !1.2 add water vapour
+  !--------------------
+
+  Do j = 1, nchannels
+     chan = channels(j)
+     chanx= coef%ff_cwn(chan)
+     prof = lprofiles(j)
+
+     if(profiles(prof)%addsolar)then
+       if(coef%ss_val_chn(chan)==1)then
+
+         if(chanx>=2000.and.chanx<=2295)then
+
+           Do lev=1,nlevels
+             Do ii=1,13
+              opticaldepth(lev,j)= opticaldepth(lev,j)                              + &
+              & coef%watervapour(lev,chan,ii) * predictors % watervapour_sun(ii,lev,prof) 
+             End Do
+             opticaldepth(lev,j)= opticaldepth(lev,j)                               + &
+             & coef%watervapour(lev,chan,14)*predictors % co2_sun(1,lev,prof) 
+             opticaldepth(lev,j)= opticaldepth(lev,j)                               + &
+             & coef%watervapour(lev,chan,15)*predictors % co_sun(1,lev,prof) 
+           End Do
+
+         else if(chanx>=2295.25.and.chanx<=2359.75)then
+
+           Do lev=1,nlevels
+             Do ii=1,9
+               opticaldepth(lev,j)= opticaldepth(lev,j)                             + &
+               & coef%watervapour(lev,chan,ii) * predictors % watervapour_sun(ii,lev,prof) 
+             End Do
+              opticaldepth(lev,j)= opticaldepth(lev,j)                              + &
+              & coef%watervapour(lev,chan,10) * predictors % watervapour_sun(14,lev,prof) 
+              opticaldepth(lev,j)= opticaldepth(lev,j)                              + &
+              & coef%watervapour(lev,chan,11) * predictors % watervapour_sun(11,lev,prof) 
+              opticaldepth(lev,j)= opticaldepth(lev,j)                              + &
+              & coef%watervapour(lev,chan,12) * predictors % watervapour_sun(12,lev,prof) 
+              opticaldepth(lev,j)= opticaldepth(lev,j)                              + &
+              & coef%watervapour(lev,chan,13) * predictors % watervapour_sun(13,lev,prof) 
+           End Do
+
+         else
+
+           Do lev=1,nlevels
+             Do ii=1,9
+               opticaldepth(lev,j)= opticaldepth(lev,j)                             + &
+               & coef%watervapour(lev,chan,ii) * predictors % watervapour_sun(ii,lev,prof) 
+             End Do
+             opticaldepth(lev,j)= opticaldepth(lev,j)                               + &
+             & coef%watervapour(lev,chan,10)*predictors % watervapour_sun(14,lev,prof) 
+             opticaldepth(lev,j)= opticaldepth(lev,j)                               + &
+             & coef%watervapour(lev,chan,11)*predictors % watervapour_sun(11,lev,prof) 
+             opticaldepth(lev,j)= opticaldepth(lev,j)                               + &
+             & coef%watervapour(lev,chan,12)*predictors % watervapour_sun(12,lev,prof) 
+             opticaldepth(lev,j)= opticaldepth(lev,j)                               + &
+             & coef%watervapour(lev,chan,13)*predictors % watervapour_sun(15,lev,prof) 
+             opticaldepth(lev,j)= opticaldepth(lev,j)                               + &
+             & coef%watervapour(lev,chan,14)*predictors % ch4_sun(1,lev,prof)**1.25 
+             opticaldepth(lev,j)= opticaldepth(lev,j)                               + &
+             & coef%watervapour(lev,chan,15)*predictors % ch4_sun(1,lev,prof)**0.25* &
+                                       & predictors % ch4_sun(3,lev,prof) 
+           End Do
+         endif
+       endif
+     endif
+  End Do
+
+  !-------------
+  !1.3 add ozone
+  !-------------
+
+  If ( coef%nozone > 0 ) Then
+     Do j = 1, nchannels
+        chan = channels(j)
+        chanx= coef%ff_cwn(chan)
+        prof = lprofiles(j)
+        if(profiles(prof)%addsolar)then
+          if(coef%ss_val_chn(chan)==1)then
+            Do lev=1,nlevels
+              Do ii=1,13
+                opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                & coef%ozone(lev,chan,ii) * predictors % ozone_sun(ii,lev,prof) 
+              Enddo
+            End Do
+          End if
+        End if
+     End Do
+  End If
+
+  !------------------------------
+  !1.4 add Water Vapour Continuum
+  !------------------------------
+
+  If ( coef%nwvcont > 0 ) Then
+     Do j = 1, nchannels
+        chan = channels(j)
+        prof = lprofiles(j)
+        if(profiles(prof)%addsolar)then
+          if(coef%ss_val_chn(chan)==1)then
+            Do lev=1,nlevels
+              Do ii=1,coef % nwvcont
+                opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                  & coef%wvcont(lev,chan,ii) * predictors % wvcont_sun(ii,lev,prof) 
+              End Do
+            End Do
+          Endif
+        Endif
+     End Do
+  End If
+
+  !-----------
+  !1.5 add CO2
+  !-----------
+
+  If ( coef%nco2 > 0 ) Then
+     Do j = 1, nchannels
+        chan = channels(j)
+        chanx = coef%ff_cwn(chan)
+        prof = lprofiles(j)
+        if(profiles(prof)%addsolar)then
+          if(coef%ss_val_chn(chan)==1)then
+            if(chanx>=2000.and.chanx<=2295)then
+              Do lev=1,nlevels
+                Do ii=1,14
+                 opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                 & coef%co2(lev,chan,ii) * predictors % co2_sun(ii,lev,prof) 
+                End Do
+              End Do     
+            else 
+              Do lev=1,nlevels
+                Do ii=1,7
+                 opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                 & coef%co2(lev,chan,ii) * predictors % co2_sun(ii,lev,prof) 
+                End Do
+                opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                & coef%co2(lev,chan,8) * predictors % co2_sun(9,lev,prof) 
+                opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                & coef%co2(lev,chan,9) * predictors % co2_sun(10,lev,prof) 
+                opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                & coef%co2(lev,chan,10) * predictors % co2_sun(11,lev,prof) 
+                opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                & coef%co2(lev,chan,11) * predictors % co2_sun(12,lev,prof) 
+                opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                & coef%co2(lev,chan,12) * predictors % co2_sun(13,lev,prof) 
+                opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                & coef%co2(lev,chan,13) * predictors % co2_sun(14,lev,prof) 
+              End Do
+            endif
+         End if
+       End if
+     End Do
+  End If
+
+  !-----------
+  !1.6 add N2O 
+  !-----------
+
+  If ( coef%nn2o > 0 ) Then
+     Do j = 1, nchannels
+        chan = channels(j)
+        chanx= coef%ff_cwn(chan)
+        prof = lprofiles(j)
+        if(profiles(prof)%addsolar)then
+          if(coef%ss_val_chn(chan)==1)then
+            if(chanx>=2000.and.chanx<=2295)then
+              Do lev=1,nlevels
+                Do ii=1,10
+                  opticaldepth(lev,j)= opticaldepth(lev,j)                           + &
+                  & coef%n2o(lev,chan,ii) * predictors % n2o_sun(ii,lev,prof) 
+                End Do
+                opticaldepth(lev,j)= opticaldepth(lev,j)                           + &
+                & coef%n2o(lev,chan,11) * predictors % co_sun(1,lev,prof) 
+                opticaldepth(lev,j)= opticaldepth(lev,j)                           + &
+                & coef%n2o(lev,chan,12) * predictors % co_sun(1,lev,prof)**3       / &
+                                       & predictors % co_sun(8,lev,prof) 
+                opticaldepth(lev,j)= opticaldepth(lev,j)                           + &
+                & coef%n2o(lev,chan,13) * predictors % n2o_sun(11,lev,prof) 
+                opticaldepth(lev,j)= opticaldepth(lev,j)                           + &
+                & coef%n2o(lev,chan,14) * predictors % n2o_sun(12,lev,prof) 
+              End Do
+            else
+              Do lev=1,nlevels
+                Do ii=1,12
+                  opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                  & coef%n2o(lev,chan,ii) * predictors % n2o_sun(ii,lev,prof) 
+                End Do
+              End Do
+            endif
+         Endif
+       Endif
+     End Do
+  End If
+
+  !-----------
+  !1.7 add CO 
+  !-----------
+
+  If ( coef%nco > 0 ) Then
+     Do j = 1, nchannels
+        chan = channels(j)
+        chanx= coef%ff_cwn(chan)
+        prof = lprofiles(j)
+        if(profiles(prof)%addsolar)then
+          if(coef%ss_val_chn(chan)==1)then
+            Do lev=1,nlevels
+              Do ii=1,12
+                opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                & coef%co(lev,chan,ii) * predictors % co_sun(ii,lev,prof) 
+              End Do
+            End Do
+          End if
+        End if
+     End Do
+  End If
+
+  !-----------
+  !1.8 add CH4
+  !-----------
+
+  If ( coef%nch4 > 0 ) Then
+     Do j = 1, nchannels
+        chan = channels(j)
+        prof = lprofiles(j)
+        if(profiles(prof)%addsolar)then
+          if(coef%ss_val_chn(chan)==1)then
+            Do lev=1,nlevels
+              Do ii=1,coef % nch4
+                opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                & coef%ch4(lev,chan,ii) * predictors % ch4_sun(ii,lev,prof) 
+              End Do
+            End Do
+          End if
+        End if
+     End Do
+  End If
+
+  !----------------------------------------
+  !2. Assemble layer optical depths
+  !----------------------------------------
+
+  ! note that optical depth in the calculations is negative
+  ! gamma correction done in rttov_transmit_9_solar
+  
+  ! single layer
+  ! put raw opticaldepth in reference array for TL, AD and K calculations
+  ! then check if opticaldepth is sensible and constrain if necessary.
+  do j=1, nchannels
+    chan=channels(j)
+    prof = lprofiles(j)
+    if(profiles(prof)%addsolar)then
+      if(coef%ss_val_chn(chan)==1)then
+        do i=1,nlevels
+          opdpsun_ref(i,j) = opticaldepth(i,j) 
+          if( opticaldepth(i,j) > 0.0_JPRB )then
+            opticaldepth(i,j) = 0.0_JPRB
+          End if 
+        enddo
+      endif 
+    endif
+  enddo
+
+  ! level to space
+  do j=1, nchannels
+    chan=channels(j)
+    prof = lprofiles(j)
+      if(profiles(prof)%addsolar)then
+        if(coef%ss_val_chn(chan)==1)then
+          opdp_path % sun_layer(1,j) = opticaldepth(1,j)
+           Do lev = 2, nlevels
+              opdp_path % sun_layer(lev,j) = opdp_path % sun_layer(lev-1,j) + opticaldepth(lev,j)
+            End Do
+        Endif
+      Endif
+  Enddo
+ 
+
+IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_9_SOLAR',1_jpim,ZHOOK_HANDLE)
+End Subroutine rttov_opdep_9_solar

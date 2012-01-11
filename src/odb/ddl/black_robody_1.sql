@@ -18,6 +18,7 @@ CREATE VIEW black_robody_1 AS
     	 datum_event1@body  UPDATED,         // possibly updated (in ECMA)
          vertco_type,                  // r/o
          varno,                        // r/o
+         ppcode,                       // r/o
          vertco_reference_1,           // r/o
          vertco_reference_2,           // r/o
          obsvalue,                     // r/o
@@ -26,9 +27,9 @@ CREATE VIEW black_robody_1 AS
          fg_error,                     // r/o
   FROM   timeslot_index, index, hdr, body, errstat
   WHERE	 ( 
-           obstype IN ($airep, $dribu, $pilot, $paob)
-           OR
-           ( obstype = $gbrad AND codetype = $radrr )
+           obstype IN ($synop, $airep, $dribu, $temp, $pilot, $paob)
+           OR  
+           ((obstype = $satem) AND codetype IN ($satem500, $satem250))
 	 )
     AND  (kset = $kset)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))

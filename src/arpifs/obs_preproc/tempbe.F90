@@ -117,7 +117,7 @@ CALL FILFBDE(KPOINT  ,&
 !        2.             TEMP SPECIFIC BODY ENTRY UPDATE/CREATION 
 !                       ----------------------------------------
 
-ROBODY(KPOINT,MDB_LEVEL_AT_CONV_BODY) = KLEVID
+ROBODY(KPOINT,MDBTELID) = KLEVID
 
 !*
 !-----------------------------------------------------------------------

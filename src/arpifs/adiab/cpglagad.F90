@@ -1,5 +1,5 @@
 SUBROUTINE CPGLAGAD (CDCONF,KNUMB,&
- & PB2,YDGSGEOM,PGMV,PGMVS,PGFL,PGMVT1,PGMVT1S)  
+ & PB2,PGM,PGMV,PGMVS,PGFL,PGMVT1,PGMVT1S)  
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,MSLB2PDSI, &
@@ -15,7 +15,6 @@ USE YOMGMV   , ONLY : YT0      ,YT9      ,YT1      ,NDIMGMV  ,NDIMGMVS
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
-USE YOMGC    , ONLY : TGSGEOM
 
 !**** *CPGLAGAD* - Grid point calculations lagged part.adjoint.
 
@@ -34,7 +33,7 @@ USE YOMGC    , ONLY : TGSGEOM
 !        KNUMB     : number of elements of arrays for which computations
 !                    are performed (used in message passing version)
 !        PB2       : "SLBUF2" buffer.
-!        YDGSGEOM  : Grid point geometry.
+!        PGM       : mapping factor.
 !        PGMV      : "t-dt" and "t" GMV upper air variables.
 !        PGMVS     : "t-dt" and "t" GMV surface variables.
 !        PGFL      : "t-dt" and "t" GFL variables.
@@ -71,7 +70,6 @@ USE YOMGC    , ONLY : TGSGEOM
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   09-Apr-2006 M. Jidane  R dep. on q variables under key
 !   K. Yessad (Dec 2008): cleanings
-!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -80,7 +78,7 @@ IMPLICIT NONE
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2) 
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
@@ -133,8 +131,8 @@ ENDIF
 IF(LLSTR) THEN
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
-      PGMVT1(JROF,JLEV,YT1%MU) = PGMVT1(JROF,JLEV,YT1%MU)/YDGSGEOM%GM(JROF)
-      PGMVT1(JROF,JLEV,YT1%MV) = PGMVT1(JROF,JLEV,YT1%MV)/YDGSGEOM%GM(JROF)
+      PGMVT1(JROF,JLEV,YT1%MU) = PGMVT1(JROF,JLEV,YT1%MU)/PGM(JROF)
+      PGMVT1(JROF,JLEV,YT1%MV) = PGMVT1(JROF,JLEV,YT1%MV)/PGM(JROF)
     ENDDO
   ENDDO
 ENDIF

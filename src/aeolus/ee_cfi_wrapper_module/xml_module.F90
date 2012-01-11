@@ -30,12 +30,6 @@ module XML_module
   !                               another c-error that might occur
   !        17-Mar-2009 J. de Kloe adapted to prevent some warnings on 
   !                               unused variables
-  !        24-Nov-2010 J. de Kloe disable deallocation of the xmltree
-  !                               in xml_print_error, to allow recovery
-  !                               from xml errors in case of workarounds
-  !                               for old L1B file formats
-  !        01-Dec-2010 J. de Kloe add a silent flag to the subroutine
-  !                               xml_tree_read_string_attribute
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -881,7 +875,7 @@ contains
   end subroutine xml_tree_add_and_set_attribute
     !  #]
   subroutine xml_tree_read_string_attribute(xml_tree,path,attr_name,&
-                                            attr_value,error_flag,silent)
+                                            attr_value,error_flag)
     !  #[ get an attribute value from a given path
     TYPE(xml_node_type), pointer :: xml_tree
     !integer,          intent(in)  :: xml_tree
@@ -889,18 +883,12 @@ contains
     character(len=*), intent(in)  :: attr_name
     character(len=*), intent(out) :: attr_value
     integer,          intent(out) :: error_flag
-    logical, optional, intent(in) :: silent
 
     ! local variables
     integer(i4_) :: c_error
     character(len=max_str_len) :: c_string_attr_value
-    logical :: be_silent
 
     error_flag = no_error
-    attr_value(:) = ' '
-
-    be_silent = .false.
-    if (present(silent)) be_silent = silent
 
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -924,14 +912,12 @@ contains
          xml_tree%x, string_f90_to_c(trim(path)//"/@"//trim(attr_name)), &
          c_string_attr_value, c_error)
     IF (c_error .lt. xml_no_c_error) THEN
-       if (.not. be_silent) then
-          print *,"c_error = ",c_error
-          print *,"occurred when calling: xf_tp_read_string_node_value()"
-          !print *,"occurred when calling: xf_tree_read_string_attribute()"
-          print *,"with path:          ",trim(path)
-          print *,"and attribute name: ",trim(attr_name)
-          call xml_print_error(c_error)
-       end if
+       print *,"c_error = ",c_error
+       print *,"occurred when calling: xf_tp_read_string_node_value()"
+       !print *,"occurred when calling: xf_tree_read_string_attribute()"
+       print *,"with path:          ",trim(path)
+       print *,"and attribute name: ",trim(attr_name)
+       call xml_print_error(c_error)
        error_flag = error_xml
        return
     END IF
@@ -1675,14 +1661,8 @@ contains
     print *,"ERROR in module xml_module (in ee_cfi_wrapper): "
     print *,trim(string_c_to_f90(error_message))
 
-    ! DON'T DO THIS FOR NOW!
-    ! we wish to ignore some error conditions, like missing attributes,
-    ! when certain workaround flags are set while reading old L1B files.
-    ! Reading the remainder of the file should be possible after this
-    ! error occurred, so don't deallocate here !
-
     ! some cleanup (deallocations?)
-    ! call xf_tree_cleanup_all_parser
+    call xf_tree_cleanup_all_parser
 
     return
 

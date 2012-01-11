@@ -149,9 +149,9 @@ ENDIF
 CALL SITNU(NPROMA,1,PGMV(KST,1,YT0%MDIV),PTOD0(KST,1),PSDIV0(KST),IPROFS)
 !   - Computation of Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
 CALL SIGAM(NPROMA,1,PGAGT0L(KST,1),PGMV(KST,1,YT0%MTL),PGMVS(KST,YT0%MSPL),&
- & IPROFS,NFLEVG)
+ & IPROFS)
 CALL SIGAM(NPROMA,1,PGAGT0M(KST,1),PGMV(KST,1,YT0%MTM),PGMVS(KST,YT0%MSPM),&
- & IPROFS,NFLEVG)
+ & IPROFS)
 
 !     * Modify (Tau*D) if (LSPRT=.T.) in temperature equation to compensate
 !       for later multiplication by R/Rd:

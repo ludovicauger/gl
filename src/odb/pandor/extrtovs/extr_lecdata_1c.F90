@@ -157,7 +157,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !                                              ! take NCM1DB2T later and check NCMSKT=NCM1DBST
         ROBUTI(JO,163)=SATPRED(JOBS,MDB_LSM) ! land/sea mask
         ROBUTI(JO,164)=SATPRED(JOBS,MDB_OROGRAPHY) ! land elevation
-        ROBUTI(JO,165)=SATPRED(JOBS,MDB_SKINTEMP_AT_RADIANCE(1)) ! skin temperature
+        ROBUTI(JO,165)=SATPRED(JOBS,MDB1BCP3A) ! skin temperature
         ROBUTI(JO,168)=SATPRED(JOBS,MDB_T2M) ! T2m
 
 !	IOCH=INT(ROBSAR(IADO+NCMOCH))
@@ -201,17 +201,20 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
         ROBUTI(JO,600)=SATPRED(JOBS,MDB_LSM)  ! land/sea mask
         ROBUTI(JO,601)=SATPRED(JOBS,MDB_OROGRAPHY)  ! orog
-        ROBUTI(JO,602)=SATPRED(JOBS,MDB_SKINTEMP_AT_RADIANCE(1))  ! first guess surface T
+        ROBUTI(JO,602)=SATPRED(JOBS,MDB1BCP3A)  ! first guess surface T
         ROBUTI(JO,603)=SATPRED(JOBS,MDB_SNOW_DEPTH)  
-        ROBUTI(JO,604)=SATPRED(JOBS,MDB_SURFACE_CLASS)
+        ROBUTI(JO,604)=SATPRED(JOBS,MDB1BCP5A)
         ROBUTI(JO,605)=SATPRED(JOBS,MDB_T2M)  ! 2m T
         ROBUTI(JO,606)=SATPRED(JOBS,MDB_ALBEDO) ! albedo
         ROBUTI(JO,607)=SATPRED(JOBS,MDB_WINDSPEED10M)  ! surface wind speed
-        ROBUTI(JO,612)=SATPRED(JOBS,MDB_SKINTEMPER_AT_RADIANCE) !       
-!*AF 25/10/2010 I am not sure what is needed here; check with MF
-        ROBUTI(JO,613)=SATPRED(JOBS,MDB_SKINTEMP_AT_RADIANCE(1)) ! after minimisation surface T ???
-        ROBUTI(JO,614)=SATPRED(JOBS,MDB_CLDPTOP3_AT_RADIANCE) ! pred5 
-        ROBUTI(JO,615)=SATPRED(JOBS,MDB_CLDNE3_AT_RADIANCE) ! pred6 
+        ROBUTI(JO,608)=SATPRED(JOBS,MDB1BCP9A)  ! pred1 
+        ROBUTI(JO,609)=SATPRED(JOBS,MDB1BCP10A) ! pred2
+        ROBUTI(JO,610)=SATPRED(JOBS,MDB1BCP11A) ! pred3
+        ROBUTI(JO,611)=SATPRED(JOBS,MDB1BCP12A) ! pred4
+        ROBUTI(JO,612)=SATPRED(JOBS,MDB1BCP13A) !       
+        ROBUTI(JO,613)=SATPRED(JOBS,MDB1BCP14A) ! after minimisation surface T
+        ROBUTI(JO,614)=SATPRED(JOBS,MDB1BCP15A) ! pred5 
+        ROBUTI(JO,615)=SATPRED(JOBS,MDB1BCP16A) ! pred6 
 
 !         ATOVS                                 SSMI
 !         +++++                                 ++++

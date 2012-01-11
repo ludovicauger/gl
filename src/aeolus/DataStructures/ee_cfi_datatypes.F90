@@ -76,11 +76,6 @@ module EE_CFI_Datatypes
   !                            from the l2b_auxpar_datastructure module
   !     19-Jan-2010 J. de Kloe added GetIntAuc_from_xml_tree
   !                            and added some additional safety checks
-  !     16-Nov-2010 J. de Kloe reorganise some missing_indicators and added
-  !                            warn_only flag to the Check_Unit_from_xml_tree
-  !                            subroutine
-  !     01-Dec-2010 J. de Kloe add a silent flag to the call to 
-  !                            xml_tree_read_string_attribute
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -118,10 +113,7 @@ module EE_CFI_Datatypes
        read_FAdoxy_from_buffbin_file => read_real8_from_buffbin_file
 
   USE XML_module, only: max_str_len, xml_node_type, xml_node_get_string,&
-                        check_length_xml_item, xml_tree_add_child, &
-                        xml_tree_read_string_attribute, &
-                        xml_tree_add_and_set_attribute, &
-                        xml_tree_set_string_node_value
+                        check_length_xml_item, xml_tree_read_string_attribute
 
   USE numerics, only: i8_, i4_, i2_, i1_, r8_, r4_, missing_real,&
                       missing_indicator_integer_i2_, &
@@ -362,13 +354,7 @@ module EE_CFI_Datatypes
   real(r8_), parameter :: minval_FAdo73  = -9999999.999_r8_
   real(r8_), parameter :: maxval_FAdo73  =  9999999.999_r8_
 
-  real(FAdoxy), parameter :: missing_indicator_FAdoxy = &
-       missing_indicator_real_r8
-
-  ! these are for use in textualt/xml output files only
-  real(FAdoxy), parameter :: missing_indicator_FAdo06 = maxval_FAdo06
-  real(FAdoxy), parameter :: missing_indicator_FAdo46 = maxval_FAdo46
-  real(FAdoxy), parameter :: missing_indicator_FAdo73 = maxval_FAdo73
+  real(FAdoxy), parameter :: missing_indicator_FAdoxy = missing_indicator_real_r8
 
   ! real formats
   character(len=*), parameter :: format_FAdo06 = "(f8.6)"
@@ -1779,6 +1765,153 @@ contains
   !---------------------------------------
   ! conversion from real(r_) to Int* types, taking missing into account
   !---------------------------------------
+
+! to be removed (since we should not use the r4_ type anywhere
+
+!  function Real4_to_IntAuc(rval) result(ival)
+    !  #[
+!    real(r4_)       :: rval ! input
+!    integer(IntAuc) :: ival ! result
+!
+!    IF (missing_real(rval)) THEN
+!       ival = missing_indicator_IntAuc
+!    ELSE
+!       !convert using floor
+!       ival = int(floor(rval),IntAuc)
+!    END IF
+!
+!    ! check: see if value falls within allowed range
+!    IF ( (ival .lt. minval_IntAuc) .or. (ival .gt. maxval_IntAuc)) THEN
+!       print *,"value out of range in: Real4_to_IntAuc(), value = ",ival
+!       print *,"allowed range: ",minval_IntAuc," ... ",maxval_IntAuc
+!       print *,"returning with missing indicator ..."
+!       ival = missing_indicator_IntAuc
+!
+!       ! if needed, we could convert this function to a subroutine
+!       ! with the extra error_flag as result...
+!       !error_flag = error_writing_file
+!       !return
+!    END IF
+!
+!  END function Real4_to_IntAuc
+    !  #]
+!  function Real4_to_IntAs(rval) result(ival)
+    !  #[
+!    real(r4_)      :: rval ! input
+!    integer(IntAs) :: ival ! result
+!
+!    IF (missing_real(rval)) THEN
+!       ival = missing_indicator_IntAs
+!    ELSE
+!       !convert using floor
+!       ival = int(floor(rval),IntAs)
+!    END IF
+!
+!    ! check: see if value falls within allowed range
+!    IF ( (ival .lt. minval_IntAs) .or. (ival .gt. maxval_IntAs)) THEN
+!       print *,"value out of range in: Real4_to_IntAs(), value = ",ival
+!       print *,"allowed range: ",minval_IntAs," ... ",maxval_IntAs
+!       print *,"returning with missing indicator ..."
+!       ival = missing_indicator_IntAs
+!
+!       ! if needed, we could convert this function to a subroutine
+!       ! with the extra error_flag as result...
+!       !error_flag = error_writing_file
+!       !return
+!    END IF
+!
+!  END function Real4_to_IntAs
+    !  #]
+!  function Real4_to_IntAus(rval) result(ival)
+    !  #[
+!    real(r4_)       :: rval ! input
+!    integer(IntAus) :: ival ! result
+!
+!    IF (missing_real(rval)) THEN
+!       ival = missing_indicator_IntAus
+!    ELSE
+!       !convert using floor
+!       ival = int(floor(rval),IntAus)
+!    END IF
+!
+!    ! check: see if value falls within allowed range
+!    IF ( (ival .lt. minval_IntAus) .or. (ival .gt. maxval_IntAus)) THEN
+!       print *,"value out of range in: Real4_to_IntAus(), value = ",ival
+!       print *,"allowed range: ",minval_IntAus," ... ",maxval_IntAus
+!       print *,"returning with missing indicator ..."
+!       ival = missing_indicator_IntAus
+!
+!       ! if needed, we could convert this function to a subroutine
+!       ! with the extra error_flag as result...
+!       !error_flag = error_writing_file
+!       !return
+!    END IF
+!
+!  END function Real4_to_IntAus
+    !  #]
+!  function Real4_to_IntAl(rval) result(ival)
+    !  #[
+!    real(r4_)       :: rval ! input
+!    integer(IntAl) :: ival ! result
+!
+!    IF (missing_real(rval)) THEN
+!       ival = missing_indicator_IntAl
+!    ELSE
+!       !convert using floor
+!       ival = int(floor(rval),IntAl)
+!    END IF
+!
+!    ! check: see if value falls within allowed range
+!    IF ( (ival .lt. minval_IntAl) .or. (ival .gt. maxval_IntAl)) THEN
+!       print *,"value out of range in: Real4_to_IntAl(), value = ",ival
+!       print *,"allowed range: ",minval_IntAl," ... ",maxval_IntAl
+!       print *,"returning with missing indicator ..."
+!       ival = missing_indicator_IntAl
+!
+!       ! if needed, we could convert this function to a subroutine
+!       ! with the extra error_flag as result...
+!       !error_flag = error_writing_file
+!       !return
+!    END IF
+!
+!  END function Real4_to_IntAl
+    !  #]
+!  function Real4_to_IntAul(rval) result(ival)
+    !  #[
+!    real(r4_)       :: rval ! input
+!    integer(IntAul) :: ival ! result
+!
+!    IF (missing_real(rval)) THEN
+!       ival = missing_indicator_IntAul
+!    ELSE
+!       !convert using floor
+!       !ival = floor(rval,IntAul)
+!       ! DT: Specification of IntAul must be omitted on morgana.
+!       ! Is it ok for other platforms to omit the spec always?
+!       ! JK: yes, I looked for it in my documentation and the IntAul 
+!       !     specification for floor() is Fortran95 not Fortran90.
+!       !     It can be done as follows in Fortran90:
+!       ival = int(floor(rval),IntAul)
+!       !ival = floor(rval)
+!       ival = int(floor(rval),IntAul) 
+!    END IF
+!
+!    ! check: see if value falls within allowed range
+!    IF ( (ival .lt. minval_IntAul) .or. (ival .gt. maxval_IntAul)) THEN
+!       print *,"value out of range in: Real4_to_IntAul(), value = ",ival
+!       print *,"allowed range: ",minval_IntAul," ... ",maxval_IntAul
+!       print *,"returning with missing indicator ..."
+!       ival = missing_indicator_IntAul
+!
+!       ! if needed, we could convert this function to a subroutine
+!       ! with the extra error_flag as result...
+!       !error_flag = error_writing_file
+!       !return
+!    END IF
+!
+!  END function Real4_to_IntAul
+    !  #]
+
   function FAdoxy_to_IntAuc(rval,scale) result(ival)
     !  #[
     real(r8_),           intent(in) :: rval  ! input
@@ -2090,7 +2223,7 @@ contains
   end function DateTimeMissing
     !  #]
   subroutine TestDateTime(DateTime,error_flag,AllowMissionStartStop)
-    !  #[ test the validity of the provided date and time 
+    !  #[ test the validity if the provided date and time 
     TYPE(DateTimeType), intent(in)  :: DateTime
     integer,            intent(out) :: error_flag
     logical, optional,  intent(in)  :: AllowMissionStartStop
@@ -3421,47 +3554,21 @@ contains
   end subroutine GetFAdoxy_from_xml_tree
     !  #]
   subroutine Check_Unit_from_xml_tree(xml_tree,xml_path,&
-                                      expected_unit, error_flag, &
-                                      warn_only)
+                                      expected_unit, error_flag)
     !  #[
     TYPE(xml_node_type), pointer     :: xml_tree
     character(len=*),    intent(in)  :: xml_path
     character(len=*),    intent(in)  :: expected_unit
     integer,             intent(out) :: error_flag
-    logical, optional,   intent(in)  :: warn_only
 
     ! local variables
     character(len=max_str_len)  :: attr_value
-    logical :: do_warn_only
-
-    do_warn_only = .false.
-    if (present(warn_only)) do_warn_only = warn_only
-
-    error_flag = no_error
 
     ! check if we have the expected physical "unit" 
     call xml_tree_read_string_attribute(xml_tree,xml_path,"unit",&
-                                        attr_value,error_flag, &
-                                        silent=.true.)
-    if (error_flag .ne. no_error) then
-       if (do_warn_only) then
-          ! ignore this error, only warn about it
-          call logmsg(log_warn,"WARNING: Missing unit attribute for "//&
-                      "xml path: "//trim(xml_path)//"; expected unit: "//&
-                      trim(expected_unit))
-          error_flag = no_error
-          ! the unit is missing, so return and skip the check of the
-          ! unit value as defined below
-          return
-       else
-          ! report this error and abort reading this file
-          call logmsg(log_error,"ERROR: Missing unit attribute for "//&
-                      "xml path: "//trim(xml_path)//"; expected unit: "//&
-                      trim(expected_unit))
-          return
-       end if
-    end if
-
+                                        attr_value,error_flag)
+    IF (error_flag .ne. no_error) return
+    
     IF (trim(attr_value) .ne. trim(expected_unit)) THEN
        call logmsg(log_error,"ERROR in Check_Unit_from_xml_tree():"//&
             "expected unit ["//trim(expected_unit)//&
@@ -3473,40 +3580,6 @@ contains
     
   end subroutine Check_Unit_from_xml_tree
     !  #]
-  subroutine add_xml_item(xml_tree, path_in, &
-                          item_name, item, error_flag, phys_unit )
-    !  #[
-    ! a subroutine to combine some code common to MPH, SPH and DSD handling
-
-    TYPE(xml_node_type), pointer     :: xml_tree   ! points to updated struct
-    character(len=*),    intent(in)  :: path_in    ! input
-    character(len=*),    intent(in)  :: item_name  ! input
-    character(len=*),    intent(in)  :: item       ! input
-    integer,             intent(out) :: error_flag
-    character(len=*), optional, intent(in) :: phys_unit ! optional input
-
-    ! local variables
-    character(len=max_str_len) :: path
-
-    error_flag = no_error
-
-    call xml_tree_add_child(xml_tree,path_in,trim(item_name),error_flag)
-    IF (error_flag .ne. no_error) return
-
-    path = trim(path_in)//"/"//trim(item_name)
-    call xml_tree_set_string_node_value(xml_tree,path,trim(adjustl(item)),&
-                                        error_flag)
-    IF (error_flag .ne. no_error) return
-
-    if (present(phys_unit)) then
-       call xml_tree_add_and_set_attribute(xml_tree,path,&
-                                           "unit", trim(phys_unit),&
-                                           error_flag)
-    end if
-
-  end subroutine add_xml_item
-    !  #]
- 
   !---------------------------------------
   ! some old print routines (to be phased out?)
   !---------------------------------------

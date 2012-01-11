@@ -192,10 +192,18 @@ CASE ('Boxcar average')
         PW5(JOBS,ILEV-1) = PW5(JOBS,ILEV-1)                    &
          &      -  (PPRESF5(JOBS,ILEV) - ZPAMVBOT)**2        &
          &        /(PPRESF5(JOBS,ILEV) - PPRESF5(JOBS,ILEV-1))
+!        PW5(JOBS,ILEV) = PW5(JOBS,ILEV)                        &
+!         &      -  (PPRESF5(JOBS,ILEV)**2                      &
+!         &          - 2.0_JPRB*PPRESF5(JOBS,ILEV)*PPRESF5(JOBS,ILEV-1)  &
+!         &          + 2.0_JPRB*ZPAMVBOT*PPRESF5(JOBS,ILEV-1)            &
+!         &          - ZPAMVBOT**2)                             &
+!         &        /(PPRESF5(JOBS,ILEV) - PPRESF5(JOBS,ILEV-1))
+! IGBG:: I.Genkova and N.Bormann November 2009
         PW5(JOBS,ILEV) = PW5(JOBS,ILEV)                                  &
          &      -  (   PPRESF5(JOBS,ILEV) -  PPRESF5(JOBS,ILEV-1)       &
          &      - ( PPRESF5(JOBS,ILEV-1) - ZPAMVBOT )**2               &
          &      /(PPRESF5(JOBS,ILEV) - PPRESF5(JOBS,ILEV-1)) ) 
+! IGBG:: end of changes needed to avoid negative weight for numberical reasons
 
         ZPDELTA5 = PSIGMA
       ELSE
@@ -211,12 +219,29 @@ CASE ('Boxcar average')
     ENDIF
   ENDDO
 
+!    3      Calculate weights from transmittances
+!           (Note: PW5 are calculated so that we can write
+!                  H(v-profile) = < PW5 , v-profile >)
+!           ===================================================
+
+CASE ('RT average','RT median','RT max','RT median RT average',&
+     & 'RT max RT average','RT median Gauss average','RT max Gauss average')
+
+  DO JOBS = 1,KLEN
+    PW5(JOBS,2:KLEV-1) = PTAU(JOBS,1,1:KLEV-2) - PTAU(JOBS,1,3:KLEV)
+    PW5(JOBS,1)    = PTAU(JOBS,1,1) - PTAU(JOBS,1,2)
+    PW5(JOBS,KLEV) = PTAU(JOBS,1,KLEV-1) - PTAU(JOBS,1,KLEV)
+    PW5(JOBS,:) = PW5(JOBS,:) / SUM(PW5(JOBS,:))
+  ENDDO
+
 END SELECT
 
 IF(ANY(PW5 < 0.0_JPRB))THEN
   WRITE(NULERR,*) 'MEANUV_WEIGHTS: Negative weight:'
   DO JOBS = 1,KLEN
     IF(ANY(PW5(JOBS,:) < 0.0_JPRB))THEN
+!      WRITE(NULERR,*) jobs, PW5(JOBS,:)
+! IGBG
       WRITE(NULERR,*) jobs
       WRITE(NULERR,*) 'weights',PW5(JOBS,:)
       WRITE(NULERR,*) 'pamv',PVPOBS(JOBS,1)

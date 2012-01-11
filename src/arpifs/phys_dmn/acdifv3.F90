@@ -109,18 +109,17 @@ SUBROUTINE ACDIFV3 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Modifications.
 !     --------------
 !      J.-F. Geleyn  15-March-2011  option LDIFCONS
-!      2011-06: M. Jerczynski - some cleaning to meet norms
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMCST   , ONLY :  RG       ,&
+USE YOMCST   , ONLY :  RG       ,RD       ,&
  & RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD    ,RDT 
+ & RALPD    ,RBETD    ,RGAMD    ,RDT      ,RCPD
 USE YOMPHY   , ONLY :  LDIFCONS 
 USE YOMPHY0  , ONLY :  RDTFAC   ,ENT_LAMBDA
 USE YOMPHY2  , ONLY :  TSPHY

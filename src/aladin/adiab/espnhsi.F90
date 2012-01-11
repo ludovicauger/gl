@@ -93,7 +93,8 @@ USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
  & SITR     ,SITRA    ,SIVP     ,&
  & TDT      ,BETADT   ,VESL     ,XIDT     ,NITERHELM,&
- & LIMPF    ,NDLNPR   ,SIHEG    ,SIHEG2   ,SIHEGB   ,SIHEGB2
+ & LIMPF    ,NDLNPR,&
+ & SIHEG    ,SIHEG2   ,SIHEGB   ,SIHEGB2
 USE YEMDYN   , ONLY : LESIDG  ,ESCGMAP
 USE YOMLAP   , ONLY : NVALUE  ,NSE0L 
 USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM   ,NPME     ,MVALUE
@@ -552,7 +553,7 @@ IF (LLDOSI) THEN
     ENDDO
 
     ! * Provides "Gamma d(t+dt)" in array ZWORK.
-    CALL SIGAM(1,NFLEVG,ZWORK,ZZSPSVDG,ZSP,ISPCOL,NFLEVG)
+    CALL SIGAM(1,NFLEVG,ZWORK,ZZSPSVDG,ZSP,ISPCOL)
 
     ! * Provides
     !   " beta**2 (Delta t)**2 vnabla'**2 (- SITR Gamma + C**2) d(t+dt)

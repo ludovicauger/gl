@@ -11,6 +11,7 @@ USE TPM_TRANS
 
 USE EPRFI1B_MOD
 
+#ifdef DOC
 
 !**** *PRFI1* - Prepare spectral fields for inverse Legendre transform
 
@@ -55,6 +56,7 @@ USE EPRFI1B_MOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

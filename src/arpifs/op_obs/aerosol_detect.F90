@@ -120,7 +120,7 @@ TestLoop : DO I__Test = &
 
    Z__Norm = MAX(SUM(ABS(Z__Y(1:I__NumFoundChans)))/I__NumFoundChans, &
 &                  Z__AerosolMinNorm)
-   Z__Y(1:I__NumFoundChans) = Z__Y(1:I__NumFoundChans)/Z__Norm 
+   Z__Y(:) = Z__Y(:)/Z__Norm 
    Z__SumX = SUM(Z__X(1:I__NumFoundChans))
    Z__SumY = SUM(Z__Y(1:I__NumFoundChans))
    Z__SumXX = SUM(Z__X(1:I__NumFoundChans)*Z__X(1:I__NumFoundChans))

@@ -86,7 +86,7 @@ Subroutine rttov_eddington ( &
   Type (profile_scatt_aux),   Intent (in)  :: scatt_aux             ! Auxiliary profile variables for RTTOV_SCATT
   Real (Kind=jprb),           Intent (out) :: cld_bt    (nchannels) ! Radiances
 
-!INTF_END
+!INTF
 
 !* Local variables
   Real (Kind=jprb), Dimension (nchannels,nlevels) :: dp   ! D+ for boundary conditions
@@ -108,10 +108,10 @@ Subroutine rttov_eddington ( &
 
   !- End of header --------------------------------------------------------
 
-#include "rttov_boundaryconditions.intfb.h"
-#include "rttov_integratesource.intfb.h"
+#include "rttov_boundaryconditions.h"
+#include "rttov_integratesource.h"
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',0,ZHOOK_HANDLE)        
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',0_jpim,ZHOOK_HANDLE)        
 
   j_up (:,:) = 0.0_JPRB
   j_do (:,:) = 0.0_JPRB
@@ -211,6 +211,6 @@ Subroutine rttov_eddington ( &
 
   cld_bt (:) = irad_up (:) + scatt_aux % ref_cld (:) * irad_do (:) * tau_t (:)
     
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',1_jpim,ZHOOK_HANDLE)
 
 End Subroutine rttov_eddington

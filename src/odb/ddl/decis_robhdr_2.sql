@@ -26,8 +26,11 @@ CREATE VIEW decis_robhdr_2 AS
          sensor,                       // r/o
          stalt  UPDATED,               // possibly updated (in ECMA)
          lat, lon,                     // r/o
+         orography  UPDATED,              // possibly updated (in ECMA)
+         lsm  UPDATED,              // possibly updated (in ECMA)
+         tsfc@modsurf  UPDATED,       // possibly updated (in ECMA)
          statid,                       // r/o
-  FROM   timeslot_index, index, hdr
+  FROM   timeslot_index, index, hdr, modsurf
   WHERE	 (kset = $kset)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

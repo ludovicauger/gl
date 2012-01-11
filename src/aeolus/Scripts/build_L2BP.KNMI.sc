@@ -9,7 +9,7 @@ set INSTALL_DIR = ../install
 # at KNMI
 set EECFI_DIR   = /nobackup/users/kloedej/versiebeheer_cvs/adm/L2B_processor/ee_cfi_software_3.7.1/
 set EE_XML_DIR  = ${EECFI_DIR}aux_tools/libxml
-set DATAPACK    = /nobackup/users/kloedej/temp_ectrans/L2BP_Release1.50_datapack_20110316.tar.gz
+set DATAPACK    = /nobackup/users/kloedej/temp_ectrans/L2BP_Release1.50_datapack_20100412.tar.gz
 
 # at home:
 #set EECFI_DIR   = dontuse

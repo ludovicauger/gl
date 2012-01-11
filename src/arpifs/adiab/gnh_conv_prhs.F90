@@ -99,7 +99,6 @@ SUBROUTINE GNH_CONV_PRHS( &
 ! Modifications
 ! -------------
 !  K. Yessad (March 2009): fix a bug for LRWSDLG=T
-!  G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TOROG
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -109,7 +108,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMDYNA  , ONLY : LRWSDLR  ,LRWSDLG
 USE YOMDYN   , ONLY : NITPRHS
-USE YOMGC    , ONLY : YROROG
+USE YOMGC    , ONLY : OROG
 USE YOMGEM   , ONLY : NGPTOT
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_RSAF  ,JP_DIMR
 
@@ -131,7 +130,7 @@ REAL(KIND=JPRB),INTENT(INOUT) :: PSP(NGPTOT)
 !------------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JIST,JLEV,JROF,JITER
-INTEGER(KIND=JPIM) :: IST,IEND,IPROMA,IBL
+INTEGER(KIND=JPIM) :: IST,IEND,IPROMA
 
 REAL(KIND=JPRB) :: ZDELP(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZPREH(NPROMA,0:NFLEVG)
@@ -174,12 +173,11 @@ IF ( LDMODEL_TO_FILE ) THEN
     IST    = JIST                      ! first element
     IEND   = MIN(IST+NPROMA-1,NGPTOT)  ! last element
     IPROMA = IEND-IST+1                ! actual number of elements
-    IBL=(JIST-1)/NPROMA+1
 
     !* 1.1.1 COMPUTE "r/a", "a/r" AND 'PRESIM' PRESSURES 
 
     CALL GNHDLRA(IPROMA,1,1,IPROMA,0,.TRUE.,.FALSE., &
-     & YROROG(IBL)%OROG,PSP(IST:IEND),&
+     & OROG(IST:IEND),PSP(IST:IEND),&
      & PT(IST:IEND,:),PSPD(IST:IEND,:),ZRDLR(1:IPROMA,:,:), &
      & PQ=PQ(IST:IEND,:),PL=PL(IST:IEND,:),PI=PI(IST:IEND,:), &
      & PR=PR(IST:IEND,:),PS=PS(IST:IEND,:),PG=PG(IST:IEND,:), &
@@ -231,7 +229,6 @@ ELSE
     IST    = JIST                      ! first element
     IEND   = MIN(IST+NPROMA-1,NGPTOT)  ! last element
     IPROMA = IEND-IST+1                ! actual number of elements
-    IBL=(JIST-1)/NPROMA+1
 
     !* 1.2.1 Save input "PSPD" and surface hydrostatic pressure. 
 
@@ -244,7 +241,7 @@ ELSE
 
       ! 1.2.2.A: Compute "r(i=0)/a"
       CALL GNHDLRA(IPROMA,1,1,IPROMA,0,.TRUE.,.TRUE., &
-       & YROROG(IBL)%OROG,PSP(IST:IEND),&
+       & OROG(IST:IEND),PSP(IST:IEND),&
        & PT(IST:IEND,:),PSPD(IST:IEND,:),ZRDLR(1:IPROMA,:,:), &
        & PQ=PQ(IST:IEND,:),PL=PL(IST:IEND,:),PI=PI(IST:IEND,:), &
        & PR=PR(IST:IEND,:),PS=PS(IST:IEND,:),PG=PG(IST:IEND,:), &
@@ -295,7 +292,7 @@ ELSE
       ! 1.2.3.A: Compute "r(i=jiter)/a" and "presim(i=jiter)".
       ZRSA_OLD(IST:IEND,1:NFLEVG)=ZRDLR(1:IPROMA,1:NFLEVG,JP_RSAF)
       CALL GNHDLRA(IPROMA,1,1,IPROMA,0,.TRUE.,.FALSE., &
-       & YROROG(IBL)%OROG,PSP(IST:IEND),&
+       & OROG(IST:IEND),PSP(IST:IEND),&
        & PT(IST:IEND,:),PSPD(IST:IEND,:),ZRDLR(1:IPROMA,:,:), &
        & PIIF=ZPREF_OLD(1:IPROMA,:), &
        & PQ=PQ(IST:IEND,:),PL=PL(IST:IEND,:),PI=PI(IST:IEND,:), &

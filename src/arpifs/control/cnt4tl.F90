@@ -85,7 +85,7 @@ USE YOMCFU   , ONLY : NFRCFU
 USE YOMXFU   , ONLY : NFRXFU   ,NFRRAZ
 USE YOMRES   , ONLY : NFRRES
 USE YOMVRTL  , ONLY : L131TL,LOBSTL
-USE YOMJG    , ONLY : JB_STRUCT ! SKFDATA%LTWSKFY
+USE YOMSKF   , ONLY : LTWSKFY
 USE YOMMP    , ONLY : NOUTTYPE, NPSP
 USE YOMIO    , ONLY : LPPTSF
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
@@ -94,12 +94,14 @@ USE YOMTLEVOL, ONLY : LTLEVOL
 USE YEMJK    , ONLY : LEJK
 USE YOMDFI   , ONLY : NSTDFI
 USE YOMSP    , ONLY: SPSP, SPA3, SPD2D, SP5A3, SP5A2, SPA1, SP5A1
+USE YOMGLOBS , ONLY : LPREMPOBS
 USE YOMLCZ   , ONLY: L_SOS, L_EOFS, NSTEPS_PER_STATE, YSTATE_VECTOR_4D, LOCNORM
 USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 USE YOMMODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
-                    & SPMODERR, GPMODERR, N_COUPLED_WINDOWS
+                    & SPMODERR, GPMODERR, SPMODERR_HYB, GPMODERR_HYB, &
+                    & N_COUPLED_WINDOWS
+USE SPECTRAL_FIELDS_MOD
 USE CONTROL_VECTORS
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_NORM
 USE ELBC0A_MOD,ONLY : LE0COTA  ,NFRLSG
 
 !      -----------------------------------------------------------------
@@ -201,7 +203,6 @@ END INTERFACE
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
 #include "post_obshor.intfb.h"
-#include "post_obshortl.intfb.h"
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
@@ -214,7 +215,6 @@ END INTERFACE
 #include "gridpoint_norm.intfb.h"
 #include "add_moderr_tl.intfb.h"
 #include "weak_constraint_tl.intfb.h"
-
 !      -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CNT4TL',0,ZHOOK_HANDLE)
@@ -223,7 +223,6 @@ IF (LHOOK) CALL DR_HOOK('CNT4TL',0,ZHOOK_HANDLE)
 
 !*       1.    Initialize.
 !              -----------
-
 CALL GSTATS(22,0)
 WRITE(NULOUT,*)'START CNT4TL, NSIM4D=',NSIM4D
 
@@ -231,6 +230,8 @@ LL3DVAR=(NCONF == 131.AND.NSTOP == 0)
 
 !!BC 3d-fgat-case
 LLFGATLAM=(LELAM .AND. LIDMODEL)
+
+
 
 !      -----------------------------------------------------------------
 
@@ -389,7 +390,7 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
 
   LLSPNRM=ISDITS(JSTEP/MAX(1,NFRSDI)) == 1.AND.MOD(JSTEP,MAX(1,NFRSDI)) == 0
   LLGPNRM=IGDITS(JSTEP/MAX(1,NFRGDI)) == 1.AND.MOD(JSTEP,MAX(1,NFRGDI)) == 0
-  LLMLPP = JB_STRUCT%SKFDATA%LTWSKFY .AND. IHISTS(JSTEP/NFRHIS) == 1 &
+  LLMLPP = LTWSKFY .AND. IHISTS(JSTEP/NFRHIS) == 1 &
    & .AND. MOD(JSTEP,NFRHIS) == 0
 
 !*       3.8.2  Some diagnostics
@@ -481,6 +482,25 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
   IF (LMODERR) THEN
     iweak=MSTEPERR(NSTEP)
     IF (NTYPE_MODERR==1.AND.iweak>0) CALL WEAK_CONSTRAINT_TL
+    IF (NTYPE_MODERR==4.AND.iweak>0) THEN
+      CALL ADD_MODERR_TL(SPMODERR,GPMODERR,NSTEP)
+      IF (LJCDFI.AND.N_COUPLED_WINDOWS>1) THEN
+        ipersub=NSTOP/N_COUPLED_WINDOWS
+        isub=NSTEP/ipersub+1
+        istep=0
+        IDIGLST=2*NSTDFI
+        IF (NSIM4D==0) THEN
+          write(nulout,*)'CNT4TL: Calling DIGFIL: estep,isub,istep=',nstep,isub,istep
+        ENDIF
+        CALL DIGFIL(istep, IDIGLST, isub, SPA3, SPD2D, SPA1, .TRUE.)
+      ENDIF
+    ELSEIF (NTYPE_MODERR==5 .AND.iweak>0) THEN
+      IF (NSIM4D == NSIM4DL) THEN
+        CALL ADD_MODERR_TL(SPMODERR,GPMODERR,NSTEP,SPMODERR_HYB,GPMODERR_HYB)
+      ELSE
+        CALL ADD_MODERR_TL(SPMODERR,GPMODERR,NSTEP)
+      ENDIF
+    ENDIF
   ENDIF
 
 !*       3.9  Post-processing time step
@@ -503,7 +523,9 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
       CALL STEPOTL(CLCONF)
       LTWANA=.FALSE.
     ENDIF
-    IF (LMODERR.AND.NTYPE_MODERR/=1.AND.JSTEP==0) CALL SAVMODERR
+    IF (JSTEP==0) THEN
+      IF (LMODERR.AND.NTYPE_MODERR/=1 .AND. NTYPE_MODERR/=5) CALL SAVMODERR
+    ENDIF
     IF (LTLEVOL) THEN
       CALL PPFLUSH
       CALL PPCLOSE
@@ -677,7 +699,7 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
   IMIN   = INT( (ZSEC-REAL(IHOUR,JPRB)*3600._JPRB)/60._JPRB )
 
 ENDDO TEMPORAL_LOOP
-
+IF (LMODERR .AND. NSIM4D == NSIM4DL .AND. NTYPE_MODERR == 5 ) CALL SAVMODERR
 !*       3.21  Miscellaneous.
 
 ! Computations in observation space
@@ -694,14 +716,18 @@ IF(LOBS .AND. NOBTOTG > 0) THEN
    & NSTEP,CLCONF
   IF(NCONF == 131)THEN
     IF(LOBSTL)THEN
-      IF (NSIM4D == 0) THEN
-        CALL POST_OBSHOR(.TRUE.)  ! Does nothing if LPREMPOBS false
+      IF(LPREMPOBS) THEN
+        IF (NSIM4D == 0) THEN
+          CALL POST_OBSHOR(.TRUE.)
+        ENDIF
+        CALL POST_OBSHOR(.FALSE.)
       ENDIF
-      CALL POST_OBSHORTL(.FALSE.) ! Does nothing if LPREMPOBS false
       CALL OBSVTL
     ENDIF
   ELSE
-    CALL POST_OBSHOR(.FALSE.)    ! Does nothing if LPREMPOBS false
+    IF(LPREMPOBS) THEN
+      CALL POST_OBSHOR(.FALSE.)
+    ENDIF
     CALL OBSV('DI')
   ENDIF
 ENDIF

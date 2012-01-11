@@ -1,4 +1,4 @@
- SUBROUTINE FGWND(KSET,KCURRPO,KCURLPO)
+SUBROUTINE FGWND(KSET,KCURRPO,KCURLPO)
 
 !**** SUBROUTINE FGWND - FIRST GUESS CHECK FOR WIND
 
@@ -79,8 +79,6 @@
 !      R. El Kathib   28 Aug 2009  : optimization (Inlining of NFLGDSE:  )
 !      2010-04 C.Payan : 36t2 ice-sea QC now handled in blacklist
 !      2011-05 C.Payan : ZCI, ZSST, ZLS, USE GOMS_MIX removed, base cy37_t1.03
-!      Niels Bormann  1 Nov 2010: Slow speed check for AMVs
-!      J. Hague       21 Mar 2011 : YGOM Derived type added
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -387,20 +385,6 @@ ELSEIF(IOBTYP == NSATOB) THEN
     ENDIF
   ENDIF
 
-!                 4.5.4     EXCLUDE LOW WIND SPEEDS
-!
-! Exclude obs with low winds speeds, as they are possibly tracking surface features.
-! Same for FG to avoid bias.
-
-  IF(SATOBGRP_TABLE(IGRP)%low_spd_check) THEN
-    IF(ZWNDOB < 2.0_JPRB .OR. ZWNDFG < 2.0_JPRB)THEN
-      ROBODY(IU,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IU,MDBDSTA))
-      ROBODY(IV,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IV,MDBDSTA))
-      ROBODY(IU,MDBDEV1) = ZCHEV1( ROBODY(IU,MDBDEV1),ND1EVENT(7))
-      ROBODY(IV,MDBDEV1) = ZCHEV1( ROBODY(IV,MDBDEV1),ND1EVENT(7))
-    ENDIF
-  ENDIF
-
 ENDIF
 !*
 !           4.7   TEST THE ERROR LIMIT
@@ -415,7 +399,7 @@ DO JFLAG = 1, 3
     ENDIF
     IF (IOBTYP == NTEMP .OR. IOBTYP == NPILOT) THEN
 !      IF (IOBTYP == NTEMP) THEN
-!        ISONDETYPE = ROBHDR(KCURRPO,MDB_SONDE_TYPE_AT_CONV)
+!        ISONDETYPE = ROBHDR(KCURRPO,MDB_SONDE_TYPE_AT_HDR)
 !      ELSE      
         ISONDETYPE = NMDI
 !      ENDIF 

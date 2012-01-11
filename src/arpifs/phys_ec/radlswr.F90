@@ -24,7 +24,7 @@ SUBROUTINE RADLSWR &
 !        --------------------
 ! PAER   : (KLON,6,KLEV)     ; OPTICAL THICKNESS OF THE AEROSOLS
 ! PAERP  : (KLON,6,KLEV)     ; OPTICAL THICKNESS OF THE PROGNOSTIC AEROSOLS
-! PAERO  : (KLON,KLEV,NAERO) ; PROGNOSTIC AEROSOL MIXING RATIO
+! PAERO  : (KLON,KLEV,NAERO) ; PROGNOSTIC AEROSOL MIXIN RATIO
 ! PALBD  : (KLON,NSW)        ; SURF. SW ALBEDO FOR DIFFUSE RADIATION
 ! PALBP  : (KLON,NSW)        ; SURF. SW ALBEDO FOR PARALLEL RADIATION
 ! PAPH   : (KLON,KLEV+1)     ; HALF LEVEL PRESSURE
@@ -105,7 +105,6 @@ SUBROUTINE RADLSWR &
 !      JJMorcrette 20090804 Change in the partition IW/LW and ice cloud De
 !      JJMorcrette 20090805 Decorrelation=f(latitude) 
 !      JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
-!      JJMorcrette 20100322 Prognostic aerosols in radiation with consistent optical properties
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -139,9 +138,9 @@ USE YOETHF   , ONLY : RTICE
 USE YOEPHLI  , ONLY : LPHYLIN
 USE YOERRTFTR, ONLY : NGB
 USE YOESRTWN , ONLY : NGBSW  ,NMPSRTM
-USE YOEAERATM, ONLY : LAERCCN, LAEROPT, LAERRAD, LAERRRTM, LAERCSTR
-USE YOEAEROP , ONLY : ALF_SU
+USE YOEAERATM, ONLY : LAEROPT, LAERRAD
 USE YOM_YGFL , ONLY : NACTAERO
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
@@ -224,17 +223,17 @@ REAL(KIND=JPRB) ::&
  & ZRAINT(KLON)       , ZEMIT(KLON)     
 REAL(KIND=JPRB) :: ZSUDU(KLON), ZFUVF(KLON), ZFUVC(KLON), ZPARF(KLON), ZPARCF(KLON)
 
-INTEGER(KIND=JPIM) :: IFLAG, IK, ILW16, ISW, ISW14
+INTEGER(KIND=JPIM) :: IK, ILW16, ISW, ISW14
 INTEGER(KIND=JPIM) :: JK, JKL, JKLP1, JKP1, JL, JRTM, JSW
 INTEGER(KIND=JPIM) :: JAER
 
-REAL(KIND=JPRB) :: ZASYMX, ZDIFFD, ZGI, ZGL, ZGR 
+REAL(KIND=JPRB) :: ZASYMX, ZCCN0, ZDIFFD, ZGI, ZGL, ZGR 
 REAL(KIND=JPRB) :: ZIWGKG, ZSWGKG, ZLWGKG, ZRWGKG,&
  & ZMULTI, ZMULTL, ZOI, ZOL, &
  & ZOMGMX, ZOR, ZRMUZ, ZTAUD, ZTAUMX, ZTEMPC, &
  & ZTOI, ZTOL, ZTOR, ZDPOG, ZPODT  
 REAL(KIND=JPRB) :: ZALND, ZASEA, ZDEN, ZNTOT, ZNUM, Z1RADI, Z1RADL,&
- & ZBETAI, ZOMGI, ZOMGP, ZFDEL, ZTCELS, ZFSR, ZAIWC, ZBIWC, ZEXPN, ZRELVNT,&
+ & ZBETAI, ZOMGI, ZOMGP, ZFDEL, ZTCELS, ZFSR, ZAIWC, ZBIWC, &
  & ZDefRe, ZRefDe, ZEXTCF, Z1MOMG, ZRSAIA, ZRSAID, ZRSAIE, ZRSAIF, ZRSAIG, ZRSALD 
 
 REAL(KIND=JPRB) :: ZSALBD(KLON,14)     , ZSALBP(KLON,14)
@@ -277,18 +276,9 @@ REAL(KIND=JPRB)    :: ZREFAC    ! Effective radius increase factor (Wood, 2000)
 !* Indices and Arrays linked to prognostic aerosols
 INTEGER(KIND=JPIM) :: IACTAERO, IRADLP, INWAVL, ITWAVL(19)
 !INTEGER(KIND=JPIM) :: IKPJL(KLON), ICTJL
-
-INTEGER(KIND=JPIM) :: JAERSS, JAERDD , JAEROM, JAERBC, JAERSU
-REAL(KIND=JPRB)    :: ZINVFC0, ZINVFCT
-REAL(KIND=JPRB)    :: ZCCN0(KLON), ZCCN(KLON,KLEV), ZMAER(KLON,KLEV,5), ZMAERMN(5), &
-  & ZAERO(KLON,KLEV,KAERO), ZQSAT(KLON,KLEV)    , ZRE_LIQ(KLON,KLEV)  , ZRHO(KLON,KLEV), &
-  & ZRHCL(KLON,KLEV)      , ZAERSTR(KLON,KLEV)  , &
-  & ZTAUAER(KLON,6,KLEV)  , ZOMGAER(KLON,6,KLEV), ZASYAER(KLON,6,KLEV)
-
-REAL(KIND=JPRB)    :: ZAERTAUL(KLON,KLEV,16), ZAEROMGL(KLON,KLEV,16), ZAERASYL(KLON,KLEV,16)
-REAL(KIND=JPRB)    :: ZAERTAUS(KLON,KLEV,14), ZAEROMGS(KLON,KLEV,14), ZAERASYS(KLON,KLEV,14)
-
-INTEGER(KIND=JPIM) :: IHWMCH
+INTEGER(KIND=JPIM) :: JAERSS, JAERDD, JAEROM, JAERBC, JAERSU
+REAL(KIND=JPRB)    :: ZCCN(KLON,KLEV), ZMAER(KLON,KLEV,5), ZMAERMN(5), ZAERO(KLON,KLEV,KAERO),&
+  & ZRE_LIQ(KLON,KLEV), ZRHO(KLON,KLEV), ZTAUAER(KLON,6,KLEV), ZOMGAER(KLON,6,KLEV), ZASYAER(KLON,6,KLEV)
 
 !* Decorrelation as a function of latitude
 REAL(KIND=JPRB)    :: ZCLAT(KLON), ZDECORR_CF(KLON), ZDECORR_CW(KLON),ZLAT(KLON)
@@ -312,8 +302,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !#include "lw.intfb.h"
 #include "aer_rad.intfb.h"
-#include "satur.intfb.h"
-#include "aer_rrtm.intfb.h"
 #include "rrtm_rrtm_140gp.intfb.h"
 #include "srtm_srtm_224gp.intfb.h"
 
@@ -330,7 +318,7 @@ IF (LHOOK) CALL DR_HOOK('RADLSWR',0,ZHOOK_HANDLE)
 !*         1.     PREPARATORY CALCULATIONS
 !                 ------------------------
 
-IF (NACTAERO > 0 .AND. (LAERRAD .OR. LAERCCN .OR. LAERRRTM) ) THEN
+IF (NACTAERO > 0 .AND. LAERRAD) THEN
   DO JAER=1,NACTAERO
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
@@ -520,9 +508,7 @@ IACTAERO = NACTAERO
 !-- first aerosol indirect effect: the relevant prognostic aerosols 
 !   (OM, SS, SU) are used as cloud condensation nuclei further used
 !   to determine the effective radius of droplets in LIQUID water 
-!   clouds
-ZCCN(KIDIA:KFDIA,1:KLEV)=0._JPRB
-ZRE_LIQ(KIDIA:KFDIA,1:KLEV)=0._JPRB
+!   clouds 
 IF ( IACTAERO >= 12 .AND. NAERCLD > 0 ) THEN
   IRADLP=3 
   JAERSS=1
@@ -544,25 +530,22 @@ IF ( IACTAERO >= 12 .AND. NAERCLD > 0 ) THEN
 !-- hydrophilic BC
       ZMAER(JL,JK,3) = ZAERO(JL,JK, 9)*ZRHO(JL,JK)*1.E9_JPRB
 !-- SO4
-      ZMAER(JL,JK,4) = ZAERO(JL,JK,11)*ZRHO(JL,JK)*1.E9_JPRB
+      ZMAER(JL,JK,4) = ZAERO(JL,JK,12)*ZRHO(JL,JK)*1.E9_JPRB
 !-- 1 st bin of DD
       ZMAER(JL,JK,5) = ZAERO(JL,JK, 4)*ZRHO(JL,JK)*1.E9_JPRB
-
-      ZRELVNT=ZMAER(JL,JK,1)+ZMAER(JL,JK,2)+ZMAER(JL,JK,4)
-
+      ZCCN0      = 10.0_JPRB**(2.41+&
 ! CCNxx factors: for org.matter 0.13, sea salt 0.05, and sulphate 0.50
-      ZEXPN= RCCNOM*LOG10(MAX(ZMAER(JL,JK,JAEROM),REPSCA)) +&
-           & RCCNSS*LOG10(MAX(ZMAER(JL,JK,JAERSS),REPSCA)) +&
-           & RCCNSU*LOG10(MAX(ZMAER(JL,JK,JAERSU),REPSCA))
-      ZCCN0(JL) = 10.0_JPRB**(2.41 + ZEXPN)
-
-!-- NB: the prognosed CCN is bounded as the diagnostic one
-      IF ( ZRELVNT > 0._JPRB ) THEN
-        ZCCN(JL,JK) = MIN( 1743._JPRB, MAX( 32._JPRB, ZCCN0(JL) ))
+                    & RCCNOM*LOG10(MAX(ZMAER(JL,JK,JAEROM),REPSCA)) +&
+                    & RCCNSS*LOG10(MAX(ZMAER(JL,JK,JAERSS),REPSCA)) +&
+                    & RCCNSU*LOG10(MAX(ZMAER(JL,JK,JAERSU),REPSCA)) )
+      ZCCN(JL,JK) = MAX ( ZCCN0, 50._JPRB)
 !-- ZRE_LIQ for subsequent radiative computations (in um once multiplied by 1.E+06)
-        ZRE_LIQ(JL,JK) = 1.E+06_JPRB*(2.387e-10_JPRB*ZRHO(JL,JK)*ZQLWP(JL,JK)/ZCCN(JL,JK))**0.333_JPRB
-      ENDIF
+      ZRE_LIQ(JL,JK) = 1.E+06_JPRB*(2.387e-10_JPRB*ZRHO(JL,JK)*ZQLWP(JL,JK)/ZCCN(JL,JK))**0.333_JPRB
     ENDDO
+    IF (NSTEP == NSTART) THEN
+      WRITE(NULOUT,8002) JK,(JL,ZCCN(JL,JK),ZRE_LIQ(JL,JK),ZRHO(JL,JK),JL=KIDIA,KFDIA,10)
+8002  format(1x,'radlswr CCN RE_LIQ RHO:',I3,5(2X,I2,3E10.3))
+    ENDIF
   ENDDO
 ENDIF
 
@@ -587,14 +570,17 @@ IF ( IACTAERO >= 12 .AND. LAERRAD) THEN
 
 ! NB: ZTAUAER have SS, DD, OM, BC, SU, Strat in that order and have to be
 !     redistributed over the proper "radiative" aerosols
+!
 !     1 = land   = organic + sulphate
 !     2 = sea    = sea salt
 !     3 = desert = dust
 !     4 = urban  = black carbon
 !     5 = volcanic
 !     6 = stratospheric background
+!
 !  In present configuration of prognostic aerosols, types 5 (volcanic =0.)
 !     and 6 (stratospheric background) are still given by climatology.
+!
 
   IF (LAEROPT(3)) THEN
     DO JK=1,KLEV
@@ -638,51 +624,6 @@ IF ( IACTAERO >= 12 .AND. LAERRAD) THEN
       ENDDO
     ENDDO
   ENDIF
-ENDIF
-
-!-- Prognostic aerosol optical properties for RRTM
-
-IF (IACTAERO >= 12 .AND. LAERRRTM) THEN
-
-  IFLAG=2
-  CALL SATUR (KIDIA, KFDIA, KLON  , 1, KLEV,&
-    & PAP, PT   , ZQSAT, IFLAG )  
-
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      ZRHCL(JL,JK)=PQ(JL,JK)/ZQSAT(JL,JK)
-    ENDDO
-  ENDDO
-
-!-- In the absence of a prognostic stratospheric aerosols, use the operational 
-!   climatological stratospheric aerosol optical thickness to derive an equivalent 
-!   climatological stratospheric aerosol mass mixing ratio to be added to the 
-!   prognostic sulphate aerosol.
-
-!-- the H2SO4 stratospheric aerosols are assumed to be at an ambient RH < 50 %
-!   Inversion is performed around 0.5 um
-
-  ZINVFC0=RG/(1.E+03_JPRB*ALF_SU(4,7))
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      ZINVFCT = ZINVFC0 * RG / PDP(JL,JK) 
-      ZAERSTR(JL,JK) = ZAER(JL,6,JK) * ZINVFCT
-    ENDDO
-    IF (LAERCSTR) THEN
-      DO JL=KIDIA,KFDIA 
-        ZAERO(JL,JK,11)=ZAERO(JL,JK,11)+ZAERSTR(JL,JK)
-      ENDDO
-    ENDIF
-  ENDDO
-      
-!-- computes the LW and SW optical properties for the GEMS prognostic aerosols
-
-  CALL AER_RRTM &
-    & ( KIDIA   , KFDIA   , KLON    , KLEV    , IACTAERO, NSTART  , NSTEP, &
-    &   PAPH    , ZAERO   , ZRHCL   , &
-    &   ZAERTAUL, ZAERASYL, ZAEROMGL, ZAERTAUS, ZAERASYS, ZAEROMGS &
-    & )
-
 ENDIF
 
 !     -------------------------------------------------------------------------
@@ -815,12 +756,11 @@ DO JK=1,KLEV
 !  using Memon et al's CCN (see above)
 !      ZRADLP(JL) = ZRE_LIQ(JL,JK)
       ZRADLP(JL) = ZRE_LIQ(JL,JK)
-      ZRADLP(JL)=MAX(ZRADLP(JL), 2.0_JPRB)
-      ZRADLP(JL)=MIN(ZRADLP(JL),24.0_JPRB)
+      ZRADLP(JL)=MAX(ZRADLP(JL), 4.0_JPRB)
+      ZRADLP(JL)=MIN(ZRADLP(JL),16.0_JPRB)
     ENDIF  
     ZRADLI(JL,JK)=ZRADLP(JL)    
   ENDDO
-
   DO JL = KIDIA,KFDIA
 
 ! diagnosing the ice particle effective radius/diameter
@@ -1664,7 +1604,7 @@ IF (.NOT.LPHYLIN) THEN
 
       CALL RRTM_RRTM_140GP_McICA &
        &( KIDIA, KFDIA, KLON , KLEV, ICOLS, ICLDLW ,&
-       &  ZAER , PAPH , PAP  , ZAERTAUL, ZAERASYL, ZAEROMGL, &
+       &  ZAER , PAPH , PAP  , &
        &  PTS  , PTH  , PT   , &
        &  ZEMIS, ZEMIW, &    
        &  PQ   , PCO2 , PCH4 , PN2O, PNO2 , PC11, PC12, PC22, PCL4, &
@@ -1716,7 +1656,7 @@ ELSE
 
   CALL SRTM_SRTM_224GP_McICA &
    & ( KIDIA , KFDIA , KLON  , KLEV , ISW , ICOLS , ICLDSW ,&
-   &   ZAER  , ZSALBD, ZSALBP, PAPH , PAP , ZAERTAUS, ZAERASYS, ZAEROMGS, &
+   &   ZAER  , ZSALBD, ZSALBP, PAPH , PAP ,&
    &   PTS   , PTH   , PT    , &
    &   PQ    , PCO2  , PCH4  , PN2O , PNO2, ZOZN  , ZMU0  ,&
    &   ZSWFC , ZTOSW , ZASSW , ZOMSW,&
@@ -1729,7 +1669,7 @@ ENDIF
 
 !*         8.     FILL UP THE MODEL NET LW AND SW RADIATIVE FLUXES
 !                 ------------------------------------------------
-IHWMCH=MAX(1, (KFDIA-KIDIA+1)/10)
+
 DO JK = 1 , KLEV+1
   IK=KLEV+2-JK
   DO JL = KIDIA,KFDIA

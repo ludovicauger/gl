@@ -110,7 +110,7 @@ CHARACTER(LEN=80) :: CLVALS(IVALS)
 ! 2. Variables and arrays for thinning/QC
 !----------------------------------------
 
-INTEGER(KIND=JPIM), PARAMETER :: idatsat=500000,imaxsat=28,idat=idatsat*imaxsat*24 
+INTEGER(KIND=JPIM), PARAMETER :: idatsat=500000,imaxsat=28,idat=idatsat*imaxsat*24
 INTEGER(KIND=JPIM) :: &
  & insat=imaxsat     ,&                  ! default : 26 satellites to treat
  & inumsat(1:imaxsat)=&
@@ -182,7 +182,6 @@ LOGICAL :: lout_asc=.false. , &!switch for ascii output of input/selected data
 !--------------------------------------------------------------------------------
 ! 1. Read namelist parameters , initialize
 !--------------------------------------------------------------------------------
-
 PRINT *,'REO3_PRESCREEN: Starting pre-screening of REO3 data'
 PRINT *,'Data size limits imaxsat/idatsat/idat: ',imaxsat,idatsat,idat
 

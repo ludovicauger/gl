@@ -9,18 +9,23 @@ SUBROUTINE m7_interface &
   &  PAERODDF,                         &  !   "   2D flux diagnostics
   &  PAEROU1,PAEROU2,PAEROU3,PAEROU4,  &  !   various diagnostic fields
   &  PAEROU5,PAEROU6,PAEROU7,PAEROU8   ) 
+  !
   !**** *m7_interface*  serves as interface between m7 and ECMWF IFS  
+  !
   !      Authors:
   !      --------
   !      J. Feichter and J. Wilson                         may  1997
   !      Adopted to m7 by J. Feichter and E. Vignati       oct. 2000
   !      P. Stier                                               2001
+  !
   !      Purpose:
   !      --------
   !      This routine serves as interface between ECMWF IFS and m7. 
+  !
   !**    Interface:
   !      ----------
   !      *m7_interface*   is called from   *callpar*
+  !
   !      Method:
   !      -------
   !      The interface takes the mixing ratios of the compounds (xtm1) at
@@ -29,6 +34,7 @@ SUBROUTINE m7_interface &
   !      After the call of m7 the returning concentrations are reconverted
   !      to mixing ratios, the tendencies of the mixing ratios are calculated
   !      and handed over to the IFS.
+  !
   !  Modifications:
   !  --------------
   !  20100101: JJMorcrette, Adaptation to ECMWF IFS 
@@ -42,6 +48,7 @@ SUBROUTINE m7_interface &
   !     information on water vapour on the 4 modes corresponding to soluble constituents.
   !     The above defines the order in which the YAERO fields are filled when M7 is used.
   !     At the end, vertically integrated quantities are computed (as in M7's "xt_burden")
+  !
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
@@ -150,8 +157,10 @@ USE YOEAERSNK ,ONLY : RRHTAB
   IMPLICIT NONE 
 
   !--- Parameter list:
+  !
   !  zww = aerosol water content for each mode [kg(water) m-3(air)]
   !  zdz = layer thickness for conversions for diagnostics [m]
+  !
   
   ! Parameters:
 
@@ -338,6 +347,7 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
 
 !        it          = NINT(ztp1(jl,jk)*1000._JPRB)
 !        it = MAX(MIN(it,jptlucu2),jptlucu1)
+!
 !        zqsp1       = tlucuaw(it)/papp1(jl,jk)
 !        zqsp1       = MIN(zqsp1,0.5_JPRB)
 !        zqsp1       = zqsp1/(1._JPRB-RVTMP2*zqsp1)
@@ -388,6 +398,7 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
   !         - mass of all other species into micro-gram/cubic-meter
   !         - particle numbers are transformed from [N/kg(air)]
   !           into [N/cm+3]
+  !
   !--- 3.1 Gases:
 
   DO jk=1,klev
@@ -474,6 +485,7 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
 
   !--- 5) Reconvert masses and numbers into mixing ratios, other ----------
   !       quantities to SI units and calculate the tendencies (xtte):
+  !
 
   DO jk=1,klev
      DO jl=kidia,kfdia
@@ -538,20 +550,27 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
   !--- 6) Convert M7 quantities to SI units and store in streams:
 
 !  DO jmod=1, nmod
+!
 !     rdry_p    => rdry(jmod)%ptr
 !     rwet_p    => rwet(jmod)%ptr
 !     densaer_p => densaer(jmod)%ptr
+!
 !     !--- Mean mode density from [g/cm3] to [kg/m3]:
+!     
 !     densaer_p(kidia:kfdia,:,krow)=zrhop(kidia:kfdia,:,jmod)*1.E3_JPRB
+!
 !     !--- Ambient Count Median Radius from [cm] to [m]:
+!
 !     rwet_p(kidia:kfdia,:,krow)=zm6rp(kidia:kfdia,:,jmod)/100._JPRB
+!
 !     !--- Dry Count Median Radius from [cm] to [m]:
-
+!
 !     IF (nmod <=nsol) THEN 
 !        rdry_p(kidia:kfdia,:,krow)=zm6dry(kidia:kfdia,:,jmod)/100._JPRB
 !     ELSE
 !        rdry_p(kidia:kfdia,:,krow)=zm6rp(kidia:kfdia,:,jmod)/100._JPRB
 !     ENDIF
+!
 !  ENDDO
 
 
@@ -590,7 +609,7 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
   CALL m7_aero_prop &
     &( KIDIA   , KFDIA , KLON, KLEV, & ! ECMWF indices
     &  zxtm1   , zxtte ,             & !   "   tracers
-    &  zdensaer, zrwet ,             & 
+    &  zdensaer, zrwet ,             & !
     &  PTSPHY                        &
     &)
 
@@ -600,7 +619,7 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
     &  ptp1    ,                     & !   "   temperature
     &  pqp1    ,                     & !   "   humidity
     &  papp1   , paphp1,             & !   "   pressure (full/half levels)
-    &  zrhoa   , zdensaer, zrwet,    & 
+    &  zrhoa   , zdensaer, zrwet,    & !
     &  PTSPHY  , PAERODDF            &
     &)
 
@@ -634,12 +653,19 @@ PTENC(KIDIA:KFDIA, 1:KLEV, IAEM7BEG:IAEM7END) = ZXTTE(KIDIA:KFDIA, 1:KLEV, 1:nm7
 
 lmass_diag=.false.
 !  IF(lmass_diag) THEN
+!
 !     !--- Sum total mass of all compounds for mass diagnostics:
+!
 !!no_diag     CALL sum_mass(zmass_post)
+!
 !     !--- Perform mass conservation check:
+!
 !     DO jc=1, 5
+!
 !        IF( ABS(zmass_pre(jc)-zmass_post(jc)) > 0.100_JPRB*ABS(MAX(zmass_pre(jc),zmass_post(jc)))) THEN
+!
 !           WRITE(NULERR,*) 'm7_interface: m7 violates the mass conservation for compound number = ', jc, ">10%"
+!
 !           IF (MAX(zmass_pre(jc),zmass_post(jc)) >0._JPRB) THEN
 !              WRITE(NULERR,*) '              change in mass : ', &
 !                            (zmass_post(jc)-zmass_pre(jc))/MAX(zmass_pre(jc),zmass_post(jc))*100._JPRB,"%"
@@ -647,9 +673,13 @@ lmass_diag=.false.
 !              WRITE(NULERR,*) '              change in mass : ', &
 !                            zmass_post(jc)-zmass_pre(jc)
 !           ENDIF
+!
 !           loabort(jc)=.TRUE.        
+!        
 !        ELSE IF( ABS(zmass_pre(jc)-zmass_post(jc)) > 0.010_JPRB*ABS(MAX(zmass_pre(jc),zmass_post(jc)))) THEN
+!
 !           WRITE(NULERR,*) 'm7_interface: m7 violates the mass conservation for compound number = ', jc, ">1%"
+!
 !           IF (MAX(zmass_pre(jc),zmass_post(jc)) >0._JPRB) THEN
 !              WRITE(NULERR,*) '              change in mass : ', &
 !                            (zmass_post(jc)-zmass_pre(jc))/MAX(zmass_pre(jc),zmass_post(jc))*100._JPRB,"%"
@@ -657,8 +687,11 @@ lmass_diag=.false.
 !              WRITE(NULERR,*) '              change in mass : ', &
 !                            zmass_post(jc)-zmass_pre(jc)
 !           ENDIF
+!
 !        ELSE IF( ABS(zmass_pre(jc)-zmass_post(jc)) > 0.001_JPRB*ABS(MAX(zmass_pre(jc),zmass_post(jc)))) THEN
+!
 !           WRITE(NULERR,*) 'm7_interface: m7 violates the mass conservation for compound number = ', jc, ">0.1%"
+!
 !           IF (MAX(zmass_pre(jc),zmass_post(jc)) >0._JPRB) THEN
 !              WRITE(NULERR,*) '              change in mass : ', &
 !                            (zmass_post(jc)-zmass_pre(jc))/MAX(zmass_pre(jc),zmass_post(jc))*100._JPRB,"%"
@@ -666,21 +699,34 @@ lmass_diag=.false.
 !              WRITE(NULERR,*) '              change in mass : ', &
 !                            zmass_post(jc)-zmass_pre(jc)
 !           ENDIF
+!
 !        ENDIF
+!
 !     ENDDO
+!
 !     IF (ANY(loabort))THEN
 !        WRITE(NULERR,*) 'Mass conservation failure for compounds:', loabort
 !        CALL ABOR1 ('m7_interface : m7 violates the mass conservation')
 !     ENDIF
+!
 !  ENDIF
+!
 !  !--- Auxiliary routines:
+!
 !  CONTAINS
+!
 !    SUBROUTINE sum_mass(pmasssum)
+!
 !      IMPLICIT NONE
+!
 !      REAL(KIND=JPRB),INTENT(INOUT) :: pmasssum(5)
+!
 !      pmasssum=0._JPRB
+!
 !      !--- Store stream in local array for optimization:
+!
 !      zgboxarea(kidia:kfdia)=gboxarea_2d(kidia:kfdia,krow)
+!
 !      DO jk=1,klev
 !         DO jl=kidia,kfdia
 !            pmasssum(1)=pmasssum(1) + (zgso2(jl,jk)         + &
@@ -689,22 +735,27 @@ lmass_diag=.false.
 !                                       zaerml(jl,jk,iso4ks) + &
 !                                       zaerml(jl,jk,iso4as) + &
 !                                       zaerml(jl,jk,iso4cs))*zdpg(jl,jk)*zgboxarea(jl)
+!
 !            pmasssum(2)=pmasssum(2) + (zaerml(jl,jk,ibcks)  + &
 !                                       zaerml(jl,jk,ibcas)  + &
 !                                       zaerml(jl,jk,ibccs)  + &
 !                                       zaerml(jl,jk,ibcki))*zdpg(jl,jk)*zgboxarea(jl)
+!
 !            pmasssum(3)=pmasssum(3) + (zaerml(jl,jk,iocks)  + &
 !                                       zaerml(jl,jk,iocas)  + &
 !                                       zaerml(jl,jk,ioccs)  + &
 !                                       zaerml(jl,jk,iocki))*zdpg(jl,jk)*zgboxarea(jl)
+!
 !            pmasssum(4)=pmasssum(4) + (zaerml(jl,jk,issas)  + &
 !                                       zaerml(jl,jk,isscs))*zdpg(jl,jk)*zgboxarea(jl)
+!
 !            pmasssum(5)=pmasssum(5) + (zaerml(jl,jk,iduas)  + &
 !                                       zaerml(jl,jk,iducs)  + &
 !                                       zaerml(jl,jk,iduai)  + &
 !                                       zaerml(jl,jk,iduci))*zdpg(jl,jk)*zgboxarea(jl)
 !         ENDDO
 !      ENDDO
+!
 !    END SUBROUTINE sum_mass
 
 !-------------------------------------------------------------------------------

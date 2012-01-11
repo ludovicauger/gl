@@ -10,6 +10,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOS_THF   , ONLY : RHOH2O
 USE YOS_SOIL  , ONLY : RSIMP    ,RDAW
 
+#ifdef DOC
 !**** *SRFWINC* -  COMPUTES THE T+1 VALUES OF SOIL MOISTURE
 
 !     PURPOSE.
@@ -74,6 +75,7 @@ USE YOS_SOIL  , ONLY : RSIMP    ,RDAW
 !     J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !     P. Viterbo    24-05-2004      Change surface units
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

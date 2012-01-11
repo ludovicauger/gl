@@ -16,7 +16,6 @@ SUBROUTINE NOMFI(CDPREF,CDSUFF,CDNOM)
 ! -------
 ! Modifications:
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        2011-06: M. Jerczynski - some cleaning to meet norms
 ! --------------------------------------------------------------------------
 ! En entree: cdpref et cdsuff: resp. prefixe et suffixe du nom de fichier.
 ! En sortie: cdnom nom d'un fichier inexistant.
@@ -37,53 +36,48 @@ CHARACTER(LEN=*)  ,INTENT(INOUT) :: CDNOM
 INTEGER(KIND=JPIM) ::IC,ILNOM
 LOGICAL :: LLEX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 IF (LHOOK) CALL DR_HOOK('NOMFI',0,ZHOOK_HANDLE)
-
 IC=0
 
 !-------------------------------------------------
 ! Increase integer value until the corresponding name is an non-existing file.
 !-------------------------------------------------
 
-DO
-  IC=IC+1
+100 CONTINUE
+IC=IC+1
 
 !-------------------------------------------------
 ! Write the integer value on a character variable.
 !-------------------------------------------------
 
-  WRITE(CDNOM,FMT=*) IC
-  CDNOM=ADJUSTL(CDNOM)
-  ILNOM=LEN_TRIM(CDNOM)
+WRITE(CDNOM,FMT=*) IC
+CDNOM=ADJUSTL(CDNOM)
+ILNOM=LEN_TRIM(CDNOM)
 
 !-------------------------------------------------
 ! If the prefix in input is not a blank, add it on the left hand side of the name.
 !-------------------------------------------------
 
-  IF(CDPREF /= ' ') THEN
-    CDNOM=CDPREF(1:LEN_TRIM(CDPREF))//CDNOM(1:ILNOM)
-  ELSE
-    CDNOM=CDNOM(1:ILNOM)
-  ENDIF
-  ILNOM=LEN_TRIM(CDNOM)
+IF(CDPREF /= ' ') THEN
+  CDNOM=CDPREF(1:LEN_TRIM(CDPREF))//CDNOM(1:ILNOM)
+ELSE
+  CDNOM=CDNOM(1:ILNOM)
+ENDIF
+ILNOM=LEN_TRIM(CDNOM)
 
 !-------------------------------------------------
 ! If the suffix in input is not a blank, add it on the right hand side of the name.
 !-------------------------------------------------
 
-  IF(CDSUFF /= ' ') THEN
-    CDNOM=CDNOM(1:ILNOM)//CDSUFF(1:LEN_TRIM(CDSUFF))
-  ENDIF
+IF(CDSUFF /= ' ') THEN
+  CDNOM=CDNOM(1:ILNOM)//CDSUFF(1:LEN_TRIM(CDSUFF))
+ENDIF
 
 !-------------------------------------------------
 ! If this name is an existing file, continue.
 !-------------------------------------------------
 
-  INQUIRE(FILE=CDNOM,EXIST=LLEX)
-  IF( .NOT. LLEX ) EXIT
-ENDDO
-
+INQUIRE(FILE=CDNOM,EXIST=LLEX)
+IF(LLEX) GOTO 100
 IF (LHOOK) CALL DR_HOOK('NOMFI',1,ZHOOK_HANDLE)
-
 END SUBROUTINE NOMFI 

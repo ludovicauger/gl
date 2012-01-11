@@ -8,7 +8,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     28-Jul-2005                          #
-#    last change: 25-Jun-2010                          #
+#    last change: 24-Nov-2006                          #
 #------------------------------------------------------#
 
 # implemented tests:
@@ -75,8 +75,7 @@ LISTOFEXECUTABLES = 1:Test_AMD_DataStructure:  \
                     38:Test_RBC_DataStructure: \
                     39:Test_RBC_SPH:           \
                     40:Test_Working_Datastructure: \
-                    41:Test_JobOrder_DataStructure: \
-                    42:Test_L1B_MieCorePars_ADS: 
+                    41:Test_JobOrder_DataStructure:           
 
 # the command `echo $$name|cut -d: -f1` below expands inside
 # the for loop below to the count in front of the executable

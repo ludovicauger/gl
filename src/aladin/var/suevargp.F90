@@ -60,7 +60,6 @@ SUBROUTINE SUEVARGP
 !        03-01-21 : C. Fischer : lcorcosu related stuff - enil1, enil2,
 !                   enilhbal1, enilhbal2, lcorcosu_*, lstream
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      T. Montmerle (May 2011) : oopsimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -76,7 +75,7 @@ USE YEMVARGP , ONLY : GVARGP   ,EVAREPSILON,LEVARGP  ,&
  & EXPVAR   ,NBZONVAR_EW,NBZONVAR_NS, ENIL1, ENIL2   ,&
  & LCORCOSU_AUTO,LCORCOSU_STAT,LCORCOSU_HBAL, ENILHBAL1,&
  & ENILHBAL2, LSTREAM  
-USE YOMJG    , ONLY : JB_STRUCT ! LCORCOSU
+USE YOMJG    , ONLY : LCORCOSU
 
 !     ------------------------------------------------------------------
 
@@ -161,12 +160,10 @@ IF (IRESP /= 0) THEN
   CALL ABOR1('SUEVARGP : FORBIDDEN PROJECTION PARAMETER')
 ENDIF
 
-IF ((.NOT.JB_STRUCT%CONFIG%LCORCOSU).AND. &
-    &  (LCORCOSU_AUTO.OR.LCORCOSU_STAT.OR.LCORCOSU_HBAL)) THEN
+IF ((.NOT.LCORCOSU).AND.(LCORCOSU_AUTO.OR.LCORCOSU_STAT.OR.LCORCOSU_HBAL)) THEN
   WRITE(NULOUT,*) 'LCORCOSU switched off but one sub-key is active'
   IRESP=2
-ELSEIF (JB_STRUCT%CONFIG%LCORCOSU.AND. &
-    &  .NOT.(LCORCOSU_AUTO.OR.LCORCOSU_STAT.OR.LCORCOSU_HBAL)) THEN
+ELSEIF (LCORCOSU.AND..NOT.(LCORCOSU_AUTO.OR.LCORCOSU_STAT.OR.LCORCOSU_HBAL)) THEN
   WRITE(NULOUT,*) 'LCORCOSU switched on but none of the sub-keys is active'
   IRESP=2
 ENDIF

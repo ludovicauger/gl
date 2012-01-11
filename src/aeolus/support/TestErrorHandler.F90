@@ -5,7 +5,6 @@ program TestErrorHandler
   !     24-Nov-2006  J. de Kloe  Added some tests on error codes
   !                              used by the numerics module
   !     13-Dec-2006  J. de Kloe  Added test for error_numerics_hexval
-  !     02-Aug-2010  J. de Kloe  adapted to changes in errorhandler module
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   use ErrorHandler
@@ -15,10 +14,7 @@ program TestErrorHandler
                       numerror_numerics_hexval   => error_numerics_hexval
 
   implicit none
-
-  ! local variable
-  character(len=512) :: error_text
-
+  
   call InitErrorHandler(abort_on_error = .false.)
 
   ! test whether the error codes defined in the Numerics module
@@ -55,10 +51,8 @@ program TestErrorHandler
      stop 1
   END IF
 
-  print *,"testing: get_error_text"
-  error_text = get_error_text(error_allocate,"dummy_module_name1")
-  print *,trim(error_text)
-
+  print *,"testing: report_error"
+  call report_error(error_allocate,"dummy_module_name1")
   print *,"testing: program_abort (with abort_on_error = .false.)"
   call program_abort(error_allocate,"dummy_module_name2")
 

@@ -1,6 +1,7 @@
 //
 // Table Definition: scatt table
 //
+#ifdef ECMA
 CREATE TABLE scatt AS (
   cellno pk1int,                        // WAVE-VECTOR CELL NO.
   nretr_amb pk1int,                     // NUMBER OF RETRIEVED AMBIGUITIES
@@ -23,8 +24,13 @@ CREATE TABLE scatt_body AS (
   soilmoist_cf  pk1int,                 // SOIL MOISTURE CORRECTION FLAG
   soilmoist_pf  pk1int,                 // SOIL MOISTURE PROCESSING FLAG
   land_fraction pk9real,                // ASCAT LAND FRACTION
+#ifdef BOM
+  sel_wnd_indx pk1int,                  // 021102 INDEX OF SELECTED WIND VECTOR
+  prcp_prob pk9real,                    // 021120 PROBABILITY OF RAIN
+#endif
   wetland_fraction pk9real,             // ASCAT WETLAND FRACTION
   topo_complex pk9real,                 // ASCAT TOPOGRAPHIC COMPLEXITY
   likelihood   pk9real,                 // likelihood computed in the model (added for MF)
 );
+#endif //* ECMA *//
 

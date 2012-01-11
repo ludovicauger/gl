@@ -6,6 +6,7 @@ Subroutine rttov_mieproc (&
      & frequencies,       &! in
      & lprofiles,         &! in
      & profiles,          &! in
+     & coef_rttov,        &! in
      & coef_scatt,        &! in
      & scatt_aux)          ! inout 
   !
@@ -64,6 +65,7 @@ Subroutine rttov_mieproc (&
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
   
   Use rttov_types, Only :      &
+       & rttov_coef           ,&
        & profile_scatt_aux    ,&
        & profile_Type   ,&
        & rttov_scatt_coef     
@@ -82,10 +84,11 @@ Subroutine rttov_mieproc (&
   Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)    ! Profile indices
 
   Type (profile_Type),      Intent (in)    :: profiles (nprofiles) ! Profiles 
+  Type (rttov_coef),        Intent (in)    :: coef_rttov           ! RTTOV Coefficients
   Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt           ! RTTOV_SCATT Coefficients
   Type (profile_scatt_aux), Intent (inout) :: scatt_aux            ! Auxiliary profile variables
 
-!INTF_END
+!INTF
 
 !* Local variables:
   Integer (Kind=jpim) :: iwc(coef_scatt % nhydro), itemp(coef_scatt % nhydro), itype, ichan, iprof, ifreq, ilayer 
@@ -97,7 +100,7 @@ Subroutine rttov_mieproc (&
 
   !- End of header --------------------------------------------------------
 
-  if (lhook) call dr_hook('RTTOV_MIEPROC',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_MIEPROC',0_jpim,zhook_handle)
   
   cont_min = 10.0_JPRB ** ( (1.0_JPRB + coef_scatt % offset_water) / coef_scatt % scale_water )
 
@@ -215,6 +218,6 @@ Subroutine rttov_mieproc (&
    enddo
   enddo
 
-  if (lhook) call dr_hook('RTTOV_MIEPROC',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_MIEPROC',1_jpim,zhook_handle)
 
 End subroutine rttov_mieproc

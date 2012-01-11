@@ -6,8 +6,8 @@ IMPLICIT NONE
 SAVE
 
 PRIVATE
-PUBLIC TYPE_PHYS_POINT ,PHYS_GRID, DYN_GRID, YPHYPOI, YDYNPOI, &
-        & JPMXNEI, PHYS_GRID_STRUCT, TYPE_DYN_POINT
+PUBLIC TYPE_PHYS_POINT ,PHYS_GRID,DYN_GRID,DYN_SL,PHYS_SL, YPHYPOI, YDYNPOI, &
+        & JPMXNEI, PHYS_GRID_STRUCT, SL_STRUCT, TYPE_DYN_POINT
 
 !-------------------------------------------------------------------------
 ! Derived types for describing the coarse physics grid structure. 
@@ -88,9 +88,65 @@ TYPE PHYS_GRID_STRUCT
   INTEGER(KIND=JPIM), POINTER :: NGPLAT(:) ! (global) number of the Gaussian grid latitude
 END TYPE PHYS_GRID_STRUCT
 
-
 ! (PHYS_GRID, DYN_GRID): contain information about the (physics, dynamics) grid.
 TYPE(PHYS_GRID_STRUCT) :: PHYS_GRID, DYN_GRID 
+
+TYPE SL_STRUCT
+  ! NSLSTA: interpolation buffer start position of grid columns.
+  INTEGER(KIND=JPIM),POINTER :: NSLSTA(:)
+  ! NSLONL: interpolation buffer number of grid column on latitudes.
+  INTEGER(KIND=JPIM),POINTER :: NSLONL(:)
+  ! NSLOFF: interpolation buffer offset to start of each row in.
+  INTEGER(KIND=JPIM),POINTER :: NSLOFF(:)
+  ! NSLEXT: pointer that makes sure addressing of points in the east-west
+  ! extension zone is correct. It also handles the half latitude shift of
+  ! extension latitudes at the poles.
+  INTEGER(KIND=JPIM),POINTER :: NSLEXT(:,:)
+  ! NSLSENDPOS: the addresses within the interpolation buffer of point
+  ! sent from this PE (computed only if NPROC>1).
+  INTEGER(KIND=JPIM),POINTER :: NSLSENDPOS(:)
+  ! NSLRECVPOS: the addresses within the interpolation buffer of point
+  ! received on this PE (computed only if NPROC>1).
+  INTEGER(KIND=JPIM),POINTER :: NSLRECVPOS(:)
+  ! NSLSENDPTR: pointer to the first point for each of the PE's that has
+  ! to receive interpolation halo-data from this.
+  ! Used for addressing NSLSENDPOS(). Computed only if NPROC > 1.
+  INTEGER(KIND=JPIM),POINTER :: NSLSENDPTR(:)
+  ! NSLRECVPTR: pointer to the first point for each of the PE's that are
+  ! sending interpolation halo-data to this PE.
+  ! Used for addressing NSLRECVPOS(). Computed only if NPROC > 1.
+  INTEGER(KIND=JPIM),POINTER :: NSLRECVPTR(:)
+  ! NSLCORE: pointer to this processors core region points within the
+  ! interpolation buffer.
+  INTEGER(KIND=JPIM),POINTER :: NSLCORE(:)
+  ! NSLCOMM: list of the processors this processor has to communicate
+  ! with (computed only if NPROC>1).
+  INTEGER(KIND=JPIM),POINTER :: NSLCOMM(:)
+
+  ! NASLB1: local inner dimension of interpolation buffer.
+  INTEGER(KIND=JPIM) :: NASLB1
+  ! NSLPROCS: number of processors to communicate with.
+  INTEGER(KIND=JPIM) :: NSLPROCS
+  ! NSLRPT: dimension for NSLRECVPOS (the number of columns received
+  ! from other PE's when computing the halo for interpolations).
+  INTEGER(KIND=JPIM) :: NSLRPT
+  ! NSLSPT: dimension for NSLSENDPOS (the number of columns sent
+  ! to other PE's when computing the halo for interpolations).
+  INTEGER(KIND=JPIM) :: NSLSPT
+  ! NSLWIDEN,NSLWIDES,NSLWIDEE,NSLWIDEW: number of grid points required for halo
+  ! (resp. north, south, east, west).
+  INTEGER(KIND=JPIM) :: NSLWIDEN
+  INTEGER(KIND=JPIM) :: NSLWIDES
+  INTEGER(KIND=JPIM) :: NSLWIDEE
+  INTEGER(KIND=JPIM) :: NSLWIDEW
+END TYPE SL_STRUCT
+
+! DYN_SL: interpolation structures used to compute and fill the halo,
+! for interpolations from dynamics grid to physics grid.
+TYPE(SL_STRUCT) :: DYN_SL
+! PHYS_SL: interpolation structures used to compute and fill the halo,
+! for interpolations from physics grid to dynamics grid.
+TYPE(SL_STRUCT) :: PHYS_SL
 
  
 TYPE TYPE_PHYS_POINT    ! Individual physics point characteristics
@@ -103,9 +159,7 @@ TYPE TYPE_PHYS_POINT    ! Individual physics point characteristics
                                            ! dynamics point 
 END TYPE TYPE_PHYS_POINT
 
-
 TYPE(TYPE_PHYS_POINT),ALLOCATABLE :: YPHYPOI(:)
-
 
 TYPE TYPE_DYN_POINT     ! Individual dynamics point characteristics
   INTEGER(KIND=JPIM) :: NEIGH       ! number of neighbours in the physics grid 
@@ -116,8 +170,6 @@ TYPE TYPE_DYN_POINT     ! Individual dynamics point characteristics
                                            ! physics point 
 END TYPE TYPE_DYN_POINT
 
-
 TYPE(TYPE_DYN_POINT),ALLOCATABLE :: YDYNPOI(:)
  
-
 END MODULE YOM_PHYS_GRID

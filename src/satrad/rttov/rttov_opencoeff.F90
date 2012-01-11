@@ -1,6 +1,6 @@
 !
 Subroutine rttov_opencoeff (&
-       & ERR,&
+       & errorstatus,&
        & coeffname,  &
        & file_id,    &
        & for_output, &
@@ -34,8 +34,6 @@ Subroutine rttov_opencoeff (&
   ! -------   ----     -------
   !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
   !
-  ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-  !
   ! Code Description:
   !   Language:           Fortran 90.
   !   Software Standards: "European Standards for Writing and
@@ -43,28 +41,32 @@ Subroutine rttov_opencoeff (&
   !
   ! Declarations:
   ! Imported Parameters:
-   
-#include "throw.h"
-  Use parkind1, Only : jpim, jplm
+  Use rttov_const, Only :   &
+        & errorstatus_success ,&
+        & errorstatus_warning ,&
+        & errorstatus_fatal 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-
+  Use parkind1, Only : jpim     ,jprb
+USE PARKIND1  ,ONLY : JPRB
   Implicit None
 
   ! subroutine arguments
   ! scalar arguments with intent(in):
   Character (*), Intent (in) :: coeffname  ! filename of the coefficient file
-  Logical(Kind=jplm), Optional, Intent (in) :: for_output     ! file access mode
-  Logical(Kind=jplm), Optional, Intent (in) :: lbinary        ! if binary file wanted
+  Logical, Optional, Intent (in) :: for_output     ! file access mode
+  Logical, Optional, Intent (in) :: lbinary        ! if binary file wanted
 
   ! scalar arguments with intent(inout):
   Integer(Kind=jpim), Intent(inout) :: file_id
 
   ! scalar arguments with intent(out):
-  Integer(Kind=jpim), Intent(out) :: ERR
+  Integer(Kind=jpim), Intent(out) :: errorstatus
 
 
-!INTF_END
+!INTF
 
+#include "rttov_errorreport.h"
 
 
 
@@ -73,13 +75,17 @@ Subroutine rttov_opencoeff (&
   Character (len=8) :: file_action
   Character (len=16):: file_form
   Integer(Kind=jpim)           :: file_output      ! 1 for output; 0 for input
-  Logical(Kind=jplm):: file_Open
-  Logical(Kind=jplm):: existence
+  Logical           :: file_Open
+  Logical           :: existence
   Integer(Kind=jpim)           :: file_unit
+  Integer(Kind=jpim)           :: io_status
 
+  Character (len=80) :: errMessage
+  Character (len=16) :: NameOfRoutine = 'rttov_opencoeff '
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header --------------------------------------------------------
-TRY
 
+IF (LHOOK) CALL DR_HOOK('RTTOV_OPENCOEFF',0_jpim,ZHOOK_HANDLE)
   file_unit = file_id
 
   ! Consider file_id argument to determine unit for open
@@ -153,8 +159,14 @@ TRY
   If ( file_output == 0 ) Then
      ! -- If data file does not exist, return an error
 
-     If ( .Not. existence ) err = errorstatus_fatal
-     THROWM( ERR .NE. 0, "Coefficient file"//TRIM(coeffname)//" not found" )
+     If ( .Not. existence ) Then
+        errorstatus = errorstatus_fatal
+        Write( errMessage, '( "Coefficient file, ", a, " not found." )' ) &
+              & Trim( coeffname ) 
+        Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOV_OPENCOEFF',1_jpim,ZHOOK_HANDLE)
+        Return
+     End If
 
      ! -- Set OPEN keywords for reading
      file_status = 'OLD   '
@@ -164,8 +176,10 @@ TRY
 
      ! -- If data file does exist, output a warning message
      If ( existence ) Then
-        INFO( "Coefficient file"//TRIM(coeffname))
-        INFO( " will be overwritten")
+        errorstatus = errorstatus_warning
+        Write( errMessage, '( "Coefficient file, ", a, " will be overwritten." )' ) &
+              & Trim( coeffname ) 
+        Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
      End If
 
      ! -- Set OPEN keywords for writing
@@ -183,9 +197,21 @@ TRY
         & ACTION = Trim( file_action ), &
         & ACCESS = 'SEQUENTIAL', &
         & FORM   = Trim( file_form   ), &
-        & IOSTAT = ERR ) 
-  THROWM( ERR .NE. 0, "Error opening "//TRIM(coeffname) )
+        & IOSTAT = io_status ) 
+
+  If ( io_status /= 0 ) Then
+     errorstatus = errorstatus_fatal
+     Write( errMessage, '( "Error opening ", a, ". IOSTAT = ", i5 )' ) &
+           & TRIM(coeffname), io_status 
+     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOV_OPENCOEFF',1_jpim,ZHOOK_HANDLE)
+     Return
+  End If
 
 
-CATCH
+  errorstatus = errorstatus_success
+IF (LHOOK) CALL DR_HOOK('RTTOV_OPENCOEFF',1_jpim,ZHOOK_HANDLE)
+
+
+
 End Subroutine rttov_opencoeff

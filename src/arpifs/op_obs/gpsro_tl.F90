@@ -127,7 +127,7 @@ DO i = 1, klen
 ! lat and radius of curvature at each location
 
   Z_LAT = ROBHDR(i,MDBLAT)*rdegrees
-  Z_ROC = SATHDR(i,MDB_RADCURV) + SATHDR(i,MDB_UNDULATION)
+  Z_ROC = ROBHDR(i,MDBRADCURV) + ROBHDR(i,MDB_UNDULATION)
   
 !!   write (0,*) 'gpslat-roc',lat,roc
    

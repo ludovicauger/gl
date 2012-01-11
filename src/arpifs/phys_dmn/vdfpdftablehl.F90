@@ -1,6 +1,6 @@
 !OPTIONS XOPT(HSFUN)
 
-SUBROUTINE VDFPDFTABLEHL (PFRAC    , PFACEXC    , PFACX     , PQLFAC    , KFLAG)  
+SUBROUTINE VDFPDFTABLEHL (PFRAC    , PFACEXC    , PFACX     , PQLFAC    , IFLAG)  
 !     ------------------------------------------------------------------
 
 !**   *VDFPDFTABLEHL* - CALCULATES GAUSSIAN PDF SCALING FACTORS
@@ -21,11 +21,11 @@ SUBROUTINE VDFPDFTABLEHL (PFRAC    , PFACEXC    , PFACX     , PQLFAC    , KFLAG)
 !     SIGMA_PHI IS THE STANDARD DEVIATION. PHIMIN IS THE MINIMUM PHI VALUE
 !     OF THE BIN.
 
-!     THREE SEARCH OPTIONS (KFLAG):                                        
-
-!       KFLAG=0: PFACEXC and PFACX are returned as a function of PFRAC.
-!       KFLAG=1: PFACEXC and PFRAC are returned as a function of PFACX.
-!       KFLAG=2: PFACEXC, PFACX and PFRAC are returned as a function of PQLFAC.
+!     THREE SEARCH OPTIONS (IFLAG):                                        
+!                                                                
+!       IFLAG=0: PFACEXC and PFACX are returned as a function of PFRAC.
+!       IFLAG=1: PFACEXC and PFRAC are returned as a function of PFACX.
+!       IFLAG=2: PFACEXC, PFACX and PFRAC are returned as a function of PQLFAC.
 
 
 !     INTERFACE
@@ -68,7 +68,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFRAC
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFACEXC
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFACX
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLFAC
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLAG
+INTEGER(KIND=JPIM),INTENT(IN)    :: IFLAG
 
 
 !*         0.2    LOCAL VARIABLES
@@ -236,7 +236,7 @@ ZQLFAC = (/ 201451.4062500_JPRB, &
 !*         2.     INTERPOLATE
 !                 -----------
 
-SELECT CASE (KFLAG)
+SELECT CASE (IFLAG)
 
 
   CASE(0) 
@@ -346,10 +346,11 @@ SELECT CASE (KFLAG)
     ENDIF
       
       
-END SELECT !KFLAG
+END SELECT !IFLAG
 
 
 
 IF (LHOOK) CALL DR_HOOK('VDFPDFTABLEHL',1,ZHOOK_HANDLE)
 
+RETURN
 END SUBROUTINE VDFPDFTABLEHL

@@ -27,10 +27,16 @@ SAVE
 !     Perturbation runs
 !     -----------------
 !     VSM_PERT_INC:   Increments for soil moisture perturbation
+!     VSM_PERT_RES:   Response to soil moisture perturbation for H-check
 !     PERT_CHESS:     Use chessboard type perturbations
 
 !     Save tendencies and selected surface forcing from the reference fc
 !     ------------------------------------------------------------------
+!     FKF_TENT_1  :    Debug field for KF run 1 (4 dim) not used operationally
+!     FKF_TENT_2  :    Debug field for KF run 2 (4 dim) not used operationally
+!     FKF_TENT_3  :    Debug field for KF run 1 (3 dim) not used operationally
+!     FKF_TENT_4  :    Debug field for KF run 2 (3 dim) not used operationally
+
 !     FKF_TENT    :    Temperature tendencies from the moist physics parts
 !                     (CALLPAR.F90 sections 5 and 6)
 !     FKF_TENQ    :    Moisture tendencies from the moist physics parts
@@ -210,6 +216,10 @@ REAL(KIND=JPRB)    :: RH2M_ERR
 REAL(KIND=JPRB)    :: ASCAT_ERR
 
 ! For coupled Jacobians: save trajectories
+REAL(KIND=JPRB), ALLOCATABLE :: FKF_TENT_1(:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: FKF_TENT_2(:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: FKF_TENT_3(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: FKF_TENT_4(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: FKF_TENT(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: FKF_TENQ(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: FKF_TENU(:,:,:,:)
@@ -340,6 +350,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: TD2M_FG(:,:,:,:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: T2M_OBS(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: TD2M_OBS(:,:,:)
+
+REAL(KIND=JPRB), ALLOCATABLE :: VSM_PERT_RES(:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: VSM_ANAL_INC(:)
 REAL(KIND=JPRB), ALLOCATABLE :: SEKF_INC(:,:,:)

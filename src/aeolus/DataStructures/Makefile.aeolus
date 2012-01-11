@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/D.Tan        #
 #    created:     11-Jul-2005              #
-#    last change: 24-Jun-2010              #
+#    last change: 08-Jan-2010              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -41,8 +41,6 @@ EXECUTABLE3  = Test_L1B_Geoloc_ADS
 EXECUTABLE4  = Test_L1B_PCD_ADS
 EXECUTABLE5  = Test_L1B_GWD_ADS
 EXECUTABLE6  = Test_L1B_Meas_ADS
-# note: the MieCorePars_ADS was added later, so to prevent renumbering
-# everything, its test is added as EXECUTABLE39
 EXECUTABLE7  = Test_L1B_US_MDS
 EXECUTABLE8  = Test_L1B_WV_MDS
 EXECUTABLE9  = Test_FixedHeader
@@ -75,7 +73,6 @@ EXECUTABLE35 = Test_AuxClim_SPH
 EXECUTABLE36 = Test_JobOrder_DataStructure
 EXECUTABLE37 = Test_Working_Datastructure
 EXECUTABLE38 = Test_L2BC_DS_Settings
-EXECUTABLE39 = Test_L1B_MieCorePars_ADS
 
 # objects needed by the executables
 DEP_OBJECTS = $(OBJECTS_SUPPORT) ee_cfi_datatypes.o \
@@ -85,7 +82,7 @@ OBJ_HEADERS = fixedheader.o mainproductheader.o datasetdescriptor.o \
 OBJECTS_L1B = l1b_datastructure.o \
               l1b_geoloc_ads.o l1b_pcd_ads.o l1b_gwd_ads.o \
               l1b_meas_ads.o l1b_us_mds.o l1b_wv_mds.o l1b_cal_ads.o \
-	      l1b_miecorepars_ads.o l1b_sph.o
+	      l1b_sph.o
 OBJECTS_L2B = l2bc_datastructure.o l2b_pcd_ads.o l2b_geoloc_ads.o \
               l2b_mie_mds.o l2b_rayleigh_mds.o \
               l2c_assimpcd_ads.o l2c_mievec_mds.o l2c_rayleighvec_mds.o \
@@ -155,7 +152,6 @@ OBJECTS37   = $(DEP_OBJECTS) working_datastructure.o l2b_parameters.o \
               l2b_auxpar_datastructure.o l2b_auxpar_sph.o \
               $(OBJECTS_L1B)  $(OBJ_HEADERS)
 OBJECTS38   = $(DEP_OBJECTS) $(OBJECTS_XML) l2bc_ds_settings.o
-OBJECTS39   = $(DEP_OBJECTS) $(OBJ_HEADERS) l1b_miecorepars_ads.o
 OBJECTS_MISC= virtual_das.o
 
 # make the executable programs when make is used without options
@@ -168,7 +164,7 @@ all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  $(EXECUTABLE4)  \
      $(EXECUTABLE25) $(EXECUTABLE26) $(EXECUTABLE27) $(EXECUTABLE28) \
      $(EXECUTABLE29) $(EXECUTABLE30) $(EXECUTABLE31) $(EXECUTABLE32) \
      $(EXECUTABLE33) $(EXECUTABLE34) $(EXECUTABLE35) $(EXECUTABLE36) \
-     $(EXECUTABLE37) $(EXECUTABLE38) $(EXECUTABLE39) $(OBJECTS_MISC)
+     $(EXECUTABLE37) $(EXECUTABLE38) $(OBJECTS_MISC)
 
 # link the 1st executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -436,13 +432,6 @@ $(EXECUTABLE38): $(EXECUTABLE38).o $(OBJECTS38)
                 $(EXECUTABLE38).o $(OBJECTS38) \
                 $(XML_LIBS_DIR) $(XML_LIBS)
 
-# link the 39th executable
-$(EXECUTABLE39): $(EXECUTABLE39).o $(OBJECTS39)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE39) \
-                $(EXECUTABLE39).o $(OBJECTS39) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
-
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
@@ -520,12 +509,10 @@ $(EXECUTABLE37).o: $(EXECUTABLE37).F90 $(OBJECTS37)
 
 $(EXECUTABLE38).o: $(EXECUTABLE38).F90 $(OBJECTS38)
 
-$(EXECUTABLE39).o: $(EXECUTABLE39).F90 $(OBJECTS39)
-
 l1b_datastructure.o: l1b_datastructure.F90 \
                      l1b_geoloc_ads.o l1b_pcd_ads.o l1b_gwd_ads.o \
                      l1b_meas_ads.o l1b_us_mds.o l1b_wv_mds.o l1b_cal_ads.o \
-		     l1b_sph.o l1b_miecorepars_ads.o \
+		     l1b_sph.o \
                      $(OBJ_HEADERS) $(DEP_OBJECTS)
 
 l2bc_datastructure.o: l2bc_datastructure.F90 \
@@ -543,8 +530,6 @@ l1b_pcd_ads.o: l1b_pcd_ads.F90 $(DEP_OBJECTS) $(OBJ_HEADERS)
 l1b_gwd_ads.o: l1b_gwd_ads.F90 $(DEP_OBJECTS) $(OBJ_HEADERS)
 
 l1b_meas_ads.o: l1b_meas_ads.F90 $(DEP_OBJECTS) $(OBJ_HEADERS)
-
-l1b_miecorepars_ads.o: l1b_miecorepars_ads.F90 $(DEP_OBJECTS) $(OBJ_HEADERS)
 
 l1b_us_mds.o: l1b_us_mds.F90 $(DEP_OBJECTS) $(OBJ_HEADERS)
 
@@ -690,5 +675,5 @@ clean:
 	$(RM) $(RMFLAGS) $(EXECUTABLE28) $(EXECUTABLE29) $(EXECUTABLE30)
 	$(RM) $(RMFLAGS) $(EXECUTABLE31) $(EXECUTABLE32) $(EXECUTABLE33)
 	$(RM) $(RMFLAGS) $(EXECUTABLE34) $(EXECUTABLE35) $(EXECUTABLE36)
-	$(RM) $(RMFLAGS) $(EXECUTABLE37) $(EXECUTABLE38) $(EXECUTABLE39)
+	$(RM) $(RMFLAGS) $(EXECUTABLE37) $(EXECUTABLE38)
 #--------------------------------------------------------------------

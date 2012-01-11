@@ -42,19 +42,19 @@ additional remarks</Notes>
       <Rel_Orbit>32767</Rel_Orbit>
       <Abs_Orbit>65535</Abs_Orbit>
       <State_Vector_Time></State_Vector_Time>
-      <Delta_UT1 unit="s">.999999</Delta_UT1>
-      <X_Position unit="m">9999999.999</X_Position>
-      <Y_Position unit="m">9999999.999</Y_Position>
-      <Z_Position unit="m">9999999.999</Z_Position>
-      <X_Velocity unit="m/s">9999.999999</X_Velocity>
-      <Y_Velocity unit="m/s">9999.999999</Y_Velocity>
-      <Z_Velocity unit="m/s">9999.999999</Z_Velocity>
+      <Delta_UT1>.999999</Delta_UT1>
+      <X_Position>9999999.999</X_Position>
+      <Y_Position>9999999.999</Y_Position>
+      <Z_Position>9999999.999</Z_Position>
+      <X_Velocity>9999.999999</X_Velocity>
+      <Y_Velocity>9999.999999</Y_Velocity>
+      <Z_Velocity>9999.999999</Z_Velocity>
       <Vector_Source></Vector_Source>
       <Spare_4>
 </Spare_4>
       <Utc_Sbt_Time></Utc_Sbt_Time>
       <Sat_Binary_Time>4294967295</Sat_Binary_Time>
-      <Clock_Step unit="ps">4294967295</Clock_Step>
+      <Clock_Step>4294967295</Clock_Step>
       <Spare_5>
 </Spare_5>
       <Leap_Utc></Leap_Utc>
@@ -63,10 +63,10 @@ additional remarks</Notes>
       <Spare_6>
 </Spare_6>
       <Product_Err>False</Product_Err>
-      <Tot_Size unit="bytes">169650</Tot_Size>
-      <Sph_Size unit="bytes">4623</Sph_Size>
+      <Tot_Size>169650</Tot_Size>
+      <Sph_Size>4623</Sph_Size>
       <Num_Dsd>14</Num_Dsd>
-      <Dsd_Size unit="bytes">288</Dsd_Size>
+      <Dsd_Size>288</Dsd_Size>
       <Num_Data_Sets>4</Num_Data_Sets>
       <Spare_7>
 </Spare_7>
@@ -98,10 +98,10 @@ additional remarks</Notes>
           <Ds_Name>Geolocation_ADS1 off-nadir</Ds_Name>
           <Ds_Type>A</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset unit="bytes">+00000000000000005870</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000456</Ds_Size>
+          <Ds_Offset>+00000000000000005870</Ds_Offset>
+          <Ds_Size>+0000000456</Ds_Size>
           <Num_Dsr>+0000000019</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000024</Dsr_Size>
+          <Dsr_Size>+0000000024</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -110,10 +110,10 @@ additional remarks</Notes>
           <Ds_Name>Geolocation_ADS2 nadir</Ds_Name>
           <Ds_Type>A</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset unit="bytes">+00000000000000006326</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000456</Ds_Size>
+          <Ds_Offset>+00000000000000006326</Ds_Offset>
+          <Ds_Size>+0000000456</Ds_Size>
           <Num_Dsr>+0000000019</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000024</Dsr_Size>
+          <Dsr_Size>+0000000024</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -122,10 +122,10 @@ additional remarks</Notes>
           <Ds_Name>Meteorological DS1 off-nadir</Ds_Name>
           <Ds_Type>M</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset unit="bytes">+00000000000000006782</Ds_Offset>
-          <Ds_Size unit="bytes">+0000081434</Ds_Size>
+          <Ds_Offset>+00000000000000006782</Ds_Offset>
+          <Ds_Size>+0000081434</Ds_Size>
           <Num_Dsr>+0000000019</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000004286</Dsr_Size>
+          <Dsr_Size>+0000004286</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -134,10 +134,10 @@ additional remarks</Notes>
           <Ds_Name>Meteorological DS2 nadir</Ds_Name>
           <Ds_Type>M</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset unit="bytes">+00000000000000088216</Ds_Offset>
-          <Ds_Size unit="bytes">+0000081434</Ds_Size>
+          <Ds_Offset>+00000000000000088216</Ds_Offset>
+          <Ds_Size>+0000081434</Ds_Size>
           <Num_Dsr>+0000000019</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000004286</Dsr_Size>
+          <Dsr_Size>+0000004286</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -146,10 +146,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 01</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Dsr_Size>+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -158,10 +158,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 02</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Dsr_Size>+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -170,10 +170,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 03</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Dsr_Size>+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -182,10 +182,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 04</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Dsr_Size>+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -194,10 +194,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 05</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Dsr_Size>+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -206,10 +206,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 06</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Dsr_Size>+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -218,10 +218,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 07</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Dsr_Size>+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -230,10 +230,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 08</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Dsr_Size>+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -242,10 +242,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 09</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Dsr_Size>+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -254,10 +254,10 @@ additional remarks</Notes>
           <Ds_Name>Input DS 10</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
-          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Dsr_Size>+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>

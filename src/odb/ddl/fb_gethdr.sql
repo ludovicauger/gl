@@ -18,7 +18,7 @@ READONLY;
 
 CREATE VIEW fb_gethdr AS // Assumes data gathering from one pool at a time
   SELECT bufr, "*@hdr"
-    FROM hdr, sat
+    FROM hdr
    WHERE (subtype  = $subtype  OR $subtype  = -1)
      AND (bufrtype = $bufrtype OR $bufrtype = -1)
      AND (satellite_instrument   = $satinst   OR $satinst   = -1)

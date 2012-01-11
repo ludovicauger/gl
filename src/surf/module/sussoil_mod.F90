@@ -34,6 +34,7 @@ USE YOS_CST   , ONLY : RTT, RPI
 
 USE CPTAVE_MOD
 
+#ifdef DOC
 !**   *SUSSSOIL* IS THE SET-UP ROUTINE FOR COMMON BLOCK *YOESOIL*
 
 !     PURPOSE
@@ -75,6 +76,7 @@ USE CPTAVE_MOD
 !     E. Dutra             16-11-2009  snow 2009 cleaning
 !     ------------------------------------------------------------------
 
+#endif
 
 IMPLICIT NONE
 

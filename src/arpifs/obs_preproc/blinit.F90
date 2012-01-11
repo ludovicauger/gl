@@ -39,7 +39,6 @@ SUBROUTINE BLINIT
 !     07/11/14  N. Bormann : Add alternative window channel departure (for AMSU-A)
 !     07/11/30  S. SAARINEN: Added IFS-cycle by request of the WAVE-group
 !     08/02/06  C. Facani  :  Add radars
-!     22/03/11  C. Lupu    : Add csr_pclear for GEOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,8 +70,8 @@ END INTERFACE
 !*          1.1   NUMBER OF HEADER AND BODY VARIABLES IN THE INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('BLINIT',0,ZHOOK_HANDLE)
-NBHEAD = 45
-NBBODY = 15
+NBHEAD = 41
+NBBODY = 14
 NBDATA = NBHEAD + NBBODY
 
 !*          1.2   ALLOCATE INPUT ARRAY FOR THE INTERFACE
@@ -102,9 +101,9 @@ CLDATA_NAME( 8) = 'LON'      ! longitude
 CLDATA_NAME( 9) = 'STALT'    ! station altitude
 CLDATA_NAME(10) = 'LINE_SAT' ! line number atovs
 CLDATA_NAME(11) = 'RETR_TYP' ! retrieval type
-CLDATA_NAME(12) = 'QI_FC'    ! EUMETSAT Quality Indicators: with forecast dependence
-CLDATA_NAME(13) = 'RFF'      ! CIMSS Quality Indicator: Recursive Filter Flag
-CLDATA_NAME(14) = 'QI_NOFC'  ! EUMETSAT Quality Indicators: without forecast dependence
+CLDATA_NAME(12) = 'QI_1'     ! quality indicator 1
+CLDATA_NAME(13) = 'QI_2'     ! quality indicator 2
+CLDATA_NAME(14) = 'QI_3'     ! quality indicator 3
 CLDATA_NAME(22) = 'SENSOR'   ! satellite sensor indicator
 CLDATA_NAME(23) = 'FOV'      ! field of view number
 CLDATA_NAME(24) = 'SATZA'    ! satellite zenith angle
@@ -120,11 +119,6 @@ CLDATA_NAME(36) = 'GEN_SUBCENTRE' ! Generating sub-centre
 CLDATA_NAME(37) = 'DATASTREAM'  ! defined in routine datastream in odb
 CLDATA_NAME(39) = 'RETRSOURCE' ! retrieval source
 CLDATA_NAME(40) = 'SURFTYPE' ! surface type indicator
-CLDATA_NAME(41) = 'SZA'     ! solar zenith angle
-CLDATA_NAME(42) = 'REPORTYPE' ! MARS reportype
-CLDATA_NAME(43) = 'SOLAR_HOUR' ! solar hour used for allsky data
-CLDATA_NAME(44) = 'STATION_IDENTIFIER' ! Station identifier (integer) valid for some conventional only
-CLDATA_NAME(45) = 'SATELLITE_IDENTIFIER' ! satellite_identifier (integer) valid for all satellite observations
 
 !*             1.3.2   RELATED TO MODEL FIELDS
 
@@ -136,6 +130,7 @@ CLDATA_NAME(19) = 'MODTS'   ! model surface temperature
 CLDATA_NAME(20) = 'MODT2M'  ! model 2 metre temperature
 CLDATA_NAME(21) = 'MODTOP'  ! model top level pressure
 CLDATA_NAME(34) = 'SEA_ICE' ! sea-ice fraction
+CLDATA_NAME(41) = 'SZA'     ! solar zenith angle
 
 !*             1.3.3   RELATED TO OBSERVATION BODY ENTRY
 
@@ -153,8 +148,6 @@ CLDATA_NAME(NBHEAD+11) = 'OBS_T'          ! observed temperature
 CLDATA_NAME(NBHEAD+12) = 'ELEVATION'      ! antenna elevation for radar
 CLDATA_NAME(NBHEAD+13) = 'WINCHAN_DEP2'   ! alternative window channel dep
 CLDATA_NAME(NBHEAD+14) = 'TAUSFC'         ! channel surface transmittance
-CLDATA_NAME(NBHEAD+15) = 'CSR_PCLEAR'     ! percentage of clear pixel (used by GEOS)
-
 
 !*          1.4   INITIALIZE
 

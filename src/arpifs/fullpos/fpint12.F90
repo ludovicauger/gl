@@ -81,15 +81,15 @@ SUBROUTINE FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
 !      R. El Khatib 01-10-03 Fix monotonic interpolations for land-sea dependant fields
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      R. El Khatib  20-May-2005 YRFP%NSLWIDE moved to YOMWFPDS
+!      R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
 !      K. Yessad (oct 2010): multi-linear interpolations.
-!     G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE EINT_MOD  ,ONLY : YRFP
+USE YOMWFPDS  , ONLY : NFPWIDE
+USE YOMMP     , ONLY : NAFPB1
 
 !     -----------------------------------------------------------------------
 
@@ -106,11 +106,11 @@ LOGICAL           ,INTENT(IN)    :: LDML
 LOGICAL           ,INTENT(IN)    :: LDNRST(KFIELDS)
 LOGICAL           ,INTENT(IN)    :: LDMONO(KFIELDS)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBOX(KFPROMA)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,YRFP%NSLWIDE+1)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,NFPWIDE+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWXX(KGPEND,12)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWXY(KGPEND,5:16)
 LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(YRFP%NASLB1*KFLDBUF)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(NAFPB1*KFLDBUF)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS)
 
 !     -----------------------------------------------------------------------
@@ -136,10 +136,10 @@ IF (LHOOK) CALL DR_HOOK('FPINT12',0,ZHOOK_HANDLE)
 !*    1. CHECK DIMENSIONS
 !        ----------------
 
-IF (YRFP%NSLWIDE == 3) THEN
+IF (NFPWIDE == 3) THEN
   IPW=12
 ELSE
-  CALL ABOR1('FPINT12 : ERROR YRFP%NSLWIDE')
+  CALL ABOR1('FPINT12 : ERROR NFPWIDE')
 ENDIF
 
 !     -----------------------------------------------------------------------
@@ -206,14 +206,14 @@ DO JF = 1, KFIELDS
 
     !*  3.1 COMPUTE INPUT FIELD ADRESS
 
-    IADD(KGPST:KGPEND)=YRFP%NASLB1*IADDFLD
+    IADD(KGPST:KGPEND)=NAFPB1*IADDFLD
     IF (KDER(JF) > 1) THEN
       ! Modify gp adresses to point onto the right subdomain
       DO JDER=1,KDER(JF)
         IFLDBUF=IADDFLD+JDER
         DO JI=KGPST,KGPEND
           IF (KBOX(JI) == KDMP(IFLDBUF)) THEN
-            IADD(JI)=YRFP%NASLB1*(IADDFLD+JDER-1)
+            IADD(JI)=NAFPB1*(IADDFLD+JDER-1)
           ENDIF
         ENDDO
       ENDDO

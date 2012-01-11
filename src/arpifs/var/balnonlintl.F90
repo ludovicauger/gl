@@ -31,7 +31,6 @@ SUBROUTINE BALNONLINTL (PVOR,PVOR7,PZZP)
 !        Original : 2002-01-17 Mike Fisher 
 !        2003-01-10 Mike Fisher : Corrected a bug in the calculation of v.grad(v)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,7 +39,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG, NUMP, NSMAX
 USE YOMMP    , ONLY : NBSETLEV
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMGC    , ONLY : YRGSGEOM
+USE YOMGC    , ONLY : GEMU, GSQM2, RCORI
 USE YOMCST   , ONLY : RA
 USE YOMLAP   , ONLY : NASM0, MYMS, RLAPIN
 
@@ -105,31 +104,31 @@ DO JKGLO=1,NGPTOT,NPROMA
     ZGPNSU7(1:ICEND,JLEV,IBL) =  ZGP7(1:ICEND,JLEV+IOFF_EW_V,IBL) &
      & - ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL)  &
      & + ZGP7(1:ICEND,JLEV+IOFF_U,IBL)    &
-     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
-     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
+     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
     ZGPNSV7(1:ICEND,JLEV,IBL) =  ZGP7(1:ICEND,JLEV+IOFF_DIV,IBL)  &
      & - ZGP7(1:ICEND,JLEV+IOFF_EW_U,IBL) &
      & + ZGP7(1:ICEND,JLEV+IOFF_V,IBL)    &
-     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
-     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
+     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
     ZGPNSU (1:ICEND,JLEV,IBL) =  ZGP (1:ICEND,JLEV+IOFF_EW_V,IBL) &
      & - ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)  &
      & + ZGP (1:ICEND,JLEV+IOFF_U,IBL)    &
-     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
-     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
+     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
     ZGPNSV (1:ICEND,JLEV,IBL) =  ZGP (1:ICEND,JLEV+IOFF_DIV,IBL)  &
      & - ZGP (1:ICEND,JLEV+IOFF_EW_U,IBL) &
      & + ZGP (1:ICEND,JLEV+IOFF_V,IBL)    &
-     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
-     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
+     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
 !      3. Calculate : RHS = -(f k x v + v.grad(v)) = -((f+zeta) x v + grad(v.v)/2)
 
     ZGP2(1:ICEND,JLEV,IBL) = &
-     & (YRGSGEOM(IBL)%RCORI(1:ICEND)+ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL))   &
+     & (RCORI(JKGLO:JKGLO-1+ICEND)+ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL))   &
      & *ZGP (1:ICEND,JLEV+IOFF_V,IBL)                             &
      & +                            ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)    &
      & *ZGP7(1:ICEND,JLEV+IOFF_V,IBL)                             &
@@ -139,7 +138,7 @@ DO JKGLO=1,NGPTOT,NPROMA
      & -ZGP7(1:ICEND,JLEV+IOFF_V,IBL)*ZGP (1:ICEND,JLEV+IOFF_EW_V,IBL)  
 
     ZGP2(1:ICEND,NFLEVG+JLEV,IBL) = &
-     & -(YRGSGEOM(IBL)%RCORI(1:ICEND)+ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL))   &
+     & -(RCORI(JKGLO:JKGLO-1+ICEND)+ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL))   &
      & *ZGP (1:ICEND,JLEV+IOFF_U,IBL)                             &
      & -                            ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)    &
      & *ZGP7(1:ICEND,JLEV+IOFF_U,IBL)&

@@ -14,7 +14,7 @@ CREATE VIEW black_atovs AS
      gen_centre,                    // r/o
      gen_subcentre,                 // r/o
      datastream                     // r/o
-  FROM   timeslot_index, index, hdr, sat, radiance
+  FROM   timeslot_index, index, hdr, sat, radiance, atovs
   WHERE	 (obstype = $satem)
     AND  (codetype = $atovs)
     AND  (kset = $kset)

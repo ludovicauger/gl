@@ -30,7 +30,7 @@ use yomhook , only: lhook,   dr_hook
 
 !* IFS
 use yomdim  , only: nflevg                      
-use yomgem  , only: yrvab
+use yomgem  , only: vah, vbh
 
 implicit none
          
@@ -81,7 +81,7 @@ i_flevg   = nflevg
 !* Set up pressure at ML
 do i_proma = 1, kproma
    z_sfc (i_proma) = p1d_x_xt5 (i_proma,7*nflevg+9)
-   zphys_ph5 (i_proma,1:nflevg+1) = yrvab%vbh (0:nflevg) * z_sfc (i_proma) + yrvab%vah (0:nflevg)
+   zphys_ph5 (i_proma,1:nflevg+1) = vbh (0:nflevg) * z_sfc (i_proma) + vah (0:nflevg)
 enddo
     
 do i_lev =  nflevg, 1, -1

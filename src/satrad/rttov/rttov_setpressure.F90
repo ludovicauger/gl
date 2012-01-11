@@ -1,36 +1,19 @@
   subroutine rttov_setpressure (p_sfc, p, ph)
 
-! Copyright:
-!    This software was developed within the context of
-!    the EUMETSAT Satellite Application Facility on
-!    Numerical Weather Prediction (NWP SAF), under the
-!    Cooperation Agreement dated 25 November 1998, between
-!    EUMETSAT and the Met Office, UK, by one or more partners
-!    within the NWP SAF. The partners in the NWP SAF are
-!    the Met Office, ECMWF, KNMI and MeteoFrance.
-!
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-
   Use parkind1, Only : jpim     ,jprb
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   
   implicit none
   
   Integer (Kind=jpim), parameter :: nlev = 60
+  Integer (Kind=jpim)            :: ilev
   
   Real (Kind=jprb) :: p_sfc
+  Real (Kind=jprb) :: vah (nlev+1), vbh (nlev+1)
   Real (Kind=jprb) :: p   (nlev)  , ph  (nlev+1)
 
 
-!INTF_END
-  Real (Kind=jprb) :: vah (nlev+1), vbh (nlev+1)
-  Integer (Kind=jpim)            :: ilev
+!INTF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
         
@@ -83,12 +66,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header ------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_SETPRESSURE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_SETPRESSURE',0_jpim,ZHOOK_HANDLE)
       ph (:) = vah (:) + vbh (:) * p_sfc
       
       do ilev = 1, nlev
          p (ilev) = 0.5_JPRB * (ph (ilev) + ph (ilev+1))
       end do
         
-IF (LHOOK) CALL DR_HOOK('RTTOV_SETPRESSURE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_SETPRESSURE',1_jpim,ZHOOK_HANDLE)
       end subroutine rttov_setpressure

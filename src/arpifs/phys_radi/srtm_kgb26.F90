@@ -11,7 +11,6 @@ SUBROUTINE SRTM_KGB26
 !     Revision: 2.4
 !     BAND 26:  22650-29000 cm-1 (low - nothing; high - nothing)
 !     Reformatted for F90 by JJMorcrette, ECMWF
-!     G.Mozdzynski March 2011 read constants from files
 
 !     ------------------------------------------------------------------
 
@@ -27,7 +26,6 @@ IMPLICIT NONE
 ! KURUCZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SRTM_KGB26',0,ZHOOK_HANDLE)
-
 SFLUXREF = (/ &
  !  &     129.462_JPRB, 15*_ZERO_ /)
  & 29.0079_JPRB,  28.4088_JPRB,     20.3099_JPRB,  13.0283_JPRB &

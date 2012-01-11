@@ -38,15 +38,11 @@ INTEGER(KIND=JPIM), parameter :: datatype = GEN_MSGTYPE
 INTEGER(KIND=JPIM) :: msgtag_send, msgtag_recv, j, rc, info(8)
 INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag
 INTEGER(KIND=JPIM) :: nlastrow_local, freerows
-INTEGER(KIND=JPIM) :: ireq(ncols), nreq
-INTEGER(KIND=JPIM) :: ireq_zerodata(ncols), nreq_zerodata
 GEN_TYPE :: zerodata(0)
 logical LLsuppress_send, LLsuppress_recv
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK(GEN_XCHANGE1_NAME,0,ZHOOK_HANDLE)
 
-nreq=0
-nreq_zerodata=0
 freerows = size(to,dim=1) - nlastrow
 
 if (LDdebug) then
@@ -112,13 +108,9 @@ COMM_LOOP: do j=0,ncols
   endif
 
   if (nrows > 0) then
-    nreq=nreq+1
-    CALL MPL_SEND(from(1:nrows,j),kdest=targetPE,ktag=msgtag_send,kmp_type=JP_NON_BLOCKING_STANDARD, &
-                  krequest=ireq(nreq), kerror=rc)
+    CALL MPL_SEND(from(1:nrows,j),kdest=targetPE,ktag=msgtag_send,kerror=rc)
   else
-    nreq_zerodata=nreq_zerodata+1
-    CALL MPL_SEND(zerodata,kdest=targetPE,ktag=msgtag_send,kmp_type=JP_NON_BLOCKING_STANDARD, &
-                  krequest=ireq_zerodata(nreq_zerodata), kerror=rc)
+    CALL MPL_SEND(zerodata,kdest=targetPE,ktag=msgtag_send,kerror=rc)
     LLsuppress_send = .TRUE. ! Send zero length data once only
     if (LDdebug .and. LLsuppress_send) then
       write(6,*) '#',ODBMP_myproc, ": Further send()'s suppressed"
@@ -212,7 +204,6 @@ COMM_LOOP: do j=0,ncols
 enddo COMM_LOOP
 nlastrow = nlastrow_local
 
-
 999 continue
 if (LDdebug) then
   write(6,'(a1,i2,a,10i8)') &
@@ -221,12 +212,6 @@ if (LDdebug) then
                targetPE, nlastrow, recv_count
   call flush(6)
 endif
-if (nreq > 0) then
-     call MPL_WAIT(from(1:nrows, 1), krequest=ireq(1:nreq), cdstring=GEN_XCHANGE1_NAME//' : wait for send data')
-end if
-if (nreq_zerodata > 0) then
-    call MPL_WAIT(zerodata, krequest=ireq_zerodata(1:nreq_zerodata), cdstring=GEN_XCHANGE1_NAME//' : wait for send zerodata')
-end if
 
 IF (LHOOK) CALL DR_HOOK(GEN_XCHANGE1_NAME,1,ZHOOK_HANDLE)
 END SUBROUTINE

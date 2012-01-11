@@ -1,16 +1,5 @@
 MODULE WRGRIDA_MOD
 
-!**** *WRGRIDA_MOD*  Module for ARPEGE file writing.
-
-! Author.
-! -------
-!  14/01/2011 : P.Marguinaud
-
-! Modifications
-! -------------
-! End Modifications
-! ---------------------------------------------------------------------
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -73,7 +62,7 @@ SUBROUTINE WRGRIDA_SELECT_WH (PREAL, CDPREF, CDSUFF, KLEV, KFCUR)
 
 USE YOMCT0   , ONLY : LCANARI  ,LRPLANE
 USE YOMDIM   , ONLY : NPROMA
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : NGPTOT
 USE SURFACE_FIELDS_MIX, ONLY : &
  & SP_SB, YSP_SBD, YSP_SB, SP_SG, YSP_SGD, YSP_SG, &
@@ -257,7 +246,7 @@ DO JV=1,IFCAN
         IF (LRPLANE) THEN
           IF (YSP_CI%YCI(JV)%CNAME == 'CLSVENT.ZONAL   '.OR. &
            & YSP_CI%YCI(JV)%CNAME == 'CLSVENT.MERIDIEN'    ) &
-           & ZREAL(:,IFLD)=ZREAL(:,IFLD)*YRGSGEOM_NB%GM(:)  
+           & ZREAL(:,IFLD)=ZREAL(:,IFLD)*GM(:)  
         ENDIF
       ENDIF
 

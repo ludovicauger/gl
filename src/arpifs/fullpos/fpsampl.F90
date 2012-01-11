@@ -1,5 +1,5 @@
 SUBROUTINE FPSAMPL(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,PBUF,PROW,KL0,LDONE,&
- & LDSAMPL,KBLOCK,KSLWIDE)
+ & LDSAMPL,KBLOCK)
 
 !**** *FPSAMPL*  - FULL-POS horizontal sampling
 
@@ -30,7 +30,7 @@ SUBROUTINE FPSAMPL(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,PBUF,PROW,KL0,LDONE,&
 !         KGPEND   : last output point in row.
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
-!                    4 points (nr13,7,9,15) if YRFP%NFPWIDE=3 ;
+!                    4 points (nr13,7,9,15) if NFPWIDE=3 ;
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
 !         LDONE    : Logical mask : signal fields (.TRUE.) already computed
@@ -76,10 +76,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
 
 USE YOMFPC    ,ONLY : LFPML_STD
-USE YOMWFPDS  ,ONLY : LWSTD04  ,LWSTD12
+USE YOMWFPDS  ,ONLY : NFPWIDE  ,LWSTD04  ,LWSTD12
+USE YOMMP     ,ONLY : NAFPB1
 USE YOMWFPB   ,ONLY : WSTD04   ,WSTD12   ,WSTDML
 USE YOMFPSC2  ,ONLY : NFPBLOFF_DEP
-USE EINT_MOD  ,ONLY : YRFP
 
 !     --------------------------------------------------------------------
 
@@ -90,13 +90,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDBUF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPEND 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(YRFP%NASLB1*KFLDBUF) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(NAFPB1*KFLDBUF) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,KSLWIDE+1) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,NFPWIDE+1) 
 LOGICAL           ,INTENT(IN)    :: LDONE(KFIELDS) 
 LOGICAL           ,INTENT(OUT)   :: LDSAMPL(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCK
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDE
 
 !     --------------------------------------------------------------------
 !     IDER   : number of "boxes" for each field (for derivatives)
@@ -127,12 +126,12 @@ IF (LHOOK) CALL DR_HOOK('FPSAMPL',0,ZHOOK_HANDLE)
 !*    1. BUFFER TRANSFER OR ACTUAL SAMPLING
 !        ----------------------------------
 
-IF (YRFP%NSLWIDE == 0) THEN
+IF (NFPWIDE == 0) THEN
 
   ! Buffer copy of all fields
   DO JF = 1, KFIELDS
     IF (.NOT.LDONE(JF)) THEN
-      IADD=YRFP%NASLB1*(JF-1)
+      IADD=NAFPB1*(JF-1)
       DO JI=KGPST,KGPEND
         PROW(JI,JF)=PBUF(KL0(JI,1)+IADD)
       ENDDO

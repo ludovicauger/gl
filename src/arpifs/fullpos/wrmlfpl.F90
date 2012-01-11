@@ -51,7 +51,6 @@ SUBROUTINE WRMLFPL(CDCONF)
 !      JJMorcrette : 20060715  Desert dust climatological fields
 !      P. Bechtold : 20070829   : CAPE
 !      H. Hersbach : 04-Dec-2009: 10m-neutral wind and friction velocity
-!      G. Balsamo/S. Boussetta : 17-Apr-2011: land carbon dioxide
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -76,10 +75,8 @@ USE YOMGRB   , ONLY :                 &
  & NGRBIEWS ,NGRBINSS ,NGRBISHF ,NGRBIE   ,&
  & NGRBCSF  ,NGRBLSF  ,NGRBFAL  ,NGRBFSR  ,NGRBFLSR ,&
  & NGRBBLH  ,NGRBCAPE ,&
- & NGRBCBASE,NGRB0DEGL,NGRBVISIH,&
  & NGRB100U, NGRB100V ,NGRBZUST, NGRB10NU, NGRB10NV ,&
- & NGRBDNDZN,NGRBDNDZA,NGRBDCTB ,NGRBTPLB ,NGRBTPLT ,&
- & NGRBNEE  ,NGRBGPP  ,NGRBREC  ,NGRBINEE ,NGRBIGPP ,NGRBIREC 
+ & NGRBDNDZN,NGRBDNDZA,NGRBDCTB ,NGRBTPLB ,NGRBTPLT  
 USE YOMCST   , ONLY : RG
 USE YOMAFN   , ONLY : GFP_PHYDS
 USE YOMFPC   , ONLY : MFPPHY   ,NFPPHY
@@ -168,29 +165,25 @@ IF ( LLPHY.AND..NOT.(LTWBGV.OR.LTWCGL).AND.&
     IF( IPOS <= NFPPHY ) THEN
 ! writing out only if one of the following
       IF((IGRIBCD == NGRBTCC ).OR.(IGRIBCD == NGRB10U ).OR.&
-         & (IGRIBCD == NGRB10V  ).OR.(IGRIBCD == NGRB2T   ).OR.&
-         & (IGRIBCD == NGRB2D   ).OR.(IGRIBCD == NGRBCCC  ).OR.&
-         & (IGRIBCD == NGRBLCC  ).OR.(IGRIBCD == NGRBMCC  ).OR.&
-         & (IGRIBCD == NGRBHCC  ).OR.(IGRIBCD == NGRBBLH  ).OR.&
-         & (IGRIBCD == NGRBIEWS ).OR.(IGRIBCD == NGRBINSS ).OR.&
-         & (IGRIBCD == NGRBISHF ).OR.(IGRIBCD == NGRBIE   ).OR.&
-         & (IGRIBCD == NGRBFAL  ).OR.&
-         & (IGRIBCD == NGRBMSL  ).OR.(IGRIBCD == NGRBSP   ).OR.&
-         & (IGRIBCD == NGRBFSR  ).OR.(IGRIBCD == NGRBFLSR ).OR.&
-         & (IGRIBCD == NGRBTCW  ).OR.(IGRIBCD == NGRBTCWV ).OR.&
-         & (IGRIBCD == NGRBTCLW ).OR.(IGRIBCD == NGRBTCIW ).OR.&
-         & (IGRIBCD == NGRBCAPE ).OR.(IGRIBCD == NGRBTCO3 ).OR.&
-         & (IGRIBCD == NGRBTCRW ).OR.(IGRIBCD == NGRBTCSW ).OR.&
-         & (IGRIBCD == NGRB100U ).OR.(IGRIBCD == NGRB100V ).OR.&
-         & (IGRIBCD == NGRBZUST ).OR.(IGRIBCD == NGRBCBASE).OR.&
-         & (IGRIBCD == NGRB0DEGL).OR.(IGRIBCD == NGRBVISIH).OR.&
-         & (IGRIBCD == NGRB10NU ).OR.(IGRIBCD == NGRB10NV ).OR.&
+         & (IGRIBCD == NGRB10V ).OR.(IGRIBCD == NGRB2T  ).OR.&
+         & (IGRIBCD == NGRB2D  ).OR.(IGRIBCD == NGRBCCC ).OR.&
+         & (IGRIBCD == NGRBLCC ).OR.(IGRIBCD == NGRBMCC ).OR.&
+         & (IGRIBCD == NGRBHCC ).OR.(IGRIBCD == NGRBBLH ).OR.&
+         & (IGRIBCD == NGRBIEWS).OR.(IGRIBCD == NGRBINSS).OR.&
+         & (IGRIBCD == NGRBISHF).OR.(IGRIBCD == NGRBIE  ).OR.&
+         & (IGRIBCD == NGRBFAL ).OR.&
+         & (IGRIBCD == NGRBMSL ).OR.(IGRIBCD == NGRBSP  ).OR.&
+         & (IGRIBCD == NGRBFSR ).OR.(IGRIBCD == NGRBFLSR).OR.&
+         & (IGRIBCD == NGRBTCW ).OR.(IGRIBCD == NGRBTCWV).OR.&
+         & (IGRIBCD == NGRBTCLW).OR.(IGRIBCD == NGRBTCIW).OR.&
+         & (IGRIBCD == NGRBCAPE).OR.(IGRIBCD == NGRBTCO3).OR.&
+         & (IGRIBCD == NGRBTCRW).OR.(IGRIBCD == NGRBTCSW).OR.&
+         & (IGRIBCD == NGRB100U).OR.(IGRIBCD == NGRB100V).OR.&
+         & (IGRIBCD == NGRBZUST).OR.&
+         & (IGRIBCD == NGRB10NU).OR.(IGRIBCD == NGRB10NV).OR.&
          & (IGRIBCD == NGRBDNDZN).OR.(IGRIBCD == NGRBDNDZA).OR.&
          & (IGRIBCD == NGRBDCTB).OR.&
          & (IGRIBCD == NGRBTPLB).OR.(IGRIBCD == NGRBTPLT).OR.&
-         & (IGRIBCD == NGRBGPP).OR.(IGRIBCD == NGRBNEE).OR.&
-         & (IGRIBCD == NGRBIGPP).OR.(IGRIBCD == NGRBINEE).OR.&
-         & (IGRIBCD == NGRBREC).OR.(IGRIBCD == NGRBIREC).OR.&
          & ANY(IGRIBCD == NGRBTCGHG(:)).OR.ANY(IGRIBCD == NGRBTCTRAC(:)).OR.&
          & ANY(IGRIBCD == NGRBTCGRG(:))&
          & ) THEN  

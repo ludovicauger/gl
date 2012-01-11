@@ -37,21 +37,18 @@ module Select_And_Weigh_Measurements
   !   01-Dec-2008 J. de Kloe  add writing a little legend to the routines
   !                           LogWrite_RayleighSelectionMap and
   !                           LogWrite_MieSelectionMap
-  !   29-Jun-2010 J. de Kloe  some small modifications in the LogWrite routines
-  !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2BC_DataStructure, only: L2BC_BRC_DataType
-  USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Class_Backscat_Ratio, &
-                                      Scat_Ratio_One_If_No_Mie
+  USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Class_Backscat_Ratio
   USE Meas_Map, only: Meas_Map_type
   USE Working_DataStructure, only: WorkingDataType
   USE L2B_Parameters, only: no_classification_possible, &
                             classified_as_cloud, classified_as_no_cloud, &
                             not_yet_classified
   USE L2B_PCD_ADS, only: L1B_Rayl_Bin_OK, L1B_Mie_Bin_OK
-  USE EE_CFI_Datatypes, only: IntAus, missing_real
+  USE EE_CFI_Datatypes, only: IntAus
 
   !support modules
   USE Numerics, only: r8_
@@ -210,12 +207,9 @@ contains
 
     ! legend:
     ! "." : measurement is ok, and was used
-    ! "1" : scattering has been assumed 1 here
     ! "C" : classification failed on this measurement (no reason given)
-    ! "M" : classification failed on this measurement because of 
-    !       missing backscatter ratio
     ! "R" : classification failed on this measurement because of 
-    !       invalid backscatter ratio (rho_ok flag false)
+    !       invalid backscatter ratio
     ! "W" : warmup pulses are present in this measurement
     !       and the bin is below the threshold Warmup_Pulse_Min_Height
     ! "Q" : bin_QC not ok
@@ -223,12 +217,7 @@ contains
     call logmsg(log_debug,trim(prefix)//", Legend Rayleigh selection map: "//&
          "'.' : measurement is ok, and was used.")
     call logmsg(log_debug,trim(prefix)//", Legend Rayleigh selection map: "//&
-         "'1' : measurement is ok, but had to assume 1 for scattering ratio")
-    call logmsg(log_debug,trim(prefix)//", Legend Rayleigh selection map: "//&
          "'C' : classification failed on this measurement (no reason given)")
-    call logmsg(log_debug,trim(prefix)//", Legend Rayleigh selection map: "//&
-         "'M' : classification failed on this measurement because "//&
-         "of missing backscatter ratio")
     call logmsg(log_debug,trim(prefix)//", Legend Rayleigh selection map: "//&
          "'R' : classification failed on this measurement because "//&
          "of invalid backscatter ratio")
@@ -248,34 +237,19 @@ contains
     
     DO r=1,N_Range_Gates0
        DO m=1,N_Meas0
-          ! print a dot if all is normal
+          ! do not use measurements for which classification
+          ! was not possible
           c="."
-
-          ! indicate when scattering_ratio of 1 was assumed
-          if (WorkingData%RayleighMeas(m)%RangeGate(r)%&
-                  Applied_ScatRatio_Method == Scat_Ratio_One_If_No_Mie) then
-             c="1"
-          end if
-
-          ! indicate measurements for which classification
-          ! was not possible with "C" or "R"
           IF ( WorkingData%RayleighMeas(m)%RangeGate(r)%class .eq. &
                no_classification_possible) THEN
              c="C"
              IF ( L2B_AuxPar%Data%WVM_Params%Classification_Params%&
                   Classification_Type_Rayleigh .eq. Class_Backscat_Ratio) THEN
-                ! indicate missing backscatter_ratio
-                ! (this may happen if the field was never filled, because
-                !  rho_ok is initialised to true and backscatter_ratio is 
-                !  initialised to missing in the working_datastructure.F90 file)
-                if (missing_real(WorkingData%RayleighMeas(m)%&
-                                 RangeGate(r)%backscatter_ratio)) then
-                   c="M"
-                end if
-                ! indicate invalid backscatter_ratio
-                if (.not. WorkingData%RayleighMeas(m)%RangeGate(r)%rho_ok) then
+                ! this next element is not yet in use
+                !WorkingData%RayleighMeas(m)%Bin(r)%rho_L1B_Mie_ok 
+                if (.not. WorkingData%RayleighMeas(m)%RangeGate(r)%rho_ok) THEN
                    c="R"
-                end if
+                END if
              END if
           END if
 
@@ -292,7 +266,7 @@ contains
              return
           END IF
 
-          ! indicate measurements that have used warmup pulses,
+          ! reject measurements that have used warmup pulses,
           ! but only if they are below the Warmup_Pulse_Min_Height threshold
           if (WorkingData%RayleighMeas(m)%WarmupPulsesUsed) then
              if ( WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start .lt. &
@@ -300,7 +274,7 @@ contains
                   c="W"
           end if
 
-          ! indicate all measurements that have Bin_QC not OK
+          ! reject all measurements that have Bin_QC not OK
           IF ( L2B%PCD_ADS%L1B_Input_Screening%Rayl_Meas(m)%&
                    Bin_Screening(r)%Bin_QC .ne. L1B_Rayl_Bin_OK) c="Q"
 
@@ -482,9 +456,6 @@ contains
     call logmsg(log_debug,trim(prefix)//", Legend Mie selection map: "//&
          "'C' : classification failed on this measurement (no reason given)")
     call logmsg(log_debug,trim(prefix)//", Legend Mie selection map: "//&
-         "'M' : classification failed on this measurement because "//&
-         "of missing backscatter ratio")
-    call logmsg(log_debug,trim(prefix)//", Legend Mie selection map: "//&
          "'R' : classification failed on this measurement because "//&
          "of invalid backscatter ratio")
     call logmsg(log_debug,trim(prefix)//", Legend Mie selection map: "//&
@@ -503,25 +474,16 @@ contains
     
     DO r=1,N_Range_Gates0
        DO m=1,N_Meas0
-          ! print a dot if all is normal
+          ! do not use measurements for which classification
+          ! was not possible
           c="."
-
-          ! indicate measurements for which classification
-          ! was not possible with "C" or "R"
           IF ( WorkingData%MieMeas(m)%RangeGate(r)%class .eq. &
                no_classification_possible) THEN
              c="C"
              IF ( L2B_AuxPar%Data%WVM_Params%Classification_Params%&
                   Classification_Type_Mie .eq. Class_Backscat_Ratio) THEN
-                ! indicate missing backscatter_ratio
-                ! (this may happen if the field was never filled, because
-                !  rho_ok is initialised to true and backscatter_ratio is 
-                !  initialised to missing in the working_datastructure.F90 file)
-                if (missing_real(WorkingData%MieMeas(m)%&
-                                 RangeGate(r)%backscatter_ratio)) then
-                   c="M"
-                end if
-                ! indicate invalid backscatter_ratio
+                ! this next element is not yet in use
+                !WorkingData%MieMeas(m)%Bin(r)%rho_L1B_Mie_ok 
                 if (.not. WorkingData%MieMeas(m)%RangeGate(r)%rho_ok) THEN
                    c="R"
                 END if
@@ -541,7 +503,7 @@ contains
              return
           END IF
 
-          ! indicate measurements that have used warmup pulses,
+          ! reject measurements that have used warmup pulses,
           ! but only if they are below the Warmup_Pulse_Min_Height threshold
           if (WorkingData%MieMeas(m)%WarmupPulsesUsed) then
              if ( WorkingData%MieMeas(m)%RangeGate(r)%alt_start .lt. &
@@ -549,7 +511,7 @@ contains
                   c="W"
           end if
 
-          ! indicate all measurements that have Bin_QC not OK
+          ! reject all measurements that have Bin_QC not OK
           IF ( L2B%PCD_ADS%L1B_Input_Screening%Mie_Meas(m)%&
                    Bin_Screening(r)%Bin_QC .ne. L1B_Mie_Bin_OK) c="Q"
 

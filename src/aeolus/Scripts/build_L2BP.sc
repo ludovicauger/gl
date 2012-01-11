@@ -41,7 +41,7 @@
 #   /nobackup/users/kloedej/temp_ectrans/dat_CY30R1_solstice/install/ \
 #   /nobackup/users/kloedej/versiebeheer/adm/L2B_processor/ee_cfi_software_3.7.1/ \
 #   /nobackup/users/kloedej/versiebeheer/adm/L2B_processor/ee_cfi_software_3.7.1/aux_tools/libxml \
-#   /nobackup/users/kloedej/temp_ectrans/L2BP_Release1.50_datapack_20110316.tar.gz
+#   /nobackup/users/kloedej/temp_ectrans/L2BP_Release1.32_datapack_20080118.tar.gz
 #
 # This call may ofcourse be stored in a little script for convenience of the usr,
 # for an example, see the file:   ./Scripts/build_L2BP.KNMI.sc
@@ -573,7 +573,7 @@ chmod a+r ${BUFR_TABLES_DIR}/*
 ##############################################################################
 
 # provide the data that we use for test 101 in main:
-set L1BDIR     = input_data/l1b_current_version/Test_TN3_1_0105
+set L1BDIR     = input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S
 set AUXRBCDIR  = RayleighBrillouinProcessing
 set AUXCLMDIR  = Test/AuxClim_file_handling
 set AUXCALDIR  = input_data/aux_cal_l2_20090626_L2AP_Runtime_2_05
@@ -585,8 +585,8 @@ set AUXCALDIR  = input_data/aux_cal_l2_20090626_L2AP_Runtime_2_05
 # called ../install/Gaussian_RBC below (in section 4.5)
 
 foreach TEST_FILE ( \
-  ${L1BDIR}/AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001.HDR \
-  ${L1BDIR}/AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001.DBL \
+  ${L1BDIR}/AE_TEST_ALD_U_N_1B_20101002T000001974_000084142_017071_0001.HDR \
+  ${L1BDIR}/AE_TEST_ALD_U_N_1B_20101002T000001974_000084142_017071_0001.DBL \
   ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.HDR     \
   ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL     \
   ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.HDR  \
@@ -719,9 +719,6 @@ chmod a+r ${GAUS_RBC_DIR}/*
 ##############################################################################
 # 5. run the test suite
 ##############################################################################
-
-#echo "DEBUG: NOT running test suite"
-#exit
 
 echo "running test suite"
 echo ""

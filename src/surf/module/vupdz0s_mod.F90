@@ -20,6 +20,7 @@ USE YOS_CST   , ONLY : RG       ,RD       ,RCPD     ,RETV
 USE YOS_VEG   , ONLY : RVZ0M    ,RVZ0H
 USE YOS_FLAKE , ONLY : LEFLAKE
 
+#ifdef DOC
 !     ------------------------------------------------------------------
 
 !**   *VUPDZ0S* - COMPUTES Z0M,Z0H,Z0Q OVER SEA; SETS Z0H,Z0Q OVER LAND
@@ -90,6 +91,7 @@ USE YOS_FLAKE , ONLY : LEFLAKE
 !     SEE DOCUMENTATION
 
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

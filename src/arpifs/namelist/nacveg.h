@@ -6,6 +6,7 @@
 !****             D. Giard  06/97 Differents rappels clim.
 !****      S. Ivatek-Sahdan 09/02 Smoothing of SWI and changing Wp
 !****--------------------------------------------------------------------
+#ifdef DOC
 !***
 !*** conditions d'analyse
 !***  LIMVEG  : si wp >= veg*wwilt
@@ -46,6 +47,7 @@
 !***  RA_SM_WP: distance caracteristique du lissage spatial (en metres)
 !***
 !***---------------------------------------------------------------------
+#endif
 NAMELIST / NACVEG /&
   &LIMVEG, LHUMID, LISSEW,&
   &MINDJ, V10MX, SPRECIP, SWFC, SIGT2MO, SIGH2MO, ANEBUL, NNEBUL,&

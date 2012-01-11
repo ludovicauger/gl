@@ -41,7 +41,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMDB
 USE YOMANA   , ONLY : NANDAT, NANTIM
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMVAR   , ONLY : LMONITOR_OBSTATFC
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: J
@@ -93,7 +93,7 @@ LLFULL=.FALSE.
 
 1000 format(i20) ! 20 is the length of the clenv
 
-if (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) then
+if (LSCREEN) then
 !-- Create CCMA directly while in Screening & ECMA is still 
 !   (partially perhaps) in memory
 
@@ -163,13 +163,12 @@ if (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) then
     LLWTINDEP = (mod(iwtmethod,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
 
     CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'CCMA', &
-     & LLSAVE, LLSWAPOUT, &
+     & LLSAVE, LLSWAPOUT, LLFULL, &
      & NANDAT, NANTIM, imxupd, &
      & ileft_margin, iright_margin, &
      & itslots, &
      & inproca, inprocb, &
-     & iWTMETHOD, LLWTINDEP, LLWTREMAP, .TRUE., &
-     & LLFULL) !*AF last argument is true because run from IFS
+     & iWTMETHOD, LLWTINDEP, LLWTREMAP, .TRUE.) !*AF last argument is true because run from IFS
 
   endif
 elseif (LECMWF .and. CL_dbname == 'ECMA') then ! must be in the last trajectory

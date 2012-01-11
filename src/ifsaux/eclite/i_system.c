@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <errno.h>
-#include <string.h>
 
 #if defined(__hppa)
 int i_system(char *name, int length)

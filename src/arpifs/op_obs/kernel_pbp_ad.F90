@@ -7,7 +7,7 @@ SUBROUTINE KERNEL_PBP_AD(kis, ppsl, pbetal, pbetalb, pxpl, pbp, pbpb)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE RT6SVALUES, ONLY: KNT, KNANG, KMU, ZEPS
+USE rt6svalues
 
 IMPLICIT NONE
 
@@ -51,6 +51,7 @@ IMPLICIT NONE
   REAL(KIND=JPRB), INTENT(INOUT) :: pbpb(0:knt, 0:kmu, -kmu:kmu)
 ! LOCAL VARIABLES
 ! ---------------
+!INTEGER(KIND=JPIM),PARAMETER  :: KMU=25, KMU2=48, KNP=49, KNANG=80, KNBMU=83, KNT=20
   INTEGER(KIND=JPIM) :: j, jj, jjj, jlev
   REAL(KIND=JPRB) :: zsbp, zbt
   REAL(KIND=JPRB) :: zsbpb, zbtb

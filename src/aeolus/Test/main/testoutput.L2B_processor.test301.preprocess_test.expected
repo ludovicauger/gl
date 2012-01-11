@@ -24,10 +24,10 @@ JobOrderData%Proc_Instructions(1)%Task_Name         = IPF2B_L1B_L2B
 JobOrderData%Proc_Instructions(1)%Task_Version      = 01.50
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Type      = ALD_U_N_1B
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Name_Type = Stem
-JobOrderData%Proc_Instructions(1)%Input(01)%File_Name(01)  = ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001
+JobOrderData%Proc_Instructions(1)%Input(01)%File_Name(01)  = ../../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S/AE_TEST_ALD_U_N_1B_20101002T000001974_000084142_017071_0001
 JobOrderData%Proc_Instructions(1)%Input(01)%Time_Interval(01)%Start     = 20011002_000000000000
 JobOrderData%Proc_Instructions(1)%Input(01)%Time_Interval(01)%Stop      = 20171002_000441000000
-JobOrderData%Proc_Instructions(1)%Input(01)%Time_Interval(01)%File_Name = ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001
+JobOrderData%Proc_Instructions(1)%Input(01)%Time_Interval(01)%File_Name = ../../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S/AE_TEST_ALD_U_N_1B_20101002T000001974_000084142_017071_0001
 JobOrderData%Proc_Instructions(1)%Input(02)%File_Type      = AUX_PAR_2B
 JobOrderData%Proc_Instructions(1)%Input(02)%File_Name_Type = Physical
 JobOrderData%Proc_Instructions(1)%Input(02)%File_Name(01)  = ./AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0101.EEF
@@ -36,10 +36,10 @@ JobOrderData%Proc_Instructions(1)%Input(02)%Time_Interval(01)%Stop      = 201710
 JobOrderData%Proc_Instructions(1)%Input(02)%Time_Interval(01)%File_Name = ./AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0101.EEF
 JobOrderData%Proc_Instructions(1)%Input(03)%File_Type      = AUX_MET_12
 JobOrderData%Proc_Instructions(1)%Input(03)%File_Name_Type = Stem
-JobOrderData%Proc_Instructions(1)%Input(03)%File_Name(01)  = ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+JobOrderData%Proc_Instructions(1)%Input(03)%File_Name(01)  = ../../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
 JobOrderData%Proc_Instructions(1)%Input(03)%Time_Interval(01)%Start     = 20011002_000000000000
 JobOrderData%Proc_Instructions(1)%Input(03)%Time_Interval(01)%Stop      = 20171002_000441000000
-JobOrderData%Proc_Instructions(1)%Input(03)%Time_Interval(01)%File_Name = ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+JobOrderData%Proc_Instructions(1)%Input(03)%Time_Interval(01)%File_Name = ../../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
 JobOrderData%Proc_Instructions(1)%Input(04)%File_Type      = AUX_RBC_L2
 JobOrderData%Proc_Instructions(1)%Input(04)%File_Name_Type = Stem
 JobOrderData%Proc_Instructions(1)%Input(04)%File_Name(01)  = ../../RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001
@@ -62,7 +62,6 @@ JobOrderData%Proc_Instructions(1)%Output(01)%File_Type      = ALD_U_N_2B
 JobOrderData%Proc_Instructions(1)%Output(01)%File_Name_Type = Directory
 JobOrderData%Proc_Instructions(1)%Output(01)%File_Name      = ./
 JobOrderData%Special_Settings%File_Name = ./etc/Processor_Configuration_AE_L1B_L2B_REPROC.xml
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading L2B_AuxPar file: ./AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0101.EEF
  copying items to the FH datastructure
  copying items to the MPH datastructure
  copying items to the SPH datastructure
@@ -74,7 +73,7 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Reading commandli
 L2BP_Settings%Stdout_Log_Level   = DEBUG
 L2BP_Settings%Stderr_Log_Level   = NOOP
 L2BP_Settings%LogFilename        = [undefined]
-L2BP_Settings%L1Bfile%name  = ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001
+L2BP_Settings%L1Bfile%name  = ../../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S/AE_TEST_ALD_U_N_1B_20101002T000001974_000084142_017071_0001
 L2BP_Settings%L1Bfile%start = 02-OCT-2001 00:00:00.000000
 L2BP_Settings%L1Bfile%stop  = 02-OCT-2017 00:04:41.000000
 L2BP_Settings%L2Bresultdir       = ./
@@ -83,7 +82,7 @@ L2BP_Settings%L2BAuxPar_filename = ./AE_TEST_AUX_PAR_2B_20050101T000000_20110101
 L2BP_Settings%AuxClm_filename    = ../AuxClim_file_handling/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001
 L2BP_Settings%AuxCal_filename    = ../../input_data/aux_cal/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001
 L2BP_Settings%NumNWPfiles        = 1
-L2BP_Settings%NWPfile(1)%name  = ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+L2BP_Settings%NWPfile(1)%name  = ../../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
 L2BP_Settings%NWPfile(1)%start = 02-OCT-2001 00:00:00.000000
 L2BP_Settings%NWPfile(1)%stop  = 02-OCT-2017 00:04:41.000000
 L2BP_Settings%System             = LOCAL
@@ -121,25 +120,25 @@ L2BP_Settings%L2B_AuxPar%MPH%Cycle               = +000
 L2BP_Settings%L2B_AuxPar%MPH%Rel_Orbit           = +00000
 L2BP_Settings%L2B_AuxPar%MPH%Abs_Orbit           = +00000
 L2BP_Settings%L2B_AuxPar%MPH%State_Vector_Time   = [missing]
-L2BP_Settings%L2B_AuxPar%MPH%Delta_UT1           = +.000000 [s]
-L2BP_Settings%L2B_AuxPar%MPH%X_Position          = +0000000.000 [m]
-L2BP_Settings%L2B_AuxPar%MPH%Y_Position          = +0000000.000 [m]
-L2BP_Settings%L2B_AuxPar%MPH%Z_Position          = +0000000.000 [m]
-L2BP_Settings%L2B_AuxPar%MPH%X_Velocity          = +0000.000000 [m/s]
-L2BP_Settings%L2B_AuxPar%MPH%Y_Velocity          = +0000.000000 [m/s]
-L2BP_Settings%L2B_AuxPar%MPH%Z_Velocity          = +0000.000000 [m/s]
-L2BP_Settings%L2B_AuxPar%MPH%Vector_Source       = [empty] [m/s]
+L2BP_Settings%L2B_AuxPar%MPH%Delta_UT1           = +.000000
+L2BP_Settings%L2B_AuxPar%MPH%X_Position          = +0000000.000
+L2BP_Settings%L2B_AuxPar%MPH%Y_Position          = +0000000.000
+L2BP_Settings%L2B_AuxPar%MPH%Z_Position          = +0000000.000
+L2BP_Settings%L2B_AuxPar%MPH%X_Velocity          = +0000.000000
+L2BP_Settings%L2B_AuxPar%MPH%Y_Velocity          = +0000.000000
+L2BP_Settings%L2B_AuxPar%MPH%Z_Velocity          = +0000.000000
+L2BP_Settings%L2B_AuxPar%MPH%Vector_Source       = [empty]
 L2BP_Settings%L2B_AuxPar%MPH%UTC_SBT_Time        = [missing]
 L2BP_Settings%L2B_AuxPar%MPH%Sat_Binary_Time     = +0000000000
-L2BP_Settings%L2B_AuxPar%MPH%Clock_Step          = +0000000000 [ps]
+L2BP_Settings%L2B_AuxPar%MPH%Clock_Step          = +0000000000
 L2BP_Settings%L2B_AuxPar%MPH%Leap_Utc            = [missing]
 L2BP_Settings%L2B_AuxPar%MPH%Leap_Sign           = +000
 L2BP_Settings%L2B_AuxPar%MPH%Leap_Err            = 0
 L2BP_Settings%L2B_AuxPar%MPH%Product_Err         = 0
-L2BP_Settings%L2B_AuxPar%MPH%Tot_Size            = +619001 [bytes]
-L2BP_Settings%L2B_AuxPar%MPH%Sph_Size            = +5144 [bytes]
+L2BP_Settings%L2B_AuxPar%MPH%Tot_Size            = +619001
+L2BP_Settings%L2B_AuxPar%MPH%Sph_Size            = +5144
 L2BP_Settings%L2B_AuxPar%MPH%Num_Dsd             = +1
-L2BP_Settings%L2B_AuxPar%MPH%Dsd_Size            = +288 [bytes]
+L2BP_Settings%L2B_AuxPar%MPH%Dsd_Size            = +288
 L2BP_Settings%L2B_AuxPar%MPH%Num_Data_Sets       = +1
 L2BP_Settings%L2B_AuxPar%SPH%SPH_Descriptor = AUX_PAR_2B_SPECIFIC_HEADER
 call to AsciiWrite_DSD has been temporarily disabled until the
@@ -176,13 +175,10 @@ L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_Extinct
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_Extinction(02)%Threshold_Value = 0.11 [m-1]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_Extinction(02)%Altitude        = 30. [km]
 ENDREALACC
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method               = Scat_Ratio_from_L1B
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method2              = Scat_Ratio_Dont_Use
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%PartExt_Method                  = PartExt_Method_Old
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%MolExt_Method                   = MolExt_Method_Proper
-REALACC(12)
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Min_Altitude_for_Assuming_Rho_1 = 10. [km]
-ENDREALACC
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method  = Scat_Ratio_from_L1B
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method2 = Scat_Ratio_Dont_Use
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%PartExt_Method     = PartExt_Method_Old
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%MolExt_Method      = MolExt_Method_Proper
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Error_Quantifier_Params%ErrorQuantMethod_Mie       = ErrorQuantMethod_Mie_1Bweighted
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Error_Quantifier_Params%ErrorQuantMethod_Rayleigh  = ErrorQuantMethod_Ray_1Bweighted
 REALACC(12)
@@ -205,17 +201,16 @@ L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algor
 ENDREALACC
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Corrupt_Data_Detection_Params%Max_Signal_Derivative      = +65534 [PixelLevel]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Corrupt_Data_Detection_Params%Pixel_Saturation_Threshold = +65534 [PixelLevel]
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Copy_L1B_Mie_Core_Algo_Params    = true
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Mie_Height_Assignment_Method     = use_fixed_weight
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Mie_Height_Assignment_Method = use_fixed_weight
 REALACC(12)
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Mie_Height_Weight_Upper          = 0.5
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Mie_Height_Weight_Upper      = 0.5
 ENDREALACC
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Skip_Mie_Non_Linearity_Corr      = false
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Skip_Mie_Non_Linearity_Corr  = false
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Extrapolate_Mie_Calibration_Data = false
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Use_Ref_Pulse_Zero_Freq          = false
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Use_Meas_Zero_Freq               = false
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Use_Ref_Pulse_Zero_Freq      = false
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Use_Meas_Zero_Freq           = false
 REALACC(12)
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Offset_Subtr_Col20_Weight        = 1.
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Offset_Subtr_Col20_Weight    = 1.
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%SNR_Threshold(1)%Threshold_Value    = 17.
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%SNR_Threshold(1)%Altitude_Low       = -1.
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%SNR_Threshold(1)%Altitude_High      = 2.
@@ -388,17 +383,10 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] start of L2BP_pre
  initialising L1B BRC datastructure ...
  (not using binary datasets)
  (except for the Geolocation Dataset, which is used)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_HDR
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: Reading L1B header file...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: the xml file was successfully read
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] deallocating xml items
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L1B header file
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L1B datafile: ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_MPH_from_KVT
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
  Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
  Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_L1B_SPH_KVT
@@ -446,63 +434,35 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: 
  the size of the Calibration_Char_DSD records seems OK
  the size of the Useful_Signal_DSD records seems OK
  the size of the Wind_Velocity_DSD records seems OK
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading L1B datafile
+ all L1B headers have been read succesfully
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] starting BRC loop
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading Geolocation for BRC: 1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_HDR
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: Reading L1B header file...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: the xml file was successfully read
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] deallocating xml items
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L1B header file
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L1B datafile: ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS nr. 1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Geoloc_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading L1B datafile
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.  1
+ done reading L1B%Geoloc_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading Geolocation for BRC: 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_HDR
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: Reading L1B header file...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: the xml file was successfully read
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] deallocating xml items
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L1B header file
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #2 from L1B datafile: ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS nr. 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Geoloc_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading L1B datafile
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.  2
+ done reading L1B%Geoloc_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading Geolocation for BRC: 3
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_HDR
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: Reading L1B header file...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: the xml file was successfully read
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] deallocating xml items
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L1B header file
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #3 from L1B datafile: ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS nr. 3
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Geoloc_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading L1B datafile
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.  3
+ done reading L1B%Geoloc_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading Geolocation for BRC: 4
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_HDR
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: Reading L1B header file...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: the xml file was successfully read
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] deallocating xml items
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L1B header file
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #4 from L1B datafile: ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS nr. 4
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Geoloc_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading L1B datafile
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ trying to read the binary Geoloc_ADS nr.  4
+ done reading L1B%Geoloc_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] end of L2BP_preprocess ...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Finished L2B-Processor

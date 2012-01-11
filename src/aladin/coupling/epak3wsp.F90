@@ -1,43 +1,36 @@
-SUBROUTINE EPAK3WSP(KDIM,KFIELDS,LDESWLS,PDATA,PGT3SPBUF)
+SUBROUTINE EPAK3WSP(PDATA,KDIM,KFIELDS)
 
 !**** EPAK3WSP
-!     --------
+!     -------
 
 !     Purpose
 !     -------
-!       Transfering spectral data variables to PGT3SPBUF
+!       Transfering spectral data variables to GT3SPBUF 
 !       for coupling on spectral data
+
 
 !**   Interface.
 !     ----------
 
-!     Explicit arguments :
-!     --------------------
-!      INPUT:
-!        KDIM         : horizontal dimension of PDATA.
-!        KFIELDS      : number of fields in PDATA.
-!        LDESWLS      : controls the ordering of sets of LBC in PGT3SPBUF.
-!                       For example, if there are two sets of LBC:
-!                       LDESWLS=T: start by second set, then first set.
-!                       LDESWLS=F: start by first set, then second set.
-!        PDATA        : input data to transfer.
+!        Explicit arguments :
+!        --------------------
+!           PDATA  : input data to transfer
+!           KDIM   : horizontal dimension of PDATA
+!           KFIELDS: number of fields in PDATA
 
-!      OUTPUT:
-!        PGT3SPBUF    : output buffer.
-
-!     Implicit arguments :
-!     --------------------
+!        Implicit arguments :  Dimensions, scanning parameters
+!        --------------------  
 
 !     Method.
-!     -------
+!     --------- 
 
 !     Externals.
 !     ----------
-!      none
+!               none
 
 !     Reference.
 !     ----------
-!      Arpege/Aladin documentation and also documentation of Arepeg/IFS
+!        Arpege/Aladin documentation and also documentation of Arepeg/IFS
 
 !     Author.
 !     -------
@@ -50,25 +43,26 @@ SUBROUTINE EPAK3WSP(KDIM,KFIELDS,LDESWLS,PDATA,PGT3SPBUF)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMDIM   , ONLY : NSPEC2   ,NS3D     ,NFD2D    ,NFLEVL 
+USE ELBC0B_MOD,ONLY : NEDLSTSP ,GT3SPBUF
+USE ELBC3_MOD, ONLY : LESWLS
 
 !      --------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) ,INTENT(IN)  :: KDIM
-INTEGER(KIND=JPIM) ,INTENT(IN)  :: KFIELDS
-LOGICAL            ,INTENT(IN)  :: LDESWLS
-REAL(KIND=JPRB)    ,INTENT(IN)  :: PDATA(KDIM,KFIELDS)
-REAL(KIND=JPRB)    ,INTENT(OUT) :: PGT3SPBUF(:)
+INTEGER(KIND=JPIM), INTENT(IN) :: KDIM, KFIELDS
+REAL(KIND=JPRB),    INTENT(IN) :: PDATA(KDIM,KFIELDS)
 
 !      --------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     IGT3SP: index of spectral coupling data (for ALL fields)
-!     ISWAP : offset due to coupling data swap
-!             (start address to write data on PGT3SPBUF)
-INTEGER(KIND=JPIM) :: IGT3SP, ISWAP, JF, JS
+!     IGT3SP  : index of spectral coupling data (for ALL fields)
+!     I3SIZE: size of 1 coupling dataset in GT3SPBUF 
+!     ISWAP: offset due to coupling data swap 
+!                (start address to write data on GT3SPBUF)
+INTEGER(KIND=JPIM) :: I3SIZE, IGT3SP, ISTART, ISWAP, JF, JS
 
 !      --------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EPAK3WSP',0,ZHOOK_HANDLE)
@@ -77,19 +71,28 @@ IF (LHOOK) CALL DR_HOOK('EPAK3WSP',0,ZHOOK_HANDLE)
 !     1.     PREPARATIONS
 !            ------------
 
-IF (LDESWLS) THEN
-  ISWAP=0
+!     1.1 Size of a coupling dataset
+!         --------------------------
+
+I3SIZE=NEDLSTSP*(NS3D*NFLEVL+NFD2D)
+ISTART=0
+
+!     1.2 Adresses of the coupling datasets + intermediate variables
+!         ----------------------------------------------------------
+
+IF (LESWLS) THEN
+  ISWAP=ISTART
 ELSE
-  ISWAP=KDIM*KFIELDS
+  ISWAP=ISTART+I3SIZE
 ENDIF
 
 !     2.     STORE COUPLING DATA
 !            -------------------
 
-DO JF=1,KFIELDS
-  IGT3SP=(JF-1)*KDIM
-  DO JS=1,KDIM
-    PGT3SPBUF(IGT3SP+JS+ISWAP)=PDATA(JS,JF)
+DO JF=1 ,KFIELDS
+  IGT3SP=(JF-1)*NSPEC2
+  DO JS=1 ,NSPEC2
+    GT3SPBUF(IGT3SP+JS+ISWAP)=PDATA(JS,JF)
   ENDDO
 ENDDO
 

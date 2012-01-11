@@ -14,6 +14,6 @@ CREATE VIEW obsort_update_5 AS
     FROM index, hdr, update[min(5,$nmxupd)], body
    WHERE ( ($all = 1)
          OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
-         OR ($all = 2 ) )
+         OR ($all = 2 AND zone@hdr = 1) )
      AND  paral($pe, target)
 ;

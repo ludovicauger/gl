@@ -8,11 +8,11 @@ Output to stdout was:
  ERROR in Init_L2C_AssimPCD_ADS: 
  pointer L2C_AssimPCD_ADS seems not associated !!!
  error reported by Init_L2C_AssimPCD_ADS():
- error_flag =  7
+ error_flag =             7
  printing AssimProdConfData_ADS:
 L2C_AssimPCD_ADS [seems not associated]
  error reported by Print_L2C_AssimPCD_ADS():
- error_flag =  7
+ error_flag =             7
  next try, after allocating this ADS
 L2C_AssimPCD_ADS%N_Meas = +00067
 L2C_AssimPCD_ADS%N_Obs_Mie_Actual = +00000
@@ -23,26 +23,142 @@ L2C_AssimPCD_ADS%L2B_Input_Screening%L2B_Obs_Screening_Flags2 = +000
 L2C_AssimPCD_ADS%L2B_Input_Screening%L2B_Obs_Screening_Flags3 = +000
 L2C_AssimPCD_ADS%L2B_Input_Screening%L2B_Obs_Screening_Flags4 = +000
 L2C_AssimPCD_ADS%L2B_Input_Screening%L2B_Obs_Screening_Flags5 = +000
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%Obs_Type = +000 (undefined_obs_type)
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(01)%L2B_Mie_Obs_Screening%L2B_Mie_Obs_QC = +000
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(01)%L2B_Mie_Obs_Screening%L2B_Mie_Obs_QC_Flags = +000
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%persistence_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%representativity_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%final_error            = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%estimated_obs_bias     = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%Background_hlos       = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%Background_hlos_error = [miss] [cm/s]
+REALACC(12)
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%L2B_hlos_reliability  = [missing]
+ENDREALACC
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%Analysis_hlos         = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%Zonal_Wind_background_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%Meridional_Wind_background_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(24)%L2B_Mie_Obs_Screening%L2B_Mie_Obs_QC = +000
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(24)%L2B_Mie_Obs_Screening%L2B_Mie_Obs_QC_Flags = +000
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%persistence_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%representativity_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%final_error            = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%estimated_obs_bias     = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%Background_hlos       = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%Background_hlos_error = [miss] [cm/s]
+REALACC(12)
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%L2B_hlos_reliability  = [missing]
+ENDREALACC
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%Analysis_hlos         = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%Zonal_Wind_background_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(01)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%Meridional_Wind_background_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%Obs_Type = +000 (undefined_obs_type)
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(01)%L2B_Mie_Obs_Screening%L2B_Mie_Obs_QC = +000
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(01)%L2B_Mie_Obs_Screening%L2B_Mie_Obs_QC_Flags = +000
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%persistence_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%representativity_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%final_error            = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%estimated_obs_bias     = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%Background_hlos       = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%Background_hlos_error = [miss] [cm/s]
+REALACC(12)
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%L2B_hlos_reliability  = [missing]
+ENDREALACC
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%Analysis_hlos         = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%Zonal_Wind_background_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(01)%Assimilation_Model_PCD%Meridional_Wind_background_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(24)%L2B_Mie_Obs_Screening%L2B_Mie_Obs_QC = +000
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(24)%L2B_Mie_Obs_Screening%L2B_Mie_Obs_QC_Flags = +000
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%persistence_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%representativity_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%final_error            = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%estimated_obs_bias     = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%Background_hlos       = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%Background_hlos_error = [miss] [cm/s]
+REALACC(12)
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%L2B_hlos_reliability  = [missing]
+ENDREALACC
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%Analysis_hlos         = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%Zonal_Wind_background_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(05)%L2C_Mie_Bin_QC(24)%Assimilation_Model_PCD%Meridional_Wind_background_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%Obs_Type = +000 (undefined_obs_type)
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(01)%L2B_Rayleigh_Obs_Screening%L2B_Rayleigh_Obs_QC = +000
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(01)%L2B_Rayleigh_Obs_Screening%L2B_Rayleigh_Obs_QC_Flags = +000
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%persistence_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%representativity_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%final_error            = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%estimated_obs_bias     = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%Background_hlos       = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%Background_hlos_error = [miss] [cm/s]
+REALACC(12)
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%L2B_hlos_reliability  = [missing]
+ENDREALACC
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%Analysis_hlos         = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%Zonal_Wind_background_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%Meridional_Wind_background_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(24)%L2B_Rayleigh_Obs_Screening%L2B_Rayleigh_Obs_QC = +000
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(24)%L2B_Rayleigh_Obs_Screening%L2B_Rayleigh_Obs_QC_Flags = +000
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%persistence_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%representativity_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%final_error            = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%estimated_obs_bias     = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%Background_hlos       = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%Background_hlos_error = [miss] [cm/s]
+REALACC(12)
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%L2B_hlos_reliability  = [missing]
+ENDREALACC
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%Analysis_hlos         = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%Zonal_Wind_background_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(01)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%Meridional_Wind_background_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%Obs_Type = +000 (undefined_obs_type)
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(01)%L2B_Rayleigh_Obs_Screening%L2B_Rayleigh_Obs_QC = +000
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(01)%L2B_Rayleigh_Obs_Screening%L2B_Rayleigh_Obs_QC_Flags = +000
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%persistence_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%representativity_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%final_error            = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%HLOS_Observation_Errors%estimated_obs_bias     = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%Background_hlos       = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%Background_hlos_error = [miss] [cm/s]
+REALACC(12)
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%L2B_hlos_reliability  = [missing]
+ENDREALACC
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%Analysis_hlos         = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%Zonal_Wind_background_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(01)%Assimilation_Model_PCD%Meridional_Wind_background_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(24)%L2B_Rayleigh_Obs_Screening%L2B_Rayleigh_Obs_QC = +000
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(24)%L2B_Rayleigh_Obs_Screening%L2B_Rayleigh_Obs_QC_Flags = +000
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%persistence_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%representativity_error = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%final_error            = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%HLOS_Observation_Errors%estimated_obs_bias     = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%Background_hlos       = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%Background_hlos_error = [miss] [cm/s]
+REALACC(12)
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%L2B_hlos_reliability  = [missing]
+ENDREALACC
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%Analysis_hlos         = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%Zonal_Wind_background_error      = [miss] [cm/s]
+L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(05)%L2C_Rayleigh_Bin_QC(24)%Assimilation_Model_PCD%Meridional_Wind_background_error = [miss] [cm/s]
  testing sizes of the datastructure
  ------------------------------------------
  ==> sizes inside L2B_Input_Screening:
- GetByteSize_L2B_Input_Screening() =  26
+ GetByteSize_L2B_Input_Screening() =            26
  ------------------------------------------
  ==> sizes in Assim_Model_PCD, common to [Mie,Rayleigh]_Quality_Params:
- GetByteSize_HLOS_Obs_Errors()         =  28
- GetByteSize_Assim_Model_PCD()         =  66
+ GetByteSize_HLOS_Obs_Errors()         =            28
+ GetByteSize_Assim_Model_PCD()         =            66
  ------------------------------------------
  ==> sizes inside Mie_Quality_Params:
- GetByteSize_L2B_Mie_Obs_Scr()         =  18
- GetByteSize_L2C_Mie_Bin_QC()          =  94
- GetByteSize_L2C_Mie_Qual_Params()     =  2293
+ GetByteSize_L2B_Mie_Obs_Scr()         =            18
+ GetByteSize_L2C_Mie_Bin_QC()          =            94
+ GetByteSize_L2C_Mie_Qual_Params()     =          2293
  ------------------------------------------
  ==> sizes inside Rayleigh_Quality_Params:
- GetByteSize_L2B_Rayl_Obs_Scr()        =  18
- GetByteSize_L2C_Rayleigh_Bin_QC()     =  94
- GetByteSize_L2C_Ray_Qual_Params()     =  2293
+ GetByteSize_L2B_Rayl_Obs_Scr()        =            18
+ GetByteSize_L2C_Rayleigh_Bin_QC()     =            94
+ GetByteSize_L2C_Ray_Qual_Params()     =          2293
  ------------------------------------------
- GetByteSize_L2C_AssimPCD_ADS()    =  22982
+ GetByteSize_L2C_AssimPCD_ADS()    =         22982
  ------------------------------------------
  deallocating datastructure
  test ended succesfully

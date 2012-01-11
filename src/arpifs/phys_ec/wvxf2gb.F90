@@ -1,5 +1,4 @@
-SUBROUTINE WVXF2GB(K_NFIELDS, K_NC, K_NR,&
- & KSTPW,&
+SUBROUTINE WVXF2GB(K_NFIELDS, K_NC, K_NR, P_FCRANGE,&
  & K_ISEC1, K_ISEC2, LDWCOUNORMS, P_FIELDS, KGPTOT, KGPTOTG, KPROMA, KDGLG)
 
 !**** *WVXF2GB*  - Initialize the wave gridpoint fields from GRIB
@@ -18,6 +17,7 @@ SUBROUTINE WVXF2GB(K_NFIELDS, K_NC, K_NR,&
 !            NWVFIELDS - Number of WAVE fields to pass to ATM
 !            NC - Number of longitude lines
 !            NR - Number of latitude lines
+!            P_FCRANGE - FORECAST RANGE IN SECONDS
 !            ISEC1 - GRIB ISEC1 ... Only date elements are used.
 !            ISEC2 - GRIB ISEC2 ... ATM grid characteristics.
 !            LDWCOUNORMS - global norms flag
@@ -51,7 +51,6 @@ SUBROUTINE WVXF2GB(K_NFIELDS, K_NC, K_NR,&
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
 !      M.Hamrud      01-Jul-2006  Revised surface fields
-!      J. Bidlot     August 2010 use gribapi handles
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,15 +67,11 @@ USE YOEWCOU  , ONLY : MASK_WAVE_IN ,&
  & LWVIN_MASK_NOT_SET ,LWVIN_UNINITIALISED ,&
  & MWVIN_SENDCNT ,MWVIN_RECVCNT ,MWVIN_SENDOFF ,MWVIN_RECVOFF ,&
  & MWVIN_SENDBUF ,MWVIN_RECVBUF ,MWVIN_SENDIND ,&
- & MWVIN_SENDTOT ,MWVIN_RECVTOT ,&
- & NGRIB_HANDLE_FOR_WAM
+ & MWVIN_SENDTOT ,MWVIN_RECVTOT
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS ,NGLOBALPROC ,NLOCALINDEX
 USE YOMVAREPS, ONLY : NFCHO_TRUNC_INI, LVAREPS
-USE YOMDYNCORE, ONLY: LPPSTEPS
 USE MPL_MODULE , ONLY : MPL_SEND, MPL_RECV, MPL_WAIT,&
  & JP_BLOCKING_STANDARD, JP_NON_BLOCKING_STANDARD
-USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_GG
-USE GRIB_API_INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -86,9 +81,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: K_NFIELDS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLG
 INTEGER(KIND=JPIM),INTENT(OUT)   :: K_NC 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: K_NR 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTPW
 INTEGER(KIND=JPIM),INTENT(OUT)   :: K_ISEC1(SIZE(NSEC1))
 INTEGER(KIND=JPIM),INTENT(OUT)   :: K_ISEC2(22+KDGLG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_FCRANGE
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_FIELDS(KGPTOTG,K_NFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPTOTG
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPTOT
@@ -105,18 +100,9 @@ INTEGER(KIND=JPIM) :: I, J, JF, IEND, &
  & IBL, IST, IGRIBCD, ISENDLEN, IRECVLEN, &
  & JGL, JSTGLO, JROC, IPROC, ITAG, IREQ,  &
  & ISEC, IHOUR, IDAY
-INTEGER(KIND=JPIM) :: ISTEP_OUT
-
-INTEGER(KIND=JPIM) :: ILEV
-CHARACTER (LEN=2) :: CLREPR
-CHARACTER (LEN=3) :: CLTYPE
 
 LOGICAL :: LWVDEBUG=.false.
-LOGICAL :: LLGRAD_DUM
-LOGICAL :: LLFRST
- 
 
-REAL(KIND=JPRB) :: Z_P_FCRANGE
 REAL(KIND=JPRB) :: ZDUMMY(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB),ALLOCATABLE :: ZSENDBUF(:)
@@ -125,20 +111,16 @@ INTEGER(KIND=JPIM),ALLOCATABLE :: IMASK_WAVE_IN(:)
 INTEGER(KIND=JPIM),ALLOCATABLE :: ILOCALINDEX(:)
 INTEGER(KIND=JPIM),ALLOCATABLE :: IGLOBALPROC(:)
 INTEGER(KIND=JPIM) :: ISENDREQ(NPROC)
-INTEGER(KIND=JPIM) :: ISMAX_DUM,ITOP_DUM,IBOT_DUM
 
 !     ------------------------------------------------------------------
 
 #include "gathergpf.intfb.h"
 #include "pregrbenc.intfb.h"
 #include "abor1.intfb.h"
-#include "grib_code_message.intfb.h"
-
-DATA LLFRST/.TRUE./
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('WVXF2GB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 CALL GSTATS_BARRIER(733)
 
@@ -149,55 +131,13 @@ K_NR = KDGLG
 
 K_NC = NDLON
 
-
 !*       WRITE SURFACE FIELDS
 !  GIVE A DUMMY GRIB CODE (165 is used: U COMPONENT OF 10m WIND)
 
-!!! old ; for gribex use
 IGRIBCD=165
 CALL PREGRBENC(IGRIBCD,0,'GG','SFC',&
    & ISEC0,K_ISEC1,K_ISEC2,ISEC3,ISEC4,&
    & ZDUMMY)
-
-!!! new  for gribapi use
-IF (LLFRST) THEN
-  ! INITIALISE GRIB HANDLE FOR WAM
-  LLFRST=.FALSE.
-  IF(NGRIB_HANDLE_GG < 0 ) THEN
-    CALL ABOR1("WVXF2GB: PROBLEM NGRIB_HANDLE_GG < 0 ")
-  ELSE
-    NGRIB_HANDLE_FOR_WAM=-99
-    CALL IGRIB_CLONE(NGRIB_HANDLE_GG,NGRIB_HANDLE_FOR_WAM)
-  ENDIF
-ENDIF
-
-! UPDATE GRIB HANDLE FOR WAM
-! ONLY THE FIRST TIME AND EVERY HOUR (3 or 6) AFTER THAT 
-! The wave model does not output more often than every hour
-! (it will be longer it TSEP is not a multiple of one hour)
-! We could do it all the time but then there is a potential
-! problem in *GRIB_CODE_MESSAGE* whereby grib_api is unable
-! to find an appropriate time unit when coding the step (it is a grib-1 limitation)  
-IF(MOD(3600,NINT(TSTEP)) == 0 ) THEN 
-  ISTEP_OUT=MAX(NINT(3600._JPRB/TSTEP),1)
-ELSEIF(MOD(10800,NINT(TSTEP)) == 0 ) THEN 
-  ISTEP_OUT=MAX(NINT(10800._JPRB/TSTEP),1)
-ELSEIF(MOD(21600,NINT(TSTEP)) == 0 ) THEN 
-  ISTEP_OUT=MAX(NINT(21600._JPRB/TSTEP),1)
-ELSE
-  ISTEP_OUT=1
-ENDIF
-IF ((NSTEP == KSTPW) .OR. MOD(NSTEP,ISTEP_OUT) == 0 .OR. LPPSTEPS ) THEN
-  IGRIBCD=165
-  ILEV=0
-  CLREPR='GG'
-  CLTYPE='SFC'
-  CALL GRIB_CODE_MESSAGE(NGRIB_HANDLE_FOR_WAM,IGRIBCD,ILEV,CLREPR,CLTYPE,&
-     & ISMAX_DUM,LLGRAD_DUM,ITOP_DUM,IBOT_DUM)
-  ZDUMMY=0.0_JPRB
-  CALL IGRIB_SET_VALUE(NGRIB_HANDLE_FOR_WAM,'values',ZDUMMY)
-ENDIF
-
 ALLOCATE(ILOCALINDEX(NGPTOTG))
 ALLOCATE(IGLOBALPROC(NGPTOTG))
 IGLOBALPROC=NGLOBALPROC
@@ -215,20 +155,20 @@ IF (K_ISEC1(40) == 0 ) THEN
 ENDIF  
 ! Set forecast range in minutes. Add the initial range nstepini (hours)
 ! of 4DVar trajectory run in case it starts from type=fc.
-! Note that K_ISEC1(16) is no longer used by WAM but rather Z_P_FCRANGE
+! Note that K_ISEC1(16) is no longer used by WAM but rather P_FCRANGE
 ! which is set in seconds except for output to grib if WAM uses the
 ! option of using the IFS grib header 1.
 
 IF ((CTYPE == 'fc').AND.LOBSC1) THEN
-  Z_P_FCRANGE=REAL(NSTEP,JPRB)*TSTEP+NSTEPINI*3600
+  P_FCRANGE=REAL(NSTEP,JPRB)*TSTEP+NSTEPINI*3600
 ELSE
-  Z_P_FCRANGE=REAL(NSTEP,JPRB)*TSTEP
+  P_FCRANGE=REAL(NSTEP,JPRB)*TSTEP
 ENDIF
 IF(LVAREPS.AND.(NLEG >= 2)) THEN
-  Z_P_FCRANGE=REAL(NFCHO_TRUNC_INI,JPRB)*3600+Z_P_FCRANGE
+  P_FCRANGE=REAL(NFCHO_TRUNC_INI,JPRB)*3600+P_FCRANGE
 ENDIF
 
-ISEC=NINT(Z_P_FCRANGE)
+ISEC=NINT(P_FCRANGE)
 IHOUR = ISEC/3600
 IDAY  = IHOUR/24
 IF (IHOUR <= 255) THEN

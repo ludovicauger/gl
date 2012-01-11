@@ -30,9 +30,6 @@
 #                           in path names in the TaskTable and WSconfig files
 #   26-Jan-2010 J. de Kloe  fixed bug in handling commented out IODD 
 #                           definitions in the aeolusconstants.F90 file
-#   04-Jan-2010 J. de Kloe  small fix in handling of version numbers
-#                           for some TLE related files.
-#
 #  #]
 #  #[ imported modules
 import os, sys
@@ -226,7 +223,7 @@ pathname = nodes[0].firstChild.nodeValue
 # /usr/acs/processors/Test_L2BP_V1.3/bin/L2B_ReportGenerator.py
 dirname = pathname.split('/')[4]
 # yields Test_L2BP_V1.3
-Version_Task_IPF2B_L1B_L2B_TTF = dirname.split('V')[1]
+Version_Task_IPF2B_L1B_L2B_TTF = '0'+dirname.split('V')[1]
 
 # this is the version of the L2B_ReportGenerator
 # it should match the one mentioned inside this generator
@@ -242,7 +239,7 @@ Xpath = "/Task_Table/List_of_Pools/Pool[2]/List_of_Tasks/Task/File_Name"
 nodes = MyXpathEvaluate(Xpath,ParsedFile)
 pathname = nodes[0].firstChild.nodeValue
 dirname = pathname.split('/')[4]
-Version_Task_IPF2_REP_GEN_TTF = dirname.split('V')[1]
+Version_Task_IPF2_REP_GEN_TTF = '0'+dirname.split('V')[1]
 
 print "TaskTable results:"
 print "Version_Processor_AE_L1B_L2B_WIND_TT  = ["+\
@@ -279,7 +276,7 @@ pathname = nodes[0].firstChild.nodeValue
 # /usr/acs/processors/Test_L2BP_V1.32/TaskTable.AE_L1B_L2B_WIND.xml
 dirname = pathname.split('/')[4]
 # yields Test_L2BP_V1.32
-Version_Processor_AE_L1B_L2B_WIND_WSCF = dirname.split('V')[1]
+Version_Processor_AE_L1B_L2B_WIND_WSCF = '0'+dirname.split('V')[1]
 
 print "WorkstationConfigurationFile results:"
 print "Version_Processor_AE_L1B_L2B_WIND_WSC  = ["+\

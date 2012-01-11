@@ -18,6 +18,7 @@ USE YOS_SOIL  , ONLY : RFRTINY, RFRSMALL, RALFMAXSN, RHOMINSN,           &
  & RSNDTDESTA, RSNDTDESTB, RSNDTDESTC, RSNDTDESTROI, RHOMAXSN_NEW,         &
  & LESNRSN,LESNAS
 
+#ifdef DOC
 !**** *SRFSN* - CONTAINS SNOW ALBEDO AND DENSITY PARAMETRIZATION 
 !     PURPOSE.
 !     --------
@@ -73,6 +74,7 @@ USE YOS_SOIL  , ONLY : RFRTINY, RFRSMALL, RALFMAXSN, RHOMINSN,           &
 !     E. Dutra       12/11/2008     SPLIT CODE FROM SRFSN
 !                                   New snow density parameterization 
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

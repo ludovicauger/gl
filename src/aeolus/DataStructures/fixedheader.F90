@@ -52,11 +52,6 @@ module FixedHeader
   !                          Create_EE_CFI_Filename, since it was not used
   !   07-Nov-2008 J. de Kloe remove outdated print routine and add handling
   !                          for special start/end-of-mission datetime codes
-  !   16-Nov-2010 J. de Kloe added some notes on the allowed values of 
-  !                          some fields
-  !   07-Dec-2010 J. de Kloe adapted to the new convention that file_class
-  !                          must have 4 characters, and modified some
-  !                          comments on the possible values of file_class
   !
   !  #] 
   !  #[ Modules used
@@ -156,26 +151,20 @@ module FixedHeader
   integer, parameter :: maxlen_notes            = 32
   integer, parameter :: maxlen_mission          = 6
   integer, parameter :: maxlen_file_class       = 4
-  ! possible values are for example 'OPER' or 'TEST', 'RPRO'.
-  ! See the email by Christophe Caspar, forwarded in Dorit Hubers email
-  ! of 06-Dec-2010 titled 'Re: Help needed to solve AR-98'.
-  ! He also writes: Only TEST is directly written by the IPF in case
-  ! the test flag is set to true in the job order file. ... besides 
-  ! "TEST", the list of other classes may be modified/expanded depending
-  ! on operational needs and is not controlled by the processor itself" 
-  ! (i.e the IODD should not freeze that list).
-  ! The string should be 4-characters, otherwise a LUT is needed to translate
-  ! the class to a shorter string needed to construct the filename.
-  ! This prevents having to construct some extra infrastructure for this.
-  !
+  !                            = 'OPER' or 'TEST', 'REPR' is TBC
+  !      (this is according to the example in fig.3, on p.14,
+  !       and corresponds to the L1B testfile that we recieved)
   integer, parameter :: maxlen_file_type        = 10
   !                            = 'ALD_U_X_2B' or 'AUX_MET_12'
+  !
+  ! REMARK: in TN2.1, the descriptions of file_class and file_type
+  !         in table 6 seem to be mixed up
   !
   integer, parameter :: maxlen_file_version     = 4 
   !                           (version is stored as integer)
   integer, parameter :: default_file_version    = 1 
   ! note that only the database system behind the ThinLayer knows what 
-  ! versions have been created of which file, and what version number
+  ! version have been created of which file, and what version number
   ! the file should have. The processor does not have this information.
   ! Therefore this version is always set to 1, and the ThinLayer is expected
   ! to update the filename, and the File_Version element in the FixedHeader
@@ -203,11 +192,6 @@ module FixedHeader
      !  #[
      character(len=maxlen_validity_start) :: Validity_Start
      character(len=maxlen_validity_stop)  :: Validity_Stop
-     ! note: 2 special values may occur here:
-     ! 'UTC=0000-00-00T00:00:00' to indicate start of mission in Validity_Start
-     ! and
-     ! 'UTC=9999-99-99T99:99:99' to indicate end of mission in Validity_Stop
-     ! (see L1B IODD section 3.3.1 for example)
   END TYPE FH_Validity_Period_type
      !  #]
 
@@ -243,7 +227,7 @@ module FixedHeader
   ! ----> File_Description : tag(17)+string(32)+endtag(20)
   ! ----> Notes            : tag(7) +multi-line-string(32)+endtag(9)
   ! ----> Mission          : tag(9) +string(6) +endtag(11)
-  ! ----> File_Class       : tag(12)+string(4) +endtag(14)
+  ! ----> File_Class       : tag(12)+string(10)+endtag(14)
   ! ----> File_Type        : tag(11)+string(4) +endtag(13)
   ! ----> Validity_Period  : structure 18+152+19 bytes (see table 6)
   !       ----> Validity_Start : tag(26)+DateTimeType(23)+endtag(28)
@@ -360,8 +344,7 @@ contains
     ELSE IF (trim(txt) .eq. trim(DateTime_StartOfMission_XML)) THEN
        txt = "[Start-of-Mission]"
     ELSE IF (trim(txt) .eq. trim(DateTime_EndOfMission_XML)) THEN
-       txt = "[End-of-Mission]" ! this is not allowed and should never occur!
-       ! todo: issue a warning or error here?
+       txt = "[End-of-Mission]"
     ELSE 
        IF (len_trim(txt).eq.0) txt = "[empty]"
     END IF
@@ -372,8 +355,7 @@ contains
     IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
        txt = "[missing]"
     ELSE IF (trim(txt) .eq. trim(DateTime_StartOfMission_XML)) THEN
-       txt = "[Start-of-Mission]" ! this is not allowed and should never occur!
-       ! todo: issue a warning or error here?
+       txt = "[Start-of-Mission]"
     ELSE IF (trim(txt) .eq. trim(DateTime_EndOfMission_XML)) THEN
        txt = "[End-of-Mission]"
     ELSE 
@@ -489,14 +471,6 @@ contains
     IF (error_flag .ne. no_error) return
     FH%File_Class = check_length_xml_item(text,path,maxlen_file_class,&
          "Get_FH_from_xml_tree")
-
-    if (len_trim(FH%File_Class) .ne. 4) then
-       call logmsg(log_error,'ERROR in Get_FH_from_xml_tree: '//&
-            'FH%File_Class should be a four character string, but in stead '//&
-            'it seems to be: ['//trim(FH%File_Class)//']')
-       error_flag = error_reading_file
-       return
-    end if
 
     path = trim(path_FH)//"/File_Type"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -647,25 +621,16 @@ contains
                    trim(file_class(1:maxlen_file_class))//"]")
     END IF
 
-    if (len_trim(file_class) .ne. 4) then
-       call logmsg(log_error,'ERROR in Fill_FH_items: '//&
-            'file_Class should be a four character string, but in stead '//&
-            'it seems to be: ['//trim(file_Class)//']')
-       error_flag = error_reading_file
-       return
-    end if
-
     ! disabled this test 6-Dec-2007, JK
     ! since according to SPR 28 the ACMF and LTA wish to have their own choice
     ! in filling this field, which should just be copied from the JobOrder file
-    ! (see also the remark in the top of this file)
 
     !IF ( (trim(file_class) .ne. "OPER") .and. &
     !     (trim(file_class) .ne. "TEST") .and. & 
-    !     (trim(file_class) .ne. "RPRO")       ) THEN
+    !     (trim(file_class) .ne. "REPR")       ) THEN
     !   print *,"WARNING in Fill_FH_items():"
     !   print *,"file_class is allowed to have the strings"
-    !   print *,"OPER and RPRO, but this seems yet another class:"
+    !   print *,"OPER and REPR, but this seems yet another class:"
     !   print *,"file_class = [",trim(file_class),"]"
     !   print *,"are you sure this is correct ?"
     !END IF
@@ -853,7 +818,7 @@ contains
     file_version_str(:) = ' '
     write(file_version_str,"(i4.4)") file_version
     aux_filename = 'AE'//'_'//&      ! 'AE'
-         trim(file_class)//'_'//&   ! 'OPER', 'TEST' or 'RPRO'
+         trim(file_class)//'_'//&   ! 'OPER', 'TEST' or 'REPR'
          trim(file_type)//'_'//&    ! 'ALD_U_X_2B' or 'AUX_MET_12'
          trim(DateTime2String(DateTimeStart,round_floor=.true.))//'_'//&
          trim(DateTime2String(DateTimeStop, round_ceil =.true.))//'_'//&

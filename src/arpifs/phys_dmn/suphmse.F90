@@ -53,8 +53,6 @@ SUBROUTINE SUPHMSE(KULOUT)
 !        Y. Seity : 14-Feb-2011 Init modd_frommpa and new args to aroini_surf
 !        K. Yessad: Sep 2010 : organigramme simplification
 !        A. Alias : Mar-2011 LASTRF to prevent any drift in insolation (A.Voldoire)
-!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
-!        2011-06: M. Jerczynski - some cleaning to meet norms
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,11 +66,11 @@ USE YOMDIM    ,ONLY : NPROMA,NDGLG,NDGUXG,NDLON,NDLUXG,NDGSAG,NDGENG
 USE YOMDYN,   ONLY : TSTEP
 USE YOMARPHY  ,ONLY :  LMPA,LUSECHEM, LRDUST, LORILAM, LRDEPOS,&
                  &   LINITCHEM, LINITDUST, LINITORILAM, KSURFEXCTL, &
-                 &   LMDUST
+                 &   KSURFEXCTLMAX, LMDUST
 USE YOMGPPB   ,ONLY : GPARBUF
 USE YOMRIP    ,ONLY : RSOVR, RSIDEC, RCODEC,NINDAT,RTIMST,RHGMT,NSSSSS,RDECLI,&
                 &  REQTIM, RSIVSR, RCOVSR, RWSOVR, LASTRF
-USE YOMGC     ,ONLY : YRGSGEOM_NB
+USE YOMGC     ,ONLY : GELAM, GEMU
 USE YOMGEM    ,ONLY : NGPTOT, NGPTOT_CAP, NGPTOTG, RLOCEN, RSTRET,NLOENG,NGPTOTL
 USE YOMCT0    ,ONLY : LELAM    ,LTWOTL,N_REGIONS ,N_REGIONS_NS ,N_REGIONS_EW, &
  & NPRINTLEV,NPROC
@@ -113,12 +111,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "fctast.h"
 #include "fcttim.h"
-!#include "aroini_frommpa.h"
+#include "aroini_frommpa.h"
 #include "aroini_mnhc.h"
 #include "aroini_nsv.h"
 #include "aroini_surf.h"
 #include "posnam.intfb.h"
-!#include "aroini_wet_dep.h"
+#include "aroini_wet_dep.h"
 NAMELIST/NAMPHMSE/CLSURFEX_FNAME
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMSE',0,ZHOOK_HANDLE)
@@ -250,9 +248,9 @@ RSIDEC=SIN(RDECLI)
 RCOVSR=COS(RWSOVR)
 RSIVSR=SIN(RWSOVR)
 DO JKGLO=1,NGPTOT
-  ZMU0(JKGLO)=MAX( RSIDEC*YRGSGEOM_NB%GEMU(JKGLO)&
-  & -RCODEC*RCOVSR*SQRT(1.0_JPRB-YRGSGEOM_NB%GEMU(JKGLO)**2)*COS(YRGSGEOM_NB%GELAM(JKGLO))&
-  & +RCODEC*RSIVSR*SQRT(1.0_JPRB-YRGSGEOM_NB%GEMU(JKGLO)**2)*SIN(YRGSGEOM_NB%GELAM(JKGLO))&
+  ZMU0(JKGLO)=MAX( RSIDEC*GEMU(JKGLO)&
+  & -RCODEC*RCOVSR*SQRT(1.0_JPRB-GEMU(JKGLO)**2)*COS(GELAM(JKGLO))&
+  & +RCODEC*RSIVSR*SQRT(1.0_JPRB-GEMU(JKGLO)**2)*SIN(GELAM(JKGLO))&
   & ,0.0_JPRB)
 ENDDO
 

@@ -113,7 +113,6 @@ module HLOS_retrieval
   !   22-Apr-2010 D. Tan      Use FAdoxy_to_IntAs to set Bin%Mie_Wind_Velocity
   !   07-May-2010 J. de Kloe  wired weight_col20 to the corresponding L2B
   !                           AuxPar setting
-  !   24-May-2010 D. Tan      Add checks for missing values
   !
   !  #]
   !  #[ Modules used:
@@ -2608,27 +2607,13 @@ contains
 
                 frequency_to_wind_factor = WorkingData%frequency_to_wind_factor
 
-                IF (       .not. missing_real(frequency_to_wind_factor) &
-                     .and. .not. missing_real(nonlin_response_int_ref) &
-                     .and. .not. missing_real(internal_reference_zero_freq) &
-                     .and. .not. missing_real(mie_response_slope_int_ref) ) THEN
-                   internal_reference_los_velocity = frequency_to_wind_factor * &
-                        ( nonlin_response_int_ref - internal_reference_zero_freq ) / &
-                        mie_response_slope_int_ref
-                ELSE
-                   internal_reference_los_velocity =  missing_indicator_real_r8
-                END IF
+                internal_reference_los_velocity = frequency_to_wind_factor * &
+                     ( nonlin_response_int_ref - internal_reference_zero_freq ) / &
+                     mie_response_slope_int_ref
 
-                IF (       .not. missing_real(frequency_to_wind_factor) &
-                     .and. .not. missing_real(nonlin_response_alt_bin) &
-                     .and. .not. missing_real(measurement_zero_freq) &
-                     .and. .not. missing_real(mie_response_slope_alt_bin) ) THEN
-                   mie_los_velocity =  frequency_to_wind_factor * &
-                        ( nonlin_response_alt_bin - measurement_zero_freq ) / &
-                        mie_response_slope_alt_bin
-                ELSE
-                   mie_los_velocity =  missing_indicator_real_r8
-                END IF
+                mie_los_velocity =  frequency_to_wind_factor * &
+                     ( nonlin_response_alt_bin - measurement_zero_freq ) / &
+                     mie_response_slope_alt_bin 
 
                 print *, 'REALACC(6)'
                 print *, 'mie_los_velocity = ', mie_los_velocity

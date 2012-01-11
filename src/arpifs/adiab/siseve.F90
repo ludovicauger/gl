@@ -68,7 +68,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SILNPR   ,SITLAF   ,SIPR     ,SIRDEL
-USE YOMGEM   , ONLY : YRVAB    ,YRVETA
+USE YOMGEM   , ONLY : VBH      ,VAH      ,VFE_RDETAH
 USE YOMCVER  , ONLY : LRNHC1   ,LVERTFE  ,LVFE_LAPL,LVFE_LAPL_BC
 
 !     ------------------------------------------------------------------
@@ -128,7 +128,7 @@ IF( .NOT.(LLVFE.AND.LLVFE_LAPL_BC.AND.LLVFE_LAPL) )THEN
 
   ! * Compute the coefficients "A" and "C" at full level 1:
   !   "A" must be zero if the top pressure of the model is zero.
-  ZPRTOP=YRVAB%VAH(0)+YRVAB%VBH(0)*SIPR
+  ZPRTOP=VAH(0)+VBH(0)*SIPR
   ZA(1)=ZPRTOP/(SILNPR(1)*(SITLAF(1)-ZPRTOP))
   ZC(1)=SITLAF(2)/(SILNPR(1)*(SITLAF(2)-SITLAF(1)))
 
@@ -167,7 +167,7 @@ IF(LLVFE.AND.LLVFE_LAPL)THEN
 
   ! * precompute pi(l)/[d pi/d eta](l):
   DO JLEV=1,NFLEVG
-    ZRM(JLEV) = SIRDEL(JLEV)/YRVETA%VFE_RDETAH(JLEV)
+    ZRM(JLEV) = SIRDEL(JLEV)/VFE_RDETAH(JLEV)
     ZA(JLEV)  = (SITLAF(JLEV)**2)*ZRM(JLEV)
     ZC(JLEV)  = ZA(JLEV)*ZRM(JLEV)
   ENDDO

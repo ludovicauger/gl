@@ -63,7 +63,6 @@
 !     06-Jun-2008   Alan Geer   Performance mods and other updates
 !     09-Mar-2009   W.Bell      Add azimuth angle for windsat-like sensors
 !     07-Apr-2010   Alan Geer   Cloud / precip fraction consistent with physics 
-!     08-Mar-2011   Niels Bormann RTTOV-10
 
 !**** MODULES
     use yomlun     , only: nulout, nulerr      
@@ -76,20 +75,17 @@
 !* IFS
     use mwave_const, only: fastem_ocean, fastem_land_coeff, &
                          & coef_rttov, coef_scatt
-
-    use mod_cparam, only: default_ocean_salinity
     
     use rttov_const, only: errorstatus_success , errorstatus_fatal, &
                          & npolar_return       , npolar_compute,    &
-                         & q_mixratio_to_ppmv  , watertype_ocean_water
+                         & q_mixratio_to_ppmv
 
-    use rttov_types, only: rttov_coefs         , &
+    use rttov_types, only: rttov_coef          , &
                          & rttov_scatt_coef    , &
                          & profile_type        , &
                          & profile_cloud_type  , &
                          & radiance_type       , &
-                         & transmission_type   , &
-                         & rttov_chanprof
+                         & transmission_type
   
     implicit none
          
@@ -127,12 +123,9 @@
     type (profile_cloud_type) :: cld_profiles_tl (kproma)
     type (radiance_type)      :: radiance_tl
              
-    type (rttov_coefs     ), pointer :: coef_pointer         
+    type (rttov_coef      ), pointer :: coef_pointer         
     type (rttov_scatt_coef), pointer :: scatt_coef_pointer   
 !* FW
-
-    type (rttov_chanprof), allocatable :: chanprof(:)
-
     real (Kind=jprb), target :: p__p   (kflevg,kproma)
     real (Kind=jprb), target :: p__t   (kflevg,kproma)
     real (Kind=jprb), target :: p__q   (kflevg,kproma)
@@ -159,21 +152,25 @@
     integer (kind=jpim) :: nchannels
    
     real    (kind=jprb), allocatable :: emissivity_fw(:), emissivity_tl(:) 
-    integer (kind=jpim), allocatable :: frequencies(:)
+    integer (kind=jpim), allocatable :: frequencies(:), channels(:), lprofiles(:)
     logical            , allocatable :: calcemiss(:)
 
 !* OTHER                      
     integer (kind=jpim), parameter :: iallocate = 1, ideallocate = 0
-    integer (kind=jpim) :: errorstatus, erroralloc
+    integer (kind=jpim) :: errorstatus (kproma), erroralloc
     integer (kind=jpim) :: i_proma, i_chan, i_btout, jj
               
 !* Adjustment variables
     real (kind=jprb) :: zhook_handle
     
 !* INTERFACES
-#include "rttov_scatt_tl.intfb.h"
-#include "rttov_alloc_rad.intfb.h"
-#include "rttov_scatt_setupindex.intfb.h"
+#include "rttov_errorhandling.h"
+#include "rttov_intex.h"
+#include "rttov_intex_tl.h"
+#include "rttov_scatt.h"
+#include "rttov_scatt_tl.h"
+#include "rttov_alloc_rad.h"
+#include "rttov_scatt_setupindex.h"
 
     if (lhook) call dr_hook ('MWAVE_OBSOP_RTTOV_TL',0,zhook_handle)
 
@@ -183,7 +180,6 @@
 !*  RTTOV/RTTOVSCATT arrays
     do i_proma = 1, kproma
        profiles_fw (i_proma) % nlevels = kflevg
-       profiles_fw (i_proma) % nlayers = kflevg-1
        profiles_fw (i_proma) % p   => p__p   (:,i_proma)  
        profiles_fw (i_proma) % t   => p__t   (:,i_proma) 
        profiles_fw (i_proma) % q   => p__q   (:,i_proma) 
@@ -198,7 +194,6 @@
        cld_profiles_fw (i_proma) % sp  => cp__sp   (:,i_proma)
        
        profiles_tl (i_proma) % nlevels = kflevg 
-       profiles_tl (i_proma) % nlayers = kflevg-1
        profiles_tl (i_proma) % p   => ptl__p   (:,i_proma)  
        profiles_tl (i_proma) % t   => ptl__t   (:,i_proma) 
        profiles_tl (i_proma) % q   => ptl__q   (:,i_proma) 
@@ -229,27 +224,26 @@
        profiles_fw (i_proma) % s2m % wfetc = 0.0_JPRB ! Unused (solar computations only)
        
        profiles_fw (i_proma) % skin % surftype   = int (1.0_JPRB - phys_lsm (i_proma))   
-
-       profiles_fw (i_proma) % skin % watertype  = watertype_ocean_water   ! Ignore freshwater for now
-       profiles_fw (i_proma) % skin % salinity   = default_ocean_salinity
-
+       profiles_fw (i_proma) % skin % watertype = 0  ! Ocean water (!inland seas?)  
        profiles_fw (i_proma) % skin % t          = phys_tsfc_fw (i_proma) 
        profiles_fw (i_proma) % skin % fastem (:) = fastem_land_coeff (:)
        profiles_fw (i_proma) % ctp        = 500.0_JPRB  ! default value
        profiles_fw (i_proma) % cfraction  =   0.0_JPRB  ! default value
 
+       profiles_fw (i_proma) % ozone_data = .false. ! warning
+       profiles_fw (i_proma) % co2_data   = .false.
+       profiles_fw (i_proma) % n2o_data   = .false.
+       profiles_fw (i_proma) % co_data    = .false.
+       profiles_fw (i_proma) % ch4_data   = .false.
+       profiles_fw (i_proma) % aer_data   = .false.
+       profiles_fw (i_proma) % cld_data   = .false.
+       profiles_fw (i_proma) % clw_data   = .false.
        profiles_fw (i_proma) % zenangle   = prad_zen(i_proma)
        profiles_fw (i_proma) % azangle    = prad_azi(i_proma)
        profiles_fw (i_proma) % latitude   = phys_lat(i_proma)
-       profiles_fw (i_proma) % longitude  = 0.0_JPRB
        profiles_fw (i_proma) % elevation  = phys_elevation(i_proma)/1000.0_JPRB ! km
-       profiles_fw (i_proma) % sunzenangle= rmdi       ! Unused (solar computations only)
-       profiles_fw (i_proma) % sunazangle = rmdi       ! Unused (solar computations only)
-
-       profiles_fw (i_proma) % snow_frac  = 0.0_JPRB
-       profiles_fw (i_proma) % soil_moisture  = 0.0_JPRB
-       profiles_fw (i_proma) % be  = 0.0_JPRB
-       profiles_fw (i_proma) % cosbk  = 0.0_JPRB
+       profiles_fw (i_proma) % addsolar   = .false.
+       profiles_fw (i_proma) % addrefrac  = .false.
 
 !* Control variable + other fields 
        cld_profiles_fw (i_proma) % ph   (1:kflevg+1) = phys_ph_fw  (i_proma,1:kflevg+1) / 100.0_JPRB
@@ -261,18 +255,22 @@
        cld_profiles_fw (i_proma) % cfrac             = pcfrac_fw   (i_proma)   
 
 !* TL    
+       profiles_tl (i_proma) % ozone_data = .false.
+       profiles_tl (i_proma) % co2_data   = .false.
+       profiles_tl (i_proma) % n2o_data   = .false.
+       profiles_tl (i_proma) % co_data    = .false.
+       profiles_tl (i_proma) % ch4_data   = .false.
+       profiles_tl (i_proma) % aer_data   = .false.
+       profiles_tl (i_proma) % cld_data   = .false.
+       profiles_tl (i_proma) % clw_data   = .false.
        profiles_tl (i_proma) % zenangle   = 0.0_JPRB
        profiles_tl (i_proma) % azangle    = 0.0_JPRB
        profiles_tl (i_proma) % latitude   = 0.0_JPRB 
-       profiles_tl (i_proma) % longitude  = 0.0_JPRB 
        profiles_tl (i_proma) % elevation  = 0.0_JPRB 
+       profiles_tl (i_proma) % addsolar   = .false.
+       profiles_tl (i_proma) % addrefrac  = .false.
        profiles_tl (i_proma) % sunzenangle = 0.0_JPRB ! unused but must set (rttov9 bug)
        profiles_tl (i_proma) % sunazangle  = 0.0_JPRB ! unused but must set (rttov9 bug)
-
-       profiles_tl (i_proma) % snow_frac  = 0.0_JPRB
-       profiles_tl (i_proma) % soil_moisture  = 0.0_JPRB
-       profiles_tl (i_proma) % be  = 0.0_JPRB
-       profiles_tl (i_proma) % cosbk  = 0.0_JPRB
 
        profiles_tl (i_proma) % p (1:kflevg) = phys_p_tl (i_proma,1:kflevg) / 100.0_JPRB
        profiles_tl (i_proma) % t (1:kflevg) = phys_t_tl (i_proma,1:kflevg)
@@ -287,10 +285,7 @@
        profiles_tl (i_proma) % s2m % wfetc = 0.0_JPRB ! Unused (solar computations only)
        
        profiles_tl (i_proma) % skin % surftype   = 0  ! No meaning   
-
-       profiles_tl (i_proma) % skin % watertype  = watertype_ocean_water
-       profiles_tl (i_proma) % skin % salinity   = 0.0_JPRB
-
+       profiles_tl (i_proma) % skin % watertype  = 0  ! Ocean water (!inland seas?)  
        profiles_tl (i_proma) % skin % t          = phys_tsfc_tl (i_proma) 
        profiles_tl (i_proma) % skin % fastem (:) = 0.0_JPRB
        profiles_tl (i_proma) % ctp        = 500.0_JPRB  ! default value
@@ -311,18 +306,18 @@
     nchannels = count(luse_channel)
 
     allocate( emissivity_fw(nchannels), emissivity_tl(nchannels), & 
-      &       frequencies  (nchannels), chanprof     (nchannels), &
-      &       calcemiss    (nchannels) )
+      &       frequencies  (nchannels), channels     (nchannels), &
+      &       lprofiles    (nchannels), calcemiss    (nchannels) )
     
-    call rttov_scatt_setupindex (kproma, kchannels, coef_pointer % coef, &
-      & nchannels, chanprof, frequencies, luse_channel)       
+    call rttov_scatt_setupindex (kproma, kchannels, coef_pointer , &
+      & nchannels, channels, lprofiles, frequencies, luse_channel)       
 
     emissivity_fw (1:nchannels) = 0.0_jprb
     emissivity_tl (1:nchannels) = 0.0_JPRB
 
    do i_btout = 1, nchannels
-       i_proma = chanprof(i_btout) % prof
-       i_chan  = chanprof(i_btout) % chan   ! does not work for RTTOV-8 coeff. files b/c nchannels=nfrequencies!!!
+       i_proma = lprofiles (i_btout)
+       i_chan  = channels  (i_btout)   ! works only for RTTOV-7 coeff. files b/c nchannels=nfrequencies!!!
     
        emissivity_fw(i_btout)= prad_ee_fw (i_proma,i_chan)
       
@@ -335,22 +330,25 @@
     End Do
 
     ! Allocate radiance results arrays
-    call rttov_alloc_rad ( erroralloc, nchannels, radiance_fw, kflevg-1, iallocate)
+    call rttov_alloc_rad ( erroralloc, nchannels, radiance_fw, kflevg, iallocate)
     if ( erroralloc /= errorstatus_success ) then
       call ABOR1('MWAVE_OBSOP_RTTOV_TL: memory allocation failed - direct radiances')
     endif 
 
-    call rttov_alloc_rad ( erroralloc, nchannels, radiance_tl, kflevg-1, iallocate)
+    call rttov_alloc_rad ( erroralloc, nchannels, radiance_tl, kflevg, iallocate)
     if ( erroralloc /= errorstatus_success ) then
       call ABOR1('MWAVE_OBSOP_RTTOV_TL: memory allocation failed - TL radiances')
     endif 
     
     !* RTTOVSCATT-TL
-    errorstatus = errorstatus_success
+    errorstatus (:) = errorstatus_success
     call rttov_scatt_tl (errorstatus,        &! out
                        & kflevg,             &! in
-                       & chanprof,           & ! in
+                       & nchannels,          &! in
+                       & kproma,             &! in
+                       & channels,           &! in
                        & frequencies,        &! in
+                       & lprofiles,          &! in
                        & profiles_fw,        &! inout  
                        & cld_profiles_fw,    &! in
                        & coef_pointer,       &! in
@@ -365,34 +363,34 @@
                        & lnewcld = .true.,   &! in
                        & lusercfrac = .true.) ! in (we'll supply the cfrac via cld_profiles_)
 
-    if (errorstatus == errorstatus_fatal) then
-        write (nulerr,*) 'MWAVE_OBSOP_RTTOV_TL: rttov_scatt error '
-    endif
-
     prad_tb_fw (:,:) = 0.0_JPRB       
     prad_tb_tl (:,:) = 0.0_JPRB         
     do i_btout = 1, nchannels
-       i_proma = chanprof(i_btout) % prof
-       i_chan  = chanprof(i_btout) % chan   ! does not work for RTTOV-8 coeff. files b/c nchannels=nfrequencies!!!
+       i_proma = lprofiles (i_btout)
+       i_chan  = channels  (i_btout)   ! works only for RTTOV-7 coeff. files b/c nchannels=nfrequencies!!!
     
+       if (errorstatus (i_proma) == errorstatus_fatal) then
+           write (nulerr,*) 'MWAVE_OBSOP_RTTOV_TL: rttov_scatt error for BT', i_btout
+       endif        
+        
        prad_tb_fw (i_proma,i_chan) = radiance_fw % bt (i_btout)       
        prad_tb_tl (i_proma,i_chan) = radiance_tl % bt (i_btout)       
 
     end do    
     
     ! De-allocate radiance results arrays
-    call rttov_alloc_rad ( erroralloc, nchannels, radiance_fw, kflevg-1, ideallocate)
+    call rttov_alloc_rad ( erroralloc, nchannels, radiance_fw, kflevg, ideallocate)
     if ( erroralloc /= errorstatus_success ) then
       call ABOR1('MWAVE_OBSOP_RTTOV_TL: memory deallocation failed - direct radiances')
     endif 
 
-    call rttov_alloc_rad ( erroralloc, nchannels, radiance_tl, kflevg-1, ideallocate)
+    call rttov_alloc_rad ( erroralloc, nchannels, radiance_tl, kflevg, ideallocate)
     if ( erroralloc /= errorstatus_success ) then
       call ABOR1('MWAVE_OBSO_RTTOV_TL: memory deallocation failed - TL radiances')
     endif   
 
-    deallocate( emissivity_fw, emissivity_tl, frequencies, chanprof, &
-      & calcemiss)
+    deallocate( emissivity_fw, emissivity_tl, frequencies, channels, &
+      & lprofiles, calcemiss)
 
     if (lhook) call dr_hook ('MWAVE_OBSOP_RTTOV_TL',1,zhook_handle)        
     

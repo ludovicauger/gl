@@ -45,7 +45,6 @@ SUBROUTINE SATAMIN(KSTBP,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 !        N.Bormann     15-Jan-2009 Low obs errors for DB MODIS as well, make optional
-!        N.Bormann     1-Nov-2010 Get rid of lower obs error for MODIS AMVs - now same as geo
 
 !-----------------------------------------------------------------------
 
@@ -54,6 +53,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES ,RADIANS  ,EPSMAC   ,RUPMLIM  ,RDWMLIM  
 USE YOMCST   , ONLY : RTT
+USE YOMCOSJO , ONLY : LOW_MODIS_AMV_ERR
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMCOD , ONLY : NPRESVC
 USE YOMMKODB , ONLY : LERRPERS, NMKCMVSE, LAMRDBQC ,LTOTREM  
@@ -77,7 +77,7 @@ LOGICAL           ,INTENT(OUT)   :: LDTAKEN
 
 INTEGER(KIND=JPIM) :: IOBDATE, &
  & IOBTIME, IVNM, JDDFF, ISTID, INSTYP, IREPST, &
- & ISATID, ICOMPMTH, INSDATUIP, IDATPTU, &
+ & ISATID, ICOMPMTH, INSDATUIP, IDATPTU, IQI1, IQI2, IQI3, &
  & IDATASTREAM  
 
 INTEGER(KIND=JPIM) :: IDD, &
@@ -137,7 +137,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppvafl.intfb.h"
 #include "prlmchk.intfb.h"
 #include "satobbe.intfb.h"
-#include "finoerev.intfb.h"
+#include "finoerr.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -228,6 +228,12 @@ INSDATUIP= SATHDR(KSTBP,MDBSBIUP)
 !*          3.2.1.4     DATA PROCESSING TECHNIQUE USED
 
 IDATPTU  = SATHDR(KSTBP,MDBSBDPT)
+
+!*          3.2.1.5     QIs
+
+IQI1     = SATHDR(KSTBP,MDBSBQI1)
+IQI2     = SATHDR(KSTBP,MDBSBQI2)
+IQI3     = SATHDR(KSTBP,MDBSBQI3)
 
 !*          3.2.1.6     DATASTREAM
 
@@ -434,7 +440,7 @@ DDFF_LOOP: DO JDDFF = MLNKH2B(KSTBP),MLNKH2B(KSTBP+1)-1
       ZFFPERR  = 1.0_JPRB ! Rough first estimate of persistence error
     ENDIF
     ZFFOERR  = 2.0_JPRB ! Rough first estimate of obs. error =2 m/s
-    CALL FINOEREV(ZFFPERR,ZFFOERR,RMDI,ZFFFERR)
+    CALL FINOERR(ZFFPERR,ZFFOERR,ZFFFERR)
 
 !*          4.3.4       STATUS, EVENTS, FLAGS
 
@@ -529,6 +535,18 @@ U_LOOP: DO JU = MLNKH2B(KSTBP),MLNKH2B(KSTBP+1)-1
       CALL PPVAFL(IUUPFLG,IUUFLG,IUURDBFL)
     ENDIF
 
+!*          4.5.4.1     FOR NOAA/NESDIS MODIS WINDS LOWER THE OBS. ERROR BY 1 M/S
+    IF( LOW_MODIS_AMV_ERR ) THEN
+      IF((IDATPTU==160 .OR. IDATASTREAM==1) &        ! NESDIS MODIS or DB MODIS
+          & .AND. (ISATID==783 .OR. ISATID==784)) THEN  
+        ZUUOERR=ZUUOERR-1.0_JPRB
+!* CALCULATE THE FINAL OBSERVATION ERROR AGAIN
+        CALL FINOERR(ZUUPERR,ZUUOERR,ZUUFERR)
+      ENDIF
+    ENDIF
+
+
+
 !*          4.5.5       DEPARTURES
 
 !*          4.5.6       UPDATE BODY ENTRY
@@ -607,6 +625,16 @@ V_LOOP: DO JV = MLNKH2B(KSTBP),MLNKH2B(KSTBP+1)-1
     ENDIF
     IF(LAMRDBQC) THEN
       CALL PPVAFL(IVVPFLG,IVVFLG,IVVRDBFL)
+    ENDIF
+
+!*          4.6.4.1     FOR NOAA/NESDIS MODIS WINDS LOWER THE OBS. ERROR BY 1 M/S
+    IF( LOW_MODIS_AMV_ERR ) THEN
+      IF((IDATPTU==160 .OR. IDATASTREAM==1) &        ! NESDIS MODIS or DB MODIS
+          & .AND. (ISATID==783 .OR. ISATID==784)) THEN
+        ZVVOERR=ZVVOERR-1.0_JPRB
+!* CALCULATE THE FINAL OBSERVATION ERROR AGAIN
+        CALL FINOERR(ZVVPERR,ZVVOERR,ZVVFERR)
+      ENDIF
     ENDIF
 
 !*          4.6.5       DEPARTURES

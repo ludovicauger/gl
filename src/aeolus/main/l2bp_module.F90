@@ -159,9 +159,7 @@ module L2BP_module
   !        08-Jan-2010 J. de Kloe  some cleaning up
   !        31-Mar-2010 J. de Kloe  changed parameters in call to 
   !                                Copy_L1B_fields2WorkingArrays()
-  !        25-Jun-2010 J. de Kloe  removed some is_available switches
-  !        24-Nov-2010 J. de Kloe  added a logmsg before staring to read the
-  !                                L2B AuxPar file
+  !
   !  #]
   !  #[ modules used
 
@@ -445,9 +443,6 @@ contains
     ! load the L2BAuxPar input file
     call InitRead_L2B_AuxPar_fileModule(error_flag)
     IF (error_flag .ne. no_error) return
-
-    call logmsg(log_info,"Reading L2B_AuxPar file: "//&
-         trim(L2BP_Settings%L2BAuxPar_filename))
 
     call Read_L2B_AuxPar_file(L2BP_Settings%L2B_AuxPar, &
                               L2BP_Settings%L2BAuxPar_filename,error_flag)
@@ -859,6 +854,10 @@ contains
           
           !L1B_Headers = DAS_L1B_Headers
           ! make explicit what happens here:
+          L1B_Headers%headers_are_available = DAS_L1B_Headers%headers_are_available
+          L1B_Headers%FH_is_available       = DAS_L1B_Headers%FH_is_available
+          L1B_Headers%MPH_is_available      = DAS_L1B_Headers%MPH_is_available
+          L1B_Headers%SPH_is_available      = DAS_L1B_Headers%SPH_is_available
           L1B_Headers%FH  => DAS_L1B_Headers%FH
           L1B_Headers%MPH => DAS_L1B_Headers%MPH
           L1B_Headers%SPH => DAS_L1B_Headers%SPH
@@ -1647,9 +1646,7 @@ contains
             Method         = L2B_AuxPar%Data%WVM_Params%&
                                 Optical_Properties_Params%ScatRatio_Method, &
             FallbackMethod = L2B_AuxPar%Data%WVM_Params%&
-                                Optical_Properties_Params%ScatRatio_Method2, &
-            Min_Altitude_for_Assuming_Rho_1 = L2B_AuxPar%Data%WVM_Params%&
-                     Optical_Properties_Params%Min_Altitude_for_Assuming_Rho_1)
+                                Optical_Properties_Params%ScatRatio_Method2  )
     IF (error_flag .ne. no_error) return
     !END IF
 

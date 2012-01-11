@@ -14,8 +14,8 @@ USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,LSPLITOUT,NWRTOUT,&
  & LUSEWRGRIDALL,LWRGRIDOPENMP
 USE YOMOMPDIST , ONLY : LOMPDIST
 USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,LPPTSF
+USE YOMMASK  , ONLY : LSLONDEM, LSLONDEM_ACTIVE
 USE YOMCPG   , ONLY : LCPG_SPLIT
-USE EINT_MOD , ONLY : YRSL, YRAD
 
 !**** *sump0*   - Sets up distributed memory variables - part 0
 
@@ -74,7 +74,6 @@ INTEGER(KIND=JPIM), EXTERNAL :: iinitfdb_vpp
 INTEGER(KIND=JPIM) :: istat, iu
 
 LOGICAL :: llp
-LOGICAL :: LSLONDEM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -103,6 +102,7 @@ else
   ENDIF
 endif
 LSLONDEM=.TRUE.
+lslondem_active=.false.
 lsplitout=.false.
 IF ( lecmwf ) THEN
   leq_regions=.true.
@@ -169,9 +169,6 @@ IF (LWRTCFOU.AND.LSPLIT) THEN
   CALL ABOR1(' SUMP0: ABOR1 CALLED')
 ENDIF
 
-YRSL%LSLONDEM=LSLONDEM
-YRAD%LSLONDEM=LSLONDEM
-
 if( nouttype > 0) then
   if(nouttype == 2) then
     lfdbop=.true.
@@ -213,9 +210,7 @@ if(llp)write(iu,9) 'NPRCIDS  ',size(nprcids  ),shape(nprcids  )
 write(iu,'('' NCOMBFLEN  '',I12)') ncombflen
 write(iu,'('' LSYNC_SLCOM  '',L2)') lsync_slcom
 write(iu,'('' LSYNC_TRANS  '',L2)') lsync_trans
-write(iu,'('' LOMPDIST = '',L2)')LOMPDIST
-write(iu,'('' YRSL%LSLONDEM = '',L2)')YRSL%LSLONDEM
-write(iu,'('' YRAD%LSLONDEM = '',L2)')YRAD%LSLONDEM
+write(iu,'('' LOMPDIST = '',L2,'' LSLONDEM = '',L2)')LOMPDIST,LSLONDEM
 write(iu,'('' NOUTTYPE = '',I2,'' NSTRIN = '',I2,'' NSTROUT = '',I2)') &
  & NOUTTYPE,NSTRIN,NSTROUT  
 write(iu,'('' NFLDIN = '',I2)') NFLDIN

@@ -12,12 +12,11 @@ SUBROUTINE ACCONVSTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - OUTPUT 2D .
  & PDIFCQ5,PDIFCS5,PFPLCL5,PFPLCN5,PSTRCU5,PSTRCV5,&
  & PDIFCQ,PDIFCS,PFPLCL,PFPLCN,PSTRCU,PSTRCV,PTRIGCONV5)
-
 !**** *ACCONV * -SIMPLIFIED ADJUSTMENT CONVECTION SCHEME.
 
 !     Subject.
 !     -------
-
+!
 !**   Interface.
 !     ----------
 !        *CALL* *ACCONV*
@@ -93,11 +92,7 @@ SUBROUTINE ACCONVSTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     -------
 !     Mars 09: O.Riviere
 
-!     Modifications.
-!     --------------
-!     2011-06: M. Jerczynski - some cleaning to meet norms
-
-!-----------------------------------------------------------------------
+      !-----------------------------------------------------------------------
 
 
 
@@ -329,7 +324,7 @@ DO JLON=KIDIA,KFDIA
 IF (JEL(JLON)/=-1) THEN 
 
 IF(JLCL(JLON)/=-1) JTOP=JLCL(JLON)
-IF(JLCL(JLON) <= JFCL(JLON)) JTOP=JFCL(JLON)
+IF(JLCL(JLON).le.JFCL(JLON)) JTOP=JFCL(JLON)
 
 ZTOR5(JLON,JTOP)= 0.7*ZTO5(JLON,JTOP)+0.3*PT5(JLON,JTOP)!PT5(JLON,JTOP) !
 ZTOR(JLON,JTOP)=  0.7*ZTO(JLON,JTOP)+0.3*PT(JLON,JTOP)!PT(JLON,JTOP)  !

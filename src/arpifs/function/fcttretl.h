@@ -1,11 +1,13 @@
 !*
 !     ------------------------------------------------------------------
+#ifdef DOC
 !     TANGENT LINEAR OF THERMODYNAMICAL FUNCTIONS .
 
 !     Pressure of water vapour at saturation
 !        INPUT : PTARET = TEMPERATURE PERTURBATION
 !                PTARE5 = TRAJECTORY TEMPERATURE
 !                PALFATL= TL OF THE ALFA OPERATOR
+#endif
 REAL(KIND=JPRB) :: FESW,FESI,FESWTL,FESITL,FOEEWMTL,FOEEWMOTL
 REAL(KIND=JPRB) :: FOEALFATL,FOEALFCUTL,FOELHMTL,FOELHMCUTL
 REAL(KIND=JPRB) :: FOEEWMCUTL

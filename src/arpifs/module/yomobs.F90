@@ -63,16 +63,6 @@ SAVE
 !     LVDFMIN                 L GET SURFACE PERTURBATIONS FROM VDFMAIN IN EC_PHYS
 !     LZ0FC                   L USE FORECAST, RATHER THAN CLIMATOLOGICAL SURFACE ROUGHNESS LENGTH
 !     LRLOI                    L Land Only Interpolation FOR SCREENING ONLY (USEFUL FOR VARPACK)
-!     LAIREP_DtDp             L CALCULATE Dp/Dt for AIREPs
-!     L_SMOOTH_DpDt           L Smooth AIREP's Dp/Dt
-!*
-!     Cruse1_level_code       I Cruse (1) level code
-!     Cruse1_level_code       I Cruse (2) level code
-!     Ascending_code          I Ascending code
-!     Descending_code         I Descending code
-!     NO_PASSES               I No. of Smoothing passes for Airep's DpDt
-!     Land_Take_off_time_limit I Assumed time diference between landing and again taking off
-!*
 
 LOGICAL :: LINCREM
 LOGICAL :: LSLREJ
@@ -114,20 +104,9 @@ LOGICAL :: LVDFTRAJ
 LOGICAL :: LVDFMIN
 LOGICAL :: LZ0FC
 LOGICAL :: LRLOI
-LOGICAL :: LAIREP_DpDt
-LOGICAL :: LDO_AIREP_SECONDS
-LOGICAL :: LUNDO_AIREP_SECONDS
-LOGICAL :: L_SMOOTH_DpDt
-!*
-INTEGER(KIND=JPIM) :: NOBSHOR
-!*
-INTEGER(KIND=JPIM) :: NO_PASSES
-INTEGER(KIND=JPIM) :: Land_Take_off_time_limit
-INTEGER(KIND=JPIM) :: Cruse1_level_code
-INTEGER(KIND=JPIM) :: Cruse2_level_code
-INTEGER(KIND=JPIM) :: Ascending_code
-INTEGER(KIND=JPIM) :: Descending_code
 
-!     ------------------------------------------------------------------L
+INTEGER(KIND=JPIM) :: NOBSHOR
+
+!     ------------------------------------------------------------------
 
 END MODULE YOMOBS

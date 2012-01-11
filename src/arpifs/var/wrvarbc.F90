@@ -40,7 +40,7 @@ USE yomhook , ONLY : lhook, dr_hook
 USE yomct0  , ONLY : cnmexp
 USE yomana  , ONLY : nandat, nantim
 USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV, NBINS
-USE yomlun  , ONLY : nulout, reserve_lun, free_lun
+USE yomlun  , ONLY : nulout, nultmp
 USE yommp   , ONLY : myproc
 
 IMPLICIT NONE
@@ -52,7 +52,6 @@ INTEGER(KIND=JPIM),INTENT(IN) :: knparam
 INTEGER(KIND=JPIM),INTENT(IN) :: kmpredxhst(kngroup,NBINS)
 
 INTEGER(KIND=JPIM) :: ioproc, ios, jg
-INTEGER(KIND=JPIM) :: iultmp
 REAL(KIND=JPRB)    :: zhook_handle
 
 #include "abor1.intfb.h"
@@ -70,44 +69,42 @@ WRITE(nulout,'(/,a,a4,a,i8,a,i6)') &
 ioproc = 1
 IF (myproc==ioproc) THEN
 
-  iultmp = reserve_lun()
-  OPEN(iultmp,file=trim(cdfname),form='formatted',status='replace',iostat=ios)
+  OPEN(nultmp,file=trim(cdfname),form='formatted',status='replace',iostat=ios)
   IF (ios/=0) CALL ABOR1('WRVARBC: Cannot open file '//trim(cdfname))
   
-  WRITE(iultmp,'(A)') 'VARBC_cycle.version002'
-  WRITE(iultmp,*) cnmexp(1:4), nandat, nantim
-  WRITE(iultmp,*) kngroup, knparam
+  WRITE(nultmp,'(A)') 'VARBC_cycle.version002'
+  WRITE(nultmp,*) cnmexp(1:4), nandat, nantim
+  WRITE(nultmp,*) kngroup, knparam
   DO jg = 1, kngroup
-    WRITE(iultmp,*) ydvarbc(jg)%nbufrid, &
+    WRITE(nultmp,*) ydvarbc(jg)%nbufrid, &
                   & ydvarbc(jg)%nsensor, &
                   & ydvarbc(jg)%ncodetype, &
                   & ydvarbc(jg)%nchannl, &
                   & ydvarbc(jg)%nparam, &
                   & ydvarbc(jg)%ncount  
-    WRITE(iultmp,*) ydvarbc(jg)%npredcs, &
+    WRITE(nultmp,*) ydvarbc(jg)%npredcs, &
                   & ydvarbc(jg)%aparams, &
                   & ydvarbc(jg)%aparam0, &
                   & ydvarbc(jg)%aparam5
   ENDDO
 
 ! Predictor statistics
-  WRITE(iultmp,*) SIZE(MPREDXCNT,1) - 1
-  WRITE(iultmp,*) MPREDXCNT, APREDMEAN, APREDXCOV
+  WRITE(nultmp,*) SIZE(MPREDXCNT,1) - 1
+  WRITE(nultmp,*) MPREDXCNT, APREDMEAN, APREDXCOV
   
 ! FG departures histograms
 
   DO jg = 1, kngroup
-    WRITE(iultmp,*) ydvarbc(jg)%nbufrid, &
+    WRITE(nultmp,*) ydvarbc(jg)%nbufrid, &
                   & ydvarbc(jg)%nsensor, &
                   & ydvarbc(jg)%ncodetype, &
                   & ydvarbc(jg)%nchannl, &
                   & ydvarbc(jg)%nparam, &
                   & ydvarbc(jg)%ncount  
-    WRITE(iultmp,*) kmpredxhst(jg,:)
+    WRITE(nultmp,*) kmpredxhst(jg,:)
   ENDDO
   
-  CLOSE(iultmp)
-  call free_lun(iultmp)
+  CLOSE(nultmp)
 
 ENDIF
 

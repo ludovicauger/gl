@@ -1,8 +1,11 @@
 #!/bin/sh
 
-datapackname=L2BP_Release1.50_datapack_20110316.tar.gz
-# old        L2BP_Release1.50_datapack_20101203.tar.gz
-
+datapackname=L2BP_Release1.50_datapack_20100412.tar.gz
+#            L2BP_Release1.41_datapack_20100331.tar.gz
+#            L2BP_Release1.41_datapack_20100125.tar.gz
+# old        L2BP_Release1.41_datapack_20090902.tar.gz
+# old        L2BP_Release1.41_datapack_20090603.tar.gz
+# old        L2BP_Release1.41_datapack_20090430.tar.gz
 
 # include Systemsettings that have access to the PYTHON_AVAILABLE variable
 . ./Systemsettings

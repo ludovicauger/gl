@@ -13,7 +13,6 @@
 #                         workaround to allow using old L1B files for test 106
 # 27-Jul-2009 J. de Kloe  added an unlimit command
 # 22-Mar-2010 J. de Kloe  added AuxCal file as L2BP input
-# 18-Mar-2011 J. de Kloe  removed workaround for test 106
 #
 ####################################################################
 
@@ -41,9 +40,9 @@ set STOPDATETIME  = $11
 set N_ARGS      = $#argv
 
 # quick and dirty workaround to allow old format L1B files for test 106
-#if ( ${TESTNAME} == "test106" ) then
-#    set L2B_OPTIONS     = -AllowOldL1Bfiles
-#endif
+if ( ${TESTNAME} == "test106" ) then
+    set L2B_OPTIONS     = -AllowOldL1Bfiles
+endif
 
 # test prints
 #echo "settings inside: run_one_main_test"

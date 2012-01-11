@@ -69,7 +69,6 @@ SUBROUTINE SUPROCFP_DEP(LDFPBUF,PLA,PLO,KPROCFP)
 !        Original : 98-10-05 from sufpg
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad : 27-Feb-2007: rename into SUPROCFP_DEP, adapt, clean.
-!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,7 +80,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG  ,&
 USE YOMFPG   , ONLY : NFPRGPG
 USE YOMGEM   , ONLY : NLOENG   ,R4JP     ,NGPTOTG
 USE YOMCST   , ONLY : RPI
-USE YOMLEG   , ONLY : YRCSGLEG
+USE YOMLEG   , ONLY : RLATIG
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 
 !-----------------------------------------------------------------------
@@ -168,7 +167,7 @@ IF (LDFPBUF) THEN
 
       IZLATG=INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)
       ILAG  =INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)&
-       & +NINT(SIGN(0.5_JPRB,YRCSGLEG%RLATIG(IZLATG)-PLA(JJPG))-1.5_JPRB)  
+       & +NINT(SIGN(0.5_JPRB,RLATIG(IZLATG)-PLA(JJPG))-1.5_JPRB)  
       ! * IFPLANW: DM-global Gaussian/Lobatto latitude number situated 
       !   immediately north of the interpolation point.
       IFPLANW=ILAG+1

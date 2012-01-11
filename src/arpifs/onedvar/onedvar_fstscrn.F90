@@ -42,7 +42,7 @@ real(kind=jprb)    :: zlwp
 logical            :: ll_d37, ll_lwp
 
 !* External functions
-logical, external :: mwave_cloud
+logical, external :: mwimager_cloud
 
 if (lhook) call dr_hook('onedvar_fstscrn',0,zhook_handle)
 
@@ -68,7 +68,7 @@ if (pland_sea == 0.0_jprb) then
   endif
 
   ! LWP over-ocean test
-  if (.not. mwave_cloud(k1d_y, ptb_obs, 0.0_JPRB, ksens_id, zlwp, ll_d37, ll_lwp, .FALSE.) ) then
+  if (.not. mwimager_cloud(k1d_y, ptb_obs, ksens_id, zlwp, ll_d37, ll_lwp, .FALSE.) ) then
     kid_dv = ibset(kid_dv, ifail_clear)
   endif
 

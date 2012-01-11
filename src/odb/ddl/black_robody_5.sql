@@ -18,6 +18,7 @@ CREATE VIEW black_robody_5 AS
     	 datum_event1@body  UPDATED,         // possibly updated (in ECMA)
          vertco_type,                  // r/o
          varno,                        // r/o
+         ppcode,                       // r/o
          vertco_reference_1,           // r/o
          vertco_reference_2,           // r/o
          obsvalue,                     // r/o

@@ -1,4 +1,4 @@
-SUBROUTINE AEROD_OP(KDLEN,KLEN,KMXCOUNT,KDF,KFLEVG,PTF5,PAEROD)  
+SUBROUTINE AEROD_OP(KDLEN,KLEN,KMXCOUNT,KDF,PTF5,PAEROD)  
 
 !*** *AEROD_OP* Operator routine for aerosol optical depth observations.
 
@@ -15,7 +15,6 @@ SUBROUTINE AEROD_OP(KDLEN,KLEN,KMXCOUNT,KDF,KFLEVG,PTF5,PAEROD)
 !    CALL AEROD_OP(KDLEN,ILEN,IMXCOUNT,IDF,ZTF5,ZXPP)  
 !     WHERE KDLEN  = First dimension: Max number of observations, this set (INPUT)
 !           KLEN       = Number of aerosol optical depth obs (INPUT)
-!           KFLEVG     = Number of levels (NFLEVG)
 !           PTF5       = Temperature on full levels (INPUT)
 !           PAEROD     = Aerosol optical depth (OUTPUT)  
 
@@ -39,12 +38,13 @@ SUBROUTINE AEROD_OP(KDLEN,KLEN,KMXCOUNT,KDF,KFLEVG,PTF5,PAEROD)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMDIM, ONLY : NFLEVG
 USE YOMDB
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN, KLEN, KMXCOUNT, KDF, KFLEVG
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:KFLEVG) ! TEMPERATURE TRAJ
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN, KLEN, KMXCOUNT, KDF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:NFLEVG) ! TEMPERATURE TRAJ
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAEROD(KDLEN,KMXCOUNT,KDF) ! AEROSOL OPT DEPTH
 
 ! local variables           
@@ -64,7 +64,7 @@ PAEROD(:,:,:) = 0.0_JPRB
 ! loop through each obs 
 DO I = 1, KLEN
 
-  ZTSFC5 = PTF5(I,KFLEVG) 
+  ZTSFC5 = PTF5(I,NFLEVG) 
       
 ! Now store the "aerosol optical depth" 
   DO J=1, KMXCOUNT

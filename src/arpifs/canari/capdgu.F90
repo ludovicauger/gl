@@ -10,7 +10,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMANCS  , ONLY : RDEGREES
 
 !***
@@ -53,10 +53,6 @@ USE YOMANCS  , ONLY : RDEGREES
 
 ! MODIFICATIONS:
 !****----------------------------------------------------------------
-!     MODIFICATIONS.
-!     --------------
-!     G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
-!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -133,15 +129,15 @@ DO JZ = IKZD2 , IKZF2
       IF ( PC(JX,JY,JZ)  >  ZMAX ) THEN
         ZMAX   = PC(JX,JY,JZ)
         ILONW  = MIN( KXD , NLOEN(JY) )
-        ZLAMAX = YRGSGEOM_NB%GELAT(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
-        ZLOMAX = YRGSGEOM_NB%GELAM(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
+        ZLAMAX = GELAT(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
+        ZLOMAX = GELAM(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
       ENDIF
 
       IF ( PC(JX,JY,JZ)  <  ZMIN ) THEN
         ZMIN   = PC(JX,JY,JZ)
         ILONW  = MIN( KXD , NLOEN(JY) )
-        ZLAMIN = YRGSGEOM_NB%GELAT(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
-        ZLOMIN = YRGSGEOM_NB%GELAM(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
+        ZLAMIN = GELAT(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
+        ZLOMIN = GELAM(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
       ENDIF
     ENDDO
   ENDDO

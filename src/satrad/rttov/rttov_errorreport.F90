@@ -45,23 +45,18 @@ Subroutine rttov_ErrorReport (ErrStatus, ErrMessage, NameOfRoutine)
   ! Global variables:
   ! Modules used:
   !
+  Use rttov_const, Only :   &
+        & ErrorStatus_text,    &
+        & NerrorStatus 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+  Use rttov_global, Only: &
+        & verbose_message,     &
+        & err_init,            &
+        & error_unit 
 
-
-
-  Use parkind1, Only : jpim
-
-!INTF_OFF
-Use rttov_const, Only : &
-    ErrorStatus_text,&
-    NerrorStatus
-Use rttov_global, Only : &
-    verbose_message,&
-    err_init,&
-    error_unit
-!INTF_ON
-
-
+  Use parkind1, Only : jpim     ,jprb
+USE PARKIND1  ,ONLY : JPRB
   Implicit None
 
 
@@ -71,22 +66,25 @@ Use rttov_global, Only : &
   Integer(Kind=jpim) , Intent (in) ::      ErrStatus     ! +ve => fatal error, -ve => warning
   Character (len=*) , Intent (in) :: ErrMessage    ! ..to output
   Character (len=*) , Intent (in) :: NameOfRoutine ! ..calling this one
+  Logical :: print_checkinput_warnings
 
-!INTF_END
+!INTF
 
-#include "rttov_errorhandling.intfb.h"
+#include "rttov_errorhandling.h"
 
 
   ! local
   Character (len=8) :: date
   Character (len=10):: time
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header --------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('RTTOV_ERRORREPORT',0_jpim,ZHOOK_HANDLE)
   Call DATE_AND_Time(date, time)
 
   ! If globlal variables not defined then use default values
   if( .not. err_init ) then
-     call rttov_errorhandling ( -1_jpim , -1_jpim)
+     call rttov_errorhandling ( -1_jpim , -1_jpim, print_checkinput_warnings=.true.)
   endif
 
 
@@ -94,21 +92,22 @@ Use rttov_global, Only : &
      ! Display message only if allowed by verbose_message flag
      if( verbose_message (ErrStatus) ) then
         Write(Error_Unit,"(1X,a4,'/',a2,'/',a2,2x,2(a2,':'),a2,2x,a,a,a)") &
-                & date(1:4), date(5:6), date(7:8), &
-                & time(1:2), time(3:4), time(5:6), &
-                & ErrorStatus_text(errstatus),&
-                & " in module ",Trim(NameOfRoutine)
+               & date(1:4), date(5:6), date(7:8), &
+               & time(1:2), time(3:4), time(5:6), &
+               & ErrorStatus_text(errstatus),&
+               & " in module ",Trim(NameOfRoutine) 
         Write(Error_Unit,"(5X,A)") Trim(ErrMessage)
      Endif
   Else
      ! This error level is different from predefined
      ! Output it anyway
      Write(Error_Unit,"(1X,a4,'/',a2,'/',a2,2x,2(a2,':'),a2,2x,i6,a,a)") &
-             & date(1:4), date(5:6), date(7:8), &
-             & time(1:2), time(3:4), time(5:6), &
-             & errstatus                      ,&
-             & " in module ",Trim(NameOfRoutine)
+            & date(1:4), date(5:6), date(7:8), &
+            & time(1:2), time(3:4), time(5:6), &
+            & errstatus                      ,&
+            & " in module ",Trim(NameOfRoutine) 
      Write(Error_Unit,"(5X,A)") Trim(ErrMessage)
   Endif
+IF (LHOOK) CALL DR_HOOK('RTTOV_ERRORREPORT',1_jpim,ZHOOK_HANDLE)
 
 End Subroutine rttov_ErrorReport

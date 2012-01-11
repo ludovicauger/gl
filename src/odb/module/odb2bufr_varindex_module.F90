@@ -28,18 +28,17 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !   body table
 !   ----------
 
-    INTEGER(KIND=JPIM), parameter :: bodylen=25
+    INTEGER(KIND=JPIM), parameter :: bodylen=21
 
     character(len=64) , dimension(bodylen) :: bodyname
     INTEGER(KIND=JPIM)           , dimension(bodylen) :: bodyidx
     INTEGER(KIND=JPIM)                                :: j_varno, j_vertco_type
     INTEGER(KIND=JPIM)                                :: j_rdbflag, j_anflag,j_status
     INTEGER(KIND=JPIM)                                :: j_event1, j_blacklist, j_entryno
-    INTEGER(KIND=JPIM)                                :: j_press,j_press_rl, j_obsvalue, j_tbcorr
+    INTEGER(KIND=JPIM)                                :: j_press,j_press_rl, j_obsvalue
     INTEGER(KIND=JPIM)                                :: j_aux_1, j_event2, j_ppcode, j_level
     INTEGER(KIND=JPIM)                                :: j_an_depar,j_fg_depar,j_fg_check_1, j_fg_check_2
-    INTEGER(KIND=JPIM)                                :: j_biascorr, j_nlayer,j_cold_nedt
-    INTEGER(KIND=JPIM)                                :: j_warm_nedt,j_channel_qc
+    INTEGER(KIND=JPIM)                                :: j_biascorr, j_nlayer
 
 !   errstat table
 !   -------------
@@ -77,12 +76,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !   atovs_pred table
 !   ----------------
 
-    INTEGER(KIND=JPIM), parameter :: atovs_predlen=11
+    INTEGER(KIND=JPIM), parameter :: atovs_predlen=17
     character(len=64) , dimension(atovs_predlen) :: atovs_predname
     INTEGER(KIND=JPIM)         , dimension(atovs_predlen) :: atovs_predidx
-    INTEGER(KIND=JPIM)                                    :: i_lsm, i_orography, i_snow_depth
-    INTEGER(KIND=JPIM)                                    :: i_surface_class, i_t2m, i_albedo, i_windspeed10m
-    INTEGER(KIND=JPIM)                                    :: i_skintemper, i_skintemp_1, i_skintemp_2, i_skintemp_3
+    INTEGER(KIND=JPIM)                                    :: i_predictor_1, i_predictor_2, i_predictor_3, i_predictor_4 
+    INTEGER(KIND=JPIM)                                    :: i_predictor_5, i_predictor_6, i_predictor_7, i_predictor_8
+    INTEGER(KIND=JPIM)                                    :: i_predictor_9, i_predictor_10, i_predictor_11, i_predictor_12
+    INTEGER(KIND=JPIM)                                    :: i_predictor_13, i_predictor_14, i_predictor_15, i_predictor_16
+    INTEGER(KIND=JPIM)                                    :: i_skintemp
 
 
 !   scatt_body table

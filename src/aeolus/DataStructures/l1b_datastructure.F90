@@ -45,9 +45,7 @@ module L1B_DataStructure
   !                                    structure to be an exact copy of its file
   !        27-Oct-2008  J. de Kloe     adapted to the interface
   !                                    of Init_L1B_BRC_DataStructure
-  !        16-Apr-2009  J. de Kloe     fixed lat,lon,alt problem with 
-  !                                    L1B v1.11 and newer
-  !        25-Jun-2010  J. de Kloe     added l1b_miecorepars dataset
+  !        16-Apr-2009  J. de Kloe     fixed lat,lon,alt problem with L1B v1.11 and newer
   !
   !  #]
   !  #[ Modules used
@@ -63,8 +61,6 @@ module L1B_DataStructure
   USE L1B_GWD_ADS, only: L1B_GWD_ADS_type, Init_L1B_GWD_ADS, Delete_L1B_GWD_ADS
   USE L1B_Meas_ADS,only: L1B_Meas_ADS_type, Init_L1B_Meas_ADS, &
                          Delete_L1B_Meas_ADS
-  USE L1B_MieCorePars_ADS, only: L1B_MieCorePars_ADS_type, &
-                         Init_L1B_MieCorePars_ADS
   USE L1B_US_MDS,  only: L1B_US_MDS_type, Init_L1B_US_MDS, &
                          Delete_L1B_US_MDS
   USE L1B_WV_MDS,  only: L1B_WV_MDS_type, Init_L1B_WV_MDS, &
@@ -127,6 +123,10 @@ module L1B_DataStructure
   TYPE L1B_HDR_DataType
      !  #[
      ! the L1B headers
+     logical :: headers_are_available
+     logical :: FH_is_available 
+     logical :: MPH_is_available
+     logical :: SPH_is_available 
      TYPE(FH_type),      pointer :: FH
      TYPE(MPH_type),     pointer :: MPH
      TYPE(L1B_SPH_type), pointer :: SPH
@@ -135,20 +135,15 @@ module L1B_DataStructure
 
   TYPE L1B_BRC_DataType
      !  #[
-     ! the 8 attached datasets 
-     TYPE(L1B_Geoloc_ADS_type),      pointer :: Geoloc_ADS
-     TYPE(L1B_PCD_ADS_type),         pointer :: PCD_ADS
-     TYPE(L1B_GWD_ADS_type),         pointer :: GWD_ADS
-     TYPE(L1B_Meas_ADS_type),        pointer :: Meas_ADS
-     ! this GADS is introduced in L1B v5.00 (Dorits modification of v1.11)
-     TYPE(L1B_MieCorePars_ADS_type), pointer :: MieCorePars_ADS
-     TYPE(L1B_Cal_ADS_type),         pointer :: Cal_ADS
-     TYPE(L1B_US_MDS_type),          pointer :: US_MDS
-     TYPE(L1B_WV_MDS_type),          pointer :: WV_MDS
-     ! the 9 external datasets are only referenced to in the SPH
-     ! and are not present in the L1B product file, so will not
-     ! be read into memory. (they may not even exist locally when
-     ! you try to read a given l1B file !)
+     ! the 7 attached datasets 
+     TYPE(L1B_Geoloc_ADS_type), pointer :: Geoloc_ADS
+     TYPE(L1B_PCD_ADS_type),    pointer :: PCD_ADS
+     TYPE(L1B_GWD_ADS_type),    pointer :: GWD_ADS
+     TYPE(L1B_Meas_ADS_type),   pointer :: Meas_ADS
+     TYPE(L1B_Cal_ADS_type),    pointer :: Cal_ADS
+     TYPE(L1B_US_MDS_type),     pointer :: US_MDS
+     TYPE(L1B_WV_MDS_type),     pointer :: WV_MDS
+     ! the 8 external datasets (do we need all of these ?)
      !TYPE(), pointer :: Aeolus_L1A_Product
      !TYPE(), pointer :: Aeolus_MRC
      !TYPE(), pointer :: Aeolus_RRC
@@ -156,8 +151,6 @@ module L1B_DataStructure
      !TYPE(), pointer :: L1B_Proc_Params
      !TYPE(), pointer :: Sat_Characterisation
      !TYPE(), pointer :: Orbit_Scenario_File
-     ! this reference DSD is introduced in L1B v1.06
-     !TYPE(), pointer :: Digital_Elevation_Model
      !TYPE(), pointer :: Geoid_Model_File
   END TYPE L1B_BRC_DataType
      !  #]
@@ -331,9 +324,13 @@ contains
     ! init
     error_flag = no_error
 
+    ! allocate the needed memory and init the module datastructure
+    L1B_Headers%headers_are_available = .false.
+
     !------------------------------
     ! allocate memory to hold the FH elements
     !------------------------------
+    L1B_Headers%FH_is_available       = .false.
     nullify(L1B_Headers%FH)
     allocate(L1B_Headers%FH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
@@ -347,6 +344,7 @@ contains
     !------------------------------
     ! allocate memory to hold the MPH elements
     !------------------------------
+    L1B_Headers%MPH_is_available      = .false.
     nullify(L1B_Headers%MPH)
     allocate(L1B_Headers%MPH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
@@ -360,6 +358,7 @@ contains
     !------------------------------
     ! allocate memory to hold the SPH elements
     !------------------------------
+    L1B_Headers%SPH_is_available      = .false.
     nullify(L1B_Headers%SPH)
     allocate(L1B_Headers%SPH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
@@ -376,18 +375,14 @@ contains
   subroutine Init_L1B_BRC_DataStructure(L1B, error_flag, &
        NF_Order, N_meas_in, N_range_gates_in, &
        use_binary_datasets, use_Geoloc_dataset, use_PCD_dataset, &
-       use_GWD_dataset, use_Meas_dataset, use_MieCorePars_dataset, &
-       use_Cal_dataset, use_US_dataset, use_WV_dataset)
+       use_GWD_dataset, use_Meas_dataset, use_Cal_dataset, &
+       use_US_dataset, use_WV_dataset)
     !  #[
 
     TYPE(L1B_BRC_DataType), intent(out) :: L1B ! output
 
     integer,           intent(out) :: error_flag    ! output
     integer(IntAul),   intent(in)  :: NF_Order
-    ! note: the only place that selects datasets to be read is the
-    ! L2BP_preprocess step. This one only reads the Geoloc_dataset.
-    ! The other switches have been added for consistency and are not
-    ! used anywhere (maybe we could phase them out?).
     integer, optional, intent(in)  :: N_meas_in
     integer, optional, intent(in)  :: N_range_gates_in
     logical, optional, intent(in)  :: use_binary_datasets
@@ -395,7 +390,6 @@ contains
     logical, optional, intent(in)  :: use_PCD_dataset
     logical, optional, intent(in)  :: use_GWD_dataset
     logical, optional, intent(in)  :: use_Meas_dataset
-    logical, optional, intent(in)  :: use_MieCorePars_dataset
     logical, optional, intent(in)  :: use_Cal_dataset
     logical, optional, intent(in)  :: use_US_dataset
     logical, optional, intent(in)  :: use_WV_dataset
@@ -410,7 +404,6 @@ contains
     logical :: do_use_PCD_dataset
     logical :: do_use_GWD_dataset
     logical :: do_use_Meas_dataset
-    logical :: do_use_MieCorePars_dataset
     logical :: do_use_Cal_dataset
     logical :: do_use_US_dataset
     logical :: do_use_WV_dataset
@@ -435,24 +428,22 @@ contains
 
     IF (do_use_binary_datasets) THEN
        print *,"(allocating and initialising binary datasets as well)"
-       do_use_Geoloc_dataset      = .true.
-       do_use_PCD_dataset         = .true.
-       do_use_GWD_dataset         = .true.
-       do_use_Meas_dataset        = .true.
-       do_use_MieCorePars_dataset = .true.
-       do_use_Cal_dataset         = .true.
-       do_use_US_dataset         = .true.
-       do_use_WV_dataset          = .true.
+       do_use_Geoloc_dataset = .true.
+       do_use_PCD_dataset    = .true.
+       do_use_GWD_dataset    = .true.
+       do_use_Meas_dataset   = .true.
+       do_use_Cal_dataset    = .true.
+       do_use_US_dataset     = .true.
+       do_use_WV_dataset     = .true.
     ELSE
        print *,"(not using binary datasets)"
-       do_use_Geoloc_dataset      = .false.
-       do_use_PCD_dataset         = .false.
-       do_use_GWD_dataset         = .false.
-       do_use_Meas_dataset        = .false.
-       do_use_MieCorePars_dataset = .false.
-       do_use_Cal_dataset         = .false.
-       do_use_US_dataset          = .false.
-       do_use_WV_dataset          = .false.
+       do_use_Geoloc_dataset = .false.
+       do_use_PCD_dataset    = .false.
+       do_use_GWD_dataset    = .false.
+       do_use_Meas_dataset   = .false.
+       do_use_Cal_dataset    = .false.
+       do_use_US_dataset     = .false.
+       do_use_WV_dataset     = .false.
        IF (present(use_Geoloc_dataset)) &
             do_use_Geoloc_dataset = use_Geoloc_dataset
        IF (present(use_PCD_dataset)) &
@@ -461,8 +452,6 @@ contains
             do_use_GWD_dataset = use_GWD_dataset
        IF (present(use_Meas_dataset)) &
             do_use_Meas_dataset = use_Meas_dataset
-       IF (present(use_MieCorePars_dataset)) &
-            do_use_MieCorePars_dataset = use_MieCorePars_dataset
        IF (present(use_Cal_dataset)) &
             do_use_Cal_dataset = use_Cal_dataset
        IF (present(use_US_dataset)) &
@@ -478,15 +467,12 @@ contains
        IF (do_use_GWD_dataset) &
             print *,"(except for the Ground Wind Detection Dataset, ",&
                     "which is used)"
-       IF (do_use_Meas_dataset) &
-            print *,"(except for the Measurement Dataset, which is used)"
-       IF (do_use_MieCorePars_dataset) &
-            print *,"(except for the MieCorePars Dataset, which is used)"
        IF (do_use_Cal_dataset) &
-            print *,"(except for the Calibration and Characterization "//&
-            "Dataset, which is used)"
+            print *,"(except for the Calibration and Characterization Dataset, which is used)"
        IF (do_use_US_dataset) &
             print *,"(except for the Useful Signal Dataset, which is used)"
+       IF (do_use_Meas_dataset) &
+            print *,"(except for the Measurement Dataset, which is used)"
        IF (do_use_WV_dataset) &
             print *,"(except for the Wind Velocity Dataset, which is used)"
     END IF
@@ -508,8 +494,7 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of measurements
        ! in each BRC
-       call Init_L1B_Geoloc_ADS(L1B%Geoloc_ADS, N_meas, &
-                                N_range_gates_geoloc, error_flag)
+       call Init_L1B_Geoloc_ADS(L1B%Geoloc_ADS, N_meas, N_range_gates_geoloc, error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(L1B%Geoloc_ADS)
@@ -569,19 +554,6 @@ contains
        nullify(L1B%Meas_ADS)
     END IF
 
-    IF (do_use_MieCorePars_dataset) THEN
-       allocate(L1B%MieCorePars_ADS,stat=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
-          error_flag = error_allocate
-          return
-       END IF
-       call Init_L1B_MieCorePars_ADS(L1B%MieCorePars_ADS,error_flag)
-       IF (error_flag .ne. no_error) return
-    ELSE
-       nullify(L1B%MieCorePars_ADS)
-    END IF
-
     IF (do_use_Cal_dataset) THEN
        allocate(L1B%Cal_ADS,stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
@@ -632,6 +604,7 @@ contains
     END IF
 
   end subroutine Init_L1B_BRC_DataStructure
+
     !  #]
   subroutine Delete_L1B_HDR_DataStructure(L1B_Headers)
     !  #[
@@ -676,20 +649,18 @@ contains
     !------------------------------------------------------
     ! then deallocate all associated pointers
     !------------------------------------------------------
-    IF (associated(L1B%Geoloc_ADS))      deallocate(L1B%Geoloc_ADS)
-    IF (associated(L1B%PCD_ADS))         deallocate(L1B%PCD_ADS)
-    IF (associated(L1B%GWD_ADS))         deallocate(L1B%GWD_ADS)
-    IF (associated(L1B%Meas_ADS))        deallocate(L1B%Meas_ADS)
-    IF (associated(L1B%MieCorePars_ADS)) deallocate(L1B%MieCorePars_ADS)
-    IF (associated(L1B%US_MDS))          deallocate(L1B%US_MDS)
-    IF (associated(L1B%WV_MDS))          deallocate(L1B%WV_MDS)
-    IF (associated(L1B%Cal_ADS))         deallocate(L1B%Cal_ADS)
+    IF (associated(L1B%Geoloc_ADS)) deallocate(L1B%Geoloc_ADS)
+    IF (associated(L1B%PCD_ADS))    deallocate(L1B%PCD_ADS)
+    IF (associated(L1B%GWD_ADS))    deallocate(L1B%GWD_ADS)
+    IF (associated(L1B%Meas_ADS))   deallocate(L1B%Meas_ADS)
+    IF (associated(L1B%US_MDS))     deallocate(L1B%US_MDS)
+    IF (associated(L1B%WV_MDS))     deallocate(L1B%WV_MDS)
+    IF (associated(L1B%Cal_ADS))    deallocate(L1B%Cal_ADS)
 
     nullify(L1B%Geoloc_ADS)
     nullify(L1B%PCD_ADS)
     nullify(L1B%GWD_ADS)
     nullify(L1B%Meas_ADS)
-    nullify(L1B%MieCorePars_ADS)
     nullify(L1B%US_MDS)
     nullify(L1B%WV_MDS)
     nullify(L1B%Cal_ADS)
@@ -711,17 +682,12 @@ contains
     IF (associated(L1B%PCD_ADS))    call Delete_L1B_PCD_ADS(L1B%PCD_ADS)
     IF (associated(L1B%GWD_ADS))    call Delete_L1B_GWD_ADS(L1B%GWD_ADS)
     IF (associated(L1B%Meas_ADS))   call Delete_L1B_Meas_ADS(L1B%Meas_ADS)
-    ! no need for this one, since it does not contain allocated elements
-    !IF (associated(L1B%MieCorePars_ADS)) &
-    !     call Delete_L1B_MieCorePars_ADS(L1B%MieCorePars_ADS)
     IF (associated(L1B%US_MDS))     call Delete_L1B_US_MDS(L1B%US_MDS)
     IF (associated(L1B%WV_MDS))     call Delete_L1B_WV_MDS(L1B%WV_MDS)
     IF (associated(L1B%Cal_ADS))    call Delete_L1B_Cal_ADS(L1B%Cal_ADS)
 
   end subroutine Empty_L1B_BinaryDatasets
+
     !  #]
-
-! todo: add Print and AsciiWrite subroutines
-
   !---------------------------------------------
 end module L1B_DataStructure

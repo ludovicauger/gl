@@ -65,6 +65,9 @@ Subroutine rttov_boundaryconditions_ad (&
   ! Modules used:
   ! Imported Type Definitions:
 
+#ifdef _RTTOV_ECMWF   
+  USE YOMLUN , ONLY: NULOUT, NULERR  
+#endif
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 
   Use rttov_types, Only :    &
@@ -94,32 +97,20 @@ Subroutine rttov_boundaryconditions_ad (&
   Real (Kind=jprb), Intent   (out), dimension (nchannels,nlevels) :: dp   , dm
   Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: dp_ad, dm_ad
 
-!INTF_END
+!INTF
 
 !* Local variables
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p   , lh_m   , bh
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p_ad, lh_m_ad, bh_ad
-  Real    (Kind=jprb), allocatable :: b (:)
-  Real    (Kind=jprb), allocatable :: dx_ad (:)
-#ifdef _RTTOV_ECMWF 
-  Real    (Kind=jprb), allocatable :: dx (:)
-  Real    (Kind=jprb), allocatable :: b_ad (:)
-#else
-  Double Precision,    allocatable :: dx (:)
-  Double Precision,    allocatable :: b_ad (:)
-#endif
+  Real    (Kind=jprb), allocatable :: b    (:), dx    (:)
+  Real    (Kind=jprb), allocatable :: b_ad (:), dx_ad (:)
   Real    (Kind=jprb)              :: ztmp, ztmp_ad
   Integer (Kind=jpim)              :: ilayer, jlayer, klayer, ilin, icol, iband, uband
   Integer (Kind=jpim)              :: ndim, nmaxdim, iprof, ichan, jj, ii, mcly
   Integer (Kind=jpim)              :: iprofad, adk
   
 !* Lapack/ESSL
-#ifdef _RTTOV_ECMWF 
-  Real      (Kind=jprb), allocatable :: ab (:, :), tab (:, :)
-#else
-  Double Precision,      allocatable :: ab (:, :), tab (:, :)
-#endif
-  Real      (Kind=jprb), allocatable :: ab_ad (:, :)
+  Real      (Kind=jprb), allocatable :: ab (:,:), ab_ad (:, :), tab(:,:)       
   Integer   (Kind=jpim), allocatable :: ipiv (:)          
   Integer   (Kind=jpim)              :: kl, ku, ldab, info, nrhs                   
   Character (len=1)                  :: trans                                                 
@@ -263,7 +254,8 @@ Subroutine rttov_boundaryconditions_ad (&
       dx (1:ndim) = b (1:ndim)
      
 #ifdef _RTTOV_ECMWF   
-      call dgbs   (ab, ldab, ndim, kl, ku, ipiv, dx)                        
+      call dgbs   (ab, ldab, ndim, kl, ku, ipiv, dx)       
+      if (info /= 0) write (NULERR,*) ' DGBS boundary_conditions: ', info                  
 #else
       call dgbtrs (trans, ndim, kl, ku, nrhs, ab, ldab, ipiv, dx, ndim, info)
 #endif

@@ -12,9 +12,7 @@ CREATE VIEW sathdr_satob AS
          comp_method,             // r/o
          instdata,                // r/o
          dataproc,                // r/o
-         QI_fc,                 // r/o
-         QI_nofc,               // r/o
-         RFF,                    // r/o
+         QI[1:3],                 // r/o
          datastream,              // r/o
   FROM   timeslot_index, index, hdr, sat, satob
   WHERE	 obstype = $satob

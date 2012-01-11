@@ -54,13 +54,12 @@ SUBROUTINE UPDCLIE(PTSTEP)
 !        S. Boussetta/G.Balsamo      May 2009   (Add variable LAI)
 !        K. Yessad (Oct 2009): use DISGRID for DM-communications
 !        R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
-!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOERAD   , ONLY : LPERPET
-USE YOEPHY   , ONLY : LECURR   ,LEOCWA   ,LEOCCO   ,LE4ALB   ,LEOCML   ,RNORTHML  ,RSOUTHML  ,REASTML  ,RWESTML ,INVML 
+USE YOEPHY   , ONLY : LECURR   ,LEOCWA   ,LEOCCO   ,LE4ALB   ,LEOCML,  LELAIV
 USE YOMCST   , ONLY : RDAY     ,RTT      ,RPI
 USE YOMCT0   , ONLY : NSTOP    ,CNMEXP   ,LTWOTL
 USE YOMCT3   , ONLY : NSTEP
@@ -75,11 +74,11 @@ USE YOMCOU   , ONLY : NCULF
 USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
 USE YOMRIP   , ONLY : NINDAT   ,NSTADD
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMGC    , ONLY : GELAT
 USE YOM_YGFL , ONLY : NACTAERO
 USE SURFACE_FIELDS_MIX, ONLY : &
  & SP_SB, YSP_SB, SP_RR, YSP_RR , SD_VF, YSD_VF, SP_OM, YSP_OM
-USE MPL_MODULE, ONLY : MPL_BROADCAST, MPL_BARRIER
+USE MPL_MODULE, ONLY : MPL_BROADCAST
 USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 
 !     ------------------------------------------------------------------
@@ -127,7 +126,7 @@ INTEGER(KIND=JPIM) :: IDATE
 REAL(KIND=JPRB) :: ZPOID1, ZPOID2, ZTS, ZCI, ZDSST0
 REAL(KIND=JPRB) :: ZCU, ZCV
 REAL(KIND=JPRB) :: ZRTFREEZSICE,ZRTMELTSICE,ZRCIMIN
-REAL(KIND=JPRB) :: ZR2D, ZLAT, ZLAT1, ZLAT2, ZLON, ZLON1, ZLON2,  ZW
+REAL(KIND=JPRB) :: ZR2D, ZLAT, ZW
 REAL(KIND=JPRB) :: ZSTL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -568,7 +567,6 @@ READIF: IF(NCLIMR >= 1) THEN
         ELSE
           CALL DISGRID_RECV(1,1,CLIMR(:,NP2,JCL),JCL)
         ENDIF
-        CALL MPL_BARRIER(CDSTRING='UPDCLIE')
 
 ! Synchronize IDATEREF
         ITAG=19591205
@@ -745,7 +743,6 @@ OASISGET: IF(LMCC04.AND.(NOACOMM/=5)) THEN
       CALL DISGRID_RECV(1,1,CLIMR(1,NP2,NCLIMR+4),NCLIMR+4)
     ENDIF
   ENDIF
-  CALL MPL_BARRIER(CDSTRING='UPDCLIE')
 
   NCLIGC(NCLIMR+1)=IPARAM1
   NCLIGC(NCLIMR+2)=IPARAM2
@@ -847,31 +844,34 @@ DO JSTGLO=1,NGPTOT,NPROMA
   ENDIF
 
 !-- LAI Low/High grib codes 66, 67
-  DO JGRIBC=66,67
-    IPARMAL=-1
-    DO JCL=1,ICLIM
-      IF (NCLIGC(JCL) == JGRIBC) THEN
-        IPARMAL=JCL
-        EXIT
-      ENDIF
-    ENDDO
-    IF(IPARMAL > 0) THEN
-      DO JROF =1,IEND
-        IF (LMCCIEC) THEN
-          ZTS=CLIMR(JSTGLO+JROF-1,NP1,IPARMAL)*ZPOID1 &
-           & +CLIMR(JSTGLO+JROF-1,NP2,IPARMAL)*ZPOID2  
-        ELSE
-          ZTS=CLIMR(JSTGLO+JROF-1,NP2,IPARMAL)
-        ENDIF
-
-        IF   (JGRIBC == 66) THEN
-          SD_VF(JROF,YSD_VF%YLAIL%MP,IBL)  =ZTS
-        ELSEIF (JGRIBC == 67) THEN
-          SD_VF(JROF,YSD_VF%YLAIH%MP,IBL)  =ZTS
+  IF(LELAIV) THEN
+    DO JGRIBC=66,67
+      IPARMAL=-1
+      DO JCL=1,ICLIM
+        IF (NCLIGC(JCL) == JGRIBC) THEN
+          IPARMAL=JCL
+          EXIT
         ENDIF
       ENDDO
-    ENDIF
-  ENDDO
+      IF(IPARMAL > 0) THEN
+        DO JROF =1,IEND
+          IF (LMCCIEC) THEN
+            ZTS=CLIMR(JSTGLO+JROF-1,NP1,IPARMAL)*ZPOID1 &
+             & +CLIMR(JSTGLO+JROF-1,NP2,IPARMAL)*ZPOID2  
+          ELSE
+            ZTS=CLIMR(JSTGLO+JROF-1,NP2,IPARMAL)
+          ENDIF
+
+          IF   (JGRIBC == 66) THEN
+            SD_VF(JROF,YSD_VF%YLAIL%MP,IBL)  =ZTS
+          ELSEIF (JGRIBC == 67) THEN
+            SD_VF(JROF,YSD_VF%YLAIH%MP,IBL)  =ZTS
+          ENDIF
+
+        ENDDO
+      ENDIF
+    ENDDO
+  ENDIF
 
 
   IF(NACTAERO > 0) THEN
@@ -970,152 +970,24 @@ DO JSTGLO=1,NGPTOT,NPROMA
         ZCI=CLIMR(JSTGLO+JROF-1,NP1,IPAR31)*ZPOID1 &
          & +CLIMR(JSTGLO+JROF-1,NP2,IPAR31)*ZPOID2  
       ELSEIF(LEOCML) THEN
-        ZLAT1 = RNORTHML - 10.0_JPRB
-        ZLAT2 = RSOUTHML + 10.0_JPRB
-
-        IF ( REASTML - RWESTML < 360.0_JPRB ) THEN
-           ZLON1 = REASTML - 10.0_JPRB
-           ZLON2 = RWESTML + 10.0_JPRB
+        ZLAT = GELAT(JSTGLO+JROF-1)*ZR2D 
+        IF( ZLAT <= 30.0_JPRB .AND. ZLAT >= -30.0_JPRB ) THEN ! 30N-30S 
+          ZTS=SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT  ! degC -> K
+          ZSTL=SP_OM(JROF,5,YSP_OM%YTO%MP,IBL) + RTT
+        ELSEIF( ( ZLAT >= -40.0_JPRB .AND. ZLAT < -30.0_JPRB ) .OR. &
+              & ( ZLAT >  30.0_JPRB .AND. ZLAT <=  40.0_JPRB ) ) THEN
+          ZW = (40.0_JPRB - ABS(ZLAT)) / 10.0_JPRB
+          ZTS = (1.0_JPRB-ZW) * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
+              & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
+          ZSTL=ZW * ( SP_OM(JROF,5,YSP_OM%YTO%MP,IBL) + RTT ) &
+              & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
         ELSE
-           ZLON1 = REASTML
-           ZLON2 = RWESTML
-        ENDIF
-
-        ZLON = YRGSGEOM_NB%GELAM(JSTGLO+JROF-1)*ZR2D 
-        IF ( RWESTML < 0 .AND. ZLON > 180.0_JPRB ) THEN
-            ZLON = YRGSGEOM_NB%GELAM(JSTGLO+JROF-1)*ZR2D - 360.0_JPRB
-        ENDIF
-        ZLAT = YRGSGEOM_NB%GELAT(JSTGLO+JROF-1)*ZR2D 
-
-
-        IF( ZLAT <= ZLAT1 .AND. ZLAT >= ZLAT2 .AND. ZLON <= ZLON1 .AND. ZLON >= ZLON2  ) THEN 
-          IF (.NOT.INVML) THEN
-              ZTS=SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT  ! degC -> K
-              ZSTL=SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT
-          ELSE
-              ZTS=CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-              IF (ZTS == 19591204.0_JPRB)THEN
-                ZTS=SP_RR(JROF,YSP_RR%YT%MP,IBL)
-              ENDIF
-              ZSTL=ZTS
-              SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) = ZTS - RTT
+          ZTS=CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
+          IF (ZTS == 19591204.0_JPRB)THEN
+            ZTS=SP_RR(JROF,YSP_RR%YT%MP,IBL)
           ENDIF
-        ELSEIF ( ZLAT >ZLAT1 .AND. ZLAT <=  RNORTHML .AND. ZLON <= ZLON1 .AND. ZLON >= ZLON2 ) THEN
-          ZW = (RNORTHML - ZLAT) / 10.0_JPRB
-          IF (.NOT.INVML) THEN
-             ZTS = ZW * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                    & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL=ZW * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                   & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-           ELSE
-             ZTS = (1.0_JPRB-ZW) * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                    & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL= (1.0_JPRB-ZW) * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                   & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-           ENDIF
-        ELSEIF(  ZLAT >= RSOUTHML .AND. ZLAT < ZLAT2 .AND. ZLON <= ZLON1 .AND. ZLON >= ZLON2 ) THEN
-          ZW = (ZLAT-RSOUTHML) / 10.0_JPRB
-          IF (.NOT.INVML) THEN
-             ZTS = ZW * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL=ZW * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ELSE
-             ZTS = (1.0_JPRB-ZW) * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL=(1.0_JPRB-ZW) * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ENDIF
-        ELSEIF( ZLON >= RWESTML .AND. ZLON < ZLON2 .AND. ZLAT <= ZLAT1 .AND. ZLAT >= ZLAT2 ) THEN
-          ZW = (ZLON-RWESTML) / 10.0_JPRB
-          IF (.NOT.INVML) THEN
-             ZTS = ZW * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL=ZW * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ELSE
-             ZTS = (1.0_JPRB-ZW) * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL= (1.0_JPRB-ZW) * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ENDIF
-        ELSEIF( ZLON > ZLON1 .AND. ZLON <= REASTML .AND. ZLAT <= ZLAT1 .AND. ZLAT >= ZLAT2 ) THEN
-          ZW = (REASTML-ZLON) / 10.0_JPRB
-          IF (.NOT.INVML) THEN
-             ZTS = ZW * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL=ZW * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ELSE
-             ZTS = (1.0_JPRB-ZW) * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL= (1.0_JPRB-ZW) * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ENDIF
-        ELSEIF( ZLON > ZLON1 .AND. ZLON <= REASTML .AND. ZLAT > ZLAT1 .AND. ZLAT <= RNORTHML ) THEN
-          ZW = (REASTML-ZLON)*(RNORTHML-ZLAT) / 100.0_JPRB
-          IF (.NOT.INVML) THEN
-             ZTS = ZW * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL=ZW * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ELSE
-             ZTS = (1.0_JPRB-ZW) * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL=(1.0_JPRB-ZW) * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ENDIF
-        ELSEIF( ZLON > ZLON1 .AND. ZLON <= REASTML .AND. ZLAT < ZLAT2 .AND. ZLAT >= RSOUTHML ) THEN
-          ZW = (REASTML-ZLON)*(ZLAT-RSOUTHML) / 100.0_JPRB
-          IF (.NOT.INVML) THEN
-             ZTS = ZW * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL=ZW * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ELSE
-             ZTS = (1.0_JPRB-ZW) * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL=(1.0_JPRB-ZW) * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ENDIF
-        ELSEIF( ZLON < ZLON2 .AND. ZLON >= RWESTML .AND. ZLAT < ZLAT2 .AND. ZLAT >= RSOUTHML ) THEN
-          ZW = (ZLON-RWESTML)*(ZLAT-RSOUTHML) / 100.0_JPRB
-          IF (.NOT.INVML) THEN
-             ZTS = ZW * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL=ZW * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ELSE
-             ZTS = (1.0_JPRB-ZW) * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL=(1.0_JPRB-ZW) * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ENDIF
-        ELSEIF( ZLON < ZLON2 .AND. ZLON >= RWESTML .AND. ZLAT > ZLAT1 .AND. ZLAT <= RNORTHML ) THEN
-          ZW = (ZLON-RWESTML)*(RNORTHML-ZLAT) / 100.0_JPRB
-          IF (.NOT.INVML) THEN
-             ZTS = ZW * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL=ZW * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ELSE
-             ZTS = (1.0_JPRB-ZW) * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             ZSTL= (1.0_JPRB-ZW) * ( SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT ) &
-                 & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-          ENDIF
-        ELSE
-          IF (.NOT.INVML) THEN
-            ZTS=CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
-             IF (ZTS == 19591204.0_JPRB)THEN
-               ZTS=SP_RR(JROF,YSP_RR%YT%MP,IBL)
-             ENDIF
-             ZSTL=ZTS
-             SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) = ZTS - RTT
-          ELSE
-              ZTS=SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT  ! degC -> K
-              ZSTL=SP_OM(JROF,14,YSP_OM%YTO%MP,IBL) + RTT
-          ENDIF
+          ZSTL=ZTS
+          SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) = ZTS - RTT
         ENDIF  
         ZCI=CLIMR(JSTGLO+JROF-1,NP2,IPAR31)
       ELSE

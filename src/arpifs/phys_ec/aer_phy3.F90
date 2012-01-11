@@ -6,7 +6,7 @@ SUBROUTINE AER_PHY3 &
  &  PAP    , PIP    , PLP    , PLU    , PO3P  ,PQP   , PTP   , PTENC  , PCFLX  , &
  &  PAERDDP, PAERSDM, PAERSRC, PAERWS , PAERGUST     , PAERUST, PAERMAP, &  
  &  PALBP  , PTAUAER, PFRTI  , PLSM   , PSNS , PWND  , PWS1   , PAERFLX, PAERLIF , &
- &  PAERODDF,PTSPHY , PGFL   , &
+ &  PAERODDF,PTSPHY , PGFL, &
  &  PAERLISI )
 
 !**** *AER_PHY3* - ROUTINE DEALING WITH THE FINAL AEROSOL COMPUTATIONS:
@@ -36,6 +36,7 @@ SUBROUTINE AER_PHY3 &
 !          JJMorcrette 20080402 New diagnostics
 !          JJMorcrette 20080508 Gas-to-particle conversion  (from Hunneus and Boucher)
 !          PBechtold   20091007 Reorganize for Scavenging
+!
 
 !     SWITCHES.
 !     --------
@@ -48,7 +49,7 @@ SUBROUTINE AER_PHY3 &
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
-USE YOEAERSRC, ONLY : NTYPAER
+USE YOEAERSRC, ONLY : NTYPAER, LAEROMIN
 USE YOEAERATM, ONLY : LAERSCAV,LAER6SDIA,LAERHYGRO, &
  & LAERNGAT, LAERCLIMG, LAERCLIMZ, LAERGTOP, LAERLISI, NXT3DAER
 USE YOEAERLID, ONLY : NWLID
@@ -56,8 +57,10 @@ USE YOM_YGFL , ONLY : YGFL, NAERO, NACTAERO, YAEROUT
 USE YOEDBUG  , ONLY : KSTPDBG, NSTPDBG
 USE YOERAD   , ONLY : NTSW
 USE YOMCST   , ONLY : RD, RG, RPI
+USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMCT0   , ONLY: LIFSMIN, LIFSTRAJ
+USE YOEPHY   , ONLY : LMFSCAV
 
 IMPLICIT NONE
 
@@ -86,14 +89,14 @@ REAL(KIND=JPRB),INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC)
 REAL(KIND=JPRB),INTENT(OUT)   :: PAERODDF(KLON,NACTAERO,7)
 REAL(KIND=JPRB),INTENT(OUT)   :: PTAUAER(KLON,KLEV,6)
 
-REAL(KIND=JPRB),INTENT(INOUT) :: PGFL(KLON,KLEV,YGFL%NDIM)
+REAL(KIND=JPRB), INTENT(INOUT)      :: PGFL(KLON,KLEV,YGFL%NDIM)
 
 REAL(KIND=JPRB),INTENT(OUT)   :: PAERLISI(KLON,KLEV,6)
 
 !*   0.5    LOCAL VARIABLES
 !           ---------------
 
-INTEGER(KIND=JPIM) :: JAER, JDU, JK, JL, JMMD , JWAVL
+INTEGER(KIND=JPIM) :: JAER, JCOUNT, JDU, JK, JL, JMMD , JNEG, JWAVL
 INTEGER(KIND=JPIM) :: IAER, IBINDD, IEX3D, IEX3DP, IWHERE
 INTEGER(KIND=JPIM) :: IFLAG, IWHAT, INWAVL, ITWAVL(19)
 INTEGER(KIND=JPIM) :: INBSS, INBDU, INBOM, INBBC, INBSU, INBST
@@ -119,12 +122,14 @@ REAL(KIND=JPRB) :: ZTAERO(KLON,KLEV,NACTAERO), ZTENV(KLON)
 !REAL(KIND=JPRB) :: ZTYPDDP(KLON)   , ZTYPSDM(KLON)    , ZTYPSCC(KLON)    , ZTYPSCL(KLON)
 !REAL(KIND=JPRB) :: ZTYPNGT(KLON)   , ZTYPMSS(KLON)    , ZTYPSRC(KLON)    , ZTYPTAU(KLON)
 
+REAL(KIND=JPRB) :: ZVALUE(KLON,NACTAERO)
+
 REAL(KIND=JPRB), ALLOCATABLE :: ZAERMSS(:,:,:),ZAERMSST(:,:), ZAERTAUO(:,:,:) ,&
   & ZAERTAU(:,:,:),ZAERTAUT(:,:,:),ZAERTAUI(:,:), ZAERTAUB(:,:,:), ZAERTAUA(:,:), ZAERTAUF(:,:),&
   & ZAERSCC(:,:)  ,ZAERSCL(:,:)   ,ZAERNGT(:,:) , ZAEROMGI(:,:)  , ZAERASYI(:,:) 
 REAL(KIND=JPRB) :: ZLISIS(KLON,NWLID,0:KLEV), ZLISIT(KLON,NWLID,0:KLEV)
 
-REAL(KIND=JPRB) :: ZCLWAT, ZDEGRAD, ZEPSCOV, ZEPSWAT, ZRWSAT, ZRWPWP
+REAL(KIND=JPRB) :: ZCLWAT, ZDEGRAD, ZEPSCOV, ZEPSWAT, ZLATPB, ZLONPB, ZRWSAT, ZRWPWP
 
 REAL(KIND=JPRB) :: ZAEROU1(KLON,KLEV), ZAEROU2(KLON,KLEV), ZAEROU3(KLON,KLEV), ZAEROU4(KLON,KLEV)
 REAL(KIND=JPRB) :: ZAEROU5(KLON,KLEV), ZAEROU6(KLON,KLEV), ZAEROU7(KLON,KLEV), ZAEROU8(KLON,KLEV)
@@ -245,7 +250,7 @@ IF (LAERHYGRO .AND. NTYPAER(3) /= 0) THEN
   ENDDO
 
   CALL AER_CGROWTH ( KIDIA, KFDIA, KLON, KLEV, &
-    & ZOMPHO , ZITOMPHO, PTSPHY ,&
+    & ZOMPHO , &
     & ZTOMPHI, ZTOMPHO )
 
   DO JK=1,KLEV
@@ -269,7 +274,7 @@ IF (LAERHYGRO .AND. NTYPAER(4) /= 0) THEN
   ENDDO
 
   CALL AER_CGROWTH ( KIDIA, KFDIA, KLON, KLEV, &
-    & ZBCPHO , ZITBCPHO, PTSPHY ,&
+    & ZBCPHO, &
     & ZTBCPHI, ZTBCPHO )
 
   DO JK=1,KLEV
@@ -299,7 +304,7 @@ IF (NTYPAER(5) /= 0) THEN
     ENDDO
 
     CALL AER_SO2SO4 (KIDIA , KFDIA, KLON, KLEV, &
-      & ZSO2 , ZITSO2, PGELAT, PTSPHY, &
+      & ZSO2 , PGELAT, PTSPHY, &
       & ZTSO2, ZTSO4 )
 
     DO JK=1,KLEV
@@ -456,6 +461,12 @@ IF (LAERSCAV) THEN
 
 PTENC(KIDIA:KFDIA,1:KLEV,KAERO(1):KAERO(NACTAERO)) = ZTAERO(KIDIA:KFDIA,1:KLEV,1:NACTAERO)
      
+IF (LLPRINT .AND. (PCFLX(KIDIA,KAERO(1)) /= 0._JPRB .OR. PCFLX(KIDIA,KAERO(4)) /= 0._JPRB)) THEN
+  DO JK=45,KLEV
+    WRITE(UNIT=NULOUT,FMT='(1x,''CP6Scav'',3I3,(12E12.5))') KSTEP,JK,KIDIA,&
+      & (PCEN(KIDIA,JK,KAERO(JAER)),PTENC(KIDIA,JK,KAERO(JAER)),JAER=1,ISCAV)
+  ENDDO
+ENDIF
 
 !IF (LLPRINT .AND. (PCFLX(KIDIA,KAERO(1)) /= 0._JPRB .OR. PCFLX(KIDIA,KAERO(4)) /= 0._JPRB)) THEN
 !  DO JK=45,KLEV
@@ -473,13 +484,13 @@ IF (LAERNGAT) THEN
 
       DO JK=1,KLEV
         DO JL=KIDIA,KFDIA
-          ZAER(JL,JK) = PAEROP(JL,JK,JAER)
-          ZTAER(JL,JK)= PTENC(JL,JK,KAERO(JAER))
+          ZAER(JL,JK)  =PAEROP(JL,JK,JAER)
+          ZTAER(JL,JK)=PTENC(JL,JK,KAERO(JAER))
         ENDDO
       ENDDO
 
     CALL AER_NEGAT &
-      & ( KIDIA   , KFDIA, KLON , KLEV, &
+      & ( KIDIA   , KFDIA , KLON , KLEV, &
       &   PTSPHY  , &
       &   ZAER    , ZTAER, PRS1, &
       &   ZAERNEG )  
@@ -563,7 +574,7 @@ ENDIF
 
 CALL AER_BDGTMSS &
   & ( KIDIA, KFDIA , KLON  , KLEV, NACTAERO, IWHAT, INWAVL, ITWAVL, KSTART, KSTEP, &
-  &   PRS1 , PAEROP, PCAERO, ZDZ , PO3P    , ZRHCL   , PTP     , &
+  &   PRS1 , PAEROP, PCAERO, PDZ , PO3P    , ZRHCL   , PTP     , &
   &   ZAERMSS, ZAERMSST, ZAERTAU , ZAERTAUT, ZAERTAUI, ZAERTAUB, ZAERTAUA, ZAERTAUF, ZAERTAUO, &
   &   ZAEROMGI,ZAERASYI, ZLISIS  , ZLISIT )
 
@@ -673,23 +684,19 @@ IKPAER=0
 !ENDDO
 
 !------------------------------------------------------------------------------
+!
 !*         6.1     STORE IN AEROUT-1 AND AEROUT-2
 !                  ------------------------------
 
 ! Initialize arrays for diagnostics
-ZAEROU1(:,:) = 0.0_JPRB
-ZAEROU2(:,:) = 0.0_JPRB
-ZAEROU3(:,:) = 0.0_JPRB
-ZAEROU4(:,:) = 0.0_JPRB
-ZAEROU5(:,:) = 0.0_JPRB
-ZAEROU6(:,:) = 0.0_JPRB
-ZAEROU7(:,:) = 0.0_JPRB
-ZAEROU8(:,:) = 0.0_JPRB
-
-!-- NB: Initialize arrays for diagnostics that are accumulated in time
-IF(.NOT.LIFSMIN .AND. .NOT. LIFSTRAJ) THEN
-  ZAEROU2(:,1)=PGFL(:,1,YAEROUT(2)%MP)
-ENDIF
+ ZAEROU1(:,:) = 0.0_JPRB
+ ZAEROU2(:,:) = 0.0_JPRB
+ ZAEROU3(:,:) = 0.0_JPRB
+ ZAEROU4(:,:) = 0.0_JPRB
+ ZAEROU5(:,:) = 0.0_JPRB
+ ZAEROU6(:,:) = 0.0_JPRB
+ ZAEROU7(:,:) = 0.0_JPRB
+ ZAEROU8(:,:) = 0.0_JPRB
 
 IEX3D = NXT3DAER+1
 IEX3DP= IEX3D+1
@@ -722,6 +729,7 @@ DO JAER=1,NACTAERO
 ENDDO
 
 !------------------------------------------------------------------------------
+!
 !*         6.2     STORE IN AEROUT-3
 !                  -----------------
 
@@ -740,6 +748,7 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 !------------------------------------------------------------------------------
+!
 !*         6.3     STORE IN AEROUT-4, -5, AND -6
 !                  -----------------------------
 
@@ -754,6 +763,7 @@ DO JK=1,KLEV
 ENDDO
 
 !------------------------------------------------------------------------------
+!
 !*         6.4     STORE IN AEROUT-7
 !                  -----------------
 
@@ -783,15 +793,11 @@ IF (IBINDD == 3) THEN
   ENDDO
    
   IWHERE=12
-! levels 13 to 48 are filled with the 3bins x 12 variants of the accumulated DU emission fluxes (aer_7)
+! levels 13 to 48 are filled with the 3bins x 12 variants of the instantaneous DU emission fluxes (aer_7)
   DO JMMD=1,IBINDD
     IWHERE=12+(JMMD-1)*12
     DO JDU=1,12 
       DO JL=KIDIA,KFDIA
-!-- NB: Initialize arrays for diagnostics that are accumulated in time
-        IF(.NOT.LIFSMIN .AND. .NOT. LIFSTRAJ) THEN
-          ZAEROU7(JL,IWHERE+JDU) = PGFL(JL,IWHERE+JDU,YAEROUT(7)%MP)
-        ENDIF
         ZAEROU7(JL,IWHERE+JDU) = ZAEROU7(JL,IWHERE+JDU) + PAERFLX(JL,JDU,JMMD) * PTSPHY
       ENDDO
 ENDDO
@@ -803,7 +809,7 @@ IWHERE=48
 !  at 550 nm per aerosol bin/type
 DO JAER=1,NACTAERO
   DO JL=KIDIA,KFDIA
-    ZAEROU7(JL,IWHERE+JAER) = ZAERTAUT(JL,JAER,1)
+    ZAEROU7(JL,IWHERE+JAER) = ZAEROU7(JL,IWHERE+JAER) + ZAERTAUT(JL,JAER,1) * PTSPHY
   ENDDO
 ENDDO
 
@@ -814,7 +820,9 @@ DO JDU=1,60
     ENDIF
   ENDDO
 ENDDO
+!
 !------------------------------------------------------------------------------
+!
 !*         6.5     STORE IN AEROUT-8
 !                  -----------------
 
@@ -831,9 +839,9 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 !------------------------------------------------------------------------------
-!*         6.6     SET DIAGNOSTICS FIELDS TO VALUES COMPUTED ABOVE
-!                  -----------------------------------------------
-!-- but only for forecast configuration
+!
+!*         6.6     SET SOME FIELDS TO ZERO
+!                  -----------------------
 
 
 IF(.NOT.LIFSMIN .AND. .NOT. LIFSTRAJ) THEN
@@ -849,6 +857,7 @@ ENDIF
 
 
 !------------------------------------------------------------------------------
+!
 !*         7.       STORE ALL AEROSOL VERTICALLY INTEGRATED FLUXES
 !                   ----------------------------------------------
 
@@ -865,6 +874,7 @@ DO JAER=1,NACTAERO
 ENDDO
 
 !------------------------------------------------------------------------------
+!
 !*         8.       RADIANCE DIAGNOSTICS WITH 6S SW RT CODE
 !                   ---------------------------------------
 
@@ -873,6 +883,7 @@ IF (LAER6SDIA) THEN
 ENDIF
 
 !------------------------------------------------------------------------------
+!
 !*         9.       RELEASE LOCAL MEMORY
 !                   --------------------
  

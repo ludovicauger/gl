@@ -21,7 +21,6 @@ USE YOMARPHY , ONLY : LMPA,LMSE
 USE YOMDYN   , ONLY : NCOMP_CVGQ
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMSIMPHL, ONLY : LSIMPH
-USE YOERAD   , ONLY : NRADFR
 
 !**** *CPPHINP*  - ComPute PHysical INPut.
 
@@ -60,7 +59,6 @@ USE YOERAD   , ONLY : NRADFR
 !        2011-03  Y. Seity: add PMU0N from ARPEGE-climat
 !        Y.Bouteloup 21-Jan-2011 : Compute pmu0m as average of pmu0 instead of 
 !                                  pmu0(mean time)
-!      2011-05-10 E. Bazile: PMU0M=PMU0 for NRADFR=1
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -144,11 +142,6 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM.AND.(.NOT.LRMU0M))) THEN
      & +RCODECM*RSIVSRM*SQRT(1.0_JPRB-PGEMU(JROF)**2)*SIN(PGELAM(JROF))&
      & ,0.0_JPRB)  
   ENDDO
-  IF (NRADFR == 1 ) THEN
-     DO JROF=KST,KEND
-        PMU0M(JROF)=PMU0(JROF)
-     ENDDO
-  ENDIF
 ELSEIF (LMPHYS.AND.LRAYFM.AND.LRMU0M) THEN
   DO JROF=KST,KEND
     Z1MU0M(JROF) = MAX( RSIDECM*PGEMU(JROF)&

@@ -22,7 +22,6 @@ D. Tan          16-Dec-2008   Use L2B Processor Version 1.40
 D. Tan          30-Apr-2009   Use L2B Processor Version 1.41
 J. de Kloe      25-Mar-2010   added AuxCal file as 6th input
 D. Tan          12-Apr-2010   Use L2B Processor Version 1.50
-J. de Kloe      03-Jan-2011   Reformat processor version to 01.50
 ==========================================================================-->
 <Task_Table xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="TaskTable.xsd">
  <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
@@ -51,7 +50,7 @@ J. de Kloe      03-Jan-2011   Reformat processor version to 01.50
      <Version>01.50</Version>
      <Critical>true</Critical>
      <Criticality_Level>2</Criticality_Level>
-     <File_Name>/usr/acs/processors/Test_L2BP_V01.50/bin/run_L2BP.sc</File_Name>
+     <File_Name>/usr/acs/processors/Test_L2BP_V1.50/bin/run_L2BP.sc</File_Name>
      <List_of_Inputs count="6">
       <Input> <!-- Level 1B Product -->
        <Mode>ALWAYS</Mode>
@@ -165,7 +164,7 @@ J. de Kloe      03-Jan-2011   Reformat processor version to 01.50
      <Version>00.35</Version>
      <Critical>true</Critical>
      <Criticality_Level>2</Criticality_Level>
-     <File_Name>/usr/acs/processors/Test_L2BP_V01.50/bin/L2B_ReportGenerator.py</File_Name>
+     <File_Name>/usr/acs/processors/Test_L2BP_V1.50/bin/L2B_ReportGenerator.py</File_Name>
      <List_of_Inputs count="1">
       <Input>
        <Mode>ALWAYS</Mode>

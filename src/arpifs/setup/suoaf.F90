@@ -50,29 +50,30 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : NMDI
-USE YOMCOCTP , ONLY : SUCOCTP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "sucmaf.intfb.h"
+#include "sucmoctp.intfb.h"
 #include "sucodes.intfb.h"
 #include "su_events.intfb.h"
+#include "sufltxt.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUOAF',0,ZHOOK_HANDLE)
-
-CALL SUCOCTP(NULOUT)
+!     ------------------------------------------------------------------
 
 !*    ------------------------------------------------------------------
 
 !*          1.    SETUP CMA FILE FORMAT IN INCREMENTAL MODE
 
+CALL SUCMOCTP(NULOUT)
 CALL SUCMAF(NMDI)
 
 !*    ------------------------------------------------------------------
@@ -86,6 +87,12 @@ CALL SU_EVENTS(NULOUT)
 !*          3.    SETUP VARIOUS CODES
 
 CALL SUCODES
+
+!*    ------------------------------------------------------------------
+
+!*          4.    SETUP FLAG RELATED TEXTS
+
+CALL SUFLTXT(NULOUT)
 
 !*    ------------------------------------------------------------------
 

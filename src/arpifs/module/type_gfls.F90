@@ -19,7 +19,6 @@ SAVE
 ! 07/06/27 E. Holm    - TL/AD advection without wind increments LADV5
 ! 12/04/08 J. Flemming - GFL attribute extention for GEMS 
 ! 22-Feb-11 F. Vana   - LPHYLIN and LHORTURB
-! spring 2011 ECMWF   - LINTLIN
 
 TYPE TYPE_GFLD
 ! Overall descriptor,dimensioning etc.
@@ -54,7 +53,6 @@ CHARACTER(LEN=16) :: CNAME      ! ARPEGE field name
 INTEGER(KIND=JPIM) :: IGRBCODE           ! GRIB code
 LOGICAL :: LADV                 ! Field advected or not
 LOGICAL :: LADV5                ! Field advected without wind increments
-! ??? ky: needs to have LINTLIN there (linear interpolation for field)?
 LOGICAL :: LPHYLIN              ! Physical tendency is interpolated by lin. int.
 LOGICAL :: LHORTURB             ! Horizontal part affected by 3D turbulence
 INTEGER(KIND=JPIM) :: NREQIN    ! 1 if field requiered in input, 0 if not, -1 if initialised
@@ -138,7 +136,6 @@ LOGICAL :: LTRAJIO              ! Field written to and from trajectory structure
 LOGICAL :: LPC                  ! Field in predictor/corrector time stepping GFLPC
 LOGICAL :: LADV                 ! Field advected or not
 LOGICAL :: LADV5                ! Field advected without wind increments
-LOGICAL :: LINTLIN              ! Linear interpolation for field
 LOGICAL :: LPHYLIN              ! Physical tendency is interpolated by linear int.
 LOGICAL :: LHORTURB             ! Horizontal part affected by 3D turbulence
 LOGICAL :: LQM                  ! quasi-monotonous interpolation for field

@@ -1,4 +1,4 @@
-SUBROUTINE WRMLPPLG
+SUBROUTINE WRMLPPLG(CDCONF)
 
 !**** *WRMLPPLG*  - writes out some model level fields in GRIB
 
@@ -9,7 +9,10 @@ SUBROUTINE WRMLPPLG
 
 !**   Interface.
 !     ----------
-!        *CALL* *WRMLPPLG
+!        *CALL* *WRMLPPLG(...)
+
+!        Explicit arguments :     CDCONF - configuration of call
+!        --------------------
 
 !        Implicit arguments :      The state variables of the model
 !        --------------------
@@ -62,6 +65,7 @@ USE YOMPPC   , ONLY :    M2DGGPL  ,NO2DGG   ,NO2DGGL  , LRSUP
 
 IMPLICIT NONE
 
+CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 CHARACTER (LEN = 1) ::  CLMODE

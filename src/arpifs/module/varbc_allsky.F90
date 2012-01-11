@@ -16,10 +16,11 @@ MODULE varbc_allsky
 !   Qifeng Lu   2009/Mar/11 Add fy3a MWTS, MWHS and MWRI
 !   10-Jun-2009    Alan Geer   Make allsky parameter estimation more responsive
 !   23-Oct-2009    WB/AJG      Add TMI (& thickness) predictor to SSMIS chs
-!   03-Mar-2011    Paul Poli   Specify quality control parameters, allsky-only coldstart
+
 !-------------------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
+USE parcma  , ONLY : JPMXTOCH 
 USE yomhook , ONLY : LHOOK, DR_HOOK
 USE yomlun  , ONLY : NULOUT, NULNAM
 USE yomancs , ONLY : RMDI 
@@ -29,11 +30,8 @@ USE yomtvrad, ONLY : SATGRP_TABLE, NSATGRP, MXSENSOR, &
                    & msensor_MSU, msensor_AMSUA, msensor_AMSUB, msensor_SSMI, &
                    & msensor_MHS, msensor_SSMIS, msensor_AMSRE, msensor_TMI, &
                    & msensor_MWTS,msensor_MWHS,  msensor_MWRI, &
-                   & msensor_WINDSAT, &
-                   & MSENSOR_CHANCOUNT
-
-USE varbc_table, ONLY: CSTART_MODE
-USE varbc_pred, ONLY: NPREDCS_RAD, NQCPARMS
+                   & msensor_WINDSAT
+USE varbc_pred, ONLY: NPREDCS_RAD
 
 USE yomdb
 
@@ -42,7 +40,7 @@ IMPLICIT NONE
 SAVE
 
 PRIVATE
-PUBLIC lbc_allsky, lcoldstart_allsky
+PUBLIC lbc_allsky
 PUBLIC varbc_allsky_config, varbc_allsky_groups
 PUBLIC varbc_allsky_varbcix, varbc_allsky_pred
 PUBLIC varbc_allsky_min, varbc_allsky_groupdescr
@@ -86,9 +84,6 @@ INTEGER(KIND=JPIM), PARAMETER :: jpmxns = 1000   ! max number of sat/sensor comb
 TYPE(type_sensors) :: ysensors(1:jpmxns)
 
 INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = SIZE(NPREDCS_RAD) ! max number of parameters per group
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnqc = NQCPARMS ! max number of quality control parameters
-
-INTEGER(KIND=JPIM), PARAMETER :: jpmxch_varbc_allsky = 24
 
 ! Table for settings by sensor/channel
 ! ------------------------------------
@@ -98,7 +93,6 @@ TYPE type_config
   LOGICAL            :: llconst(jpmxnp)   ! flags for constant parameters
   REAL(KIND=JPRB)    :: zparams(jpmxnp)   ! a priori parameter values
   REAL(KIND=JPRB)    :: dfgdep            ! histogram range, for estimating the mode
-  REAL(KIND=JPRB)    :: qcparms(jpmxnqc)  ! quality control parameters
   INTEGER(KIND=JPIM) :: ncstart           ! cold start option
   INTEGER(KIND=JPIM) :: nbgstdv           ! eqv #obs for background constraint
   LOGICAL            :: lreset            ! flag to reset parameters
@@ -109,8 +103,8 @@ END TYPE type_config
 !-----------------------------------------------------------------------
 ! Namelist parameters
 !-----------------------------------------------------------------------
-TYPE(type_config)  :: yconfig(0:MXSENSOR,1:jpmxch_varbc_allsky)
-LOGICAL            :: lbc_allsky, lcoldstart_allsky
+TYPE(type_config)  :: yconfig(0:MXSENSOR,1:JPMXTOCH)
+LOGICAL            :: lbc_allsky
 LOGICAL            :: lbc_MSU,  lbc_AMSUA, lbc_AMSUB, lbc_SSMI,  &
                     & lbc_MWTS, lbc_MWHS,  lbc_MWRI, &
                     & lbc_MHS,  lbc_SSMIS, lbc_AMSRE, lbc_TMI,   &
@@ -122,18 +116,16 @@ INTEGER(KIND=JPIM) :: nbg_MSU,  nbg_AMSUA, nbg_AMSUB, nbg_SSMI,  &
 LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
 LOGICAL            :: lmode              ! Correct pdf mode rather than mean
 LOGICAL            :: lmaskrs            ! Radiosonde vicinity masking
-INTEGER(KIND=JPIM) :: ncstart_allsky     ! Global cold start configuration
 
 NAMELIST /NAMVARBC_ALLSKY/ yconfig, &
                       & lbc_allsky, &
-                      & lcoldstart_allsky, &
                       & lbc_MSU,  lbc_AMSUA, lbc_AMSUB, lbc_SSMI,  &
                       & lbc_MWTS, lbc_MWHS,  lbc_MWRI, &
                       & lbc_MHS,  lbc_SSMIS, lbc_AMSRE, lbc_TMI,   & 
                       & lbc_WINDSAT,                               &
                       & nbg_MSU,  nbg_AMSUA, nbg_AMSUB, nbg_SSMI,  & 
                       & nbg_MHS,  nbg_SSMIS, nbg_AMSRE, nbg_TMI,   & 
-                      & nbg_WINDSAT, lconst, lmode, lmaskrs, ncstart_allsky 
+                      & nbg_WINDSAT, lconst, lmode, lmaskrs 
 !-----------------------------------------------------------------------
 
 INTERFACE
@@ -171,23 +163,20 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (config)'
 
-IF (lhook) CALL dr_hook('VarBC_allsky:config',0,zhook_handle)
+IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 
 WRITE(nulout,'(/,a)') myname//': Configuring allsky radiance VarBC'
-
-IF(jpmxch_varbc_allsky < MSENSOR_CHANCOUNT(MSENSOR_SSMIS)) &
- &  CALL ABOR1(myname//': Increase jpmxch_varbc_allsky to MSENSOR_CHANCOUNT(MSENSOR_SSMIS)')
 
 ! default settings:
 ! ----------------
 DO is = 0, MXSENSOR
-  DO ic = 1, jpmxch_varbc_allsky
+  DO ic = 1, JPMXTOCH
     yconfig(is,ic)%nparam     = 0  
     yconfig(is,ic)%npredcs(:) = 0
     yconfig(is,ic)%zparams(:) = RMDI
     yconfig(is,ic)%llconst(:) = .false.
+    yconfig(is,ic)%ncstart    = 2
     yconfig(is,ic)%dfgdep     = 50.0_JPRB
-    yconfig(is,ic)%qcparms    = (/999.0_JPRB,30.0_JPRB/)  ! quality control parameters
     yconfig(is,ic)%nbgstdv    = 0
     yconfig(is,ic)%llmode     = .false. 
     yconfig(is,ic)%llmaskrs   = .false. 
@@ -199,11 +188,11 @@ DO ic = 1, 4
   yconfig(msensor_MSU, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
 ENDDO
 
-DO ic = 1, 14
+DO ic = 3, 14
   SELECT case (ic)
-  case (1:4)
-    yconfig(msensor_AMSUA, ic)%nparam = 7
-    yconfig(msensor_AMSUA, ic)%npredcs(1:7) = (/0,3,4,7,8,9,10/)
+  case (3:4)
+    yconfig(msensor_AMSUA, ic)%nparam = 4
+    yconfig(msensor_AMSUA, ic)%npredcs(1:4) = (/0,8,9,10/)
   case (5:14)
     yconfig(msensor_AMSUA, ic)%nparam = 8
     yconfig(msensor_AMSUA, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
@@ -327,10 +316,6 @@ nbg_WINDSAT  = 2000
 ! ------------
 lbc_allsky = .true. ! If this is false then no bias correction
 
-! Force coldstart: (should only be activated occasionally, via namelist)
-!----------------
-lcoldstart_allsky = .false. ! If this is true, then force cold-start
-
 ! All parameters constant:
 ! -----------------------
 lconst = .false.
@@ -342,10 +327,6 @@ lmode = .false.
 ! Radiosonde vicinity masking:
 ! ---------------------------
 lmaskrs = .false.
-
-! Cold start option:
-! ------------------
-ncstart_allsky = CSTART_MODE
 
 WRITE(nulout,'(a)') myname//': Reading namelist NAMVARBC_ALLSKY, first iteration'
 CALL posnam(nulnam,'NAMVARBC_ALLSKY')
@@ -378,11 +359,10 @@ yconfig(msensor_MWRI ,:)%nbgstdv = nbg_MWRI
 yconfig(msensor_WINDSAT  ,:)%nbgstdv = nbg_WINDSAT  
 
 DO is = 0, MXSENSOR
-  DO ic = 1, jpmxch_varbc_allsky
+  DO ic = 1, JPMXTOCH
     yconfig(is,ic)%llconst(:) = lconst
     yconfig(is,ic)%llmode     = lmode     
-    yconfig(is,ic)%llmaskrs   = lmaskrs  
-    yconfig(is,ic)%ncstart    = ncstart_allsky
+    yconfig(is,ic)%llmaskrs   = lmaskrs   
   ENDDO
 ENDDO
 
@@ -392,7 +372,7 @@ WRITE(nulout,'(a)') myname//': Reading namelist NAMVARBC_ALLSKY, second iteratio
 CALL posnam(nulnam,'NAMVARBC_ALLSKY')
 READ(nulnam,NAMVARBC_ALLSKY)
 
-IF (lhook) CALL dr_hook('VarBC_allsky:config',1,zhook_handle)
+IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
 END SUBROUTINE config
 !-----------------------------------------------------------------------
@@ -412,11 +392,11 @@ REAL(KIND=JPRB) :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (encode_groupkey)'
 
-IF (lhook) CALL dr_hook('VarBC_allsky:encode_groupkey',0,zhook_handle)
+IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 
 WRITE(cdkey,'(3(i0,x))') kbufrid, ksensor, kchannl
 
-IF (lhook) CALL dr_hook('VarBC_allsky:encode_groupkey',1,zhook_handle)
+IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
 END SUBROUTINE encode_groupkey
 !-----------------------------------------------------------------------
@@ -436,11 +416,11 @@ REAL(KIND=JPRB) :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (decode_groupkey)'
 
-IF (lhook) CALL dr_hook('VarBC_allsky:decode_groupkey',0,zhook_handle)
+IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 
 READ(cdkey,*) kbufrid, ksensor, kchannl
 
-IF (lhook) CALL dr_hook('VarBC_allsky:decode_groupkey',1,zhook_handle)
+IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
 END SUBROUTINE decode_groupkey
 !-----------------------------------------------------------------------
@@ -463,7 +443,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (groupdescr)'
 
-IF (lhook) CALL dr_hook('VarBC_allsky:groupdescr',0,zhook_handle)
+IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 
 CALL decode_groupkey (cdkey, ibufrid, isensor, ichannl)
 
@@ -487,7 +467,7 @@ IF (LEN(cdescr)<ilen) CALL ABOR1(myname//': Increase string length')
 
 cdescr(1:ilen) = cldesc
 
-IF (lhook) CALL dr_hook('VarBC_allsky:groupdescr',1,zhook_handle)
+IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
 END SUBROUTINE groupdescr
 !-----------------------------------------------------------------------
@@ -521,7 +501,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_groups)'
 
-IF (lhook) CALL dr_hook('VarBC_allsky:find_groups',0,zhook_handle)
+IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 
 WRITE(nulout,'(a)') myname//': Looking for allsky radiance data groups..'
 
@@ -539,7 +519,7 @@ IF (lbc_allsky .AND. ins>0) THEN
     ibufrid = ysensors(is)%nbufrid
     isensor = ysensors(is)%nsensor
 
-    DO ichannl = 1, jpmxch_varbc_allsky
+    DO ichannl = 1, JPMXTOCH
 
       IF (yconfig(isensor,ichannl)%nparam==0) CYCLE
 
@@ -558,7 +538,7 @@ IF (lbc_allsky .AND. ins>0) THEN
 
 ENDIF
 
-IF (lhook) CALL dr_hook('VarBC_allsky:find_groups',1,zhook_handle)
+IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
 END SUBROUTINE find_groups
 !-----------------------------------------------------------------------------
@@ -590,12 +570,12 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_min)'
 
-IF (lhook) CALL dr_hook('VarBC_allsky:get_min',0,zhook_handle)
+IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 
 CALL decode_groupkey (cdkey, ibufrid, isensor, ichannl)
 
 if(isensor == -1 .or. ichannl == -1 )then
-  IF (lhook) CALL dr_hook('VarBC_allsky:get_min',1,zhook_handle)
+  IF (lhook) CALL dr_hook(myname,1,zhook_handle)
   return
 endif
 
@@ -613,7 +593,7 @@ ldmode     = yconfig(isensor,ichannl)%llmode
 pdfgdep    = yconfig(isensor,ichannl)%dfgdep
 ldmaskrs   = yconfig(isensor,ichannl)%llmaskrs
 
-IF (lhook) CALL dr_hook('VarBC_allsky:get_min',1,zhook_handle)
+IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
 END SUBROUTINE get_min
 !-----------------------------------------------------------------------------
@@ -634,7 +614,7 @@ CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_sensors)'
 
 #include "openmp_obs.h"
 
-IF (lhook) CALL dr_hook('VarBC_allsky:find_sensors',0,zhook_handle)
+IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 
 WRITE(nulout,'(a)') &
  &   myname//': Checking ODB for available bufrid/sensor combinations'
@@ -666,13 +646,13 @@ kns = ic
 
 CALL putdb('GETSATID', 0, iret, info, 0, zinfo, 0)
 
-IF (lhook) CALL dr_hook('VarBC_allsky:find_sensors',1,zhook_handle)
+IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
 END SUBROUTINE find_sensors
 !-----------------------------------------------------------------------------
 
 SUBROUTINE get_predictors ( cdkey, knparam, &
-                          & kpredcs, pparams, ldreset, kcstart, pdfgdep, pqcparms)
+                          & kpredcs, pparams, ldreset, kcstart, pdfgdep)
 
 ! Return list of predictors, a-priori parameter values, ..
  
@@ -682,19 +662,18 @@ LOGICAL           , INTENT(OUT) :: ldreset
 INTEGER(KIND=JPIM), INTENT(OUT) :: kpredcs(jpmxnp)
 REAL(KIND=JPRB)   , INTENT(OUT) :: pparams(jpmxnp)
 REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
-REAL(KIND=JPRB)   , INTENT(OUT) :: pqcparms(jpmxnqc)
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_predictors)'
 
 INTEGER(KIND=JPIM) :: ibufrid, isensor, ichannl
 REAL(KIND=JPRB)    :: zhook_handle
 
-IF (lhook) CALL dr_hook('VarBC_allsky:get_predictors',0,zhook_handle)
+IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 
 CALL decode_groupkey (cdkey, ibufrid, isensor, ichannl)
 
 IF ( (isensor>=0 .AND. isensor<=MXSENSOR) .AND. &
-   & (ichannl>=1 .AND. ichannl<=jpmxch_varbc_allsky) ) THEN
+   & (ichannl>=1 .AND. ichannl<=JPMXTOCH) ) THEN
 
   knparam = yconfig(isensor,ichannl)%nparam
   IF (knparam>0) THEN
@@ -704,7 +683,6 @@ IF ( (isensor>=0 .AND. isensor<=MXSENSOR) .AND. &
   kcstart = yconfig(isensor,ichannl)%ncstart
   ldreset = yconfig(isensor,ichannl)%lreset
   pdfgdep = yconfig(isensor,ichannl)%dfgdep
-  pqcparms(1:jpmxnqc)= yconfig(isensor,ichannl)%qcparms(1:jpmxnqc)
 
 ELSE
 
@@ -713,7 +691,7 @@ ELSE
 
 ENDIF
 
-IF (lhook) CALL dr_hook('VarBC_allsky:get_predictors',1,zhook_handle)
+IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
 END SUBROUTINE get_predictors
 !-----------------------------------------------------------------------------
@@ -744,7 +722,7 @@ CHARACTER(LEN=*), PARAMETER :: myname = modname//' (set_varbcix)'
 
 #include "openmp_obs.h"
 
-IF (lhook) CALL dr_hook('VarBC_allsky:set_varbcix',0,zhook_handle)
+IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 
 WRITE (nulout,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
@@ -775,7 +753,7 @@ ENDDO
 
 CALL PUTDB('VARBC_ALLSKY',0,iret,info,0,zinfo,0)
 
-IF (lhook) CALL dr_hook('VarBC_allsky:set_varbcix',1,zhook_handle)
+IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
 END SUBROUTINE set_varbcix
 !-----------------------------------------------------------------------------

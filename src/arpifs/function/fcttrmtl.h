@@ -1,5 +1,6 @@
 !*
 !     ------------------------------------------------------------------
+#ifdef DOC
 
 !     AVIS AUX GENS DE LA PHYSIQUE :
 !     WARNING TO PHYSICS PEOPLE    :
@@ -13,6 +14,7 @@
 !     CE CHOUIA FAIT EFFECTIVEMENT PLAISIR!
 !     I ENJOYED REALLY THIS CHOUIA!
 !     ------------------------------------------------------------------
+#endif
 !     FUNCTION FOR COMPUTATION OF Es (tangent linear)
 !         INPUT : PTART = TEMPERATURE
 !                 PDELART = 0 if it is for water

@@ -41,7 +41,7 @@ logical :: LLrobhdr, LLrobody, LLsathdr, LLsatbody, &
 INTEGER(KIND=JPIM), allocatable :: idx(:)
 INTEGER(KIND=JPIM) :: jpool, j, jcol, jrow, jpoolid, iret, jup
 INTEGER(KIND=JPIM) :: nrows, nra, ncols, icount, ime, itgtidx, isum
-INTEGER(KIND=JPIM) :: ifailmsg, idctx, imxupd, imxenkf, imxfcdiag, iexecv
+INTEGER(KIND=JPIM) :: ifailmsg, idctx, imxupd, imxenkf, iexecv
 INTEGER(KIND=JPIM) :: iobstype, icodetype
 REAL(KIND=JPRB) :: ZINFO(0)
 character(len=9) ::  obsort_
@@ -64,11 +64,8 @@ LLrobhdr  = (clwhat == 'HDR' .or. clwhat == 'RADIANCE' .or. clwhat == 'AUXILIARY
 LLmobhdr  = (clwhat == 'INDEX' .or. clwhat == 'TIMESLOT_INDEX')
 LLrobody  = (clwhat == 'BODY' .or. clwhat == 'ERRSTAT' .or. clwhat(1:7) == 'UPDATE_' .or. clwhat == 'AUXILIARY_BODY')
 LLsathdr  = (clwhat == 'SATHDR' .or. clwhat == 'SAT' .or. clwhat == 'MODSURF'  .or. &
-             clwhat == 'ALLSKY' .or. clwhat == 'CLOUD_SINK' .or. &
-             clwhat == 'GBRAD' .or. clwhat == 'CONV' .or. clwhat == 'COLLOCATED_IMAGER_INFORMATION')
-LLsatbody = (clwhat == 'SATBODY' .or. clwhat == 'SURFEMISS_BODY' .or. clwhat == 'ALLSKY_BODY' .or. &
-             clwhat == 'GBRAD_BODY' .or. clwhat == 'RESAT_AVERAGING_KERNEL' .or. &
-                                             &    clwhat == 'CONV_BODY' .or. clwhat == 'RADIANCE_BODY')
+             clwhat == 'ALLSKY' .or. clwhat == 'CO2_SINK' .or. clwhat == 'CLOUD_SINK' .or. clwhat == 'SURFEMISS')
+LLsatbody = (clwhat == 'SATBODY' .or. clwhat == 'SURFEMISS_BODY' .or. clwhat == 'ALLSKY_BODY')
 LLsatpred = (clwhat == 'SATPRED')
 
 !== Grab my PE's contribution (all pools that belong to me)
@@ -102,8 +99,7 @@ CALL ctxid(COPENDB(NACTIVEDB), clview, ktype, idctx, ifailmsg, iret)
 if (iret < 0) then
   imxupd = ODB_getval(khandle_in, '$nmxupd')
   imxenkf = ODB_getval(khandle_in, '$nmxenkf')
-  imxfcdiag = ODB_getval(khandle_in, '$nmxfcdiag')
-  CALL ctxinitdb(COPENDB(NACTIVEDB), clview, ktype, imxupd, imxenkf, imxfcdiag)
+  CALL ctxinitdb(COPENDB(NACTIVEDB), clview, ktype, imxupd, imxenkf)
   CALL ctxid(COPENDB(NACTIVEDB), clview, ktype, idctx, ifailmsg, iret)
 endif
 
@@ -118,8 +114,8 @@ else ! Check SQL-by-SQL by using fault-tolerant ODB_addview() to prevent unneces
       cltrueview = ctx(idctx,it)%view(j)%name
       iret = ODB_addview(khandle_in, cltrueview, abort=.FALSE.)
       if (iret <= 0) then
-!       write(0,*) '***Warning [XCHANGEDATADB]: Failed to obtain view-handle for "'//trim(cltrueview)//'" : iret=',iret
-!       write(0,*) '                        --> Context in concern=('//trim(clview)//',',ktype,') skipped altogether'
+        write(0,*) '***Warning [XCHANGEDATADB]: Failed to obtain view-handle for "'//trim(cltrueview)//'" : iret=',iret
+        write(0,*) '                        --> Context in concern=('//trim(clview)//',',ktype,') skipped altogether'
         icount = icount + 1
         LLret = .TRUE.
       endif

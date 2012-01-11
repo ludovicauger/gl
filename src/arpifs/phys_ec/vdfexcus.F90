@@ -20,8 +20,6 @@ SUBROUTINE VDFEXCUS (KIDIA , KFDIA, KLON, KLEV, PTMST,&
 !     M. Ko"hler      25/09/07     add mixed layer
 !                                  reduce K towards MO higher up 
 !     M. Janiskova    19/12/07     modified wind shear for Ri computation
-!     M. Janiskova    14/01/11     new transition from LTG to MO in stable
-!                                  BL close to surface (as in vdfexcu)
 
 !     PURPOSE
 !     -------
@@ -128,17 +126,15 @@ REAL(KIND=JPRB) ::    ZENTRSFC, ZWTVENTR, ZCFHNEW, Z2GEOMF,&
                     & ZCFNC1, ZDRORO, ZSCF, ZEPS, &
                     & ZZ, ZDH, ZDL, ZETA, ZPHIKH, ZPHIKM, ZPHIKHI, ZPHIKMI,&
                     & ZDHZZ, ZKH, ZREPUST, ZCONS13, ZRG, &
-                    & ZX2, ZIFMOM, ZIFMOH, &
+                    & ZX2, ZBM, ZBH, ZCM, ZCH, ZIFMOM, ZIFMOH, &
                     & ZDUDZ, ZDUDZ1, ZDUDZ2, &
-                    & ZZH, ZIFLTGM, ZIFLTGH, ZKLENMO
+                    & ZZH, ZIFLTGM, ZIFLTGH, ZLENMO
 
 REAL(KIND=JPRB) ::    Z1S, Z2S, Z3S, Z4S, Z5S, Z6S, ZZI, ZZI2, ZCC, &
                     & ZCONS2, ZCONS3, ZCONS8, ZCONS9, ZCONS10, ZCONS11, &
                     & ZCONS23, ZALH2, ZALM2, ZHLM, ZHLM2, ZLIM, ZLIM2, &
                     & ZUMBETA, ZCFNC, ZCONSHG
-REAL(KIND=JPRB) :: ZKLEN, ZKLEN2, ZALFA, ZIFM, ZIFH
-REAL(KIND=JPRB) :: ZKLENT, ZKLENT2, ZKLENMOT, ZALFAT
-REAL(KIND=JPRB) :: ZSQRT1, ZSQRT2
+REAL(KIND=JPRB) :: ZSQRT1, ZSQRT2, ZSQRT3, ZSQRT4, ZSQRT5, ZSQRT6
 
 LOGICAL :: LLMONOB
 
@@ -170,14 +166,8 @@ ZENTRSFC  = 0.2_JPRB       ! factor for surface based top entrainment
 ZCD       = 1.0_JPRB
 ZCB       = 5.0_JPRB
 ZEPS      = 1.E-10_JPRB
-!or ZKLENMO    = 150.0_JPRB
-ZKLENMO   = 300.0_JPRB    ! transition length scale LTG to MO
-ZKLENMOT  = 150.0_JPRB    ! transition length scale LTG to MO for heat 
-                          ! below 1500m
-!or ZKLEN     = 150.0_JPRB     ! ??? to be checked
-ZKLEN     = 300.0_JPRB    ! asymptotic K length scale troposphere
-ZKLENT    = 150.0_JPRB    ! asymptotic K length scale troposphere for heat
-                          ! below 1500m
+!or ZLENMO    = 150.0_JPRB
+ZLENMO    = 300.0_JPRB
 
 ZCONS2    = (0.5_JPRB*RKAP)/RG
 ZCONS3    = 1.0_JPRB/RLAM
@@ -282,10 +272,8 @@ DO JK = KLEV-1, 1, -1
 
 !           STABLE PHI-FUNCTIONS
 
-!      ZPHIM(JL) = PHIMS(ZETA)
-!      ZPHIH(JL) = PHIHS(ZETA)
-      ZPHIM(JL) = 1.0_JPRB+RCHETA*ZETA
-      ZPHIH(JL) = (1.0_JPRB+RCHETB*ZETA)**2
+      ZPHIM(JL) = PHIMS(ZETA)
+      ZPHIH(JL) = PHIHS(ZETA)
  
     ENDIF
 
@@ -310,28 +298,22 @@ DO JK = KLEV-1, 1, -1
 !           THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
 
         ZZH     = 0.5_JPRB * ZRG * (PGEOM1(JL,JK)+PGEOM1(JL,JK+1)) + PZ0MM(JL)
-        ZKLEN2  = RKAP * ZZH * ZKLEN / ( RKAP * ZZH + ZKLEN )
-        ZALFA   = EXP(-ZZH/ZKLENMO)
-
-        IF (PGEOM1(JL,JK)*ZRG < 1500.0_JPRB) THEN
-          ZKLENT2 = RKAP * ZZH * ZKLENT / ( RKAP * ZZH + ZKLENT )
-          ZALFAT  = EXP(-ZZH/ZKLENMOT)
-        ELSE
-          ZKLENT2 = ZKLEN2
-          ZALFAT  = ZALFA
-        ENDIF
-
         ZSCF    = SQRT(1.0_JPRB+ZCD*ZRI(JL))
-!NL       ZIFLTGM = 1.0_JPRB/(1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)/ZSCF) !F(LTG),M
-        ZIFLTGM = ZSCF/(ZSCF+2.0_JPRB*ZCB*ZRI(JL))                   !F(LTG),M
+!or      ZIFLTGM = 1.0_JPRB/(1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)/ZSCF) !F(LTG),M
+        ZIFLTGM = ZSCF/(ZSCF+2.0_JPRB*ZCB*ZRI(JL))
         ZIFLTGH = 1.0_JPRB/(1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)*ZSCF) !F(LTG),H
+        ZSQRT3 = SQRT(ZIFLTGM)
+        ZBM = RKAP*ZZH*ZSQRT3
+        ZSQRT4 = SQRT(ZIFLTGH)
+        ZBH = RKAP*ZZH*ZSQRT4
+        ZSQRT5 = SQRT(ZIFMOM)
+        ZCM = ZLENMO*ZSQRT5
+        ZSQRT6 = SQRT(ZIFMOH)
+        ZCH = ZLENMO*ZSQRT6
 
-!linear interpolation MO and LTG
-        ZIFM    = ZALFA * ZIFLTGM  + (1.0_JPRB-ZALFA) *  ZIFMOM 
-        ZIFH    = ZALFAT * ZIFLTGH + (1.0_JPRB-ZALFAT) * ZIFMOH
+        PCFM(JL,JK) = ZDUDZ * (ZBM*ZCM/(ZBM+ZCM))**2
+        PCFH(JL,JK) = ZDUDZ * (ZBH*ZCH/(ZBH+ZCH))**2
 
-        PCFM(JL,JK) = ZDUDZ * ZKLEN2**2  * ZIFM
-        PCFH(JL,JK) = ZDUDZ * ZKLENT2**2 * ZIFH
       ELSE  ! Louis
         Z2GEOMF =PGEOM1(JL,JK)+PGEOM1(JL,JK+1)+ZCONSHG*PZ0MM(JL)
         ZLIM = RLPBETA+ZUMBETA/(1.0_JPRB+(Z2GEOMF*Z2GEOMF)/ZHLM2)

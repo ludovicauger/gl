@@ -29,6 +29,7 @@ USE YOMLUN    ,ONLY : NULOUT
 
 IMPLICIT NONE
 
+#ifdef DOC
 ! **** *PROFILECHET* 
 
 !---------------------------------------------------------------- 
@@ -46,10 +47,9 @@ IMPLICIT NONE
 !   -------------
 !   2004-10, F. Bouyssel : cleaning
 !   2007-05, F. Bouyssel : add PFCLL, PFCLN
-!   2011-06: M. Jerczynski - some cleaning to meet norms
 
 !----------------------------------------------------------------
-
+#endif
 !-------------------------------------------------
 !  Dummy variables 
 !-------------------------------------------------

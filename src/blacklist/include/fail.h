@@ -17,7 +17,7 @@ void BL_reset_fail()
 #define MONTHLY      1 
 #define CONSTANT     2
 #define EXPERIMENTAL 3
-#define USE_EMISKF_ONLY    4
+#define WHITELIST    4
 #define ABORT_func   8
 #define MDI_failure  9
 
@@ -64,7 +64,7 @@ PRIVATE int fail(int reason, double seriousness
     irc = 0;
     break;
   case ABORT_func:
-  case USE_EMISKF_ONLY:
+  case WHITELIST:
     seriousness = 1;
     /* no break here */
   case MDI_failure:

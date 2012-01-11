@@ -97,12 +97,12 @@ Subroutine rttov_eddington_ad ( &
   Real (Kind=jprb),         Intent (out)   :: cld_bt       (nchannels) ! Radiances
   Real (Kind=jprb),         Intent (inout) :: cld_bt_ad    (nchannels) ! Radiances
 
-!INTF_END
+!INTF
 
-#include "rttov_boundaryconditions.intfb.h"
-#include "rttov_integratesource.intfb.h"
-#include "rttov_boundaryconditions_ad.intfb.h"
-#include "rttov_integratesource_ad.intfb.h"
+#include "rttov_boundaryconditions.h"
+#include "rttov_integratesource.h"
+#include "rttov_boundaryconditions_ad.h"
+#include "rttov_integratesource_ad.h"
 
 !* Local variables
   Real (Kind=jprb), Dimension (nchannels,nlevels) :: dp      ! D+ for boundary conditions
@@ -433,6 +433,6 @@ Subroutine rttov_eddington_ad ( &
 
   End do
 
-  if (lhook) call dr_hook('RTTOV_EDDINGTON_AD',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_EDDINGTON_AD',1_jpim,zhook_handle)
 
 End Subroutine rttov_eddington_ad

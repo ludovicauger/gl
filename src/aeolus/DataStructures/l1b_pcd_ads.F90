@@ -53,36 +53,21 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
   !                             to prevent these conditions to enter a numerical
   !                             calculation (which causes reporting of errors 
   !                             at the NEC machine at MF)
-  !      18-Nov-2010 J. de Kloe adapted to L1B v5.06, IODD v3.11
-  !      01-Dec-2010 J. de Kloe implemented AsciiWrite subroutines
-  !      02-Dec-2010 J. de Kloe implemented Write and GetByteSize subroutines
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i8_, real2txt, is_NaN, is_NegInf, is_PosInf, &
-                      missing_real
+  USE Numerics, only: i8_, real2txt, is_NaN, is_NegInf, is_PosInf
   USE DataSetDescriptor, only: DSD_type
-  USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, &
-       InitDateTime, read_DateTime_from_bin_file, &
-       write_DateTime_to_bin_file, &
-       read_IntAs_from_bin_file, missing_indicator_IntAs, IntAs, &
-       read_IntAuc_from_bin_file, missing_indicator_IntAuc, IntAuc, &
-       read_IntAl_from_bin_file, missing_indicator_IntAl, IntAl, &
-       read_FAdoxy_from_bin_file, missing_indicator_FAdoxy, FAdoxy, &
-       read_Boolean_from_bin_file, write_Boolean_to_bin_file,&
-       int2txt, maxlen_DateTime_KVT, c_bytelen_DateTime, &
-       read_SpareBytes_from_bin_file, write_SpareBytes_to_bin_file, &
-       maxlen_FAdoxy_full, SetFAdoFull_or_Missing, maxlen_IntAucFlags, &
-       maxlen_IntAuc, SetIntAuc_or_missing, SetIntAucFlags, &
-       maxlen_IntAl, SetIntAl_or_missing, maxlen_IntAs, SetIntAs_or_missing, &
-       c_bytelen_IntAs, c_bytelen_IntAuc, c_bytelen_IntAl, c_bytelen_FAdoxy, &
-       Write_IntAs_to_bin_file, Write_IntAuc_to_bin_file, &
-       Write_IntAl_to_bin_file, Write_FAdoxy_to_bin_file, c_bytelen_Bool
+  USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, InitDateTime, &
+                              read_DateTime_from_bin_file, &
+                              read_IntAs_from_bin_file, missing_indicator_IntAs, IntAs, &
+                              read_IntAuc_from_bin_file, missing_indicator_IntAuc, IntAuc, &
+                              read_IntAl_from_bin_file, missing_indicator_IntAl, IntAl, &
+                              read_FAdoxy_from_bin_file, missing_indicator_FAdoxy, FAdoxy, &
+                              read_Boolean_from_bin_file,&
+                              int2txt, maxlen_DateTime_KVT, read_SpareBytes_from_bin_file
   USE DirectBinaryIO, only: SetFilePointer
-  USE ErrorHandler, only: no_error, error_programming, error_allocate, &
-       error_reading_file, error_writing_file
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
-  USE LunManager, only: fileunit_stdout, get_filename
+  USE ErrorHandler, only: no_error, error_programming, error_allocate, error_reading_file
   !  #]
   !  #[ type definitions
   implicit none
@@ -92,37 +77,37 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
   !real(FAdoxy), parameter :: minus_one = -1._FAdoxy
   real(FAdoxy), parameter :: delta     =  1.e-10_FAdoxy
 
-  TYPE ErrorQuantifierType ! see sec. 6.3.2, table 6-115, of L1B_iodd v3.11
-     real(FAdoxy) :: error_quant_Mie                ! [m/s]
-     real(FAdoxy) :: error_quant_Rayleigh           ! [m/s]
-     real(FAdoxy) :: error_quant_Rayleigh_channel_A ! [a.u.]
-     real(FAdoxy) :: error_quant_Rayleigh_channel_B ! [a.u.]
+  TYPE ErrorQuantifierType ! see sec. 6.3.2, table 6-11, of L1B_iodd v3.6
+     real(FAdoxy) :: error_quant_Mie
+     real(FAdoxy) :: error_quant_Rayleigh
+     real(FAdoxy) :: error_quant_Rayleigh_channel_A
+     real(FAdoxy) :: error_quant_Rayleigh_channel_B
   END TYPE ErrorQuantifierType
 
-  TYPE Mie_Core_Char_type  ! see sec. 6.3.2, table 6-121, of L1B_iodd v3.11
-     real(FAdoxy)    :: Peak_Position   ! [ACCD pixel index]
-     real(FAdoxy)    :: FWHM            ! [ACCD pixel] or [ACCD pixel index]?
-     real(FAdoxy)    :: Amplitude       ! [ACCD counts]
-     real(FAdoxy)    :: Offset          ! [ACCD counts]
+  TYPE Mie_Core_Char_type  ! see sec. 6.3.2, table 6-17, of L1B_iodd v3.6
+     real(FAdoxy)    :: Peak_Position
+     real(FAdoxy)    :: FWHM
+     real(FAdoxy)    :: Amplitude
+     real(FAdoxy)    :: Offset
      integer(IntAuc) :: Error_flag ! changed in L1B v5.0 bool=>intauc
-     real(FAdoxy)    :: Residual_Error  ! [a.u.]
+     real(FAdoxy)    :: Residual_Error
      integer(IntAuc) :: Num_Iterations
   END TYPE Mie_Core_Char_type
 
-  TYPE Obs_Alt_Bin_PCD_type ! see sec. 6.3.2, table 6-113, of L1B_iodd v3.11
+  TYPE Obs_Alt_Bin_PCD_type ! see sec. 6.3.2, table 6-9, of L1B_iodd v3.6
      TYPE(ErrorQuantifierType) :: error_quantifier
-     real(FAdoxy) :: Mie_wind_velocity_std_dev      ! [m/s]
-     real(FAdoxy) :: Rayleigh_wind_velocity_std_dev ! [m/s]
-     real(FAdoxy) :: Mie_useful_signal_std_dev      ! [a.u.]
-     real(FAdoxy) :: Rayleigh_useful_signal_stdev_A ! [a.u.]
-     real(FAdoxy) :: Rayleigh_useful_signal_stdev_B ! [a.u.]
+     real(FAdoxy) :: Mie_wind_velocity_std_dev
+     real(FAdoxy) :: Rayleigh_wind_velocity_std_dev
+     real(FAdoxy) :: Mie_useful_signal_std_dev
+     real(FAdoxy) :: Rayleigh_useful_signal_stdev_A
+     real(FAdoxy) :: Rayleigh_useful_signal_stdev_B
      TYPE(Mie_Core_Char_type) :: Mie_Core_Char
-     real(FAdoxy) :: scattering_ratio               ! [a.u.]
-     real(FAdoxy) :: refined_scattering_ratio       ! [a.u.] added in L1B v5.0
-     real(FAdoxy) :: Mie_snr                        ! [a.u.]
-     real(FAdoxy) :: refined_Mie_snr                ! [a.u.] added in L1B v5.0
-     real(FAdoxy) :: Rayleigh_snr_channel_A         ! [a.u.]
-     real(FAdoxy) :: Rayleigh_snr_channel_B         ! [a.u.]
+     real(FAdoxy) :: scattering_ratio
+     real(FAdoxy) :: refined_scattering_ratio ! added in L1B v5.0
+     real(FAdoxy) :: Mie_snr
+     real(FAdoxy) :: refined_Mie_snr          ! added in L1B v5.0
+     real(FAdoxy) :: Rayleigh_snr_channel_A
+     real(FAdoxy) :: Rayleigh_snr_channel_B
   END TYPE Obs_Alt_Bin_PCD_type
 
   ! define the missing value used in the L1B file for both
@@ -135,20 +120,20 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
   ! to enable translation to our missing_indicator_FAdoxy value
   real(FAdoxy), parameter :: missing_snr_ratio = -1.0_FAdoxy
 
-  TYPE Meas_Alt_Bin_PCD_type ! see sec. 6.3.2, table 6-119, of L1B_iodd v3.11
+  TYPE Meas_Alt_Bin_PCD_type ! see sec. 6.3.2, table 6-15, of L1B_iodd v3.6
      logical     :: Mie_meas_invalid
      logical     :: Rayleigh_meas_invalid
      logical     :: Invalid_Mie_peak
      TYPE(Mie_Core_Char_type) :: Mie_Core_Char
-     real(FAdoxy):: scattering_ratio         ! [a.u.] set to -1.0 if missing
-     real(FAdoxy):: refined_scattering_ratio ! [a.u.] dito, added in L1B v5.0
-     real(FAdoxy):: Mie_snr                  ! [a.u.] set to -1.0 if missing
-     real(FAdoxy):: refined_Mie_snr          ! [a.u.] dito, added in L1B v5.0
-     real(FAdoxy):: Rayleigh_snr_channel_A   ! [a.u.] set to -1.0 if missing
-     real(FAdoxy):: Rayleigh_snr_channel_B   ! [a.u.] set to -1.0 if missing
+     real(FAdoxy):: scattering_ratio
+     real(FAdoxy):: refined_scattering_ratio ! added in L1B v5.0
+     real(FAdoxy):: Mie_snr
+     real(FAdoxy):: refined_Mie_snr          ! added in L1B v5.0
+     real(FAdoxy):: Rayleigh_snr_channel_A
+     real(FAdoxy):: Rayleigh_snr_channel_B
   END TYPE Meas_Alt_Bin_PCD_type
 
-  TYPE Observation_PCD_type ! see sec. 6.3.2, table 6-111, of L1B_iodd v3.11
+  TYPE Observation_PCD_type ! see sec. 6.3.2, table 6-7, of L1B_iodd v3.6
      integer(IntAl) :: nr_meas_laser_freq_unlocked
      integer(IntAl) :: nr_ref_laser_freq_unlocked
      integer(IntAl) :: nr_sat_not_on_target_meas
@@ -156,50 +141,43 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
      integer(IntAl) :: nr_corrupt_rayleigh_meas
      integer(IntAl) :: nr_corrupt_mie_ref_pulses
      integer(IntAl) :: nr_corrupt_rayleigh_ref_pulses
-     real(FAdoxy)   :: avg_laser_freq_offset           ! [GHz]
-     real(FAdoxy)   :: avg_UV_energy                   ! [mJ]
-     real(FAdoxy)   :: laser_freq_offset_std_dev       ! [GHz]
-     real(FAdoxy)   :: UV_energy_std_dev               ! [mJ]
+     real(FAdoxy)   :: avg_laser_freq_offset
+     real(FAdoxy)   :: avg_UV_energy
+     real(FAdoxy)   :: laser_freq_offset_std_dev
+     real(FAdoxy)   :: UV_energy_std_dev
      integer(IntAl) :: nr_invalid_mie_peak
      TYPE(Obs_Alt_Bin_PCD_type), dimension(:), pointer :: Obs_Alt_Bin_PCD
      integer(IntAl) :: nr_mie_invalid_meas
      integer(IntAl) :: nr_mie_invalid_ref_pulses
      integer(IntAl) :: nr_rayleigh_invalid_meas
      integer(IntAl) :: nr_rayleigh_invalid_ref_pulses
-     real(FAdoxy)   :: mie_mean_emitted_freq           ! [GHz]
-     real(FAdoxy)   :: mie_emitted_freq_std_dev        ! [GHz]
-     real(FAdoxy)   :: rayleigh_mean_emitted_freq      ! [GHz]
-     real(FAdoxy)   :: rayleigh_emitted_freq_std_dev   ! [GHz]
+     real(FAdoxy)   :: mie_mean_emitted_freq
+     real(FAdoxy)   :: mie_emitted_freq_std_dev
+     real(FAdoxy)   :: rayleigh_mean_emitted_freq
+     real(FAdoxy)   :: rayleigh_emitted_freq_std_dev
      logical        :: multimode_ratio_quality_flag
      ! 4-byte spare
   END TYPE Observation_PCD_type
 
-  TYPE Measurement_PCD_type ! see sec. 6.3.2, table 6-117, of L1B_iodd v3.11
+  TYPE Measurement_PCD_type ! see sec. 6.3.2, table 6-13, of L1B_iodd v3.6
      integer(IntAl) :: num_mie_invalid_ref_pulses
      integer(IntAl) :: num_rayleigh_invalid_ref_pulses
-     !
-     ! the next 4 fields have been added with IODD v3.11 (L1B v5.06) 
-     real(FAdoxy)   :: mie_ref_pulse_DCO
-     real(FAdoxy)   :: rayleigh_ref_pulse_DCO
-     real(FAdoxy)   :: mie_meas_pulse_DCO
-     real(FAdoxy)   :: rayleigh_meas_pulse_DCO
-     !
-     real(FAdoxy)   :: avg_laser_freq_offset         ! [GHz]
-     real(FAdoxy)   :: avg_UV_energy                 ! [mJ]
-     real(FAdoxy)   :: laser_freq_offset_std_dev     ! [GHz]
-     real(FAdoxy)   :: UV_energy_std_dev             ! [mJ]
+     real(FAdoxy)   :: avg_laser_freq_offset
+     real(FAdoxy)   :: avg_UV_energy
+     real(FAdoxy)   :: laser_freq_offset_std_dev
+     real(FAdoxy)   :: UV_energy_std_dev
      TYPE(Meas_Alt_Bin_PCD_type), dimension(:), pointer :: Meas_Alt_Bin_PCD
-     real(FAdoxy)   :: vel_of_att_uncertainty_error  ! [m/s]
-     real(FAdoxy)   :: mie_mean_emitted_freq         ! [GHz]
-     real(FAdoxy)   :: mie_emitted_freq_std_dev      ! [GHz]
-     real(FAdoxy)   :: reference_pulse_FWHM          ! [ACCD pixel ?index]
-     real(FAdoxy)   :: rayleigh_mean_emitted_freq    ! [GHz]
-     real(FAdoxy)   :: rayleigh_emitted_freq_std_dev ! [GHz]
+     real(FAdoxy)   :: vel_of_att_uncertainty_error
+     real(FAdoxy)   :: mie_mean_emitted_freq
+     real(FAdoxy)   :: mie_emitted_freq_std_dev
+     real(FAdoxy)   :: reference_pulse_FWHM
+     real(FAdoxy)   :: rayleigh_mean_emitted_freq
+     real(FAdoxy)   :: rayleigh_emitted_freq_std_dev
      logical        :: uv_energy_quality_flag
      ! 8-byte spare
   END TYPE Measurement_PCD_type
 
-  TYPE L1B_PCD_ADS_type ! see sec. 6.3.2, table 6-109, of L1B_iodd v3.11
+  TYPE L1B_PCD_ADS_type ! see sec. 6.3.2, table 6-5, of L1B_iodd v3.6
      type(DateTimeType)    :: start_of_obs_datetime
      integer(IntAs)        :: nmeas
      integer(IntAs)        :: npulses
@@ -223,112 +201,24 @@ contains
 
   end subroutine Init_ErrorQuantifier
     !  #]
-  subroutine Print_ErrorQuantifier(error_quantifier, prefix, error_flag)
+  subroutine Print_ErrorQuantifier(error_quantifier)
     !  #[
-    TYPE(ErrorQuantifierType), intent(in)  :: error_quantifier ! input
-    character(len=*),          intent(in)  :: prefix           ! input
-    integer,                   intent(out) :: error_flag       ! output
+    TYPE(ErrorQuantifierType), intent(in) :: error_quantifier
 
-    call AsciiWrite_ErrorQuantifier(error_quantifier, fileunit_stdout,&
-                                    prefix, error_flag)
+    ! local variables
+    character(len=13) :: txt
+
+    txt = real2txt(error_quantifier%error_quant_Mie)
+    print *,"...Error_Quantifier%error_quant_Mie                = ",txt
+    txt = real2txt(error_quantifier%error_quant_Rayleigh)
+    print *,"...Error_Quantifier%error_quant_Rayleigh           = ",txt
+    txt = real2txt(error_quantifier%error_quant_Rayleigh_channel_A)
+    print *,"...Error_Quantifier%error_quant_Rayleigh_channel_A = ",txt
+    txt = real2txt(error_quantifier%error_quant_Rayleigh_channel_B)
+    print *,"...Error_Quantifier%error_quant_Rayleigh_channel_B = ",txt
 
   end subroutine Print_ErrorQuantifier
     !  #]  
-  subroutine AsciiWrite_ErrorQuantifier(error_quantifier, fileunit,&
-                                        prefix, error_flag)
-    !  #[
-    TYPE(ErrorQuantifierType), intent(in)  :: error_quantifier ! input
-    integer,                   intent(in)  :: fileunit         ! input
-    character(len=*),          intent(in)  :: prefix           ! input
-    integer,                   intent(out) :: error_flag       ! output
-
-    ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
-
-    error_flag = no_error
-
-    write(fileunit,"(a)",err=999) "REALACC(12)"
-
-    call SetFAdoFull_or_Missing(error_quantifier%error_quant_Mie,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%error_quant_Mie                = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(error_quantifier%error_quant_Rayleigh,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%error_quant_Rayleigh           = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(error_quantifier%&
-                                error_quant_Rayleigh_channel_A,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%error_quant_Rayleigh_channel_A = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(error_quantifier%&
-                                error_quant_Rayleigh_channel_B,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%error_quant_Rayleigh_channel_B = "//trim(str_FAdoxy)
-
-    write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    return
-
-999 call logmsg(log_error,"ERROR in AsciiWrite_ErrorQuantifier "//&
-         "error while writing to outputfile: "//trim(get_filename(fileunit)))
-    error_flag = error_writing_file
-    return
-
-  end subroutine AsciiWrite_ErrorQuantifier
-    !  #]  
-  function GetByteSize_ErrorQuantifier() result(c_bytesize)
-    !  #[
-    integer(IntAl) :: c_bytesize ! result
-
-    c_bytesize = 4*c_bytelen_FAdoxy
-                 ! 4 items in total
-
-    ! typical sizes
-    ! memory size = 4*8 = 32 bytes
-    ! file   size = 4*8 = 32 bytes
-  end function GetByteSize_ErrorQuantifier
-    !  #]
-  subroutine Write_ErrorQuantifier(fileunit, Error_Quantifier, error_flag)
-    !  #[
-    integer,                   intent(in)  :: fileunit         ! input
-    TYPE(ErrorQuantifierType), intent(in)  :: Error_Quantifier ! input
-    integer,                   intent(out) :: error_flag       ! result
-
-    error_flag = no_error
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Error_Quantifier%error_quant_Mie, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Error_Quantifier%error_quant_Rayleigh, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Error_Quantifier%error_quant_Rayleigh_channel_A, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Error_Quantifier%error_quant_Rayleigh_channel_B, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-   
-    return
-
-999 call logmsg(log_error,"ABORTING subroutine Write_ErrorQuantifier")
-    return
-
-  end subroutine Write_ErrorQuantifier
-    !  #]
   subroutine Read_ErrorQuantifier(fileunit, Error_Quantifier, error_flag)
     !  #[
     integer,                   intent(in)  :: fileunit
@@ -371,146 +261,27 @@ contains
     Mie_Core_Char%Num_Iterations= missing_indicator_IntAuc
   end subroutine Init_Mie_Core_Char
     !  #]
-  subroutine Print_Mie_Core_Char(Mie_Core_Char, prefix, error_flag)
+  subroutine Print_Mie_Core_Char(Mie_Core_Char)
     !  #[
-    TYPE(Mie_Core_Char_type), intent(in)  :: Mie_Core_Char ! input
-    character(len=*),         intent(in)  :: prefix        ! input
-    integer,                  intent(out) :: error_flag    ! output
+    TYPE(Mie_Core_Char_type), intent(in) :: Mie_Core_Char
 
-    call AsciiWrite_Mie_Core_Char(Mie_Core_Char, fileunit_stdout,&
-                                  prefix, error_flag)
+    character(len=13) :: txt
+
+    txt = real2txt(Mie_Core_Char%Peak_Position)
+    print *,"...%Peak_Position = ",txt
+    txt = real2txt(Mie_Core_Char%FWHM)
+    print *,"...%FWHM          = ",txt
+    txt = real2txt(Mie_Core_Char%Amplitude)
+    print *,"...%Amplitude     = ",txt
+    txt = real2txt(Mie_Core_Char%Offset)
+    print *,"...%Offset        = ",txt
+    print *,"...%Error_Flag    = ",Mie_Core_Char%Error_Flag
+    txt = real2txt(Mie_Core_Char%Residual_Error)
+    print *,"...%Residual_Error= ",txt
+    txt = int2txt(Mie_Core_Char%Num_Iterations,int_type="IntAuc")
+    print *,"...%Num_Iterations= ",txt
 
   end subroutine Print_Mie_Core_Char
-    !  #]
-  subroutine AsciiWrite_Mie_Core_Char(Mie_Core_Char, fileunit,&
-                                      prefix, error_flag)
-    !  #[
-    TYPE(Mie_Core_Char_type), intent(in)  :: Mie_Core_Char ! input
-    integer,                  intent(in)  :: fileunit      ! input
-    character(len=*),         intent(in)  :: prefix        ! input
-    integer,                  intent(out) :: error_flag    ! output
-
-    ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
-    character(len=maxlen_IntAucFlags) :: str_IntAucFlags
-    character(len=maxlen_IntAuc)      :: str_IntAuc
-
-    error_flag = no_error
-
-    write(fileunit,"(a)",err=999) "REALACC(12)"
-
-    call SetFAdoFull_or_Missing(Mie_Core_Char%Peak_Position,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Peak_Position = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Mie_Core_Char%FWHM,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%FWHM           = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Mie_Core_Char%Amplitude,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Amplitude      = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Mie_Core_Char%Offset,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Offset         = "//trim(str_FAdoxy)
-
-    write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    call SetIntAucFlags(Mie_Core_Char%Error_Flag,&
-                        str_IntAucFlags,error_flag)
-    IF (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Error_Flag     = "//trim(str_IntAucFlags)
-
-    write(fileunit,"(a)",err=999) "REALACC(12)"
-
-    call SetFAdoFull_or_Missing(Mie_Core_Char%Residual_Error,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Residual_Error = "//trim(str_FAdoxy)
-
-    write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    call SetIntAuc_or_missing(Mie_Core_Char%Num_Iterations,&
-                              str_IntAuc, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Iterations = "//trim(str_IntAuc)
-
-    return
-
-999 call logmsg(log_error,"ERROR in AsciiWrite_Mie_Core_Char "//&
-         "error while writing to outputfile: "//trim(get_filename(fileunit)))
-    error_flag = error_writing_file
-    return
-
-  end subroutine AsciiWrite_Mie_Core_Char
-    !  #]
-  function GetByteSize_Mie_Core_Char() result(c_bytesize)
-    !  #[
-    integer(IntAl) :: c_bytesize ! result
-
-    c_bytesize = 5*c_bytelen_FAdoxy + &
-                 2*c_bytelen_IntAuc
-                 ! 7 items in total
-
-    ! typical sizes
-    ! memory size = 5*8 + 2*2 = 44 bytes
-    ! file   size = 5*8 + 2*1 = 42 bytes
-  end function GetByteSize_Mie_Core_Char
-    !  #]
-  subroutine Write_Mie_Core_Char(fileunit, Mie_Core_Char, error_flag)
-    !  #[
-    integer,                  intent(in)  :: fileunit      ! input
-    TYPE(Mie_Core_Char_type), intent(in)  :: Mie_Core_Char ! input
-    integer,                  intent(out) :: error_flag    ! result
-
-    error_flag = no_error
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Mie_Core_Char%Peak_Position, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Mie_Core_Char%FWHM, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Mie_Core_Char%Amplitude, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Mie_Core_Char%Offset, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_IntAuc_to_bin_file(fileunit, &
-         Mie_Core_Char%Error_Flag, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Mie_Core_Char%Residual_Error, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_IntAuc_to_bin_file(fileunit, &
-         Mie_Core_Char%Num_Iterations, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    return
-
-999 call logmsg(log_error,"ABORTING subroutine Write_Mie_Core_Char")
-    return
-
-  end subroutine Write_Mie_Core_Char
     !  #]
   subroutine Read_Mie_Core_Char(fileunit, Mie_Core_Char, error_flag)
     !  #[
@@ -574,252 +345,51 @@ contains
 
   end subroutine Init_Obs_Alt_Bin_PCD
     !  #]
-  subroutine Print_Obs_Alt_Bin_PCD(Obs_Alt_Bin_PCD, workaround_pre_5_00,&
-                                   prefix, error_flag)
+  subroutine Print_Obs_Alt_Bin_PCD(Obs_Alt_Bin_PCD, workaround_pre_5_00)
     !  #[
-    TYPE(Obs_Alt_Bin_PCD_type), intent(in)  :: Obs_Alt_Bin_PCD     ! input
-    logical,                    intent(in)  :: workaround_pre_5_00 ! input
-    character(len=*),           intent(in)  :: prefix        ! input
-    integer,                    intent(out) :: error_flag    ! output
+    TYPE(Obs_Alt_Bin_PCD_type), intent(in) :: Obs_Alt_Bin_PCD
+    logical,                    intent(in) :: workaround_pre_5_00
 
-    call AsciiWrite_Obs_Alt_Bin_PCD(Obs_Alt_Bin_PCD, workaround_pre_5_00,&
-                                    fileunit_stdout, prefix, error_flag)
+    ! local variables
+    character(len=13) :: txt
+
+    print *,"...%error_quantifier                : "
+    call Print_ErrorQuantifier(Obs_Alt_Bin_PCD%error_quantifier)
+    txt = real2txt(Obs_Alt_Bin_PCD%Mie_wind_velocity_std_dev)
+    print *,"...%Mie_wind_velocity_std_dev      = ",txt
+    txt = real2txt(Obs_Alt_Bin_PCD%Rayleigh_wind_velocity_std_dev)
+    print *,"...%Rayleigh_wind_velocity_std_dev = ",txt
+    txt = real2txt(Obs_Alt_Bin_PCD%Mie_useful_signal_std_dev)
+    print *,"...%Mie_useful_signal_std_dev      = ",txt
+    txt = real2txt(Obs_Alt_Bin_PCD%Rayleigh_useful_signal_stdev_A)
+    print *,"...%Rayleigh_useful_signal_stdev_A = ",txt
+    txt = real2txt(Obs_Alt_Bin_PCD%Rayleigh_useful_signal_stdev_B)
+    print *,"...%Rayleigh_useful_signal_stdev_B = ",txt
+    print *,"...%Mie_Core_Char                  : "
+    call Print_Mie_Core_Char(Obs_Alt_Bin_PCD%Mie_Core_Char)
+    txt = real2txt(Obs_Alt_Bin_PCD%scattering_ratio)
+    print *,"...%scattering_ratio               = ",txt
+
+    if (.not. workaround_pre_5_00) then
+       txt = real2txt(Obs_Alt_Bin_PCD%refined_scattering_ratio)
+       print *,"...%refined_scattering_ratio       = ",txt
+    end if
+
+    txt = real2txt(Obs_Alt_Bin_PCD%Mie_snr)
+    print *,"...%Mie_snr                        = ",txt
+
+    if (.not. workaround_pre_5_00) then
+       txt = real2txt(Obs_Alt_Bin_PCD%refined_Mie_snr)
+       print *,"...%refined_Mie_snr                = ",txt
+    end if
+
+    txt = real2txt(Obs_Alt_Bin_PCD%Rayleigh_snr_channel_A)
+    print *,"...%Rayleigh_snr_channel_A         = ",txt
+    txt = real2txt(Obs_Alt_Bin_PCD%Rayleigh_snr_channel_B)
+    print *,"...%Rayleigh_snr_channel_B         = ",txt
 
   end subroutine Print_Obs_Alt_Bin_PCD
     !  #]  
-  subroutine AsciiWrite_Obs_Alt_Bin_PCD(Obs_Alt_Bin_PCD, workaround_pre_5_00,&
-                                        fileunit, prefix, error_flag)
-    !  #[
-    TYPE(Obs_Alt_Bin_PCD_type), intent(in)  :: Obs_Alt_Bin_PCD     ! input
-    logical,                    intent(in)  :: workaround_pre_5_00 ! input
-    integer,                    intent(in)  :: fileunit      ! input
-    character(len=*),           intent(in)  :: prefix        ! input
-    integer,                    intent(out) :: error_flag    ! output
-
-    ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
-
-    error_flag = no_error
-
-    call AsciiWrite_ErrorQuantifier(Obs_Alt_Bin_PCD%error_quantifier, &
-                                    fileunit,&
-                                    prefix=trim(prefix)//"%error_quantifier", &
-                                    error_flag=error_flag)
-
-    write(fileunit,"(a)",err=999) "REALACC(12)"
-
-    call SetFAdoFull_or_Missing(Obs_Alt_Bin_PCD%Mie_wind_velocity_std_dev,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Mie_wind_velocity_std_dev      = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Obs_Alt_Bin_PCD%Rayleigh_wind_velocity_std_dev,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Rayleigh_wind_velocity_std_dev = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Obs_Alt_Bin_PCD%Mie_useful_signal_std_dev,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Mie_useful_signal_std_dev      = "//trim(str_FAdoxy)
-    
-    call SetFAdoFull_or_Missing(Obs_Alt_Bin_PCD%Rayleigh_useful_signal_stdev_A,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Rayleigh_useful_signal_stdev_A = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Obs_Alt_Bin_PCD%Rayleigh_useful_signal_stdev_B,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Rayleigh_useful_signal_stdev_B = "//trim(str_FAdoxy)
-
-    write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    call AsciiWrite_Mie_Core_Char(Obs_Alt_Bin_PCD%Mie_Core_Char, fileunit,&
-                                  prefix=trim(prefix)//"%Mie_Core_Char", &
-                                  error_flag=error_flag)
-
-    write(fileunit,"(a)",err=999) "REALACC(12)"
-
-    call SetFAdoFull_or_Missing(Obs_Alt_Bin_PCD%scattering_ratio,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%scattering_ratio               = "//trim(str_FAdoxy)
-
-    if (.not. workaround_pre_5_00) then
-       call SetFAdoFull_or_Missing(Obs_Alt_Bin_PCD%refined_scattering_ratio,&
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%refined_scattering_ratio       = "//trim(str_FAdoxy)
-    end if
-
-    call SetFAdoFull_or_Missing(Obs_Alt_Bin_PCD%Mie_snr,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Mie_snr                        = "//trim(str_FAdoxy)
-
-    if (.not. workaround_pre_5_00) then
-       call SetFAdoFull_or_Missing(Obs_Alt_Bin_PCD%refined_Mie_snr,&
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%refined_Mie_snr                = "//trim(str_FAdoxy)
-    end if
-
-    call SetFAdoFull_or_Missing(Obs_Alt_Bin_PCD%Rayleigh_snr_channel_A,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Rayleigh_snr_channel_A         = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Obs_Alt_Bin_PCD%Rayleigh_snr_channel_B,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Rayleigh_snr_channel_B         = "//trim(str_FAdoxy)
-
-    write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    return
-
-999 call logmsg(log_error,"ERROR in AsciiWrite_Obs_Alt_Bin_PCD "//&
-         "error while writing to outputfile: "//trim(get_filename(fileunit)))
-    error_flag = error_writing_file
-    return
-    
-  end subroutine AsciiWrite_Obs_Alt_Bin_PCD
-    !  #]  
-  function GetByteSize_Obs_Alt_Bin_PCD() result(c_bytesize)
-    !  #[ no workaround pre_5_00 implemented for this one ! 
-    integer(IntAl) :: c_bytesize ! result
-
-    c_bytesize = GetByteSize_ErrorQuantifier() + &
-                 11_IntAl*c_bytelen_FAdoxy + &
-                 GetByteSize_Mie_Core_Char()
-                 ! 13 items in total
-
-    ! typical sizes
-    ! memory size = 32 + 11*8 + 44 = 164 bytes
-    ! file   size = 32 + 11*8 + 42 = 162 bytes
-  end function GetByteSize_Obs_Alt_Bin_PCD
-    !  #]
-  subroutine Write_Obs_Alt_Bin_PCD(fileunit, Obs_Alt_Bin_PCD, error_flag)
-    !  #[ no workaround pre_5_00 implemented for this one ! 
-    integer,                    intent(in)  :: fileunit        ! input
-    TYPE(Obs_Alt_Bin_PCD_type), intent(in)  :: Obs_Alt_Bin_PCD ! input
-    integer,                    intent(out) :: error_flag      ! result
-
-    error_flag = no_error
-
-    call Write_ErrorQuantifier(fileunit, &
-         Obs_Alt_Bin_PCD%Error_Quantifier, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Obs_Alt_Bin_PCD%Mie_wind_velocity_std_dev, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Obs_Alt_Bin_PCD%Rayleigh_wind_velocity_std_dev, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Obs_Alt_Bin_PCD%Mie_useful_signal_std_dev, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Obs_Alt_Bin_PCD%Rayleigh_useful_signal_stdev_A, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Obs_Alt_Bin_PCD%Rayleigh_useful_signal_stdev_B, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call Write_Mie_Core_Char(fileunit, &
-         Obs_Alt_Bin_PCD%Mie_Core_Char, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    if (missing_real(Obs_Alt_Bin_PCD%scattering_ratio)) then
-       ! exception: define -1 to be missing for this item
-       call write_FAdoxy_to_bin_file(fileunit, &
-            missing_scattering_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    else
-       call write_FAdoxy_to_bin_file(fileunit, &
-            Obs_Alt_Bin_PCD%scattering_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    end if
-
-    if (missing_real(Obs_Alt_Bin_PCD%refined_scattering_ratio)) then
-       ! exception: define -1 to be missing for this item
-       call write_FAdoxy_to_bin_file(fileunit, &
-            missing_scattering_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    else
-       call write_FAdoxy_to_bin_file(fileunit, &
-            Obs_Alt_Bin_PCD%refined_scattering_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    end if
-    
-    if (missing_real(Obs_Alt_Bin_PCD%Mie_snr)) then
-       ! exception: define -1 to be missing for this item
-       call write_FAdoxy_to_bin_file(fileunit, &
-            missing_snr_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    else
-       call write_FAdoxy_to_bin_file(fileunit, &
-            Obs_Alt_Bin_PCD%Mie_snr, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    end if
-
-    if (missing_real(Obs_Alt_Bin_PCD%refined_Mie_snr)) then
-       ! exception: define -1 to be missing for this item
-       call write_FAdoxy_to_bin_file(fileunit, &
-            missing_snr_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    else
-       call write_FAdoxy_to_bin_file(fileunit, &
-            Obs_Alt_Bin_PCD%refined_Mie_snr, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    end if
-
-    if (missing_real(Obs_Alt_Bin_PCD%Rayleigh_snr_channel_A)) then
-       ! exception: define -1 to be missing for this item
-       call write_FAdoxy_to_bin_file(fileunit, &
-            missing_snr_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    else
-       call write_FAdoxy_to_bin_file(fileunit, &
-            Obs_Alt_Bin_PCD%Rayleigh_snr_channel_A, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    end if
-
-    if (missing_real(Obs_Alt_Bin_PCD%Rayleigh_snr_channel_B)) then
-       ! exception: define -1 to be missing for this item
-       call write_FAdoxy_to_bin_file(fileunit, &
-            missing_snr_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    else
-       call write_FAdoxy_to_bin_file(fileunit, &
-            Obs_Alt_Bin_PCD%Rayleigh_snr_channel_B, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    end if
-
-    return
-
-999 call logmsg(log_error,"ABORTING subroutine Write_Obs_Alt_Bin_PCD")
-    return
-
-  end subroutine Write_Obs_Alt_Bin_PCD
-    !  #]
   subroutine Read_Obs_Alt_Bin_PCD(fileunit, Obs_Alt_Bin_PCD, &
                                   workaround_pre_5_00, error_flag)
     !  #[
@@ -859,10 +429,14 @@ contains
     IF (error_flag .ne. no_error) return
     Obs_Alt_Bin_PCD%Rayleigh_useful_signal_stdev_B = value_FAdoxy
 
+    !print *,"doing Read_Mie_Core_Char "
+
     ! read Mie_Core_Characteristics
     call Read_Mie_Core_Char(fileunit, &
          Obs_Alt_Bin_PCD%Mie_Core_Char, error_flag)
     IF (error_flag .ne. no_error) return
+
+    !print *,"done with Read_Mie_Core_Char "
 
     ! read Scattering_Ratio
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
@@ -958,224 +532,46 @@ contains
 
   end subroutine Init_Meas_Alt_Bin_PCD
     !  #]
-  subroutine Print_Meas_Alt_Bin_PCD(Meas_Alt_Bin_PCD,workaround_pre_5_00, &
-                                    prefix, error_flag)
+  subroutine Print_Meas_Alt_Bin_PCD(Meas_Alt_Bin_PCD,workaround_pre_5_00)
     !  #[
-    TYPE(Meas_Alt_Bin_PCD_type), intent(in)  :: Meas_Alt_Bin_PCD    ! input
-    logical,                     intent(in)  :: workaround_pre_5_00 ! input
-    character(len=*),            intent(in)  :: prefix        ! input
-    integer,                     intent(out) :: error_flag    ! output
-
-    call AsciiWrite_Meas_Alt_Bin_PCD(Meas_Alt_Bin_PCD,workaround_pre_5_00,&
-                                     fileunit_stdout, prefix, error_flag)
-
-  end subroutine Print_Meas_Alt_Bin_PCD
-    !  #]
-  subroutine AsciiWrite_Meas_Alt_Bin_PCD(Meas_Alt_Bin_PCD,workaround_pre_5_00,&
-                                         fileunit, prefix, error_flag)
-    !  #[
-    TYPE(Meas_Alt_Bin_PCD_type), intent(in)  :: Meas_Alt_Bin_PCD    ! input
-    logical,                     intent(in)  :: workaround_pre_5_00 ! input
-    integer,                     intent(in)  :: fileunit      ! input
-    character(len=*),            intent(in)  :: prefix        ! input
-    integer,                     intent(out) :: error_flag    ! output
+    TYPE(Meas_Alt_Bin_PCD_type), intent(in) :: Meas_Alt_Bin_PCD
+    logical,                     intent(in) :: workaround_pre_5_00
 
     ! local variables
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=13) :: txt
 
-    error_flag = no_error
+    print *,"...%Mie_meas_invalid      = ",&
+         Meas_Alt_Bin_PCD%Mie_meas_invalid
+    print *,"...%Rayleigh_meas_invalid = ",&
+         Meas_Alt_Bin_PCD%Rayleigh_meas_invalid
+    print *,"...%Invalid_Mie_peak      = ",&
+         Meas_Alt_Bin_PCD%Invalid_Mie_peak
 
-    if (Meas_Alt_Bin_PCD%Mie_meas_invalid) then
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Mie_meas_invalid         = True"
-    else
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Mie_meas_invalid         = False"
-    end if
+    print *,"...%Mie_Core_Char         : "
+    call Print_Mie_Core_Char(Meas_Alt_Bin_PCD%Mie_Core_Char)
 
-    if (Meas_Alt_Bin_PCD%Rayleigh_meas_invalid) then
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Rayleigh_meas_invalid    = True"
-    else
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Rayleigh_meas_invalid    = False"       
-    end if
-
-    if (Meas_Alt_Bin_PCD%Invalid_Mie_peak) then
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Invalid_Mie_peak         = True"
-    else
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Invalid_Mie_peak         = False"
-    end if
-    
-    call AsciiWrite_Mie_Core_Char(Meas_Alt_Bin_PCD%Mie_Core_Char, fileunit,&
-                                  prefix = trim(prefix)//"%Mie_Core_Char", &
-                                  error_flag = error_flag)
-
-    write(fileunit,"(a)",err=999) "REALACC(12)"
-
-    call SetFAdoFull_or_Missing(Meas_Alt_Bin_PCD%scattering_ratio,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%scattering_ratio         = "//trim(str_FAdoxy)
+    txt = real2txt(Meas_Alt_Bin_PCD%scattering_ratio)
+    print *,"...%scattering_ratio               = ",txt
 
     if (.not. workaround_pre_5_00) then
-       call SetFAdoFull_or_Missing(Meas_Alt_Bin_PCD%refined_scattering_ratio,&
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%refined_scattering_ratio = "//trim(str_FAdoxy)
+       txt = real2txt(Meas_Alt_Bin_PCD%refined_scattering_ratio)
+       print *,"...%refined_scattering_ratio       = ",txt
     end if
 
-    call SetFAdoFull_or_Missing(Meas_Alt_Bin_PCD%Mie_snr,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Mie_snr                  = "//trim(str_FAdoxy)
+    txt = real2txt(Meas_Alt_Bin_PCD%Mie_snr)
+    print *,"...%Mie_snr                        = ",txt
 
     if (.not. workaround_pre_5_00) then
-       call SetFAdoFull_or_Missing(Meas_Alt_Bin_PCD%refined_Mie_snr,&
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%refined_Mie_snr          = "//trim(str_FAdoxy)
+       txt = real2txt(Meas_Alt_Bin_PCD%refined_Mie_snr)
+       print *,"...%refined_Mie_snr                = ",txt
     end if
 
-    call SetFAdoFull_or_Missing(Meas_Alt_Bin_PCD%Rayleigh_snr_channel_A,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Rayleigh_snr_channel_A   = "//trim(str_FAdoxy)
+    txt = real2txt(Meas_Alt_Bin_PCD%Rayleigh_snr_channel_A)
+    print *,"...%Rayleigh_snr_channel_A         = ",txt
+    txt = real2txt(Meas_Alt_Bin_PCD%Rayleigh_snr_channel_B)
+    print *,"...%Rayleigh_snr_channel_B         = ",txt
 
-    call SetFAdoFull_or_Missing(Meas_Alt_Bin_PCD%Rayleigh_snr_channel_B,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Rayleigh_snr_channel_B   = "//trim(str_FAdoxy)
-
-    write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    return
-
-999 call logmsg(log_error,"ERROR in AsciiWrite_Meas_Alt_Bin_PCD "//&
-         "error while writing to outputfile: "//trim(get_filename(fileunit)))
-    error_flag = error_writing_file
-    return
-
-  end subroutine AsciiWrite_Meas_Alt_Bin_PCD
-    !  #]
-  function GetByteSize_Meas_Alt_Bin_PCD() result(c_bytesize)
-    !  #[ no workaround pre_5_00 implemented for this one ! 
-    integer(IntAl) :: c_bytesize ! result
-
-    c_bytesize = 3_IntAl*c_bytelen_bool + &
-                 GetByteSize_Mie_Core_Char() + &
-                 6_IntAl*c_bytelen_FAdoxy
-                 ! 10 items in total
-
-    ! typical sizes
-    ! memory size = 3*4 + 44 + 6*8 = 104 bytes
-    ! file   size = 3*1 + 42 + 6*8 =  93 bytes
-  end function GetByteSize_Meas_Alt_Bin_PCD
-    !  #]
-  subroutine Write_Meas_Alt_Bin_PCD(fileunit,Meas_Alt_Bin_PCD, error_flag)
-    !  #[ no workarounds implemented for this one ! 
-    integer,                     intent(in)  :: fileunit            ! input
-    TYPE(Meas_Alt_Bin_PCD_type), intent(in)  :: Meas_Alt_Bin_PCD    ! input
-    integer,                     intent(out) :: error_flag          ! result
-
-    error_flag = no_error
-
-    call write_Boolean_to_bin_file(fileunit, &
-         Meas_Alt_Bin_PCD%Mie_meas_invalid, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_Boolean_to_bin_file(fileunit, &
-         Meas_Alt_Bin_PCD%Rayleigh_meas_invalid, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_Boolean_to_bin_file(fileunit, &
-         Meas_Alt_Bin_PCD%Invalid_Mie_peak, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call Write_Mie_Core_Char(fileunit, &
-         Meas_Alt_Bin_PCD%Mie_Core_Char, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    if (missing_real(Meas_Alt_Bin_PCD%scattering_ratio)) then
-       ! exception: define -1 to be missing for this item
-       call write_FAdoxy_to_bin_file(fileunit, &
-            missing_scattering_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    else
-       call write_FAdoxy_to_bin_file(fileunit, &
-            Meas_Alt_Bin_PCD%scattering_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    end if
-
-    if (missing_real(Meas_Alt_Bin_PCD%refined_scattering_ratio)) then
-       ! exception: define -1 to be missing for this item
-       call write_FAdoxy_to_bin_file(fileunit, &
-            missing_scattering_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    else
-       call write_FAdoxy_to_bin_file(fileunit, &
-            Meas_Alt_Bin_PCD%refined_scattering_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    end if
-    
-    if (missing_real(Meas_Alt_Bin_PCD%Mie_snr)) then
-       ! exception: define -1 to be missing for this item
-       call write_FAdoxy_to_bin_file(fileunit, &
-            missing_snr_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    else
-       call write_FAdoxy_to_bin_file(fileunit, &
-            Meas_Alt_Bin_PCD%Mie_snr, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    end if
-
-    if (missing_real(Meas_Alt_Bin_PCD%refined_Mie_snr)) then
-       ! exception: define -1 to be missing for this item
-       call write_FAdoxy_to_bin_file(fileunit, &
-            missing_snr_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    else
-       call write_FAdoxy_to_bin_file(fileunit, &
-            Meas_Alt_Bin_PCD%refined_Mie_snr, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    end if
-    
-    if (missing_real(Meas_Alt_Bin_PCD%Rayleigh_snr_channel_A)) then
-       ! exception: define -1 to be missing for this item
-       call write_FAdoxy_to_bin_file(fileunit, &
-            missing_snr_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    else
-       call write_FAdoxy_to_bin_file(fileunit, &
-            Meas_Alt_Bin_PCD%Rayleigh_snr_channel_A, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    end if
-
-    if (missing_real(Meas_Alt_Bin_PCD%Rayleigh_snr_channel_B)) then
-       ! exception: define -1 to be missing for this item
-       call write_FAdoxy_to_bin_file(fileunit, &
-            missing_snr_ratio, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    else
-       call write_FAdoxy_to_bin_file(fileunit, &
-            Meas_Alt_Bin_PCD%Rayleigh_snr_channel_B, error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    end if
-
-    return
-
-999 call logmsg(log_error,"ABORTING subroutine Write_Meas_Alt_Bin_PCD")
-    return
-
-  end subroutine Write_Meas_Alt_Bin_PCD
+  end subroutine Print_Meas_Alt_Bin_PCD
     !  #]
   subroutine Read_Meas_Alt_Bin_PCD(fileunit,Meas_Alt_Bin_PCD, &
                                    workaround_pre_5_00, error_flag, &
@@ -1314,8 +710,7 @@ contains
        allocate(Observation_PCD%Obs_Alt_Bin_PCD(N_range_gates+1),&
             stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          call logmsg(log_error,"Allocation failure in subroutine "//&
-                                "Init_Observation_PCD()")
+          print *,"Allocation failure in subroutine Init_Observation_PCD"
           error_flag = error_allocate
           return
        END IF
@@ -1349,351 +744,78 @@ contains
 
   end subroutine Delete_Observation_PCD
     !  #]
-  subroutine Print_Observation_PCD(Observation_PCD,workaround_pre_5_00, &
-                                   prefix, PrintAll, error_flag)
+  subroutine Print_Observation_PCD(Observation_PCD,workaround_pre_5_00)
     !  #[
-    TYPE(Observation_PCD_type), intent(in)  :: Observation_PCD     ! input
-    logical,                    intent(in)  :: workaround_pre_5_00 ! input
-    character(len=*),           intent(in)  :: prefix        ! input
-    logical,                    intent(in)  :: PrintAll      ! input
-    integer,                    intent(out) :: error_flag    ! output
-
-    call AsciiWrite_Observation_PCD(Observation_PCD, workaround_pre_5_00,&
-                                    fileunit_stdout, prefix, PrintAll, &
-                                    error_flag)
-
-  end subroutine Print_Observation_PCD
-    !  #]
-  subroutine AsciiWrite_Observation_PCD(Observation_PCD,workaround_pre_5_00,&
-                                        fileunit, prefix, PrintAll, error_flag)
-    !  #[
-    TYPE(Observation_PCD_type), intent(in)  :: Observation_PCD     ! input
-    logical,                    intent(in)  :: workaround_pre_5_00 ! input
-    integer,                    intent(in)  :: fileunit      ! input
-    character(len=*),           intent(in)  :: prefix        ! input
-    logical,                    intent(in)  :: PrintAll      ! input
-    integer,                    intent(out) :: error_flag    ! output
+    TYPE(Observation_PCD_type), intent(in) :: Observation_PCD
+    logical,                    intent(in) :: workaround_pre_5_00
 
     ! local variable
-    integer :: s, r, step
-    character(len=2)                  :: str_cntr
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
-    character(len=maxlen_IntAl)       :: str_IntAl
+    integer :: s, r
+    character(len=13) :: txt
 
-    error_flag = no_error
+    print *,"Observation_PCD%..."
+    txt = int2txt(Observation_PCD%nr_meas_laser_freq_unlocked)
+    print *,"...%nr_meas_laser_freq_unlocked    = ",txt
+    txt = int2txt(Observation_PCD%nr_ref_laser_freq_unlocked)
+    print *,"...%nr_ref_laser_freq_unlocked     = ",txt
+    txt = int2txt(Observation_PCD%nr_sat_not_on_target_meas)
+    print *,"...%nr_sat_not_on_target_meas      = ",txt
+    txt = int2txt(Observation_PCD%nr_corrupt_mie_meas)
+    print *,"...%nr_corrupt_mie_meas            = ",txt
+    txt = int2txt(Observation_PCD%nr_corrupt_rayleigh_meas)
+    print *,"...%nr_corrupt_rayleigh_meas       = ",txt
+    txt = int2txt(Observation_PCD%nr_corrupt_mie_ref_pulses)
+    print *,"...%nr_corrupt_mie_ref_pulses      = ",txt
+    txt = int2txt(Observation_PCD%nr_corrupt_rayleigh_ref_pulses)
+    print *,"...%nr_corrupt_rayleigh_ref_pulses = ",txt
 
-    call SetIntAl_or_missing(Observation_PCD%nr_meas_laser_freq_unlocked,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nr_meas_laser_freq_unlocked    = "//trim(str_IntAl)
-
-    call SetIntAl_or_missing(Observation_PCD%nr_ref_laser_freq_unlocked,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nr_ref_laser_freq_unlocked     = "//trim(str_IntAl)
-
-    call SetIntAl_or_missing(Observation_PCD%nr_sat_not_on_target_meas,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nr_sat_not_on_target_meas      = "//trim(str_IntAl)
-
-    call SetIntAl_or_missing(Observation_PCD%nr_corrupt_mie_meas,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nr_corrupt_mie_meas            = "//trim(str_IntAl)
-
-    call SetIntAl_or_missing(Observation_PCD%nr_corrupt_rayleigh_meas,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nr_corrupt_rayleigh_meas       = "//trim(str_IntAl)
-
-    call SetIntAl_or_missing(Observation_PCD%nr_corrupt_mie_ref_pulses,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nr_corrupt_mie_ref_pulses      = "//trim(str_IntAl)
-
-    call SetIntAl_or_missing(Observation_PCD%nr_corrupt_rayleigh_ref_pulses,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nr_corrupt_rayleigh_ref_pulses = "//trim(str_IntAl)
-
-    write(fileunit,"(a)",err=999) "REALACC(12)"
-
-    call SetFAdoFull_or_Missing(Observation_PCD%avg_laser_freq_offset,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%avg_laser_freq_offset          = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Observation_PCD%avg_UV_energy,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%avg_UV_energy                  = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Observation_PCD%laser_freq_offset_std_dev,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%laser_freq_offset_std_dev      = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Observation_PCD%UV_energy_std_dev,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%UV_energy_std_dev              = "//trim(str_FAdoxy)
-
-    write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    call SetIntAl_or_missing(Observation_PCD%nr_invalid_mie_peak,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nr_invalid_mie_peak            = "//trim(str_IntAl)
+    txt = real2txt(Observation_PCD%avg_laser_freq_offset)
+    print *,"...%avg_laser_freq_offset          = ",txt
+    txt = real2txt(Observation_PCD%avg_UV_energy)
+    print *,"...%avg_UV_energy                  = ",txt
+    txt = real2txt(Observation_PCD%laser_freq_offset_std_dev)
+    print *,"...%laser_freq_offset_std_dev      = ",txt
+    txt = real2txt(Observation_PCD%UV_energy_std_dev)
+    print *,"...%UV_energy_std_dev              = ",txt
+    txt = int2txt(Observation_PCD%nr_invalid_mie_peak)
+    print *,"...%nr_invalid_mie_peak            = ",txt
 
     IF (associated(Observation_PCD%Obs_Alt_Bin_PCD)) THEN
-       ! get the size of the array
        s = size(Observation_PCD%Obs_Alt_Bin_PCD)
-       IF (PrintAll .or. (s .le. 1) ) THEN
-          step=1
-       ELSE
-          step=s-1
-       END IF
-       DO r=1,s,step
-          write(str_cntr,"(i2.2)",err=998) r
-          call AsciiWrite_Obs_Alt_Bin_PCD(Observation_PCD%Obs_Alt_Bin_PCD(r),&
-               workaround_pre_5_00, fileunit, &
-               prefix=trim(prefix)//"%Obs_Alt_Bin_PCD("//trim(str_cntr)//")",&
-               error_flag=error_flag)
+       print "(a,i2,a)","==> size(Observation_PCD%Obs_Alt_Bin_PCD) = ",s,&
+            " [printing first and last one]"
+       DO r=1,s,s-1
+          print "(' Observation_PCD%Obs_Alt_Bin_PCD(',i2.2,')%...')",r
+          call Print_Obs_Alt_Bin_PCD(Observation_PCD%Obs_Alt_Bin_PCD(r),&
+                                     workaround_pre_5_00)
        END DO
     ELSE
-       write(fileunit,"(a)",err=999) trim(prefix)//&
-            "%Obs_Alt_Bin_PCD(:) [seems not associated]"
-    END IF
- 
-    call SetIntAl_or_missing(Observation_PCD%nr_mie_invalid_meas,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nr_mie_invalid_meas            = "//trim(str_IntAl)
-
-    call SetIntAl_or_missing(Observation_PCD%nr_mie_invalid_ref_pulses,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nr_mie_invalid_ref_pulses      = "//trim(str_IntAl)
-
-    call SetIntAl_or_missing(Observation_PCD%nr_rayleigh_invalid_meas,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nr_rayleigh_invalid_meas       = "//trim(str_IntAl)
-
-    call SetIntAl_or_missing(Observation_PCD%nr_rayleigh_invalid_ref_pulses,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nr_rayleigh_invalid_ref_pulses = "//trim(str_IntAl)
-
-    call SetFAdoFull_or_Missing(Observation_PCD%mie_mean_emitted_freq,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%mie_mean_emitted_freq          = "//trim(str_FAdoxy)
-
-    write(fileunit,"(a)",err=999) "REALACC(12)"
-
-    call SetFAdoFull_or_Missing(Observation_PCD%mie_emitted_freq_std_dev,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%mie_emitted_freq_std_dev       = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Observation_PCD%rayleigh_mean_emitted_freq,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%rayleigh_mean_emitted_freq     = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Observation_PCD%rayleigh_emitted_freq_std_dev,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%rayleigh_emitted_freq_std_dev  = "//trim(str_FAdoxy)
-
-    write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    if (Observation_PCD%multimode_ratio_quality_flag) then
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%rayleigh_emitted_freq_std_dev  = True"
-    else
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%rayleigh_emitted_freq_std_dev  = False"
-    end if
-    
-    return
-
-998 call logmsg(log_error,"conversion error in "//&
-         "AsciiWrite_Observation_PCD: "//&
-         "could not convert the counter r to a string ..")
-    error_flag = error_writing_file
-    return
-
-999 call logmsg(log_error,"ERROR in AsciiWrite_Observation_PCD "//&
-         "error while writing to outputfile: "//trim(get_filename(fileunit)))
-    error_flag = error_writing_file
-    return
-
-  end subroutine AsciiWrite_Observation_PCD
-    !  #]
-  function GetByteSize_Observation_PCD() result(c_bytesize)
-    !  #[ no workaround pre_5_00 implemented for this one ! 
-    integer(IntAl) :: c_bytesize ! result
-
-    c_bytesize = 7_IntAl*c_bytelen_IntAl  + &
-                 4_IntAl*c_bytelen_FAdoxy + &
-                 1_IntAl*c_bytelen_IntAl  + &
-                 GetByteSize_Obs_Alt_Bin_PCD() + & ! 164/162
-                 4_IntAl*c_bytelen_IntAl  + &
-                 4_IntAl*c_bytelen_FAdoxy + &
-                 1_IntAl*c_bytelen_bool   + &
-                 4_IntAl ! spare_bytes
-                 ! 22 items in total
-
-    ! typical sizes
-    ! memory size = 7*4 + 4*8 + 1*4 + 164 + 4*4 + 4*8 + 1*4     = 280 bytes
-    ! file   size = 7*4 + 4*8 + 1*4 + 162 + 4*4 + 4*8 + 1*1 + 4 = 279 bytes
-  end function GetByteSize_Observation_PCD
-  !  #]
-  subroutine Write_Observation_PCD(fileunit, Observation_PCD, error_flag)
-    !  #[ no workarounds implemented for this one ! 
-    integer,                    intent(in)  :: fileunit        ! input
-    TYPE(Observation_PCD_type), intent(in)  :: Observation_PCD ! input
-    integer,                    intent(out) :: error_flag      ! result
-
-    ! local variables
-    integer        :: r, s
-    integer        :: nr_of_zero_bytes
-
-    error_flag = no_error
-
-    call write_IntAl_to_bin_file(fileunit, &
-         Observation_PCD%nr_meas_laser_freq_unlocked, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_IntAl_to_bin_file(fileunit, &
-         Observation_PCD%nr_ref_laser_freq_unlocked, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_IntAl_to_bin_file(fileunit, &
-         Observation_PCD%nr_sat_not_on_target_meas, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_IntAl_to_bin_file(fileunit, &
-         Observation_PCD%nr_corrupt_mie_meas, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_IntAl_to_bin_file(fileunit, &
-         Observation_PCD%nr_corrupt_rayleigh_meas, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_IntAl_to_bin_file(fileunit, &
-         Observation_PCD%nr_corrupt_mie_ref_pulses, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_IntAl_to_bin_file(fileunit, &
-         Observation_PCD%nr_corrupt_rayleigh_ref_pulses, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Observation_PCD%avg_laser_freq_offset, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Observation_PCD%avg_UV_energy, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Observation_PCD%laser_freq_offset_std_dev, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Observation_PCD%UV_energy_std_dev, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_IntAl_to_bin_file(fileunit, &
-         Observation_PCD%nr_invalid_mie_peak, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    IF (.not. associated(Observation_PCD%Obs_Alt_Bin_PCD)) THEN
-       call logmsg(log_error,"ERROR in Write_Observation_PCD(): "//&
-                   "the datastructure: Observation_PCD%Obs_Alt_Bin_PCD "//&
-                   "seems to be not associated ....")
-       error_flag = error_programming
-       goto 999
+       print *,"...%Obs_Alt_Bin_PCD [not associated]"
     END IF
 
-    s =  size(Observation_PCD%Obs_Alt_Bin_PCD)
-    DO r=1,s ! N_range_gates=25 
-       call Write_Obs_Alt_Bin_PCD(fileunit, Observation_PCD%Obs_Alt_Bin_PCD(r),&
-                                  error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    END DO
+    print *,"Observation_PCD%...(continued)"
+    txt = int2txt(Observation_PCD%nr_mie_invalid_meas)
+    print *,"...%nr_mie_invalid_meas            = ",txt
+    txt = int2txt(Observation_PCD%nr_mie_invalid_ref_pulses)
+    print *,"...%nr_mie_invalid_ref_pulses      = ",txt
+    txt = int2txt(Observation_PCD%nr_rayleigh_invalid_meas)
+    print *,"...%nr_rayleigh_invalid_meas       = ",txt
+    txt = int2txt(Observation_PCD%nr_rayleigh_invalid_ref_pulses)
+    print *,"...%nr_rayleigh_invalid_ref_pulses = ",txt
 
-    call write_IntAl_to_bin_file(fileunit, &
-         Observation_PCD%nr_mie_invalid_meas, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_IntAl_to_bin_file(fileunit, &
-         Observation_PCD%nr_mie_invalid_ref_pulses, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_IntAl_to_bin_file(fileunit, &
-         Observation_PCD%nr_rayleigh_invalid_meas, error_flag)
-    IF (error_flag .ne. no_error) goto 999
+    txt = real2txt(Observation_PCD%mie_mean_emitted_freq)
+    print *,"...%mie_mean_emitted_freq          = ",txt
+    txt = real2txt(Observation_PCD%mie_emitted_freq_std_dev)
+    print *,"...%mie_emitted_freq_std_dev       = ",txt
+    txt = real2txt(Observation_PCD%rayleigh_mean_emitted_freq)
+    print *,"...%rayleigh_mean_emitted_freq     = ",txt
+    txt = real2txt(Observation_PCD%rayleigh_emitted_freq_std_dev)
+    print *,"...%rayleigh_emitted_freq_std_dev  = ",txt
 
-    call write_IntAl_to_bin_file(fileunit, &
-         Observation_PCD%nr_rayleigh_invalid_ref_pulses, error_flag)
-    IF (error_flag .ne. no_error) goto 999
+    print *,"...%multimode_ratio_quality_flag   = ", &
+    Observation_PCD%multimode_ratio_quality_flag
 
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Observation_PCD%mie_mean_emitted_freq, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Observation_PCD%mie_emitted_freq_std_dev, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Observation_PCD%rayleigh_mean_emitted_freq, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Observation_PCD%rayleigh_emitted_freq_std_dev, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_Boolean_to_bin_file(fileunit, &
-         Observation_PCD%multimode_ratio_quality_flag, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    ! write the 4 byte spare_3
-    nr_of_zero_bytes = 4
-    call write_SpareBytes_to_bin_file(fileunit,nr_of_zero_bytes,error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    return
-
-999 call logmsg(log_error,"ABORTING subroutine Write_Observation_PCD")
-    return
-
-  end subroutine Write_Observation_PCD
+  end subroutine Print_Observation_PCD
     !  #]
   subroutine Read_Observation_PCD(fileunit, Observation_PCD, &
                          N_range_gates, workaround_pre_5_00, error_flag)
@@ -1708,10 +830,9 @@ contains
     ! local variables
     integer(IntAl) :: value_IntAl
     real(FAdoxy)   :: value_FAdoxy
-    integer        :: r, s
+    integer        :: r
     logical        :: value_logical
     integer        :: nr_of_zero_bytes
-    character(len=25) :: str_size1, str_size2
 
     error_flag = no_error
 
@@ -1776,29 +897,27 @@ contains
     Observation_PCD%nr_invalid_mie_peak = value_IntAl
 
     IF (.not. associated(Observation_PCD%Obs_Alt_Bin_PCD)) THEN
-       call logmsg(log_error,"ERROR in Read_Observation_PCD(): "//&
-                   "the datastructure: Observation_PCD%Obs_Alt_Bin_PCD "//&
-                   "seems to be not associated ....")
+       print *,"ERROR in Read_Observation_PCD()"
+       print *,"the datastructure: Observation_PCD%Obs_Alt_Bin_PCD(:)"
+       print *,"seems to be not associated ...."
        error_flag = error_programming
        return
     END IF
 
     ! check if the struct was initialised with the correct nr of rangegates
-    s =  size(Observation_PCD%Obs_Alt_Bin_PCD)
-    IF (N_range_gates .ne. s) THEN
-       write(str_size1,*,err=998)  N_range_gates
-       write(str_size2,*,err=999)  s
-       call logmsg(log_error,"ERROR in Read_Observation_PCD(): "//&
-                   "the datastructure Observation_PCD%Obs_Alt_Bin_PCD(:) "//&
-                   "has room for "//trim(adjustl(str_size2))//&
-                   " rangegates, but the nr of rangegates in the current "//&
-                   "datafile seems to be "//trim(adjustl(str_size1)))
+    IF (N_range_gates .ne. size(Observation_PCD%Obs_Alt_Bin_PCD)) THEN
+       print *,"ERROR in Read_Observation_PCD()"
+       print *,"the datastructure Observation_PCD%Obs_Alt_Bin_PCD(:) ",&
+            "has room for ",size(Observation_PCD%Obs_Alt_Bin_PCD)
+       print *,"rangegates, but the nr of rangegates in the current"
+       print *,"datafile seems to be ",N_range_gates
        error_flag = error_programming
        return
     END IF
 
     ! read the Obs_Alt_Bin_PCD structure for the 24 rangegates
     DO r=1,N_range_gates ! 25
+       !print *,"doing Read_Obs_Alt_Bin_PCD for r=",r
        call Read_Obs_Alt_Bin_PCD(fileunit,Observation_PCD%Obs_Alt_Bin_PCD(r),&
                                  workaround_pre_5_00, error_flag)
        IF (error_flag .ne. no_error) return
@@ -1853,20 +972,9 @@ contains
     nr_of_zero_bytes = 4
     call read_SpareBytes_from_bin_file(fileunit,nr_of_zero_bytes,error_flag)
     IF (error_flag .ne. no_error) return
-    
-    return
-
-998 call logmsg(log_error,"ERROR in Read_Observation_PCD: "//&
-                "could not convert variable N_range_gates into a string")
-    error_flag = error_writing_file
-    return
-
-999 call logmsg(log_error,"ERROR in Read_Observation_PCD: "//&
-                "could not convert variable s into a string")
-    error_flag = error_writing_file
-    return
 
   end subroutine Read_Observation_PCD
+
     !  #]
   !---------------------------------------------------
   subroutine Init_Measurement_PCD(Measurement_PCD, N_range_gates, error_flag)
@@ -1882,13 +990,6 @@ contains
 
     Measurement_PCD%num_mie_invalid_ref_pulses      = missing_indicator_IntAl
     Measurement_PCD%num_rayleigh_invalid_ref_pulses = missing_indicator_IntAl
-
-    ! the next 4 fields have been added with IODD v3.11 (L1B v5.06) 
-    Measurement_PCD%mie_ref_pulse_DCO               = missing_indicator_FAdoxy
-    Measurement_PCD%rayleigh_ref_pulse_DCO          = missing_indicator_FAdoxy
-    Measurement_PCD%mie_meas_pulse_DCO              = missing_indicator_FAdoxy
-    Measurement_PCD%rayleigh_meas_pulse_DCO         = missing_indicator_FAdoxy
-
     Measurement_PCD%avg_laser_freq_offset           = missing_indicator_FAdoxy
     Measurement_PCD%avg_UV_energy                   = missing_indicator_FAdoxy
     Measurement_PCD%laser_freq_offset_std_dev       = missing_indicator_FAdoxy
@@ -1901,8 +1002,7 @@ contains
        allocate(Measurement_PCD%Meas_Alt_Bin_PCD(N_range_gates+1),&
             stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          call logmsg(log_error,"Allocation failure in subroutine "//&
-                                "Init_Measurement_PCD()")
+          print *,"Allocation failure in subroutine Init_Measurement_PCD:"
           error_flag = error_allocate
           return
        ENDIF
@@ -1934,360 +1034,76 @@ contains
 
   end subroutine Delete_Measurement_PCD
     !  #]
-  subroutine Print_Measurement_PCD(Measurement_PCD, &
-                                   workaround_pre_5_00, workaround_pre_5_06, &
-                                   prefix, PrintAll, error_flag)
+  subroutine Print_Measurement_PCD(Measurement_PCD, workaround_pre_5_00)
     !  #[
-    TYPE(Measurement_PCD_type), intent(in)  :: Measurement_PCD     ! input
-    logical,                    intent(in)  :: workaround_pre_5_00 ! input
-    logical,                    intent(in)  :: workaround_pre_5_06 ! input
-    character(len=*),           intent(in)  :: prefix        ! input
-    logical,                    intent(in)  :: PrintAll      ! input
-    integer,                    intent(out) :: error_flag    ! output
+    TYPE(Measurement_PCD_type), intent(in) :: Measurement_PCD
+    logical,                    intent(in) :: workaround_pre_5_00
 
-    call AsciiWrite_Measurement_PCD(Measurement_PCD, &
-                                    workaround_pre_5_00, &
-                                    workaround_pre_5_06, &
-                                    fileunit_stdout, &
-                                    prefix, PrintAll, error_flag)
+    ! local variables
+    integer :: s, r
+    character(len=13) :: txt
+
+    print *,"Measurement_PCD%..."
+    txt = int2txt(Measurement_PCD%num_mie_invalid_ref_pulses)
+    print *,"...%num_mie_invalid_ref_pulses             = ",txt
+    txt = int2txt(Measurement_PCD%num_rayleigh_invalid_ref_pulses)
+    print *,"...%num_rayleigh_invalid_ref_pulses        = ",txt
+    txt = real2txt(Measurement_PCD%avg_laser_freq_offset)
+    print *,"...%avg_laser_freq_offset                  = ",txt
+    txt = real2txt(Measurement_PCD%avg_UV_energy)
+    print *,"...%avg_UV_energy                          = ",txt
+    txt = real2txt(Measurement_PCD%laser_freq_offset_std_dev)
+    print *,"...%laser_freq_offset_std_dev              = ",txt
+    txt = real2txt(Measurement_PCD%UV_energy_std_dev)
+    print *,"...%UV_energy_std_dev                      = ",txt
+
+    IF (associated(Measurement_PCD%Meas_Alt_Bin_PCD)) THEN
+       s = size(Measurement_PCD%Meas_Alt_Bin_PCD)
+       print "(a,i2,a)","==> size(Measurement_PCD%Meas_Alt_Bin_PCD) = ",s,&
+            " [printing first and last one]"
+       DO r=1,s,s-1
+          print "(' Measurement_PCD%Meas_Alt_Bin_PCD(',i2.2,')%...')",r
+          call Print_Meas_Alt_Bin_PCD(Measurement_PCD%Meas_Alt_Bin_PCD(r),&
+                                      workaround_pre_5_00)
+       END DO
+    ELSE
+       print *,"...%Meas_Alt_Bin_PCD [not associated]"
+    END IF
+
+    print *,"Measurement_PCD%...(continued)"
+    txt = real2txt(Measurement_PCD%vel_of_att_uncertainty_error)
+    print *,"...%vel_of_att_uncertainty_error   = ",txt
+
+    txt = real2txt(Measurement_PCD%mie_mean_emitted_freq)
+    print *,"...%mie_mean_emitted_freq          = ",txt
+    txt = real2txt(Measurement_PCD%mie_emitted_freq_std_dev)
+    print *,"...%mie_emitted_freq_std_dev       = ",txt
+    txt = real2txt(Measurement_PCD%reference_pulse_FWHM)
+    print *,"...%reference_pulse_FWHM           = ",txt
+    txt = real2txt(Measurement_PCD%rayleigh_mean_emitted_freq)
+    print *,"...%rayleigh_mean_emitted_freq     = ",txt
+    txt = real2txt(Measurement_PCD%rayleigh_emitted_freq_std_dev)
+    print *,"...%rayleigh_emitted_freq_std_dev  = ",txt
+    print *,"...%uv_energy_quality_flag         = ", &
+      Measurement_PCD%uv_energy_quality_flag
 
   end subroutine Print_Measurement_PCD
     !  #]
-  subroutine AsciiWrite_Measurement_PCD(Measurement_PCD, &
-                                        workaround_pre_5_00, &
-                                        workaround_pre_5_06, &
-                                        fileunit, prefix, PrintAll, error_flag)
-    !  #[
-    TYPE(Measurement_PCD_type), intent(in)  :: Measurement_PCD     ! input
-    logical,                    intent(in)  :: workaround_pre_5_00 ! input
-    logical,                    intent(in)  :: workaround_pre_5_06 ! input
-    integer,                    intent(in)  :: fileunit      ! input
-    character(len=*),           intent(in)  :: prefix        ! input
-    logical,                    intent(in)  :: PrintAll      ! input
-    integer,                    intent(out) :: error_flag    ! output
-
-    ! local variables
-    integer :: s, r, step
-    character(len=2)                  :: str_cntr
-    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
-    character(len=maxlen_IntAl)       :: str_IntAl
-
-    error_flag = no_error
-
-    call SetIntAl_or_missing(Measurement_PCD%num_mie_invalid_ref_pulses,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%num_mie_invalid_ref_pulses             = "//&
-         trim(str_IntAl)
-
-    call SetIntAl_or_missing(Measurement_PCD%num_rayleigh_invalid_ref_pulses,&
-                             str_IntAl, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%num_rayleigh_invalid_ref_pulses        = "//&
-         trim(str_IntAl)
-
-    write(fileunit,"(a)",err=999) "REALACC(12)"
-
-    ! the next 4 fields have been added with IODD v3.11 (L1B v5.06) 
-    if (.not. workaround_pre_5_06) then
-
-       call SetFAdoFull_or_Missing(Measurement_PCD%mie_ref_pulse_DCO,&
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%mie_ref_pulse_DCO                      = "//&
-            trim(str_FAdoxy)
-
-       call SetFAdoFull_or_Missing(Measurement_PCD%rayleigh_ref_pulse_DCO,&
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%rayleigh_ref_pulse_DCO                 = "//&
-            trim(str_FAdoxy)
-
-      call SetFAdoFull_or_Missing(Measurement_PCD%mie_meas_pulse_DCO,&
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%mie_meas_pulse_DCO                     = "//&
-            trim(str_FAdoxy)
-
-      call SetFAdoFull_or_Missing(Measurement_PCD%rayleigh_meas_pulse_DCO,&
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%rayleigh_meas_pulse_DCO                = "//&
-            trim(str_FAdoxy)
-
-    end if
-
-    call SetFAdoFull_or_Missing(Measurement_PCD%avg_laser_freq_offset,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%avg_laser_freq_offset                  = "//&
-         trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Measurement_PCD%avg_UV_energy,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%avg_UV_energy                          = "//&
-         trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Measurement_PCD%laser_freq_offset_std_dev,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%laser_freq_offset_std_dev              = "//&
-         trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Measurement_PCD%UV_energy_std_dev,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%UV_energy_std_dev                      = "//&
-         trim(str_FAdoxy)
-
-    write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    IF (associated(Measurement_PCD%Meas_Alt_Bin_PCD)) THEN
-       ! get the size of the array
-       s = size(Measurement_PCD%Meas_Alt_Bin_PCD)
-       IF (PrintAll .or. (s .le. 1) ) THEN
-          step=1
-       ELSE
-          step=s-1
-       END IF
-       DO r=1,s,step
-          write(str_cntr,"(i2.2)",err=998) r
-          call AsciiWrite_Meas_Alt_Bin_PCD(&
-                    Measurement_PCD%Meas_Alt_Bin_PCD(r), &
-                    workaround_pre_5_00, fileunit, &
-                    prefix=trim(prefix)//"%Meas_Alt_Bin_PCD("//&
-                    trim(str_cntr)//")", &
-                    error_flag=error_flag)
-       END DO
-    ELSE
-       write(fileunit,"(a)",err=999) trim(prefix)//&
-            "%Meas_Alt_Bin_PCD(:) [seems not associated]"
-    END IF
-
-    write(fileunit,"(a)",err=999) "REALACC(12)"
-
-    call SetFAdoFull_or_Missing(Measurement_PCD%vel_of_att_uncertainty_error,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%vel_of_att_uncertainty_error           = "//&
-         trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Measurement_PCD%mie_mean_emitted_freq,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%mie_mean_emitted_freq                  = "//&
-         trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(Measurement_PCD%mie_emitted_freq_std_dev,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%mie_emitted_freq_std_dev               = "//&
-         trim(str_FAdoxy)
-
-   call SetFAdoFull_or_Missing(Measurement_PCD%reference_pulse_FWHM,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%reference_pulse_FWHM                   = "//&
-         trim(str_FAdoxy)
-
-   call SetFAdoFull_or_Missing(Measurement_PCD%rayleigh_mean_emitted_freq,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%rayleigh_mean_emitted_freq             = "//&
-         trim(str_FAdoxy)
-
-   call SetFAdoFull_or_Missing(Measurement_PCD%rayleigh_emitted_freq_std_dev,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%rayleigh_emitted_freq_std_dev          = "//&
-         trim(str_FAdoxy)
-
-    write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    if (Measurement_PCD%uv_energy_quality_flag) then
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%uv_energy_quality_flag                 = True"
-    else
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%uv_energy_quality_flag                 = False"
-    end if
-  
-    return
-
-998 call logmsg(log_error,"conversion error in "//&
-         "AsciiWrite_Measurement_PCD: "//&
-         "could not convert the counter r to a string ..")
-    error_flag = error_writing_file
-    return
-
-999 call logmsg(log_error,"ERROR in AsciiWrite_Measurement_PCD "//&
-         "error while writing to outputfile: "//trim(get_filename(fileunit)))
-    error_flag = error_writing_file
-    return
-
-  end subroutine AsciiWrite_Measurement_PCD
-    !  #]
-  function GetByteSize_Measurement_PCD(Measurement_PCD) result(c_bytesize)
-    !  #[ no workarounds implemented for this one ! 
-    type(Measurement_PCD_type), intent(in) :: Measurement_PCD
-    integer(IntAl) :: c_bytesize ! result
-
-    c_bytesize = 2_IntAl*c_bytelen_IntAl  + &
-                 8_IntAl*c_bytelen_FAdoxy + &
-                 int(size(Measurement_PCD%Meas_Alt_Bin_PCD), IntAl) * & ! 25
-                 GetByteSize_Meas_Alt_Bin_PCD()     + & ! 104/93
-                 6_IntAl*c_bytelen_FAdoxy + &
-                 1_IntAl*c_bytelen_bool   + &
-                 8_IntAl ! spare_bytes
-                 ! 18 items in total
-
-    ! typical sizes
-    ! memory size = 2*4 + 8*8 + 25*104 + 6*8 + 1*4     = 2724 bytes
-    ! file   size = 2*4 + 8*8 + 25* 93 + 6*8 + 1*1 + 8 = 2454 bytes
-  end function GetByteSize_Measurement_PCD
-  !  #]
-  subroutine Write_Measurement_PCD(fileunit, Measurement_PCD, error_flag)
-    !  #[ no workarounds implemented for this one ! 
-    integer,                    intent(in)    :: fileunit        ! input
-    TYPE(Measurement_PCD_type), intent(in)    :: Measurement_PCD ! input
-    integer,                    intent(out)   :: error_flag      ! result
-
-    ! local variables
-    integer        :: r, s
-    integer        :: nr_of_zero_bytes
-
-    error_flag = no_error
-
-    call write_IntAl_to_bin_file(fileunit, &
-         Measurement_PCD%num_mie_invalid_ref_pulses, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_IntAl_to_bin_file(fileunit, &
-         Measurement_PCD%num_rayleigh_invalid_ref_pulses, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%mie_ref_pulse_DCO, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%rayleigh_ref_pulse_DCO, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%mie_meas_pulse_DCO, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%rayleigh_meas_pulse_DCO, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%avg_laser_freq_offset, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%avg_UV_energy, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%laser_freq_offset_std_dev, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%UV_energy_std_dev, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    IF (.not. associated(Measurement_PCD%Meas_Alt_Bin_PCD)) THEN
-       call logmsg(log_error,"ERROR in Write_Measurement_PCD(): "//&
-            "the datastructure: Measurement_PCD%Meas_Alt_Bin_PCD(:) "//&
-            "seems to be not associated ....")
-       error_flag = error_programming
-       goto 999
-    END IF
-
-    s = size(Measurement_PCD%Meas_Alt_Bin_PCD)
-    DO r=1,s ! N_range_gates = 25
-       call Write_Meas_Alt_Bin_PCD(fileunit,&
-            Measurement_PCD%Meas_Alt_Bin_PCD(r), error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    END DO
-    
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%vel_of_att_uncertainty_error, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%mie_mean_emitted_freq, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%mie_emitted_freq_std_dev, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%reference_pulse_FWHM, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%rayleigh_mean_emitted_freq, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_FAdoxy_to_bin_file(fileunit, &
-         Measurement_PCD%rayleigh_emitted_freq_std_dev, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_Boolean_to_bin_file(fileunit, &
-         Measurement_PCD%uv_energy_quality_flag, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    ! write the 8 byte spare_4
-    nr_of_zero_bytes = 8
-    call write_SpareBytes_to_bin_file(fileunit, nr_of_zero_bytes, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    return
-
-999 call logmsg(log_error,"ABORTING subroutine Write_Measurement_PCD")
-    return
-
-  end subroutine Write_Measurement_PCD
-    !  #]
   subroutine Read_Measurement_PCD(fileunit, Measurement_PCD, &
-                                  N_range_gates, workaround_pre_5_00, &
-                                  workaround_pre_5_06, error_flag)
+                          N_range_gates, workaround_pre_5_00, error_flag)
     !  #[
     integer,                    intent(in)    :: fileunit        ! input
     TYPE(Measurement_PCD_type), intent(inout) :: Measurement_PCD ! result
     integer,                    intent(in)    :: N_range_gates   ! input
     logical,                    intent(in)    :: workaround_pre_5_00 ! input
-    logical,                    intent(in)    :: workaround_pre_5_06 ! input
     integer,                    intent(out)   :: error_flag      ! result
 
     ! local variables
     integer(IntAl) :: value_IntAl
     real(FAdoxy)   :: value_FAdoxy
-    integer        :: r, s
+    integer        :: r
     logical        :: value_logical
     integer        :: nr_of_zero_bytes
-    character(len=25) :: str_size1, str_size2
 
     error_flag = no_error
 
@@ -2298,25 +1114,6 @@ contains
     call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
     IF (error_flag .ne. no_error) return
     Measurement_PCD%num_rayleigh_invalid_ref_pulses = value_IntAl
-
-    ! the next 4 fields have been added with IODD v3.11 (L1B v5.06) 
-    if (.not. workaround_pre_5_06) then
-       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
-       IF (error_flag .ne. no_error) return
-       Measurement_PCD%mie_ref_pulse_DCO = value_FAdoxy
-
-       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
-       IF (error_flag .ne. no_error) return
-       Measurement_PCD%rayleigh_ref_pulse_DCO = value_FAdoxy
-
-       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
-       IF (error_flag .ne. no_error) return
-       Measurement_PCD%mie_meas_pulse_DCO = value_FAdoxy
-
-       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
-       IF (error_flag .ne. no_error) return
-       Measurement_PCD%rayleigh_meas_pulse_DCO = value_FAdoxy
-    end if
     
     ! read avg_laser_freq_offset
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
@@ -2339,23 +1136,20 @@ contains
     Measurement_PCD%UV_energy_std_dev = value_FAdoxy
 
     IF (.not. associated(Measurement_PCD%Meas_Alt_Bin_PCD)) THEN
-       call logmsg(log_error,"ERROR in Read_Measurement_PCD(): "//&
-            "the datastructure: Measurement_PCD%Meas_Alt_Bin_PCD(:) "//&
-            "seems to be not associated ....")
+       print *,"ERROR in Read_Measurement_PCD()"
+       print *,"the datastructure: Measurement_PCD%Meas_Alt_Bin_PCD(:)"
+       print *,"seems to be not associated ...."
        error_flag = error_programming
        return
     END IF
 
     ! check if the struct was initialised with the correct nr of rangegates
-    s = size(Measurement_PCD%Meas_Alt_Bin_PCD)
-    IF (N_range_gates .ne. s) THEN
-       write(str_size1,*,err=998)  N_range_gates
-       write(str_size2,*,err=999)  s
-       call logmsg(log_error,"ERROR in Read_Measurement_PCD(): "//&
-            "the datastructure Measurement_PCD%Meas_Alt_Bin_PCD(:) "//&
-            "has room for "//trim(adjustl(str_size2))//&
-            " rangegates, but the nr of rangegates in the current "//&
-            "datafile seems to be "//trim(adjustl(str_size1)))
+    IF (N_range_gates .ne. size(Measurement_PCD%Meas_Alt_Bin_PCD)) THEN
+       print *,"ERROR in Read_Measurement_PCD()"
+       print *,"the datastructure Measurement_PCD%Meas_Alt_Bin_PCD(:) ",&
+            "has room for ",size(Measurement_PCD%Meas_Alt_Bin_PCD)
+       print *,"rangegates, but the nr of rangegates in the current"
+       print *,"datafile seems to be ",N_range_gates
        error_flag = error_programming
        return
     END IF
@@ -2407,20 +1201,6 @@ contains
     call read_SpareBytes_from_bin_file(fileunit,nr_of_zero_bytes,error_flag)
     IF (error_flag .ne. no_error) return
 
-    return
-
-998 call logmsg(log_error,"ERROR in Read_Measurement_PCD(): "//&
-         "conversion error in Read_Measurement_PCD: "//&
-         "could not convert the variable N_range_gates to a string ..")
-    error_flag = error_writing_file
-    return
-
-999 call logmsg(log_error,"ERROR in Read_Measurement_PCD(): "//&
-         "conversion error in Read_Measurement_PCD: "//&
-         "could not convert the variable s to a string ..")
-    error_flag = error_writing_file
-    return
-
   end subroutine Read_Measurement_PCD
     !  #]
   !---------------------------------------------------
@@ -2436,8 +1216,8 @@ contains
 
     error_flag = no_error
     IF (.not. associated(PCD_ADS) ) THEN
-       call logmsg(log_error,"ERROR in Init_PCD_ADS: "//&
-                   "the pointer PCD_ADS seems not associated !!!")
+       print *,"ERROR in Init_PCD_ADS:"
+       print *,"the pointer PCD_ADS seems not associated !!!"
        error_flag = error_programming
        return
     ENDIF
@@ -2457,8 +1237,7 @@ contains
     ELSE
        allocate(PCD_ADS%Measurement_PCD(1:N_meas),stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          call logmsg(log_error,"ERROR: Allocation failure in "//&
-                      "subroutine Init_PCD_ADS")
+          print *,"Allocation failure in subroutine Init_PCD_ADS"
           error_flag = error_allocate
           return
        END IF
@@ -2494,195 +1273,53 @@ contains
 
   end subroutine Delete_L1B_PCD_ADS
     !  #]
-  subroutine Print_L1B_PCD_ADS(PCD_ADS, workaround_pre_5_00, &
-                               workaround_pre_5_06, prefix, PrintAll, &
-                               error_flag)
+  subroutine Print_L1B_PCD_ADS(PCD_ADS, workaround_pre_5_00)
     !  #[
-    TYPE(L1B_PCD_ADS_type), pointer     :: PCD_ADS             ! input
-    logical,                intent(in)  :: workaround_pre_5_00 ! input
-    logical,                intent(in)  :: workaround_pre_5_06 ! input
-    character(len=*),       intent(in)  :: prefix        ! input
-    logical,                intent(in)  :: PrintAll      ! input
-    integer,                intent(out) :: error_flag    ! output
+    TYPE(L1B_PCD_ADS_type), pointer    :: PCD_ADS ! input
+    logical,                intent(in) :: workaround_pre_5_00 ! input
 
-    call AsciiWrite_L1B_PCD_ADS(PCD_ADS, workaround_pre_5_00, &
-                                workaround_pre_5_06, &
-                                fileunit_stdout, prefix, &
-                                PrintAll, error_flag)
-
-  end subroutine Print_L1B_PCD_ADS
-    !  #]
-  subroutine AsciiWrite_L1B_PCD_ADS(PCD_ADS, workaround_pre_5_00, &
-                                    workaround_pre_5_06, &
-                                    fileunit, prefix, PrintAll, error_flag)
-    !  #[
-    TYPE(L1B_PCD_ADS_type), pointer     :: PCD_ADS             ! input
-    logical,                intent(in)  :: workaround_pre_5_00 ! input
-    logical,                intent(in)  :: workaround_pre_5_06 ! input
-    integer,                intent(in)  :: fileunit      ! input
-    character(len=*),       intent(in)  :: prefix        ! input
-    logical,                intent(in)  :: PrintAll      ! input
-    integer,                intent(out) :: error_flag    ! output
-
-    ! local variables
-    integer           :: m, s, step
-    character(len=2)                   :: str_cntr
+     ! local variables
+    integer           :: m, s
+    character(len=13) :: txt
     character(len=maxlen_DateTime_KVT) :: DateTimeString
-    character(len=maxlen_IntAs)        :: str_IntAs
-
-    error_flag = no_error
 
     IF (.not. associated(PCD_ADS)) THEN
-       call logmsg(log_error,"ERROR in AsciiWrite_L1B_PCD_ADS: "//&
-            "L1B_PCD_ADS [seems not associated]")
-       error_flag = error_programming
+       print *,"PCD_ADS [seems not associated]"
        return
     END IF
 
-    ! write the date and time
+    print *,"PCD_ADS%..."
+    
+    ! print the date and time
     DateTimeString = Construct_KVT_DateTime(PCD_ADS%start_of_obs_datetime)
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%start_of_obs_datetime = "//trim(DateTimeString)
+    print *,"...%start_of_obs_datetime: "//trim(DateTimeString)
 
-    call SetIntAs_or_missing(PCD_ADS%nmeas, str_IntAs, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%nmeas                 = "//trim(str_IntAs)
+    txt = int2txt(PCD_ADS%nmeas)
+    print *,"...%nmeas   = ",txt
+    txt = int2txt(PCD_ADS%npulses)
+    print *,"...%npulses = ",txt
 
-    call SetIntAs_or_missing(PCD_ADS%npulses, str_IntAs, error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%npulses               = "//trim(str_IntAs)
-
-    call AsciiWrite_Observation_PCD(PCD_ADS%Observation_PCD,&
-              workaround_pre_5_00, fileunit, &
-              prefix=trim(prefix)//"%Observation_PCD", &
-              PrintAll=PrintAll, &
-              error_flag=error_flag)
+    call Print_Observation_PCD(PCD_ADS%Observation_PCD, workaround_pre_5_00)
 
     IF (associated(PCD_ADS%Measurement_PCD)) THEN
-       ! get the size of the array
        s = size(PCD_ADS%Measurement_PCD)
-       IF (PrintAll .or. (s .le. 1) ) THEN
-          step=1
-       ELSE
-          step = s-1
-       END IF
-       DO m=1,s,step
-          write(str_cntr,"(i2.2)",err=998) 2
-          call AsciiWrite_Measurement_PCD(PCD_ADS%Measurement_PCD(m), &
-                    workaround_pre_5_00, workaround_pre_5_06, fileunit, &
-                    prefix=trim(prefix)//"Measurement_PCD("//&
-                    trim(str_cntr)//")", &
-                    PrintAll=PrintAll, &
-                    error_flag=error_flag)
+       print "(a,i2,a)","==> size(PCD_ADS%Measurement_PCD) = ",s,&
+            " [printing first and last one]"
+       DO m=1,s,s-1
+          print "(' PCD_ADS%Measurement_PCD(',i2.2,')%...')",m
+          call Print_Measurement_PCD(PCD_ADS%Measurement_PCD(m), &
+                                     workaround_pre_5_00)
        END DO
     ELSE
-       write(fileunit,"(a)",err=999) trim(prefix)//&
-            "%Measurement_PCD(:) [seems not associated]"
+       print *,"PCD_ADS%Measurement_PCD(:) = [NOT ASSOCIATED]"
     END IF
 
-    return
-
-998 call logmsg(log_error,"conversion error in AsciiWrite_L1B_PCD_ADS: "//&
-         "could not convert the counter m to a string ..")
-    error_flag = error_writing_file
-    return
-
-999 call logmsg(log_error,"ERROR in AsciiWrite_L1B_PCD_ADS: "//&
-         "error while writing to outputfile: "//trim(get_filename(fileunit)))
-    error_flag = error_writing_file
-    return
-
-  end subroutine AsciiWrite_L1B_PCD_ADS
-    !  #]
-  function GetByteSize_L1B_PCD_ADS(PCD_ADS) result(c_bytesize)
-    !  #[ no workarounds implemented for this one ! 
-    TYPE(L1B_PCD_ADS_type), pointer :: PCD_ADS    ! input
-    integer(IntAl) :: c_bytesize ! result
-
-    c_bytesize = c_bytelen_DateTime  + &
-                 2_IntAl*c_bytelen_IntAs + &
-                 8_IntAl + & ! the first 8 spare bytes
-                 GetByteSize_Observation_PCD() + & ! 280/279
-                 int(size(PCD_ADS%Measurement_PCD), IntAl) * & ! 67 * 2724/2454
-                 GetByteSize_Measurement_PCD(PCD_ADS%Measurement_PCD(1)) + &
-                 8_IntAl ! the last 8 spare bytes
-                 ! 5 items in total
-
-    ! typical sizes
-    ! memory size = 12 + 2*2 + 8 + 280 + 67*2724 = 182812 bytes
-    ! file   size = 12 + 2*2 + 8 + 279 + 67*2454 = 164721 bytes
-  end function GetByteSize_L1B_PCD_ADS
-  !  #]
-  subroutine Write_L1B_PCD_ADS(PCD_ADS, fileunit, error_flag)
-    !  #[ no workarounds implemented for this one ! 
-    TYPE(L1B_PCD_ADS_type), pointer     :: PCD_ADS    ! input
-    integer,                intent(in)  :: fileunit   ! input
-    integer,                intent(out) :: error_flag ! result
-
-    ! local variables
-    integer           :: m, s
-    integer           :: nr_of_zero_bytes
-
-    IF (.not. associated(PCD_ADS)) THEN
-       call logmsg(log_error,"ERROR in Write_L1B_PCD_ADS: "//&
-                   "the pointer PCD_ADS seems not associated")
-       error_flag = error_programming
-       goto 999
-    END IF
-
-    call write_DateTime_to_bin_file(fileunit,&
-         PCD_ADS%start_of_obs_datetime, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_IntAs_to_bin_file(fileunit, PCD_ADS%nmeas, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call write_IntAs_to_bin_file(fileunit, PCD_ADS%npulses, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    ! write the 8 byte spare_1
-    nr_of_zero_bytes = 8
-    call write_SpareBytes_to_bin_file(fileunit, nr_of_zero_bytes, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    call Write_Observation_PCD(fileunit, PCD_ADS%Observation_PCD, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    IF (.not. associated(PCD_ADS%Measurement_PCD)) THEN
-       call logmsg(log_error,"ERROR in Write_L1B_PCD_ADS(): "//&
-            "the datastructure L1B%PCD_ADS%Measurement_PCD(:) seems to be "//&
-            "not associated ....")
-       error_flag = error_programming
-       goto 999
-    END IF
-
-    s = size(PCD_ADS%Measurement_PCD)
-    DO m=1,s ! N_Meas_Max = 67
-       call Write_Measurement_PCD(fileunit, PCD_ADS%Measurement_PCD(m), &
-                                  error_flag)
-       IF (error_flag .ne. no_error) goto 999
-    END DO
-
-    ! skip the 8 byte spare_2
-    nr_of_zero_bytes = 8
-    call write_SpareBytes_to_bin_file(fileunit, nr_of_zero_bytes, error_flag)
-    IF (error_flag .ne. no_error) goto 999
-
-    return
-
-999 call logmsg(log_error,"ABORTING subroutine Write_L1B_PCD_ADS")
-    return
-
-  end subroutine Write_L1B_PCD_ADS
+  end subroutine Print_L1B_PCD_ADS
     !  #]
   subroutine Read_L1B_PCD_ADS(PCD_DSD,fileunit,which_DS,N_Meas_Max,&
                               N_range_gates, PCD_ADS, &
-                              workaround_pre_5_00, workaround_pre_5_06, &
-                              error_flag)
+                              workaround_pre_5_00, error_flag)
     !  #[
-
     TYPE(DSD_type),         pointer     :: PCD_DSD    ! input
     integer,                intent(in)  :: fileunit   ! input
     integer,                intent(in)  :: which_DS   ! input
@@ -2692,28 +1329,25 @@ contains
     !                       (used for checking validity of the dataset !)
     TYPE(L1B_PCD_ADS_type), pointer     :: PCD_ADS    ! result
     logical,                intent(in)  :: workaround_pre_5_00 ! input
-    logical,                intent(in)  :: workaround_pre_5_06 ! input
     integer,                intent(out) :: error_flag ! result
 
     ! local variables
     integer(i8_)      :: pos, endpos
     integer           :: currentpos
     integer(IntAs)    :: value_IntAs
-    integer           :: m, s
+    integer           :: m
     integer           :: nr_of_zero_bytes
-    character(len=25) :: str_size1, str_size2
-    character(len=25) :: str_pos1, str_pos2
 
     IF (.not. associated(PCD_DSD)) THEN
-       call logmsg(log_error,"ERROR in Read_L1B_PCD_ADS: "//&
-                   "the pointer PCD_DSD seems not associated")
+       print *,"ERROR in Read_L1B_PCD_ADS:"
+       print *,"the pointer PCD_DSD seems not associated"
        error_flag = error_programming
        return
     END IF
 
     IF (.not. associated(PCD_ADS)) THEN
-       call logmsg(log_error,"ERROR in Read_L1B_PCD_ADS: "//&
-                   "the pointer PCD_ADS seems not associated")
+       print *,"ERROR in Read_L1B_PCD_ADS:"
+       print *,"the pointer PCD_ADS seems not associated"
        error_flag = error_programming
        return
     END IF
@@ -2722,10 +1356,11 @@ contains
     call SetFilePointer(fileunit,pos,error_flag)
     IF (error_flag .ne. no_error) return
 
+    print *,"trying to read the binary PCD_ADS nr. ",which_DS
+
     ! read the 12 byte datetime field
     call read_DateTime_from_bin_file(fileunit,&
          PCD_ADS%start_of_obs_datetime,error_flag)
-    IF (error_flag .ne. no_error) return
 
     ! read 2 byte integer
     call read_IntAs_from_bin_file(fileunit,value_IntAs,error_flag)
@@ -2748,32 +1383,29 @@ contains
     IF (error_flag .ne. no_error) return
 
     IF (.not. associated(PCD_ADS%Measurement_PCD)) THEN
-       call logmsg(log_error,"ERROR in Read_L1B_PCD_ADS(): "//&
-            "the datastructure L1B%PCD_ADS%Measurement_PCD(:) seems to be "//&
-            "not associated ....")
+       print *,"ERROR in Read_L1B_PCD_ADS()"
+       print *,"the datastructure L1B%PCD_ADS%Measurement_PCD(:) seems to be"
+       print *,"not associated ...."
        error_flag = error_programming
        return
     END IF
 
     ! check if the struct was initialised with the correct nr of measurements
-    s = size(PCD_ADS%Measurement_PCD)
-    IF (N_meas_Max .ne. s) THEN
-       write(str_size1,*,err=998)  N_meas_Max
-       write(str_size2,*,err=999)  s
-       call logmsg(log_error,"ERROR in Read_L1B_PCD_ADS(): "//&
-            "the datastructure L1B%PCD_ADS%Measurement_PCD(:) "//&
-            "has room for "//trim(adjustl(str_size2))//&
-            "measurements, but the nr of measurements in the current"//&
-            "datafile seems to be "//trim(adjustl(str_size1)))
+    IF (N_meas_Max .ne. size(PCD_ADS%Measurement_PCD)) THEN
+       print *,"ERROR in Read_L1B_PCD_ADS()"
+       print *,"the datastructure L1B%PCD_ADS%Measurement_PCD(:) ",&
+            "has room for ",size(PCD_ADS%Measurement_PCD)
+       print *,"measurements, but the nr of measurements in the current"
+       print *,"datafile seems to be ",N_meas_Max
        error_flag = error_programming
        return
     END IF
 
     ! read the Measurement_PCD structure for the 67 measurements
     DO m=1,N_Meas_Max ! 67
-       call Read_Measurement_PCD(fileunit,PCD_ADS%Measurement_PCD(m),&
-                                 N_range_gates+1, workaround_pre_5_00, &
-                                 workaround_pre_5_06, error_flag)
+       call  Read_Measurement_PCD(fileunit,PCD_ADS%Measurement_PCD(m),&
+                                  N_range_gates+1, workaround_pre_5_00, &
+                                  error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
@@ -2788,39 +1420,14 @@ contains
     inquire(unit=fileunit,nextrec=currentpos)
     
     IF (currentpos .ne. endpos) THEN
-       write(str_pos1,*,err=996)  endpos
-       write(str_pos2,*,err=997)  currentpos
-       call logmsg(log_error,"ERROR in Read_L1B_PCD_ADS(): "//&
-            "there seems to be a problem while reading this binary dataset"//&
-            "expected file position after this DSR is: "//&
-            trim(adjustl(str_pos1))//" but the actual position seems "//&
-            "to be: "//trim(adjustl(str_pos2))//" Maybe the fileformat "//&
-            "definition has changed ???")
+       print *,"ERROR in Read_L1B_PCD_ADS():"
+       print *,"there seems to be a problem while reading this binary dataset"
+       print *,"expected file position after this DSR is: ",endpos
+       print *,"but the actual position seems to be:      ",currentpos
+       print *,"Maybe the fileformat definition has changed ???"
        error_flag = error_reading_file
        return
     END IF
-
-    return
-
-996 call logmsg(log_error,"ERROR in Read_L1B_PCD_ADS(): "//&
-         "could not convert the variable endpos to a string ..")
-    error_flag = error_writing_file
-    return
-
-997 call logmsg(log_error,"ERROR in Read_L1B_PCD_ADS(): "//&
-         "could not convert the variable currentpos to a string ..")
-    error_flag = error_writing_file
-    return
-
-998 call logmsg(log_error,"ERROR in Read_L1B_PCD_ADS(): "//&
-         "could not convert the variable N_meas_Max to a string ..")
-    error_flag = error_writing_file
-    return
-
-999 call logmsg(log_error,"ERROR in Read_L1B_PCD_ADS(): "//&
-         "could not convert the variable s to a string ..")
-    error_flag = error_writing_file
-    return
 
   end subroutine Read_L1B_PCD_ADS
     !  #]

@@ -36,8 +36,6 @@ SAVE
 !
 !     LRDPATINIT_SDT       .T. read initial state of pattern from a grib file
 !     LWRPATTRUN_SDT       .T. write state of pattern at truncation time to grib file
-!     NHOUR_PATTRUN       Hour at which state of pattern is written to grib file
-!     NSTEP_PATTRUN       Step at which state of pattern is written to grib file
 !     CIPATINIT_SDT       File name for initial state of pattern
 !     COPATTRUN_SDT       File name for pattern at VAREPS truncation timestep
 !
@@ -58,8 +56,6 @@ INTEGER(KIND=JPIM), PARAMETER :: NMAXSCALES_SDT=5
 INTEGER(KIND=JPIM)            :: NWAV_TESTSPEC_SDT
 INTEGER(KIND=JPIM), DIMENSION(4000) :: NWN_TESTSPEC_SDT
 INTEGER(KIND=JPIM) :: NSEED_SDT
-INTEGER(KIND=JPIM) :: NHOUR_PATTRUN 
-INTEGER(KIND=JPIM) :: NSTEP_PATTRUN 
 
 REAL(KIND=JPRB), DIMENSION(NMAXSCALES_SDT)    :: SDEV_SDT 
 REAL(KIND=JPRB), DIMENSION(NMAXSCALES_SDT)    :: TAU_SDT

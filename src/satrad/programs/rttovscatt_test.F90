@@ -1,51 +1,44 @@
-program rttovscatt_test
-!
-! Copyright:
-!    This software was developed within the context of
-!    the EUMETSAT Satellite Application Facility on
-!    Numerical Weather Prediction (NWP SAF), under the
-!    Cooperation Agreement dated 25 November 1998, between
-!    EUMETSAT and the Met Office, UK, by one or more partners
-!    within the NWP SAF. The partners in the NWP SAF are
-!    the Met Office, ECMWF, KNMI and MeteoFrance.
-!
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
 !
 ! Top level control of the RTTOV-SCATT test routines
 !
-!       2005   Peter Bauer        First version
-! 13/12/2007   Alan Geer          RTTOV9 version
+!       2005   Peter Bauer    First version
+! 13/12/2007   Alan Geer      RTTOV9 version
 !
 !-------------------------------------------------------
-use parkind1, only: jpim, jprb, jplm
+
+program rttovscatt_test
+
+use parkind1, only: jpim  ,jprb
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   
-Use rttov_types, only : rttov_coefs, rttov_scatt_coef, rttov_options, rttov_chanprof 
+Use rttov_types, only : rttov_coef, rttov_scatt_coef, rttov_coef_scatt_ir, rttov_optpar_ir 
 Use rttov_const, only : inst_id_ssmi, inst_id_amsua, inst_id_amsub
 
-use mod_rttovscatt_test, only: kproma, ioin, inproc, imyproc, iioproc, zenangle, ioout, ioout2
+use mod_rttovscatt_test, only: kproma, ioin, inproc, imyproc, iioproc, zenangle, ioout
 
 implicit none  
    
-#include "rttov_read_coefs.intfb.h"
-#include "rttov_dealloc_coefs.intfb.h"
-#include "rttov_read_scattcoeffs.intfb.h"
-#include "rttov_dealloc_scattcoeffs.intfb.h"
-#include "rttov_init_coefs.intfb.h"
-#include "rttov_scatt_setupindex.intfb.h"
-#include "rttovscatt_test_one.intfb.h"
+#include "rttov_readcoeffs.h"	
+#include "rttov_readscattcoeffs.h"
+#include "rttov_initcoeffs.h"
+#include "rttov_scatt_setupindex.h"
+#include "rttovscatt_test_one.h"
 
-integer (kind=jpim) :: nchannels,n_chan 
+integer (kind=jpim) :: nfrequencies, nchannels, n_chan 
 real    (kind=jprb), allocatable :: emissivity    (:), surfem (:)
+integer (kind=jpim), allocatable :: channels      (:)
 integer (kind=jpim), allocatable :: frequencies   (:)
-Type(rttov_chanprof), allocatable :: chanprof(:) ! Channel and profile indices
- 
-type (rttov_coefs     ) :: coef_rttov        
+integer (kind=jpim), allocatable :: lprofiles     (:)
+  
+type (rttov_coef      ) :: coef_rttov        
 type (rttov_scatt_coef) :: coef_scatt
       
-Type(rttov_options)  :: opts ! defaults to everything off
+type( rttov_coef_scatt_ir) :: coef_scatt_ir  ! Not required here but needed for rttov_readcoeffs
+type( rttov_optpar_ir)     :: optp           ! Not required here but needed for rttov_readcoeffs
 
-integer (kind=jpim) :: errorstatus, instrument (3)
+logical :: aerosol, cloudy_ir
+
+integer (kind=jpim) :: errorstatus, instrument (3), i
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !- End of header ------------------------------------------------------
@@ -59,16 +52,24 @@ read (*,*) instrument (3)
 read (*,*) zenangle
   
 !* Read coefficients
-call rttov_read_coefs (errorstatus,coef_rttov, opts, instrument=instrument)
+aerosol = .false.
+cloudy_ir = .false.
 
-call rttov_init_coefs  (errorstatus, opts, coef_rttov)
+call rttov_readcoeffs (errorstatus, aerosol, cloudy_ir, &
+  & coef_rttov, coef_scatt_ir, optp, instrument, &
+  & imyproc, iioproc, file_id = ioin)
+						
+call rttov_initcoeffs      (errorstatus, aerosol, cloudy_ir, &
+  & coef_rttov, coef_scatt_ir, optp, inproc, imyproc, iioproc)
 
-call rttov_read_scattcoeffs (errorstatus, coef_rttov%coef, coef_scatt)
+call rttov_readscattcoeffs (errorstatus, coef_rttov, coef_scatt, &
+                             & imyproc, inproc, iioproc)
   
-n_chan=coef_rttov%coef%fmv_chn   ! channels on  instrument
+n_chan=coef_rttov%fmv_chn   ! channels on  instrument
 nchannels = kproma * n_chan ! total channels to simulate
 
-allocate (chanprof     (nchannels))
+allocate (lprofiles    (nchannels))
+allocate (channels     (nchannels))
 allocate (frequencies  (nchannels))
 allocate (emissivity   (nchannels))
 allocate (surfem       (nchannels))
@@ -77,48 +78,34 @@ surfem (:) = 0.0_JPRB
 emissivity = 0.0_JPRB
 
 call rttov_scatt_setupindex ( kproma, &  ! in  
-        & n_chan,       & ! in 
-        & coef_rttov%coef,   & ! in
-        & nchannels,   & ! in
-        & chanprof,    & ! out
-        & frequencies)   ! out
+	& n_chan,       & ! in 
+	& coef_rttov,   & ! in
+	& nchannels,   & ! in
+	& channels,    & ! out
+	& lprofiles,   & ! out
+	& frequencies)   ! out
 
-open (ioout, file='outputscatt_full.ascii',form='formatted')
-open (ioout2, file='outputscatt.ascii',form='formatted')
+open (ioout, file='outputscatt.ascii',form='formatted')
 
-! Run tests with new cloud, with and without totalice 
-call rttovscatt_test_one ( nchannels,         &
-          & coef_rttov, coef_scatt         ,  &
-          & chanprof                       ,  &
-          & frequencies                    ,  &
-          & emissivity, .FALSE._jplm, .TRUE._jplm, .FALSE._jplm )     
-   
-call rttovscatt_test_one ( nchannels,         &
-          & coef_rttov, coef_scatt         ,  &
-          & chanprof                       ,  &
-          & frequencies                    ,  &
-          & emissivity, .TRUE._jplm, .TRUE._jplm, .FALSE._jplm )        
-
-! Test with old cloud 
-call rttovscatt_test_one ( nchannels,         &
-          & coef_rttov, coef_scatt         ,  &
-          & chanprof                       ,  &
-          & frequencies                    ,  &
-          & emissivity, .FALSE._jplm, .FALSE._jplm, .FALSE._jplm )     
-
-! Test with new cloud and with imposed cloud fraction   
-call rttovscatt_test_one ( nchannels,         &
-          & coef_rttov, coef_scatt         ,  &
-          & chanprof                       ,  &
-          & frequencies                    ,  &
-          & emissivity, .FALSE._jplm, .TRUE._jplm, .TRUE._jplm  )        
+! Run tests with and without totalice
+  call rttovscatt_test_one ( nchannels,   &
+	  & coef_rttov, coef_scatt         , &
+	  & lprofiles                      ,  &
+	  & channels                       ,  &
+	  & frequencies                    ,  &
+	  & emissivity, .FALSE. )        
+  call rttovscatt_test_one ( nchannels,   &
+	  & coef_rttov, coef_scatt         , &
+	  & lprofiles                      ,  &
+	  & channels                       ,  &
+	  & frequencies                    ,  &
+	  & emissivity, .TRUE. )        
 
 close (ioout)
-close (ioout2)
-
-Call rttov_dealloc_coefs( errorstatus, coef_rttov )
-Call rttov_dealloc_scattcoeffs( coef_scatt )
-
+	
 IF (LHOOK) CALL DR_HOOK('RTTOVSCATT_TEST',1_jpim,ZHOOK_HANDLE)
  
 end program rttovscatt_test
+
+
+

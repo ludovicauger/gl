@@ -192,7 +192,7 @@ DO JMLOC=1,NUMP
         ZVOR=-RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
         ZDIV=-RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
         ZT  =RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
-        ZQ=COENEWQTERM*( (RLVTT**2)/(RCPD*SITR) )&
+        ZQ=COENEWQTERM**( (RLVTT**2)/(RCPD*SITR) )&
          & *SIDELP(ILEV)/2.0_JPRB  
 !               Jr & gradJr, Vorticity
         Z=ZMET*ZVOR*(SPVOR(JLEV,INM))**2

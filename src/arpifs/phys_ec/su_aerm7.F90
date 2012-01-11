@@ -23,6 +23,7 @@ SUBROUTINE SU_AERM7
 !     -------
 !        FULL REWRITING OF MODULES *mo_aero*, *mo_aero_m7*, and *mo_aero_trac* 
 !        of ECHAM5-HAM originally from
+!
 !     Authors:
 !     --------
 !        P. Stier (MPI)                                 2001/2002
@@ -128,6 +129,7 @@ IF (LHOOK) CALL DR_HOOK('SU_AERM7',0,ZHOOK_HANDLE)
 !--quantities originally in mo_aero.f90
 
 !*      0.5       Control variables and preset with default values
+!
 ! Choice of the dust emission scheme:
 ndust   = 2                   !    ndust = 1  Balkanski et al. (2002)
                               !          = 2  Tegen et al. (2002)
@@ -174,37 +176,37 @@ rcmr_ff        = 0.030E-06_JPRB ! Fossil fuel emissions:
                                 ! assumed number median radius of the emitted
                                 ! particles with the standard deviation given
                                 ! in mo_aero_m7 [m]. Has to lie within the 
-                                ! Aitken mode for the current setup
+                                ! Aitken mode for the current setup!
 
 rcmr_bb        = 0.075E-06_JPRB ! Biomass burning emissions:
                                 ! Assumed number median radius of the emitted
                                 ! particles with the standard deviation given
                                 ! in mo_aero_m7 [m]. Has to lie within the 
-                                ! Aitken mode for the current setup
+                                ! Aitken mode for the current setup!
 
 rcmr_bg        = 0.030E-06_JPRB ! Biogenic secondary particle formation:
                                 ! Assumed number median radius of the emitted
                                 ! particles with the standard deviation given
                                 ! in mo_aero_m7 [m]. Has to lie within the  
-                                ! Aitken mode for the current setup
+                                ! Aitken mode for the current setup!
 
 rcmr_sk        = 0.030E-06_JPRB ! SO4 primary emission  ---> aitken mode
                                 ! Assumed number median radius of the emitted
                                 ! particles with the standard deviation given 
                                 ! in mo_aero_m7 [m]. Has to lie within the 
-                                ! Aitken mode for the current setup
+                                ! Aitken mode for the current setup!
 
 rcmr_sa        = 0.075E-06_JPRB ! SO4 primary emission  ---> accumulation mode
                                 ! Assumed number median radius of the emitted
                                 ! particles with the standard deviation given
                                 ! in mo_aero_m7 [m]. Has to lie within the 
-                                ! Accumulation mode for the current setup
+                                ! Accumulation mode for the current setup!
 
 rcmr_sc        = 0.075E-06_JPRB ! SO4 primary emission  ---> coarse mode
                                 ! Assumed number median radius of the emitted
                                 ! particles with the standard deviation given
                                 ! in mo_aero_m7 [m]. Has to lie within the 
-                                ! Coarse mode for the current setup
+                                ! Coarse mode for the current setup!
 
 rfacso2         = 0.975_JPRB    ! factor to scale primary SO4 emissions 
                                 ! AEROCOM assumption 2.5 % of the SO2 emissions 
@@ -216,9 +218,11 @@ rso2ts     = 1._JPRB/1.998_JPRB ! conversion factor SO2 to S
 !         given number median radii (cmr) and standard deviation 
 !         (implicitly by the conversion factor cmr2ram) of the modes
 !     (see end of routine)
+!
 !-----------------------------------------------------------------------------------
 
 !*       1.       DEFAULT VALUES OF PARAMETERS
+!                
 
 !--- 1) Define and pre-set switches for the processes of M7: -----------------------
 !--- Physical:
@@ -230,6 +234,7 @@ lscoag     = .TRUE.    ! coagulation
 lscond     = .TRUE.    ! condensation of H2SO4
   
 nnucl      = 1         ! Choice of the nucleation scheme:
+                       ! 
                        !    nnucl = 1  Vehkamaeki (2002)
                        !          = 2  Kulmala (1998)
 
@@ -255,21 +260,28 @@ ntrac =naermod+nmod+ngas          ! going through ...
 !--- 3) List of indexes corresponding to the compound masses and mode numbers:------
 
 !--- 3.1) Mass index (in array aerml and ttn): 
+!
 !         Attention:
 !         The mass of sulfate compounds is always given in [molec. cm-3] 
 !         whilst the mass of other compounds is given in [ug cm-3].
+!
 !         Compounds:
+!
 !           so4 = sulphate
 !           bc  = black carbon
 !           oc  = organic carbon, 
 !           ss  = sea salt
 !           du  = dust 
+!
 !         Modes:
+!
 !           n   = nucleation mode
 !           k   = aitken mode 
 !           a   = accumulation mode
 !           c   = coarse mode
+!
 !         Type:
+!
 !           s   = soluble mode
 !           i   = insoluble mode
 !                                                                               !  COMPOUND:
@@ -306,6 +318,7 @@ ntrac =naermod+nmod+ngas          ! going through ...
   iduci=18
     
 !--- 3.2) Number index (in array aernl):
+!
 !         inucs=1,  iaits=2,  iaccs=3,  icoas=4,  iaiti=5,  iacci=6,  icoai=7    
 ! MODE:           |         |         |         |         |
 !         nucl.   | aitk.   | acc.    | coar.   | aitk.   | acc.    | coar.   |
@@ -803,13 +816,14 @@ ENDDO
 
 
 !--- 6) Assumed thresholds for occurence of specific quantities: -------------
-!@@@    To be done
+!@@@    To be done!
   
 cmin_aerml     = 1.E-15_JPRB ! Aerosol mass
 cmin_aernl     = 1.E-10_JPRB ! Aerosol number                     
 
   
 !--- 7) Chemical constants: ----------------------------------------------------
+!
 !--- Accommodation coefficient of H2SO4 on aerosols:
 !    (reduced for insoluble modes)
 
@@ -824,6 +838,7 @@ crh    = 0.45_JPRB  ! Assumed relative humidity for the
 
 
 !--- 8) Physical constants: ----------------------------------------------------
+!
 !--- 8.1) General physical constants: 
 
 bk      = 1.38e-16_JPRB    ! Bolzman constant []
@@ -832,6 +847,7 @@ rerg    = 8.314E+7_JPRB    ! Ideal gas constant [erg.K-1.mole-1]
 r_kcal  = 1.986E-3_JPRB    ! Ideal gas constant [kcal K-1.mole-1]
   
 !--- 8.2) Type specific physical constants:
+!
 dh2so4  = 1.841_JPRB       ! Density          H2SO4  [g cm-3]
 ddust   = 2.650_JPRB       ! Density          du     [g cm-3]
 dbc     = 2._JPRB          ! Density          bc     [g cm-3]
@@ -869,7 +885,7 @@ cLayerThickness = 1.0_JPRB ! Assumed required layer thickness of
 
 
 !--- 10) Computational constants: ------------------------------------------------
-! NONE , it would seem
+! NONE , it would seem!
 
 
 !--- 11) Data used for the calculation of the aerosol properties -----------------
@@ -946,6 +962,7 @@ csr_conv(1:7)      = (/0.20_JPRB, 0.60_JPRB, 0.99_JPRB, 0.99_JPRB, 0.20_JPRB, 0.
 !-----------------------------------------------------------------------
 
 !*       2.       READ NAMELIST FOR M7 CONFIGURATION
+!                
 
 IF(NAERO > 15) THEN
  CALL POSNAM(NULNAM,'NAEAEM7')
@@ -1003,12 +1020,16 @@ ENDDO
 
 !    zm2n_bcki_ff=3._dp/(4._dp*api*flag('density',idt_mbcki)*(cmr_ff*cmr2ram(iaiti))**3)
 !    zm2n_bcki_bb=3._dp/(4._dp*api*flag('density',idt_mbcki)*(cmr_bb*cmr2ram(iaiti))**3)
+!
 !    zm2n_bcks_bb=3._dp/(4._dp*api*flag('density',idt_mbcks)*(cmr_bb*cmr2ram(iaits))**3)
+!
 !    zm2n_ocki_ff=3._dp/(4._dp*api*flag('density',idt_mocki)*(cmr_ff*cmr2ram(iaiti))**3)
 !    zm2n_ocki_bb=3._dp/(4._dp*api*flag('density',idt_mocki)*(cmr_bb*cmr2ram(iaiti))**3)
 !    zm2n_ocki_bg=3._dp/(4._dp*api*flag('density',idt_mocki)*(cmr_bg*cmr2ram(iaiti))**3)
+!
 !    zm2n_ocks_bb=3._dp/(4._dp*api*flag('density',idt_mocks)*(cmr_bb*cmr2ram(iaits))**3)
 !    zm2n_ocks_bg=3._dp/(4._dp*api*flag('density',idt_mocks)*(cmr_bg*cmr2ram(iaits))**3)
+!    
 !    !??????????????
 !    zm2n_s4ks_sk=3._dp/(4._dp*api*flag('density',idt_ms4ks)*(cmr_sk*cmr2ram(iaits))**3)
 !    zm2n_s4as_sa=3._dp/(4._dp*api*flag('density',idt_ms4as)*(cmr_sa*cmr2ram(iaccs))**3)
@@ -1019,8 +1040,10 @@ ENDDO
 !         Calculate factors to convert mass flux in number flux for
 !         given number median radii (cmr) and standard deviation 
 !         (implicitly by the conversion factor cmr2ram) of the modes
+!
 !    N = M/m = M/(4/3 * pi * dens * R(averageMass)**3)
 !            = M * (3/(4*pi*dens*R(averageMass)))
+!            !
 !            = M * zm2n_xx
 
 zd_mbcki=2000._JPRB
@@ -1052,6 +1075,7 @@ rm2n_s4cs_sc=3._JPRB/(4._JPRB*RPI*zd_ms4cs*(rcmr_sc*cmr2ram(icoas))**3)
 !-----------------------------------------------------------------------
 
 !*       3.       COMPUTATION OF VARIOUS PARAMETERS USED IN M7
+!
 !* added JJMorcrette 20100123
 
 !*       3.1      PARAMETERS FOR SEA-SALT EMISSION after MONAHAN et al. 1986 

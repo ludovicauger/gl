@@ -93,7 +93,6 @@ SUBROUTINE RECMWF (KST, KEND, KPROMA, KTDIA , KLEV,&
 !     2005-10-10 Y. Seity : 3 optional arguments for dust optical properties 
 !     JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation (ECMWF)
 !     2011-02 : A. Voldoire, add PAERINDS for sulfate indirect effect computation
-!     2011-06: M. Jerczynski - some cleaning to meet norms
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,6 +102,7 @@ USE YOEAERD  , ONLY : RCAEROS
 !! USE YOMCST   , ONLY : RMD      ,RMO3
 USE YOMPHY3  , ONLY : RII0
 USE YOERAD   , ONLY : NAER, NSW, RCCNLND  ,RCCNSEA  
+USE YOMGEM   , ONLY : NGPTOT
 USE YOERDI   , ONLY : RRAE   ,REPCLC    ,REPH2O
 USE YOMARPHY , ONLY : LRDUST 
 

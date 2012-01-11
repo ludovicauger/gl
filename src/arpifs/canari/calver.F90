@@ -1,4 +1,4 @@
-SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGOM)
+SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX)
 !-----------------------------------------------------------------------
 ! Vertical interpolation of the model errors to observation points.
 !-----------------------------------------------------------------------
@@ -11,7 +11,6 @@ SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGO
 
 !**   MODIFICATIONS
 !     -------------
-!     J. Hague:       11/03/21 : YDGOM Derived type added
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -27,7 +26,7 @@ USE YOMDB
 USE QALBAR   , ONLY : LRESCPL
 USE QALORI   , ONLY : QCAOBS   ,QCAOBSET
 USE QACOST   , ONLY : QPOHZ    ,QRNU     ,QPOVZ
-USE GOMS_MIX , ONLY : TYPE_GOMALL
+USE GOMS_MIX     , ONLY : YGOMEC   ,YGOMCAN  ,YGOMCANA
 
 !-----------------------------------------------------------------------
 
@@ -42,8 +41,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KDLEN,KMXCOUNT)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCMXXX 
-
-TYPE(TYPE_GOMALL), INTENT(INOUT) :: YDGOM
 
 !-----------------------------------------------------------------------
 
@@ -83,7 +80,7 @@ IF ( .NOT. LRESCPL ) RETURN
 
 DO JOBS = 1 , MLNSET(KSET)
   IPOSM    = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-  ZRCORI    = MAX( ABS(YDGOM%YEC(IPOSM)%ECCORI) , ROMEGA )
+  ZRCORI    = MAX( ABS(YGOMEC(IPOSM)%ECCORI) , ROMEGA )
   ZLAT      = ROBHDR(JOBS,MDBLAT)
   IPOS      = QCAOBSET(KSET,JOBS)
   ZSTRET(1) = QCAOBS(1,IPOS)
@@ -118,15 +115,15 @@ DO JOBS = 1 , MLNSET(KSET)
 !  --------------------------------------------------
 
     DO JLEV = 1 , NFLEVG
-      ZHUM(JLEV) = YDGOM%YCANA(IPOSM)%EMMH(JLEV)
-      ZPHI(JLEV) = YDGOM%YCANA(IPOSM)%EMMZ(JLEV)
+      ZHUM(JLEV) = YGOMCANA(IPOSM)%EMMH(JLEV)
+      ZPHI(JLEV) = YGOMCANA(IPOSM)%EMMZ(JLEV)
     ENDDO
 
-    ZSST  = YDGOM%YCAN(IPOSM)%EMMST
-    ZSN   = YDGOM%YCAN(IPOSM)%EMMSN
-    ZT2   = YDGOM%YCAN(IPOSM)%EMMT2
-    ZH2   = YDGOM%YCAN(IPOSM)%EMMH2
-    ZV1   = YDGOM%YCAN(IPOSM)%EMMV1
+    ZSST  = YGOMCAN(IPOSM)%EMMST
+    ZSN   = YGOMCAN(IPOSM)%EMMSN
+    ZT2   = YGOMCAN(IPOSM)%EMMT2
+    ZH2   = YGOMCAN(IPOSM)%EMMH2
+    ZV1   = YGOMCAN(IPOSM)%EMMV1
 
     INUMB = ROBODY(IBODY,MDBVNM)
 

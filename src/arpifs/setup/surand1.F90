@@ -50,12 +50,12 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOMCT0   , ONLY : LALLOPR, NPRINTLEV, NPROC, LSPBSBAL
-USE YOMCST   , ONLY : RA
+USE YOMCST   , ONLY : RPI,RA
 USE YOMDIM   , ONLY : NPROMA,NFLEVG,NGPBLKS,NSMAX,NSPEC2,NFLSUR
 USE YOMDYN   , ONLY : TDT,HDIRVOR
-USE YOMGEM   , ONLY : YRVAB, NGPTOT
+USE YOMGEM   , ONLY : NGPTOT, VAF, VBF, VP00, VDELA, VDELB
 USE YOMGRB   , ONLY : NENSFNB 
-USE YOMLUN   , ONLY : NULOUT, NULNAM, NULERR, RESERVE_LUN, FREE_LUN
+USE YOMLUN   , ONLY : NULOUT, NULNAM, NULTMP, NULERR
 USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMTAG   , ONLY : MTAGFCE 
@@ -83,7 +83,7 @@ USE STOPH_MIX , ONLY : LSTOPH, NFRSTOPH, NFRSTOPH_SPBS, NFRSTOPH_VC, NSTOCHOPT,&
  & LSTOPH_SPBS_T,REXPONENT_T,SPTEMP,SPTEMP_FORC,SPG_AMP_T,ALPHA_STO_T,ONEMINALPHA_NFRSPBS_T,GPTEMP, &
  & RVP_MULMIN_T, RVP_MULMAX_T, RVP_MULEXP_T, RVP_MULNSMAX_T, RVP_MULFACT_T, &
  & RVP_MUL_A_T, RVP_MUL_B_T, RVP_MUL_C_T, RVP_MUL_D_T, RVP_MUL_T, LSTOPH_GAUSS, RSMOOTHSCALE, &
- & LSPBSNORM, SPDP,RSPBS_TAU,SIGTOFACT,LSTOPH_RVPOLD,NSMAXSPBS,RSIGMA2_EPS,LSPBSDISS
+ & LSPBSNORM, SPDP,RSPBS_TAU,SIGTOFACT,LSTOPH_RVPOLD,NSMAXSPBS
 
  USE YOE_CUCONVCA, ONLY : LCUCONV_CA
 IMPLICIT NONE
@@ -99,7 +99,6 @@ REAL(KIND=JPRB) ,DIMENSION(0:NSMAX) :: ZCHI
 INTEGER(KIND=JPIM) :: IN,IFILT,ICUTOFF,IIP,JJP
 INTEGER(KIND=JPIM) :: JN, I, IU, ISPINUP, ISTEP
 INTEGER(KIND=JPIM) :: INLEVS,  JX, JY, ITAG, INFO, IOMASTER, J1, J2, JLEV
-INTEGER(KIND=JPIM) :: IULTMP
 
 LOGICAL :: LLP
 CHARACTER(LEN=10) :: CLID
@@ -107,7 +106,7 @@ CHARACTER(LEN=40) :: CLFILE
 
 REAL(KIND=JPRB) :: ZCORRMAT(NFLEVG,NFLEVG)
 REAL(KIND=JPRB) :: ZSQRTCORR2(NFLEVG,NFLEVG)
-REAL(KIND=JPRB) :: ZGAMMAN,ZCONSTF0
+REAL(KIND=JPRB) :: ZGAMMAN,ZCONSTF0,ZSIGMA2_EPS
 REAL(KIND=JPRB) :: ZDSIGMA
 REAL(KIND=JPRB) :: ZSIGMA
 REAL(KIND=JPRB) :: ZSIGMA_SMOOTH
@@ -194,7 +193,6 @@ LSTOPH_SPBS_FAST=.TRUE.
 LSTOPH_SPBS_VORT=.FALSE.
 LSTOPH_GAUSS=.TRUE.
 LSPBSNORM=.TRUE.
-LSPBSDISS=.FALSE.
 
 NSMAXSPBS=NSMAX  !note default setting in scripts/modeleps might be different!
 
@@ -204,7 +202,7 @@ RATIO_BACKSCAT= 0.095_JPRB
 RATIO_BACKSCAT_CON2NUM= 1.0_JPRB
 RFLUX_DET_CLIP= 0.005_JPRB  !  upper limit for convective mass flux detrainment rate
 RSPBS_TAU    =  2.5E04_JPRB 
-RSIGMA2_EPS=2._JPRB/12.0_JPRB
+ZSIGMA2_EPS=1._JPRB/12.0_JPRB
 ISPINUP=1    
 
 ! set defaults for temperature backscatter
@@ -403,7 +401,7 @@ IF (LSTOPH_SPBS) THEN
   WRITE(NULOUT,'('' Backscatter ratio, RATIO_BACKSCAT_CON2NUM '',E12.5)') RATIO_BACKSCAT_CON2NUM
   WRITE(NULOUT,'('' Exponent for energy spectra, REXPONENT ='',E12.5)') REXPONENT
   WRITE(NULOUT,'('' Decorrelation time of noise, RSPBS_TAU ='',E12.5)') RSPBS_TAU
-  WRITE(NULOUT,'('' Variance of noise, RSIGMA2_EPS  ='',E12.5)') RSIGMA2_EPS
+  WRITE(NULOUT,'('' Variance of noise, ZSIGMA2_EPS  ='',E12.5)') ZSIGMA2_EPS
   WRITE(NULOUT,'('' Frequency of random generation NFRSTOPH_SPBS ='',I10)')  NFRSTOPH_SPBS
   WRITE(NULOUT,'('' Calling pattern update only every NFRSTOPH_SPBS timestep ='',L1)')  LSTOPH_SPBS_FAST
   WRITE(NULOUT,'('' Bi-harmonic diffusion coefficient (BIHARM) x dt x SLDISSFAC ='',E13.5)')  BIHARM
@@ -558,7 +556,7 @@ IF (LSTOPH_SPBS) THEN
     ZGAMMAN= ZGAMMAN + IN*(IN+1)*(2*IN+1)*ZCHI(IN)**2/ALPHA_STO(IN)
   ENDDO
 
-  ZCONSTF0=RA*SQRT( 2._JPRB/(TDT*RSIGMA2_EPS*ZGAMMAN) ) 
+  ZCONSTF0=RA*SQRT( 8._JPRB*RPI/(TDT*ZSIGMA2_EPS*ZGAMMAN) ) 
 
 
   SPG_AMP= 0._JPRB
@@ -583,7 +581,7 @@ IF (LSTOPH_SPBS) THEN
       ZGAMMAN= ZGAMMAN + IN*(IN+1)*(2*IN+1)*ZCHI(IN)**2/ALPHA_STO_T(IN)
     ENDDO
 
-    ZCONSTF0=RA*SQRT( 2._JPRB/(TDT*RSIGMA2_EPS*ZGAMMAN) ) 
+    ZCONSTF0=RA*SQRT( 8._JPRB*RPI/(TDT*ZSIGMA2_EPS*ZGAMMAN) ) 
 
 
     SPG_AMP_T = 0._JPRB
@@ -641,7 +639,7 @@ IF (LSTOPH_SPBS) THEN
     IF(LSTOPH_RVPOLD) THEN
       DO JN=1,NFLEVG
           !calculate levelpressure
-          ZP=YRVAB%VAF(JN)+YRVAB%VBF(JN)*YRVAB%VP00
+          ZP=VAF(JN)+VBF(JN)*VP00
           !WRITE (NULOUT,*) '  P(',JN,')=',ZP
           !pressure depentent random number scaling
           RVP_MUL(JN)=RVP_MUL_A+RVP_MUL_B*ZP+RVP_MUL_C*ZP**2+RVP_MUL_D*ZP**3
@@ -649,14 +647,12 @@ IF (LSTOPH_SPBS) THEN
     ELSE
       DO JN=2,NFLEVG
           !calculate levelpressure
-          ZP=((YRVAB%VAF(JN)+YRVAB%VBF(JN)*YRVAB%VP00)*&
-        & (YRVAB%VAF(JN-1)+YRVAB%VBF(JN-1)*YRVAB%VP00))**0.5_JPRB 
-!       middle (in terms of log(p/ps)) between full levels
+          ZP=((VAF(JN)+VBF(JN)*VP00)*(VAF(JN-1)+VBF(JN-1)*VP00))**0.5_JPRB !middle (in terms of log(p/ps)) between full levels
 
           !pressure depentent random number scaling
-          RVP_MUL(JN)=SQRT((RVP_MUL_1*(-LOG(ZP/YRVAB%VP00))**RVP_MUL_2)* &
-            &  LOG((YRVAB%VAF(JN)+YRVAB%VBF(JN)*YRVAB%VP00)/(YRVAB%VAF(JN-1)+YRVAB%VBF(JN-1)*YRVAB%VP00)))
-          !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL(lev)=',RVP_MUL(JN),'  VP00=',YRVAB%VP00
+          RVP_MUL(JN)=SQRT((RVP_MUL_1*(-LOG(ZP/VP00))**RVP_MUL_2)* &
+                    &  LOG((VAF(JN)+VBF(JN)*VP00)/(VAF(JN-1)+VBF(JN-1)*VP00)))
+          !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL(lev)=',RVP_MUL(JN),'  VP00=',VP00
           RVP_MUL(JN)=SIGTOFACT(RVP_MUL(JN))
           !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL(lev)=',RVP_MUL(JN)
       ENDDO
@@ -680,21 +676,19 @@ IF (LSTOPH_SPBS) THEN
       IF(LSTOPH_RVPOLD) THEN
         DO JN=1,NFLEVG
           !calculate levelpressure
-          ZP=YRVAB%VAF(JN)+YRVAB%VBF(JN)*YRVAB%VP00
+          ZP=VAF(JN)+VBF(JN)*VP00
           !pressure depentent random number scaling
           RVP_MUL_T(JN)=RVP_MUL_A_T+RVP_MUL_B_T*ZP+RVP_MUL_C_T*ZP**2+RVP_MUL_D_T*ZP**3
         ENDDO
       ELSE
         DO JN=2,NFLEVG
           !calculate levelpressure
-          ZP=((YRVAB%VAF(JN)+YRVAB%VBF(JN)*YRVAB%VP00)* &
-        & (YRVAB%VAF(JN-1)+YRVAB%VBF(JN-1)*YRVAB%VP00))**0.5_JPRB 
-!       middle (in terms of log(p/ps)) between full levels
+          ZP=((VAF(JN)+VBF(JN)*VP00)*(VAF(JN-1)+VBF(JN-1)*VP00))**0.5_JPRB !middle (in terms of log(p/ps)) between full levels
 
           !pressure depentent random number scaling
-          RVP_MUL_T(JN)=SQRT((RVP_MUL_1_T*(-LOG(ZP/YRVAB%VP00))**RVP_MUL_2_T)* &
-            & LOG((YRVAB%VAF(JN)+YRVAB%VBF(JN)*YRVAB%VP00)/(YRVAB%VAF(JN-1)+YRVAB%VBF(JN-1)*YRVAB%VP00)))
-          !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL_T(lev)=',RVP_MUL_T(JN),'  VP00=',YRVAB%VP00
+          RVP_MUL_T(JN)=SQRT((RVP_MUL_1_T*(-LOG(ZP/VP00))**RVP_MUL_2_T)* &
+                      &  LOG((VAF(JN)+VBF(JN)*VP00)/(VAF(JN-1)+VBF(JN-1)*VP00)))
+          !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL_T(lev)=',RVP_MUL_T(JN),'  VP00=',VP00
           RVP_MUL_T(JN)=SIGTOFACT(RVP_MUL_T(JN))
           !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL_T(lev)=',RVP_MUL_T(JN)
         ENDDO
@@ -723,26 +717,22 @@ IF (LSTOPH_SPBS) THEN
     IF (MYPROC==IOMASTER) THEN
       CLFILE='vorcorrmatrix.cv'
       WRITE (NULOUT,*) '  Opening input file ',CLFILE
-      IULTMP = RESERVE_LUN()
-      OPEN  (IULTMP,FILE=clfile,FORM='unformatted')
-      READ  (IULTMP) CLID
+      OPEN  (NULTMP,FILE=clfile,FORM='unformatted')
+      READ  (NULTMP) CLID
       IF (CLID(1:7)/='VORCORR') CALL ABOR1('Bad Vorticity correlation matrix for SPBS')
-      READ  (IULTMP)
-      READ  (IULTMP)
+      READ  (NULTMP)
+      READ  (NULTMP)
 
-      READ (IULTMP) INLEVS
-      READ (IULTMP)
+      READ (NULTMP) INLEVS
+      READ (NULTMP)
 
       IF (INLEVS /= NFLEVG) THEN
         WRITE (NULOUT,*) 'INLEVS=',INLEVS,'   NFLEVG=',NFLEVG
         CALL ABOR1('Vorticity correlation matrix size not NFLEVGxNFLEVG')
       ENDIF
       DO JY=1,NFLEVG
-        READ (IULTMP) (ZCORRMAT(JX,JY),JX=1,NFLEVG)
+        READ (NULTMP) (ZCORRMAT(JX,JY),JX=1,NFLEVG)
       ENDDO
-
-      CLOSE(IULTMP)
-      CALL FREE_LUN(IULTMP)
 
       WRITE(NULOUT,'(/35X,'' Vorticity correlations (*100) '')')
       WRITE(NULOUT,832) (JLEV, JLEV=1,NFLEVG)
@@ -831,7 +821,7 @@ IF (LSTOPH_SPBS) THEN
 
     DO JN=1,NFLEVG
        !calculate levelsigma
-       ZSIGMA=YRVAB%VAF(JN)/YRVAB%VP00+YRVAB%VBF(JN)
+       ZSIGMA=VAF(JN)/VP00+VBF(JN)
        IF (ZSIGMA > TAPER_SIGMABOT) THEN
           !
           !   below transition layer
@@ -889,7 +879,7 @@ IF (LSTOPH_SPBS.OR.LSTOPH_CASBS.OR.LVORTCON) THEN
 
   ALLOCATE(SPDP(NFLEVG))
   DO  JN=1,NFLEVG
-    SPDP(JN)=YRVAB%VDELA(JN)+YRVAB%VDELB(JN)*101325._JPRB
+    SPDP(JN)=VDELA(JN)+VDELB(JN)*101325._JPRB
   ENDDO
 
 !*    2.x.2  More setup: Spectral filter for dissipation rates 

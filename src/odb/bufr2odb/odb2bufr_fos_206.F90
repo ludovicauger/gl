@@ -160,8 +160,7 @@ do jhdr=1,nrows_hdr
   novar=3
   no_var_206=1
   no_layers=nint(hdr(jhdr,i_numlev))
-!*AF doe snot exist anymore  satinst  =hdr(jhdr,i_satinst)
-  satinst  =hdr(jhdr,i_sensor)
+  satinst  =hdr(jhdr,i_satinst)
   if(satinst == 161 .or. satinst == 172 .or. satinst == 386) then
     novar=5
     no_var_206=3

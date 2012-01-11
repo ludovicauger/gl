@@ -1,8 +1,7 @@
 module mwave_const       
 
 use parkind1     , only: jpim, jprb
-use rttov_types  , only: rttov_coefs,&
-                         rttov_scatt_coef
+use rttov_types  , only: rttov_coef, rttov_scatt_coef
 
 implicit none
 
@@ -18,7 +17,7 @@ real    (kind=jprb), parameter :: cwn_range = 0.03_JPRB
 
 logical, parameter :: ll_adtest = .false.
 
-type (rttov_coefs)     , target, allocatable :: coef_rttov(:) ! absorption   
+type (rttov_coef)      , target, allocatable :: coef_rttov(:) ! absorption   
 type (rttov_scatt_coef), target, allocatable :: coef_scatt(:) ! scattering
    
 end module mwave_const

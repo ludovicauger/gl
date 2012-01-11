@@ -1,4 +1,4 @@
-SUBROUTINE SUCSLINT(LDSLHD,LDVSPLIP,LDHV,LDQM,LDQMH,LDINTLIN,&
+SUBROUTINE SUCSLINT(LDSLHD,LDVSPLIP,LDHV,LDQM,LDQMH,&
   & CDSLINT)
 
 !**** *SUCSLINT*   - Set kind of semi-Lagrangian interpolation
@@ -25,8 +25,6 @@ SUBROUTINE SUCSLINT(LDSLHD,LDVSPLIP,LDHV,LDQM,LDQMH,LDINTLIN,&
 !                     the high order SL interpolation.
 !        LDQMH     -  key to use horizontally quasi-monotonic interpolator
 !                     for the high order SL interpolation.
-!        LDINTLIN  -  key to use linear interpolation
-
 !       Output:
 !        CDSLINT   -  the name of the resulting SL interpolation.
 
@@ -56,7 +54,6 @@ SUBROUTINE SUCSLINT(LDSLHD,LDVSPLIP,LDHV,LDQM,LDQMH,LDINTLIN,&
 !   Original : NOVEMBER 2004
 !   28-Aug-2007 F. Vana: removing LRSPLINE attribute
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
-!   30-Mar-2011 S. Malardel  add LDINTLIN
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -71,7 +68,6 @@ LOGICAL,INTENT(IN)            :: LDVSPLIP
 LOGICAL,INTENT(IN)            :: LDHV
 LOGICAL,INTENT(IN)            :: LDQM
 LOGICAL,INTENT(IN)            :: LDQMH
-LOGICAL,INTENT(IN)            :: LDINTLIN
 CHARACTER(LEN=12),INTENT(OUT) :: CDSLINT
 
 !     ------------------------------------------------------------------
@@ -105,8 +101,6 @@ ELSE
 
   IF(LDVSPLIP) THEN
       CDSLINT='LAITVSPCQM  '
-  ELSEIF(LDINTLIN) THEN
-      CDSLINT='LIN         '
   ELSEIF(LDHV) THEN
     IF(LDQM) THEN
       CDSLINT='LAIHVTQM    '

@@ -36,7 +36,6 @@ SUBROUTINE ETRANSINV_JBAD(KSCALE,PSPA3,PSPA2,PSPA1,PGP3,PGP2)
 !        Original : 05-05-24
 !        05-Mar-06 : B.chapnik, phase w/CY30R2, adj. of splitting ZGP into PGP2 and PGP3     
 !        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
-!        T. Montmerle (May 2011) : oopsimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,7 +45,7 @@ USE YOMDIM   , ONLY : NFTHER   ,NFLSUR   ,NSPEC2   ,NPROMA   ,NFLEVG   ,&
 USE YOMCVA   , ONLY : NVA3D, NVA2D, NVA1D
 USE YOMMP     ,ONLY : NBSETLEV ,NBSETSP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMJG    , ONLY : JB_STRUCT  ! N_SPJB_VARS, SPJB_VARS_INFO
+USE YOMJG    , ONLY : N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMGRB   , ONLY : NGRBQ
 
 !     ------------------------------------------------------------------
@@ -87,11 +86,10 @@ IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBAD',0,ZHOOK_HANDLE)
 !     -----------------------------------
 !!!First get some information
 JGFL=0
-DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
-  IF ((JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPGFL).OR. &
-    & (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_GPGFL))  THEN
+DO JFIELD=1,N_SPJB_VARS
+  IF ((SPJB_VARS_INFO(JFIELD)%L_IN_SPGFL).OR.(SPJB_VARS_INFO(JFIELD)%L_IN_GPGFL))  THEN
     JGFL=JGFL+1
-    IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ) THEN
+    IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ) THEN
       IRKQ=JGFL ! Rank of Q among the GFLs included in the control v.
     ENDIF
   ENDIF

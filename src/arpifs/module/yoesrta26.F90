@@ -25,8 +25,8 @@ REAL(KIND=JPRB) :: SFLUXREFC(NG26), RAYLC(NG26)
 
 !  NAME     TYPE     PURPOSE
 !  ----   : ----   : ---------------------------------------------------
-! SFLUXREF: REAL     Incident solar radiation in the spectral interval
-! RAYL    : REAL     Rayleigh scattering parameter
+! SFLUXREF: REAL    
+! RAYL    : REAL 
 !SFLUXREFC: REAL     Reduced g-point array for SFLUXREF
 ! RAYLC   : REAL     Reduced g-point array for RAYL
 !     -----------------------------------------------------------------

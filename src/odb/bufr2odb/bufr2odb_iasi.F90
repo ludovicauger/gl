@@ -63,19 +63,25 @@ REAL(KIND=JPRB) :: str_real8
 
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
-REAL(KIND=JPRB), allocatable :: errstat(:,:)
 REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
+REAL(KIND=JPRB), allocatable :: atovs(:,:)
 REAL(KIND=JPRB), allocatable :: rad(:,:)
-REAL(KIND=JPRB), allocatable :: collocated_imager_info(:,:)
+REAL(KIND=JPRB), allocatable :: iasi(:,:)
+REAL(KIND=JPRB), allocatable :: errstat(:,:)
+REAL(KIND=JPRB), allocatable :: update(:,:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
 INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
-INTEGER(KIND=JPIM) :: nrows_collocated_imager_info, ncols_collocated_imager_info
+INTEGER(KIND=JPIM) :: nrows_atovs, ncols_atovs
+INTEGER(KIND=JPIM) :: nrows_iasi, ncols_iasi
 INTEGER(KIND=JPIM) :: nrows_rad, ncols_rad
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
+
+INTEGER(KIND=JPIM), dimension(:), allocatable :: nrows_update
+INTEGER(KIND=JPIM), dimension(:), allocatable :: ncols_update
 
 INTEGER(KIND=JPIM), parameter:: Max_size_of_csf=10
 INTEGER(KIND=JPIM)  :: size_of_csf 
@@ -170,6 +176,8 @@ INTEGER(KIND=JPIM)                 :: i_033211h, i_033210h, i_008024h, i_008023h
 INTEGER(KIND=JPIM)                 :: f_obs_fg
 INTEGER(KIND=JPIM)                 :: f_obs_an
 
+INTEGER(KIND=JPIM), dimension(:,:), allocatable    :: f_update
+
 ! Used in errstat table
 
 INTEGER(KIND=JPIM)                 :: f_final_obs_error, f_obs_error
@@ -210,7 +218,9 @@ INTEGER(KIND=JPIM), dimension( 2)                 :: B_list=(/005042, 014046 /)
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
 
 INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length
-INTEGER(KIND=JPIM)                                :: sat_offset, rad_offset, collocated_imager_info_offset, errstat_offset
+INTEGER(KIND=JPIM)                                :: sat_offset, atovs_offset, rad_offset, iasi_offset, errstat_offset
+
+INTEGER(KIND=JPIM), dimension(:), allocatable     :: update_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
 INTEGER(KIND=JPIM)                                :: number_of_subsets
@@ -218,19 +228,16 @@ INTEGER(KIND=JPIM)                                :: number_of_levels
 INTEGER(KIND=JPIM)                                :: sequence_number, entry_number
 INTEGER(KIND=JPIM)                                :: start,inc
 
-character(len=256), dimension(:), allocatable     :: csgn
+character(len=256), dimension(:), allocatable :: csgn
 LOGICAL                                           :: found, found_avhrr
 
 ! subroutine arguments
 
-INTEGER(KIND=JPIM)              , intent(inout)   :: h
-INTEGER(KIND=JPIM)              , intent(inout)   :: message_number
-INTEGER(KIND=JPIM)              , intent(inout)   :: thinning
-INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
-
-REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
-
-LOGICAL                                           :: Lwrong_report 
+INTEGER(KIND=JPIM)              , intent(inout)    :: h
+INTEGER(KIND=JPIM)              , intent(inout)    :: message_number
+INTEGER(KIND=JPIM)              , intent(inout)    :: thinning
+INTEGER(KIND=JPIM)              , intent(inout)    :: kerr
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 SAVE I__channels, I__number_of_channels
 
@@ -241,7 +248,6 @@ nbytpw=jbpw/8
 
 ! READ in namelist of channels to load
 
-Lwrong_report = .false.   ! We assume all reports are correct
 
 if(read_channels) then
 
@@ -285,8 +291,15 @@ ENDIF
 
 ! Set partial expansion
 
-kreq(1)=2
-kreq(2)=0
+!feedback=.true.
+
+if(feedback) then
+   kreq(1)=0
+   kreq(2)=0
+else
+   kreq(1)=2
+   kreq(2)=0
+end if
 
 krql=0
 call busrq(kreq,krql,krq,rqv,ierr)
@@ -437,6 +450,7 @@ rc = ODB_getsize(h, '@errstat', nrows_errstat, ncols_errstat,poolno=pool_number)
 !   write(0,*) 'No. of columns in "errstat"-table: ',ncols_errstat
 !   write(0,*) 'No. of rows    in "errstat"-table: ',nrows_errstat
 
+
 rc = ODB_getsize(h, '@body', nrows_body, ncols_body,poolno=pool_number)
 !   write(0,*) 'No. of columns in "body"-table: ',ncols_body
 !   write(0,*) 'No. of rows    in "body"-table: ',nrows_body
@@ -445,9 +459,13 @@ rc = ODB_getsize(h, '@sat', nrows_sat, ncols_sat,poolno=pool_number)
 !   write(0,*) 'No. of columns in "sat"-table: ',ncols_sat
 !   write(0,*) 'No. of rows    in "sat"-table: ',nrows_sat
 
-rc = ODB_getsize(h, '@collocated_imager_information', nrows_collocated_imager_info, ncols_collocated_imager_info,poolno=pool_number)
-!   write(0,*) 'No. of columns in "collocated_imager_information"-table: ',ncols_collocated_imager_info
-!   write(0,*) 'No. of rows    in "collocated_imager_information"-table: ',nrows_collocated_imager_info
+rc = ODB_getsize(h, '@atovs', nrows_atovs, ncols_atovs,poolno=pool_number)
+!   write(0,*) 'No. of columns in "atovs"-table: ',ncols_atovs
+!   write(0,*) 'No. of rows    in "atovs"-table: ',nrows_atovs
+
+rc = ODB_getsize(h, '@iasi', nrows_iasi, ncols_iasi,poolno=pool_number)
+!   write(0,*) 'No. of columns in "iasi"-table: ',ncols_iasi
+!   write(0,*) 'No. of rows    in "iasi"-table: ',nrows_iasi
 
 rc = ODB_getsize(h, '@radiance', nrows_rad, ncols_rad,poolno=pool_number)
 !   write(0,*) 'No. of columns in "radiance"-table: ',ncols_rad
@@ -457,11 +475,34 @@ rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
 !   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
 !   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
 
+if(feedback) then
+
+  if(.not.allocated(nrows_update)) allocate(nrows_update(number_of_updates))
+  if(.not.allocated(ncols_update)) allocate(ncols_update(number_of_updates))
+  if(.not.allocated(update_offset)) allocate(update_offset(number_of_updates))
+  if(.not.allocated(f_update)) allocate(f_update(4,number_of_updates))
+
+  do i=1,number_of_updates
+  c_up_no=' '
+  write(c_up_no,'(i4)') i
+  rc = ODB_getsize(h, '@update_'//trim(adjustl(c_up_no)),  nrows_update(i),ncols_update(i),poolno=pool_number)
+!        write(0,*) 'No. of columns in ','@update_'//trim(adjustl(c_up_no)),'-table: ',ncols_update(i)
+!        write(0,*) 'No. of rows    in ','@update_'//trim(adjustl(c_up_no)),'-table: ',nrows_update(i)
+  end do
+
+  do i=1,number_of_updates
+   update_offset(i)=nrows_update(i)
+  end do
+
+end if
+
+
 body_offset=nrows_body
 bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 sat_offset=nrows_sat
-collocated_imager_info_offset=nrows_collocated_imager_info
+atovs_offset=nrows_atovs
+iasi_offset=nrows_iasi
 rad_offset=nrows_rad
 errstat_offset=nrows_errstat
     
@@ -484,7 +525,25 @@ if(ksec1(7) == 240) then
   end select
 ENDIF
 
+#ifdef BOM
+  Do K = 1, KSUP(5)
+    If (KTDEXP(K) == 31002) Exit
+  End Do
+  number_of_levels = my_nint(values(k))
+#endif
+
 !-- Create poolno=pool_number
+
+
+!   nrows_bufr_tables=1
+
+!   if(.not.allocated(bufr_tables)) allocate(bufr_tables(nrows_bufr_tables, 0:ncols_bufr_tables))
+!   bufr_tables=0
+
+
+!   fill in bufr_tables
+
+!   bufr_tables(1,1)=bcd_tables(1:bcd_len)    ! bcd_len in words
 
 !-- hdr
 
@@ -510,21 +569,40 @@ body=0
 
 nrows_errstat=number_of_variables*number_of_levels*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
-errstat=-nvind
+errstat=0
+
 
 nrows_sat=number_of_subsets 
 if(.not. allocated(sat))  allocate(sat(nrows_sat, 0:ncols_sat))
 sat=0
 
+nrows_atovs=number_of_subsets 
+if(.not. allocated(atovs))  allocate(atovs(nrows_atovs, 0:ncols_atovs))
+atovs=0
+
 nrows_rad=number_of_subsets
 if(.not. allocated(rad))  allocate(rad(nrows_rad, 0:ncols_rad))
 rad=0
 
-nrows_collocated_imager_info=number_of_subsets
-if(.not. allocated(collocated_imager_info))  &
-  allocate(collocated_imager_info(nrows_collocated_imager_info, &
-           0:ncols_collocated_imager_info))
-collocated_imager_info=0
+nrows_iasi=number_of_subsets
+if(.not. allocated(iasi))  allocate(iasi(nrows_iasi, 0:ncols_iasi))
+iasi=0
+
+
+
+if(feedback) then
+  do i=1,number_of_updates
+      c_up_no=' '
+      write(c_up_no,'(i4)') i
+      nrows_update(i)=number_of_variables*number_of_levels*number_of_subsets
+      if(.not. allocated(update)) allocate(update(nrows_update(i),0:ncols_update(i),number_of_updates))
+!     write(0,*) 'No. of rows    in ','@update_'//trim(adjustl(c_up_no)),'-table: ',nrows_update(i)
+!     write(0,*) 'No. of cols    in ','@update_'//trim(adjustl(c_up_no)),'-table: ',ncols_update(i)
+   end do
+
+   update=0
+end if
+
 
 nrows_bufr=iword
 if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
@@ -595,6 +673,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
     f_obs_fg=0
     f_obs_an=0
+    if(feedback) f_update=0      ! is array
 
     f_final_obs_error=0
     f_obs_error=0
@@ -628,6 +707,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     ENDDO
 
     last=kbox
+    if(feedback) last=ik
 
     do ix=1,last
       if(kboxr(ix) == 001007) i_001007=ix
@@ -657,6 +737,108 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 
     ENDDO
+
+    if(feedback) then
+
+!      find indices for summary quality control
+!      ----------------------------------------
+       do ix=ik,kbox
+         if(kboxr(ix) == 001032 .and. nint(vals(ix)) == 64) f_001032=ix
+         if(f_001032 /= 0) then
+            if(kboxr(ix) == 033220) f_033220=ix
+            if(kboxr(ix) == 033232) f_033232=ix
+            if(kboxr(ix) == 033227) f_033227=ix
+            if(kboxr(ix) == 033233) f_033233=ix
+         end if
+       ENDDO
+
+
+!      find indices for feedback elements
+!      ----------------------------------
+
+       f_001032=0
+       do ix=ik,kbox
+         if(kboxr(ix) == 001032 .and. nint(vals(ix)) == 65) f_001032=ix
+         if(f_001032 /= 0) then
+            if(kboxr(ix) == 012063 .and.f_012063==0) f_012063=ix
+         end if
+       ENDDO
+
+!      find quality control indices
+!      ----------------------------
+
+       do ix=2,kapp
+
+         i_operator=1+(ix-1)*klen
+         if(kboxr(i_operator) == 222000) then
+            k=(ix-1)*klen
+            f_001032h=3+k
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_012063+k) == 033209 ) f_033209=ix
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_012063+k) == 033208 ) f_033208=ix
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_012063+k) == 033207 ) f_033207=ix
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_012063+k) == 033206 ) f_033206=ix
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_012063+k) == 033205 ) f_033205=ix
+
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_012063+k) == 033236 ) f_033236=ix
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_012063+k) == 033249 ) f_033249=ix
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_012063+k) == 033245 ) f_033245=ix
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_012063+k) == 033234 ) f_033234=ix
+
+            if(nint(vals(f_001032h)) == 65 .and. kboxr(f_012063+k) == 033250 ) f_033250=ix
+            if(nint(vals(f_001032h)) == 65 .and. kboxr(f_012063+k) == 033251 ) f_033251=ix
+         endif
+
+       ENDDO
+!      find departures indices
+!      -----------------------
+
+       do ix=2,kapp
+
+         i_operator=1+(ix-1)*klen
+         if(kboxr(i_operator) == 225000) then
+            k=(ix-1)*klen
+            i_008024h=4+k
+            i_033210h=5+k                      ! IV analysis update number
+            i_033211h=6+k                      ! minimization simulation number
+
+            if(nint(vals(i_008024h)) == 32 ) f_obs_fg=ix
+
+            do iz=1,number_of_updates
+              if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == iz .and. &
+                 nint(vals(i_033211h)) == 0) f_update(1,iz)=ix
+              if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == iz .and. &
+                 nint(vals(i_033211h)) == 1001) f_update(2,iz)=ix
+              if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == iz .and. &
+                 nint(vals(i_033211h)) == 1002) f_update(3,iz)=ix
+              if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == iz .and. &
+                 nint(vals(i_033211h)) == 999) f_update(4,iz)=ix
+            end do
+
+            if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == 9 .and. &
+               nint(vals(i_033211h)) == 999) f_obs_an=ix
+         endif
+
+       ENDDO
+
+!      find first order statistics indices
+!      -----------------------------------
+
+       do ix=2,kapp
+         i_operator=1+(ix-1)*klen
+         if(kboxr(i_operator) == 224000) then
+            k=(ix-1)*klen
+            i_008023h=4+k
+            if(nint(vals(i_008023h)) == 32 ) f_fg_error=ix
+            if(nint(vals(i_008023h)) == 33 ) f_obs_error=ix
+            if(nint(vals(i_008023h)) == 34 ) f_pers_error=ix
+            if(nint(vals(i_008023h)) == 35 ) f_final_obs_error=ix
+            if(nint(vals(i_008023h)) == 36 ) f_repres_error=ix
+         endif
+       ENDDO
+
+
+
+    end if
 
     B_index = 0
 
@@ -738,6 +920,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   hdr(iobs,i_date)    = idate           ! date
   hdr(iobs,i_time)    = itime           ! time
   hdr(iobs,i_rdbflag) = irval           ! reports flags
+  hdr(iobs,i_ident)  = ibst
   hdr(iobs,i_statid)  = transfer(csgn(i),str_real8)
   if(i_005001 /= 0 .and. i_006001 /= 0) then
     hdr(iobs,i_lat)     = vals(i_005001)        ! latitude
@@ -758,8 +941,18 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   else
     hdr(iobs,i_subsetno)= 0
   ENDIF
+  hdr(iobs,i_satinst)= my_nint(vals(i_002019))
   hdr(iobs,i_sensor )= 16
 
+  if(feedback) then
+!    Add summary quality control
+     hdr(iobs,i_event1)=ishft(nint(vals(f_033220)),-1)
+     hdr(iobs,i_blacklist)=ishft(nint(vals(f_033232)),-1)
+     hdr(iobs,i_event2)=ishft(nint(vals(f_033227)),-1)
+     hdr(iobs,i_status)=ishft(nint(vals(f_033233)),-1)
+  end if
+
+      
   ii=i_025140
   size_of_csf = 0
   Channel_Scaling_Loop: do iy=1,Max_size_of_csf
@@ -775,7 +968,13 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     select case( my_nint(vals(i_002019)))
     case ( 221 )
 !           iasi  8461 channels
+#ifdef BOM
+      start=63
+      inc = 1
+      f_inc = 0
+#else
       start=62
+#endif
       f_start=f_001032+1
     case default
       print*,'Unexpected satellite instrument type.'
@@ -791,17 +990,26 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   entry_number=0
   ChannelLoop: do k=1,MaxChans !number_of_levels
 
+#ifdef BOM
+        start = start + 2
+        if (feedback) f_start = f_start + 2
+#else
     if( ksec1(7) == 240 )then
 
       select case( my_nint(vals(i_002019)))
       case ( 221 )
         inc=1
         start=start+2
+        if(feedback) then
+           f_inc=0
+           f_start=f_start+2
+        end if
 
       case default
       end select
 
     ENDIF
+#endif
 
     B_index = 0
 
@@ -832,6 +1040,14 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
     if(.not. found) cycle
 
+    if(feedback) then
+       f_012063=0
+       do iy=f_start,f_start+f_inc
+          if(kboxr(iy) == 012063 .and. f_012063==0) f_012063=iy
+       enddo
+    end if
+
+      
     do j=1,size(B_list)
 
       if(B_index(j) == 0) cycle
@@ -892,6 +1108,92 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
            end if
         end do
 
+        body(jobs,j_an_depar)=-nvind
+        body(jobs,j_fg_depar)=-nvind
+        body(jobs,j_fg_check_1)=-nvind
+        body(jobs,j_fg_check_2)=-nvind
+
+        errstat(jobs, m_final_obs_error) = -nvind
+        errstat(jobs, m_obs_error      ) = -nvind
+        errstat(jobs, m_repres_error   ) = -nvind
+        errstat(jobs, m_pers_error     ) = -nvind
+        errstat(jobs, m_fg_error       ) = -nvind
+
+       if(feedback) then
+
+!          departures
+!          ----------
+
+           body(jobs,j_an_depar)= vals(f_012063+(f_obs_an-1)*klen)
+
+           do izz=1,number_of_updates
+              update(jobs, m_update(1,izz),izz)= vals(f_012063+(f_update(1,izz)-1)*klen)
+              update(jobs, m_update(2,izz),izz)= vals(f_012063+(f_update(2,izz)-1)*klen)
+              update(jobs, m_update(3,izz),izz)= vals(f_012063+(f_update(3,izz)-1)*klen)
+              update(jobs, m_update(4,izz),izz)= vals(f_012063+(f_update(4,izz)-1)*klen)
+           end do
+
+
+           body(jobs,j_fg_depar)= vals(f_012063+(f_obs_fg-1)*klen)
+
+!          quality control
+!          ---------------
+
+           iqcv=0
+           if(abs(vals(f_012063) -rvind) > eps) then
+              iqc=nint(vals(f_012063+(f_033209 -1)*klen))
+              call sbyte(iqcv,iqc,28,4)
+              iqc=nint(vals(f_012063+(f_033208 -1)*klen))
+              call sbyte(iqcv,iqc,24,4)
+              iqc=nint(vals(f_012063+(f_033207 -1)*klen))
+              call sbyte(iqcv,iqc,20,4)
+              iqc=nint(vals(f_012063+(f_033206 -1)*klen))
+              call sbyte(iqcv,iqc,16,4)
+              iqc=nint(vals(f_012063+(f_033205 -1)*klen))
+              call sbyte(iqcv,iqc,12,4)
+              body(jobs,j_anflag)    =iqcv
+              body(jobs,j_event1)    =ishft(nint(vals(f_012063+(f_033236 -1)*klen)),-1)
+              body(jobs,j_blacklist) =ishft(nint(vals(f_012063+(f_033249 -1)*klen)),-1)
+              body(jobs,j_event2)    =ishft(nint(vals(f_012063+(f_033245 -1)*klen)),-1)
+           else
+              body(jobs,j_anflag)    = 0
+              body(jobs,j_event1)    = 0
+              body(jobs,j_blacklist) = 0
+              body(jobs,j_event2)    = 0
+           end if
+
+           if(abs(vals(f_012063+(f_033234 -1)*klen) - rvind) > eps) then
+              iqcv=0
+              iqc=ishft(nint(vals(f_012063+(f_033234 -1)*klen)),-1)
+              call sbyte(iqcv,iqc,28,4)
+              body(jobs,j_status)    =iqcv
+           else
+              body(jobs,j_status)    = 0
+           end if
+
+           if(abs(vals(f_012063+(f_033250 -1)*klen) - rvind) > eps) then
+              body(jobs,j_fg_check_1)=vals(f_012063+(f_033250 -1)*klen)
+           else
+              body(jobs,j_fg_check_1)= 0
+           end if
+
+           if(abs(vals(f_012063+(f_033251 -1)*klen) - rvind) > eps) then
+              body(jobs,j_fg_check_2)=vals(f_012063+(f_033251 -1)*klen)
+           else
+              body(jobs,j_fg_check_2)= 0
+           end if
+
+!          first order statistics
+!          ----------------------
+
+           errstat(jobs, m_final_obs_error)   = vals(f_012063+(f_final_obs_error -1)*klen)
+           errstat(jobs, m_obs_error        ) = vals(f_012063+(f_obs_error -1)*klen)
+           errstat(jobs, m_repres_error     ) = vals(f_012063+(f_repres_error -1)*klen)
+           errstat(jobs, m_pers_error       ) = vals(f_012063+(f_pers_error -1)*klen)
+           errstat(jobs, m_fg_error         ) = vals(f_012063+(f_fg_error -1)*klen)
+
+        end if
+
 
       case default
 
@@ -914,16 +1216,16 @@ if(kboxr(iy) == 002019) then
 end if
 end do
 
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_num_clusters)       = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_max_cluster)        = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_vis)           = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_vis)         = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_ir)            = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir)          = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_largest_cluster_ir) = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_provider_qc)              = vals(i_033060)
+iasi(iobs,idx_iasi%l_avhrr_num_clusters)       = rvind
+iasi(iobs,idx_iasi%l_avhrr_max_cluster)        = rvind
+iasi(iobs,idx_iasi%l_avhrr_mean_vis)           = rvind
+iasi(iobs,idx_iasi%l_avhrr_stddev_vis)         = rvind
+iasi(iobs,idx_iasi%l_avhrr_mean_ir)            = rvind
+iasi(iobs,idx_iasi%l_avhrr_stddev_ir)          = rvind
+iasi(iobs,idx_iasi%l_avhrr_warmest_cluster_ir) = rvind
+iasi(iobs,idx_iasi%l_avhrr_coldest_cluster_ir) = rvind
+iasi(iobs,idx_iasi%l_avhrr_largest_cluster_ir) = rvind
+iasi(iobs,idx_iasi%l_provider_qc)              = vals(i_033060)
 
 if (found_avhrr) then
 
@@ -984,29 +1286,24 @@ if (found_avhrr) then
          endif
       end do
       
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_num_clusters) = num_clusters
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_max_cluster) = MAXVAL(cluster_fraction(:))
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_vis) = total_avhrr_mean(1)
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_vis) = total_avhrr_stddev(1)
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_ir) = total_avhrr_mean(5)
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir) = total_avhrr_stddev(5)
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) = &
+      iasi(iobs,idx_iasi%l_avhrr_num_clusters) = num_clusters
+      iasi(iobs,idx_iasi%l_avhrr_max_cluster) = MAXVAL(cluster_fraction(:))
+      iasi(iobs,idx_iasi%l_avhrr_mean_vis) = total_avhrr_mean(1)
+      iasi(iobs,idx_iasi%l_avhrr_stddev_vis) = total_avhrr_stddev(1)
+      iasi(iobs,idx_iasi%l_avhrr_mean_ir) = total_avhrr_mean(5)
+      iasi(iobs,idx_iasi%l_avhrr_stddev_ir) = total_avhrr_stddev(5)
+      iasi(iobs,idx_iasi%l_avhrr_warmest_cluster_ir) = &
            & MAXVAL(avhrr_mean(5,:),MASK=(avhrr_mean(5,:) < 1.e10))
-      if (collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) > 1.e10) then
-        collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) = rvind
-      endif
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) = &
+      iasi(iobs,idx_iasi%l_avhrr_coldest_cluster_ir) = &
            & MINVAL(avhrr_mean(5,:),MASK=((avhrr_mean(5,:) < 1.e10) &
            & .AND. (avhrr_mean(5,:) > 0.0)))
-      if (collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) > 1.e10) then
-        collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) = rvind
-      endif
       if (avhrr_mean(5,imax_cluster) > 1.e10) then
-         collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_largest_cluster_ir) = rvind
+         iasi(iobs,idx_iasi%l_avhrr_largest_cluster_ir) = rvind
       else
-         collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_largest_cluster_ir) = &
+         iasi(iobs,idx_iasi%l_avhrr_largest_cluster_ir) = &
               avhrr_mean(5,imax_cluster)
       end if
+
 
    END IF
 
@@ -1019,6 +1316,13 @@ end if
     bufr_offset=bufr_offset
     sat_offset=sat_offset
     errstat_offset=errstat_offset
+
+    if(feedback) then
+       do izz=1,number_of_updates
+          update_offset(izz)=update_offset(izz)
+       end do
+    end if
+
 
     length=number_of_variables*number_of_levels
 
@@ -1034,11 +1338,24 @@ end if
     hdr(iobs,i_errstat  )=errstat_offset
     hdr(iobs,i_errstat+1)=length
 
+    if(feedback) then
+       do izz=1,number_of_updates
+          hdr(iobs,im_update(izz))=update_offset(izz)
+          hdr(iobs,im_update(izz)+1)=length
+       end do
+    end if
+
   else
     length=number_of_variables*number_of_levels
     body_offset=body_offset+length
     sat_offset=sat_offset+1
     errstat_offset=errstat_offset+length
+
+    if(feedback) then
+       do izz=1,number_of_updates
+         update_offset(izz)=update_offset(izz)+length
+       end do
+    end if
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
@@ -1052,6 +1369,13 @@ end if
     hdr(iobs,i_errstat  )=errstat_offset
     hdr(iobs,i_errstat+1)=length
 
+    if(feedback) then
+       do izz=1,number_of_updates
+          hdr(iobs,im_update(izz))=update_offset(izz)
+          hdr(iobs,im_update(izz)+1)=length
+       end do
+    end if
+
   ENDIF
 
 
@@ -1063,18 +1387,24 @@ end if
   sat(iobs,k_solar_azimuth)  =vals(i_005022)
 
   if(i == 1 ) then
+    atovs_offset=atovs_offset 
+    sat(iobs,k_atovs           ) = atovs_offset
+    sat(iobs,k_atovs+1         ) = 1
     rad_offset=rad_offset
     sat(iobs,k_rad             ) = rad_offset
     sat(iobs,k_rad+1           ) = 1
-    rad(iobs,idx_rad%r_collocated_imager_info    ) = collocated_imager_info_offset
-    rad(iobs,idx_rad%r_collocated_imager_info+1  ) = 1
+    rad(iobs,idx_rad%r_iasi    ) = iasi_offset
+    rad(iobs,idx_rad%r_iasi+1  ) = 1
   else
+    atovs_offset=atovs_offset+1
+    sat(iobs,k_atovs           ) = atovs_offset
+    sat(iobs,k_atovs+1         ) = 1
     rad_offset=rad_offset+1
     sat(iobs,k_rad             ) = rad_offset
     sat(iobs,k_rad+1           ) = 1
-    collocated_imager_info_offset=collocated_imager_info_offset+1
-    rad(iobs,idx_rad%r_collocated_imager_info    ) = collocated_imager_info_offset
-    rad(iobs,idx_rad%r_collocated_imager_info+1  ) = 1
+    iasi_offset=iasi_offset+1
+    rad(iobs,idx_rad%r_iasi    ) = iasi_offset
+    rad(iobs,idx_rad%r_iasi+1  ) = 1
   ENDIF
 
 !*AF set obstype,codetype as we now what we want
@@ -1095,11 +1425,12 @@ end if
      hdr(iobs,i_groupid) = igroupid
 !*AF END 
 
+  atovs(iobs,idx_atovs%l_cldcover)       =-nvind
+
   rad(iobs, idx_rad%r_scanline)          =vals(i_005041)
   rad(iobs, idx_rad%r_scanpos)           =vals(i_005043)
   rad(iobs, idx_rad%r_orbit)             =nvind    !missing
   rad(iobs, idx_rad%r_typesurf)          =nvind    !missing
-  rad(iobs, idx_rad%r_cldcover)          =-nvind    !missing
 
 ENDDO   ! 1 to number of subsets
 
@@ -1132,36 +1463,8 @@ if( iobs /=0 ) then
 
   if (pool_number == 10) write(50,*) hdr
 
-  do i=1, nrows_hdr
-    if (hdr(i, i_lat) < -90.0 .or. hdr(i, i_lat) > 90.0) then
-      Lwrong_report=.true.
-      write(0,*) 'WARNING ***: some latitudes are incorrect - iobs = ', i
-    endif
-    if (hdr(i, i_lon) < -180.0 .or. hdr(i, i_lon) > 180.0) then
-      Lwrong_report=.true.
-      write(0,*) 'WARNING ***: some longitudes are incorrect - iobs = ', i
-    endif
-  enddo
-
-  if (Lwrong_report) then
-    write(0,*) ' WARNING ********** Wrong report found in BUFR file: data will not be written to ODB!!! '
-    deallocate(hdr)
-    deallocate(errstat)
-    deallocate(body)
-    deallocate(sat)
-    deallocate(rad)
-    deallocate(collocated_imager_info)
-    deallocate(bufr)
-  else
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
-
-  where (body(1:nrows_body,1:ncols_body) == rvind)
-    body(1:nrows_body,1:ncols_body)=-nvind
-  ENDWHERE
-
-  rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
-  deallocate(body)
 
   where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
     errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
@@ -1170,12 +1473,26 @@ if( iobs /=0 ) then
   rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
   deallocate(errstat)
 
+  where (body(1:nrows_body,1:ncols_body) == rvind)
+    body(1:nrows_body,1:ncols_body)=-nvind
+  ENDWHERE
+
+  rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
+  deallocate(body)
+
   where( sat(1:nrows_sat,1:ncols_sat) == rvind)
     sat(1:nrows_sat,1:ncols_sat)=-nvind
   ENDWHERE
 
   rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
   deallocate(sat)
+
+  where( atovs(1:nrows_atovs,1:ncols_atovs) == rvind)
+    atovs(1:nrows_atovs,1:ncols_atovs)=-nvind
+  ENDWHERE
+
+  rc = ODB_put(h, '@atovs', atovs, nrows_atovs, poolno=pool_number)
+  deallocate(atovs)
 
   where( rad(1:nrows_rad,1:ncols_rad) == rvind)
     rad(1:nrows_rad,1:ncols_rad)=-nvind
@@ -1184,25 +1501,44 @@ if( iobs /=0 ) then
   rc = ODB_put(h, '@radiance', rad, nrows_rad, poolno=pool_number)
   deallocate(rad)
 
-  where( collocated_imager_info(1:nrows_collocated_imager_info,1:ncols_collocated_imager_info) == rvind)
-    collocated_imager_info(1:nrows_collocated_imager_info,1:ncols_collocated_imager_info)=-nvind
+  where( iasi(1:nrows_iasi,1:ncols_iasi) == rvind)
+    iasi(1:nrows_iasi,1:ncols_iasi)=-nvind
   ENDWHERE
 
-  rc = ODB_put(h, '@collocated_imager_information', collocated_imager_info, nrows_collocated_imager_info, poolno=pool_number)
-  deallocate(collocated_imager_info)
+  rc = ODB_put(h, '@iasi', iasi, nrows_iasi, poolno=pool_number)
+  deallocate(iasi)
 
   rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
   deallocate(bufr)
 
- endif
+!   rc = ODB_put(h, '@bufr_tables', bufr_tables, nrows_bufr_tables, poolno=pool_number)
+!    deallocate(bufr_tables)
+
+  if(feedback) then
+     do i=1,number_of_updates
+      where( update(1:nrows_update(i),0:ncols_update(i),i) == rvind)
+       update(1:nrows_update(i),0:ncols_update(i),i) = -nvind
+      ENDWHERE
+     end do
+
+     do i=1,number_of_updates
+      c_up_no=' '
+      write(c_up_no,'(i4)') i
+      rc = ODB_put(h, '@update_'//trim(adjustl(c_up_no)),update(1:,0:,i),nrows_update(i),poolno=pool_number)
+     end do
+
+     deallocate(update)
+  end if
+
 else
   deallocate(hdr)
-  deallocate(errstat)
   deallocate(body)
   deallocate(sat)
-  deallocate(collocated_imager_info)
+  deallocate(atovs)
+  deallocate(iasi)
   deallocate(rad)
   deallocate(bufr)
+!    deallocate(bufr_tables)
 ENDIF
 
 close(50)

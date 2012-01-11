@@ -1,14 +1,14 @@
 //
 // Table Definition: satob table
 //
+-- The following depends on RTTOV, so watch for it!
+SET $mx_satob_weight = 43;
 
 CREATE TABLE satob AS (
   comp_method pk1int,                   // CLOUD MOTION COMP. METHOD
   instdata pk1int,                      // INS. DATA USED IN PROC.
   dataproc pk1int,                      // DATA PROC. TECHNIQUE USED
-  QI_fc pk1int,                         // EUMETSAT Quality Indicators: with forecast dependence
-  QI_nofc pk1int,                       // EUMETSAT Quality Indicators: without forecast dependence
-  RFF pk1int,                           // CIMSS Quality Indicator: Recursive Filter Flag
+  QI[3] pk1int,                         // Quality indicators
   segment_size_x pk9real,               // RESOLUTION, x-direction
   segment_size_y pk9real,               // RESOLUTION, y-direction
   chan_freq pk9real,                    // Satellite Channel Centre Frequency [Hz] (02197) for subtype=87 only
@@ -28,13 +28,9 @@ CREATE TABLE satob AS (
   p_old pk9real,                        // Originally assigned pressure
   u_old pk9real,                        // U at old pressure
   v_old pk9real,                        // V at old pressure
+  weight[$mx_satob_weight] pk9real,     // Weight for obs operator (note hardwiring - see jpmx_satob_weight in module parcma)
   height_assignment_method pk1int,      // Height assignment method ( bufr code table 002231)
   tracer_correlation_method pk1int,     // Tracer correlation method( bufr code table 002232)
   land_sea pk1int,                      // Land/sea qualifier( bufr code table 008012)
-  tracking_error_u pk9real,             // Error in u due to AMV tracking (m/s)
-  tracking_error_v pk9real,             // Error in v due to AMV tracking (m/s)
-  h_assignment_error_u pk9real,         // Error in u due to to height assignment error (m/s)
-  h_assignment_error_v pk9real,         // Error in v due to to height assignment error (m/s)
-  error_in_h_assignment pk9real,        // Error in height assignment (Pa) 
 );
 

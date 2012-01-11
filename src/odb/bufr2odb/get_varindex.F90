@@ -48,7 +48,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     2007-10-10  D. Tan        Naming consistency for aeolus_2b table
 !     2008-09-17  D. Tan        Naming consistency for aeolus_1b table
 !     2008-11-06  D. Tan        More aeolus_hdr and aeolus_1b entries
-!     2010-10-28  J. Munoz      Naming consistency for smos table
+!
 !---------------------------------------------------------------------------
 
 USE odb_module
@@ -78,26 +78,47 @@ hdrname( 6)='report_rdbflag'
 hdrname( 7)='lat'
 hdrname( 8)='lon'
 hdrname( 9)='numlev'
-hdrname(10)='linkoffset(sat)'
-hdrname(11)='linkoffset(bufr)'
-hdrname(12)='linkoffset(body)'
-hdrname(13)='linkoffset(conv)'
-hdrname(14)='linkoffset(errstat)'
-hdrname(15)='seqno'
-hdrname(16)='subsetno'
-hdrname(17)='report_description_1'
-hdrname(18)='report_description_2'
-hdrname(19)='retrtype'
-hdrname(20)='source'
-hdrname(21)='distribtype'
-hdrname(22)='groupid'
-hdrname(23)='reportype'
-hdrname(24)='obstype'
-hdrname(25)='codetype'
-hdrname(26)='sensor'
-hdrname(27)='stalt'
+hdrname(10)='linkoffset(bufr)'
+hdrname(11)='linkoffset(body)'
+hdrname(12)='seqno'
+hdrname(13)='subsetno'
+hdrname(14)='stalt'
+hdrname(15)='anemoht'
+hdrname(16)='linkoffset(errstat)'
+hdrname(17)='station_type'
+hdrname(18)='baroht'
+hdrname(19)='ident'  ! do not exist anymore...
+hdrname(20)='linkoffset(sat)'
+hdrname(21)='sensor'
+hdrname(22)='sonde_type'
+hdrname(23)='satellite_instrument'
+hdrname(24)='report_description_1'
+hdrname(25)='report_description_2'
+hdrname(26)='satem_instdata'
+hdrname(27)='satem_dataproc'
+hdrname(28)='retrtype'
+hdrname(29)='radcurv'
+hdrname(30)='limb_azimuth'
+hdrname(31)='undulation'
+hdrname(32)='report_event1'
+hdrname(33)='report_blacklist'
+hdrname(34)='report_event2'
+hdrname(35)='report_status'
+hdrname(36)='distribtype'
+hdrname(37)='groupid'
+hdrname(38)='reportype'
+hdrname(39)='obstype'
+hdrname(40)='codetype'
+hdrname(41)='flight_phase'
 
-ii=27
+ii=41
+do i=1,number_of_updates
+ c_up_no=' '
+ write(c_up_no,'(i4)') i
+ ii=ii+1
+ hdrname(ii)='LINKOFFSET(update_'//trim(adjustl(c_up_no))//')'
+end do
+
 
 rc = ODB_varindex(h, '@hdr',hdrname(1:hdrlen), hdridx(1:hdrlen))
 
@@ -110,26 +131,46 @@ i_rdbflag       = hdridx(6)
 i_lat           = hdridx(7)
 i_lon           = hdridx(8)
 i_numlev        = hdridx(9)
-i_sat           = hdridx(10)
-i_bufr          = hdridx(11)
-i_body          = hdridx(12)
-i_conv          = hdridx(13)
-i_errstat       = hdridx(14)
-i_seqno         = hdridx(15)
-i_subsetno      = hdridx(16)
-i_report_description_1  = hdridx(17)
-i_report_description_2  = hdridx(18)
-i_retrtype      = hdridx(19)
-i_source        = hdridx(20)
-i_distribtype   = hdridx(21)
-i_groupid       = hdridx(22)
-i_reportype     = hdridx(23)
-i_obstype       = hdridx(24)
-i_codetype      = hdridx(25)
-i_sensor        = hdridx(26)
-i_stalt         = hdridx(27)
+i_bufr          = hdridx(10)
+i_body          = hdridx(11)
+i_seqno         = hdridx(12)
+i_subsetno      = hdridx(13)
+i_stalt         = hdridx(14)
+i_anemoht       = hdridx(15)
+i_errstat       = hdridx(16)
+i_station_type  = hdridx(17)
+i_baroht        = hdridx(18)
+i_ident         = hdridx(19) ! not used anymore...
+i_sat           = hdridx(20)
+i_sensor        = hdridx(21)
+i_sonde_type    = hdridx(22)
+i_satinst       = hdridx(23)
+i_report_description_1  = hdridx(24)
+i_report_description_2  = hdridx(25)
+i_satem_instdata= hdridx(26)
+i_satem_dataproc= hdridx(27)
+i_retrtype      = hdridx(28)
+i_radcurv       = hdridx(29)
+i_limb_azimuth  = hdridx(30)
+i_undulation    = hdridx(31)
+i_event1        = hdridx(32)
+i_blacklist     = hdridx(33)
+i_event2        = hdridx(34)
+i_status        = hdridx(35)
+i_distribtype   = hdridx(36)
+i_groupid       = hdridx(37)
+i_reportype     = hdridx(38)
+i_obstype       = hdridx(39)
+i_codetype      = hdridx(40)
+i_flight_phase  = hdridx(41)
 
-ii=27
+ii=41
+do i=1,number_of_updates
+ii=ii+1
+im_update(i)=hdridx(ii)
+end do
+
+
 
 !-- Get ODBtable components indices for body
 
@@ -137,26 +178,48 @@ bodyname=' '
 bodyname( 1)='varno'
 bodyname( 2)='vertco_type'
 bodyname( 3)='datum_rdbflag'
-bodyname( 4)='entryno'
-bodyname( 5)='vertco_reference_1'
-bodyname( 6)='vertco_reference_2'
-bodyname( 7)='obsvalue'
-bodyname( 8)='nlayer'
-bodyname( 9)='biascorr'
-bodyname(10)='tbcorr'
+bodyname( 4)='datum_anflag'
+bodyname( 5)='datum_status'
+bodyname( 6)='datum_event1'
+bodyname( 7)='datum_blacklist'
+bodyname( 8)='entryno'
+bodyname( 9)='vertco_reference_1'
+bodyname(10)='vertco_reference_2'
+bodyname(11)='obsvalue'
+bodyname(12)='aux_1'
+bodyname(13)='event2'
+bodyname(14)='ppcode'
+bodyname(15)='level'
+bodyname(16)='an_depar'
+bodyname(17)='fg_depar'
+bodyname(18)='fg_check_1'
+bodyname(19)='fg_check_2'
+bodyname(20)='biascorr'
+bodyname(21)='nlayer'
 
 rc = ODB_varindex(h, '@body', bodyname(1:bodylen), bodyidx(1:bodylen))
 
 j_varno      =bodyidx( 1)
 j_vertco_type=bodyidx( 2)
 j_rdbflag    =bodyidx( 3)
-j_entryno    =bodyidx( 4)
-j_press      =bodyidx( 5)
-j_press_rl   =bodyidx( 6)
-j_obsvalue   =bodyidx( 7)
-j_nlayer     =bodyidx( 8)
-j_biascorr   =bodyidx( 9)
-j_tbcorr     =bodyidx(10)
+j_anflag     =bodyidx( 4)
+j_status     =bodyidx( 5)
+j_event1     =bodyidx( 6)
+j_blacklist  =bodyidx( 7)
+j_entryno    =bodyidx( 8)
+j_press      =bodyidx( 9)
+j_press_rl   =bodyidx(10)
+j_obsvalue   =bodyidx(11)
+j_aux_1      =bodyidx(12)
+j_event2     =bodyidx(13)
+j_ppcode     =bodyidx(14)
+j_level      =bodyidx(15)
+j_an_depar   =bodyidx(16)
+j_fg_depar   =bodyidx(17)
+j_fg_check_1 =bodyidx(18)
+j_fg_check_2 =bodyidx(19)
+j_biascorr   =bodyidx(20)
+j_nlayer     =bodyidx(21)
 
 !-- Get ODBtable components for errstat
 
@@ -177,19 +240,41 @@ m_pers_error      = errstatidx( 4)
 m_fg_error        = errstatidx( 5)
 m_obs_ak_error    = errstatidx( 6)
 
+!-- Get ODBtable components for update
+
+updatename=' '
+do i=1,number_of_updates
+ c_up_no=' '
+ write(c_up_no,'(i4)') i
+!updatename(1,i)='initial@update_'//trim(adjustl(c_up_no))
+!updatename(2,i)='hires@update_'//trim(adjustl(c_up_no))
+!updatename(3,i)='lores@update_'//trim(adjustl(c_up_no))
+!updatename(4,i)='final@update_'//trim(adjustl(c_up_no))
+
+ updatename(1,i)='initial'
+ updatename(2,i)='hires'
+ updatename(3,i)='lores'
+ updatename(4,i)='final'
+
+ rc = ODB_varindex(h, '@update_'//trim(adjustl(c_up_no)),updatename(1:updatelen,i),updateidx(1:updatelen,i))
+ m_update(1,i)=updateidx(1,i)
+ m_update(2,i)=updateidx(2,i)
+ m_update(3,i)=updateidx(3,i)
+ m_update(4,i)=updateidx(4,i)
+end do
 
 !-- Get ODBtable components indices for sat
 
 satname=' '
 satname(1)='satellite_identifier'
-satname(2)='linkoffset(resat)'
+satname(2)='linkoffset(reo3)'
 satname(3)='linkoffset(satob)'
 satname(4)='linkoffset(scatt)'
 satname(5)='linkoffset(ssmi)'
-satname(6)='linkoffset(aeolus_hdr)'
-satname(7)='linkoffset(smos)'
-satname(8)='linkoffset(radiance)'
-satname(9)='linkoffset(gnssro)'
+satname(6)='linkoffset(atovs)'
+satname(7)='linkoffset(aeolus_hdr)'
+satname(8)='linkoffset(smos)'
+satname(9)='linkoffset(radiance)'
 satname(10)='gen_centre'
 satname(11)='gen_subcentre'
 satname(12)='datastream'
@@ -203,14 +288,14 @@ satname(17)='satellite_instrument'
 rc = ODB_varindex(h, '@sat', satname(1:satlen), satidx(1:satlen))
 
 k_satid         = satidx(1)
-k_resat          = satidx(2)
+k_reo3          = satidx(2)
 k_satob         = satidx(3)
 k_scatt         = satidx(4)
 k_ssmi          = satidx(5)
-k_aeolus_hdr    = satidx(6)
-k_smos          = satidx(7)
-k_rad           = satidx(8)
-k_gnssro        = satidx(9)
+k_atovs         = satidx(6)
+k_aeolus_hdr    = satidx(7)
+k_smos          = satidx(8)
+k_rad           = satidx(9)
 k_gen_centre    = satidx(10)
 k_gen_subcentre = satidx(11)
 k_datastream    = satidx(12)
@@ -221,39 +306,17 @@ k_azimuth       = satidx(16)
 k_satinst       = satidx(17)
 
 
-!-- Get ODBtable components for conv
 
-convname=' '
-convname( 1)='flight_phase'
-convname( 2)='anemoht'
-convname( 3)='station_type'
-convname( 4)='sonde_type'
-convname( 5)='baroht'
-convname( 6)='flight_dp_o_dt'
-convname( 7)='linkoffset(conv_body)'
 
-rc = ODB_varindex(h, '@conv', convname(1:convlen), convidx(1:convlen))
+!-- Get ODBtable components for atovs
 
-idx_conv%n_flight_phase           = convidx( 1)
-idx_conv%n_anemoht                = convidx( 2)
-idx_conv%n_station_type           = convidx( 3)
-idx_conv%n_sonde_type             = convidx( 4)
-idx_conv%n_baroht                 = convidx( 5)
-idx_conv%n_flight_dp_o_dt         = convidx( 6)
-idx_conv%n_conv_body              = convidx( 7)
+atovsname=' '
+atovsname( 1)='cldcover'
 
-!-- Get ODBtable components for conv_body
+rc = ODB_varindex(h, '@atovs', atovsname(1:atovslen), atovsidx(1:atovslen))
 
-conv_bodyname=' '
-conv_bodyname( 1)='ppcode'
-conv_bodyname( 2)='level'
-conv_bodyname( 3)='datum_qcflag'
+idx_atovs%l_cldcover       = atovsidx( 1)
 
-rc = ODB_varindex(h, '@conv_body', conv_bodyname(1:conv_bodylen), conv_bodyidx(1:conv_bodylen))
-
-idx_conv_body%n_ppcode                  = conv_bodyidx( 1)
-idx_conv_body%n_level                   = conv_bodyidx( 2)
-idx_conv_body%n_datum_qcflag            = conv_bodyidx( 3)
 
 !-- Get ODBtable components for radiance
 
@@ -262,62 +325,42 @@ radname( 1)='orbit'
 radname( 2)='scanline'
 radname( 3)='scanpos'
 radname( 4)='typesurf'
-radname( 5)='cldcover'
-radname( 6)='corr_version'
-radname( 7)='linkoffset(radiance_body)'
-radname( 8)='linkoffset(collocated_imager_information)'
+radname( 5)='linkoffset(iasi)'
 
 rc = ODB_varindex(h, '@radiance', radname(1:radlen), radidx(1:radlen))
 
-idx_rad%r_orbit                        = radidx( 1)
-idx_rad%r_scanline                     = radidx( 2)
-idx_rad%r_scanpos                      = radidx( 3)
-idx_rad%r_typesurf                     = radidx( 4)
-idx_rad%r_cldcover                     = radidx( 5)
-idx_rad%r_corr_version                 = radidx( 6)
-idx_rad%r_rad_body                     = radidx( 7)
-idx_rad%r_collocated_imager_info       = radidx( 8)
+idx_rad%r_orbit      = radidx( 1)
+idx_rad%r_scanline   = radidx( 2)
+idx_rad%r_scanpos    = radidx( 3)
+idx_rad%r_typesurf   = radidx( 4)
+idx_rad%r_iasi       = radidx( 5)
 
-!-- Get ODBtable components for radiance_body
-radbodyname=' '
-radbodyname(1)='csr_pclear'
-radbodyname(2)='cold_nedt'
-radbodyname(3)='warm_nedt'
-radbodyname(4)='channel_qc'
-rc = ODB_varindex(h, '@radiance_body', radbodyname(1:radbodylen), radbodyidx(1:radbodylen))
+!   Get ODBtable component indices for iasi
 
-idx_radbody%r_csr_pclear =radbodyidx(1)
-idx_radbody%r_cold_nedt  =radbodyidx(2)
-idx_radbody%r_warm_nedt  =radbodyidx(3)
-idx_radbody%r_channel_qc =radbodyidx(4)
+iasiname=' '
+iasiname( 1)='provider_qc'
+iasiname( 2)='avhrr_max_cluster'
+iasiname( 3)='avhrr_mean_ir'
+iasiname( 4)='avhrr_stddev_ir'
+iasiname( 5)='avhrr_mean_vis'
+iasiname( 6)='avhrr_stddev_vis'
+iasiname( 7)='avhrr_coldest_cluster_ir'
+iasiname( 8)='avhrr_warmest_cluster_ir'
+iasiname( 9)='avhrr_largest_cluster_ir'
+iasiname(10)='avhrr_num_clusters'
 
-!   Get ODBtable component indices for collocated imager information
+rc = ODB_varindex(h, '@iasi', iasiname(1:iasilen), iasiidx(1:iasilen))
 
-collocated_imager_infoname=' '
-collocated_imager_infoname( 1)='provider_qc'
-collocated_imager_infoname( 2)='avhrr_max_cluster'
-collocated_imager_infoname( 3)='avhrr_mean_ir'
-collocated_imager_infoname( 4)='avhrr_stddev_ir'
-collocated_imager_infoname( 5)='avhrr_mean_vis'
-collocated_imager_infoname( 6)='avhrr_stddev_vis'
-collocated_imager_infoname( 7)='avhrr_coldest_cluster_ir'
-collocated_imager_infoname( 8)='avhrr_warmest_cluster_ir'
-collocated_imager_infoname( 9)='avhrr_largest_cluster_ir'
-collocated_imager_infoname(10)='avhrr_num_clusters'
-
-rc = ODB_varindex(h, '@collocated_imager_information', collocated_imager_infoname(1:collocated_imager_info_len), &
-                      collocated_imager_infoidx(1:collocated_imager_info_len))
-
-idx_collocated_imager_info%l_provider_qc               = collocated_imager_infoidx( 1)
-idx_collocated_imager_info%l_avhrr_max_cluster         = collocated_imager_infoidx( 2)
-idx_collocated_imager_info%l_avhrr_mean_ir             = collocated_imager_infoidx( 3)
-idx_collocated_imager_info%l_avhrr_stddev_ir           = collocated_imager_infoidx( 4)
-idx_collocated_imager_info%l_avhrr_mean_vis            = collocated_imager_infoidx( 5)
-idx_collocated_imager_info%l_avhrr_stddev_vis          = collocated_imager_infoidx( 6)
-idx_collocated_imager_info%l_avhrr_coldest_cluster_ir  = collocated_imager_infoidx(7)
-idx_collocated_imager_info%l_avhrr_warmest_cluster_ir  = collocated_imager_infoidx(8)
-idx_collocated_imager_info%l_avhrr_largest_cluster_ir  = collocated_imager_infoidx(9)
-idx_collocated_imager_info%l_avhrr_num_clusters        = collocated_imager_infoidx(10)
+idx_iasi%l_provider_qc               = iasiidx( 1)
+idx_iasi%l_avhrr_max_cluster         = iasiidx( 2)
+idx_iasi%l_avhrr_mean_ir             = iasiidx( 3)
+idx_iasi%l_avhrr_stddev_ir           = iasiidx( 4)
+idx_iasi%l_avhrr_mean_vis            = iasiidx( 5)
+idx_iasi%l_avhrr_stddev_vis          = iasiidx( 6)
+idx_iasi%l_avhrr_coldest_cluster_ir  = iasiidx(7)
+idx_iasi%l_avhrr_warmest_cluster_ir  = iasiidx(8)
+idx_iasi%l_avhrr_largest_cluster_ir  = iasiidx(9)
+idx_iasi%l_avhrr_num_clusters        = iasiidx(10)
 
 !   Get ODBtable component indices for satob
 
@@ -325,9 +368,9 @@ satobname=' '
 satobname(1)='comp_method'
 satobname(2)='instdata'
 satobname(3)='dataproc'
-satobname(4)='QI_fc'
-satobname(5)='rff'
-satobname(6)='QI_nofc'
+satobname(4)='QI_1'
+satobname(5)='QI_2'
+satobname(6)='QI_3'
 satobname(7)='segment_size_x'
 satobname(8)='segment_size_y'
 satobname(9)='zenith'
@@ -342,9 +385,9 @@ rc = ODB_varindex(h, '@satob', satobname(1:satoblen), satobidx(1:satoblen))
 idx_satob%l_comp_method   = satobidx(1)
 idx_satob%l_instdata      = satobidx(2)
 idx_satob%l_dataproc      = satobidx(3)
-idx_satob%l_QI_fc         = satobidx(4)
-idx_satob%l_rff           = satobidx(5)
-idx_satob%l_QI_nofc       = satobidx(6)
+idx_satob%l_QI_1          = satobidx(4)
+idx_satob%l_QI_2          = satobidx(5)
+idx_satob%l_QI_3          = satobidx(6)
 idx_satob%l_segment_size_x = satobidx(7)
 idx_satob%l_segment_size_y = satobidx(8)
 idx_satob%l_zenith        = satobidx(9)
@@ -387,8 +430,13 @@ scatt_bodyname(10)='soilmoist_sd'
 scatt_bodyname(11)='soilmoist_cf'
 scatt_bodyname(12)='soilmoist_pf'
 scatt_bodyname(13)='land_fraction'
+#ifdef BOM
+scatt_bodyname(14) = 'sel_wnd_indx'
+scatt_bodyname(15) = 'prcp_prob'
+#else
 scatt_bodyname(14)='wetland_fraction'
 scatt_bodyname(15)='topo_complex'
+#endif
 
 rc = ODB_varindex(h, '@scatt_body', scatt_bodyname(1:scatt_bodylen), scatt_bodyidx(1:scatt_bodylen))
 
@@ -405,77 +453,82 @@ idx_scatt_body%m_soilmoist_sd=scatt_bodyidx(10)
 idx_scatt_body%m_soilmoist_cf=scatt_bodyidx(11)
 idx_scatt_body%m_soilmoist_pf=scatt_bodyidx(12)
 idx_scatt_body%m_land_fraction=scatt_bodyidx(13)
+#ifdef BOM
+idx_scatt_body%m_sel_wnd_indx = scatt_bodyidx(14)
+idx_scatt_body%m_prcp_prob    = scatt_bodyidx(15)
+#else
 idx_scatt_body%m_wetland_fraction=scatt_bodyidx(14)
 idx_scatt_body%m_topo_complex=scatt_bodyidx(15)
+#endif
 
-!-- Get ODBtable components for resat
+!-- Get ODBtable components for reo3
 
-resatname=' '
-resatname( 1)='instrument_type'
-resatname( 2)='product_type'
-resatname( 3)='lat_fovcorner_1'
-resatname( 4)='lat_fovcorner_2'
-resatname( 5)='lat_fovcorner_3'
-resatname( 6)='lat_fovcorner_4'
-resatname( 7)='lon_fovcorner_1'
-resatname( 8)='lon_fovcorner_2'
-resatname( 9)='lon_fovcorner_3'
-resatname(10)='lon_fovcorner_4'
-resatname(11)='solar_elevation'
-resatname(12)='fov'
-resatname(13)='cloud_cover'
-resatname(14)='cloud_top_press'
-resatname(15)='quality_retrieval'
-resatname(16)='number_layers'
-resatname(17)='linkoffset(resat_averaging_kernel)'
-resatname(18)='snow_ice_indicator'
-resatname(19)='surface_type_indicator'
-resatname(20)='methane_correction'
-resatname(21)='surface_height'
-resatname(22)='retrsource'
+reo3name=' '
+reo3name( 1)='instrument_type'
+reo3name( 2)='product_type'
+reo3name( 3)='lat_fovcorner_1'
+reo3name( 4)='lat_fovcorner_2'
+reo3name( 5)='lat_fovcorner_3'
+reo3name( 6)='lat_fovcorner_4'
+reo3name( 7)='lon_fovcorner_1'
+reo3name( 8)='lon_fovcorner_2'
+reo3name( 9)='lon_fovcorner_3'
+reo3name(10)='lon_fovcorner_4'
+reo3name(11)='solar_elevation'
+reo3name(12)='fov'
+reo3name(13)='cloud_cover'
+reo3name(14)='cloud_top_press'
+reo3name(15)='quality_retrieval'
+reo3name(16)='number_layers'
+reo3name(17)='linkoffset(reo3_body)'
+reo3name(18)='snow_ice_indicator'
+reo3name(19)='surface_type_indicator'
+reo3name(20)='methane_correction'
+reo3name(21)='surface_height'
+reo3name(22)='retrsource'
 
-rc = ODB_varindex(h, '@resat', resatname(1:resatlen), resatidx(1:resatlen))
+rc = ODB_varindex(h, '@reo3', reo3name(1:reo3len), reo3idx(1:reo3len))
 
-idx_resat%l_instrument_type        = resatidx( 1)
-idx_resat%l_product_type           = resatidx( 2)
-idx_resat%l_lat_fovcorner_1        = resatidx( 3)
-idx_resat%l_lat_fovcorner_2        = resatidx( 4)
-idx_resat%l_lat_fovcorner_3        = resatidx( 5)
-idx_resat%l_lat_fovcorner_4        = resatidx( 6)
-idx_resat%l_lon_fovcorner_1        = resatidx( 7)
-idx_resat%l_lon_fovcorner_2        = resatidx( 8)
-idx_resat%l_lon_fovcorner_3        = resatidx( 9)
-idx_resat%l_lon_fovcorner_4        = resatidx( 10)
-idx_resat%l_solar_elevation        = resatidx( 11)
-idx_resat%l_fov                    = resatidx( 12)
-idx_resat%l_cloud_cover            = resatidx( 13)
-idx_resat%l_cloud_top_press        = resatidx( 14)
-idx_resat%l_quality_retrieval      = resatidx( 15)
-idx_resat%l_number_layers          = resatidx( 16)
-idx_resat%l_resat_ak               = resatidx( 17)
-idx_resat%l_snow_ice_indicator     = resatidx( 18)
-idx_resat%l_surface_type_indicator = resatidx( 19)
-idx_resat%l_methane_correction     = resatidx( 20)
-idx_resat%l_surface_height         = resatidx( 21)
-idx_resat%l_retrsource             = resatidx( 22)
+idx_reo3%l_instrument_type        = reo3idx( 1)
+idx_reo3%l_product_type           = reo3idx( 2)
+idx_reo3%l_lat_fovcorner_1        = reo3idx( 3)
+idx_reo3%l_lat_fovcorner_2        = reo3idx( 4)
+idx_reo3%l_lat_fovcorner_3        = reo3idx( 5)
+idx_reo3%l_lat_fovcorner_4        = reo3idx( 6)
+idx_reo3%l_lon_fovcorner_1        = reo3idx( 7)
+idx_reo3%l_lon_fovcorner_2        = reo3idx( 8)
+idx_reo3%l_lon_fovcorner_3        = reo3idx( 9)
+idx_reo3%l_lon_fovcorner_4        = reo3idx( 10)
+idx_reo3%l_solar_elevation        = reo3idx( 11)
+idx_reo3%l_fov                    = reo3idx( 12)
+idx_reo3%l_cloud_cover            = reo3idx( 13)
+idx_reo3%l_cloud_top_press        = reo3idx( 14)
+idx_reo3%l_quality_retrieval      = reo3idx( 15)
+idx_reo3%l_number_layers          = reo3idx( 16)
+idx_reo3%l_reo3_body              = reo3idx( 17)
+idx_reo3%l_snow_ice_indicator     = reo3idx( 18)
+idx_reo3%l_surface_type_indicator = reo3idx( 19)
+idx_reo3%l_methane_correction     = reo3idx( 20)
+idx_reo3%l_surface_height         = reo3idx( 21)
+idx_reo3%l_retrsource             = reo3idx( 22)
 
-!-- Get ODBtable components for resat_ak
+!-- Get ODBtable components for reo3_body
 
-resat_akname=' '
-resat_akname( 1)='nak'
-do i = 1, resat_max_nak
+reo3_bodyname=' '
+reo3_bodyname( 1)='nak'
+do i = 1, reo3_max_nak
    c_up_no=' '
    write(c_up_no,'(i4)') i
-   resat_akname(i+1)='wak_'//trim(adjustl(c_up_no))
-   resat_akname(i+1+resat_max_nak)='pak_'//trim(adjustl(c_up_no))
-   resat_akname(i+1+2*resat_max_nak)='apak_'//trim(adjustl(c_up_no))
+   reo3_bodyname(i+1)='wak_'//trim(adjustl(c_up_no))
+   reo3_bodyname(i+1+reo3_max_nak)='pak_'//trim(adjustl(c_up_no))
+   reo3_bodyname(i+1+2*reo3_max_nak)='apak_'//trim(adjustl(c_up_no))
 end do
-rc = ODB_varindex(h, '@resat_averaging_kernel', resat_akname(1:resat_aklen), resat_akidx(1:resat_aklen))
-idx_resat_ak%m_nak    = resat_akidx( 1)
-do i = 1, resat_max_nak
-   idx_resat_ak%m_wak(i) = resat_akidx(i+1)
-   idx_resat_ak%m_pak(i) = resat_akidx(i+1+resat_max_nak)
-   idx_resat_ak%m_apak(i) = resat_akidx(i+1+2*resat_max_nak)
+rc = ODB_varindex(h, '@reo3_body', reo3_bodyname(1:reo3_bodylen), reo3_bodyidx(1:reo3_bodylen))
+idx_reo3_body%m_nak    = reo3_bodyidx( 1)
+do i = 1, reo3_max_nak
+   idx_reo3_body%m_wak(i) = reo3_bodyidx(i+1)
+   idx_reo3_body%m_pak(i) = reo3_bodyidx(i+1+reo3_max_nak)
+   idx_reo3_body%m_apak(i) = reo3_bodyidx(i+1+2*reo3_max_nak)
 end do
 
 !-- Get ODBtable components for aeolus_hdr
@@ -716,16 +769,6 @@ idx_aeolus_2b%m_cog_ztop        = aeolus_2b_idx( 8)
 idx_aeolus_2b%m_hlos            = aeolus_2b_idx( 9)
 idx_aeolus_2b%m_hlos_err        = aeolus_2b_idx(10)
 
-!-- Get ODBtable components for gnssro
-
-gnssro_name=' '
-gnssro_name(1)='radcurv'
-gnssro_name(2)='undulation'
-
-rc = ODB_varindex(h, '@gnssro' , gnssro_name(1:gnssro_len), gnssro_idx(1:gnssro_len))
-
-idx_gnssro%g_radcurv = gnssro_idx( 1)
-idx_gnssro%g_undulation=gnssro_idx( 2)
 
 !-- Get ODBtable components for smos
 

@@ -1,6 +1,6 @@
-SUBROUTINE COBS(KSTART,KPROF,YDSL,KSTGLO,YDGSGEOM,YDOROG,&
- & PESIG,&
- & PGMV,PGMVS,PGFL,PB1,YDGOM)
+SUBROUTINE COBS(KSTART,KPROF,KSTGLO,&
+ & PGNORDL,PGNORDM,PESIG,PGM,POROG,PRCORI,&
+ & PGMV,PGMVS,PGFL,PB1)  
 
 !**** *COBS* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS
 
@@ -12,11 +12,13 @@ SUBROUTINE COBS(KSTART,KPROF,YDSL,KSTGLO,YDGSGEOM,YDOROG,&
 !        ------------------
 !         KSTART  : first element of arrays where computations are performed  (IN)
 !         KPROF   : depth of work                                             (IN)
-!         YDSL    : SL_STRUCT definition                                      (INOUT)
 !         KSTGLO  : global offset into nproma buffer                          (IN)
-!         YDGSGEOM: Grid point geometry                                       (IN)
-!         YDOROG  : Orography arrays                                          (IN)
+!         PGNORDL : cf. GNORDL in YOMGC                                       (IN)
+!         PGNORDM : cf. GNORDM in YOMGC                                       (IN)
 !         PESIG   : contains model errors                                     (IN)
+!         PGM     : mapping factor                                            (IN)
+!         POROG   : grid-point surface orography                              (IN)
+!         PRCORI  : Coriolis parameter                                        (IN)
 !         PGMV    : GMV variables                                             (IN)
 !         PGMVS   : GMVS variables                                            (IN)
 !         PGFL    : GFL variables                                             (IN)
@@ -40,9 +42,6 @@ SUBROUTINE COBS(KSTART,KPROF,YDSL,KSTGLO,YDGSGEOM,YDOROG,&
 !      K. Yessad (Jan 2010): revised code (first draft)
 !      H.Hersbach    04-Dec-2009 add 10-m neutral wind
 !      H.Hersbach    04-Dec-2009 replace climate with forecast surf. roughness
-!      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
-!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
-!      J.Hague       21-Mar-2011 YDGOM Derived type added
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,13 +64,12 @@ USE SURFACE_FIELDS_MIX, ONLY : &
  & SD_WS, YSD_WSD, YSD_WS
 USE YOMCT3   , ONLY : NSTEP
 USE TRAJECTORY_MOD, ONLY: GET_TRAJ_SFC
+USE YOMMP    , ONLY : NSLCORE   ,NASLB1
 USE YOMGMV   , ONLY : NDIMGMV   ,NDIMGMVS,YT0
 USE YOM_YGFL , ONLY : YGFL
-USE GOMS_MIX , ONLY : TYPE_GOMALL
+USE GOMS_MIX , ONLY : NGOMGFL,YGOMGFL
 USE MODULE_OBB1_MIX,ONLY : YOBB1
 USE QALBAR   , ONLY : NRESECR
-USE EINT_MOD , ONLY : SL_STRUCT
-USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 
 !    -------------------------------------------------------------------
 
@@ -79,16 +77,17 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESIG(2*NFLEVG+5,NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(YDSL%NASLB1,NFLDOBB1) 
-TYPE(TYPE_GOMALL) ,INTENT(INOUT) :: YDGOM
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(NASLB1,NFLDOBB1) 
 
 !    -------------------------------------------------------------------
 
@@ -151,7 +150,7 @@ ENDIF
 ! * Preset PB1 in case not all fields are filled to
 !   avoid floating point errors in subsequent code
 DO JROF=IST,IEND
-  IROF=YDSL%NSLCORE(KSTGLO+JROF-1)
+  IROF=NSLCORE(KSTGLO+JROF-1)
   ISLCORE(JROF)=IROF
 ENDDO
 
@@ -170,8 +169,8 @@ DO JLEV=1,NFLEVG
 !OCL NOVREC
   DO JROF=IST,IEND
     IROF=ISLCORE(JROF)
-    IF (YOBB1%LINTU) PB1(IROF,YOBB1%MPTRU+JLEV-1)=PGMV(JROF,JLEV,YT0%MU)*YDGSGEOM%GM(JROF)
-    IF (YOBB1%LINTV) PB1(IROF,YOBB1%MPTRV+JLEV-1)=PGMV(JROF,JLEV,YT0%MV)*YDGSGEOM%GM(JROF)
+    IF (YOBB1%LINTU) PB1(IROF,YOBB1%MPTRU+JLEV-1)=PGMV(JROF,JLEV,YT0%MU)*PGM(JROF)
+    IF (YOBB1%LINTV) PB1(IROF,YOBB1%MPTRV+JLEV-1)=PGMV(JROF,JLEV,YT0%MV)*PGM(JROF)
     IF (YOBB1%LINTT) PB1(IROF,YOBB1%MPTRT+JLEV-1)=PGMV(JROF,JLEV,YT0%MT)
   ENDDO
 ENDDO
@@ -179,12 +178,12 @@ ENDDO
 !*       3.1.2 GFL
 
 IF (YOBB1%LINTGFL) THEN
-  DO JGFL=1,YDGOM%NGOMGFL
+  DO JGFL=1,NGOMGFL
     DO JLEV=1,NFLEVG
       ILEV=YOBB1%MPTRGFL+(JGFL-1)*NFLEVG+JLEV-1
       DO JROF=IST,IEND
         IROF=ISLCORE(JROF)
-        PB1(IROF,ILEV)=PGFL(JROF,JLEV,YDGOM%YGOMGFL(JGFL)%MPMDL)
+        PB1(IROF,ILEV)=PGFL(JROF,JLEV,YGOMGFL(JGFL)%MPMDL)
       ENDDO
     ENDDO
   ENDDO
@@ -205,10 +204,10 @@ ENDIF
 
 DO JROF=IST,IEND
   IROF=ISLCORE(JROF)
-  IF (YOBB1%LINTOR) PB1(IROF,YOBB1%MPTROR)=YDOROG%OROG(JROF)
-  IF (YOBB1%LINTCO) PB1(IROF,YOBB1%MPTRCO)=YDGSGEOM%RCORI(JROF)
-  IF (YOBB1%LINTDL) PB1(IROF,YOBB1%MPTRDL)=YDGSGEOM%GNORDL(JROF)
-  IF (YOBB1%LINTDM) PB1(IROF,YOBB1%MPTRDM)=YDGSGEOM%GNORDM(JROF)
+  IF (YOBB1%LINTOR) PB1(IROF,YOBB1%MPTROR)=POROG(JROF)
+  IF (YOBB1%LINTCO) PB1(IROF,YOBB1%MPTRCO)=PRCORI(JROF)
+  IF (YOBB1%LINTDL) PB1(IROF,YOBB1%MPTRDL)=PGNORDL(JROF)
+  IF (YOBB1%LINTDM) PB1(IROF,YOBB1%MPTRDM)=PGNORDM(JROF)
 ENDDO
 
 !*       3.1.5 DIFFERENT GROUPS OF SURFACE VARIABLES

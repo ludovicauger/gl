@@ -29,7 +29,7 @@ use yomhook , only: lhook,   dr_hook
 
 !* IFS
 use yomdim  , only: nflevg                      
-use yomgem  , only: yrvab
+use yomgem  , only: vah, vbh
     
 implicit none
          
@@ -41,7 +41,7 @@ real    (kind=jprb), intent (inout), dimension (kproma,k1d_z) :: p1d_x_xt5, p1d_
 real    (kind=jprb), intent   (out), dimension (kproma,k1d_y) :: p1d_y5   , p1d_y
    
 !* OTHER                      
-integer (kind=jpim) :: i_lev, i_flevg, i_proma
+integer (kind=jpim) :: i_lev, i_print, i_flevg, i_proma
 integer (kind=jpim) :: ichannels
 
 real    (kind=jprb), dimension (kproma,nflevg+1) :: zphys_ph5
@@ -67,6 +67,7 @@ real (kind=jprb) :: zhook_handle
 
 if (lhook) call dr_hook ('ONEDVAR_OBSOP_TL',0,zhook_handle)
 
+i_print   = 0  
 i_flevg   = nflevg
   
 !* Control variable 
@@ -98,7 +99,7 @@ zphys_vs   (1:kproma) = p1d_x_xt  (1:kproma,7*nflevg+5)
 !* Set up pressure at ML
 do i_proma = 1, kproma
    z_sfc (i_proma) = p1d_x_xt5 (i_proma,7*nflevg+9)
-   zphys_ph5 (i_proma,1:nflevg+1) = yrvab%vbh (0:nflevg) * z_sfc (i_proma) + yrvab%vah (0:nflevg)
+   zphys_ph5 (i_proma,1:nflevg+1) = vbh (0:nflevg) * z_sfc (i_proma) + vah (0:nflevg)
    zphys_ph  (i_proma,1:nflevg+1) = 0.0_JPRB
 enddo
     
@@ -125,15 +126,18 @@ zphys_crf  (:)   = 0.0_JPRB
 zphys_srf  (:)   = 0.0_JPRB
 
 !* Moist physics
-call phys_tl (i_flevg, kproma, &
+call phys_tl (i_print, i_flevg, kproma, &
  &   zphys_t5                  , &            ! in:  T
  &   zphys_q5                  , &            ! in:  q, rh'
  &   zphys_p5                  , &            ! in:  p
  &   zphys_ph5                 , &            ! in:  ph
  &   zphys_tet5                , &            ! in:  ten_t
  &   zphys_teq5                , &            ! in:  ten_q
+ &   zphys_ps5                 , &            ! in:  z_sfc
  &   zphys_sh5                 , &            ! in:  sh_sfc
  &   zphys_lh5                 , &            ! in:  lh_sfc
+ &   zphys_us5                 , &            ! in:  u_star
+ &   zphys_vs5                 , &            ! in:  v_star
  &   zphys_rfl5                , &            ! out: rain flux
  &   zphys_sfl5                , &            ! out: snow flux
  &   zphys_cwc5                , &            ! out: cloud water
@@ -147,8 +151,11 @@ call phys_tl (i_flevg, kproma, &
  &   zphys_ph                  , &            ! in:  ph
  &   zphys_tet                 , &            ! in:  ten_t
  &   zphys_teq                 , &            ! in:  ten_q
+ &   zphys_ps                  , &            ! in:  z_sfc
  &   zphys_sh                  , &            ! in:  sh_sfc
  &   zphys_lh                  , &            ! in:  lh_sfc
+ &   zphys_us                  , &            ! in:  u_star
+ &   zphys_vs                  , &            ! in:  v_star
  &   zphys_rfl                 , &            ! out: rain flux
  &   zphys_sfl                 , &            ! out: snow flux
  &   zphys_cwc                 , &            ! out: cloud water

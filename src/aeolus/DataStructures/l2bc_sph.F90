@@ -51,9 +51,6 @@ module L2BC_SPH
   !   16-Jan-2008 J. de Kloe  phase out integer kind i_ 
   !   01-Oct-2008 J. de Kloe  make a number of string truncations 
   !                           explicit to avoid warnings with gfortran
-  !   12-Jul-2010 J. de Kloe  added error handlers on several write statements
-  !   18-Nov=2010  J. de Kloe implemented units for those items that need
-  !                           it and added and activated the AsciiWrite routine
   !
   !  #] 
   !  #[ Modules used
@@ -64,7 +61,7 @@ module L2BC_SPH
                         check_string_length, xml_tree_set_string_node_value, &
                         xml_tree_add_child, ee_vh_name, ee_sph_name, &
                         xml_tree_add_and_set_attribute, &
-                        xml_add_SPH_item, xml_tree_read_string_attribute
+                        xml_add_SPH_item
 
   USE EE_CFI_Datatypes, only: &
        IntAuc, maxlen_IntAuc, SetIntAuc, GetIntAuc, &
@@ -87,7 +84,7 @@ module L2BC_SPH
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
-       error_reading_file, error_writing_file
+       error_reading_file
   USE LunManager, only: fileunit_stdout
   USE Compiler_Features, only: newline
   USE AeolusConstants, only: N_range_gates, N_Meas_Max, &
@@ -354,243 +351,497 @@ contains
 
   end subroutine Init_L2BC_SPH
     !  #]
-  subroutine Print_L2BC_SPH(L2BC_SPH,prefix,L2C_flag,error_flag)
+  subroutine Print_L2BC_SPH(L2BC_SPH,L2C_flag,error_flag)
     !  #[
     TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH   ! input
-    character(len=*),    intent(in)  :: prefix     ! input
-    logical,             intent(in)  :: L2C_flag   ! switch
     integer,             intent(out) :: error_flag ! output
-
-    call AsciiWrite_L2BC_SPH(L2BC_SPH,fileunit_stdout,prefix,&
-                             L2C_flag,error_flag)
-    if (error_flag .ne. no_error) return
-
-  end subroutine Print_L2BC_SPH
-    !  #]
-  subroutine AsciiWrite_L2BC_SPH(L2BC_SPH,fileunit,prefix,&
-                                 L2C_flag,error_flag)
-    !  #[
-    TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH
-    integer,             intent(in)  :: fileunit
-    character(len=*),    intent(in)  :: prefix
-    logical,             intent(in)  :: L2C_flag
-    integer,             intent(out) :: error_flag
+    logical,   optional, intent(in)  :: L2C_flag   ! switch
 
     ! local variable
     character(len=256) :: txt
+    logical            :: L2C_flag_local
+    character(len=3)   :: L2BC_string
+    character(len=7)   :: L2BCsph_string
 
+    ! init
     error_flag = no_error
 
+    ! interpret optional arugment(s)
+    L2C_flag_local=.false.
+    IF (present(L2C_flag)) L2C_flag_local=L2C_flag
+
+    L2BC_string    = set_L2BC_string(L2C_flag_local)
+    L2BCsph_string = L2BC_string//"_SPH"
+
     IF (.not. associated(L2BC_SPH)) THEN
-       write(fileunit,"(a)",err=999) trim(prefix)//"[seems not associated]"
+       print *,"[pointer to "//L2BCsph_string//&
+               " is not associated so nothing to print]"
        return
     END IF
 
     txt = L2BC_SPH%SPH_Descriptor
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Sph_Descriptor                = "//trim(txt)
+    print *,"...%SPH_Descriptor                = ",trim(txt)
 
     ! Spare_1
 
     txt = L2BC_SPH%Num_BRC
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    print *,"...%Num_BRC                       = ",trim(txt)
+
+    txt = L2BC_SPH%Intersect_Start_Lat
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Intersect_Start_Lat           = ",trim(txt)
+
+    txt = L2BC_SPH%Intersect_Start_Long
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Intersect_Start_Long          = ",trim(txt)
+
+    txt = L2BC_SPH%Intersect_Stop_Lat
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Intersect_Stop_Lat            = ",trim(txt)
+
+    txt = L2BC_SPH%Intersect_Stop_Long
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Intersect_Stop_Long           = ",trim(txt)
+
+    ! Spare_2
+
+    txt = L2BC_SPH%Sat_Track
+!    txt = Remove_Plus_Sign(L2BC_SPH%Sat_Track)
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Sat_Track                     = ",trim(txt)
+
+    txt = L2BC_SPH%M_Mie
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%M_Mie                         = ",trim(txt)
+
+    txt = L2BC_SPH%M_Rayleigh
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%M_Rayleigh                    = ",trim(txt)
+
+    txt = L2BC_SPH%M_Meas
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%M_Meas                        = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Valid_Mie_Profiles
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Valid_Mie_Profiles        = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Valid_Rayleigh_Profiles
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Valid_Rayleigh_Profiles   = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Clear_Mie_Profiles
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Clear_Mie_Profiles        = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Clear_Rayleigh_Profiles
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Clear_Rayleigh_Profiles   = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Cloud_Mie_Profiles
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Cloud_Mie_Profiles        = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Cloud_Rayleigh_Profiles
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Cloud_Rayleigh_Profiles   = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Mie_Prof_Warm_Pulses
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Mie_Prof_Warm_Pulses      = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Rayleigh_Prof_Warm_Pulses
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Rayleigh_Prof_Warm_Pulses = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Profiles_Surface_Mie
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Profiles_Surface_Mie      = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Profiles_Surface_Ray
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Profiles_Surface_Ray      = ",trim(txt)
+
+    !
+    txt = L2BC_SPH%Num_Valid_Obs_Prof_L1B_Mie
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Valid_Obs_Prof_L1B_Mie  = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Valid_Obs_Prof_L1B_Ray
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Valid_Obs_Prof_L1B_Ray  = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Valid_Meas_Prof_L1B_Mie
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Valid_Meas_Prof_L1B_Mie = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Valid_Meas_Prof_L1B_Ray
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Valid_Meas_Prof_L1B_Ray = ",trim(txt)
+
+    !
+    txt = L2BC_SPH%Num_Valid_Obs_Bins_L1B_Mie
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Valid_Obs_Bins_L1B_Mie  = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Valid_Obs_Bins_L1B_Ray
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Valid_Obs_Bins_L1B_Ray  = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Valid_Meas_Bins_L1B_Mie
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Valid_Meas_Bins_L1B_Mie = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Valid_Meas_Bins_L1B_Ray
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Valid_Meas_Bins_L1B_Ray = ",trim(txt)
+
+    !
+    txt = L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Mie
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Invalid_Meas_Prof_L1B_Mie = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Ray
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Invalid_Meas_Prof_L1B_Ray = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Mie
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Invalid_Meas_Prof_L2B_Mie = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Ray
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Invalid_Meas_Prof_L2B_Ray = ",trim(txt)
+
+    !
+    txt = L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Mie
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Invalid_Meas_Bins_L1B_Mie = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Ray
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Invalid_Meas_Bins_L1B_Ray = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Mie
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Invalid_Meas_Bins_L2B_Mie = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Ray
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Invalid_Meas_Bins_L2B_Ray = ",trim(txt)
+
+    ! Spare_3
+    
+    txt = L2BC_SPH%Num_Valid_Obs_L2B_Mie
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Valid_Obs_L2B_Mie         = ",trim(txt)
+
+    txt = L2BC_SPH%Num_Valid_Obs_L2B_Ray
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    print *,"...%Num_Valid_Obs_L2B_Ray         = ",trim(txt)
+    
+    IF (L2C_flag_local) THEN
+       txt = L2BC_SPH%Num_Invalid_Obs_L2C_Mie
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+       print *,"...%Num_Invalid_Obs_L2C_Mie       = ",trim(txt)
+
+       txt = L2BC_SPH%Num_Invalid_Obs_L2C_Ray
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+       print *,"...%Num_Invalid_Obs_L2C_Ray       = ",trim(txt)
+    END IF
+
+    ! Spare_4
+
+    ! the list of DSD's
+    print *,L2BCsph_string//"%Geolocation_DSD%..."
+    call Print_DSD(L2BC_SPH%Geolocation_DSD,"...",error_flag)
+    if (error_flag .ne. no_error) return
+    print *,L2BCsph_string//"%PCD_DS%..."
+    call Print_DSD(L2BC_SPH%PCD_DSD,"...",error_flag)
+    if (error_flag .ne. no_error) return
+    print *,L2BCsph_string//"%Mie_DSD%..."
+    call Print_DSD(L2BC_SPH%Mie_DSD,"...",error_flag)
+    if (error_flag .ne. no_error) return
+    print *,L2BCsph_string//"%Rayleigh_DSD%..."
+    call Print_DSD(L2BC_SPH%Rayleigh_DSD,"...",error_flag)
+    if (error_flag .ne. no_error) return
+    
+    IF (L2C_flag_local) THEN
+       print *,L2BCsph_string//"%Assim_PCD_DS%..."
+       call Print_DSD(L2BC_SPH%Assim_PCD_DSD,"...",error_flag)
+       if (error_flag .ne. no_error) return
+       print *,L2BCsph_string//"%Mie_VecWind_DSD%..."
+       call Print_DSD(L2BC_SPH%Mie_VecWind_DSD,"...",error_flag)
+       if (error_flag .ne. no_error) return
+       print *,L2BCsph_string//"%Rayleigh_VecWind_DSD%..."
+       call Print_DSD(L2BC_SPH%Rayleigh_VecWind_DSD,"...",error_flag)
+       if (error_flag .ne. no_error) return
+    END IF
+    
+    print *,L2BCsph_string//"%L1B_DSD%..."
+    call Print_DSD(L2BC_SPH%L1B_DSD,"...",error_flag)
+    if (error_flag .ne. no_error) return
+    print *,L2BCsph_string//"%Met_DSD%..."
+    call Print_DSD(L2BC_SPH%Met_DSD,"...",error_flag)
+    if (error_flag .ne. no_error) return
+    print *,L2BCsph_string//"%RBC_DSD%..."
+    call Print_DSD(L2BC_SPH%RBC_DSD,"...",error_flag)
+    if (error_flag .ne. no_error) return
+    print *,L2BCsph_string//"%CLM_DSD%..."
+    call Print_DSD(L2BC_SPH%CLM_DSD,"...",error_flag)
+    if (error_flag .ne. no_error) return
+    print *,L2BCsph_string//"%CAL_DSD%..."
+    call Print_DSD(L2BC_SPH%CAL_DSD,"...",error_flag)
+    if (error_flag .ne. no_error) return
+    print *,L2BCsph_string//"%L2B_Param_DSD%..."
+    call Print_DSD(L2BC_SPH%L2B_Param_DSD,"...",error_flag)
+    if (error_flag .ne. no_error) return
+
+! TODO: (possibly) consistency_sph(L2BC,L2C_flag_local)
+
+    IF (L2C_flag_local) THEN
+       print *,L2BCsph_string//"%L2B_DSD%..."
+       call Print_DSD(L2BC_SPH%L2B_DSD,"...",error_flag)
+       if (error_flag .ne. no_error) return
+       print *,L2BCsph_string//"%L2C_Param_DSD%..."
+       call Print_DSD(L2BC_SPH%L2C_Param_DSD,"...",error_flag)
+       if (error_flag .ne. no_error) return
+    ENDIF
+    
+  end subroutine Print_L2BC_SPH
+    !  #]
+  subroutine AsciiWrite_L2BC_SPH(L2BC_SPH,fileunit,prefix,&
+                                 error_flag,L2C_flag)
+    !  #[
+    TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH
+    integer,             intent(in)  :: fileunit
+    character(len=*),    intent(in)  :: prefix
+    integer,             intent(out) :: error_flag
+    logical,   optional, intent(in)  :: L2C_flag
+
+    ! local variable
+    character(len=256) :: txt
+    logical            :: L2C_flag_local
+
+    error_flag = no_error
+
+    ! interpret optional arugment(s)
+    L2C_flag_local=.false.
+    IF (present(L2C_flag)) L2C_flag_local=L2C_flag
+
+    IF (.not. associated(L2BC_SPH)) THEN
+       write(fileunit,"(a)") trim(prefix)//"[seems not associated]"
+       return
+    END IF
+
+    txt = L2BC_SPH%SPH_Descriptor
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)") &
+         trim(prefix)//"%Sph_Descriptor                = "//trim(txt)
+!         trim(prefix)//"%SPH_Descriptor                = "//trim(txt)
+
+    ! Spare_1
+
+    txt = L2BC_SPH%Num_BRC
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_BRC                       = "//trim(txt)
 
     txt = L2BC_SPH%Intersect_Start_Lat
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Intersect_Start_Lat           = "//trim(txt)
 
     txt = L2BC_SPH%Intersect_Start_Long
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Intersect_Start_Long          = "//trim(txt)
 
     txt = L2BC_SPH%Intersect_Stop_Lat
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Intersect_Stop_Lat            = "//trim(txt)
 
     txt = L2BC_SPH%Intersect_Stop_Long
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Intersect_Stop_Long           = "//trim(txt)
 
     ! Spare_2
 
     txt = L2BC_SPH%Sat_Track
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Sat_Track                     = "//trim(txt)
 
     txt = L2BC_SPH%M_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%M_Mie                         = "//trim(txt)
 
     txt = L2BC_SPH%M_Rayleigh
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%M_Rayleigh                    = "//trim(txt)
 
     txt = L2BC_SPH%M_Meas
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%M_Meas                        = "//trim(txt)
 
     txt = L2BC_SPH%Num_Valid_Mie_Profiles
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Valid_Mie_Profiles        = "//trim(txt)
 
     txt = L2BC_SPH%Num_Valid_Rayleigh_Profiles
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Valid_Rayleigh_Profiles   = "//trim(txt)
 
     txt = L2BC_SPH%Num_Clear_Mie_Profiles
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Clear_Mie_Profiles        = "//trim(txt)
 
     txt = L2BC_SPH%Num_Clear_Rayleigh_Profiles
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Clear_Rayleigh_Profiles   = "//trim(txt)
 
     txt = L2BC_SPH%Num_Cloud_Mie_Profiles
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Cloud_Mie_Profiles        = "//trim(txt)
 
     txt = L2BC_SPH%Num_Cloud_Rayleigh_Profiles
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Cloud_Rayleigh_Profiles   = "//trim(txt)
 
     txt = L2BC_SPH%Num_Mie_Prof_Warm_Pulses
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Mie_Prof_Warm_Pulses      = "//trim(txt)
 
     txt = L2BC_SPH%Num_Rayleigh_Prof_Warm_Pulses
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Rayleigh_Prof_Warm_Pulses = "//trim(txt)
 
     txt = L2BC_SPH%Num_Profiles_Surface_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Profiles_Surface_Mie      = "//trim(txt)
 
     txt = L2BC_SPH%Num_Profiles_Surface_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Profiles_Surface_Ray      = "//trim(txt)
     !
     txt = L2BC_SPH%Num_Valid_Obs_Prof_L1B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Valid_Obs_Prof_L1B_Mie    = "//trim(txt)
 
     txt = L2BC_SPH%Num_Valid_Obs_Prof_L1B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Valid_Obs_Prof_L1B_Ray    = "//trim(txt)
 
     txt = L2BC_SPH%Num_Valid_Meas_Prof_L1B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Valid_Meas_Prof_L1B_Mie   = "//trim(txt)
 
     txt = L2BC_SPH%Num_Valid_Meas_Prof_L1B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Valid_Meas_Prof_L1B_Ray   = "//trim(txt)
 
     txt = L2BC_SPH%Num_Valid_Obs_Bins_L1B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Valid_Obs_Bins_L1B_Mie    = "//trim(txt)
 
     txt = L2BC_SPH%Num_Valid_Obs_Bins_L1B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Valid_Obs_Bins_L1B_Ray    = "//trim(txt)
 
     txt = L2BC_SPH%Num_Valid_Meas_Bins_L1B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Valid_Meas_Bins_L1B_Mie   = "//trim(txt)
 
     txt = L2BC_SPH%Num_Valid_Meas_Bins_L1B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Valid_Meas_Bins_L1B_Ray   = "//trim(txt)
 
     txt = L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Invalid_Meas_Prof_L1B_Mie = "//trim(txt)
 
     txt = L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Invalid_Meas_Prof_L1B_Ray = "//trim(txt)
 
     txt = L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Invalid_Meas_Prof_L2B_Mie = "//trim(txt)
 
     txt = L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Invalid_Meas_Prof_L2B_Ray = "//trim(txt)
 
     txt = L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Invalid_Meas_Bins_L1B_Mie = "//trim(txt)
 
     txt = L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Invalid_Meas_Bins_L1B_Ray = "//trim(txt)
 
     txt = L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Invalid_Meas_Bins_L2B_Mie = "//trim(txt)
 
     txt = L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Invalid_Meas_Bins_L2B_Ray = "//trim(txt)
 
     ! Spare_3
 
     txt = L2BC_SPH%Num_Valid_Obs_L2B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Valid_Obs_L2B_Mie         = "//trim(txt)
     
     txt = L2BC_SPH%Num_Valid_Obs_L2B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
+    write(fileunit,"(a)") &
          trim(prefix)//"%Num_Valid_Obs_L2B_Ray         = "//trim(txt)
 
-    IF (L2C_flag) THEN
+    IF (L2C_flag_local) THEN
        txt = L2BC_SPH%Num_Invalid_Obs_L2C_Mie
        IF (len_trim(txt).eq.0) txt = "[empty]"
-       write(fileunit,"(a)",err=999) &
+       write(fileunit,"(a)") &
             trim(prefix)//"%Num_Invalid_Obs_L2C_Mie       = "//trim(txt)
 
        txt = L2BC_SPH%Num_Invalid_Obs_L2C_Ray
        IF (len_trim(txt).eq.0) txt = "[empty]"
-       write(fileunit,"(a)",err=999) &
+       write(fileunit,"(a)") &
             trim(prefix)//"%Num_Invalid_Obs_L2C_Ray       = "//trim(txt)
     END IF
 
@@ -609,7 +860,7 @@ contains
          trim(prefix)//"%Rayleigh_DSD",error_flag)
     IF (error_flag .ne. no_error) return
 
-    IF (L2C_flag) THEN
+    IF (L2C_flag_local) THEN
        call AsciiWrite_DSD(L2BC_SPH%Assim_PCD_DSD, fileunit, &
             trim(prefix)//"%Assim_PCD_DS",error_flag)
        IF (error_flag .ne. no_error) return
@@ -640,7 +891,9 @@ contains
          trim(prefix)//"%L2B_Param_DSD",error_flag)
     IF (error_flag .ne. no_error) return
 
-   IF (L2C_flag) THEN
+! TODO: (possibly) consistency_sph(L2BC,L2C_flag_local)
+
+   IF (L2C_flag_local) THEN
       call AsciiWrite_DSD(L2BC_SPH%L2B_DSD, fileunit, &
          trim(prefix)//"%L2B_DSD",error_flag)
       IF (error_flag .ne. no_error) return
@@ -648,13 +901,6 @@ contains
          trim(prefix)//"%L2C_Param_DSD",error_flag)
       IF (error_flag .ne. no_error) return
    ENDIF
-
-   return
-
-999 call logmsg(log_error,"error writing to ascii output file")
-   error_flag = error_writing_file
-
-   return
 
  end subroutine AsciiWrite_L2BC_SPH
     !  #]
@@ -1593,8 +1839,6 @@ contains
     ! local variables
     character(len=max_str_len) :: path
     character(len=max_str_len) :: text
-    character(len=max_str_len) :: attr_value
-    character(len=2)           :: expected_dsd_count
     integer                    :: AllocStatus, which_DSD
     logical                    :: L2C_flag_local
 
@@ -1947,26 +2191,6 @@ contains
 
        ! Spare_4: no need to read this one
     END IF
-
-    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/List_of_Dsds"
-    call xml_tree_read_string_attribute(xml_tree,path,"count",attr_value,&
-                                        error_flag)
-    IF (error_flag .ne. no_error) return
-    
-    IF (L2C_flag_local) THEN
-       expected_dsd_count = Num_DSD_string_L2C
-    ELSE
-       expected_dsd_count = Num_DSD_string_L2B
-    END IF
-
-    if (trim(attr_value) .ne. trim(expected_dsd_count)) then
-       call logmsg(log_error,"ERROR in count attribute for List_of_Dsds:"//&
-            "expected count ["//trim(expected_dsd_count)//&
-            "] differs from actual count ["//trim(attr_value)//"]")
-       error_flag = error_reading_file
-       return
-    end if
 
     which_DSD = 0
     !  #[ DSD 1 Geolocation_DSD

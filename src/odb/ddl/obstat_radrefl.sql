@@ -19,8 +19,8 @@ SELECT
 //   5        6          7          8         9   
   lores@update_1, hires@update_1, lores@update_2,
 //   10              11               12
-//  fg_check_1, fg_check_2, biascorr, statid, biascorr_fg,
-  qc_pge, qc_l, biascorr, statid, biascorr_fg,
+//  fg_check_1, fg_check_2, biascorr, statid, biasctrl,
+  qc_pge, qc_l, biascorr, statid, biasctrl,
 //   13          14         15        16      17
 //  press_rl,
   vertco_reference_2,

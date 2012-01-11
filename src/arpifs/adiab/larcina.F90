@@ -3,9 +3,9 @@
 #endif
 SUBROUTINE LARCINA( &
  ! --- INPUT ---------------------------------------------------------
- & KST,KPROF,YDSL,KHVI,KSTABUF,LDFINDVSEP,LDSLHD,LDSLHDQUAD,LDINTV,&
+ & KST,KPROF,KHVI,KSTABUF,LDFINDVSEP,LDSLHD,LDSLHDQUAD,LDINTV,&
  & KTIP,KROT,LDPLANE,PLSDEPI,&
- & YDGSGEOM,YDCSGEOM,&
+ & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PSCO,PLEV,&
  & PKAPPA,PKAPPAM,PKAPPAH,PURL0,PVRL0,PWRL0,&
  ! --- INPUT/OUTPUT --------------------------------------------------
@@ -41,42 +41,45 @@ SUBROUTINE LARCINA( &
 !        --------------------
 
 !        INPUT:
-!          KST       - first element of arrays where computations are performed.
-!          KPROF     - depth of work.
-!          YDSL      - SL_STRUCT definition
-!          KHVI      - 1/0: Cubic Hermite vertical interpolations are needed/not needed.
-!          KSTABUF   - for a latitude IGL, KSTABUF(IGL) is the
-!                      address of the element corresponding to
-!                      (ILON=1,IGL) in the NPROMA arrays.
+!          KST     - first element of arrays where computations are performed.
+!          KPROF   - depth of work.
+!          KHVI    - 1/0: Cubic Hermite vertical interpolations are needed/not needed.
+!          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
+!                    address of the element corresponding to
+!                    (ILON=1,IGL) in the NPROMA arrays.
 !          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
-!          LDSLHD    - key activating SLHD weights precomputation
+!          LDSLHD  - key activating SLHD weights precomputation
 !          LDSLHDQUAD - key activating quadratic weights precomputation
-!          LDINTV    - if .TRUE., interpolate "(a/rs)*wind" components.
-!          KTIP      - 1: interpolation grid for wind used in the traj research.
-!                      2: interpolation grid for origin point (RHS of eqns).
-!                      3: interpolation grid for origin point, U and V only
-!                         (used in adjoint of semi-Lagrangian scheme). 
-!          KROT      - KROT=1: computation of the elements po and pq
-!                      of the wind displacement matrix.
-!                      KROT=0: no computation.
-!          LDPLANE   - switch: .T. = plane geometry; .F. = spherical geometry.
-!          PLSDEPI   - (Number of points by latitude) / (2 * PI) .
-!          YDGSGEOM  - grid point geometry.
-!          YDCSGEOM  - computational sphere geometry.
-!          PSCO      - information about geographic position of interpol. point.
-!          PLEV      - vertical coordinate of the interpolation point.
-!          PKAPPA    - kappa function ("coefficient of SLHD") based on the
-!                      rescaled horizontal deformation of the flow evaluated
-!                      at instant "t" for the final point F
-!          PKAPPAM   - horizontal exchange coefficient for momentum in 3D turb.
-!          PKAPPAH   - horizontal exchange coefficient for heat in 3D turb.
-!          PURL0     - U-component of "(a/rs)*wind".
-!          PVRL0     - V-component of "(a/rs)*wind".
-!          PWRL0     - "etadot".
+!          LDINTV  - if .TRUE., interpolate "(a/rs)*wind" components.
+!          KTIP    - 1: interpolation grid for wind used in the traj research.
+!                    2: interpolation grid for origin point (RHS of eqns).
+!                    3: interpolation grid for origin point, U and V only
+!                       (used in adjoint of semi-Lagrangian scheme). 
+!          KROT    - KROT=1: computation of the elements po and pq
+!                    of the wind displacement matrix.
+!                    KROT=0: no computation.
+!          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
+!          PLSDEPI - (Number of points by latitude) / (2 * PI) .
+!          PCOLON  - cosine of the grid-point longitude on the computational sphere.
+!          PSILON  - sine of the grid-point longitude on the computational sphere.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
+!          PSCO    - information about geographic position of interpol. point.
+!          PLEV    - vertical coordinate of the interpolation point.
+!          PKAPPA  - kappa function ("coefficient of SLHD") based on the
+!                    rescaled horizontal deformation of the flow evaluated
+!                    at instant "t" for the final point F
+!          PKAPPAM - horizontal exchange coefficient for momentum in 3D turb.
+!          PKAPPAH - horizontal exchange coefficient for heat in 3D turb.
+!          PURL0   - U-component of "(a/rs)*wind".
+!          PVRL0   - V-component of "(a/rs)*wind".
+!          PWRL0   - "etadot".
 
 !        INPUT/OUTPUT:
-!          KVSEPC    - vertical separation (used in S/L adjoint, cubic interp.)
-!          KVSEPL    - vertical separation (used in S/L adjoint, linear interp.)
+!          KVSEPC  - vertical separation (used in S/L adjoint, cubic interp.)
+!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 
 !        OUTPUT:
 !          PCCO      - information about comput. space position of interpol. point.
@@ -135,8 +138,6 @@ SUBROUTINE LARCINA( &
 !      K. Yessad (Aug 2009): use RIPI, RSLD
 !      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !      F. Vana 21-Feb-2011: horizontal turbulence
-!      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
-!      G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM, TCSGEOM and TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -146,13 +147,13 @@ USE YOMCVER  , ONLY : LVSPLIP  ,LSVTSM
 USE YOMCST   , ONLY : RPI
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
  & NDGENH   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,NRLEVX
-USE YOMLEG   , ONLY : YRCSGLEG ,RIPI     ,RSLD     ,RSLDW    ,R3DTW
-USE YOMGEM   , ONLY : TCSGEOM  ,YRVETA   ,YRVSLETA ,&
- & NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,RC2M1
-USE YOMGC    , ONLY : TGSGEOM
-USE YOMDYNA  , ONLY : L3DTURB  ,LSLHD_OLD
+USE YOMLEG   , ONLY : RLATI    ,RIPI     ,RSLD     ,RSLDW    ,R3DTW
+USE YOMGEM   , ONLY : VETAH    ,VETAF    ,VCUICO   ,VSLD     ,VSLDW    ,&
+ & NVAUTF   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,&
+ & RC2M1    ,VRLEVX
+USE YOMMP    , ONLY : NASLB1
+USE YOMDYNA  , ONLY : L3DTURB
 USE YOMDYN   , ONLY : NSPLTHOI ,NSLDIMK
-USE EINT_MOD , ONLY : SL_STRUCT
 USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAW ,YYTLSCAW
 
 !     ------------------------------------------------------------------
@@ -162,7 +163,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHVI
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
-TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH)
 LOGICAL           ,INTENT(IN)    :: LDFINDVSEP
 LOGICAL           ,INTENT(IN)    :: LDSLHD
@@ -172,16 +172,20 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTIP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT
 LOGICAL           ,INTENT(IN)    :: LDPLANE
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH)
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCO(NPROMA,NFLEVG,YYTSCO%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPAM(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPAH(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL0(YDSL%NASLB1,NFLSA:NFLEN)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL0(YDSL%NASLB1,NFLSA:NFLEN)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL0(YDSL%NASLB1,NFLSA:NFLEN)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL0(NASLB1,NFLSA:NFLEN)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL0(NASLB1,NFLSA:NFLEN)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL0(NASLB1,NFLSA:NFLEN)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCCO(NPROMA,NFLEVG,YYTCCO%NDIM)
@@ -262,18 +266,19 @@ IDIMK=NSLDIMK
 IF (LDPLANE) THEN
 
   IF (KROT == 1) THEN
-    CALL ELARCHE(NPROMA,KST,KPROF,NFLEVG,YDGSGEOM,PSCO,PCCO)
+    CALL ELARCHE(NPROMA,KST,KPROF,NFLEVG,&
+     & PGEMU,PGSQM2,PGECLO,PGESLO,PSCO,PCCO)
   ENDIF
 
   CALL ELASCAW( &
    ! --- INPUT ----------------------------------------------------------------
-   & YDSL,NPROMA,IDIMK,KST,KPROF,1,NFLEVG,NDGSAH,NDGENH,&
+   & NASLB1,NPROMA,IDIMK,KST,KPROF,1,NFLEVG,NDGSAH,NDGENH,&
    & NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
    & NFLSA,NFLEN,KSTABUF,IWIS,IHOR,KHVI,&
-   & LDSLHD,LDSLHDQUAD,LSLHD_OLD,LL3DTURB,ISPLTHOI,&
+   & LDSLHD,LDSLHDQUAD,LL3DTURB,ISPLTHOI,&
    & PSCO(1,1,YYTSCO%M_COSCO),PSCO(1,1,YYTSCO%M_SINCO),PLEV,&
-   & YRVETA%VETAF,YRVETA%VETAH,YRVSLETA%NVAUTF,&
-   & YRVSLETA%VCUICO,YRVSLETA%VSLD,YRVSLETA%VSLDW,NRLEVX,YRVSLETA%VRLEVX,PKAPPA,PKAPPAM,PKAPPAH,&
+   & VETAF,VETAH,NVAUTF,&
+   & VCUICO,VSLD,VSLDW,NRLEVX,VRLEVX,PKAPPA,PKAPPAM,PKAPPAH,&
    ! --- OUTPUT ---------------------------------------------------------------
    & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(1)),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(1)),&
    & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(1)),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(1)),&
@@ -286,17 +291,18 @@ ELSE
 
   CALL LARCHE(NPROMA,KST,KPROF,NFLEVG,&
    & NSTTYP,ZDSTRET,RC2M1,RC2P1,RPI,ZDEPI,&
-   & RLOCEN,RMUCEN,YDGSGEOM,YDCSGEOM,PSCO,KROT,PCCO)  
+   & RLOCEN,RMUCEN,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+   & PSCO,KROT,PCCO)  
 
   CALL LASCAW( &
    ! --- INPUT ----------------------------------------------------------------
-   & YDSL,NPROMA,IDIMK,KST,KPROF,1,NFLEVG,NDGSAH,NDGENH,&
+   & NASLB1,NPROMA,IDIMK,KST,KPROF,1,NFLEVG,NDGSAH,NDGENH,&
    & NFLSA,KSTABUF,IWIS,IHOR,KHVI, &
-   & LDSLHD,LDSLHDQUAD,LSLHD_OLD,LL3DTURB,ISPLTHOI,R4JP,ZPIS2,PLSDEPI,YRCSGLEG%RLATI(NDGSAH:), &
+   & LDSLHD,LDSLHDQUAD,LL3DTURB,ISPLTHOI,R4JP,ZPIS2,PLSDEPI,RLATI(NDGSAH), &
    & RIPI(NDGSAH:NDGENH,1:3),RSLD(NDGSAH:NDGENH,1:3),RSLDW(1,1,NDGSAH),R3DTW(1,1,NDGSAH),&
    & PCCO(1,1,YYTCCO%M_RLON),PCCO(1,1,YYTCCO%M_RLAT),PLEV, &
-   & YRVETA%VETAF,YRVETA%VETAH,YRVSLETA%NVAUTF, &
-   & YRVSLETA%VCUICO,YRVSLETA%VSLD,YRVSLETA%VSLDW,NRLEVX,YRVSLETA%VRLEVX,PKAPPA,PKAPPAM,PKAPPAH, &
+   & VETAF,VETAH,NVAUTF, &
+   & VCUICO,VSLD,VSLDW,NRLEVX,VRLEVX,PKAPPA,PKAPPAM,PKAPPAH, &
    ! --- OUTPUT ---------------------------------------------------------------
    & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(1)),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(1)), &
    & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(1)),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(1)), &
@@ -366,14 +372,14 @@ ENDIF
 !*      Trilinear interpolations.
 
 IF (LDINTV) THEN
-  CALL LAITLI(YDSL%NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
    & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),PURL0,PUF0)
-  CALL LAITLI(YDSL%NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
    & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),PVRL0,PVF0)
-  CALL LAITLI(YDSL%NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
    & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),PWRL0,PWF0)
   IF(LSVTSM) THEN
-    CALL LAISMOO(YDSL%NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+    CALL LAISMOO(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
      & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO),KL0,PLSCAW(1,1,YYTLSCAW%M_WDVER),PWRL0,PWFSM)
   ENDIF
 ENDIF

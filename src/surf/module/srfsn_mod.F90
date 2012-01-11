@@ -20,6 +20,7 @@ USE YOS_SOIL  , ONLY : RHOICE   ,RLAMICE  ,RHOCI    ,RALFMINSN,&
  & RALAMSN  ,RDSNMAX  
 USE YOS_FLAKE , ONLY : LEFLAKE,RH_ICE_MIN_FLK
 
+#ifdef DOC
 !**** *SRFSN* - CONTAINS SNOW PARAMETRIZATION 
 !     PURPOSE.
 !     --------
@@ -108,6 +109,7 @@ USE YOS_FLAKE , ONLY : LEFLAKE,RH_ICE_MIN_FLK
 !     P. Viterbo     24-05-2004     Change surface units
 !     E. Dutra       16-11-2009     add FLAKE support and remove permanent snow cover treatment
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

@@ -30,7 +30,7 @@ CREATE VIEW pre_thinn_robhdr_2 AS
          scanline@radiance,            // r/o
          thinningkey[1:$NUMTHBOX] UPDATED,      // u
          thinningtimekey UPDATED       // u
-  FROM   timeslot_index, index, hdr, sat, radiance
+  FROM   timeslot_index, index, hdr, sat, radiance, atovs
   WHERE	 (report_status.passive@hdr + report_status.rejected@hdr + report_status.blacklisted@hdr == 0)
     AND  (obstype = $satem)
     AND  ((codetype = $atovs)

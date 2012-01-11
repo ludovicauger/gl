@@ -37,38 +37,26 @@ USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMSP    , ONLY : SPA3, SPA2, SPO3
-USE YOMJG    , ONLY : JB_STRUCT ! CONFIG%LSUBBG, SKFCONF%LSKF,
-                                ! SKFCONF%NCOVARVECS, SKFCONF%CINCOVARX,
-                                ! SKFCONF%CINCOVARY, SKFCONF%LTWSKFZ, 
-                                ! SKFDATA%MSKFVEC
+USE YOMJG    , ONLY : LSUBBG
 USE YOMVRTL  , ONLY : L131TL
 USE YOMGRB   , ONLY : NSEC1
+USE YOMSKF   , ONLY : LSKF, NCOVARVECS, CINCOVARX  ,CINCOVARY, LTWSKFZ, MSKFVEC
 USE YOMMSC, ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE CONTROL_VECTORS
 USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
-TYPE (CONTROL_VECTOR) :: YL_ZSQRT_ENERGY_WEIGHTS
-TYPE (CONTROL_VECTOR) :: YL_ZXVEC(JB_STRUCT%SKFCONF%NCOVARVECS)
-TYPE (CONTROL_VECTOR) :: YL_ZYVEC(JB_STRUCT%SKFCONF%NCOVARVECS)
-TYPE (CONTROL_VECTOR) :: YL_ZXHAT(JB_STRUCT%SKFCONF%NCOVARVECS)  
-TYPE (CONTROL_VECTOR) :: YL_ZGRAD
-TYPE (CONTROL_VECTOR) :: YL_ZGRAD0
-TYPE (CONTROL_VECTOR) :: YL_ZX
+TYPE (CONTROL_VECTOR) :: YL_ZSQRT_ENERGY_WEIGHTS, YL_ZXVEC(NCOVARVECS), YL_ZYVEC(NCOVARVECS), &
+ & YL_ZGRAD0, YL_ZX, YL_ZGRAD, YL_ZXHAT(NCOVARVECS)  
 
 
 INTEGER(KIND=JPIM) :: ji,jj,jk,jl,jvec,indic,iter,ivadim,info
 
 
-REAL(KIND=JPRB) :: zdots(JB_STRUCT%SKFCONF%NCOVARVECS, &
-                 & JB_STRUCT%SKFCONF%NCOVARVECS), zdummy, &
-   & ZPA(JB_STRUCT%SKFCONF%NCOVARVECS, JB_STRUCT%SKFCONF%NCOVARVECS), ztrace, &
-   & ZMODL(JB_STRUCT%SKFCONF%NCOVARVECS, JB_STRUCT%SKFCONF%NCOVARVECS), &
-   & ZWORK(10*JB_STRUCT%SKFCONF%NCOVARVECS), &
-   & ZWKMAT(JB_STRUCT%SKFCONF%NCOVARVECS, JB_STRUCT%SKFCONF%NCOVARVECS), &
-   & ZU(1),ZVT(1),ZSVALS(JB_STRUCT%SKFCONF%NCOVARVECS), &
-   & ZPF(JB_STRUCT%SKFCONF%NCOVARVECS,JB_STRUCT%SKFCONF%NCOVARVECS)  
+REAL(KIND=JPRB) :: zdots(NCOVARVECS,NCOVARVECS), zdummy, ZPA(NCOVARVECS,NCOVARVECS), ztrace, &
+ & ZMODL(NCOVARVECS,NCOVARVECS),ZWORK(10*NCOVARVECS),ZWKMAT(NCOVARVECS,NCOVARVECS), &
+ & ZU(1),ZVT(1),ZSVALS(NCOVARVECS),ZPF(NCOVARVECS,NCOVARVECS)  
 
 CHARACTER(LEN=16) :: clfile
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -93,7 +81,7 @@ CALL ALLOCATE_CTLVEC (YL_ZSQRT_ENERGY_WEIGHTS)
 CALL ALLOCATE_CTLVEC (YL_ZGRAD0)
 CALL ALLOCATE_CTLVEC (YL_ZGRAD)
 CALL ALLOCATE_CTLVEC (YL_ZX)
-DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS  
+DO jvec=1,NCOVARVECS  
   CALL ALLOCATE_CTLVEC (YL_ZXVEC(jvec))
   CALL ALLOCATE_CTLVEC (YL_ZYVEC(jvec))
   CALL ALLOCATE_CTLVEC (YL_ZXHAT(jvec))
@@ -111,32 +99,32 @@ CALL SUSCAL
 !        2.  Read the X and Y vectors, and convert to Euclidean space
 !            --------------------------------------------------------
 
-JB_STRUCT%SKFCONF%LSKF   = .true.
-DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS  
+LSKF   = .true.
+DO jvec=1,NCOVARVECS  
   SPA3(:,:,:) = 0.0_JPRB
   SPA2(:,:)   = 0.0_JPRB
 
-  clfile = JB_STRUCT%SKFCONF%CINCOVARX
+  clfile = CINCOVARX
   WRITE(clfile(7:9),'(I3.3)') jvec
   CALL readvec (clfile,LDJB=.FALSE.)
   IF (YO3%LSP) SPO3(:,:)=0.0_JPRB
   CALL CAININ (YL_ZXVEC(jvec))
   YL_ZXVEC(jvec)%data=YL_ZXVEC(jvec)%data*YL_ZSQRT_ENERGY_WEIGHTS%data
 
-  clfile = JB_STRUCT%SKFCONF%CINCOVARY
+  clfile = CINCOVARY
   WRITE(clfile(7:9),'(I3.3)') jvec
   CALL readvec (clfile,LDJB=.FALSE.)
   IF (YO3%LSP) SPO3(:,:)=0.0_JPRB
   CALL CAININ (YL_ZYVEC(jvec))
   YL_ZYVEC(jvec)%data=YL_ZYVEC(jvec)%data*YL_ZSQRT_ENERGY_WEIGHTS%data
 ENDDO
-JB_STRUCT%SKFCONF%LSKF   = .false.
+LSKF   = .false.
 
 !        2.5  Check that the vectors are bi-orthogonal
 !             ----------------------------------------
 
-DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS  
-  DO jj=1,JB_STRUCT%SKFCONF%NCOVARVECS
+DO jvec=1,NCOVARVECS  
+  DO jj=1,NCOVARVECS
     Zdots(jj,jvec)=DOT_PRODUCT(YL_ZYVEC(jj),YL_ZXVEC(jvec))
   ENDDO
   Zdots(jvec,jvec)=Zdots(jvec,jvec)-1.0_JPRB
@@ -147,7 +135,7 @@ IF (MAXVAL(ABS(Zdots(:,:)))>1E-4_JPRB) THEN
   WRITE (NULOUT,*) 'ROKFCOVAR: Possibly the singular vector job used a different inner product.'
   WRITE (NULOUT,*) 'ROKFCOVAR: Check that SIPR, SITR and LSLAG are the same as in the sv job.'
   WRITE (NULOUT,*) 'ROKFCOVAR: Y''X-I is: (elements should normaly be O(1e-6))'
-  DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS
+  DO jvec=1,NCOVARVECS
     WRITE (NULOUT,*) 'ROKFCOVAR: row ',jvec,': ',Zdots(:,jvec)
   ENDDO
 ENDIF
@@ -155,8 +143,8 @@ ENDIF
 !        2.75 Take the X matrix to control space
 !             ----------------------------------
 
-JB_STRUCT%JB_DATA%LSUBBG = .false.
-DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS
+LSUBBG = .false.
+DO jvec=1,NCOVARVECS
   WHERE (YL_ZSQRT_ENERGY_WEIGHTS%data(:) /= 0.0_JPRB)
     YL_ZX%data(:)=YL_ZXVEC(jvec)%data(:)/YL_ZSQRT_ENERGY_WEIGHTS%data(:)
   ELSEWHERE
@@ -174,25 +162,25 @@ ivadim=YL_ZX%nsizeg
 
 iter=0
 YL_ZX=0.0_JPRB
-JB_STRUCT%JB_DATA%LSUBBG = .true.
+LSUBBG = .true.
 CALL SIM4D (indic,ivadim,YL_ZX,zdummy,YL_ZGRAD0,iter)
-JB_STRUCT%JB_DATA%LSUBBG = .false.
+LSUBBG = .false.
 YL_ZGRAD0%data(:) = 0.5_JPRB*YL_ZGRAD0%data(:)*YSCALP%data(:)
 
-DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS
+DO jvec=1,NCOVARVECS
   iter=jvec
-  JB_STRUCT%JB_DATA%LSUBBG = .true.
+  LSUBBG = .true.
   CALL SIM4D (indic,ivadim,YL_ZXHAT(jvec),zdummy,YL_ZGRAD,iter)
-  JB_STRUCT%JB_DATA%LSUBBG = .false.
+  LSUBBG = .false.
   YL_ZGRAD%data(:) = 0.5_JPRB*YL_ZGRAD%data(:)*YSCALP%data(:) - YL_ZGRAD0%data(:)
 
-  DO jj=1,JB_STRUCT%SKFCONF%NCOVARVECS
+  DO jj=1,NCOVARVECS
     ZPA(jj,jvec) = DOT_PRODUCT(YL_ZXHAT(jj),YL_ZGRAD)
   ENDDO
   WRITE (NULOUT,*) 'ROKFCOVAR: Projected Hessian row ',jvec,' is ',ZPA(:,jvec)
 ENDDO
 
-DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS
+DO jvec=1,NCOVARVECS
   IF (ZPA(jvec,jvec)<0.0_JPRB) THEN
     WRITE (NULOUT,*) 'ROKFCOVAR: Projected Hessian has a non-positive diagonal'
     WRITE (NULOUT,*) 'ROKFCOVAR: ZPA(',jvec,',',jvec,')=',ZPA(jvec,jvec)
@@ -200,7 +188,7 @@ DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS
   ENDIF
 ENDDO
 
-DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS
+DO jvec=1,NCOVARVECS
   DO jj=1,jvec-1
     IF (ABS(ZPA(jj,jvec)-ZPA(jvec,jj)) > &
        & 1E-4_JPRB *MAX(SQRT(ZPA(jj,jj))*SQRT(ZPA(jvec,jvec)),    &
@@ -218,16 +206,16 @@ ENDDO
 
 CALL INVERT (ZPA)
 
-DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS
+DO jvec=1,NCOVARVECS
   WRITE (NULOUT,*) 'ROKFCOVAR: Reduced Analysis Error Covariance row ',jvec,' is ',ZPA(:,jvec)
 ENDDO
 
 ztrace=0.0_JPRB
-DO jj=1,JB_STRUCT%SKFCONF%NCOVARVECS
+DO jj=1,NCOVARVECS
   ztrace=ztrace+ZPA(jj,jj)
 ENDDO
 WRITE (NULOUT,*) 'ROKFCOVAR: Trace of reduced analysis error covariance=',ztrace
-WRITE (NULOUT,*) 'ROKFCOVAR: Variances of reduced analysis error=',(ZPA(jj,jj),jj=1,JB_STRUCT%SKFCONF%NCOVARVECS)
+WRITE (NULOUT,*) 'ROKFCOVAR: Variances of reduced analysis error=',(ZPA(jj,jj),jj=1,NCOVARVECS)
 
 !        5.  Calculate the reduced-order dynamics
 !            ------------------------------------
@@ -236,7 +224,7 @@ LOBS=.FALSE.
 L131TL=.FALSE.
 LJCDFI=.FALSE.
 
-DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS
+DO jvec=1,NCOVARVECS
   WHERE (YL_ZSQRT_ENERGY_WEIGHTS%data(:) /= 0.0_JPRB)
     YL_ZX%data(:)=YL_ZXVEC(jvec)%data(:)/YL_ZSQRT_ENERGY_WEIGHTS%data(:)
   ELSEWHERE
@@ -248,7 +236,7 @@ DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS
   CALL CAININ (YL_ZGRAD)
   YL_ZGRAD%data = YL_ZGRAD%data*YL_ZSQRT_ENERGY_WEIGHTS%data
 
-  DO jj=1,JB_STRUCT%SKFCONF%NCOVARVECS
+  DO jj=1,NCOVARVECS
     ZMODL(jj,jvec) = DOT_PRODUCT(YL_ZYVEC(jj),YL_ZGRAD)
   ENDDO
   WRITE (NULOUT,*) 'ROKFCOVAR: Reduced dynamics row ',jvec,' is ',ZMODL(:,jvec)
@@ -257,19 +245,15 @@ ENDDO
 ZWKMAT(:,:) = ZMODL(:,:)
 
 IF (JPRB == N_DEFAULT_REAL_KIND) THEN
-  call SGESVD ('N','N',JB_STRUCT%SKFCONF%NCOVARVECS, &
-            &  JB_STRUCT%SKFCONF%NCOVARVECS,ZWKMAT, &
-            & JB_STRUCT%SKFCONF%NCOVARVECS,ZSVALS,ZU,1,ZVT,1, &
-            & ZWORK,SIZE(ZWORK),info)  
+  call SGESVD ('N','N',NCOVARVECS,NCOVARVECS,ZWKMAT,NCOVARVECS,ZSVALS,ZU,1,ZVT,1, &
+   & ZWORK,SIZE(ZWORK),info)  
   IF (INFO /= 0) THEN
     WRITE (NULOUT,*) 'ROKFCOVAR: SGESVD failed. INFO=',info
     CALL ABOR1 ('SPOTRI failed')
   ENDIF
 ELSEIF (JPRB == N_DOUBLE_KIND) THEN
-  call DGESVD ('N','N',JB_STRUCT%SKFCONF%NCOVARVECS, &
-            &  JB_STRUCT%SKFCONF%NCOVARVECS,ZWKMAT, &
-            & JB_STRUCT%SKFCONF%NCOVARVECS,ZSVALS,ZU,1,ZVT,1, &
-            & ZWORK,SIZE(ZWORK),info)  
+  call DGESVD ('N','N',NCOVARVECS,NCOVARVECS,ZWKMAT,NCOVARVECS,ZSVALS,ZU,1,ZVT,1, &
+   & ZWORK,SIZE(ZWORK),info)  
   IF (INFO /= 0) THEN
     WRITE (NULOUT,*) 'ROKFCOVAR: DGESVD failed. INFO=',info
     CALL ABOR1 ('SPOTRI failed')
@@ -283,39 +267,39 @@ WRITE (NULOUT,*) 'ROKFCOVAR: The singular values of the reduced dynamics are: ',
 !        6.  Propagate the covariance matrix
 !            -------------------------------
 
-DO ji=1,JB_STRUCT%SKFCONF%NCOVARVECS
-  DO jj=ji,JB_STRUCT%SKFCONF%NCOVARVECS
+DO ji=1,NCOVARVECS
+  DO jj=ji,NCOVARVECS
     ZPF(ji,jj) = 0.0_JPRB
-    DO jk=1,JB_STRUCT%SKFCONF%NCOVARVECS
-      DO jl=1,JB_STRUCT%SKFCONF%NCOVARVECS
+    DO jk=1,NCOVARVECS
+      DO jl=1,NCOVARVECS
         ZPF(ji,jj) = ZPF(ji,jj) + ZPA(jk,jl)*ZMODL(ji,jk)*ZMODL(jj,jl)
       ENDDO
     ENDDO
   ENDDO
 ENDDO
 
-DO ji=1,JB_STRUCT%SKFCONF%NCOVARVECS
+DO ji=1,NCOVARVECS
   DO jj=1,ji-1
     ZPF(ji,jj) = ZPF(jj,ji)
   ENDDO
 ENDDO
 
-DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS
+DO jvec=1,NCOVARVECS
   WRITE (NULOUT,*) 'ROKFCOVAR: Reduced Forecast Error Covariance row ',jvec,' is ',ZPF(:,jvec)
 ENDDO
 
 ztrace=0.0_JPRB
-DO jj=1,JB_STRUCT%SKFCONF%NCOVARVECS
+DO jj=1,NCOVARVECS
   ztrace=ztrace+ZPF(jj,jj)
 ENDDO
 WRITE (NULOUT,*) 'ROKFCOVAR: Trace of reduced forecast error covariance=',ztrace
-WRITE (NULOUT,*) 'ROKFCOVAR: Variances of reduced forecast error=',(ZPF(jj,jj),jj=1,JB_STRUCT%SKFCONF%NCOVARVECS)
+WRITE (NULOUT,*) 'ROKFCOVAR: Variances of reduced forecast error=',(ZPF(jj,jj),jj=1,NCOVARVECS)
 
 !        6.5 Add a small amount of I to shift the eigenvalues and reduce the conditioning
 !            If you don't like it, think of it as adding a model error term!
 !            ----------------------------------------------------------------------------
 
-DO jj=1,JB_STRUCT%SKFCONF%NCOVARVECS
+DO jj=1,NCOVARVECS
   ZPF(jj,jj) = ZPF(jj,jj) + 1E-2_JPRB
 ENDDO
 
@@ -334,18 +318,18 @@ CALL SUPP (' ')
 NSEC1(54)=1
 NSEC1(50)=1
 
-DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS
+DO jvec=1,NCOVARVECS
   YL_ZGRAD = 0.0_JPRB
-  DO jj=1,JB_STRUCT%SKFCONF%NCOVARVECS
+  DO jj=1,NCOVARVECS
     YL_ZGRAD%data = YL_ZGRAD%data + YL_ZYVEC(jj)%data*ZPF(jj,jvec)
   ENDDO
   YL_ZGRAD%data = YL_ZGRAD%data*YL_ZSQRT_ENERGY_WEIGHTS%data
 
   CALL CAIN (YL_ZGRAD)
-  JB_STRUCT%SKFDATA%MSKFVEC=jvec
-  JB_STRUCT%SKFDATA%LTWSKFZ=.true.
+  MSKFVEC=jvec
+  LTWSKFZ=.true.
   CALL WRMLPP ('?')
-  JB_STRUCT%SKFDATA%LTWSKFZ=.false.
+  LTWSKFZ=.false.
   CALL PPFLUSH
   CALL PPCLOSE
 ENDDO
@@ -357,7 +341,7 @@ CALL DEALLOCATE_CTLVEC (YL_ZSQRT_ENERGY_WEIGHTS)
 CALL DEALLOCATE_CTLVEC (YL_ZGRAD0)
 CALL DEALLOCATE_CTLVEC (YL_ZGRAD)
 CALL DEALLOCATE_CTLVEC (YL_ZX)
-DO jvec=1,JB_STRUCT%SKFCONF%NCOVARVECS  
+DO jvec=1,NCOVARVECS  
   CALL DEALLOCATE_CTLVEC (YL_ZXVEC(jvec))
   CALL DEALLOCATE_CTLVEC (YL_ZYVEC(jvec))
   CALL DEALLOCATE_CTLVEC (YL_ZXHAT(jvec))

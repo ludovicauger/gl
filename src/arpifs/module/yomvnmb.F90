@@ -108,8 +108,6 @@ SAVE
 !     NVNUMB( 96)   I     GHG3: N2O
 !     NVNUMB( 97)   I     Real part brightness temperatures in L-band 
 !     NVNUMB( 98)   I     Imaginary part brightness temperatures in L-band  
-!     NVNUMB( 99)   I     RADAR RAIN RATE 
-!     NVNUMB(100)   I     RADAR RAIN RATE (LOGARITHMIC TRANSFORM)  
 
 
 INTEGER(KIND=JPIM) :: NOVARIB  ,NVNUMAX

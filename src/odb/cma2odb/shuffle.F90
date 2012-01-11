@@ -233,7 +233,6 @@ LAT1DVA  = .TRUE.
 LAT1DSL  = .TRUE.
 LAT1DUL  = .TRUE.
 LATBICO  = .TRUE.
-
 call SUCMAF(+abs(MDIDB))
 
 LLIFS = .FALSE. !*AF Standalone tool; not called from IFS ; to forbid call to grid_nearest in shuffle_odb (update_obsdb)
@@ -247,12 +246,12 @@ if (LLminim) then
   endif
   LLinputdb_writable = .TRUE.
   CALL SHUFFLE_ODB(log_io, inbase, outbase, LLinputdb_writable, LLswapout,&
+   & LL_fulldb, &
    & basedate, basetime, mxup_traj, &
    & lmargin,  rmargin, &
    & numtsl, &
    & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS, &
-   & LL_fulldb )
+   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS) 
 else if (LLmandalay) then
   if (myproc == 1) write(log_io,*) '== ECMASCR  ==> ECMA (all obs.; Mandalay-way)'
   info(1) = 0 ! The actual no. of pools upon return from OPENDB
@@ -263,22 +262,34 @@ else if (LLmandalay) then
    & '== Mandalay execution: No. of pools upon input (ECMASCR) = ',info(1) 
   LLinputdb_writable = .FALSE.
   CALL SHUFFLE_ODB(log_io, inbase, outbase, LLinputdb_writable, LLswapout,&
+   & LL_fulldb, &
    & basedate, basetime, mxup_traj, &
    & lmargin,  rmargin, &
    & numtsl, &
    & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS,LL_fulldb)
+   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS) 
   CALL setactivedb('ECMASCR')
   CALL CLOSEDB(.FALSE.)
+else if (LLscreen) then
+  if (myproc == 1) write(log_io,*) '== ECMASCR  ==> ECMA (L_reduc = ',L_reduc,' )'
+  LLinputdb_writable = .TRUE.
+  CALL SHUFFLE_ODB(log_io, inbase, outbase, LLinputdb_writable, LLswapout,&
+   & LL_fulldb, &
+   & basedate, basetime, mxup_traj, &
+   & lmargin,  rmargin, &
+   & numtsl, &
+   & nproca, nprocb, &
+   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS) 
 else if (LLbufr2odb) then
   if (myproc == 1) write(log_io,*) '== ECMA  ==> ECMA (update all obs.)'
   LLinputdb_writable = .TRUE.
   CALL SHUFFLE_ODB(log_io, inbase, outbase, LLinputdb_writable, LLswapout,&
+   & LL_fulldb, &
    & basedate, basetime, mxup_traj, &
    & lmargin,  rmargin, &
    & numtsl, &
    & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS,LL_fulldb)
+   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS) 
 else if (LLmatchup) then
   if (myproc == 1) then
     write(log_io,*) '== Matchup from CCMA ==> ECMA : LLsink = ',LLsink
@@ -297,5 +308,6 @@ endif
 
 NRESUPD = iresupd
 IF (LHOOK) CALL DR_HOOK('SHUFFLE',1,ZHOOK_HANDLE)
+!!write(0,*) myproc,': Finished.'
 
 END SUBROUTINE SHUFFLE

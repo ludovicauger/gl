@@ -30,6 +30,7 @@ USE SPPCFL_MOD
 USE SPPGUST_MOD
 USE VOSKIN_MOD
 
+#ifdef DOC
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -137,6 +138,7 @@ USE VOSKIN_MOD
 !    See Physics Volume of IFS documentation
 
 !------------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

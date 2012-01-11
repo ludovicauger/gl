@@ -16,9 +16,9 @@ SELECT
 //   1     2    3     4
   obsvalue, fg_depar, an_depar, obs_error, fg_error,
 //   5        6          7          8         9
-  hires@update_2, 
+  final@update_1, hires@update_2, final@update_2,
 //   10              11               12
-  qc_pge, qc_l, biascorr, statid, biascorr_fg,
+  qc_pge, qc_l, biascorr, statid, biasctrl,
 //   13          14         15        16      17
    vertco_reference_2,
 //   18

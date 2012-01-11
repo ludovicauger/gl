@@ -38,8 +38,6 @@ module L2B_Mie_MDS
   !      19-Aug-2008 J. de Kloe adapted to allow N_Obs_Rayleigh_to_write=0
   !                             or N_Obs_Mie_to_write during the writing stage
   !      23-Feb-2010 J. de Kloe phase out Mie_Error_Quantifier
-  !      24-Jan-2011 J. de Kloe replace size(Mie_MDS%Mie_Profile) by Mie_MDS%
-  !                             N_Obs_Mie_Actual in AsciiWrite_L2B_Mie_MDS
   !
   !  #]
   !  #[ Modules used
@@ -786,7 +784,7 @@ contains
     END IF
 
     IF (associated(Mie_MDS%Mie_Profile)) THEN
-       s = Mie_MDS%N_Obs_Mie_Actual
+       s = size(Mie_MDS%Mie_Profile)
        IF (PrintAll .or. (s .le. 1) ) THEN
           step = 1
        ELSE

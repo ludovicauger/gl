@@ -39,24 +39,20 @@ SUBROUTINE SU_AERW
 !     --------------
 !        ORIGINAL : 2005-07-08
 
-!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
-!    H. Hersbach  : 01-04-2011 Initialize extinction coeffs for historical aerosols
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEAERATM, ONLY : LAERSCAV ,LAERSEDIM, LAERSURF, LAER6SDIA, &
- & LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERGTOP, LAERLISI, LAERNGAT , &
- & LAERHYGRO, LAERCCN  , LAEROPT  , LAERRAD  , LAERCSTR, LAERRRTM, LAERDIAG1, LAERDIAG2,&
- & LAERINIT , LAERUVP  , LUVINDX  , &
- & REPSCAER , NAERCONF , NXT3DAER , NINIDAY  , &
- & NBCOPT   , NDDOPT   , NOMOPT   , NSSOPT   , NSUOPT
-USE YOEAERLID, ONLY : NAERLISI
+ & LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERGTOP, LAERLISI, LAERNGAT, &
+ & LAERHYGRO, LAERCCN  , LAEROPT  , LAERRAD  , LAERUVP , LUVINDX , &
+ & REPSCAER , NAERCONF , NXT3DAER , NINIDAY
 USE YOEAERMAP ,ONLY : RDDUAER
 USE YOEAERSRC, ONLY : LEPAERO , NAERWND, NAERDUT, &
- & NINDAER , NMAXTAER, NTAER  , NTYPAER, &
- & RSSFLX , NDDUST , NSSALT , RAERDUB, &
+ & NINDAER , NMAXTAER, NTAER  , NTYPAER, RGELAV , RGEMUV , &
+ & RDGLAV , RDGMUV  , RCLONV  , RSLONV , RDCLONV, RDSLONV, &
+ & RSSFLX , RLATVOL , RLONVOL , NDDUST , NSSALT , RAERDUB, &
  & RBCPHIL, RBCPHOB , ROMPHIL , ROMPHOB, RFCTSS , RFCTDU , RFCTDUR, RFCTSSR, &
  & NBIN  , NTYP, LAEROMIN
 
@@ -65,13 +61,13 @@ USE YOEPHY   , ONLY : LE4ALB
 USE YOEDBUG  , ONLY : KSTPDBG , NSTPDBG
 
 USE YOMCST   , ONLY : RPI
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMGC    , ONLY : GELAM, GEMU
 USE YOMGEM   , ONLY : NGPTOT
+!USE YOMLEG   , ONLY : RMU
 USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE YOMRIP   , ONLY : NINDAT, NSSSSS
 
 USE YOM_YGFL , ONLY : NAERO, NACTAERO
-USE YOERAD   , ONLY : LESO4HIS
 
 IMPLICIT NONE
 
@@ -104,6 +100,41 @@ IF (LHOOK) CALL DR_HOOK('SU_AERW',0,ZHOOK_HANDLE)
 !                 ----------------------------
 
 NMAXTAER=8
+
+LEPAERO  =.FALSE.
+LAERCLIMG=.FALSE.
+LAERCLIMZ=.FALSE.
+LAERDRYDP=.FALSE.
+LAERGTOP =.FALSE.
+LAERHYGRO=.FALSE.
+LAERLISI =.FALSE.
+LAERNGAT =.FALSE.
+LAERSCAV =.FALSE.
+LAERSEDIM=.FALSE.
+LAERSURF =.FALSE.
+LAER6SDIA=.FALSE.
+LAERRAD  =.FALSE.
+LAEROPT(:)=.FALSE.
+LAERCCN  =.FALSE.
+LAERUVP  =.FALSE.
+LUVINDX  =.FALSE.
+
+LAERCLIST=.FALSE.
+LAEROMIN=.FALSE.
+
+!- note that NAERCONF is now irrelevant
+NAERCONF=-99
+NXT3DAER=0
+NINIDAY=19000101
+
+NTAER  =0
+!-- default values
+!-- DDust is "a la Ginoux et al., 2001"   =f(DEP*WND3 +filter on ALUV and FrBaS)
+NDDUST =7
+RAERDUB=2.E-11_JPRB
+!-- SSalt is Monahan et al. 1986
+NSSALT =1
+
 ! the 8 types and assumed number of bins are:
 !  NTYPAER    bins  type
 !     1       1- 3  sea-salt  0.03 - 0.5 -  5  - 20 microns
@@ -118,124 +149,23 @@ NMAXTAER=8
 DO JAER=1,NMAXTAER
   NTYPAER(JAER)=0
 ENDDO
-NTYPAER(1)=3
-NTYPAER(2)=3
-NTYPAER(3)=2
-NTYPAER(4)=2
-NTYPAER(5)=2
+
+RLATVOL=-999._JPRB
+RLONVOL=-999._JPRB
+RGELAV =-999._JPRB
+RGEMUV =-999._JPRB
+RDGLAV = 999._JPRB
+RDGMUV = 999._JPRB
+RCLONV =-999._JPRB
+RSLONV =-999._JPRB
+RDCLONV= 999._JPRB
+RDSLONV= 999._JPRB
 
 NSTPDBG=10
 DO J=1,NSTPDBG
   KSTPDBG(J)=-999
 ENDDO
 
-NBCOPT = 1
-NDDOPT = 1
-NOMOPT = 1
-NSSOPT = 1
-NSUOPT = 1
-
-IF (NAERO == 0) THEN
-  LEPAERO  =.FALSE.
-  LAERCLIMG=.FALSE.
-  LAERCLIMZ=.FALSE.
-  LAERCLIST=.FALSE.
-
-  LAERDRYDP=.FALSE.
-  LAERGTOP =.FALSE.
-  LAERHYGRO=.FALSE.
-  LAERLISI =.FALSE.
-  LAERNGAT =.FALSE.
-  LAERSCAV =.FALSE.
-  LAERSEDIM=.FALSE.
-  LAERSURF =.FALSE.
-  LAER6SDIA=.FALSE.
-  LAERCCN  =.FALSE.
-  LAERRAD  =.FALSE.
-  LAEROPT(:)=.FALSE.
-  LAERCSTR =.FALSE.
-  LAERRRTM =.FALSE.
-  LAERUVP  =.FALSE. 
-  LUVINDX  =.FALSE.
-
-  NAERLISI =0
-
-  LAERDIAG1=.FALSE.
-  LAERDIAG2=.FALSE.
-
-ELSE
-!-- define a default configuration that can be modified through the "naeaer" namelist
-
-  LEPAERO  =.TRUE.
-  LAERCLIMG=.FALSE.
-  LAERCLIMZ=.FALSE.
-  LAERCLIST=.FALSE.
-
-  LAERDRYDP=.TRUE.
-  LAERGTOP =.TRUE.
-  LAERHYGRO=.TRUE.
-  LAERLISI =.FALSE.
-  LAERNGAT =.TRUE.
-  LAERSCAV =.TRUE.
-  LAERSEDIM=.TRUE.
-  LAERSURF =.TRUE.
-  LAER6SDIA=.FALSE.
-  LAERCCN  =.FALSE.
-  LAERRAD  =.FALSE.
-  LAEROPT(:)=.FALSE.
-  LAERCSTR =.FALSE.
-  LAERRRTM =.FALSE.
-  LAERUVP  =.TRUE. 
-  LUVINDX  =.TRUE.
-
-  NTYPAER(1)=3
-  NTYPAER(2)=3
-  NTYPAER(3)=2
-  NTYPAER(4)=2
-  NTYPAER(5)=2
-
-  NAERLISI  =1
-
-  LAERDIAG1=.FALSE.
-  LAERDIAG2=.FALSE.
-
-  LAERINIT =.FALSE.
-
-
-!-- default values are for use of "plain" 10-m wind as predictor for SS and DU 
-  NAERWND    = 0
-
-!-- SSalt : 1 is Monahan et al. 1986
-!           2 is "pre-operational" a la LSCE
-  NSSALT =2
-
-!-- DDust : 2 is "a la Ginoux et al., 2001"   =f(DEP*WND3 +filter on ALUV and FrBaS)
-!           3 is "pre-operational" with filter on StDevOrog, MODIS Albedo
-  NDDUST =3       
-
-  NAERDUT=0             !  original factor 1.5       
-  RAERDUB=2.E-11_JPRB   !  dust emission potential modulated by the areas' RDDUAER
-
-!-- default values are for use of 10-m wind as predictor for SS and DU
-  IAERWND    = 1
-  RFCTDU     = 1.0_JPRB
-  RFCTSS     = 1.0_JPRB  
-  RFCTDUR    = 0.40_JPRB
-  RFCTSSR    = 0.52_JPRB
-
-ENDIF
-
-!-- from BEN
-
-LAEROMIN=.FALSE.
-
-!- note that NAERCONF is now irrelevant
-NAERCONF=-99
-NXT3DAER=0
-NINIDAY=19000101
-
-NTAER  =0
- 
 REPSCAER=1.E-20_JPRB
 
 RBCPHIL = 0.8_JPRB
@@ -248,55 +178,13 @@ ZDDUAER(:,2) = 0.10_JPRB
 RDDUAER(:) = 0.0_JPRB
 NAERDUT=0
 
-!* Default values for RDDUAER
-RDDUAER(1)=1.
-RDDUAER(2)=1.
-RDDUAER(3)=1.
-RDDUAER(4)=0.6
-RDDUAER(5)=0.6
-RDDUAER(6)=1.
-RDDUAER(7)=1.
-RDDUAER(8)=1.
-RDDUAER(9)=1.
-RDDUAER(10)=1.
-RDDUAER(11)=1.
-RDDUAER(12)=1.
-RDDUAER(13)=0.
-RDDUAER(14)=0.2
-RDDUAER(15)=0.5
-RDDUAER(16)=1.
-RDDUAER(17)=1.
-RDDUAER(18)=0.5
-RDDUAER(19)=0.5
-RDDUAER(20)=0.8
-RDDUAER(21)=1.2
-RDDUAER(22)=1.5
-RDDUAER(23)=1.5
-RDDUAER(24)=0.5
-RDDUAER(25)=1.
-RDDUAER(26)=0.5
-RDDUAER(27)=1.
-RDDUAER(28)=0.5
-RDDUAER(29)=1.
-RDDUAER(30)=1.
-RDDUAER(31)=0.05
-RDDUAER(32)=0.1
-RDDUAER(33)=0.3
-RDDUAER(34)=0.4
-RDDUAER(35)=0.4
-RDDUAER(36)=0.3
-RDDUAER(37)=0.3
-
 !-- default values are for use of 10-m wind as predictor for SS and DU
 NAERWND    = 0
 IAERWND    = 1
 RFCTDU     = 1.0_JPRB
 RFCTSS     = 1.0_JPRB  
-!RFCTDUR    = 0.40_JPRB
-!RFCTSSR    = 0.52_JPRB
-!* New defaults taken from previois namelist; stj - 27-10-2010
-RFCTDUR    = 1.0_JPRB
-RFCTSSR    = 1.0_JPRB
+RFCTDUR    = 0.40_JPRB
+RFCTSSR    = 0.52_JPRB
 CLAERWND(0) = '10-M WIND AS PREDICTOR FOR SS AND DU         '
 CLAERWND(1) = 'PREDICTORS: WIND GUST FOR SS, 10M-WIND FOR DU'
 CLAERWND(2) = 'PREDICTORS: WIND GUST FOR DU, 10M-WIND FOR SS'
@@ -452,7 +340,7 @@ ZDDUAER(34,1) = 0.40_JPRB
 ZDDUAER(34,2) = 0.13_JPRB
 
 ! Southern Sahara East
-ZDDUAER(35,1) = 0.50_JPRB
+ZDDUAER(35,1) = 0.40_JPRB
 ZDDUAER(35,2) = 0.13_JPRB
 
 ! Northern Sahara West
@@ -460,7 +348,7 @@ ZDDUAER(36,1) = 0.30_JPRB
 ZDDUAER(36,2) = 0.13_JPRB
 
 ! Northern Sahara East
-ZDDUAER(37,1) = 0.40_JPRB
+ZDDUAER(37,1) = 0.30_JPRB
 ZDDUAER(37,2) = 0.13_JPRB
 
 !     ------------------------------------------------------------------
@@ -511,8 +399,8 @@ endif
   
 ZDEGRAD=180._JPRB/RPI
 DO JL=1,NGPTOT
-  ZLON=YRGSGEOM_NB%GELAM(JL)*ZDEGRAD
-  ZLAT=ASIN(YRGSGEOM_NB%GEMU(JL))*ZDEGRAD
+  ZLON=GELAM(JL)*ZDEGRAD
+  ZLAT=ASIN(GEMU(JL))*ZDEGRAD
 
   zbnda= 30._JPRB+(36._JPRB -zlat)*14._JPRB/24._JPRB
   zbndb= 30._JPRB+(36._JPRB -zlat)*40._JPRB/16._JPRB
@@ -658,19 +546,19 @@ DO JL=1,NGPTOT
 !    iff=13
 !-- Northern Sahara (West)
   if ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
-    & .and. ( zlon >= 330._JPRB .or. zlon < 2._JPRB) ) then
+    & .and. ( zlon >= 330._JPRB .or. zlon < 4._JPRB) ) then
     iff=36
 !-- Northern Sahara (East)
   elseif ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
-    & .and. ( zlon >= 2._JPRB .or. zlon <= zbnda) ) then
+    & .and. ( zlon >= 4._JPRB .or. zlon <= zbnda) ) then
     iff=37
 !-- Southern Sahara (West)
   elseif ( ( zlat < 21._JPRB .and. zlat >= 12._JPRB) &
-    & .and. ( zlon >= 330._JPRB .or. zlon < 8._JPRB) ) then
+    & .and. ( zlon >= 330._JPRB .or. zlon < 15._JPRB) ) then
     iff=34
 !-- Southern Sahara (East)
   elseif ( ( zlat < 21._JPRB .and. zlat >= 12._JPRB) &
-    & .and. ( zlon >= 8._JPRB .and. zlon <= zbnda) ) then
+    & .and. ( zlon >= 15._JPRB .and. zlon <= zbnda) ) then
     iff=35
 !-- Central Africa
   elseif ( (zlat < 12._JPRB .and. zlat >= -12._JPRB) &
@@ -794,7 +682,7 @@ DO JL=1,NGPTOT
     IF (RDDUAER(iff) == 0._JPRB) THEN
     RDDUAER(iff) = ZDDUAER(iff,IAERWND)
     ELSE
-!-- or what is read in via the namelist is kept as such
+!-- or what is read in via the namelist
   ENDIF
   ELSE
     WRITE(NULOUT,FMT='(''su_aerw: Unassigned grid for Lat,Lon='',2F8.2)') ZLAT,ZLON
@@ -833,6 +721,24 @@ IF (NACTAERO > 0) THEN
     ENDIF
   ENDDO
 
+!-- if volcanic aerosols, define the model coordinates
+
+!  IF (NTYPAER(8) /= 0) THEN
+!    RGEMUV=(RLATVOL+90._JPRB)*RPI/180._JPRB
+!    RGELAV=RLONVOL*RPI/180._JPRB
+!    RCLONV=COS(RGELAV)
+!    RSLONV=SIN(RGELAV)
+!    DO J=1,NGPTOT-1
+!      IF (RGELAV > GELAM(J) .AND. RGELAV <= GELAM(J+1) .AND. &
+!        & RGEMUV < RMU(JL) .AND. RGEMUV >= RMU(JL+1) ) THEN
+!        RDGMUV=ABS( RMU(J+1) - RMU(J))
+!        RDGLAV=ABS( GELAM(J+1)-GELAM(J) )
+!        RDSLONV=ABS( SIN(GELAM(JL+1))-SIN(GELAM(JL)) )
+!        RDCLONV=ABS( COS(GELAM(JL+1))-COS(GELAM(JL)) )
+!      ENDIF
+!    ENDDO
+!  ENDIF  
+
 !     ------------------------------------------------------------------
 
 !*       5.    INITIALIZE PROGNOSTIC AEROSOL PHYSICAL AND OPTICAL PARAMETERS
@@ -866,26 +772,20 @@ IF (NACTAERO > 0) THEN
    &'' NXT3DAER = '',I2,'' NAERCONF = '',I3)') &
    & NAERO,NACTAERO,NXT3DAER,NAERCONF
 
-  WRITE(UNIT=NULOUT,FMT='('' LAERINIT = '',L1)') LAERINIT
   WRITE(UNIT=NULOUT,FMT='('' LAERNGAT = '',L1 &
    & ,'' LAERDRYDP= '',L1 &
    & ,'' LAERSEDIM= '',L1 &
    & ,'' LAERGTOP = '',L1 &
+   & ,'' LAERLISI = '',L1 &
    & ,'' LAERHYGRO= '',L1 &
    & ,'' LAERSCAV = '',L1 &
    & ,'' LAER6SDIA= '',L1 &
    & ,'' LAERCLIMZ= '',L1 &
    & ,'' LAERCLIMG= '',L1 &
    & ,'' LAERCLIST= '',L1 &
-   & ,'' LAERLISI = '',L1 &
-   & ,'' NAERLISI = '',I1 &
    & )')&
    & LAERNGAT, LAERDRYDP,LAERSEDIM,LAERGTOP,LAERHYGRO,LAERSCAV,LAER6SDIA, &
-   & LAERCLIMZ,LAERCLIMG,LAERCLIST,LAERLISI,NAERLISI
-  WRITE(UNIT=NULOUT,FMT='('' LAERDIAG1 = '',L1 &
-   & ,'' LAERDIAG2 = '',L1 &
-   & )')&
-   & LAERDIAG1,LAERDIAG2
+   & LAERCLIMZ,LAERCLIMG,LAERCLIST
 
   WRITE(UNIT=NULOUT,FMT='('' RSSFLX= '',9E10.3)') RSSFLX
   WRITE(UNIT=NULOUT,FMT='('' NAERWND= '',I1,'' RFCTSS= '',F4.1,'' RFCTDU= '',F4.1,2X,A45)') &
@@ -896,14 +796,18 @@ IF (NACTAERO > 0) THEN
   WRITE(UNIT=NULOUT,FMT='('' LUVINDX= '',L3,'' LAERUVP= '',L3)') LUVINDX, LAERUVP
 
   WRITE(UNIT=NULOUT,FMT='('' Interaction prognostic aerosols and radiation: LAERRAD= '',L1,&
-    &'' LAERCSTR= '',L1,'' LAERRRTM= '',L1,'' LAEROPT= '',8L3)') LAERRAD,LAERCSTR,LAERRRTM,LAEROPT
+    &'' LAEROPT= '',8L3)') LAERRAD,LAEROPT
   WRITE(UNIT=NULOUT,FMT='('' Interaction prognostic aerosols and eff.radius of liq.wat.clouds: LAERCCN= '',&
     &L1)') LAERCCN
 
-ELSEIF (LESO4HIS) THEN
-  WRITE(NULOUT,*)"SU_AERW: INITIALIZE AEROSOL EXTINCTION COEFFICIENTS FOR HISTORICAL AEROSOLS"
-  CALL SU_AERP
-  CALL SU_AEROP
+  IF (NTYPAER(8) /= 0) THEN
+    WRITE(UNIT=NULOUT,FMT='('' RLATVOL= '',F5.2 &
+     & ,'' RLONVOL= '',F6.2,'' RGEMUV= '',F6.4,'' RGELAV= '',F6.4 &
+     & ,'' RCLONV = '',F6.4,'' RSLONV= '',F6.4,'' RDGMUV= '',F6.4 &
+     & ,'' RDGLAV = '',F6.4,'' RDCLONV= '',F6.4,'' RDSLONV= '',F6.4 &
+     & )')&
+     & RLATVOL,RLONVOL,RGEMUV,RGELAV,RCLONV,RSLONV,RDGMUV,RDGLAV,RDCLONV,RDSLONV
+  ENDIF
 ENDIF
 
 !     ----------------------------------------------------------------

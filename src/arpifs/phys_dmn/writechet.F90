@@ -8,6 +8,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+#ifdef DOC
 !**** *WRITECHET
 
 !     Purpose.
@@ -44,9 +45,9 @@ IMPLICIT NONE
 
 !   Modifications
 !   -------------
-!   2011-06: M. Jerczynski - some cleaning to meet norms
 
 !----------------------------------------------------------------
+#endif
 
 INTEGER(KIND=JPIM),INTENT(IN)     :: KTSNO 
 INTEGER(KIND=JPIM)                :: JVAR

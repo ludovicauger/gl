@@ -18,7 +18,6 @@ SUBROUTINE SUEQLIMSAT
 !     --------------
 !     2004-09-27: Original
 !     A.Bogatchev 15-10-2010  : Fixes + cleaning
-!     T. Montmerle (May 2011) : oopsimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -30,13 +29,13 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD  
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2   ,NPROMA
-USE YOMGEM   , ONLY : YRVAB    ,NGPTOT
+USE YOMGEM   , ONLY : VBH      ,VAH      ,NGPTOT
 USE YOMPHY   , ONLY : LNEIGE
 USE YOMCT0   , ONLY : LSPRT    ,LELAM
 USE YOMSP    , ONLY : SPT      ,SPQ      ,SPSP
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
-USE YOMJG    , ONLY : JB_STRUCT ! LJB_NONLINEAR_CVHUM
+USE YOMJG    , ONLY : LJB_NONLINEAR_CVHUM
 
 !     ------------------------------------------------------------------
 
@@ -121,7 +120,7 @@ IF(LLCOR) THEN
   ZPREF=100000._JPRB
 
   DO JLEVEL=0,NFLEVG
-    IF((YRVAB%VAH(JLEVEL)+YRVAB%VBH(JLEVEL)*ZPREF) <= ZPTEST) THEN
+    IF((VAH(JLEVEL)+VBH(JLEVEL)*ZPREF) <= ZPTEST) THEN
       ILEVI=ILEVI+1
     ENDIF
   ENDDO
@@ -142,7 +141,7 @@ LSPRT=.FALSE.
 !*    2.    Adjust Grid-Point specific humidity if LGPQ
 !*          otherwise spectral Q.
 !           -------------------------------------------
-IF (.NOT. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
+IF (.NOT. LJB_NONLINEAR_CVHUM) THEN
 
   DO JST=1,NGPTOT,NPROMA
 
@@ -158,7 +157,7 @@ IF (.NOT. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
 
 !*       2.2  COMPUTE PRESSURES OF ETA LEVELS
 
-    CALL GPPRE(NPROMA,1,IPROF,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRSHO,ZPRSFO)
+    CALL GPPRE(NPROMA,1,IPROF,NFLEVG,VAH,VBH,ZPRSHO,ZPRSFO)
 
 !*       2.25 LOOP OVER ALL VERTICAL LEVELS
 

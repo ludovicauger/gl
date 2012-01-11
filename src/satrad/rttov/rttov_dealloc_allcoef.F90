@@ -22,7 +22,6 @@ Subroutine rttov_dealloc_allcoef ( nsat )
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0       10/11/2004  New F90 code (J Hague)
-  !  2.0       08/03/2011  RTTOV-10 (N Bormann)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -33,11 +32,11 @@ Subroutine rttov_dealloc_allcoef ( nsat )
   ! Modules used:
   ! Imported Parameters:
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-  Use mod_cparam, Only : coef
+  Use mod_cparam, Only : coef, coef_scatt_ir, optp
   Use parkind1, Only : jpim     ,jprb
   Implicit None
 
-#include "rttov_dealloc_coefs.intfb.h"
+#include "rttov_dealloc_coef.h"
 
   ! subroutine arguments
   ! scalar arguments with intent(in):
@@ -51,7 +50,7 @@ Subroutine rttov_dealloc_allcoef ( nsat )
   IF (LHOOK) CALL DR_HOOK('RTTOV_DEALLOC_ALLCOEF',0,ZHOOK_HANDLE)
 
   Do isat=1,nsat
-    call rttov_dealloc_coefs( err, coef(isat))
+    call rttov_dealloc_coef( err, coef(isat), coef_scatt_ir(isat), optp(isat) )
   End do
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_DEALLOC_ALLCOEF',1,ZHOOK_HANDLE)

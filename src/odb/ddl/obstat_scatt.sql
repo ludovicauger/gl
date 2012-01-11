@@ -16,9 +16,9 @@ SELECT
 //   1     2    3     4
   obsvalue, fg_depar, an_depar, obs_error, fg_error,
 //   5        6          7          8         9   
-  hires@update[min(2,$nmxupd)], 
+  final@update_1, hires@update[min(2,$nmxupd)], final@update[min(2,$nmxupd)],
 //   10              11               12
-  qc_pge, qc_l, biascorr, statid, biascorr_fg, cellno@scatt,
+  qc_pge, qc_l, biascorr, statid, biasctrl,
 //   13          14         15        16      17
 // --------- Integer part of sql request -------------
   codetype, obstype, subtype, sensor, datastream@sat, time, date,
@@ -28,10 +28,9 @@ SELECT
   datum_anflag, datum_event1@body
 //   28        29    
 // --------- Auxiliary part of sql request (only used in odbread.F90)
-FROM hdr, body, update[1:min(2,$nmxupd)], errstat, sat, scatt
+FROM hdr, body, update[1:min(2,$nmxupd)], errstat, sat
 WHERE (($body_max == -1) OR
        (#body BETWEEN $body_min AND $body_max))   // delta-rows is $OBSTAT_BODY_CHUNK
-      AND (varno@body IN (124,125,180))
       AND
       (( $use_twindow = 0) OR
        ( $use_twindow > 0 AND

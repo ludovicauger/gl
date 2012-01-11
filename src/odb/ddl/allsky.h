@@ -46,6 +46,5 @@ CREATE TABLE allsky_body AS (
   tbvaluetl               pk9real,       // Simulated TL of brightness temperature
   tbvaluead               pk9real,       // Simulated AD in brightness temperature
   datum_tbflag            pk1int,        // Status flag for all-sky  - See yommwave.F90
-  tbclear                 pk9real,       // Diagnostic clear-sky FG brightness temperature
 );
 

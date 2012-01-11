@@ -19,6 +19,6 @@ CREATE VIEW obsort_allsky AS
      AND codetype = $ssmi
      AND (   ($all = 1)
 	  OR ($all = 0 AND report_status.active = 1)
-	  OR ($all = 2) )
+	  OR ($all = 2 AND zone@hdr = 1) )
      AND  paral($pe, target)
 ;

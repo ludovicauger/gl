@@ -107,7 +107,6 @@ CREATE TYPE datum_event1_t AS (
   varQC_performed bit1,
   contam_cld_flag bit1,  // cloud contamination
   contam_rain_flag bit1, // rain contamination
-  contam_aerosol_flag bit1, // aerosol contamination
 );
 
 CREATE TABLE ddrs AS (

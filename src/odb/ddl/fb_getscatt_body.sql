@@ -22,7 +22,7 @@ CREATE VIEW fb_getscatt_body AS // Assumes data gathering from one pool at a tim
     FROM hdr, body, sat, scatt, scatt_body
    WHERE (subtype  = $subtype  OR $subtype  = -1)
      AND (bufrtype = $bufrtype OR $bufrtype = -1)
-     AND (satellite_instrument@sat   = $satinst   OR $satinst   = -1)
+     AND (satellite_instrument@hdr   = $satinst   OR $satinst   = -1)
      AND (entryno@body = 1 OR entryno@body = 3)
      AND (( $use_twindow = 0) OR
            ($use_twindow > 0 AND

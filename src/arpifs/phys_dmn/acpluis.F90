@@ -101,7 +101,6 @@ SUBROUTINE ACPLUIS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        06-07, Mise en conformite des flux pour la nouv interface
 !               PFPEVP (evap) et PFPFP(generation)
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!        2011-06: M. Jerczynski - some cleaning to meet norms
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

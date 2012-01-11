@@ -39,7 +39,6 @@ SUBROUTINE CAISSEDM (KGUESS)
 !     A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !     R. El Khatib : 23-Apr-2010 use disgrid_mod & diwrgrid_mod
-!     G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !****------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,8 +50,9 @@ USE YOMDIM   , ONLY : NDGENL   ,NDLON    ,NDLSM    ,NDLUNG   ,&
  & NUMP     ,NDGSAG   ,NMSMAX  
 USE YOMLUN   , ONLY : NULOUT   ,NULASE
 USE YOMCT0   , ONLY : LELAM
-USE YOMGEM   , ONLY : YRVAB    ,NSTAGP   ,NGPTOT   ,NLOENG   ,NGPTOTG  
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMGEM   , ONLY : NSTAGP   ,VBH      ,VAH      ,NGPTOT   ,&
+ & NLOENG   ,NGPTOTG  
+USE YOMGC    , ONLY : GELAT
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YEMLAP   , ONLY : NESM0    ,NCPLM
 USE YOMMP    , ONLY : NSTA     ,NONL     ,MYPROC   ,NPTRFLOFF,MY_REGION_EW
@@ -630,9 +630,9 @@ DO JLA = 1 , NDGENL
      & NSTA(NPTRFLOFF+JLA,MY_REGION_EW)+NONL(NPTRFLOFF+JLA,MY_REGION_EW)-1  
 
     IROF=IROF+1
-    ZLAT=YRGSGEOM_NB%GELAT(IROF)
+    ZLAT=GELAT(IROF)
     ZPRESH(NFLEVG)=101325._JPRB
-    CALL GPPRE(1,1,1,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRESH,ZPRESF)
+    CALL GPPRE(1,1,1,NFLEVG,VAH,VBH,ZPRESH,ZPRESF)
 
     DO JLEV=1,NFLEVG
       ZPRESF(JLEV) = LOG( ZPRESF(JLEV) )

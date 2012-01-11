@@ -20,6 +20,7 @@ USE ELDSPC2_MOD
 USE EUPDSP_MOD  
 USE EXTPER_MOD
  
+#ifdef DOC
 
 !**** *ELTDIR* - Control of Direct y-direction Fourier transform step
 
@@ -79,6 +80,7 @@ USE EXTPER_MOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana + NEC 28-Apr-2009 MPI-OpenMP fix
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

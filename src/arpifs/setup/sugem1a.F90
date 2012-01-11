@@ -1,7 +1,8 @@
-SUBROUTINE SUGEM1A
+SUBROUTINE SUGEM1A(P_DLMU,PW)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
 
 USE YOMARG   , ONLY : NULOEN   ,NUMEN    ,NARGS    ,NUHTYP   ,NUSTTYP  ,&
  & USTRET   ,UMUCEN   ,ULOCEN  
@@ -29,6 +30,8 @@ USE YOMFPG   , ONLY : FPNLGINC
 
 !        Explicit arguments :
 !        --------------------
+!         P_DLMU:   Gaussian latitudes (out)
+!         PW    :   Gaussian weights   (out)
 
 !        Implicit arguments :
 !        --------------------
@@ -65,6 +68,9 @@ USE YOMFPG   , ONLY : FPNLGINC
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+
+REAL(KIND=JPRH),   INTENT(OUT) :: P_DLMU(NDGLG)
+REAL(KIND=JPRB),   INTENT(OUT) :: PW(NDGLG)
 
 !     ------------------------------------------------------------------
 
@@ -273,6 +279,11 @@ CALL SUGAWA(NDGLG,ZFNLAT,ZSQM2(1),ZMU,ZW)
 ! * deallocations:
 DEALLOCATE(ZFN)
 DEALLOCATE(ZFNLAT)
+
+DO JGL = 1, NDGLG
+  P_DLMU(JGL)=REAL(ZMU(JGL),JPRH)
+ENDDO
+PW(1:NDGLG)=ZW(1:NDGLG)
 
 DO JGL = 1, NDGLG
   ZSQM2(JGL)=SQRT(1.0_JPRB-ZMU(JGL)*ZMU(JGL))

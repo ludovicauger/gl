@@ -80,7 +80,6 @@ SUBROUTINE INCLI3
 !      M.Hamrud  01/10/2003 : CY28 Cleaning
 !      D. Giard  15/09/2004 : cosmetic changes after automatic ones 
 !      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
-!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -95,8 +94,9 @@ USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
  & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
  & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMLEG   , ONLY : YRCSGLEG
-USE YOMGEM   , ONLY : YRVAB    ,NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
+USE YOMLEG   , ONLY : RMU
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
+ & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMPHY1  , ONLY : SODELX   ,TMERGL
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
@@ -334,7 +334,7 @@ CLNOMF='Const.Clim'
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
  & IMES,IARP,IARI,CLNOMC)  
 CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,&
- & NDGLG,NDLON,NLOENG,NMENG,YRCSGLEG%RMU,NHTYP,NFLEVG,YRVAB%VP00,YRVAB%VALH,YRVAB%VBH,&
+ & NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,VP00,VALH,VBH,&
  & NQUAD,IINF,NDGSAG,NDGENG,ZEPS,LLPOLE,NULOUT)  
 IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
 

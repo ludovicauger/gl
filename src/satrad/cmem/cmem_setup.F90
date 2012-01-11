@@ -28,21 +28,19 @@ SUBROUTINE CMEM_SETUP(cmem_var,zangle,kproma)
 !  January 2008   P. de Rosnay
 !  January 2009   P. de Rosnay (Grib API as default option)
 !  February 2010  J. Munoz Sabater (IFS interface)
-!  August   2010  J. Munoz Sabater
 !---------------------------------------------------------------------------
 ! IFS
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMLUN   , ONLY : NULOUT, NULNAM
+USE YOMLUN   , ONLY : NULOUT, NULTMP, NULNAM
 ! CMEM
 USE YOMCMEMPAR
 USE YOMCMEMTYPES
-USE YOMSMOS, ONLY : YD_SMOS_CMEM 
 
 IMPLICIT NONE
 
 TYPE(cmem_fields), INTENT(INOUT) :: cmem_var
 INTEGER(KIND = JPIM), INTENT(IN) :: kproma
-REAL(KIND = JPRB)   , INTENT(IN), DIMENSION(kproma)   :: zangle
+REAL(KIND = JPRB) , INTENT(IN), DIMENSION(kproma)   :: zangle
 
 ! Local variables
 ! Atmosphere
@@ -70,6 +68,10 @@ REAL(KIND = JPRB)   , INTENT(IN), DIMENSION(kproma)   :: zangle
   COMPLEX(KIND=JPRB) :: ef
 
 #include "abor_cmem.h"
+!#include "namopt.h"
+!#include "namrad.h"
+!#include "namlev.h"
+!#include "namdef.h"
 
 !--------------------------------------------------------------------------
 ! 0.0 Define local variables:
@@ -111,35 +113,49 @@ LOMASK_OCEAN = .False.   ! Mask Ocean
 LGPRINT = .False.        ! No debug info
 JPHISTLEV = 1_JPIM       ! Basic output (TBH, TBH, TEFF)
 CFINOUT = 'IFS'          ! Default Input/output is GribAPI
+! change default to gribapi    TTTTTTTTTTTTTTTTTTTTTTTTTTTTT ***********
+! **********************************************************************
+
+IF (LOFFCMEM) NULTMP = 77
+IF (LOFFCMEM) NULNAM = 14 
+
+! Open namelist:
+! 
+! Read Definition namelist
+!READ (NULNAM,NML=namdef)
+! UNCOMMENTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT ***********
 ! **********************************************************************
 
 !----------------------------
 ! 2.0 Default *SETUP* parameters
 !----------------------------
 
-CIDIEL  = yd_smos_cmem % CIDIEL 
-CITEFF  = yd_smos_cmem % CITEFF
-CISMR   = yd_smos_cmem % CISMR
-CIRGHR  = yd_smos_cmem % CIRGHR
-CIVEG   = yd_smos_cmem % CIVEG
-CIATM   = yd_smos_cmem % CIATM
-CITVEG  = yd_smos_cmem % CITVEG
-CIDVEG  = yd_smos_cmem % CIDVEG
-CITDIEL = yd_smos_cmem % CITDIEL
+! 2.1 Default model parameterization options (NAMOPT):
+CIDIEL = 'Wang'
+CITEFF = 'Wigneron'
+CISMR = 'Fresnel'
+CIRGHR = 'Choudhury' 
+CIVEG = 'Kirdyashev'
+CIATM = 'Pellarin' 
+CITVEG = 'Tsurf'
+CIDVEG = 'Tessel'
+CITDIEL = 'Teff'
 
 
 ! Summarizes default options: 
 
 CNAMEID = CIDIEL(1:2)//CITEFF(1:2)//CISMR(1:2)//CIRGHR(1:2)//CIVEG(1:2)//CIATM(1:2)//CITVEG(1:2)//CIDVEG(1:2)
-!WRITE(0,*)  'CMEM options after namelist: ', CNAMEID
+!WRITE(NULOUT,*)  'Defaults options: ', CNAMEID
 
 
 ! 2.2 Default radiometrique configuration (NAMRAD):
+
+fghz = 1.4_JPRB 
 theta = zangle(1)
 
 ! 2.3 Define the soil input soil layer depth (NAMLEV):
 
-nlay_soil = 1_JPIM  ! number of soil layer for radiometric model
+nlay_soil = 1.0_JPRB  ! number of soil layer for radiometric model
 ! TESSEL
 z1 = 0.07_JPRB        ! input soil layers depths
 z2 = 0.21_JPRB
@@ -157,6 +173,17 @@ nobs_atm = 60.0_JPRB
 ! ----------------
 ! 3.0 read namelist
 ! ----------------
+!
+!REWIND(NULNAM)
+!READ (NULNAM,NML=namopt)
+!REWIND(NULNAM)
+!READ (NULNAM,NML=namrad)
+!REWIND(NULNAM)
+!READ (NULNAM,NML=namlev)
+!
+!WRITE(CFREQ,'(I3.3)') INT(fghz*10._JPRB)
+!WRITE(CANGLE,'(I2)') INT(THETA) 
+!WRITE(NULOUT,*) 'Soil Depths: ',z1,z2,z3
 
 ! 3.1 check namelist option exist
 ! -------------------------------

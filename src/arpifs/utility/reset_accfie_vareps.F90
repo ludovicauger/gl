@@ -16,19 +16,14 @@ USE YOMGRB   , ONLY : NLEG,       &
  & NGRBSWVL1 ,NGRBSD   ,NGRBLSP  ,&
  & NGRBCP   ,NGRBSF   ,NGRBSDOR ,NGRBSWVL2 ,NGRBSR   ,&
  & NGRBE    ,NGRBSWVL3 ,NGRBSRC  ,NGRBRO   ,NGRBSWVL4 ,&
- & NGRBCSF  ,NGRBLSF  ,NGRBFSR   ,NGRBTP   ,&
- & NGRBSRO  ,NGRBSSRO
+ & NGRBCSF  ,NGRBLSF  ,NGRBFSR
 USE YOMGEM   , ONLY : NGPTOT
-USE IOSTREAM_MIX , ONLY :   SETUP_IOSTREAM, SETUP_IOREQUEST, Y_IOSTREAM_FDB, &
- & IO_PUT, CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST
-USE YOMMP    , ONLY : NOUTTYPE
-USE YOMOP    , ONLY : CFNVAREPS
 
-!**** *RESET_ACCFIE_VAREPS*  - UPDATE ACCUMULATED VAREPS FIELDS
+!**** *RESET_ACCFIE_VAREPS*  - UPDATE TIME OF THE MODEL
 
 !     Purpose.
 !     --------
-!     Update accumulated fields for VAREPS lower resolution leg
+!     UPDATE TIME OF THE MODEL
 
 !**   Interface.
 !     ----------
@@ -40,7 +35,7 @@ USE YOMOP    , ONLY : CFNVAREPS
 
 !        Implicit arguments :
 !        --------------------
-!        
+!        YOMRIP
 
 !     Method.
 !     -------
@@ -61,23 +56,18 @@ USE YOMOP    , ONLY : CFNVAREPS
 !     --------------
 !        Original : 24 June 2005
 !        M.Hamrud      01-Jul-2006 Revised surface fields
-!        M.Leutbecher  23-Mar-2011 Write interpolated accumulated fields in 
-!                                  overlap stream, Table=230
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
-INTEGER(KIND=JPIM) :: IFILE, JL, IFIELDS, JSTGLO, IEND, IBLK, IFLDP, JV, IGRBCODE
-INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:) :: IGRIB2DX
+INTEGER(KIND=JPIM) :: IFILE, JL, IFIELDS, JSTGLO, IEND, IBLK, IST, IFLDP, JV, IGRBCODE
 LOGICAL            :: LLDSPOR
-REAL(KIND=JPRB) :: ZR3(NGPTOT,NAFVAREPS,1)
+REAL(KIND=JPRB) :: ZFIELD(NGPTOT,YSD_VDD%NUMFLDS)
 REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZSCALE, ZSCALER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
-
-TYPE(TYPE_IOSTREAM)  :: YL_IOSTREAM
-TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 
 !     ------------------------------------------------------------------
 
@@ -105,100 +95,74 @@ IF( (NLEG >= 2) .AND. (KSTEP == NST_FCLENGTH_INI) ) THEN
 
   IFILE=9
   IFIELDS=NAFVAREPS
-
   LLDSPOR=.FALSE.
-  CALL SUGRIDG(IFILE,LLDSPOR,PFIELD=ZR3(:,:,1))
-  !   write interpolated accumulated fields from previous leg
-  ALLOCATE (IGRIB2DX(IFIELDS))
-  DO JV=1,NAFVAREPS
-    IGRIB2DX(JV)=230*1000 + NAFVAREPSGC(JV)
-  ENDDO
-  CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
-   & KGRIB2D=IGRIB2DX,KPROMA=NGPTOT)
-  DEALLOCATE (IGRIB2DX)
-  IF(NOUTTYPE == 2) THEN
-    CALL IO_PUT(Y_IOSTREAM_FDB,YL_IOREQUEST,PR3=ZR3)
-    WRITE(NULOUT,'(I3,A)') IFIELDS, &
-         & ' lower resolution accumulated fields written to FDB ',KSTEP
-  ELSE
-    CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CFNVAREPS)//'_lowres',CDMODE='w',KIOMASTER=1)
-    CALL IO_PUT(YL_IOSTREAM,YL_IOREQUEST,PR3=ZR3)
-    CALL CLOSE_IOSTREAM(YL_IOSTREAM)
-    WRITE(NULOUT,'(I3,A)') IFIELDS, &
-         & ' lower resolution accumulated fields written to  '//TRIM(CFNVAREPS)//'_lowres'
-  ENDIF
+  CALL SUGRIDG(IFILE,LLDSPOR,PFIELD=ZFIELD)
 
   ZD1 = 0.07_JPRB
   ZD2 = 0.21_JPRB
   ZD3 = 0.72_JPRB
   ZD4 = 1.89_JPRB
 
-  
-  DO JV=1,YSD_VDD%NUMFLDS
-    IGRBCODE = YSD_VD%YVD(JV)%IGRBCODE
-    IF(IGRBCODE /= -999) THEN
-      IFLDP=ISRCHEQ(IFIELDS,NAFVAREPSGC,1,IGRBCODE)
-      !debug WRITE(NULOUT,'(">> RESET_ACCFIE_VAREPS: JV,IFLDP=",2(I10,1X))') JV,IFLDP
-      IF(IFLDP <= IFIELDS) THEN
+  DO JSTGLO=1,NGPTOT,NPROMA
 
-        ! Define re-scaling factor for fields read from MARS (as in wrmlpplg.F90)
+    IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+    IST=1
+    IBLK=(JSTGLO-1)/NPROMA+1
 
-        IF (IGRBCODE == NGRBSWVL1 ) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBSD  ) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBLSP ) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBCP  ) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBTP  ) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBSRO ) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBSSRO) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBSF  ) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBSWVL2) THEN
-          ZSCALE = 1.0E-3_JPRB*ZD1/ZD2
-        ELSEIF(IGRBCODE == NGRBSR  ) THEN
-          ZSCALE = 1.0_JPRB/RG
-        ELSEIF(IGRBCODE == NGRBE   ) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBSWVL3) THEN
-          ZSCALE = 1.0E-3_JPRB*ZD1/ZD3
-        ELSEIF(IGRBCODE == NGRBSRC ) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBRO  ) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBSWVL4) THEN
-          ZSCALE = 1.0E-3_JPRB*ZD1/ZD4
-        ELSEIF(IGRBCODE == NGRBCSF ) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBLSF ) THEN
-          ZSCALE = 1.0E-3_JPRB
-        ELSEIF(IGRBCODE == NGRBFSR ) THEN
-          ZSCALE = 1.0_JPRB/RG
-        ELSEIF(IGRBCODE == NGRBSDOR) THEN
-          ZSCALE = 1.0_JPRB/RG
-        ELSE
-          ZSCALE = 1.0_JPRB
-        ENDIF
-        ZSCALER = 1.0_JPRB / ZSCALE
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSTGLO,IEND,IBLK,JL)
-        DO JSTGLO=1,NGPTOT,NPROMA
+    DO JV=1,YSD_VDD%NUMFLDS
+      IGRBCODE = YSD_VD%YVD(JV)%IGRBCODE
+      IF(IGRBCODE /= -999) THEN
+        IFLDP=ISRCHEQ(IFIELDS,NAFVAREPSGC,1,IGRBCODE)
+        !debug WRITE(NULOUT,'(">> RESET_ACCFIE_VAREPS: JV,IFLDP=",2(I10,1X))') JV,IFLDP
+        IF(IFLDP <= IFIELDS) THEN
 
-          IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-          IBLK=(JSTGLO-1)/NPROMA+1
+! Define re-scaling factor for fields read from MARS (as in wrmlpplg.F90)
+
+          IF (IGRBCODE == NGRBSWVL1 ) THEN
+            ZSCALE = 1.0E-3_JPRB
+          ELSEIF(IGRBCODE == NGRBSD  ) THEN
+            ZSCALE = 1.0E-3_JPRB
+          ELSEIF(IGRBCODE == NGRBLSP ) THEN
+            ZSCALE = 1.0E-3_JPRB
+          ELSEIF(IGRBCODE == NGRBCP  ) THEN
+            ZSCALE = 1.0E-3_JPRB
+          ELSEIF(IGRBCODE == NGRBSF  ) THEN
+            ZSCALE = 1.0E-3_JPRB
+          ELSEIF(IGRBCODE == NGRBSWVL2) THEN
+            ZSCALE = 1.0E-3_JPRB*ZD1/ZD2
+          ELSEIF(IGRBCODE == NGRBSR  ) THEN
+            ZSCALE = 1.0_JPRB/RG
+          ELSEIF(IGRBCODE == NGRBE   ) THEN
+            ZSCALE = 1.0E-3_JPRB
+          ELSEIF(IGRBCODE == NGRBSWVL3) THEN
+            ZSCALE = 1.0E-3_JPRB*ZD1/ZD3
+          ELSEIF(IGRBCODE == NGRBSRC ) THEN
+            ZSCALE = 1.0E-3_JPRB
+          ELSEIF(IGRBCODE == NGRBRO  ) THEN
+            ZSCALE = 1.0E-3_JPRB
+          ELSEIF(IGRBCODE == NGRBSWVL4) THEN
+            ZSCALE = 1.0E-3_JPRB*ZD1/ZD4
+          ELSEIF(IGRBCODE == NGRBCSF ) THEN
+            ZSCALE = 1.0E-3_JPRB
+          ELSEIF(IGRBCODE == NGRBLSF ) THEN
+            ZSCALE = 1.0E-3_JPRB
+          ELSEIF(IGRBCODE == NGRBFSR ) THEN
+            ZSCALE = 1.0_JPRB/RG
+          ELSEIF(IGRBCODE == NGRBSDOR) THEN
+            ZSCALE = 1.0_JPRB/RG
+          ELSE
+            ZSCALE = 1.0_JPRB
+          ENDIF
+          ZSCALER = 1.0_JPRB / ZSCALE
+
           DO JL=1,IEND
-            SD_VD(JL,JV,IBLK) = ZSCALER*ZR3(JSTGLO+JL-1,IFLDP,1)
+            SD_VD(JL,JV,IBLK) = ZSCALER*ZFIELD(JSTGLO+JL-1,JV)
           ENDDO
-        ENDDO
-!$OMP END PARALLEL DO
+        ENDIF
       ENDIF
-    ENDIF
+    ENDDO
 
-  ENDDO
+  ENDDO 
   !debug WRITE(NULOUT,'(A)') ' VAREPS accumulated fields - norms AFTER update'
   !debug CALL FLUSH(NULOUT)
   !deubg CALL GPNORM2(NVDIAG,MVDIAG,GPPBUF)

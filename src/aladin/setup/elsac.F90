@@ -84,7 +84,7 @@ IF (LHOOK) CALL DR_HOOK('ELSAC',0,ZHOOK_HANDLE)
 
 IF (LECOBI) THEN
   IEFLS=NEFLSS
-! NEFLSS=NEFLS
+  NEFLSS=NEFLS
 ENDIF
 
 LLCOPY_3_TO_7=.FALSE.
@@ -136,7 +136,7 @@ WRITE(UNIT=NULOUT,FMT='(''D.F. on INITIAL FIELDS : '',L3)')LLEDF
 !    ------------------------------------------------
 
 LLFIRST=.FALSE.
-!NEFLSS=IEFLS
+NEFLSS=IEFLS
 NDD01=0
 !ms
 DO JFIC=1,IFIC,ISTEP
@@ -160,7 +160,18 @@ DO JFIC=1,IFIC,ISTEP
 
 ENDDO
 
-!NEFLSS=NEFLS
+NEFLSS=NEFLS
+
+IF( LSMIXBC ) THEN
+  LLMIXPS = VEXPLSMIX < 0.05_JPRB .OR. VEXPLSMIX > 8.001_JPRB
+! Save spectral arrays before reading of initial state
+  ALLOCATE(ZSPA3BC(NFLSUR,NSPEC2,NS3D))
+  IF (LLMIXPS) ALLOCATE(ZSPA2BC(NSPEC2,NS2D))
+  ALLOCATE(ZSPA1BC(NFLEVL,2))
+  ZSPA3BC = SPA3
+  IF (LLMIXPS) ZSPA2BC = SPA2
+  ZSPA1BC = SPA1
+ENDIF
 !----------------------------------------------------------------------
 !*    4. Initial state :
 !    -------------------
@@ -257,9 +268,9 @@ ENDIF
 !*    5. Restore coupling values needed for classical temporal loop
 !    -----------------------------------------------------------
 
-!IF(LECOBI) THEN
-!  NEFLSS=IEFLS
-!ENDIF
+IF(LECOBI) THEN
+  NEFLSS=IEFLS
+ENDIF
 
 IF ((NCONF == 501).AND.LLCOPY_3_TO_7) THEN
   CALL SP7TO3

@@ -14,7 +14,7 @@ CREATE VIEW obsort_sat AS
     FROM index, hdr, sat
    WHERE (   ($all = 1)
 	  OR ($all = 0 AND report_status.active = 1)
-	  OR ($all = 2) )
+	  OR ($all = 2 AND zone@hdr = 1) )
      AND  sat.len == 1
      AND  paral($pe, target)
 ;

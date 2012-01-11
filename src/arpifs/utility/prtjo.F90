@@ -28,30 +28,25 @@ SUBROUTINE PRTJO
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Y.Tremolet    29-May-2008 Print Jo table by bins
-!      A. Geer          22-Nov-2010 Event summary table 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARDIMO,   ONLY : JPXVAR
+USE PARDIMO
 USE YOMDIM   , ONLY : NSMAX
 USE YOMANCS  , ONLY : RMDI
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCOSJO , ONLY : JOT      ,CVAR_NAME, NPRTBINS, JPST
+USE YOMCOSJO , ONLY : JOT      ,CVAR_NAME, NPRTBINS
 USE YOMCT0   , ONLY : LSCREEN  ,LOBSC1   ,NCONF   ,LGUESS
 USE YOMVAR   , ONLY : NSIM4D   ,NUPTRA
-USE YOMNMEV  , ONLY : ND1EVENT, NODEV1
-USE YOMCHEV  , ONLY : CH1EVENT
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)    :: ZJOSUM,ZCOST,ZRMS_OBSERR,ZRMS_BGERR,ZJOTOT
-REAL(KIND=JPRB)    :: ZSTATUS(JPST), ZEVENT1(NODEV1)
-INTEGER(KIND=JPIM) :: JOTP, JCTP, JVAR, IJOSUM,ICOUNT,IJOTOT,jbin,ISTAT
+INTEGER(KIND=JPIM) :: JOTP, JCTP, JVAR, IJOSUM,ICOUNT,IJOTOT,jbin
 CHARACTER(LEN=16) ::  CLJOB
-LOGICAL :: LLEMPTY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -68,7 +63,7 @@ ELSE
 ENDIF
 
 IF (NPRTBINS>1) THEN
-  DO jbin=NPRTBINS,1,-1
+  DO jbin=1,NPRTBINS
     WRITE(NULOUT,'(/,A,I2,A,A,A,I4.4,3(A,I4))') &
      & ' Jo sub-table (sub-window ',jbin,'),',CLJOB,' T',NSMAX,&
      & ' NCONF= ',NCONF,' NSIM4D= ',NSIM4D,' NUPTRA= ',NUPTRA  
@@ -219,76 +214,6 @@ WRITE(NULOUT,*) &
  & ' ==========================================================================='  
 WRITE(NULOUT,*)
 WRITE(NULOUT,*) ' End of JO-table (JOT)'
-
-IF (LSCREEN) THEN
-
-  WRITE(NULOUT,*)
-  WRITE(NULOUT,*) &
-   & ' Observation usage summary ' 
-  WRITE(NULOUT,*) &
-   & '====================================================================='//&
-   & '===================='
-
-  DO JOTP=1,NMXOTP
-
-    LLEMPTY = .TRUE.
-    DO JCTP=1,JOT(JOTP)%size
-      IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,:) /= 0)) THEN
-        LLEMPTY = .FALSE.
-      ENDIF
-    ENDDO
-    IF (LLEMPTY) CYCLE
-
-    WRITE(NULOUT,*)
-    WRITE(NULOUT,'(8X,A,I5,A,A32)') &
-     & 'Obstype ',JOTP,' === ',JOT(JOTP)%name  
-    WRITE(NULOUT,'(8X,A)') &
-     & '--------------------------------------------------' 
-    WRITE(NULOUT,'(2A)') &
-     & '                                                         datum_status %       ',&
-     & '       datum_event1 %    (rounded UP to nearest integer, see key below)'
-    WRITE(NULOUT,'(A,32I4)') &
-     & 'Codetype                       Variable DataCount    Activ  Pass   Rej Black   ',&
-     & ND1EVENT(1:NODEV1)  
-
-    DO JCTP=1,JOT(JOTP)%size
-      IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,:) /= 0)) THEN
-        WRITE(NULOUT,*)
-      ENDIF
-      DO JVAR=1,JPXVAR
-        ICOUNT  = SUM(JOT(JOTP)%jost(JCTP)%countall(JVAR,:))
-        IF(ICOUNT /= 0) THEN
-          DO ISTAT = 1, JPST
-            ZSTATUS(ISTAT) = 100.0_JPRB * REAL(JOT(JOTP)%jost(JCTP)%status(JVAR,ISTAT),JPRB) &
-                         & / REAL(ICOUNT,JPRB)
-          ENDDO
-          DO ISTAT = 1, NODEV1
-            ZEVENT1(ISTAT) = 100.0_JPRB * REAL(JOT(JOTP)%jost(JCTP)%event1(JVAR,ISTAT),JPRB) &
-                         & / REAL(ICOUNT,JPRB)
-          ENDDO
-          WRITE(NULOUT,'(I4,X,A30,X,A3,I10,3X,4F6.1,3X,32I4)') &
-           & JOT(JOTP)%jost(JCTP)%codetype, JOT(JOTP)%jost(JCTP)%sname, &
-           & CVAR_NAME(JVAR),ICOUNT,ZSTATUS,CEILING(ZEVENT1)
-        ENDIF
-      ENDDO
-    ENDDO
-  ENDDO
-  WRITE(NULOUT,*)
-
-  WRITE(NULOUT,*) &
-   & ' ==========================================================================='  
-  WRITE(NULOUT,*) 'datum_event1 key'
-  WRITE(NULOUT,*)
-  DO ISTAT = 1,NODEV1
-    WRITE(NULOUT,*) CH1EVENT(ISTAT)
-  ENDDO
-  WRITE(NULOUT,*) &
-   & ' ==========================================================================='  
-  WRITE(NULOUT,*)
-  WRITE(NULOUT,*) ' End of observation usage summary'
-  WRITE(NULOUT,*)
-
-ENDIF
 
 IF (LHOOK) CALL DR_HOOK('PRTJO',1,ZHOOK_HANDLE)
 END SUBROUTINE PRTJO

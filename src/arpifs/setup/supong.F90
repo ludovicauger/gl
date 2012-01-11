@@ -60,7 +60,7 @@ USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,NPROC
 USE YOMDIM   , ONLY : NPROMA   ,NDGLG    ,NFLEVG   ,NMSMAX   ,LSPT
 USE YOMDYNA  , ONLY : NPDVAR
 USE YOMDYN   , ONLY : TSTEP
-USE YOMGEM   , ONLY : YRVAB
+USE YOMGEM   , ONLY : VAH      ,VBH      ,VDELB    ,VC
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULNAM   ,NULOUT
 USE YOMPONG  , ONLY : NSPONGE  ,REPONBT  ,REPONTP  ,REPONTAU ,REPONGF  , &
@@ -284,15 +284,15 @@ ELSEIF ( NSPONGE == 2 ) THEN
   ! compute half level pressure
   ZPIH(NFLEVG) = ZPIS
   CALL GPPREH( &
-   & 1        ,1        ,1        ,NFLEVG   ,YRVAB%VAH, &
-   & YRVAB%VBH,ZPIH                                     &
+   & 1        ,1        ,1        ,NFLEVG   ,VAH      , &
+   & VBH      ,ZPIH                                     &
    & )  
 
   ! compute auxiliary quantities
   CALL GPXYB( &
-   & 1        ,1        ,1        ,NFLEVG   ,YRVAB%VDELB, &
-   & YRVAB%VC ,ZPIH     ,ZDPI     ,ZRDPI    ,ZLNPR      , &
-   & ZALPH    ,ZRTGR    ,ZRPIF    ,ZRPP                   &
+   & 1        ,1        ,1        ,NFLEVG   ,VDELB    , &
+   & VC       ,ZPIH     ,ZDPI     ,ZRDPI    ,ZLNPR    , &
+   & ZALPH    ,ZRTGR    ,ZRPIF    ,ZRPP                 &
    & )  
 
   ! compute full level pressure

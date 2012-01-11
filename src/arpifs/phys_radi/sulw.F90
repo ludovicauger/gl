@@ -44,7 +44,7 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY :  MXIXT    ,NSIL     ,NIPD     ,&
- & NTRA     ,NUA      ,NG1      ,NG1P1    ,&
+ & NTR      ,NTRA     ,NUA      ,NG1      ,NG1P1    ,&
  & ALWT     ,BLWT     ,PDGA     ,PDGB     ,&
  & RO3T     ,RO1H     ,RO2H     ,RPIALF0  ,RT1      ,&
  & TINTP    ,TREF     ,TSTAND   ,TSTP     ,WG1      ,&
@@ -63,6 +63,7 @@ NG1=2
 NG1P1=NG1+1
 NSIL=6
 NIPD=8
+NTR=11
 NTRA=15
 NUA=24
 

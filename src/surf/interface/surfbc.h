@@ -1,6 +1,6 @@
 SUBROUTINE SURFBC    (KIDIA,KFDIA,KLON,KTILES,&
  & PTVL   ,PTVH   ,PSOTY  ,PSDOR,PCVLC  ,PCVHC,&
- & PLAILC  ,PLAIHC, PLAILI, PLAIHI,&
+ & PLAILC  ,PLAIHC,&
  & PLSM   ,PCI    ,PCLAKE ,PHLICE,&
  & PGEMU  ,PSNM1M ,PWLM1M ,PRSNM1M,&  
  & LDLAND ,LDSICE ,LDLAKE ,LDNH, LDOCN_KPP,&
@@ -33,10 +33,6 @@ SUBROUTINE SURFBC    (KIDIA,KFDIA,KLON,KTILES,&
 !     *PCVHC*        HIGH VEGETATION COVER (CLIMATE)                (0-1)
 !     *PLAILC*        LOW LAI (CLIMATE)                             m2/m2
 !     *PLAIHC*        HIGH LAI (CLIMATE)                            m2/m2
-!     *PLAILI*        LOW LAI (Interactive)                             m2/m2
-!     *PLAIHI*        HIGH LAI (Interactive)                            m2/m2
-
-
 !     *PLSM*         LAND-SEA MASK                                  (0-1)
 !     *PCI*          SEA-ICE FRACTION                               (0-1)
 !     *PCLAKE*       LAKE FRACTION                                  (0-1)
@@ -105,8 +101,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVLC(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVHC(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAILC(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIHC(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAILI(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIHI(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCI(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(:) 
@@ -130,6 +124,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAIH(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWLMX(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTI(:,:) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 
 !     ------------------------------------------------------------------
 

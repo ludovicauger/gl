@@ -244,8 +244,7 @@ IF (LAERSURF) THEN
 
     CALL AER_DRYDEP ( &
       & KIDIA , KFDIA, KLON , KLEV , IDRYDP, KSTEP , &
-      & ZAEROP, PCI  , PCFLX(:,KAERO(1):KAERO(IDRYDP)), &
-      & PLSM  , ZRHO , ZTAERI, PTSPHY, &   
+      & ZAEROP, PCI  , PCFLX(:,KAERO(1):KAERO(IDRYDP)), PLSM , ZRHO , &   
       & ZFAERO )
 
 ! sea salt and desert dust fluxes in kg m-2 s-1
@@ -266,10 +265,10 @@ IF (LAERSEDIM) THEN
 
   PAERSDM(:,:) = 0.0_JPRB
 
-!-- test development and GEMS production: only sea-salt and desert dust particles are assumed to sediment
-   ISEDIM = NTYPAER(1) + NTYPAER(2)
-!-- MACC production??: all particles are assumed to sediment
-!  ISEDIM = NTYPAER(1) + NTYPAER(2) + NTYPAER(3) + NTYPAER(4) + NTYPAER(5)
+!-- test development: only sea-salt and desert dust particles are assumed to sediment
+!  ISEDIM = NTYPAER(1) + NTYPAER(2)
+!-- production: all particles are assumed to sediment
+  ISEDIM = NTYPAER(1) + NTYPAER(2) + NTYPAER(3) + NTYPAER(4) + NTYPAER(5)
 
   DO JAER=1,ISEDIM
 

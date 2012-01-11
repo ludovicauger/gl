@@ -26,8 +26,7 @@ module L1B_US_MDS
   !      07-Oct-2008 J. de Kloe force input parameters of the btest() function
   !                             to have identical integer type, to prevent 
   !                             ANSI warnings on SUNOS
-  !      18-Nov-2010 J. de Kloe updated IODD referencing in comments
-  ! 
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -44,28 +43,27 @@ module L1B_US_MDS
 
   implicit none
 
-  TYPE Rangebin_US_Mie_type ! see sec. 6.3.7, table 6-199, of L1B_iodd 3.11
+  TYPE Rangebin_US_Mie_type
      integer(IntAuc) :: Data_Quality_Flag ! 8 bits flag 
-     real(FAdoxy)    :: Useful_Signal     ! PixelLevel
+     real(FAdoxy)    :: Useful_Signal
   END TYPE Rangebin_US_Mie_type
 
-  ! see sec. 6.3.7, table 6-201, of L1B_iodd 3.11
   TYPE Rangebin_US_Rayleigh_type
-     integer(IntAuc) :: Data_Quality_Flag       ! 8 bits flag 
-     real(FAdoxy)    :: Useful_Signal_Channel_A ! PixelLevel
-     real(FAdoxy)    :: Useful_Signal_Channel_B ! PixelLevel
+     integer(IntAuc) :: Data_Quality_Flag ! 8 bits flag 
+     real(FAdoxy)    :: Useful_Signal_Channel_A
+     real(FAdoxy)    :: Useful_Signal_Channel_B
   END TYPE Rangebin_US_Rayleigh_type
 
-  ! see sec. 6.3.7, tables 6-195 and 6-197, of L1B_iodd 3.11
   TYPE US_type
      TYPE(Rangebin_US_Mie_type),      dimension(:), pointer :: Mie
      TYPE(Rangebin_US_Rayleigh_type), dimension(:), pointer :: Rayleigh
   END TYPE US_type
 
-  TYPE L1B_US_MDS_type ! see sec. 6.3.7, table 6-193, of L1B_iodd 3.11
+  TYPE L1B_US_MDS_type ! see sec. 6.3.4, table 6-18, of L1B_iodd 
      type(DateTimeType)   :: start_of_obs_datetime ! UTC
      TYPE(US_type)                        :: Obs_US
      TYPE(US_type), dimension(:), pointer :: Meas_US
+     !              1234567890123456789012345678901
   END TYPE L1B_US_MDS_type
 
   !  #]

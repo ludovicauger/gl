@@ -53,13 +53,6 @@ module L2B_PCD_ADS
   !                                bin_classiffication structures for mie
   !                                and rayleigh QC.
   !     25-Mar-2010 J. de Kloe     implemented setting SNR_Threshold_failed bit
-  !     01-Dec-2010 J. de Kloe     added explicit initialisations of the 
-  !                                error_flag in the AsciiWrite routines
-  !     25-Jan-2011 J. de Kloe     change the looping limits in 
-  !                                AsciiWrite_Mie_Processing_QC and
-  !                                AsciiWrite_Rayl_Processing_QC to print the
-  !                                actual number of profiles in stead of the 
-  !                                complete datastructure
   !
   !  #]
   !  #[ Modules used
@@ -1303,8 +1296,6 @@ contains
     ! local variable
     character(len=maxlen_IntAuc)      :: str_IntAuc
 
-    error_flag = no_error
-
     if (MRC_Screening%Calibration_Valid .eq. L1B_MRC_Cal_Undefined) then
        str_IntAuc = "[mi]"
     else
@@ -1431,8 +1422,6 @@ contains
 
     ! local variable
     character(len=maxlen_IntAuc)      :: str_IntAuc
-
-    error_flag = no_error
 
     if (RRC_Screening%Calibration_Valid .eq. L1B_RRC_Cal_Undefined) then
        str_IntAuc = "[mi]"
@@ -1561,8 +1550,6 @@ contains
     ! local variable
     character(len=maxlen_IntAuc)      :: str_IntAuc
 
-    error_flag = no_error
-
     if (ZWC_Screening%Calibration_Valid .eq. L1B_ZWC_Cal_Undefined) then
        str_IntAuc = "[mi]"
     else
@@ -1689,8 +1676,6 @@ contains
 
     ! local variable
     character(len=maxlen_IntAuc)      :: str_IntAuc
-
-    error_flag = no_error
 
     if (RBC_Screening%Calibration_Valid .eq. L1B_RBC_Cal_Undefined) then
        str_IntAuc = "[mi]"
@@ -2782,8 +2767,6 @@ contains
     character(len=25)                 :: str_FAdoxy
     character(len=256)                :: Scat_Ratio_Method_Text
 
-    error_flag = no_error
-
     call SetIntAucFlags(L2B_Mie_Meas_Bin_Classific%flag1,&
                         str_IntAucFlags,error_flag)
     IF (error_flag .ne. no_error) return
@@ -2983,8 +2966,6 @@ contains
     ! local variables
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
     character(len=25)                 :: str_FAdoxy
-
-    error_flag = no_error
 
     call SetIntAucFlags(L2B_Mie_Obs_Bin_Classific%flag1,&
                         str_IntAucFlags,error_flag)
@@ -3187,8 +3168,6 @@ contains
     integer          :: r,s,step
     character(len=2) :: str_cntr
 
-    error_flag = no_error
-
     IF (associated(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)) THEN
        ! get the size of the array
        s = size(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)
@@ -3389,8 +3368,6 @@ contains
     integer                      :: r,s,step
     character(len=2)             :: str_cntr
     character(len=maxlen_IntAuc) :: str_IntAuc
-
-    error_flag = no_error
 
     call SetIntAuc(L2B_Mie_Obs_Classific%flag,str_IntAuc,error_flag)
     IF (error_flag .ne. no_error) return
@@ -3641,8 +3618,6 @@ contains
     ! local variables
     integer          :: m,s,step
     character(len=2) :: str_cntr
-
-    error_flag = no_error
 
     IF (associated(Mie_Classification_QC%L2B_Mie_Meas_Classific)) THEN
        ! get the size of the array
@@ -3968,8 +3943,6 @@ contains
     character(len=25)                 :: str_FAdoxy
     character(len=256)                :: Scat_Ratio_Method_Text
 
-    error_flag = no_error
-
     call SetIntAucFlags(L2B_Rayl_Meas_Bin_Classific%flag1,str_IntAucFlags,&
                         error_flag)
     IF (error_flag .ne. no_error) return
@@ -4170,8 +4143,6 @@ contains
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
     character(len=25)                 :: str_FAdoxy
 
-    error_flag = no_error
-
     call SetIntAucFlags(L2B_Rayl_Obs_Bin_Classific%flag1,str_IntAucFlags,&
                         error_flag)
     IF (error_flag .ne. no_error) return
@@ -4370,8 +4341,6 @@ contains
     ! local variables
     integer          :: r,s,step
     character(len=2) :: str_cntr
-
-    error_flag = no_error
 
     IF (associated(L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific)) THEN
        ! get the size of the array
@@ -4573,8 +4542,6 @@ contains
     integer          :: r,s,step
     character(len=2) :: str_cntr
     character(len=maxlen_IntAuc) :: str_IntAuc
-
-    error_flag = no_error
 
     call SetIntAuc(L2B_Rayl_Obs_Classific%flag,str_IntAuc,error_flag)
     IF (error_flag .ne. no_error) return
@@ -4827,8 +4794,6 @@ contains
     ! local variables
     integer          :: m,s,step
     character(len=2) :: str_cntr
-
-    error_flag = no_error
 
     IF (associated(Rayl_Classification_QC%L2B_Rayl_Meas_Classific)) THEN
        ! get the size of the array
@@ -5152,8 +5117,6 @@ contains
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
     character(len=25)                 :: str_FAdoxy
     character(len=256)                :: flags_txt
-
-    error_flag = no_error
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
 
@@ -5583,8 +5546,6 @@ contains
     integer          :: r,s,step
     character(len=2) :: str_cntr
 
-    error_flag = no_error
-
     IF (associated(Obs_Mie_QC%Obs_Mie_Bin_QC)) THEN
        ! get the size of the array
        s = size(Obs_Mie_QC%Obs_Mie_Bin_QC)
@@ -5759,41 +5720,35 @@ contains
   end subroutine Delete_Mie_Processing_QC
     !  #]
   subroutine Print_Mie_Processing_QC(Mie_Processing_QC,&
-                                     prefix,PrintAll,N_Obs_Mie_Actual,&
-                                     error_flag)
+                                     prefix,PrintAll,error_flag)
     !  #[
     TYPE(Mie_Processing_QC_Type), intent(in)  :: Mie_Processing_QC ! input
     character(len=*),             intent(in)  :: prefix     ! input
     logical,                      intent(in)  :: PrintAll   ! input
-    integer(IntAs),               intent(in)  :: N_Obs_Mie_Actual ! input
     integer,                      intent(out) :: error_flag ! output
 
     call AsciiWrite_Mie_Processing_QC(Mie_Processing_QC,fileunit_stdout,&
-                                      prefix,PrintAll,N_Obs_Mie_Actual,&
-                                      error_flag)
+                                      prefix,PrintAll,error_flag)
 
   end subroutine Print_Mie_Processing_QC
     !  #]
   subroutine AsciiWrite_Mie_Processing_QC(Mie_Processing_QC,fileunit,&
-                                          prefix,PrintAll,N_Obs_Mie_Actual,&
-                                          error_flag)
+                                          prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Mie_Processing_QC_Type), intent(in)  :: Mie_Processing_QC ! input
-    integer,          intent(in)  :: fileunit   ! input
-    character(len=*), intent(in)  :: prefix     ! input
-    logical,          intent(in)  :: PrintAll   ! input
-    integer(IntAs),   intent(in)  :: N_Obs_Mie_Actual ! input
-    integer,          intent(out) :: error_flag       ! output
+    TYPE(Mie_Processing_QC_Type), intent(in)  :: Mie_Processing_QC
+    integer,                      intent(in)  :: fileunit   ! input
+    character(len=*),             intent(in)  :: prefix     ! input
+    logical,                      intent(in)  :: PrintAll   ! input
+    integer,                      intent(out) :: error_flag ! output
 
     ! local variables
     integer                      :: o, s, step
     character(len=2)             :: str_cntr
     character(len=maxlen_IntAuc) :: str_IntAuc
 
-    error_flag = no_error
-
     IF (associated(Mie_Processing_QC%Obs_Mie_QC)) THEN
-       s = N_Obs_Mie_Actual
+       ! get the size of the array
+       s = size(Mie_Processing_QC%Obs_Mie_QC)
        IF (PrintAll .or. (s .le. 1) ) THEN
           step=1
        ELSE
@@ -6043,8 +5998,6 @@ contains
     character(len=maxlen_IntAuc)      :: str_IntAuc
     character(len=25)                 :: str_FAdoxy
     character(len=256)                :: flags_txt
-
-    error_flag = no_error
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
  
@@ -6439,8 +6392,6 @@ contains
     integer          :: r,s,step
     character(len=2) :: str_cntr
 
-    error_flag = no_error
-
     IF (associated(Obs_Rayleigh_QC%Obs_Rayleigh_Bin_QC)) THEN
        ! get the size of the array
        s = size(Obs_Rayleigh_QC%Obs_Rayleigh_Bin_QC)
@@ -6620,43 +6571,35 @@ contains
   end subroutine Delete_Rayleigh_Processing_QC
     !  #]
   subroutine Print_Rayleigh_Processing_QC(Rayleigh_Processing_QC, &
-                                          prefix,PrintAll,&
-                                          N_Obs_Rayleigh_Actual,error_flag)
+                                          prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Rayleigh_Processing_QC_Type), &
-                      intent(in)  :: Rayleigh_Processing_QC ! input
-    character(len=*), intent(in)  :: prefix     ! input
-    logical,          intent(in)  :: PrintAll   ! input
-    integer(IntAs),   intent(in)  :: N_Obs_Rayleigh_Actual ! input
-    integer,          intent(out) :: error_flag ! output
+    TYPE(Rayleigh_Processing_QC_Type), intent(in)  :: Rayleigh_Processing_QC ! inp
+    character(len=*),                  intent(in)  :: prefix     ! input
+    logical,                           intent(in)  :: PrintAll   ! input
+    integer,                           intent(out) :: error_flag ! output
 
-    call AsciiWrite_Rayl_Processing_QC(Rayleigh_Processing_QC,fileunit_stdout,&
-                                       prefix,PrintAll,N_Obs_Rayleigh_Actual,&
-                                       error_flag)
+    call AsciiWrite_Rayl_Processing_QC(Rayleigh_Processing_QC, fileunit_stdout, &
+                                       prefix,PrintAll,error_flag)
 
   end subroutine Print_Rayleigh_Processing_QC
     !  #]
   subroutine AsciiWrite_Rayl_Processing_QC(Rayleigh_Processing_QC, fileunit, &
-                                           prefix,PrintAll,&
-                                           N_Obs_Rayleigh_Actual,error_flag)
+                                           prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Rayleigh_Processing_QC_Type), &
-                      intent(in)  :: Rayleigh_Processing_QC ! input
-    integer,          intent(in)  :: fileunit   ! input
-    character(len=*), intent(in)  :: prefix     ! input
-    logical,          intent(in)  :: PrintAll   ! input
-    integer(IntAs),   intent(in)  :: N_Obs_Rayleigh_Actual ! input
-    integer,          intent(out) :: error_flag            ! output
+    TYPE(Rayleigh_Processing_QC_Type), intent(in)  :: Rayleigh_Processing_QC
+    integer,                           intent(in)  :: fileunit   ! input
+    character(len=*),                  intent(in)  :: prefix     ! input
+    logical,                           intent(in)  :: PrintAll   ! input
+    integer,                           intent(out) :: error_flag ! output
 
     ! local variables
     integer                      :: o, s, step
     character(len=2)             :: str_cntr
     character(len=maxlen_IntAuc) :: str_IntAuc
 
-    error_flag = no_error
-
     IF (associated(Rayleigh_Processing_QC%Obs_Rayleigh_QC)) THEN
-       s = N_Obs_Rayleigh_Actual
+       ! get the size of the array
+       s = size(Rayleigh_Processing_QC%Obs_Rayleigh_QC)
        IF (PrintAll .or. (s .le. 1) ) THEN
           step=1
        ELSE
@@ -6967,9 +6910,6 @@ contains
 
     ! local variable
     character(len=maxlen_IntAs) :: str_IntAs
-    integer(IntAs) :: N_Obs_Mie_Actual, N_Obs_Rayleigh_Actual
-
-    error_flag = no_error
 
     IF (.not. associated(L2B_PCD_ADS)) THEN
        call logmsg(log_error,"ERROR in AsciiWrite_L2B_PCD_ADS: "//&
@@ -7009,16 +6949,12 @@ contains
          fileunit,trim(prefix)//"%Rayl_Classification_QC",PrintAll,error_flag)
     IF (error_flag .ne. no_error) return
 
-    N_Obs_Mie_Actual = L2B_PCD_ADS%N_Obs_Mie_Actual
     call AsciiWrite_Mie_Processing_QC(L2B_PCD_ADS%Mie_Processing_QC,&
-         fileunit,trim(prefix)//"%Mie_Processing_QC",PrintAll,&
-         N_Obs_Mie_Actual,error_flag)
+         fileunit,trim(prefix)//"%Mie_Processing_QC",PrintAll,error_flag)
     IF (error_flag .ne. no_error) return
 
-    N_Obs_Rayleigh_Actual = L2B_PCD_ADS%N_Obs_Rayleigh_Actual
     call AsciiWrite_Rayl_Processing_QC(L2B_PCD_ADS%Rayleigh_Processing_QC,&
-         fileunit,trim(prefix)//"%Rayleigh_Processing_QC",PrintAll,&
-         N_Obs_Rayleigh_Actual,error_flag)
+         fileunit,trim(prefix)//"%Rayleigh_Processing_QC",PrintAll,error_flag)
     IF (error_flag .ne. no_error) return
     
     return
@@ -7244,16 +7180,16 @@ contains
 ! L2B%PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(o)%Obs_Mie_Bin_QC(r)%&
 !             Hlos_Error_Estimate = some_number
 !
-! but in stead define little subroutines/functions to fill/retrieve these 
-! elements like this:
+! but in stead define little subroutines/functions to fill/retrieve these elements
+! like this:
 !
 ! call Set_L2B_PCD_Mie_ProcQC(obs=o,bin=r,Hlos_Error_Estimate=some_number)
 !
 ! This is also done in the example below (and we do a similar thing with our
 ! FH, MPH, SPH datastructures).
-! This however is a lot of extra work, and maybe it does not add very much
-! to the readability of the code.
-! Michael, Christophe, what do you think we should do?
+! This however is a lot of extra work, and maybe it does not add very much to the
+! readability of the code.
+! David, Christophe, what do you think we should do?
 ! JK, 12-mar-2007
     subroutine Update_L2B_PCD_N_Obs_Actual(PCD_ADS, &
          N_Obs_Mie_Actual0, N_Obs_Rayleigh_Actual0, error_flag)

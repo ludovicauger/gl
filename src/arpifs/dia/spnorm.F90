@@ -57,7 +57,7 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,&
 USE YOMCT0   , ONLY : NSTOP    ,NSPPR    ,NPROC    ,LNHDYN   ,&
  & LREFOUT  ,LREFGEN  ,LELAM  
 USE YOMCT3   , ONLY : NSTEP
-USE YOMLUN   , ONLY : NULOUT, RESERVE_LUN, FREE_LUN
+USE YOMLUN   , ONLY : NULOUT   ,NULREF
 USE YOMSPNRM , ONLY : AVNRMDIV
 USE YOMMP    , ONLY : MYPROC   ,NPSP
 USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
@@ -151,7 +151,6 @@ LOGICAL :: LLSPQ,  LLSPO3
 
 INTEGER(KIND=JPIM) :: IT, IQ, IO3,  ISPD, ISVD, ILEV, ILEVX, ILEVXG,&
  & IOMASTER, INSMAX, JLEV, JVAR, INUMSPFLDS, IFTHER 
-INTEGER(KIND=JPIM) :: IULTMP
 
 REAL(KIND=JPRB) :: ZDDIF, ZDIV1, ZDIVAVE, ZEPS, ZERROR, ZKDIF,&
  & ZKE1, ZKEAVE, ZRDIF, ZSDDIF, ZSDREF, ZSKDIF, &
@@ -526,54 +525,52 @@ IF (MYPROC == IOMASTER) THEN
     ELSE
       WRITE(CLNAME,'("ref_",I4.4,"_",I4.4)') INSMAX, NSTOP
     ENDIF
-    IULTMP = RESERVE_LUN()
-    OPEN(IULTMP,FILE=CLNAME)
+    OPEN(NULREF,FILE=CLNAME)
     IF (LRWSDLR) THEN
       CLSP='   LOG(PRESIMS)   '
     ELSE
       CLSP='   LOG(PREHYDS)   '
     ENDIF
-    WRITE(IULTMP,'(1(1X,2A,1X,E21.15))') TRIM(CLTEXT),CLSP,ZSPNORM  
+    WRITE(NULREF,'(1(1X,2A,1X,E21.15))') TRIM(CLTEXT),CLSP,ZSPNORM  
     IF (IFTHER > 0 .AND. INUMSPFLDS>0 .AND. LLSPQ) THEN
-      WRITE(IULTMP,'(6(1X,A))') 'LEV'&
+      WRITE(NULREF,'(6(1X,A))') 'LEV'&
        & ,'    VORTICITY        ', '    DIVERGENCE       '&
        & ,'   TEMPERATURE       ', '    HUMIDITY         '&
        & ,'   KINETIC ENERGY    '  
-      WRITE(IULTMP,'(1X,A,5(1X,E21.15))')&
+      WRITE(NULREF,'(1X,A,5(1X,E21.15))')&
        & 'AVE',ZVORAVE,ZDIVAVE,ZTHEAVE(IT),ZGFLAVE(IQ),ZKEAVE  
     ELSEIF(IFTHER > 0 .AND. (.NOT.LLSPQ))THEN
-      WRITE(IULTMP,'(5(1X,A))') 'LEV'&
+      WRITE(NULREF,'(5(1X,A))') 'LEV'&
        & ,'    VORTICITY        '&
        & ,'    DIVERGENCE       '&
        & ,'   TEMPERATURE       '&
        & ,'   KINETIC ENERGY    '  
-      WRITE(IULTMP,'(1X,A,4(1X,E21.15))')&
+      WRITE(NULREF,'(1X,A,4(1X,E21.15))')&
        & 'AVE',ZVORAVE,ZDIVAVE,ZTHEAVE(IT),ZKEAVE  
     ELSE
-      WRITE(IULTMP,'(5(1X,A))') 'LEV'&
+      WRITE(NULREF,'(5(1X,A))') 'LEV'&
        & ,'    VORTICITY        '&
        & ,'    DIVERGENCE       '&
        & ,'   KINETIC ENERGY    '  
-      WRITE(IULTMP,'(1X,A,3(1X,E21.15))')&
+      WRITE(NULREF,'(1X,A,3(1X,E21.15))')&
        & 'AVE',ZVORAVE,ZDIVAVE,ZKEAVE  
     ENDIF
     DO JLEV=1,ILEVXG
       IF (IFTHER > 0 .AND. INUMSPFLDS>0 .AND. LLSPQ) THEN
-        WRITE(IULTMP,'(1X,I3,5(1X,E21.15))')JLEV &
+        WRITE(NULREF,'(1X,I3,5(1X,E21.15))')JLEV &
          & ,ZVORNORM(JLEV),ZDIVNORM(JLEV)&
          & ,ZTHENORM(JLEV,IT),ZGFLNORM(JLEV,IQ),ZKENORM(JLEV)  
       ELSEIF(IFTHER > 0 .AND. (.NOT.LLSPQ))THEN
-        WRITE(IULTMP,'(1X,I3,4(1X,E21.15))')JLEV &
+        WRITE(NULREF,'(1X,I3,4(1X,E21.15))')JLEV &
          & ,ZVORNORM(JLEV),ZDIVNORM(JLEV)&
          & ,ZTHENORM(JLEV,IT),ZKENORM(JLEV)  
       ELSE
-        WRITE(IULTMP,'(1X,I3,3(1X,E21.15))')JLEV &
+        WRITE(NULREF,'(1X,I3,3(1X,E21.15))')JLEV &
          & ,ZVORNORM(JLEV),ZDIVNORM(JLEV)&
          & ,ZKENORM(JLEV)  
       ENDIF
     ENDDO
-    CLOSE(IULTMP)
-    CALL FREE_LUN(IULTMP)
+    CLOSE(NULREF)
   ENDIF
 
 !     ------------------------------------------------------------------
@@ -590,20 +587,19 @@ IF (MYPROC == IOMASTER) THEN
     INQUIRE(FILE=CLNAME,EXIST=LLEXIST)
     IF( LLEXIST )THEN
 
-      IULTMP = RESERVE_LUN()
-      OPEN(IULTMP,FILE=CLNAME,ACTION='READ')
+      OPEN(NULREF,FILE=CLNAME,ACTION='READ')
 
 !  Surface Pressure
 
-      READ(IULTMP,'(1X,A35,1X,E21.15)') CLDUMMY,ZSPNORM1
+      READ(NULREF,'(1X,A35,1X,E21.15)') CLDUMMY,ZSPNORM1
       ZSP=ZSPNORM(1)-ZSPNORM1
       ZERROR=ZSP/ZSPNORM1
       ZERROR=SQRT(ZERROR*ZERROR)*100._JPRB
 
 !  Skip over header and AVE line
 
-      READ(IULTMP,'(A)') CLDUMMY
-      READ(IULTMP,'(A)') CLDUMMY
+      READ(NULREF,'(A)') CLDUMMY
+      READ(NULREF,'(A)') CLDUMMY
       ZEPS=1.E-20_JPRB
       ZSKDIF=0.0_JPRB
       ZSKREF=0.0_JPRB
@@ -620,11 +616,11 @@ IF (MYPROC == IOMASTER) THEN
 
       DO JLEV=1,ILEVXG
         IF (IFTHER > 0 .AND. INUMSPFLDS>0 .AND. LLSPQ) THEN
-          READ(IULTMP,'(1X,I3,5(1X,E21.15))')ILEV,ZVOR1,ZDIV1,ZTHET,ZGFLQ,ZKE1
+          READ(NULREF,'(1X,I3,5(1X,E21.15))')ILEV,ZVOR1,ZDIV1,ZTHET,ZGFLQ,ZKE1
         ELSEIF(IFTHER > 0 .AND. (.NOT.LLSPQ))THEN
-          READ(IULTMP,'(1X,I3,4(1X,E21.15))')ILEV,ZVOR1,ZDIV1,ZTHET,ZKE1
+          READ(NULREF,'(1X,I3,4(1X,E21.15))')ILEV,ZVOR1,ZDIV1,ZTHET,ZKE1
         ELSE
-          READ(IULTMP,'(1X,I3,3(1X,E21.15))')ILEV,ZVOR1,ZDIV1,ZKE1
+          READ(NULREF,'(1X,I3,3(1X,E21.15))')ILEV,ZVOR1,ZDIV1,ZKE1
         ENDIF
         IF( ILEV /= JLEV )THEN
           WRITE(NULOUT,'(" SPNORM: PROBLEM IN READING REFERENCE ",&
@@ -682,8 +678,7 @@ IF (MYPROC == IOMASTER) THEN
         ENDIF
       ENDDO
 
-      CLOSE(IULTMP)
-      CALL FREE_LUN(IULTMP)
+      CLOSE(NULREF)
 
 !  Display results of error calculation
 
@@ -692,26 +687,24 @@ IF (MYPROC == IOMASTER) THEN
       ELSE
         WRITE(CLNAME,'("res_",I4.4,"_",I4.4)') INSMAX, NSTOP
       ENDIF
-      IULTMP = RESERVE_LUN()
-      OPEN(IULTMP,FILE=CLNAME)
-      WRITE(IULTMP,'(" ")')
-      WRITE(IULTMP,'(" ")')
-      WRITE(IULTMP,'(" ")')
-      WRITE(IULTMP,'(15X,"Results of ERROR calculation")')
-      WRITE(IULTMP,'(" ")')
-      WRITE(IULTMP,'(" ")')
-      WRITE(IULTMP,'(" ")')
-      WRITE(IULTMP,'(" The error calculated from the results"," shows")')
+      OPEN(NULREF,FILE=CLNAME)
+      WRITE(NULREF,'(" ")')
+      WRITE(NULREF,'(" ")')
+      WRITE(NULREF,'(" ")')
+      WRITE(NULREF,'(15X,"Results of ERROR calculation")')
+      WRITE(NULREF,'(" ")')
+      WRITE(NULREF,'(" ")')
+      WRITE(NULREF,'(" ")')
+      WRITE(NULREF,'(" The error calculated from the results"," shows")')
       IF( ZERROR > 1.0_JPRB )THEN
-        WRITE(IULTMP,'(" that the calculations are NOT correct")')
+        WRITE(NULREF,'(" that the calculations are NOT correct")')
       ELSE
-        WRITE(IULTMP,'(" that the calculations are correct")')
+        WRITE(NULREF,'(" that the calculations are correct")')
       ENDIF
-      WRITE(IULTMP,'(" ")')
-      WRITE(IULTMP,'(" The maximum error is = ",F15.5," %")')ZERROR
-      WRITE(IULTMP,'(" ")')
-      CLOSE(IULTMP)
-      CALL FREE_LUN(IULTMP)
+      WRITE(NULREF,'(" ")')
+      WRITE(NULREF,'(" The maximum error is = ",F15.5," %")')ZERROR
+      WRITE(NULREF,'(" ")')
+      CLOSE(NULREF)
     ENDIF
   ENDIF
 

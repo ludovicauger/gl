@@ -15,7 +15,7 @@ CREATE VIEW obsort_scatt_body AS
    WHERE obstype = $scatt
      AND (   ($all = 1)
 	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
-	  OR ($all = 2 ) )
+	  OR ($all = 2 AND zone@hdr = 1) )
      AND  paral($pe, target)
      AND  scatt_body.len > 0
      AND  scatt_body.len == body.len

@@ -269,10 +269,7 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
 !.............................................................
     ELSEIF (iotp == NLIMB) THEN
       KTNBDATA(ipool,NLIMB,1) = KTNBDATA(ipool,NLIMB,1) + 1
-!*DP*  préventif autres limb
-      IF (icodmes == NGPSRO) THEN ! (gpsro)
-        KTNBDATA(ipool,NLIMB,2) = KTNBDATA(ipool,NLIMB,2) + 1
-      ENDIF
+
     ELSE
       WRITE(BATOUT,*)  'Decompte : donnee inconnue obstype-codetype',iotp,icodmes
 

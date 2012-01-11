@@ -40,20 +40,21 @@ SUBROUTINE SUFPMOVE(PMUCEN,PLOCEN,PGELAM,PGELAT,KDLUX,KDGUX)
 !     Author.
 !     -------
 !        Ryad El Khatib *METEO-FRANCE*
-!        Original : 99-07-30
 
 !     Modifications.
 !     --------------
-!      Ryad El Khatib : 01-03-15 Remove Shared Memory code
-!      R. El Khatib : 01-12-06 Cleaning sm variables
-!      R. El Khatib : 01-08-07 Pruning options
-!      R. El Khatib : 03-04-17 Phasing/B-level distribution
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      R.Zaaboul     12-Dec-2003 CY28 phasing call to BROADCINT
-!      A.Bogatchev   08-Oct-2004 CY29 remove include  BROADCINT
-!      O.Spaniel     03-03-2006 CY31 Phasing
-!      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
-!      S. Martinez  : 27-Sep-2010 replace calls to BROADCINT by direct calls to MPL_BROADCAST
+!        Original : 99-07-30
+!  Ryad El Khatib : 01-03-15 Remove Shared Memory code
+!    R. El Khatib : 01-12-06 Cleaning sm variables
+!        R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 03-04-17 Phasing/B-level distribution
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R.Zaaboul     12-Dec-2003 CY28 phasing call to BROADCINT
+!        A.Bogatchev   08-Oct-2004 CY29 remove include  BROADCINT
+!        O.Spaniel     03-03-2006 CY31 Phasing
+!        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!        S. Martinez  : 27-Sep-2010 replace calls to BROADCINT by direct calls to
+!                                   MPL_BROADCAST
 !     ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,7 +66,7 @@ USE YOMDIM , ONLY   : NFLEVL   ,NFLSUR   ,NSPEC2   ,NDGUXG   ,&
 USE YOMLUN , ONLY   : NULOUT   ,NULNAM
 USE YOMGEM , ONLY   : NGPTOT   ,NGPTOTG
 USE YOMMP  , ONLY   : MYPROC   ,MYSETV   ,NBSETSP
-USE YOMGC  , ONLY   : YRGSGEOM_NB
+USE YOMGC  , ONLY   : GELAM    ,GELAT
 USE YOM_YGFL , ONLY : YGFL
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 USE MPL_MODULE , ONLY : MPL_BROADCAST
@@ -190,9 +191,9 @@ IF (MYPROC /= IOMASTER) THEN
     CALL DIWRGRID_SEND(IOMASTER,1,ZGPVOR(1,JF),ITAG)
   ENDDO
   ITAG=1+NFLEVG+1
-  CALL DIWRGRID_SEND(IOMASTER,1,YRGSGEOM_NB%GELAM,ITAG)
+  CALL DIWRGRID_SEND(IOMASTER,1,GELAM,ITAG)
   ITAG=1+NFLEVG+2
-  CALL DIWRGRID_SEND(IOMASTER,1,YRGSGEOM_NB%GELAT,ITAG)
+  CALL DIWRGRID_SEND(IOMASTER,1,GELAT,ITAG)
 ELSE
 ! Receive data
   ALLOCATE(ZGPVORG(NGPTOTG,NFLEVL))
@@ -207,12 +208,12 @@ ELSE
       CALL DIWRGRID_RECV(1,ZGPVOR(1,JF),ITAG,ZGPVORG(1,JF))
     ENDDO
     ITAG=1+NFLEVG+1
-    CALL DIWRGRID_RECV(1,YRGSGEOM_NB%GELAM,ITAG,ZGELAMG)
+    CALL DIWRGRID_RECV(1,GELAM,ITAG,ZGELAMG)
     ITAG=1+NFLEVG+2
-    CALL DIWRGRID_RECV(1,YRGSGEOM_NB%GELAT,ITAG,ZGELATG)
+    CALL DIWRGRID_RECV(1,GELAT,ITAG,ZGELATG)
   ELSE
-    ZGELAMG(1:NGPTOT)=YRGSGEOM_NB%GELAM(1:NGPTOT)
-    ZGELATG(1:NGPTOT)=YRGSGEOM_NB%GELAT(1:NGPTOT)
+    ZGELAMG(1:NGPTOT)=GELAM(1:NGPTOT)
+    ZGELATG(1:NGPTOT)=GELAT(1:NGPTOT)
     ZGPSPG (1:NGPTOT)=ZGPSP (1:NGPTOT)
     DO JF=1,NFLEVG
       ZGPVORG(1:NGPTOT,JF)=ZGPVOR(1:NGPTOT,JF)

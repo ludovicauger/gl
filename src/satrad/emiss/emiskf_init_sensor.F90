@@ -121,7 +121,7 @@ SUBROUTINE EMISKF_INIT_SENSOR (MSENSOR, NCHAN, CHANLIST)
 
     CH=SE%I2C(I)
     WRITE (S,'(I4)') CH; S=ADJUSTL(S)
-    PATH = 'emiskf.unformatted/'//TRIM(CHSENSOR(MSENSOR))//'_'//TRIM(S)//'.bin'
+    PATH = 'emiskf.cycle/'//TRIM(CHSENSOR(MSENSOR))//'_'//TRIM(S)//'.dat'
 
     INQUIRE (FILE=PATH, EXIST=EXIST)
 

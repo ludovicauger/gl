@@ -59,8 +59,7 @@ USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC &
                   & , OMG_SU, OMG_OM, OMG_DD, OMG_SS, OMG_BC
 USE YOEAERSNK ,ONLY : RRHTAB
 USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER 
-USE YOMLUN    ,ONLY : NULOUT
-!USE YOEDBUG   ,ONLY : KSTPDBG, NSTPDBG
+USE YOEDBUG   ,ONLY : KSTPDBG, NSTPDBG
 
 IMPLICIT NONE
 
@@ -79,7 +78,7 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: KNWAVL, KTWAVL(19)
 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PAPH(KLON,0:KLEV)    , PT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PAEROK(KLON,KLEV,KACTAERO), PCAERO(KLON,KLEV,KACTAERO)
-REAL(KIND=JPRB)   ,INTENT(IN)  :: PDZ(KLON,KLEV)            , PO3(KLON,KLEV)            , PRHCL(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)  ::  PDZ(KLON,KLEV)           , PO3(KLON,KLEV)            , PRHCL(KLON,KLEV)
 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PAERMSS(KLON,KLEV,KACTAERO), PAERTAU(KLON,KLEV,KACTAERO), PAERTAUO(KLON,KLEV,3)
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PAERMSST(KLON,KACTAERO)    
@@ -91,7 +90,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PLISIS(KLON,NWLID,0:KLEV), PLISIT(KLON,NWLID,0
 !*       0.5   LOCAL VARIABLES
 !              ---------------
 
-INTEGER(KIND=JPIM) :: IAER, IBIN, ICAER, IEFRH, IIRH, ITAER, ITYP, IWAVL
+INTEGER(KIND=JPIM) :: IAER, IBIN, ICAER, ITAER, ITYP, IWAVL
 INTEGER(KIND=JPIM) :: JAER, JK, JL, JTAB, JWAVL
 INTEGER(KIND=JPIM) :: INAER(15), IRH(KLON,KLEV)
 LOGICAL :: LLPRINT
@@ -102,21 +101,18 @@ REAL(KIND=JPRB) :: ZAEROMGT(KLON,KACTAERO,19)  , ZAERASYT(KLON,KACTAERO,19)
 REAL(KIND=JPRB) :: ZAP(KLON,KLEV), ZCLD(KLON,KLEV), ZCO2(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDP(KLON,KLEV), ZNO2(KLON,KLEV)
 
-#include "aer_lidsim.intfb.h"
+!!!#include "aer_lidsim.intfb.h"
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_BDGTMSS',0,ZHOOK_HANDLE)
 
 LLPRINT=.FALSE.
-!DO JL=1,NSTPDBG
-!  IF (KSTEP == KSTART .OR. KSTEP == KSTPDBG(JL)) THEN
-!    LLPRINT=.TRUE.
-!  ENDIF
-!ENDDO
-
-IF (LLPRINT) WRITE(NULOUT,9001)
-9001 format(1x,'just entering AER_BDGTMSS')
+DO JL=1,NSTPDBG
+  IF (KSTEP == KSTART .OR. KSTEP == KSTPDBG(JL)) THEN
+    LLPRINT=.TRUE.
+  ENDIF
+ENDDO
 
 !-- units:
 !   ------
@@ -145,9 +141,6 @@ PAERTAUF(KIDIA:KFDIA,:)=0._JPRB
 PAERMSS(KIDIA:KFDIA,1:KLEV,1:KACTAERO)= 0.0_JPRB
 PAERTAUO(KIDIA:KFDIA,1:KLEV,1:3)=0._JPRB
 
-!-- the effective relative humidity is the low value (20%) assumed for hydrophobic component of OM
-IEFRH=3
-
 IF (KWHAT == 0) THEN 
 !-- inputs PCAERO is aerosol density in kg cm-3 
 
@@ -155,7 +148,6 @@ IF (KWHAT == 0) THEN
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       ZETA(JL,JK)= (PAPH(JL,JK-1)+PAPH(JL,JK))/(2._JPRB*PAPH(JL,KLEV))
-      ZDP(JL,JK) =  PAPH(JL,JK)-PAPH(JL,JK-1)
       DO JTAB=1,12
         IF (PRHCL(JL,JK)*100._JPRB > RRHTAB(JTAB)) THEN
           IRH(JL,JK)=JTAB
@@ -195,29 +187,26 @@ IF (KWHAT == 0) THEN
 
       DO JK=1,KLEV
         DO JL=KIDIA,KFDIA
-          IIRH=IRH(JL,JK)
           IF (ITYP == 1) THEN
-            ZALF(JAER)=ALF_SS( IIRH ,IWAVL,IBIN)
-            ZOMG(JAER)=OMG_SS( IIRH ,IWAVL,IBIN)
-            ZASY(JAER)=ASY_SS( IIRH ,IWAVL,IBIN)
+            ZALF(JAER)=ALF_SS(IRH(JL,JK),IWAVL,IBIN)
+            ZOMG(JAER)=OMG_SS(IRH(JL,JK),IWAVL,IBIN)
+            ZASY(JAER)=ASY_SS(IRH(JL,JK),IWAVL,IBIN)
           ELSEIF (ITYP == 2) THEN
             ZALF(JAER)=ALF_DD(IBIN,IWAVL)
             ZOMG(JAER)=OMG_DD(IBIN,IWAVL)
             ZASY(JAER)=ASY_DD(IBIN,IWAVL)
           ELSEIF (ITYP == 3) THEN
-!-- for bin 2 (hydrophobic), use the 20% value of the OM optical properties
-            IF (IBIN == 2) IIRH=IEFRH
-            ZALF(JAER)=ALF_OM( IIRH ,IWAVL)
-            ZOMG(JAER)=OMG_OM( IIRH ,IWAVL)
-            ZASY(JAER)=ASY_OM( IIRH ,IWAVL)
+            ZALF(JAER)=ALF_OM(IRH(JL,JK),IWAVL)
+            ZOMG(JAER)=OMG_OM(IRH(JL,JK),IWAVL)
+            ZASY(JAER)=ASY_OM(IRH(JL,JK),IWAVL)
           ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
             ZALF(JAER)=ALF_BC(IWAVL)
             ZOMG(JAER)=OMG_BC(IWAVL)
             ZASY(JAER)=ASY_BC(IWAVL)
           ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8) THEN
-            ZALF(JAER)=ALF_SU( IIRH ,IWAVL)
-            ZOMG(JAER)=OMG_SU( IIRH ,IWAVL)
-            ZASY(JAER)=ASY_SU( IIRH ,IWAVL)
+            ZALF(JAER)=ALF_SU(IRH(JL,JK),IWAVL)
+            ZOMG(JAER)=OMG_SU(IRH(JL,JK),IWAVL)
+            ZASY(JAER)=ASY_SU(IRH(JL,JK),IWAVL)
 !-- SO2 does not contribute to optical depth, only SO4 does.
             IF (ITYP == 5 .AND. IBIN == 2) THEN
               ZALF(JAER)=0._JPRB
@@ -335,18 +324,16 @@ IF (KWHAT == 2) THEN
         IBIN=INAER(JAER)-ITYP*10
 !-- ITYP is the aerosol type 1:SS,   2:DD,   3:OM,   4:BC,   5:SU,   6:SU     
 !   IBIN is the bin index: 1-3:SS, 1-3:DD,   1:OM
-        IIRH=IRH(JL,JK)
-        IF (ITYP == 3 .AND. IBIN == 2) IIRH=IEFRH
         IF (ITYP == 1) THEN
-          ZALF(JAER)=ALF_SS( IIRH ,IWAVL,IBIN)
+          ZALF(JAER)=ALF_SS(IRH(JL,JK),IWAVL,IBIN)
         ELSEIF (ITYP == 2) THEN
           ZALF(JAER)=ALF_DD(IBIN,IWAVL)
         ELSEIF (ITYP == 3) THEN
-          ZALF(JAER)=ALF_OM( IIRH ,IWAVL)
+          ZALF(JAER)=ALF_OM(IRH(JL,JK),IWAVL)
         ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
           ZALF(JAER)=ALF_BC(IWAVL)
         ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8) THEN
-          ZALF(JAER)=ALF_SU( IIRH ,IWAVL)
+          ZALF(JAER)=ALF_SU(IRH(JL,JK),IWAVL)
           IF (ITYP == 5 .AND. IBIN == 2) THEN
             ZALF(JAER)=0._JPRB
           ENDIF
@@ -357,6 +344,8 @@ IF (KWHAT == 2) THEN
         PAERTAU(JL,JK,JAER)=PCAERO(JL,JK,JAER)
         PAERTAUT(JL,JAER,1)=PAERTAUT(JL,JAER,1)+PAERTAU(JL,JK,JAER)
         
+        ZDP(JL,JK)=PAPH(JL,JK)-PAPH(JL,JK-1)
+
         IF (ZALF(JAER) /= 0.0_JPRB .OR. ZDP(JL,JK) /=0.0_JPRB ) THEN 
           PAERMSS(JL,JK,JAER)=PAERTAU(JL,JK,JAER)*RG/(ZDP(JL,JK)*ZALF(JAER)*1000._JPRB)
         ENDIF
@@ -373,6 +362,7 @@ ENDIF
 
 !-----------------------------------------------------------------------
 
+!
 !*         2.     LIDAR SIGNAL SIMULATIONS AT 355, 532 and 1064 nm
 !                 ------------------------------------------------
 
@@ -387,24 +377,20 @@ IF (LAERLISI) THEN
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       ZAP(JL,JK)=(PAPH(JL,JK)+PAPH(JL,JK-1))*0.5_JPRB
-      ZDP(JL,JK)= PAPH(JL,JK)-PAPH(JL,JK-1)
       ZCO2(JL,JK)=5.014E-06_JPRB
       ZCLD(JL,JK)=0._JPRB
       ZNO2(JL,JK)=1.E-07_JPRB
     ENDDO
   ENDDO
-
-  CALL AER_LIDSIM &
-    &( KIDIA , KFDIA, KLON, KLEV, KACTAERO, &
-    &  PAEROK, PAPH , ZAP , ZCO2, ZCLD    , &
-    &  ZDP   , PDZ  , ZNO2, PO3 , PRHCL   , PT , &
-    &  PLISIS, PLISIT &
-    &)     
-
+!
+!  CALL AER_LIDSIM &
+!    &( KIDIA , KFDIA, KLON, KLEV , KACTAERO, &
+!    &  PAEROK, PAPH , ZAP , ZCO2 , ZCLD , &
+!    &  ZDP   , ZNO2 , PO3 , PRHCL, PT   , &
+!    &  PLISIS, PLISIT &
+!    &)     
+!
 ENDIF
-
-IF (LLPRINT) WRITE(NULOUT,9002)
-9002 format(1x,'just about to come out of AER_BDGTMSS')
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_BDGTMSS',1,ZHOOK_HANDLE)

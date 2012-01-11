@@ -9,7 +9,6 @@ SUBROUTINE CANCER
 !   MS 03/01  adds LVERAL
 !   FT 03/02  debug rejet 2e composante vent
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   J.Hague :     21-Mar-2011 YGOM Derived type added
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -36,7 +35,7 @@ USE QAKEKI   , ONLY : NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,&
  & NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,NCLNIN  
 USE QAVARA   , ONLY : NVXINV   ,NVMXINV
 USE QACTEX   , ONLY : LVERAL
-USE GOMS_MIX , ONLY : YGOM
+USE GOMS_MIX     , ONLY : YGOMEC, NGOMS1D
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: INBCLL(JPMXVAR,JPNOTP,0:25), ICUMCL(JPMXVAR,JPNOTP,0:22)
@@ -148,8 +147,8 @@ ICODW(:,:) = 0
 ! mise a jour de ECEMIS qui a servi au rejet des parametres de surface
 ! selon le masque terre/mer d'interpolation du guess.
 IF (LSLREJ) THEN
-  DO JOBS = 1 , YGOM%NGOMS1D
-    YGOM%YEC(JOBS)%ECEMIS=YGOM%YEC(JOBS)%ECEMIS-REAL(INT(YGOM%YEC(JOBS)%ECEMIS),JPRB)
+  DO JOBS = 1 , NGOMS1D
+    YGOMEC(JOBS)%ECEMIS=YGOMEC(JOBS)%ECEMIS-REAL(INT(YGOMEC(JOBS)%ECEMIS),JPRB)
   ENDDO
 ENDIF
 
@@ -171,7 +170,7 @@ DO JOBS = 1 , NOBTOT
   INOW      = 0
   IPOSM    = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
   IF (ZALT /= RMDI) THEN
-    ZALTDIF = ABS(ZALT-YGOM%YEC(IPOSM)%ECOROG/RG)
+    ZALTDIF = ABS(ZALT-YGOMEC(IPOSM)%ECOROG/RG)
   ELSE
     ZALTDIF = 0.0_JPRB
   ENDIF

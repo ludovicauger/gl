@@ -12,7 +12,7 @@ CREATE VIEW satbody_allsky AS
        tbvalue@allsky_body,
        tbvaluead@allsky_body,
        tbvaluetl@allsky_body,
-       datum_tbflag@allsky_body UPDATED,
+       datum_tbflag@allsky_body
     FROM timeslot_index, index, hdr, sat, allsky, allsky_body
    WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
      AND kset = $kset

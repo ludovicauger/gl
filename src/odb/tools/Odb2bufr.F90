@@ -82,7 +82,6 @@ END INTERFACE
     character(len=4)                  :: quality
     character(len=4)                  :: c_up_no
     logical  :: summary, qc, fos, dep
-    logical  :: llconv
 
     INTEGER(KIND=JPIM), parameter :: nsubtypes = 255
     logical LLtake(nsubtypes)
@@ -286,12 +285,11 @@ END INTERFACE
  fb_views( 3) = 'fb_gethdr'
  fb_views( 4) = 'fb_getbody'
  fb_views( 5) = 'fb_geterrstat'
- fb_views( 6) = 'fb_getresat'
+ fb_views( 6) = 'fb_getreo3'
  fb_views( 7) = 'fb_getatovs_pred'
  fb_views( 8) = 'fb_getscatt'
  fb_views( 9) = 'fb_getscatt_body'
- fb_views(10) = 'fb_gettypes_sat'
- j=10
+ j=9
  do i=1,number_of_updates
    c_up_no=' '
    write(c_up_no,'(i4)') i
@@ -395,20 +393,10 @@ END INTERFACE
     endif
   endif ! if (LL_use_twindow)
 
-  llconv=.false.
-  viewname = 'fb_gettypes_sat'
+  viewname = 'fb_gettypes'
   rc = ODB_select(h, viewname, nrows_types, ncols_types, nra=nra, poolno=poolno)
   allocate(ztypes(nra,0:ncols_types))
   rc = ODB_get(h, viewname, ztypes, nrows_types, ncols_types, poolno=poolno)
-  if (nrows_types <=0) then
-    goto 11111
-    deallocate(ztypes)
-    viewname = 'fb_gettypes'
-    rc = ODB_select(h, viewname, nrows_types, ncols_types, nra=nra, poolno=poolno)
-    allocate(ztypes(nra,0:ncols_types))
-    rc = ODB_get(h, viewname, ztypes, nrows_types, ncols_types, poolno=poolno)
-    llconv=.true.
-  end if
   rc = ODB_cancel(h, viewname, poolno=poolno)
   allocate(types(nra,ncols_types))
   types(1:nrows_types,1:ncols_types) = ztypes(1:nrows_types,1:ncols_types)
@@ -420,7 +408,6 @@ END INTERFACE
 
     subtype = types(jtypes, 1)  ! Hard coded column#1 ; use ODB_varindex instead !!
     bufrtype = types(jtypes, 2) ! Hard coded column#2 ; use ODB_varindex instead !!
-    if (.not.llconv) &
     satinst   = types(jtypes, 3) ! Hard coded column#3 ; use ODB_varindex instead !!
 
     if (.not.LLtake(subtype)) then
@@ -430,7 +417,6 @@ END INTERFACE
 
     z(1) = subtype
     z(2) = bufrtype
-    if (llconv) satinst = 0
     z(3) = satinst
  
 
@@ -604,19 +590,19 @@ END INTERFACE
     end do
 
     print*,' done allocation for update-----'
-!-- Get resat
+!-- Get reo3
 !   --------
 
-    viewname = 'fb_getresat'
-    rc = ODB_select(h, viewname, nrows_resat,ncols_resat, nra=nra, poolno=poolno, &
+    viewname = 'fb_getreo3'
+    rc = ODB_select(h, viewname, nrows_reo3,ncols_reo3, nra=nra, poolno=poolno, &
                     setvars=cvar, values=z)
 
-    allocate(resat(nra,0:ncols_resat))
-    rc = ODB_get(h, viewname, resat, nrows_resat, ncols_resat, poolno=poolno)
+    allocate(reo3(nra,0:ncols_reo3))
+    rc = ODB_get(h, viewname, reo3, nrows_reo3, ncols_reo3, poolno=poolno)
     rc = ODB_cancel(h, viewname, poolno=poolno)
 
-    where( resat(1:nrows_resat,3:ncols_resat) == -nvind)
-           resat(1:nrows_resat,3:ncols_resat) = rvind
+    where( reo3(1:nrows_reo3,3:ncols_reo3) == -nvind)
+           reo3(1:nrows_reo3,3:ncols_reo3) = rvind
     end where
 
     if( subtype == 54 .or. subtype == 55 .or. subtype == 57 .or. &
@@ -940,10 +926,10 @@ END INTERFACE
 
            case ( 206 )
 
-!            resat ozone
+!            REO3 ozone
 !            ----------
 
-             print*,'resat processing ------> ',subtype
+             print*,'REO3 processing ------> ',subtype
 
              if(summary) then
                 call odb2bufr_summary(iunit1,ierr)
@@ -1256,19 +1242,19 @@ END INTERFACE
              print*,'RADIO processing ------> ', subtype
 
              if(summary) then
-                call odb2bufr_summary_displaced_data(iunit1,ierr)
+                call odb2bufr_summary(iunit1,ierr)
              end if
 
              if(qc) then
-                call odb2bufr_qc_250_displaced_data(iunit2,ierr)
+                call odb2bufr_qc_250(iunit2,ierr)
              end if
 
              if(fos) then
-                call odb2bufr_fos_250_displaced_data(iunit3,ierr)
+                call odb2bufr_fos_250(iunit3,ierr)
              end if
 
              if(dep) then
-                call odb2bufr_dep_250_displaced_data(iunit4,ierr)
+                call odb2bufr_dep_250(iunit4,ierr)
              end if
 
 
@@ -1296,7 +1282,7 @@ END INTERFACE
     if (allocated(bufrlen)) deallocate(bufrlen)
     if (allocated(bufroff)) deallocate(bufroff)
     if (allocated(update)) deallocate(update)
-    if (allocated(resat)) deallocate(resat)
+    if (allocated(reo3)) deallocate(reo3)
     if( subtype == 54 .or. subtype == 55 .or. subtype == 57 .or. &
         subtype == 89 .or. subtype == 189 ) then
 !       if (allocated(sat)) deallocate(sat)
@@ -1324,10 +1310,10 @@ END INTERFACE
  
  call getmemstat(0, 'ODB2BUFR before ODB_CLOSE')
 
-11111 continue
  rc = ODB_close(h) ! Doesn't save anything; see ODB_open( ... 'READONLY' ...)
 
  rc = ODB_end()
+
  IF (LHOOK) CALL DR_HOOK('ODB2BUFR',1,ZHOOK_HANDLE)
  
 CONTAINS

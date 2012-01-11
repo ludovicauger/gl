@@ -44,7 +44,7 @@ SUBROUTINE ERRSTAT(KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,PLAT,PLON,PTIMDIF,&
 
 !        OBSPERR  - OBS. PRSISTENCE ERROR
 !        OBSERR   - OBS. ERROR
-!        FINOEREV - FINAL OBS. ERROR
+!        FINOERR  - FINAL OBS. ERROR
 
 !     MODIFICATIONS
 !     -------------
@@ -56,12 +56,9 @@ SUBROUTINE ERRSTAT(KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,PLAT,PLON,PTIMDIF,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARCMA   , ONLY : JPMXVAR
-USE YOMANCS  , ONLY :      RMDI     ,RADIANS  ,RMINPHOU ,RREDPERR,EPSMAC   ,&
+USE YOMANCS  , ONLY :      RMDI     ,RADIANS  ,EPSMAC   ,&
  & RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
  & R3LES    ,R4IES    ,R4LES    ,RTT  
-USE YOMLIM   , ONLY : RLAT20   ,RP700    ,RP250
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMMKODB , ONLY : LERRPERS
 USE YOMLUN   , ONLY : NULOUT
 
@@ -90,9 +87,9 @@ LOGICAL :: LLMESAGE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "finoerev.intfb.h"
+#include "finoerr.intfb.h"
 #include "obserr.intfb.h"
-#include "pererev.intfb.h"
+#include "obsperr.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -116,11 +113,8 @@ LLMESAGE = .FALSE.
 !*          2.1         PERSISTENCE ERROR
 
 IF(LERRPERS)      THEN
-  CALL PEREREV(KVNM,PPRES,PLAT,PTIMDIF,&
-   & PWEIGHT,&
-   & NULOUT,NVNUMB,JPMXVAR,RLAT20,RP700,RP250,&
-   & RREDPERR,RMINPHOU,RADIANS,RMDI,&
-   & PPERR)  
+  CALL OBSPERR(KVNM,PPRES,PLAT,PTIMDIF,&
+   & PWEIGHT,PPERR)  
   IF(PPERR == RMDI)        THEN
     WRITE(NULOUT,'(''0ERRSTAT; PERSISTENCE ERROR'',&
      & '' NOT ASSIGNED,'',&
@@ -145,7 +139,7 @@ ENDIF
 
 !*          2.3         FINAL OBSERVATION ERROR
 
-CALL FINOEREV(PPERR,POERR,RMDI,PFERR)
+CALL FINOERR(PPERR,POERR,PFERR)
 !*
 !-----------------------------------------------------------------------
 

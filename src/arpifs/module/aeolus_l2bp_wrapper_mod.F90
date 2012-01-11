@@ -38,9 +38,9 @@ SUBROUTINE AEOLUS_L2BP_WRAPPER(KLEN) ! Placeholder for future development
 !     2008-Nov-04   D. Tan            Pass MDB_*_AT_AEOLUS_HDR
 !     2008-Nov-06   D. Tan            Pass MDB_ for dem_int_alt and 3 SNRs
 !     2009-Feb-16   D. Tan            Reduce continuation lines
-!     2011-Mar-16   M Rennie          Change sonde_type@hdr to retrtype@hdr
+
 !     ------------------------------------------------------------------
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIS, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMNMCOD , ONLY : NHEIGVC ! For debug prints only
 USE YOMLUN   , ONLY : NULOUT, NULERR
@@ -61,6 +61,7 @@ subroutine aeolus_l2bp_primary_ec(JOBS,JMASTER, &
 &                                 l1b_in_odb, amd_in_odb, l2b_in_odb, &
 !                                 MDB_LIST,&
 & MDB_TSLOT_AT_INDEX , MDBDAT             , MDBETM     , MDBLAT     , MDBLON     , &
+
 & mdb_geoid_seprtn_at_aeolus_hdr , mdb_mie_gwdhls_at_aeolus_hdr   , mdb_mie_gwdhlswt_at_aeolus_hdr , &
 & mdb_ray_gwdhls_at_aeolus_hdr   , mdb_ray_gwdhlswt_at_aeolus_hdr , &
 & mdb_laser_wavlen_at_aeolus_hdr , mdb_mie_errquant_at_aeolus_hdr , mdb_ray_errquant_at_aeolus_hdr , &
@@ -69,6 +70,7 @@ subroutine aeolus_l2bp_primary_ec(JOBS,JMASTER, &
 & mdb_ray_msmnsens_at_aeolus_hdr , mdb_ray_mszrfreq_at_aeolus_hdr , &
 & mdb_ray_msrspesd_at_aeolus_hdr , mdb_ray_rpmnsens_at_aeolus_hdr , &
 & mdb_dem_int_alt_at_aeolus_hdr  , &
+
 & mdb_azimuth_at_aeolus_1b        , mdb_channel_at_aeolus_1b        , &
 & mdb_aeolus_bin1b_at_aeolus_1b   , mdb_aeolus_meas_at_aeolus_1b    , &
 & mdb_lat_at_aeolus_1b            , mdb_lon_at_aeolus_1b            , &
@@ -79,6 +81,7 @@ subroutine aeolus_l2bp_primary_ec(JOBS,JMASTER, &
 & mdb_mie_usefulsig_at_aeolus_1b  , mdb_raya_usefulsig_at_aeolus_1b , mdb_rayb_usefulsig_at_aeolus_1b , &
 & mdb_mie_snr_at_aeolus_1b        , &
 & mdb_raya_snr_at_aeolus_1b       , mdb_rayb_snr_at_aeolus_1b       , &
+
 & mdb_lat_at_aeolus_auxmet     , mdb_lon_at_aeolus_auxmet     , &
 & mdb_lev_at_aeolus_auxmet     , mdb_ptop_at_aeolus_auxmet    , mdb_pnom_at_aeolus_auxmet    , &
 & mdb_ztop_at_aeolus_auxmet    , mdb_znom_at_aeolus_auxmet    , &
@@ -233,7 +236,7 @@ INTEGER(KIND=JPIM) :: JMASTER
 
 ! Other local variables
 INTEGER(KIND=JPIM), PARAMETER :: JP_NUM_AEOLUS_RANGEBINS=24
-INTEGER(KIND=JPIM), PARAMETER :: JP_RETRTYPE_BIN01_L1B=1
+INTEGER(KIND=JPIM), PARAMETER :: JP_SONDE_TYPE_BIN01_L1B=1
 INTEGER(KIND=JPIM), PARAMETER :: JP_HDRFLAG_PREDICTED=2
 
 ! Aeolus variables
@@ -283,7 +286,7 @@ REAL(KIND=JPRB)    :: zdummy_zmid
 
     OBS_LOOP: DO JOBS = 1, klen
 
-      IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) /= JP_RETRTYPE_BIN01_L1B ) CYCLE OBS_LOOP
+      IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) /= JP_SONDE_TYPE_BIN01_L1B ) CYCLE OBS_LOOP
       JMASTER = JMASTER + 1
 
        IF( ROBSU(JMASTER,MDB_AEO_HDRFLAG_AT_AEOLUS_HDR) >= JP_HDRFLAG_PREDICTED ) THEN
@@ -327,6 +330,7 @@ REAL(KIND=JPRB)    :: zdummy_zmid
 &                                 SATPRED, SATHDR, SATBODY, &
 !                                 MDB_LIST,&
 & MDB_TSLOT_AT_INDEX , MDBDAT             , MDBETM     , MDBLAT     , MDBLON     , &
+
 & MDB_GEOID_SEPRTN_AT_AEOLUS_HDR , MDB_MIE_GWDHLS_AT_AEOLUS_HDR   , MDB_MIE_GWDHLSWT_AT_AEOLUS_HDR , &
 & MDB_RAY_GWDHLS_AT_AEOLUS_HDR   , MDB_RAY_GWDHLSWT_AT_AEOLUS_HDR , &
 & MDB_LASER_WAVLEN_AT_AEOLUS_HDR , MDB_MIE_ERRQUANT_AT_AEOLUS_HDR , MDB_RAY_ERRQUANT_AT_AEOLUS_HDR , &
@@ -335,6 +339,7 @@ REAL(KIND=JPRB)    :: zdummy_zmid
 & MDB_RAY_MSMNSENS_AT_AEOLUS_HDR , MDB_RAY_MSZRFREQ_AT_AEOLUS_HDR , &
 & MDB_RAY_MSRSPESD_AT_AEOLUS_HDR , MDB_RAY_RPMNSENS_AT_AEOLUS_HDR , &
 & MDB_DEM_INT_ALT_AT_AEOLUS_HDR  , &
+
 & MDB_AZIMUTH_AT_AEOLUS_1B        , MDB_CHANNEL_AT_AEOLUS_1B        , &
 & MDB_AEOLUS_BIN1B_AT_AEOLUS_1B   , MDB_AEOLUS_MEAS_AT_AEOLUS_1B    , &
 & MDB_LAT_AT_AEOLUS_1B            , MDB_LON_AT_AEOLUS_1B            , &
@@ -344,6 +349,7 @@ REAL(KIND=JPRB)    :: zdummy_zmid
 & MDB_MIE_MEAS_DATA_AT_AEOLUS_1B  , & ! Array of 20 elements
 & MDB_MIE_USEFULSIG_AT_AEOLUS_1B  , MDB_RAYA_USEFULSIG_AT_AEOLUS_1B , MDB_RAYB_USEFULSIG_AT_AEOLUS_1B , &
 & MDB_MIE_SNR_AT_AEOLUS_1B        , MDB_RAYA_SNR_AT_AEOLUS_1B       , MDB_RAYB_SNR_AT_AEOLUS_1B       , &
+
 & MDB_LAT_AT_AEOLUS_AUXMET     , MDB_LON_AT_AEOLUS_AUXMET     , &
 & MDB_LEV_AT_AEOLUS_AUXMET     , MDB_PTOP_AT_AEOLUS_AUXMET    , MDB_PNOM_AT_AEOLUS_AUXMET    , &
 & MDB_ZTOP_AT_AEOLUS_AUXMET    , MDB_ZNOM_AT_AEOLUS_AUXMET    , &
@@ -390,7 +396,7 @@ REAL(KIND=JPRB)    :: zdummy_zmid
          i_aeolus_2b_offset  = ( JMASTER - 1 ) * ( 2 * jp_num_aeolus_rangebins * istep_l2b_obs_classes )! Offset test
 
          IF( (i_l2b_channel == 0) .AND. (i_l2b_rangebin == 1) .AND. (i_l2b == 1) )THEN
-          IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) == JP_RETRTYPE_BIN01_L1B )THEN
+          IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == JP_SONDE_TYPE_BIN01_L1B )THEN
             WRITE (NULOUT,*) 'aeolus_l2bp_wrapper: i_aeolus_hdr, i_aeolus_2b_offset = ',&
                             &           i_aeolus_hdr, i_aeolus_2b_offset
             CALL FLUSH(NULOUT)
@@ -409,7 +415,7 @@ REAL(KIND=JPRB)    :: zdummy_zmid
          ENDIF
 
          ! Sanity check of current values vs pre-filled values for channel, aeolus_bin2b and hlos_method
-          IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) == JP_RETRTYPE_BIN01_L1B )THEN
+          IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == JP_SONDE_TYPE_BIN01_L1B )THEN
             WRITE (NULOUT,*) 'dt-debug: i_aeolus_2b, i_l2b = ',&
                             & i_aeolus_2b, i_l2b
             CALL FLUSH(NULOUT)
@@ -428,13 +434,13 @@ REAL(KIND=JPRB)    :: zdummy_zmid
                             & i_l2b, SATBODY(i_aeolus_2b, MDB_HLOS_METHOD_AT_AEOLUS_2B )
             CALL FLUSH(NULOUT)
          else
-          IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) == JP_RETRTYPE_BIN01_L1B )THEN
+          IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == JP_SONDE_TYPE_BIN01_L1B )THEN
             WRITE(NULOUT,*) 'dt-debug: aeolus_2b table entries match correctly'
             CALL FLUSH(NULOUT)
           ENDIF
          endif
 
-       IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) == JP_RETRTYPE_BIN01_L1B )THEN
+       IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == JP_SONDE_TYPE_BIN01_L1B )THEN
          ! Set some dummy values for outputs of L2B processor
          zdummy_cog_lat = ROBHDR(JOBS,MDBLAT) + i_l2b * 0.2_JPRB ! Latitude ! TODO: generalize placeholder
          zdummy_cog_lon = ROBHDR(JOBS,MDBLON) - i_l2b * 0.2_JPRB ! Longitude ! TODO: generalize placeholder

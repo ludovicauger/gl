@@ -50,14 +50,13 @@ SUBROUTINE FSPGLH(KM,KMLOC,KSL,KDGL,KFIELDS,PFIELD,&
 !     --------------
 !        Original : 00-10-26
 !        P. Bechtold 26-Oct-2008  non-oro GWD (LEGWWMS)
-!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LSLAG    ,LRFRIC
-USE YOMLEG   , ONLY : YRCSGLEG
+USE YOMLEG   , ONLY : R1MU2
 USE YOMMP    , ONLY : MYLEVS
 USE YOMDYN   , ONLY : RKRF     ,TSTEP
 USE YOEPHY   , ONLY : LEGWWMS
@@ -102,7 +101,7 @@ IF (LEGWWMS) THEN
   IF(LRFRIC .AND. LSLAG) THEN
     IF(KM == 0) THEN
       DO JGL=KSL,KDGL-KSL+1
-        ZCOS2 = YRCSGLEG%R1MU2(JGL)**6
+        ZCOS2 = R1MU2(JGL)**6
         DO JLEV=1,KFLDUV
           IR = KPTRU+2*JLEV-2
           ILEV = MYLEVS(KFLDPTRUV(JLEV))

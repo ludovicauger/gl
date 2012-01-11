@@ -22,6 +22,7 @@ USE YOS_SOIL  ,ONLY : RWCAP    ,RWPWP    ,RQWEVAP  &
                   &  ,LEVGEN
 
 
+#ifdef DOC
 !     ------------------------------------------------------------------
 
 !**   *VSURFS* - PREPARES SURFACE BOUNDARY CONDITION FOR T AND Q
@@ -92,6 +93,7 @@ USE YOS_SOIL  ,ONLY : RWCAP    ,RWPWP    ,RQWEVAP  &
 !     SEE DOCUMENTATION
 
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

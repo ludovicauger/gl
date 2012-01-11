@@ -40,10 +40,6 @@ module BufrWrapper
   !   11-Aug-2009 J. de Kloe   add a number of extra consistency checks during
   !                            filling, and some modifications needed for 
   !                            string handling
-  !   25-May-2010 B.Krzeminski added generic interface for the
-  !                            fill_one_element()
-  !   27-May-2010 B.Krzeminski Additional parameters for L2BP v01.50
-  !
   !  #]
 
 ! TODO: add some code during the close/encode/decode routines
@@ -635,11 +631,6 @@ module BufrWrapper
      end function get_bytesize_fortint
   end interface
   !  #]
-  !  #[ interface to the fill_one_element subroutine
-  interface fill_one_element
-    module procedure fill_one_element_i2, fill_one_element_i4, &
-    fill_one_element_i8, fill_one_element_r8, fill_one_element_new
-  end interface fill_one_element
 contains
   !-----------------------------------------------------
   subroutine InitBufrWrapperModule(debug_in)
@@ -2845,299 +2836,14 @@ contains
 
   end subroutine set_fill_index_to_start_subset
     !  #]
-  subroutine fill_one_element_i2(values, &
-                                 index, value, descriptor_code, description, &
-                                 dB_encode, scale, workaround)
-    !  #[
-    real(r8_), dimension(:), intent(inout) :: values
-    integer,           intent(inout) :: index
-    integer(i2_),      intent(in)    :: value
-    integer,           intent(in)    :: descriptor_code
-    character(len=*),  intent(in)    :: description
-    logical, optional, intent(in)    :: dB_encode
-    real(r8_),optional,intent(in)    :: scale
-    logical, optional, intent(in)    :: workaround
-    real(r8_) :: rvalue = missing_indicator_real_r8
-    logical :: use_workaround = .false.
-    logical :: use_dB_encode = .false.
-    real(r8_) :: s = 1.0
-
-    if (.not.missing_int(value)) rvalue = real(value,r8_)
-    if (present(dB_encode))  use_dB_encode = .true.
-    if (present(workaround)) use_workaround = .true.
-    if (present(scale)) s = scale
-
-    call fill_one_element_r8(values, &
-                             index, rvalue, descriptor_code, description, &
-                             dB_encode=use_dB_encode, scale=s, workaround=use_workaround)
-  end subroutine fill_one_element_i2
-    !  #]
-  subroutine fill_one_element_i4(values, &
-                                 index, value, descriptor_code, description, &
-                                 dB_encode, scale, workaround)
-    !  #[
-    real(r8_), dimension(:), intent(inout) :: values
-    integer,           intent(inout) :: index
-    integer(i4_),      intent(in)    :: value
-    integer,           intent(in)    :: descriptor_code
-    character(len=*),  intent(in)    :: description
-    logical, optional, intent(in)    :: dB_encode
-    real(r8_),optional,intent(in)    :: scale
-    logical, optional, intent(in)    :: workaround
-    real(r8_) :: rvalue = missing_indicator_real_r8
-    logical :: use_workaround = .false.
-    logical :: use_dB_encode = .false.
-    real(r8_) :: s = 1.0
-
-    if (.not.missing_int(value)) rvalue = real(value,r8_)
-    if (present(dB_encode))  use_dB_encode = .true.
-    if (present(workaround)) use_workaround = .true.
-    if (present(scale)) s = scale
-
-    call fill_one_element_r8(values, &
-                             index, rvalue, descriptor_code, description, &
-                             dB_encode=use_dB_encode, scale=s, workaround=use_workaround)
-  end subroutine fill_one_element_i4
-    !  #]
-  subroutine fill_one_element_i8(values, &
-                                 index, value, descriptor_code, description, &
-                                 dB_encode, scale, workaround)
-    !  #[
-    real(r8_), dimension(:), intent(inout) :: values
-    integer,           intent(inout) :: index
-    integer(i8_),      intent(in)    :: value
-    integer,           intent(in)    :: descriptor_code
-    character(len=*),  intent(in)    :: description
-    logical, optional, intent(in)    :: dB_encode
-    real(r8_),optional,intent(in)    :: scale
-    logical, optional, intent(in)    :: workaround
-    real(r8_) :: rvalue = missing_indicator_real_r8
-    logical :: use_workaround = .false.
-    logical :: use_dB_encode = .false.
-    real(r8_) :: s = 1.0
-
-    if (.not.missing_int(value)) rvalue = real(value,r8_)
-    if (present(dB_encode))  use_dB_encode = .true.
-    if (present(workaround)) use_workaround = .true.
-    if (present(scale)) s = scale
-
-    call fill_one_element_r8(values, &
-                             index, rvalue, descriptor_code, description, &
-                             dB_encode=use_dB_encode, scale=s, workaround=use_workaround)
-  end subroutine fill_one_element_i8
-    !  #]
-  subroutine fill_one_element_r8(values, &
-                              index, value, descriptor_code, description, &
-                              dB_encode, scale, workaround)
-    !  #[
-    ! this routine does some extra checks when filling the values()
-    ! array of the bufr message, and enables to trap some more problems
-    ! and report them in a more clear way (compared to the bare BUFR library)
-
-! TODO: check consistency of supplied descriptor_code with
-!       the current descriptor list definition !
-
-    real(r8_), dimension(kvals), intent(inout) :: values
-    integer,           intent(inout) :: index
-    real(r8_),         intent(in)    :: value
-    integer,           intent(in)    :: descriptor_code
-    character(len=*),  intent(in)    :: description
-    logical, optional, intent(in)    :: dB_encode
-    real(r8_),optional,intent(in)    :: scale
-    logical, optional, intent(in)    :: workaround
-
-    ! the index is the full index, i.e. 
-    !    index = (isubset-1) * ktdexp_size + sub_index
-    ! with sub_index the index within the current subset
-
-    ! note that the index points to the last filled item, so we
-    ! increment it by one, before filling the value()
-
-    ! local variables
-    integer  :: error_flag
-    ! (later we might want to return this as a result of this routine)
-
-    real(r8_) :: temp_value
-    logical   :: use_dB_encode
-    logical   :: use_workaround
-    character(len=50) :: str_value
-    character(len=BUFR_table_B_name_string_size) :: name_string
-    character(len=BUFR_table_B_unit_string_size) :: unit_string
-
-    integer :: B_Table_reference_value
-    integer :: B_Table_data_width
-    integer :: B_Table_scale
-    real(r8_) :: min_allowed_value, max_allowed_value
-
-    ! init
-    error_flag = no_error
-    use_dB_encode = .false.
-    if (present(dB_encode)) use_dB_encode = dB_encode
-
-    ! if this workaround flag is set, the code will only warn when
-    ! the data value is NaN of Inf. Otherwise the code will generate
-    ! an error.
-    use_workaround = .false.
-    if (present(workaround)) use_workaround = workaround
-
-    temp_value = value
-
-    ! increment the index and check its sanity
-    index = index+1
-    if (index .gt. size(values)) then
-       error_flag = 1
-       print *,"ERROR in fill_one_element(): values array seems too small"
-       print *,"current index value is: ",index
-       print *,"while max. allowed value is: size(values) = ",size(values)
-       print *,"current element is: ",trim(description)
-    end if
-
-    ! do some sanity checks on value
-    if (is_NaN(value)) then
-       if (use_workaround) then
-          call logmsg(log_warn,"WARNING in fill_one_element(): value seems "//&
-               "to be NaN! Using missing indicator instead ! "//&
-               "current element is: "//trim(description))
-       else
-          error_flag = 1
-          call logmsg(log_error,"ERROR in fill_one_element(): value seems "//&
-               "to be NaN! Using missing indicator instead ! "//&
-               "current element is: "//trim(description))
-       end if
-       temp_value = missing_indicator_real_r8
-    end if
-
-    if (is_PosInf(value) .or. is_NegInf(value)) then
-       if (use_workaround) then
-          call logmsg(log_warn,"WARNING in fill_one_element(): value seems "//&
-               "to be Infinite! Using missing indicator instead ! "//&
-               "current element is: "//trim(description))
-       else
-          error_flag = 1
-          call logmsg(log_error,"ERROR in fill_one_element(): value seems "//&
-               "to be Infinite! Using missing indicator instead ! "//&
-               "current element is: "//trim(description))
-       end if
-       temp_value = missing_indicator_real_r8
-    end if
-
-    ! NOTE: the L2BP checking for missing_real is much less strict then the
-    ! checking done in the BUFR library. The L2BP considers every number
-    ! above 0.99*RVIND as missing, while the BUFR library only considers
-    ! numbers within a relative range EPS around RVIDN to be missing.
-    ! (EPS=10.D-7, is hardcoded in about 6 different places, and also 
-    !  one occurrence of EPS=10.D-8 is present in the current code.
-    !  It is not obvious at all which definition is used for RVIND checking)
-    ! THEREFORE we need to make all numbers regarded as missing by the L2BP
-    ! exactly RVIND to allow the bufr library to recognize them.
-    ! Thus these next 3 lines are essential for the proper functioning
-    ! of the BUFR code in case of missing data.
-    ! UPDATE 2010-05-25 B.Krzeminski: RVIND was replaced with
-    ! missing_indicator_real_r8, but it has the same value.
-    if (missing_real(temp_value)) then
-       temp_value = missing_indicator_real_r8
-    else
-       if (present(scale)) temp_value = temp_value * scale
-    endif
-
-    ! For example we had values of 4.836744353113744E+39 for uninitialised
-    ! los_velocity fields in older L1B files, which were not recognised as
-    ! missing by the bufr library (even though the L2BP reading code did 
-    ! regard them as missing) and this caused many packing warnings
-    ! from within the BUFR library.
-
-    if (use_dB_encode) then
-       ! convert this value to dB
-       !temp_value = real2dB(temp_value)
-       ! an 8 byte version is not yet available in numerics, so for now
-       ! use the following lines:
-       
-       if (missing_real(temp_value)) then
-          ! do nothing. a dB value is not defined in this case
-          ! so the number should remain the missing_indicator
-          ! note that this is a valid result, so no need to report any errors
-       else
-          if (temp_value .le. 0._r8_) then
-             str_value = real2txt_extra_checks(temp_value)
-             if (use_workaround) then
-                call logmsg(log_warn,"WARNING in fill_one_element(): "//&
-                     "converting negative or zero numbers to dB values "//&
-                     "is not possible ! Value seems to be: "//&
-                     trim(str_value)//" possibly this value is already "//&
-                     "in dB? using missing indicator instead ! "//&
-                     "current element is: "//trim(description),&
-                     realacc_precision=12)
-             else
-                error_flag = 1
-                call logmsg(log_error,"ERROR in fill_one_element(): "//&
-                     "converting negative or zero numbers to dB values "//&
-                     "is not possible ! Value seems to be: "//&
-                     trim(str_value)//" possibly this value is already "//&
-                     "in dB? using missing indicator instead ! "//&
-                     "current element is: "//trim(description),&
-                     realacc_precision=12)
-             end if
-             temp_value = missing_indicator_real_r8
-          else
-             ! now finally convert this value to dB
-             temp_value = 10._r8_ * log10(temp_value)
-          end if
-       end if
-    end if
-
-    ! get properties for the current descriptor to allow range checking
-    call get_descriptor_properties(descriptor_code,&
-                                   min_allowed_value,max_allowed_value,&
-                                   name_string, unit_string,&
-                                   B_Table_scale,B_Table_reference_value,&
-                                   B_Table_data_width)
-
-    if (.not. missing_real(temp_value)) then
-       ! the next test should be done on temp_value because we need to
-       ! take the optional conversion to dB into account
-       if ( (temp_value .lt. min_allowed_value) .or. &
-            (temp_value .gt. max_allowed_value)      ) then
-          print *,"REALACC(12)"
-          print *,"WARNING: value seems out of valid range for "//&
-                  "this descriptor !!!! value=",temp_value
-          print *,"name_string ["//name_string//"] unit_string:["//unit_string//"]"
-          print *,"scale = ",B_Table_scale,&
-                  " ref_value = ",B_Table_reference_value,&
-                  " nbits = ",B_Table_data_width
-          print *,"allowed range: min.value = ",min_allowed_value,&
-                  " max.value = ",max_allowed_value
-          print *,"ENDREALACC"
-          ! pack missing in stead
-          temp_value = missing_indicator_real_r8
-       end if
-    end if
-
-    ! debug print
-    !if ((index .gt. 0) .and. (index .lt. 1600)) then
-    !   print *,"filling: values(",index,")=",temp_value," item: ",description
-    !end if
-
-    values(index) = temp_value
-
-    if (error_flag .ne. 0) then
-       call logmsg(log_error,"a problem was detected when filling: "//&
-            trim(description))
-       ! todo: use the arrays returned by the buxdes() routine to provide 
-       ! some additional information on the problematic item
-    end if
-
-  end subroutine fill_one_element_r8
-    !  #]
-  subroutine fill_one_element_new(BufrMsg, value, &
+  subroutine fill_one_element(BufrMsg, value, &
                               descriptor_code, description, error_flag, &
-                              dB_encode, int_encode, scale, workaround)
+                              dB_encode, int_encode, workaround)
     !  #[
 
     ! this routine does some extra checks when filling the values()
     ! array of the bufr message, and enables to trap some more problems
     ! and report them in a more clear way (compared to the bare BUFR library)
-    ! NOTE:  when we phase-out fill_one_element_r8(), int_encode argument
-    ! should be removed from fill_one_element_new().
 
     type(BufrMessageType), intent(inout) :: BufrMsg
     real(r8_),             intent(in)    :: value
@@ -3146,7 +2852,6 @@ contains
     integer,               intent(out)   :: error_flag
     logical, optional, intent(in)    :: dB_encode
     logical, optional, intent(in)    :: int_encode
-    real(r8_),optional,intent(in)    :: scale
     logical, optional, intent(in)    :: workaround
 
     ! the index is handled internally in this subroutine now,
@@ -3297,9 +3002,7 @@ contains
     ! of the BUFR code in case of missing data.
     if (missing_real(temp_value)) then
        temp_value = missing_indicator_real_r8
-    else
-       if (present(scale)) temp_value = temp_value * scale
-    endif
+    end if
     ! For example we had values of 4.836744353113744E+39 for uninitialised
     ! los_velocity fields in older L1B files, which were not recognised as
     ! missing by the bufr library (even though the L2BP reading code did 
@@ -3389,7 +3092,7 @@ contains
     BufrMsg%values(index) = temp_value
     BufrMsg%last_filled_value = index
 
-  end subroutine fill_one_element_new
+  end subroutine fill_one_element
 
     !  #]
   subroutine fill_one_string_element(BufrMsg, textvalue, &

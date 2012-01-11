@@ -69,7 +69,6 @@ SUBROUTINE INCLI1
 !      D. Giard 05-04-04 : update and cleaning
 !                          semi-envelope suppressed
 !                          raw or no spectral fit added
-!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIS
@@ -79,9 +78,10 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDLON    ,NFLEVG   ,&
  & NSMAX    ,NSEFRE   ,NSPEC2G
 USE YOMDIL   , ONLY : SLAPO    ,SLOPO    ,GLOPO    ,FACDI
 USE YOMCST   , ONLY : RPI      ,RA       ,RG
-USE YOMLEG   , ONLY : YRCSGLEG
+USE YOMLEG   , ONLY : RMU
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : YRVAB    ,NLOENG   ,NMENG    ,NSTTYP   ,NSTAGP
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
+ & NSTTYP   ,VP00     ,NSTAGP
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,SMASK    ,&
  & SZZ0N    ,SZZ0M    ,SMANQ
 USE YOMCLA   , ONLY : NLISSZ   ,FACZ0    ,FENVN    ,FENVS    ,&
@@ -465,7 +465,7 @@ ENDDO
 DO JJ=1,NDGLG
   INDC=MIN(JJ,NDGLG+1-JJ)
   INSIGN=SIGN(1,NDGNH-JJ)
-  ZBO(JJ)=REAL(INSIGN,JPRB)*ASIN(YRCSGLEG%RMU(INDC))
+  ZBO(JJ)=REAL(INSIGN,JPRB)*ASIN(RMU(INDC))
 ENDDO
 
 DO J=1,ILENE
@@ -586,7 +586,7 @@ LLKEEP=.TRUE.
 DO J=1,NDGNH
   INLOPA(J)=NLOENG(J)
   INOZPA(J)=NMENG(J)
-  ZSINLA(J)=YRCSGLEG%RMU(J)
+  ZSINLA(J)=RMU(J)
 ENDDO
 
 !  Date
@@ -629,7 +629,7 @@ LLPACK( 9)=.FALSE.
 
 CALL FACADE(CLNOMC,NSTTYP,SLAPO,GLOPO,SLOPO,FACDI,&
  & NSMAX,NDGLG,NDLON,INLOPA,INOZPA,ZSINLA,&
- & NFLEVG,YRVAB%VP00,YRVAB%VALH,YRVAB%VBH,LLKEEP)  
+ & NFLEVG,VP00,VALH,VBH,LLKEEP)  
 
 !  Open the file and write the date
 

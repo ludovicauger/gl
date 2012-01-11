@@ -20,5 +20,4 @@ CREATE VIEW ssa_robody_snow AS // SSA-analysis (snow only); ROBODY-part
          an_depar UPDATED,           // possibly updated
     FROM hdr, body
    WHERE obstype = $synop
-   AND ( codetype = $synop_land OR codetype = $synop_land_auto OR codetype = $add_land_surface )
 ;

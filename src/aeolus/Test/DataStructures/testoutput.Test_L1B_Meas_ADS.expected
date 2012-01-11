@@ -4,51 +4,66 @@ Output to stdout was:
  testing L1B_Meas_ADS
  initialising
  printing Measurement_ADS:
-Measurement_ADS%start_of_obs_datetime   = 
-Measurement_ADS%Num_of_Reference_Pulses = [miss]
-Measurement_ADS%Mie_reference_pulses(01)%spectrometer_count(01) = [miss]
-Measurement_ADS%Mie_reference_pulses(01)%spectrometer_count(20) = [miss]
-Measurement_ADS%Mie_reference_pulses(67)%spectrometer_count(01) = [miss]
-Measurement_ADS%Mie_reference_pulses(67)%spectrometer_count(20) = [miss]
-Measurement_ADS%Rayleigh_reference_pulses_A(01)%spectrometer_count = [missing]
-Measurement_ADS%Rayleigh_reference_pulses_A(67)%spectrometer_count = [missing]
-Measurement_ADS%Rayleigh_reference_pulses_B(01)%spectrometer_count = [missing]
-Measurement_ADS%Rayleigh_reference_pulses_B(67)%spectrometer_count = [missing]
-Measurement_ADS%Mie_measurement_data(01)%Mie_spectra_alt_bin(01)%spectrometer_count(01) = [miss]
-Measurement_ADS%Mie_measurement_data(01)%Mie_spectra_alt_bin(01)%spectrometer_count(20) = [miss]
-Measurement_ADS%Mie_measurement_data(01)%Mie_spectra_alt_bin(25)%spectrometer_count(01) = [miss]
-Measurement_ADS%Mie_measurement_data(01)%Mie_spectra_alt_bin(25)%spectrometer_count(20) = [miss]
-Measurement_ADS%Mie_measurement_data(67)%Mie_spectra_alt_bin(01)%spectrometer_count(01) = [miss]
-Measurement_ADS%Mie_measurement_data(67)%Mie_spectra_alt_bin(01)%spectrometer_count(20) = [miss]
-Measurement_ADS%Mie_measurement_data(67)%Mie_spectra_alt_bin(25)%spectrometer_count(01) = [miss]
-Measurement_ADS%Mie_measurement_data(67)%Mie_spectra_alt_bin(25)%spectrometer_count(20) = [miss]
-REALACC(12)
-Measurement_ADS%Mie_time_delays%bin_layer_integration_time(01) = [missing] [TMC]
-Measurement_ADS%Mie_time_delays%bin_layer_integration_time(24) = [missing] [TMC]
-Measurement_ADS%Mie_time_delays%background_integration_time = [missing] [TMC]
-ENDREALACC
-REALACC(12)
-Measurement_ADS%Rayleigh_time_delays%bin_layer_integration_time(01) = [missing] [TMC]
-Measurement_ADS%Rayleigh_time_delays%bin_layer_integration_time(24) = [missing] [TMC]
-Measurement_ADS%Rayleigh_time_delays%background_integration_time = [missing] [TMC]
-ENDREALACC
-Measurement_ADS%validity_indicators(01)%measurement_data_present = false
-Measurement_ADS%validity_indicators(01)%Mie_measurement_sp_valid = false
-Measurement_ADS%validity_indicators(01)%Rayleigh_measurement_sp_valid = false
-Measurement_ADS%validity_indicators(01)%measurement_laser_freq_locked = false
-Measurement_ADS%validity_indicators(01)%spacecraft_attitude_on_target = false
-Measurement_ADS%validity_indicators(67)%measurement_data_present = false
-Measurement_ADS%validity_indicators(67)%Mie_measurement_sp_valid = false
-Measurement_ADS%validity_indicators(67)%Rayleigh_measurement_sp_valid = false
-Measurement_ADS%validity_indicators(67)%measurement_laser_freq_locked = false
-Measurement_ADS%validity_indicators(67)%spacecraft_attitude_on_target = false
- GetByteSize tests:
- GetByteSize_alt_bin_Mie_spectr()  =  40
- GetByteSize_alt_bin_Rayl_spectr() =  8
- GetByteSize_Mie_Meas_data() =  1000
- GetByteSize_Meas_time_delay() =  100
- GetByteSize_Val_Indicators() =  5
- GetByteSize_L1B_Meas_ADS() =  71307
+ Meas_ADS%...
+ ...%start_of_obs_datetime: 
+ ...%Num_of_Reference_Pulses = [missing]    
+==> size(Meas_ADS%Mie_reference_pulses) =   67 [printing first and last one]
+ Meas_ADS%Mie_reference_pulses(0001)%...
+ ...%spectrometer_count(01) = [missing]    
+ ...%spectrometer_count(20) = [missing]    
+ Meas_ADS%Mie_reference_pulses(0067)%...
+ ...%spectrometer_count(01) = [missing]    
+ ...%spectrometer_count(20) = [missing]    
+==> size(Meas_ADS%Rayleigh_reference_pulses_A) =   67 [printing first and last one]
+ Meas_ADS%Rayleigh_reference_pulses_A(0001)%...
+  ...%Rayl_reference_pulses%spectrometer_count = [missing]    
+ Meas_ADS%Rayleigh_reference_pulses_A(0067)%...
+  ...%Rayl_reference_pulses%spectrometer_count = [missing]    
+==> size(Meas_ADS%Rayleigh_reference_pulses_B) =   67 [printing first and last one]
+ Meas_ADS%Rayleigh_reference_pulses_B(0001)%...
+  ...%Rayl_reference_pulses%spectrometer_count = [missing]    
+ Meas_ADS%Rayleigh_reference_pulses_B(0067)%...
+  ...%Rayl_reference_pulses%spectrometer_count = [missing]    
+==> size(Meas_ADS%Mie_measurement_data) = 67 [printing first and last one]
+ Meas_ADS%Mie_measurement_data(01)%...
+==> size(...%Mie_spectra_alt_bin) = 25 [printing first and last one]
+ ...%Mie_spectra_alt_bin(01)%...
+   ...%spectrometer_count(01) = [missing]    
+   ...%spectrometer_count(20) = [missing]    
+ ...%Mie_spectra_alt_bin(25)%...
+   ...%spectrometer_count(01) = [missing]    
+   ...%spectrometer_count(20) = [missing]    
+ Meas_ADS%Mie_measurement_data(67)%...
+==> size(...%Mie_spectra_alt_bin) = 25 [printing first and last one]
+ ...%Mie_spectra_alt_bin(01)%...
+   ...%spectrometer_count(01) = [missing]    
+   ...%spectrometer_count(20) = [missing]    
+ ...%Mie_spectra_alt_bin(25)%...
+   ...%spectrometer_count(01) = [missing]    
+   ...%spectrometer_count(20) = [missing]    
+ Meas_ADS%Mie_time_delays%...
+==> size(...%bin_layer_integration_time) = 24 [printing first and last one]
+ ...%bin_layer_integration_time(01) =    [missing]    
+ ...%bin_layer_integration_time(24) =    [missing]    
+ ...%background_integration_time    =    [missing]    
+ Meas_ADS%Rayleigh_time_delays%...
+==> size(...%bin_layer_integration_time) = 24 [printing first and last one]
+ ...%bin_layer_integration_time(01) =    [missing]    
+ ...%bin_layer_integration_time(24) =    [missing]    
+ ...%background_integration_time    =    [missing]    
+==> size(Meas_ADS%validity_indicators) = 67 [printing first and last one]
+ Meas_ADS%validity_indicators(01)%...
+ ...%measurement_data_present      =   F
+ ...%Mie_measurement_sp_valid      =   F
+ ...%Rayleigh_measurement_sp_valid =   F
+ ...%measurement_laser_freq_locked =   F
+ ...%spacecraft_attitude_on_target =   F
+ Meas_ADS%validity_indicators(67)%...
+ ...%measurement_data_present      =   F
+ ...%Mie_measurement_sp_valid      =   F
+ ...%Rayleigh_measurement_sp_valid =   F
+ ...%measurement_laser_freq_locked =   F
+ ...%spacecraft_attitude_on_target =   F
  deleting
  test ended succesful
 ---------------------

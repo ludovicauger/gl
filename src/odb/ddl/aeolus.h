@@ -1,8 +1,8 @@
 //
 // Table Definition: aeolus tables
 //
+#ifdef ECMA
 
-// aeolus header table, things that don't change at measurement level
 CREATE TABLE aeolus_hdr AS (
   aeolus_hdrflag aeolus_hdrflag_t,      // Aeolus header flags
 
@@ -11,57 +11,55 @@ CREATE TABLE aeolus_hdr AS (
   aeolus_2b     @LINK,  
 
   productname[8] string,                // productname of originating L1B data
-  geoid_seprtn  pk9real,                // height of geoid above WGS84 ellipsoid
+  geoid_seprtn  pk9real,
 
-  mie_gwdhls    pk9real,                // Mie ground wind detection horizontal LOS wind
-  mie_gwdhlswt  pk9real,                // Mie ground wind detection horizontal LOS weight
-  ray_gwdhls    pk9real,                // Rayleigh ground wind detection horizontal LOS wind
-  ray_gwdhlswt  pk9real,                // Rayleigh ground wind detection horizontal LOS weight
+  mie_gwdhls    pk9real,
+  mie_gwdhlswt  pk9real,
+  ray_gwdhls    pk9real,
+  ray_gwdhlswt  pk9real,
 
-  laser_wavlen  pk9real,                // wavelength of laser
-  mie_errquant[3]  pk9real,             // L1B Mie error coefficients
-  ray_errquant[4]  pk9real,             // L1B Rayleigh error coefficients
-  tripod_corrn[16] pk9real,             // tripod correction coefficients
+  laser_wavlen  pk9real,
+  mie_errquant[3]  pk9real,
+  ray_errquant[4]  pk9real,
+  tripod_corrn[16] pk9real,
 
-  mie_calib_valid  pk1int,              // Mie calibration valid flag
+  mie_calib_valid  pk1int,
 
-  mie_msmnsens  pk9real,                // Mie measurement mean sensitivity
-  mie_mszrfreq  pk9real,                // Mie measurement zero frequency
-  mie_msrspesd  pk9real,                // Mie measurement response error standard deviation
-  mie_rpmnsens  pk9real,                // Mie reference pulse mean sensitivity
+  mie_msmnsens  pk9real,
+  mie_mszrfreq  pk9real,
+  mie_msrspesd  pk9real,
+  mie_rpmnsens  pk9real,
 
-  ray_calib_valid  pk1int,             // Rayleigh calibration valid
+  ray_calib_valid  pk1int,
 
-  ray_msmnsens  pk9real,        // Rayleigh measurement mean sensitivity
-  ray_mszrfreq  pk9real,        // Rayleigh measurement zero frequency
-  ray_msrspesd  pk9real,        // Rayleigh measurement response error standard deviation
-  ray_rpmnsens  pk9real,        // Rayleigh reference pulse mean sensitivity
+  ray_msmnsens  pk9real,
+  ray_mszrfreq  pk9real,
+  ray_msrspesd  pk9real,
+  ray_rpmnsens  pk9real,
 
   aeolus_hdr_cal @LINK,
 
-  dem_int_lat   pk9real,        // Latitude of the intersection of the DEM and line-of-sight
-  dem_int_lon   pk9real,        // Longitude of the intersection of the DEM and line-of-sight
-  dem_int_alt   pk9real,        // Altitude relative to the geoid of the intersection of the DEM and LOS
+  dem_int_lat   pk9real,
+  dem_int_lon   pk9real,
+  dem_int_alt   pk9real,
 );
 
-// aeolus header for calibration, non-linear calibration
 CREATE TABLE aeolus_hdr_cal AS (
-  calib_stepno                  pk1int,         // calibration step number
+  calib_stepno                  pk1int,
 
-  mie_frequency_offset          pk9real,        // Mie frequency offset
-  mie_meas_response             pk9real,        // Mie measurement response
-  mie_meas_response_err         pk9real,        // Mie measurement response error
-  mie_ref_pulse_response        pk9real,        // Mie reference pulse response
-  mie_ref_pulse_response_err    pk9real,        // Mie reference pulse response error
+  mie_frequency_offset          pk9real,
+  mie_meas_response             pk9real,
+  mie_meas_response_err         pk9real,
+  mie_ref_pulse_response        pk9real,
+  mie_ref_pulse_response_err    pk9real,
 
-  ray_frequency_offset          pk9real,        // Rayleigh frequency offset
-  ray_meas_response             pk9real,        // Rayleigh measurement response
-  ray_meas_response_err         pk9real,        // Rayleigh measurement response error
-  ray_ref_pulse_response        pk9real,        // Rayleigh reference pulse response
-  ray_ref_pulse_response_err    pk9real,        // Rayleigh reference pulse response error
+  ray_frequency_offset          pk9real,
+  ray_meas_response             pk9real,
+  ray_meas_response_err         pk9real,
+  ray_ref_pulse_response        pk9real,
+  ray_ref_pulse_response_err    pk9real,
 );
 
-// table for input Level 1B data
 CREATE TABLE aeolus_1b AS (
   azimuth              pk9real,         // BEAM AZIMUTH ANGLE
   channel              pk1int,          // Flag for Mie or Rayleigh
@@ -71,25 +69,24 @@ CREATE TABLE aeolus_1b AS (
   lon                  pk9real,         // Longitude of measurement bin
   altitude             pk9real,         // Altitude of measurement bin
 
-  aocs_los_veloc       pk9real,     // Attitude and orbit control sub-system line-of-sight velocity
-  scat_ratio           pk9real,     // scattering ratio
+  aocs_los_veloc       pk9real,
+  scat_ratio           pk9real,
 
-  mie_ref_pulse[$NUMAEOLUSSPECTROM]    pk9real,  // Mie ACCD read-out for the reference pulses
-  raya_refpulse                        pk9real,  // Rayleigh channel A read-out for the reference pulses
-  rayb_refpulse                        pk9real,  // Rayleigh channel B read-out for the reference pulses
-  mie_meas_data[$NUMAEOLUSSPECTROM]    pk9real,  // Mie ACCD read-out for the measurement channel
+  mie_ref_pulse[$NUMAEOLUSSPECTROM]    pk9real,
+  raya_refpulse                        pk9real,
+  rayb_refpulse                        pk9real,
+  mie_meas_data[$NUMAEOLUSSPECTROM]    pk9real,
 
-  mie_usefulsig        pk9real,      // Mie useful signal
-  raya_usefulsig       pk9real,      // Rayleigh channel A useful signal
-  rayb_usefulsig       pk9real,      // Rayleigh channel B useful signal
+  mie_usefulsig        pk9real,
+  raya_usefulsig       pk9real,
+  rayb_usefulsig       pk9real,
 
   msbininvalid pk1int,
-  mie_snr      pk9real,               // Mie channel signal-to-noise ratio
-  raya_snr     pk9real,               // Rayleigh channel A signal-to-noise ratio
-  rayb_snr     pk9real,               // Rayleigh channel B signal-to-noise ratio
+  mie_snr      pk9real,
+  raya_snr     pk9real,
+  rayb_snr     pk9real,
 );
 
-// table for auxiliary meteorological data
 CREATE TABLE aeolus_auxmet AS (
   lat           pk9real,              // Latitude
   lon           pk9real,              // Longitude
@@ -111,7 +108,6 @@ CREATE TABLE aeolus_auxmet AS (
   error_p       pk9real,              // Error estimate for pressure
 );
 
-//table for Level 2B product
 CREATE TABLE aeolus_2b AS (
   azimuth pk9real,                      // BEAM AZIMUTH ANGLE
   channel              pk1int,          // Flag for Mie or Rayleigh
@@ -125,3 +121,4 @@ CREATE TABLE aeolus_2b AS (
   hlos_err             pk9real,         // HLOS err estimate
 );
 
+#endif /* ECMA */

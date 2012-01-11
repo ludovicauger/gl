@@ -19,6 +19,7 @@ USE ELEDIRAD_MOD
 USE ELDSPC2AD_MOD
 USE EUPDSPAD_MOD  
  
+#ifdef DOC
 
 !**** *ELTDIRAD* - Control of Direct Legendre transform step - adjoint
 
@@ -80,6 +81,7 @@ USE EUPDSPAD_MOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

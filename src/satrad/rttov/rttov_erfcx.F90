@@ -1,11 +1,11 @@
-!     Compute complementary error function
+!     Compute complementary error function 
       FUNCTION RTTOV_ERFCX(X)
 
 !     Description:
-!     RTTOV_ERFCX - To compute complementary error function
+!     RTTOV_ERFCX - To compute complementary error function 
 !
 !     Method:
-!     Chebyshev fitting
+!     Chebyshev fitting 
 !
 !     Owner:
 !     Argonne National Laboratory
@@ -26,13 +26,8 @@
 
       Use parkind1   , Only :   &
 !     Imported parameters:
-     & jprb
-
-!INTF_OFF
-Use parkind1, Only : &
-    jpim
-!INTF_ON
-
+     & jpim,jprb  
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
       IMPLICIT NONE
@@ -41,9 +36,8 @@ Use parkind1, Only : &
 
 !       Scalar arguments with intent in:
       REAL (Kind=jprb)   ,INTENT(IN) :: X         ! Interpolation argument.
-      REAL (Kind=jprb) :: RTTOV_ERFCX
 
-!INTF_END
+!INTF
 
 !     End of function arguments
 
@@ -51,37 +45,39 @@ Use parkind1, Only : &
 !       Local arrays
       REAL    (Kind=jprb) :: A(5),B(4),C(9),D(8),P(6),Q(5)
 !       Local scalars
-      REAL    (Kind=jprb) :: Y,THRESH,YSQ,XSMALL,XNUM,XDEN,XBIG,SQRPI,DEL
+      REAL    (Kind=jprb) :: Z,Y,RTTOV_ERFCX,THRESH,YSQ,XSMALL,XNUM,XDEN,XBIG,SQRPI,DEL
       INTEGER (Kind=jpim) :: I
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !-----End of header-------------------------------------------------------------
 
       DATA A/3.16112374387056560E00_JPRB,1.13864154151050156E02_JPRB,          &
            & 3.77485237685302021E02_JPRB,3.20937758913846947E03_JPRB,            &
-           & 1.85777706184603153E-1_JPRB/
+           & 1.85777706184603153E-1_JPRB/ 
       DATA B/2.36012909523441209E01_JPRB,2.44024637934444173E02_JPRB,          &
-           & 1.28261652607737228E03_JPRB,2.84423683343917062E03_JPRB/
+           & 1.28261652607737228E03_JPRB,2.84423683343917062E03_JPRB/ 
       DATA C/5.64188496988670089E-1_JPRB,8.88314979438837594E0_JPRB,           &
            & 6.61191906371416295E01_JPRB,2.98635138197400131E02_JPRB,            &
            & 8.81952221241769090E02_JPRB,1.71204761263407058E03_JPRB,            &
            & 2.05107837782607147E03_JPRB,1.23033935479799725E03_JPRB,            &
-           & 2.15311535474403846E-8_JPRB/
+           & 2.15311535474403846E-8_JPRB/ 
       DATA D/1.57449261107098347E01_JPRB,1.17693950891312499E02_JPRB,          &
            & 5.37181101862009858E02_JPRB,1.62138957456669019E03_JPRB,            &
            & 3.29079923573345963E03_JPRB,4.36261909014324716E03_JPRB,            &
-           & 3.43936767414372164E03_JPRB,1.23033935480374942E03_JPRB/
+           & 3.43936767414372164E03_JPRB,1.23033935480374942E03_JPRB/ 
       DATA P/3.05326634961232344E-1_JPRB,3.60344899949804439E-1_JPRB,          &
            & 1.25781726111229246E-1_JPRB,1.60837851487422766E-2_JPRB,            &
-           & 6.58749161529837803E-4_JPRB,1.63153871373020978E-2_JPRB/
+           & 6.58749161529837803E-4_JPRB,1.63153871373020978E-2_JPRB/ 
       DATA Q/2.56852019228982242E00_JPRB,1.87295284992346047E00_JPRB,          &
            & 5.27905102951428412E-1_JPRB,6.05183413124413191E-2_JPRB,            &
-           & 2.33520497626869185E-3_JPRB/
+           & 2.33520497626869185E-3_JPRB/ 
       DATA THRESH /0.46875_JPRB/
       DATA XSMALL /5.96E-8_JPRB/
       DATA XBIG   /9.194_JPRB  /
       DATA SQRPI  /5.6418958354775628695E-1_JPRB/
 
+IF (LHOOK) CALL DR_HOOK('RTTOV_ERFCX',0_jpim,ZHOOK_HANDLE)
       Y=ABS(X)
 
       IF (Y .LE. THRESH) THEN
@@ -140,7 +136,8 @@ Use parkind1, Only : &
       IF(X<0)THEN
         RTTOV_ERFCX=2.-RTTOV_ERFCX
       ENDIF
+        
 
 
-
-      END FUNCTION RTTOV_ERFCX
+IF (LHOOK) CALL DR_HOOK('RTTOV_ERFCX',1_jpim,ZHOOK_HANDLE)
+      END FUNCTION RTTOV_ERFCX 

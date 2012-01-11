@@ -35,22 +35,7 @@ program Test_L1B_Meas_ADS
        call program_abort(error_flag,"Init_L1B_Meas_ADS")
 
   print *,"printing Measurement_ADS:"
-  call Print_L1B_Meas_ADS(Measurement_ADS, "Measurement_ADS",&
-                          PrintAll=.false., error_flag=error_flag)
-
-  print *,"GetByteSize tests:"
-  print *,"GetByteSize_alt_bin_Mie_spectr()  = ",&
-           GetByteSize_alt_bin_Mie_spectr() 
-  print *,"GetByteSize_alt_bin_Rayl_spectr() = ",&
-           GetByteSize_alt_bin_Rayl_spectr()
-  print *,"GetByteSize_Mie_Meas_data() = ",&
-           GetByteSize_Mie_Meas_data(Measurement_ADS%Mie_measurement_data(1))
-  print *,"GetByteSize_Meas_time_delay() = ",&
-           GetByteSize_Meas_time_delay(Measurement_ADS%Mie_time_delays)
-  print *,"GetByteSize_Val_Indicators() = ",&
-           GetByteSize_Val_Indicators()
-  print *,"GetByteSize_L1B_Meas_ADS() = ",&
-           GetByteSize_L1B_Meas_ADS(Measurement_ADS)
+  call Print_L1B_Meas_ADS(Measurement_ADS)
 
   print *,"deleting"
   call Delete_L1B_Meas_ADS(Measurement_ADS)

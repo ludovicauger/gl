@@ -12,6 +12,7 @@ USE TPM_TRANS
 USE TPMALD_DISTR
 USE TPMALD_GEO
 
+#ifdef DOC
 
 !**** *SPNSDE* - Compute North-South derivative in spectral space
 
@@ -65,6 +66,7 @@ USE TPMALD_GEO
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 

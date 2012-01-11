@@ -1,583 +1,594 @@
 !
-SUBROUTINE rttov_setpredictors_9_solar( &
-            & opts,       &
-            & prof,       &
-            & coef,       &
-            & predictors, &
-            & raytracing)
-! Description
-! RTTOV-8 Model
-! To calculate and store the profile variables (predictors) required
-! in subsequent transmittance calculations.
-!
-! Copyright:
-!    This software was developed within the context of
-!    the EUMETSAT Satellite Application Facility on
-!    Numerical Weather Prediction (NWP SAF), under the
-!    Cooperation Agreement dated 25 November 1998, between
-!    EUMETSAT and the Met Office, UK, by one or more partners
-!    within the NWP SAF. The partners in the NWP SAF are
-!    the Met Office, ECMWF, KNMI and MeteoFrance.
-!
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
-!
-! Method:
-! see RTTOV7 science and validation report pages 18/19
-! variable names are close to the documentation
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0   01/06/2005  Marco Matricardi (ECMWF):
-!           --       New routine based on rttov_setpredictors.F90.
-!           --       Variable trace gases CO2, N2O,CO and CH4
-!           --       introduced for IASI and AIRS.
-!           --       Altitude dependent local zenith angle also
-!           --       introduced.
-!  1.1   27/02/2009  Profile levels to include ToA. Distinguish arrays
-!                    in raytracing (on levels) from all others (on
-!                    layers). Predictors prepared to maintain agreement
-!                    with the RTTOV-9 prediction scheme (P. Rayer)
-!  1.2   02/12/2009  Pathsat, Pathsun and related quantities are now
-!                    layer arrays (Marco Matricardi).
-!  1.3   05/07/2010  Remove addsolar flag from profiles structure (J Hocking)
-!  1.4   04/08/2010  Move addsolar check to calling routine (J Hocking)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Parameters:
-! Imported Type Definitions:
-  USE rttov_types, ONLY :  &
-       & rttov_options,   &
-       & rttov_coef,      &
-       & profile_Type,    &
-       & predictors_Type, &
-       & raytracing_type
-!INTF_OFF
-  USE yomhook, ONLY : LHOOK, DR_HOOK
-  USE parkind1, ONLY : jpim, jprb
-  USE rttov_const, ONLY : max_sol_zen
-!INTF_ON
-  IMPLICIT NONE
-!subroutine arguments:
-  TYPE(rttov_options  ), INTENT(IN)    :: opts
-  TYPE(profile_Type   ), INTENT(IN)    :: prof(:)         ! profile
-  TYPE(rttov_coef     ), INTENT(IN)    :: coef            ! coefficients
-  TYPE(predictors_Type), INTENT(INOUT) :: predictors      ! predictors
-  TYPE(raytracing_Type), INTENT(INOUT) :: raytracing      !
-!INTF_END
-!local variables:
-  INTEGER(KIND=jpim) :: level, layer, iprof
-! user profile
-  REAL   (KIND=jprb) :: t(prof(1)%nlayers)
-  REAL   (KIND=jprb) :: w(prof(1)%nlayers)
-  REAL   (KIND=jprb) :: o(prof(1)%nlayers)
-  REAL   (KIND=jprb) :: co2  (prof(1)%nlayers)
-  REAL   (KIND=jprb) :: n2o  (prof(1)%nlayers)
-  REAL   (KIND=jprb) :: co   (prof(1)%nlayers)
-  REAL   (KIND=jprb) :: ch4  (prof(1)%nlayers)
-! reference profile
-  REAL   (KIND=Jprb) :: tr   (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: tro  (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: wr   (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: or   (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: co2r (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: cor  (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: ch4r (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: n2or (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: twr  (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: tuw  (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: tuwr (prof(1)%nlayers)
-! user - reference
-  REAL   (KIND=Jprb) :: dt   (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: dto  (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: dtabs(prof(1)%nlayers)
-! pressure weighted
-  REAL   (KIND=Jprb) :: tw   (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: ww   (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: ow   (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: co2w (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: cow  (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: n2ow (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: ch4w (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: n2owr(prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: cowr (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: ch4wr(prof(1)%nlayers)
-! intermediate variables
-  REAL   (KIND=Jprb) :: sum1, sum2
-  REAL   (KIND=Jprb) :: sec_or  (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: sec_wr  (prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: sec_wrwr(prof(1)%nlayers)
-  REAL   (KIND=Jprb) :: tr_sq   (prof(1)%nlayers)
-  INTEGER(KIND=jpim) :: nprofiles                ! Number of profiles
-  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
-!------------------------------------------------------------------------------
-! 1 profile layer quantities
-!------------------------------------------------------------------------------
-  IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR', 0_jpim, ZHOOK_HANDLE)
-  nprofiles = size(prof)
+Subroutine rttov_setpredictors_9_solar( &
+     & nprofiles,  &!in
+      & prof,       &! in
+      & geom,       &! in
+      & coef,       &! in
+      & predictors, &
+      & raytracing ) ! out  
+  ! Description
+  ! RTTOV-8 Model
+  ! To calculate and store the profile variables (predictors) required
+  ! in subsequent transmittance calculations.
+  !
+  ! Copyright:
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
+  !    the Met Office, ECMWF, KNMI and MeteoFrance.
+  !
+  !    Copyright 2002, EUMETSAT, All Rights Reserved.
+  !
+  ! Method:
+  ! see RTTOV7 science and validation report pages 18/19
+  ! variable names are close to the documentation
+  !
+  ! Current Code Owner: SAF NWP
+  !
+  ! History:
+  ! Version   Date     Comment
+  ! -------   ----     -------
+  !  1.0   01/06/2005  Marco Matricardi (ECMWF):
+  !           --       New routine based on rttov_setpredictors.F90.
+  !           --       Variable trace gases CO2, N2O,CO and CH4
+  !           --       introduced for IASI and AIRS.
+  !           --       Altitude dependent local zenith angle also
+  !           --       introduced.
+  !
+  ! Code Description:
+  !   Language:           Fortran 90.
+  !   Software Standards: "European Standards for Writing and
+  !     Documenting Exchangeable Fortran 90 Code".
+  !
+  ! Declarations:
+  ! Modules used:
+  ! Imported Parameters:
+  Use rttov_const, Only :   &
+       & gravity        ,&
+       & sensor_id_mw  
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-  DO iprof = 1, nprofiles
-    IF (prof(iprof)%sunzenangle < 0.0 .OR. &
-        prof(iprof)%sunzenangle >= max_sol_zen) CYCLE
+  ! Imported Type Definitions:
+  Use rttov_types, Only : &
+       & rttov_coef     ,&
+       & profile_Type   ,&
+       & geometry_Type  ,&
+       & predictors_Type,&
+       & raytracing_type  
 
-    DO layer = 1, prof(1)%nlayers
-      level    = layer + 1
-!-Temperature-----------------------------------------------------------------
-      t(layer) = (prof(iprof)%t(level - 1) + prof(iprof)%t(level)) / 2._JPRB
-!-H2O--------------------------------------------------------------------------
-      w(layer) = (prof(iprof)%q(level - 1) + prof(iprof)%q(level)) / 2._JPRB
-!-O3---------------------------------------------------------------------------
-      IF (opts%ozone_Data .AND. coef%nozone > 0)     &
-        &  o(layer)   = (prof(iprof)%o3(level - 1) + prof(iprof)%o3(level)) / 2._JPRB
-!-CO2--------------------------------------------------------------------------
-      IF (opts%co2_Data .AND. coef%nco2 > 0    )     &
-        &  co2(layer) = (prof(iprof)%co2(level - 1) + prof(iprof)%co2(level)) / 2._JPRB
-!-N2O--------------------------------------------------------------------------
-      IF (opts%n2o_Data .AND. coef%nn2o > 0    )     &
-        &  n2o(layer) = (prof(iprof)%n2o(level - 1) + prof(iprof)%n2o(level)) / 2._JPRB
-!-CO---------------------------------------------------------------------------
-      IF (opts%co_Data .AND. coef%nco > 0      )     &
-        &  co(layer)  = (prof(iprof)%co(level - 1) + prof(iprof)%co(level)) / 2._JPRB
-!-CH4--------------------------------------------------------------------------
-      IF (opts%ch4_Data .AND. coef%nch4 > 0    )     &
-        &  ch4(layer) = (prof(iprof)%ch4(level - 1) + prof(iprof)%ch4(level)) / 2._JPRB
-    ENDDO
-! layers
-!------------------------------------------------------------------------------
-! 2 calculate deviations from reference profile (layers)
-! if no input O3 profile, set to reference value (dto =0)
-!-----------------------------------------------------------------------------
-! All assignments 1:prof(1) % nlayers
-    dt(:)    = t(:) - coef%tstar(:)
-    dtabs(:) = Abs(dt(:))
+  Use parkind1, Only : jpim     ,jprb
+USE PARKIND1  ,ONLY : JPRB
+  Implicit None
 
-    IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-      dto(:) = t(:) - coef%to3star(:)
-    ELSE
-      dto(:) = 0._JPRB
-    ENDIF
+  !subroutine arguments:
+  Integer(Kind=jpim),    intent(in)    :: nprofiles
+  Type(profile_Type),    Intent(in)    :: prof(nprofiles)       ! profile
+  Type(rttov_coef),      Intent(in)    :: coef       ! coefficients
+  Type(geometry_Type),   Intent(in)    :: geom(nprofiles)       ! geometry
+  Type(predictors_Type), Intent(inout) :: predictors ! predictors
+  Type(raytracing_Type), Intent(inout) :: raytracing ! 
 
-!------------------------------------------------------------------------------
-! 3 calculate (profile / reference profile) ratios; tr,wr,or,co2r etc.
-!------------------------------------------------------------------------------
-! All assignments 1:prof(1) % nlayers
-!-Temperature------------------------------------------------------------------------
-    tr(:) = t(:) / coef%tstar(:)
-!-H2O-----------------------------------------------------------------------------
-    wr(:) = w(:) / coef%wstar(:)
-!-Ozone------------------------------------------------------------------------
-! if no input O3 profile, set to reference value (or =1)
+!INTF
 
-    IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-      or(:)  = o(:) / coef%ostar(:)
-      tro(:) = t(:) / coef%to3star(:)
-    ELSE
-      or(:)  = 1._JPRB
-      tro(:) = 1._JPRB
-    ENDIF
+  !local variables:
+  Integer(Kind=jpim) :: level, iprof
 
-!-CO2--------------------------------------------------------------------------
-! if no input CO2 profile, set to reference value (co2r=1)
+  ! user profile
+  Real(Kind=jprb) :: t(prof(1) % nlevels)
+  Real(Kind=jprb) :: w(prof(1) % nlevels)
+  Real(Kind=jprb) :: o(prof(1) % nlevels)
+  Real(Kind=jprb) :: co2(prof(1) % nlevels)
+  Real(Kind=jprb) :: n2o(prof(1) % nlevels)  
+  Real(Kind=jprb) :: co(prof(1) % nlevels)
+  Real(Kind=jprb) :: ch4(prof(1) % nlevels)
 
-    IF (opts%co2_Data .AND. coef%nco2 > 0) THEN
-      co2r(:) = co2(:) / coef%co2star(:)
-    ELSE
-      co2r(:) = 1._JPRB
-    ENDIF
+  ! reference profile
+  Real(Kind=Jprb) :: tr(prof(1) % nlevels)
+  Real(Kind=Jprb) :: tro(prof(1) % nlevels)
+  Real(Kind=Jprb) :: wr(prof(1) % nlevels)
+  Real(Kind=Jprb) :: or(prof(1) % nlevels)
+  Real(Kind=Jprb) :: co2r(prof(1) % nlevels)
+  Real(Kind=Jprb) :: cor(prof(1) % nlevels)
+  Real(Kind=Jprb) :: ch4r(prof(1) % nlevels)
+  Real(Kind=Jprb) :: n2or(prof(1) % nlevels)
+  Real(Kind=Jprb) :: twr(prof(1) % nlevels)
+  Real(Kind=Jprb) :: tuw(prof(1) % nlevels)
+  Real(Kind=Jprb) :: tuwr(prof(1) % nlevels)
 
-!-N2O-------------------------------------------------------------------------
-! if no input N2O profile, set to reference value (n2or=1)
+  ! user - reference
+  Real(Kind=Jprb) :: dt(prof(1) % nlevels)
+  Real(Kind=Jprb) :: dto(prof(1) % nlevels)
+  Real(Kind=Jprb) :: dtabs(prof(1) % nlevels)
 
-    IF (opts%n2o_Data .AND. coef%nn2o > 0) THEN
-      n2or(:) = n2o(:) / coef%n2ostar(:)
-    ELSE
-      n2or(:) = 1._JPRB
-    ENDIF
+  ! pressure weighted
+  Real(Kind=Jprb) :: tw(prof(1) % nlevels)
+  Real(Kind=Jprb) :: ww(prof(1) % nlevels)
+  Real(Kind=Jprb) :: ow(prof(1) % nlevels)
+  Real(Kind=Jprb) :: co2w(prof(1) % nlevels)
+  Real(Kind=Jprb) :: cow(prof(1) % nlevels)
+  Real(Kind=Jprb) :: n2ow(prof(1) % nlevels)
+  Real(Kind=Jprb) :: ch4w(prof(1) % nlevels)
+  Real(Kind=Jprb) :: wwr(prof(1) % nlevels)
+  Real(Kind=Jprb) :: n2owr(prof(1) % nlevels)
+  Real(Kind=Jprb) :: cowr(prof(1) % nlevels)
+  Real(Kind=Jprb) :: ch4wr(prof(1) % nlevels)
 
-!-CO--------------------------------------------------------------------------
-! if no input CO profile, set to reference value (cor=1)
+  ! intermediate variables
+  integer :: i
+  Real(Kind=Jprb) :: sum1,sum2
+  Real(Kind=Jprb) :: deltac(prof(1) % nlevels)
+  Real(Kind=Jprb) :: sec_or(prof(1) % nlevels)
+  Real(Kind=Jprb) :: sec_wr(prof(1) % nlevels)
+  Real(Kind=Jprb) :: sec_wrwr(prof(1) % nlevels)
+  Real(Kind=Jprb) :: tr_sq(prof(1) % nlevels)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-    IF (opts%co_Data .AND. coef%nco > 0) THEN
-      cor(:) = co(:) / coef%costar(:)
-    ELSE
-      cor(:) = 1._JPRB
-    ENDIF
+  !------------------------------------------------------------------------------
+  ! 1 profile layer quantities
+  !------------------------------------------------------------------------------
 
-!-CH4-------------------------------------------------------------------------
-! if no input CH4 profile, set to reference value (ch4r=1)
 
-    IF (opts%ch4_Data .AND. coef%nch4 > 0) THEN
-      ch4r(:) = ch4(:) / coef%ch4star(:)
-    ELSE
-      ch4r(:) = 1._JPRB
-    ENDIF
+!-Temperature--------------------------------------------------------------------
 
-!------------------------------------------------------------------------------
-! 4 calculate profile / reference profile sums: tw,ww,ow,co2w,twr etc.
-!------------------------------------------------------------------------------
-!-Temperature-----------------------------------------------------------------
-    tw(1) = 0._JPRB
 
-    DO layer = 2, prof(1)%nlayers
-! cumulate overlying layers (tr relates to same layer as dpp)
-! do not need dpp(0) to start
-      tw(layer) = tw(layer - 1) + coef%dpp(layer - 1) * tr(layer - 1)
-    ENDDO
+IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR',0_jpim,ZHOOK_HANDLE)
 
+
+
+Do iprof = 1, nprofiles
+
+  If( .not. prof(iprof)%addsolar ) cycle
+
+  t(1) = prof(iprof) % t(1)
+  t(2 : prof(1) % nlevels ) = ( prof(iprof) % t(1 : prof(1) % nlevels-1) + &
+           & prof(iprof) % t(2 : prof(1) % nlevels  ) ) / 2._JPRB  
+
+!-H2O----------------------------------------------------------------------------
+  w(1) = prof(iprof) % q(1)
+  w(2 : prof(1) % nlevels ) = ( prof(iprof) % q(1 : prof(1) % nlevels-1) + &
+           & prof(iprof) % q(2 : prof(1) % nlevels  ) ) / 2._JPRB  
+
+!-O3-----------------------------------------------------------------------------
+  If ( prof(iprof) % ozone_Data .And. coef % nozone > 0 ) Then
+     o(1) = prof(iprof) % o3(1)
+     o(2 : prof(1) % nlevels ) = ( prof(iprof) % o3(1 : prof(1) % nlevels-1) + &
+              & prof(iprof) % o3(2 : prof(1) % nlevels  ) ) / 2._JPRB  
+  Endif
+
+!-CO2----------------------------------------------------------------------------
+
+  If ( prof(iprof) % co2_Data .And. coef % nco2 > 0 ) Then
+     co2(1) = prof(iprof) % co2(1)
+     co2(2 : prof(1) % nlevels ) = ( prof(iprof) % co2(1 : prof(1) % nlevels-1) + &
+              & prof(iprof) % co2(2 : prof(1) % nlevels  ) ) / 2._JPRB  
+  Endif
+
+!-N2O----------------------------------------------------------------------------
+
+  If ( prof(iprof) % n2o_Data .And. coef % nn2o > 0 ) Then
+     n2o(1) = prof(iprof) % n2o(1)
+     n2o(2 : prof(1) % nlevels ) = ( prof(iprof) % n2o(1 : prof(1) % nlevels-1) + &
+              & prof(iprof) % n2o(2 : prof(1) % nlevels  ) ) / 2._JPRB 
+  Endif
+
+!-CO-----------------------------------------------------------------------------
+  If ( prof(iprof) % co_Data .And. coef % nco > 0 ) Then
+     co(1) = prof(iprof) % co(1)
+     co(2 : prof(1) % nlevels ) = ( prof(iprof) % co(1 : prof(1) % nlevels-1) + &
+              & prof(iprof) % co(2 : prof(1) % nlevels  ) ) / 2._JPRB 
+  Endif
+
+!-CH4----------------------------------------------------------------------------
+  If ( prof(iprof) % ch4_Data .And. coef % nch4 > 0 ) Then
+     ch4(1) = prof(iprof) % ch4(1)
+     ch4(2 : prof(1) % nlevels ) = ( prof(iprof) % ch4(1 : prof(1) % nlevels-1) + &
+              & prof(iprof) % ch4(2 : prof(1) % nlevels  ) ) / 2._JPRB 
+  Endif
+
+  !------------------------------------------------------------------------------
+  ! 2 calculate deviations from reference profile (layers)
+  ! if no input O3 profile, set to reference value (dto =0)
+  !-----------------------------------------------------------------------------
+  dt(:)    = t(:) - coef % tstar(:)
+  dtabs(:) = Abs(dt(:))
+
+  If ( prof(iprof) % ozone_Data .And. coef % nozone > 0 ) Then
+     dto(:) = t(:) - coef % to3star(:)
+  Else
+     dto(:) = 0._JPRB
+  Endif
+
+  !------------------------------------------------------------------------------
+  ! 3 calculate (profile / reference profile) ratios; tr wr or co2r
+  !------------------------------------------------------------------------------
+  tr(:) = t(:) / coef % tstar(:)
+  wr(:) = w(:) / coef % wstar(:)
+
+
+!-Ozone--------------------------------------------------------------------------
+
+  ! if no input O3 profile, set to reference value (or =1)
+  If ( prof(iprof) % ozone_Data .And. coef % nozone > 0 ) Then
+     or(:) = o(:) / coef % ostar(:)
+     tro(:)= t(:) / coef % to3star(:)
+  Else
+     or(:) = 1._JPRB
+     tro(:)= 1._JPRB
+  Endif
+
+!-CO2----------------------------------------------------------------------------
+
+  ! if no input CO2 profile, set to reference value (co2r=1)
+  If ( prof(iprof) % co2_Data .And. coef % nco2 > 0 ) Then
+    co2r(:) = co2(:) / coef % co2star(:)
+  Else
+    co2r(:) = 1._JPRB
+  Endif
+
+!-N2O---------------------------------------------------------------------------
+
+  ! if no input N2O profile, set to reference value (n2or=1)
+  If ( prof(iprof) % n2o_Data .And. coef % nn2o > 0 ) Then
+    n2or(:) = n2o(:) / coef % n2ostar(:)
+  Else
+    n2or(:) = 1._JPRB
+  Endif
+
+!-CO----------------------------------------------------------------------------
+
+  ! if no input CO profile, set to reference value (cor=1)
+  If ( prof(iprof) % co_Data .And. coef % nco > 0 ) Then
+    cor(:) = co(:) / coef % costar(:)
+  Else
+    cor(:) = 1._JPRB
+  Endif
+
+!-CH4---------------------------------------------------------------------------
+
+  ! if no input CH4 profile, set to reference value (ch4r=1)
+  If ( prof(iprof) % ch4_Data .And. coef % nch4 > 0 ) Then
+    ch4r(:) = ch4(:) / coef % ch4star(:)
+  Else
+    ch4r(:) = 1._JPRB
+  Endif
+
+  !------------------------------------------------------------------------------
+  ! 4 calculate profile / reference profile sums: tw ww ow co2w twr
+  !------------------------------------------------------------------------------
+
+!-Temperature-------------------------------------------------------------------
+
+  tw(1) = 0._JPRB
+  Do level = 2 , prof(1) % nlevels
+     tw( level ) = tw( level-1 ) + coef % dpp( level ) * tr ( level -1 )
+  End Do
+
+  sum1 = 0._JPRB
+  sum2 = 0._JPRB
+    Do level = 1, prof(1) % nlevels
+        sum1 = sum1 +  t        ( level )
+        sum2 = sum2 +  coef % tstar ( level )
+        tuw ( level ) = sum1 / sum2
+      End Do
+
+  tuwr(1)=coef % dpp( 1 ) *     t        ( 1 )                       / &
+          & (coef % dpp( 1 ) * coef % tstar ( 1 )) 
+
+  tuwr(2:prof(1) % nlevels)=tuw (2:prof(1) % nlevels)
+
+  If ( prof(iprof) % co2_Data .And. coef % nco2 > 0.OR.                               &
+       & prof(iprof) % n2o_Data .And. coef % nn2o > 0.OR.                               &
+       & prof(iprof) % co_Data  .And. coef % nco  > 0.OR.                               &
+       & prof(iprof) % ch4_Data .And. coef % nch4 > 0)then 
     sum1 = 0._JPRB
     sum2 = 0._JPRB
+      Do level = 1, prof(1) % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     t        ( level )
+        sum2 = sum2 + coef % dpp( level ) * coef % tstar ( level )
+        twr ( level ) = sum1 / sum2
+      End Do
+  else
+    twr ( : )=1._JPRB
+  endif
 
-    DO layer = 1, prof(1)%nlayers
-! cumulating
-      sum1       = sum1 + t(layer)
-      sum2       = sum2 + coef%tstar(layer)
-      tuw(layer) = sum1 / sum2
-    ENDDO
+!-H2O----------------------------------------------------------------------------
 
-! special case
-    tuwr(1)                 = coef%dpp(0) * t(1) / (coef%dpp(0) * coef%tstar(1))
-! otherwise
-    tuwr(2:prof(1)%nlayers) = tuw(2:prof(1)%nlayers)
+  sum1 = 0._JPRB
+  sum2 = 0._JPRB
+  Do level = 1, prof(1) % nlevels
+     sum1 = sum1 + coef % dpp( level ) *      w       ( level )
+     sum2 = sum2 + coef % dpp( level ) * coef % wstar ( level )
+     ww ( level ) = sum1 / sum2
+  End Do
+  sum1 = 0._JPRB
+  sum2 = 0._JPRB
+  Do level = 1, prof(1) % nlevels
+     sum1 = sum1 + coef % dpp( level ) *      w       ( level )  *  t ( level )
+     sum2 = sum2 + coef % dpp( level ) * coef % wstar ( level )  * coef % tstar ( level )
+     wwr ( level ) = sum1 / sum2
+  End Do
 
-    IF (opts%co2_Data .AND. coef%nco2 > 0 .OR. opts%n2o_Data .AND. coef%nn2o > 0 .OR. opts%co_Data .AND. coef%nco > 0     &
-      &  .OR. opts%ch4_Data .AND. coef%nch4 > 0) THEN
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
 
-      DO layer = 1, prof(1)%nlayers
-! cumulate overlying layers (t,tstar relate to layer below dpp)
-! need dpp(0) to start
-        sum1       = sum1 + coef%dpp(layer - 1) * t(layer)
-        sum2       = sum2 + coef%dpp(layer - 1) * coef%tstar(layer)
-        twr(layer) = sum1 / sum2
-      ENDDO
+!-O3-----------------------------------------------------------------------------
 
-    ELSE
-      twr(:) = 1._JPRB
-    ENDIF
+  ! if no input O3 profile, set to reference value (ow =1)
+  If ( prof(iprof) % ozone_Data .And. coef % nozone > 0 ) Then
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(1) % nlevels
+        sum1 = sum1 + coef % dpp( level ) *      o       ( level )
+        sum2 = sum2 + coef % dpp( level ) * coef % ostar ( level )
+        ow ( level ) = sum1 / sum2
+     End Do
+  Else
+     ow(:) = 1._JPRB
+  Endif
 
-!-H2O--------------------------------------------------------------------------
-    sum1 = 0._JPRB
-    sum2 = 0._JPRB
+!-CO2---------------------------------------------------------------------------
 
-    DO layer = 1, prof(1)%nlayers
-! cumulate overlying layers: (w,wstar relate to layer below dpp)
-! need dpp(0) to start
-      sum1      = sum1 + coef%dpp(layer - 1) * w(layer)
-      sum2      = sum2 + coef%dpp(layer - 1) * coef%wstar(layer)
-      ww(layer) = sum1 / sum2
-    ENDDO
+  ! if no input co2 profile, set to reference value (co2w=1)
+  If ( prof(iprof) % co2_Data .And. coef % nco2 > 0 ) Then
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(1) % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     co2        ( level )
+        sum2 = sum2 + coef % dpp( level ) * coef % co2star ( level )
+        co2w ( level ) = sum1 / sum2
+     End Do
+  Else
+    co2w(:) = 1._JPRB
+  Endif
 
-    sum1 = 0._JPRB
-    sum2 = 0._JPRB
+!-N2O---------------------------------------------------------------------------
 
-    DO layer = 1, prof(1)%nlayers
-! cumulate overlying layers (w,wstar relate to layer below dpp)
-! need dpp(0) to start
-      sum1       = sum1 + coef%dpp(layer - 1) * w(layer) * t(layer)
-      sum2       = sum2 + coef%dpp(layer - 1) * coef%wstar(layer) * coef%tstar(layer)
-    ENDDO
+  ! if no input n2o profile, set to reference value (n2ow=1)
+  If ( prof(iprof) % n2o_Data .And. coef % nn2o > 0 ) Then
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(1) % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     n2o        ( level )
+        sum2 = sum2 + coef % dpp( level ) * coef % n2ostar ( level )
+        n2ow ( level ) = sum1 / sum2
+     End Do
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(1) % nlevels
+        sum1 = sum1 + coef % dpp( level ) *      n2o       ( level )  *  t ( level ) 
+        sum2 = sum2 + coef % dpp( level ) * coef % n2ostar ( level )  * coef % tstar ( level ) 
+        n2owr ( level ) = sum1 / sum2
+     End Do
+  Else
+    n2ow (:) = 1._JPRB
+    n2owr(:) = 1._JPRB
+  Endif
 
-!-O3---------------------------------------------------------------------------
-! if no input O3 profile, set to reference value (ow =1)
+!-CO----------------------------------------------------------------------------
 
-    IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
+  ! if no input co profile, set to reference value (cow=1 )
+  If ( prof(iprof) % co_Data .And. coef % nco > 0 ) Then
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(1) % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     co        ( level )
+        sum2 = sum2 + coef % dpp( level ) * coef % costar ( level )
+        cow ( level ) = sum1 / sum2
+     End Do
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(1) % nlevels
+        sum1 = sum1 + coef % dpp( level ) *      co       ( level )  *  t ( level ) 
+        sum2 = sum2 + coef % dpp( level ) * coef % costar ( level )  * coef % tstar ( level ) 
+        cowr ( level ) = sum1 / sum2
+     End Do
+  Else
+    cow(:)  = 1._JPRB
+    cowr(:) = 1._JPRB
+  Endif
 
-      DO layer = 1, prof(1)%nlayers
-! cumulate overlying layers (o,ostar relate to layer below dpp)
-! need dpp(0) to start
-        sum1      = sum1 + coef%dpp(layer - 1) * o(layer)
-        sum2      = sum2 + coef%dpp(layer - 1) * coef%ostar(layer)
-        ow(layer) = sum1 / sum2
-      ENDDO
+!-CH4---------------------------------------------------------------------------
 
-    ELSE
-      ow(:) = 1._JPRB
-    ENDIF
+  ! if no input ch4 profile, set to reference value (ch4w=1 )
+  If ( prof(iprof) % ch4_Data .And. coef % nch4 > 0 ) Then
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(1) % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     ch4        ( level )
+        sum2 = sum2 + coef % dpp( level ) * coef % ch4star ( level )
+        ch4w ( level ) = sum1 / sum2
+     End Do
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof(1) % nlevels
+        sum1 = sum1 + coef % dpp( level ) *      ch4       ( level )  *  t ( level ) 
+        sum2 = sum2 + coef % dpp( level ) * coef % ch4star ( level )  * coef % tstar ( level ) 
+        ch4wr ( level ) = sum1 / sum2
+     End Do
+  Else
+    ch4w (:) = 1._JPRB
+    ch4wr(:) = 1._JPRB
+  Endif
 
-!-CO2-------------------------------------------------------------------------
-! if no input co2 profile, set to reference value (co2w=1)
+  !5) set predictors for RTTOV-8 options
+  !--
 
-    IF (opts%co2_Data .AND. coef%nco2 > 0) THEN
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
+  raytracing%patheff(:,iprof)=raytracing%pathsat(:,iprof)+raytracing%pathsun(:,iprof)
 
-      DO layer = 1, prof(1)%nlayers
-! cumulate overlying layers (co2,co2star relate to layer below dpp)
-! need dpp(0) to start
-        sum1        = sum1 + coef%dpp(layer - 1) * co2(layer)
-        sum2        = sum2 + coef%dpp(layer - 1) * coef%co2star(layer)
-        co2w(layer) = sum1 / sum2
-      ENDDO
+  !5.1 mixed gases
+  !---
+  tr_sq(:) = tr(:) * tr(:)
 
-    ELSE
-      co2w(:) = 1._JPRB
-    ENDIF
 
-!-N2O-------------------------------------------------------------------------
-! if no input n2o profile, set to reference value (n2ow=1)
+  predictors % mixedgas_sun(1,:,iprof)  = raytracing % patheff(:,iprof)
+  predictors % mixedgas_sun(2,:,iprof)  = raytracing % patheff(:,iprof) * raytracing % patheff(:,iprof)
+  predictors % mixedgas_sun(3,:,iprof)  = raytracing % patheff(:,iprof) * tr(:)
+  predictors % mixedgas_sun(4,:,iprof)  = raytracing % patheff(:,iprof) * tr_sq(:)
+  predictors % mixedgas_sun(5,:,iprof)  = tr(:)
+  predictors % mixedgas_sun(6,:,iprof)  = tr_sq(:)
+  predictors % mixedgas_sun(7,:,iprof)  = raytracing % patheff(:,iprof)*tuw(:)
+  predictors % mixedgas_sun(8,:,iprof)  = raytracing % patheff(:,iprof)*tuwr(:)
 
-    IF (opts%n2o_Data .AND. coef%nn2o > 0) THEN
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
+  predictors % mixedgas_sun(9,:,iprof)  = raytracing % patheff(:,iprof)*tr(:)**3
+  predictors % mixedgas_sun(10,:,iprof) = raytracing % patheff(:,iprof)*(raytracing % patheff(:,iprof)*tr(:))**0.5
 
-      DO layer = 1, prof(1)%nlayers
-! cumulate overlying layers (n2o,n2ostar relate to layer below dpp)
-! need dpp(0) to start
-        sum1        = sum1 + coef%dpp(layer - 1) * n2o(layer)
-        sum2        = sum2 + coef%dpp(layer - 1) * coef%n2ostar(layer)
-        n2ow(layer) = sum1 / sum2
-      ENDDO
 
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
+  !5.2 water vapour line transmittance based on RTIASI but with pred 9 removed
+  !----------------
 
-      DO layer = 1, prof(1)%nlayers
-! cumulate overlying layers (n2o,n2ostar relate to layer below dpp)
-! need dpp(0) to start
-        sum1         = sum1 + coef%dpp(layer - 1) * n2o(layer) * t(layer)
-        sum2         = sum2 + coef%dpp(layer - 1) * coef%n2ostar(layer) * coef%tstar(layer)
-        n2owr(layer) = sum1 / sum2
-      ENDDO
+  sec_wr(:)   = raytracing%patheff(:,iprof)* wr(:)
+  sec_wrwr(:) = sec_wr(:)            * wr(:)
 
-    ELSE
-      n2ow(:)  = 1._JPRB
-      n2owr(:) = 1._JPRB
-    ENDIF
+  !predictors % watervapour_sun(:,:,iprof) = 0._JPRB
 
-!-CO--------------------------------------------------------------------------
-! if no input co profile, set to reference value (cow=1 )
+  predictors % watervapour_sun(1,:,iprof)  = sec_wr(:) * sec_wr(:)
+  predictors % watervapour_sun(2,:,iprof)  = raytracing%patheff(:,iprof) * ww(:)
+  predictors % watervapour_sun(3,:,iprof)  = ( raytracing%patheff(:,iprof) * ww(:) )**2
+  predictors % watervapour_sun(4,:,iprof)  = sec_wr(:) * dt(:)
+  predictors % watervapour_sun(5,:,iprof)  = Sqrt( sec_wr(:) )
+  predictors % watervapour_sun(6,:,iprof)  = sec_wr(:)**0.25_JPRB
+  predictors % watervapour_sun(7,:,iprof)  = sec_wr(:)
+  predictors % watervapour_sun(8,:,iprof)  = (raytracing%patheff(:,iprof) * ww(:))**1.5
+  predictors % watervapour_sun(9,:,iprof)  = sec_wr(:)**1.5
+  predictors % watervapour_sun(10,:,iprof) = sec_wr(:) * dt(:) * dtabs(:)
+  predictors % watervapour_sun(11,:,iprof) = Sqrt(sec_wr(:)) * dt(:)
+  predictors % watervapour_sun(12,:,iprof) = (raytracing%patheff(:,iprof) * ww(:))**1.25
+  predictors % watervapour_sun(13,:,iprof) = sec_wr(:)**0.5*wr(:)
+  predictors % watervapour_sun(14,:,iprof) = sec_wr(:)**1.5*dt(:)
+  predictors % watervapour_sun(15,:,iprof) = raytracing%patheff(:,iprof)  *wr(:)**2 / ww(:)
 
-    IF (opts%co_Data .AND. coef%nco > 0) THEN
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
+ 
 
-      DO layer = 1, prof(1)%nlayers
-! cumulate overlying layers (co,costar relate to layer below dpp)
-! need dpp(0) to start
-        sum1       = sum1 + coef%dpp(layer - 1) * co(layer)
-        sum2       = sum2 + coef%dpp(layer - 1) * coef%costar(layer)
-        cow(layer) = sum1 / sum2
-      ENDDO
 
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
 
-      DO layer = 1, prof(1)%nlayers
-! cumulate overlying layers (co,costar relate to layer below dpp)
-! need dpp(0) to start
-        sum1        = sum1 + coef%dpp(layer - 1) * co(layer) * t(layer)
-        sum2        = sum2 + coef%dpp(layer - 1) * coef%costar(layer) * coef%tstar(layer)
-        cowr(layer) = sum1 / sum2
-      ENDDO
 
-    ELSE
-      cow(:)  = 1._JPRB
-      cowr(:) = 1._JPRB
-    ENDIF
+  !5.3 water vapour continuum transmittance based on RTIASI
+  !----------------
+  !
+  If ( coef % nwvcont > 0 ) Then
+    !predictors % wvcont_sun(:,:,iprof)  = 0._JPRB
 
-!-CH4-------------------------------------------------------------------------
-! if no input ch4 profile, set to reference value (ch4w=1 )
+    predictors % wvcont_sun(1,:,iprof)  = sec_wrwr(:) / tr(:)
+    predictors % wvcont_sun(2,:,iprof)  = sec_wrwr(:)  / (tr_sq(:)*tr_sq(:))
+    predictors % wvcont_sun(3,:,iprof)  = sec_wr(:) / tr(:)
+    predictors % wvcont_sun(4,:,iprof)  = sec_wr(:) / tr_sq(:)
 
-    IF (opts%ch4_Data .AND. coef%nch4 > 0) THEN
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
 
-      DO layer = 1, prof(1)%nlayers
-! cumulate overlying layers (ch4,ch4star relate to layer below dpp)
-! need dpp(0) to start
-        sum1        = sum1 + coef%dpp(layer - 1) * ch4(layer)
-        sum2        = sum2 + coef%dpp(layer - 1) * coef%ch4star(layer)
-        ch4w(layer) = sum1 / sum2
-      ENDDO
+  Endif
 
-      sum1 = 0._JPRB
-      sum2 = 0._JPRB
+  !5.4 ozone
+  !---------
 
-      DO layer = 1, prof(1)%nlayers
-! cumulate overlying layers (ch4,ch4star relate to layer below dpp)
-! need dpp(0) to start
-        sum1         = sum1 + coef%dpp(layer - 1) * ch4(layer) * t(layer)
-        sum2         = sum2 + coef%dpp(layer - 1) * coef%ch4star(layer) * coef%tstar(layer)
-        ch4wr(layer) = sum1 / sum2
-      ENDDO
+  ! if no input O3 profile, variables or, ow and dto have been set
+  ! to the reference profile values (1, 1, 0)
+  If ( coef % nozone > 0 ) Then
+     sec_or(:) = or(:)*raytracing%patheff(:,iprof)
+     predictors % ozone_sun(1,:,iprof)  = sec_or(:)
+     predictors % ozone_sun(2,:,iprof)  = Sqrt( sec_or(:) )
+     predictors % ozone_sun(3,:,iprof)  = sec_or(:)/ow (:)
+     predictors % ozone_sun(4,:,iprof)  = sec_or(:) * sec_or(:)
+     predictors % ozone_sun(5,:,iprof)  = Sqrt(sec_or(:)) * dto(:)
+     predictors % ozone_sun(6,:,iprof)  = sec_or(:) * or(:) * ow (:)
+     predictors % ozone_sun(7,:,iprof)  = Sqrt( sec_or(:) ) * or(:) / ow(:)
+     predictors % ozone_sun(8,:,iprof)  = (raytracing%patheff(:,iprof)    *ow(:))**1.75
+     predictors % ozone_sun(9,:,iprof)  = sec_or(:) * Sqrt( raytracing%patheff(:,iprof) * ow(:) )
+     predictors % ozone_sun(10,:,iprof) = raytracing%patheff(:,iprof) * ow(:)
+     predictors % ozone_sun(11,:,iprof) = raytracing%patheff(:,iprof) * ow(:) * raytracing%patheff(:,iprof) * ow(:)
+     predictors % ozone_sun(12,:,iprof) = raytracing%patheff(:,iprof)**0.5*ow(:)**2*dto(:)
+     predictors % ozone_sun(13,:,iprof) = raytracing%patheff(:,iprof)     *tro(:)**3
 
-    ELSE
-      ch4w(:)  = 1._JPRB
-      ch4wr(:) = 1._JPRB
-    ENDIF
 
-!5) set predictors for RTTOV-9 options (same for RTTOV-10)
-!--
+  Endif
 
-    DO layer = 1, prof(1)%nlayers
-      level = layer + 1! raytracing % pathsat(level,i) refers to angle at lower boundary of layer
-      raytracing%patheff(layer, iprof)             = raytracing%pathsat(layer, iprof) + raytracing%pathsun(layer, iprof)
-!5.1 mixed gases
-!---
-      tr_sq(layer)                                 = tr(layer) * tr(layer)
-      predictors%mixedgas_sun(1, layer, iprof)     = raytracing%patheff(layer, iprof)
-      predictors%mixedgas_sun(2, layer, iprof)     = raytracing%patheff(layer, iprof) * raytracing%patheff(layer, iprof)
-      predictors%mixedgas_sun(3, layer, iprof)     = raytracing%patheff(layer, iprof) * tr(layer)
-      predictors%mixedgas_sun(4, layer, iprof)     = raytracing%patheff(layer, iprof) * tr_sq(layer)
-      predictors%mixedgas_sun(5, layer, iprof)     = tr(layer)
-      predictors%mixedgas_sun(6, layer, iprof)     = tr_sq(layer)
-      predictors%mixedgas_sun(7, layer, iprof)     = raytracing%patheff(layer, iprof) * tuw(layer)
-      predictors%mixedgas_sun(8, layer, iprof)     = raytracing%patheff(layer, iprof) * tuwr(layer)
-      predictors%mixedgas_sun(9, layer, iprof)     = raytracing%patheff(layer, iprof) * tr(layer) ** 3
-      predictors%mixedgas_sun(10, layer, iprof)    =      &
-        & raytracing%patheff(layer, iprof) * (raytracing%patheff(layer, iprof) * tr(layer)) ** 0.5
-!5.2 water vapour line transmittance based on RTIASI but with pred 9 removed
-!----------------
-      sec_wr(layer)                                = raytracing%patheff(layer, iprof) * wr(layer)
-      sec_wrwr(layer)                              = sec_wr(layer) * wr(layer)
-!predictors % watervapour_sun(:,:,iprof) = 0._JPRB
-      predictors%watervapour_sun(1, layer, iprof)  = sec_wr(layer) * sec_wr(layer)
-      predictors%watervapour_sun(2, layer, iprof)  = raytracing%patheff(layer, iprof) * ww(layer)
-      predictors%watervapour_sun(3, layer, iprof)  = (raytracing%patheff(layer, iprof) * ww(layer)) ** 2
-      predictors%watervapour_sun(4, layer, iprof)  = sec_wr(layer) * dt(layer)
-      predictors%watervapour_sun(5, layer, iprof)  = Sqrt(sec_wr(layer))
-      predictors%watervapour_sun(6, layer, iprof)  = sec_wr(layer) ** 0.25_JPRB
-      predictors%watervapour_sun(7, layer, iprof)  = sec_wr(layer)
-      predictors%watervapour_sun(8, layer, iprof)  = (raytracing%patheff(layer, iprof) * ww(layer)) ** 1.5
-      predictors%watervapour_sun(9, layer, iprof)  = sec_wr(layer) ** 1.5
-      predictors%watervapour_sun(10, layer, iprof) = sec_wr(layer) * dt(layer) * dtabs(layer)
-      predictors%watervapour_sun(11, layer, iprof) = Sqrt(sec_wr(layer)) * dt(layer)
-      predictors%watervapour_sun(12, layer, iprof) = (raytracing%patheff(layer, iprof) * ww(layer)) ** 1.25
-      predictors%watervapour_sun(13, layer, iprof) = sec_wr(layer) ** 0.5 * wr(layer)
-      predictors%watervapour_sun(14, layer, iprof) = sec_wr(layer) ** 1.5 * dt(layer)
-      predictors%watervapour_sun(15, layer, iprof) = raytracing%patheff(layer, iprof) * wr(layer) ** 2 / ww(layer)
-!5.3 water vapour continuum transmittance based on RTIASI
-!----------------
-!
 
-      IF (coef%nwvcont > 0) THEN
-!predictors % wvcont_sun(:,:,iprof)  = 0._JPRB
-        predictors%wvcont_sun(1, layer, iprof) = sec_wrwr(layer) / tr(layer)
-        predictors%wvcont_sun(2, layer, iprof) = sec_wrwr(layer) / (tr_sq(layer) * tr_sq(layer))
-        predictors%wvcont_sun(3, layer, iprof) = sec_wr(layer) / tr(layer)
-        predictors%wvcont_sun(4, layer, iprof) = sec_wr(layer) / tr_sq(layer)
-      ENDIF
 
-!5.4 ozone
-!---------
-! if no input O3 profile, variables or, ow and dto have been set
-! to the reference profile values (1, 1, 0)
+  !5.5 carbon diooxide transmittance based on RTIASI
+  !-------------------------------------------------
+  !
+  If ( coef % nco2 > 0 ) Then
+     predictors % co2_sun(1,:,iprof)    = raytracing%patheff(:,iprof) * co2r(:)
+     predictors % co2_sun(2,:,iprof)    = tr_sq(:)
+     predictors % co2_sun(3,:,iprof)    = raytracing%patheff(:,iprof) * tr(:)
+     predictors % co2_sun(4,:,iprof)    = raytracing%patheff(:,iprof) * tr_sq(:)
+     predictors % co2_sun(5,:,iprof)    = tr(:)
+     predictors % co2_sun(6,:,iprof)    = raytracing%patheff(:,iprof) * twr(:)
+     predictors % co2_sun(7,:,iprof)    = (raytracing%patheff(:,iprof) * co2w(:))**2
+     predictors % co2_sun(8,:,iprof)    = raytracing%patheff(:,iprof) * cor(:) 
+     predictors % co2_sun(9,:,iprof)    = raytracing%patheff(:,iprof) * twr(:) * Sqrt(tr(:))
 
-      IF (coef%nozone > 0) THEN
-        sec_or(layer)                          = or(layer) * raytracing%patheff(layer, iprof)
-        predictors%ozone_sun(1, layer, iprof)  = sec_or(layer)
-        predictors%ozone_sun(2, layer, iprof)  = Sqrt(sec_or(layer))
-        predictors%ozone_sun(3, layer, iprof)  = sec_or(layer) / ow(layer)
-        predictors%ozone_sun(4, layer, iprof)  = sec_or(layer) * sec_or(layer)
-        predictors%ozone_sun(5, layer, iprof)  = Sqrt(sec_or(layer)) * dto(layer)
-        predictors%ozone_sun(6, layer, iprof)  = sec_or(layer) * or(layer) * ow(layer)
-        predictors%ozone_sun(7, layer, iprof)  = Sqrt(sec_or(layer)) * or(layer) / ow(layer)
-        predictors%ozone_sun(8, layer, iprof)  = (raytracing%patheff(layer, iprof) * ow(layer)) ** 1.75
-        predictors%ozone_sun(9, layer, iprof)  = sec_or(layer) * Sqrt(raytracing%patheff(layer, iprof) * ow(layer))
-        predictors%ozone_sun(10, layer, iprof) = raytracing%patheff(layer, iprof) * ow(layer)
-        predictors%ozone_sun(11, layer, iprof) =      &
-          & raytracing%patheff(layer, iprof) * ow(layer) * raytracing%patheff(layer, iprof) * ow(layer)
-        predictors%ozone_sun(12, layer, iprof) = raytracing%patheff(layer, iprof) ** 0.5 * ow(layer) ** 2 * dto(layer)
-        predictors%ozone_sun(13, layer, iprof) = raytracing%patheff(layer, iprof) * tro(layer) ** 3
-      ENDIF
+     predictors % co2_sun(10,:,iprof)   = (raytracing%patheff(:,iprof)     *co2r(:))**0.5
+     predictors % co2_sun(11,:,iprof)   = tr(:)**3
+     predictors % co2_sun(12,:,iprof)   = raytracing%patheff(:,iprof)*tr(:)**3 
+     predictors % co2_sun(13,:,iprof)   = raytracing%patheff(:,iprof)**0.5 *tr(:)**2*twr(:)**3
+     predictors % co2_sun(14,:,iprof)   = tr(:)**2*twr(:)**2
+  Endif
 
-!5.5 carbon dioxide transmittance based on RTIASI
-!-------------------------------------------------
-!
 
-      IF (coef%nco2 > 0) THEN
-        predictors%co2_sun(1, layer, iprof)  = raytracing%patheff(layer, iprof) * co2r(layer)
-        predictors%co2_sun(2, layer, iprof)  = tr_sq(layer)
-        predictors%co2_sun(3, layer, iprof)  = raytracing%patheff(layer, iprof) * tr(layer)
-        predictors%co2_sun(4, layer, iprof)  = raytracing%patheff(layer, iprof) * tr_sq(layer)
-        predictors%co2_sun(5, layer, iprof)  = tr(layer)
-        predictors%co2_sun(6, layer, iprof)  = raytracing%patheff(layer, iprof) * twr(layer)
-        predictors%co2_sun(7, layer, iprof)  = (raytracing%patheff(layer, iprof) * co2w(layer)) ** 2
-        predictors%co2_sun(8, layer, iprof)  = raytracing%patheff(layer, iprof) * cor(layer)
-        predictors%co2_sun(9, layer, iprof)  = raytracing%patheff(layer, iprof) * twr(layer) * Sqrt(tr(layer))
-        predictors%co2_sun(10, layer, iprof) = (raytracing%patheff(layer, iprof) * co2r(layer)) ** 0.5
-        predictors%co2_sun(11, layer, iprof) = tr(layer) ** 3
-        predictors%co2_sun(12, layer, iprof) = raytracing%patheff(layer, iprof) * tr(layer) ** 3
-        predictors%co2_sun(13, layer, iprof) =      &
-          & raytracing%patheff(layer, iprof) ** 0.5 * tr(layer) ** 2 * twr(layer) ** 3
-        predictors%co2_sun(14, layer, iprof) = tr(layer) ** 2 * twr(layer) ** 2
-      ENDIF
+  !5.6 n2o             transmittance based on RTIASI
+  !-------------------------------------------------
+  !
 
-!5.6 n2o transmittance based on RTIASI
-!-------------------------------------
-!
+  If ( coef % nn2o > 0 ) Then
 
-      IF (coef%nn2o > 0) THEN
-        predictors%n2o_sun(1, layer, iprof)  = raytracing%patheff(layer, iprof) * n2or(layer)
-        predictors%n2o_sun(2, layer, iprof)  = (raytracing%patheff(layer, iprof) * n2or(layer)) ** 0.5_JPRB
-        predictors%n2o_sun(3, layer, iprof)  = raytracing%patheff(layer, iprof) * n2or(layer) * dt(layer)
-        predictors%n2o_sun(4, layer, iprof)  = (raytracing%patheff(layer, iprof) * n2or(layer)) ** 2
-        predictors%n2o_sun(5, layer, iprof)  = n2or(layer) * dt(layer)
-        predictors%n2o_sun(6, layer, iprof)  = (raytracing%patheff(layer, iprof) * n2or(layer)) ** 0.25_JPRB
-        predictors%n2o_sun(7, layer, iprof)  = raytracing%patheff(layer, iprof) * n2ow(layer)
-        predictors%n2o_sun(8, layer, iprof)  = raytracing%patheff(layer, iprof) * n2owr(layer)
-        predictors%n2o_sun(9, layer, iprof)  = (raytracing%patheff(layer, iprof) * n2owr(layer)) ** 2
-        predictors%n2o_sun(10, layer, iprof) =      &
-          & (raytracing%patheff(layer, iprof) * n2or(layer)) ** 0.5_JPRB * n2or(layer) / n2ow(layer)
-        predictors%n2o_sun(11, layer, iprof) = (raytracing%patheff(layer, iprof) * n2owr(layer)) ** 3
-        predictors%n2o_sun(12, layer, iprof) = raytracing%patheff(layer, iprof) ** 2 * n2owr(layer) * dt(layer)
-      ENDIF
+     predictors % n2o_sun(1,:,iprof) =raytracing%patheff(:,iprof)   *n2or(:)
+     predictors % n2o_sun(2,:,iprof) =(raytracing%patheff(:,iprof)  *n2or(:))**0.5_JPRB
+     predictors % n2o_sun(3,:,iprof) =raytracing%patheff(:,iprof)   *n2or(:)*dt(:)
+     predictors % n2o_sun(4,:,iprof) =(raytracing%patheff(:,iprof)  *n2or(:))**2
+     predictors % n2o_sun(5,:,iprof) =n2or(:) *dt(:)
+     predictors % n2o_sun(6,:,iprof) =(raytracing%patheff(:,iprof)  *n2or(:))**0.25_JPRB
+     predictors % n2o_sun(7,:,iprof) =raytracing%patheff(:,iprof)   *n2ow(:)
+     predictors % n2o_sun(8,:,iprof) =raytracing%patheff(:,iprof)   *n2owr(:)
+     predictors % n2o_sun(9,:,iprof) =(raytracing%patheff(:,iprof)  *n2owr(:))**2
+     predictors % n2o_sun(10,:,iprof)=(raytracing%patheff(:,iprof)  *n2or(:))**0.5_JPRB*n2or(:)/&
+                                & n2ow(:) 
+     predictors % n2o_sun(11,:,iprof)=(raytracing%patheff(:,iprof)  *n2owr(:))**3
+     predictors % n2o_sun(12,:,iprof)=raytracing%patheff(:,iprof)**2*n2owr(:)*dt(:)
+  
+  endif
 
-!5.7 co transmittance based on RTIASI
-!------------------------------------
+  !5.7 co              transmittance based on RTIASI
+  !-------------------------------------------------
 
-      IF (coef%nco > 0) THEN
-        predictors%co_sun(1, layer, iprof)  = raytracing%patheff(layer, iprof) * cor(layer)
-        predictors%co_sun(2, layer, iprof)  = (raytracing%patheff(layer, iprof) * cor(layer)) ** 0.5
-        predictors%co_sun(3, layer, iprof)  = raytracing%patheff(layer, iprof) * cor(layer) * dt(layer)
-        predictors%co_sun(4, layer, iprof)  = (raytracing%patheff(layer, iprof) * cor(layer)) ** 2
-        predictors%co_sun(5, layer, iprof)  = (raytracing%patheff(layer, iprof) * cor(layer)) ** 0.5 * dt(layer)
-        predictors%co_sun(6, layer, iprof)  = (raytracing%patheff(layer, iprof) * cor(layer)) ** 0.25
-        predictors%co_sun(7, layer, iprof)  = raytracing%patheff(layer, iprof) * cor(layer) * dt(layer) * ABS(dt(layer))
-        predictors%co_sun(8, layer, iprof)  = raytracing%patheff(layer, iprof) * cor(layer) ** 2 / cow(layer)
-        predictors%co_sun(9, layer, iprof)  =      &
-          & (raytracing%patheff(layer, iprof) * cor(layer)) ** 0.5 * cor(layer) / cow(layer)
-        predictors%co_sun(10, layer, iprof) = raytracing%patheff(layer, iprof) * cor(layer) ** 2 / SQRT(cow(layer))
-        predictors%co_sun(11, layer, iprof) = (raytracing%patheff(layer, iprof) * cowr(layer)) ** 0.4
-        predictors%co_sun(12, layer, iprof) = (raytracing%patheff(layer, iprof) * cowr(layer)) ** 0.25
-      ENDIF
+  If ( coef % nco > 0 ) Then
+     predictors % co_sun(1,:,iprof) =raytracing%patheff(:,iprof) *cor(:)
+     predictors % co_sun(2,:,iprof) =(raytracing%patheff(:,iprof)*cor(:))**0.5
+     predictors % co_sun(3,:,iprof) =raytracing%patheff(:,iprof) *cor(:)*dt(:)
+     predictors % co_sun(4,:,iprof) =(raytracing%patheff(:,iprof)*cor(:))**2
+     predictors % co_sun(5,:,iprof) =(raytracing%patheff(:,iprof)*cor(:))**0.5*dt(:)
+     predictors % co_sun(6,:,iprof) =(raytracing%patheff(:,iprof)*cor(:))**0.25
+     predictors % co_sun(7,:,iprof) =raytracing%patheff(:,iprof) *cor(:)*dt(:)*ABS(dt(:))
+     predictors % co_sun(8,:,iprof) =raytracing%patheff(:,iprof) *cor(:)**2/cow(:)
+     predictors % co_sun(9,:,iprof) =(raytracing%patheff(:,iprof)*cor(:))**0.5*cor(:)/          &
+                               & cow(:) 
+     predictors % co_sun(10,:,iprof)=raytracing%patheff(:,iprof) *cor(:)**2/SQRT(cow(:))
+     predictors % co_sun(11,:,iprof)=(raytracing%patheff(:,iprof)*cowr(:))**0.4
+     predictors % co_sun(12,:,iprof)=(raytracing%patheff(:,iprof)*cowr(:))**0.25
+  endif
 
-!5.8 ch4 transmittance based on RTIASI
-!-------------------------------------
-!
+  !
 
-      IF (coef%nch4 > 0) THEN
-        predictors%ch4_sun(1, layer, iprof)  = raytracing%patheff(layer, iprof) * ch4r(layer)
-        predictors%ch4_sun(2, layer, iprof)  = (raytracing%patheff(layer, iprof) * ch4r(layer)) ** 0.5
-        predictors%ch4_sun(3, layer, iprof)  = raytracing%patheff(layer, iprof) * ch4r(layer) * dt(layer)
-        predictors%ch4_sun(4, layer, iprof)  = (raytracing%patheff(layer, iprof) * ch4r(layer)) ** 2
-        predictors%ch4_sun(5, layer, iprof)  = ch4r(layer) * dt(layer)
-        predictors%ch4_sun(6, layer, iprof)  = (raytracing%patheff(layer, iprof) * ch4r(layer)) ** 0.25
-        predictors%ch4_sun(7, layer, iprof)  = raytracing%patheff(layer, iprof) * ch4wr(layer)
-        predictors%ch4_sun(8, layer, iprof)  = ch4wr(layer)
-        predictors%ch4_sun(9, layer, iprof)  = (raytracing%patheff(layer, iprof) * ch4w(layer)) ** 2
-        predictors%ch4_sun(10, layer, iprof) = raytracing%patheff(layer, iprof) * ch4w(layer)
-        predictors%ch4_sun(11, layer, iprof) =      &
-          & (raytracing%patheff(layer, iprof) * ch4r(layer)) ** 0.5 * ch4r(layer) / ch4w(layer)
-      ENDIF
+  !5.8 ch4             transmittance based on RTIASI
+  !-------------------------------------------------
+  !
+  If ( coef % nch4 > 0 ) Then
+      predictors % ch4_sun(1,:,iprof) =raytracing%patheff(:,iprof)    *ch4r(:)
+      predictors % ch4_sun(2,:,iprof) =(raytracing%patheff(:,iprof)   *ch4r(:))**0.5
+      predictors % ch4_sun(3,:,iprof) =raytracing%patheff(:,iprof)    *ch4r(:)*dt(:)
+      predictors % ch4_sun(4,:,iprof) =(raytracing%patheff(:,iprof)   *ch4r(:))**2
+      predictors % ch4_sun(5,:,iprof) =ch4r(:)*dt(:)
+      predictors % ch4_sun(6,:,iprof) =(raytracing%patheff(:,iprof)   *ch4r(:))**0.25
+      predictors % ch4_sun(7,:,iprof) =raytracing%patheff(:,iprof)    *ch4wr(:)
+      predictors % ch4_sun(8,:,iprof) =ch4wr(:)
+      predictors % ch4_sun(9,:,iprof) =(raytracing%patheff(:,iprof)   *ch4w(:))**2
+      predictors % ch4_sun(10,:,iprof)=raytracing%patheff(:,iprof)    *ch4w(:)
+      predictors % ch4_sun(11,:,iprof)=(raytracing%patheff(:,iprof)   *ch4r(:))**0.5*ch4r(:)/   &
+                                 & ch4w(:) 
+  endif
 
-    ENDDO
-! layers
-  ENDDO
-! profiles
-  IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR', 1_jpim, ZHOOK_HANDLE)
-END SUBROUTINE rttov_setpredictors_9_solar
+End Do
+
+IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR',1_jpim,ZHOOK_HANDLE)
+
+
+End Subroutine rttov_setpredictors_9_solar

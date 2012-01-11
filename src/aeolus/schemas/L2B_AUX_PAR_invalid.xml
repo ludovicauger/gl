@@ -3,19 +3,17 @@
 Filetype      : Level_2B_Processing_Parameters
 Project       : ADM-Aeolus
 Document Type : XML
-Purpose       : ADM-Aeolus L2bP-Processing Parameters input File
+Purpose       : A file designed to test the schema for the L2B_AUX_PAR file
+                by provoking several errors     
 
 Author             Date          Changes
 *****************  ************  ******************************************
-J. de Kloe         11-May-2007   copied the aux par file from Test/main: test 3
-J. de Kloe         24-Mar-2010   changed to match the new test 0103 in 
-                                 Test/main, and the new fileformat
-J. de Kloe         15-Dec-2010   added unit attributes
+J. de Kloe         11-May-2007   copied the aux par file from test/main: test 3
 =========================================================================-->
 <Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50">
   <Earth_Explorer_Header>
     <Fixed_Header>
-      <File_Name>AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0103</File_Name>
+      <File_Name>AE_TEST_AUX_PAR_2B_20050103T000000_20110103T000000_0003</File_Name>
       <File_Description>L2B Processing Parameters file</File_Description>
       <Notes>File used for L2B testing</Notes>
       <Mission>Aeolus</Mission>
@@ -27,79 +25,21 @@ J. de Kloe         15-Dec-2010   added unit attributes
       </Validity_Period>
       <File_Version>0001</File_Version>
       <Source>
-        <System>LOCAL</System>
+        <System>Aeolus L2BP</System>
         <Creator>Aeolus L2BP</Creator>
         <Creator_Version>01.00</Creator_Version>
         <Creation_Date>UTC=2005-03-25T11:15:00</Creation_Date>
       </Source>
     </Fixed_Header>
     <Variable_Header>
-      <Main_Product_Header>
-        <Product>AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0103</Product>
-        <Proc_Stage>N</Proc_Stage>
-        <Ref_Doc>L2B/L2C IODD Iss. 01.50</Ref_Doc>
-        <Spare_1></Spare_1>
-        <Acquisition_Station></Acquisition_Station>
-        <Proc_Center>LOCAL</Proc_Center>
-        <Proc_Time>UTC=2007-10-09T11:39:53.000000</Proc_Time>
-        <Software_Ver>ADM_L2BP/1.00</Software_Ver>
-        <Spare_2></Spare_2>
-        <Sensing_Start></Sensing_Start>
-        <Sensing_Stop></Sensing_Stop>
-        <Spare_3></Spare_3>
-        <Phase>X</Phase>
-        <Cycle>+000</Cycle>
-        <Rel_Orbit>+00000</Rel_Orbit>
-        <Abs_Orbit>+00000</Abs_Orbit>
-        <State_Vector_Time></State_Vector_Time>
-        <Delta_UT1 unit="s">+.000000</Delta_UT1>
-        <X_Position unit="m">+0000000.000</X_Position>
-        <Y_Position unit="m">+0000000.000</Y_Position>
-        <Z_Position unit="m">+0000000.000</Z_Position>
-        <X_Velocity unit="m/s">+0000.000000</X_Velocity>
-        <Y_Velocity unit="m/s">+0000.000000</Y_Velocity>
-        <Z_Velocity unit="m/s">+0000.000000</Z_Velocity>
-        <Vector_Source></Vector_Source>
-        <Spare_4></Spare_4>
-        <Utc_Sbt_Time></Utc_Sbt_Time>
-        <Sat_Binary_Time>+0000000000</Sat_Binary_Time>
-        <Clock_Step unit="ps">+0000000000</Clock_Step>
-        <Spare_5></Spare_5>
-        <Leap_Utc></Leap_Utc>
-        <Leap_Sign>+000</Leap_Sign>
-        <Leap_Err>false</Leap_Err>
-        <Spare_6></Spare_6>
-        <Product_Err>false</Product_Err>
-        <Tot_Size unit="bytes">+619001</Tot_Size>
-        <Sph_Size unit="bytes">+5144</Sph_Size>
-        <Num_Dsd>+1</Num_Dsd>
-        <Dsd_Size unit="bytes">+288</Dsd_Size>
-        <Num_Data_Sets>+1</Num_Data_Sets>
-        <Spare_7></Spare_7>
-      </Main_Product_Header>
-      <Specific_Product_Header>
-        <Sph_Descriptor>AUX_PAR_2B_SPECIFIC_HEADER</Sph_Descriptor>
-        <List_of_Dsds count="1">
-          <Dsd>
-            <Ds_Name>Level_2B_Proc_Params</Ds_Name>
-            <Ds_Type>G</Ds_Type>
-            <Filename>Unused</Filename>
-            <Ds_Offset unit="bytes">0</Ds_Offset>
-            <Ds_Size unit="bytes">6240</Ds_Size>
-            <Num_Dsr>1</Num_Dsr>
-            <Dsr_Size unit="bytes">6240</Dsr_Size>
-            <Byte_Order>3210</Byte_Order>
-            <Spare_1></Spare_1>
-          </Dsd>
-        </List_of_Dsds>
-      </Specific_Product_Header>
+      <Software_Ver>ADM_L2BP/1.00</Software_Ver>
     </Variable_Header>
   </Earth_Explorer_Header>
 <!-- =================================================================================================
      Remark:
      according to the ESA specification document PE-TN-ESA-GS-001_EE-GS-FF-Standard_Iss_1.4_030613.pdf
      a "Validation-Schema-Reference" should be present in the Data_Block tag.
-     However, I do not yet know how to use this schema in the middle of an xml file with the python schema
+     However, I do not yet know how to use this schema in the middle of an xml file with the python schema 
      validator that I have available at the moment ...
 TODO: adapt my Validate.py script, to check whether the root tag contains a schema. If not than
       walk along the children of the root tag to find one of more with schema references and validate those
@@ -128,7 +68,9 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
         <Sph_Descriptor>AEOLUS_WVM_SPECIFIC_HEADER</Sph_Descriptor>
         <Warmup_Pulse_Min_Height unit="m">0.0</Warmup_Pulse_Min_Height>
         <Rangebin_Mismatch_Tolerance unit="m">1.0</Rangebin_Mismatch_Tolerance>
-        <Line_of_Sight_Wind_Flag>true</Line_of_Sight_Wind_Flag>
+        <Line_of_Sight_Wind_Flag>True</Line_of_Sight_Wind_Flag>
+        <Mie_Ground_Correction_Weighting_Factor>0.0</Mie_Ground_Correction_Weighting_Factor>
+        <Rayleigh_Ground_Correction_Weighting_Factor>0.0</Rayleigh_Ground_Correction_Weighting_Factor>
         <N_Obs_Mie_Max>5</N_Obs_Mie_Max>
         <N_Obs_Rayleigh_Max>5</N_Obs_Rayleigh_Max>
         <Classification_Params>
@@ -156,11 +98,9 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
           </List_of_Extinction_Thresholds>
         </Classification_Params>
         <Optical_Properties_Params>
-          <ScatRatio_Method>Scat_Ratio_from_L1B</ScatRatio_Method>
+          <ScatRatio_Method>Scat_Ratio_from_MieRayl</ScatRatio_Method>
           <ScatRatio_Method2>Scat_Ratio_Dont_Use</ScatRatio_Method2>
-          <PartExt_Method>PartExt_Method_Old</PartExt_Method>
-          <MolExt_Method>MolExt_Method_Proper</MolExt_Method>
-          <Minimum_Altitude_for_Assuming_Rho_1 unit="s">10.0</Minimum_Altitude_for_Assuming_Rho_1>
+          <Spare> </Spare>
         </Optical_Properties_Params>
         <Error_Quantifier_Params>
           <ErrorQuantMethod_Mie>ErrorQuantMethod_Mie_1Bweighted</ErrorQuantMethod_Mie>
@@ -179,7 +119,7 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
             <!-- L1B v5.04 also has this element: Peak_Error_Threshold -->
             <!-- L1B v5.04 also has this element: Max_Num_Iterations -->
             <!-- L1B v5.04 also has this element: Initial_Peak_Index_X0 -->
-            <SNR_Threshold>0.0</SNR_Threshold><!-- obsolete -->
+            <SNR_Threshold>8.0</SNR_Threshold>
             <Start_FWHM unit="ACCD pixel">5.1</Start_FWHM>
             <Residual_Error_Threshold unit="A.U.">0.001</Residual_Error_Threshold>
             <Max_Iterations_Lorentz_Fit>30</Max_Iterations_Lorentz_Fit>
@@ -198,36 +138,12 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
           </Corrupt_Data_Detection_Params>
         </Common_Processing_Params>
         <Mie_Algorithm_Params>
-          <Copy_L1B_Mie_Core_Algorithm_Params>True</Copy_L1B_Mie_Core_Algorithm_Params>
           <Mie_Height_Assignment_Method>use_fixed_weight</Mie_Height_Assignment_Method>
           <Mie_Height_Weight_Upper>0.5</Mie_Height_Weight_Upper>
           <Skip_Mie_Non_Linearity_Correction>False</Skip_Mie_Non_Linearity_Correction>
-          <Extrapolate_Mie_Calibration_Data>False</Extrapolate_Mie_Calibration_Data>
           <Use_Ref_Pulse_Zero_Freq>False</Use_Ref_Pulse_Zero_Freq>
           <Use_Meas_Zero_Freq>False</Use_Meas_Zero_Freq>
           <Offset_Subtraction_Col20_Weight>1.0</Offset_Subtraction_Col20_Weight>
-          <List_of_SNR_Thresholds count="3">
-            <SNR_Threshold>
-               <!-- this layer should take preference over the other 2
-                    and also be applied if the DEM is elevated -->
-               <Threshold_Value>17.0</Threshold_Value>
-               <Altitude_Low unit="km">-1.0</Altitude_Low>
-               <Altitude_High unit="km">2.0</Altitude_High>
-               <Altitude_Reference>DEM</Altitude_Reference>
-            </SNR_Threshold>
-            <SNR_Threshold>
-               <Threshold_Value>10.0</Threshold_Value>
-               <Altitude_Low unit="km">0.0</Altitude_Low>
-               <Altitude_High unit="km">16.0</Altitude_High>
-               <Altitude_Reference>Geoid</Altitude_Reference>
-            </SNR_Threshold>
-            <SNR_Threshold>
-               <Threshold_Value>10.0</Threshold_Value>
-               <Altitude_Low unit="km">16.0</Altitude_Low>
-               <Altitude_High unit="km">40.0</Altitude_High>
-               <Altitude_Reference>Geoid</Altitude_Reference>
-            </SNR_Threshold>
-          </List_of_SNR_Thresholds>
         </Mie_Algorithm_Params>
         <RBC_Algorithm_Params>
           <Rayleigh_Height_Assignment_Method>use_fixed_weight</Rayleigh_Height_Assignment_Method>
@@ -235,8 +151,8 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
           <Do_Mie_Decontamination>True</Do_Mie_Decontamination>
         </RBC_Algorithm_Params>
         <AMD_Matchup_Params>
-          <Matchup_Method>Nearest_Neighbour</Matchup_Method>
-          <Max_Allowed_Time_Diff unit="s">915360000</Max_Allowed_Time_Diff>
+          <Matchup_Method>Dummy</Matchup_Method>
+          <Max_Allowed_Time_Diff unit="s">315360000</Max_Allowed_Time_Diff>
           <Max_Allowed_Distance unit="km">40000</Max_Allowed_Distance>
         </AMD_Matchup_Params>
         <CLM_Matchup_Params>
@@ -257,38 +173,38 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
       <Screening_Params>  
         <L1B_Screening_Params>
           <L1B_Geolocation_Screening_Params>
-            <Latitude_Min unit="degrees">-90.0</Latitude_Min>
-            <Latitude_Max unit="degrees">90.0</Latitude_Max>
-            <Longitude_Min unit="degrees">-180.0</Longitude_Min>
-            <Longitude_Max unit="degrees">180.0</Longitude_Max>
+            <Latitude_Min unit="deg">-90.0</Latitude_Min>
+            <Latitude_Max unit="deg">90.0</Latitude_Max>
+            <Longitude_Min unit="deg">-180.</Longitude_Min>
+            <Longitude_Max unit="deg">180.</Longitude_Max>
             <Altitude_Min unit="km">-1.0</Altitude_Min>
             <Altitude_Max unit="km">40.0</Altitude_Max>
             <Altitude_DEM_Min unit="km">-1.0</Altitude_DEM_Min>
             <Altitude_DEM_Max unit="km">10.0</Altitude_DEM_Max>
             <Geoid_Separation_Min unit="km">-10.0</Geoid_Separation_Min>
             <Geoid_Separation_Max unit="km">10.0</Geoid_Separation_Max>
-            <Topocentric_Elevation_Min unit="degrees">37.0</Topocentric_Elevation_Min>
-            <Topocentric_Elevation_Max unit="degrees">38.0</Topocentric_Elevation_Max>
-            <Topocentric_Azimuth_Min unit="degrees">0.0</Topocentric_Azimuth_Min>
-            <Topocentric_Azimuth_Max unit="degrees">360.0</Topocentric_Azimuth_Max>
+            <Topocentric_Elevation_Min unit="deg">37.0</Topocentric_Elevation_Min>
+            <Topocentric_Elevation_Max unit="deg">38.0</Topocentric_Elevation_Max>
+            <Topocentric_Azimuth_Min unit="deg">0.0</Topocentric_Azimuth_Min>
+            <Topocentric_Azimuth_Max unit="deg">360.0</Topocentric_Azimuth_Max>
             <AOCS_LOS_Velocity_Min unit="m/s">-7.5e3</AOCS_LOS_Velocity_Min>
             <AOCS_LOS_Velocity_Max unit="m/s">7.5e3</AOCS_LOS_Velocity_Max>
           </L1B_Geolocation_Screening_Params>
           <L1B_Obs_Screening_Params>
-            <L1B_Laser_Freq_Unlocked_Threshold>0</L1B_Laser_Freq_Unlocked_Threshold>
-            <L1B_Ref_Pulses_Unlocked_Threshold>0</L1B_Ref_Pulses_Unlocked_Threshold>
-            <L1B_Laser_Freq_Offset_Threshold unit="GHz">0.10</L1B_Laser_Freq_Offset_Threshold>
-            <L1B_Laser_UV_Energy_Threshold unit="mJ">200.0</L1B_Laser_UV_Energy_Threshold>
+            <L1B_Laser_Freq_Unlocked_Threshold>-2</L1B_Laser_Freq_Unlocked_Threshold>
+            <L1B_Ref_Pulses_Unlocked_Threshold>-2</L1B_Ref_Pulses_Unlocked_Threshold>
+            <L1B_Laser_Freq_Offset_Threshold unit="GHz">-8.0</L1B_Laser_Freq_Offset_Threshold>
+            <L1B_Laser_UV_Energy_Threshold unit="mJ">-7.0</L1B_Laser_UV_Energy_Threshold>
             <L1B_Laser_Freq_Offs_Stdev_Threshold unit="GHz">0.0</L1B_Laser_Freq_Offs_Stdev_Threshold>
-            <L1B_Laser_UV_Energy_Stdev_Threshold unit="mJ">100.0</L1B_Laser_UV_Energy_Stdev_Threshold>
+            <L1B_Laser_UV_Energy_Stdev_Threshold unit="mJ">0.0</L1B_Laser_UV_Energy_Stdev_Threshold>
             <L1B_Mie_Mean_Emit_Freq_Min unit="GHz">0.0</L1B_Mie_Mean_Emit_Freq_Min>
             <L1B_Mie_Mean_Emit_Freq_Max unit="GHz">0.0</L1B_Mie_Mean_Emit_Freq_Max>
             <L1B_Mie_Emit_Freq_Stdev_Threshold unit="GHz">0.0</L1B_Mie_Emit_Freq_Stdev_Threshold>
             <L1B_Rayleigh_Mean_Emit_Freq_Min unit="GHz">0.0</L1B_Rayleigh_Mean_Emit_Freq_Min>
             <L1B_Rayleigh_Mean_Emit_Freq_Max unit="GHz">0.0</L1B_Rayleigh_Mean_Emit_Freq_Max>
             <L1B_Rayleigh_Emit_Freq_Stdev_Threshold unit="GHz">0.0</L1B_Rayleigh_Emit_Freq_Stdev_Threshold>
-            <L1B_Sat_Not_on_Target_Threshold>0</L1B_Sat_Not_on_Target_Threshold>
-            <L1B_Mie_Corrupt_Threshold>0</L1B_Mie_Corrupt_Threshold>
+            <L1B_Sat_Not_on_Target_Threshold>-3</L1B_Sat_Not_on_Target_Threshold>
+            <L1B_Mie_Corrupt_Threshold>-4</L1B_Mie_Corrupt_Threshold>
             <L1B_Rayleigh_Corrupt_Threshold>0</L1B_Rayleigh_Corrupt_Threshold>
             <L1B_Mie_Ref_Pulses_Corrupt_Threshold>0</L1B_Mie_Ref_Pulses_Corrupt_Threshold>
             <L1B_Rayl_Ref_Pulses_Corrupt_Threshold>0</L1B_Rayl_Ref_Pulses_Corrupt_Threshold>
@@ -345,22 +261,22 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
               <Tripod_Obscur_Corr_Max>1.0</Tripod_Obscur_Corr_Max>
             </Sat_Char_Data_Screening_Params>
             <Mie_Resp_Calib_Data_Screening_Params>
-              <Meas_Resp_Min unit="PixelIndex">0.0</Meas_Resp_Min>
-              <Meas_Resp_Max unit="PixelIndex">0.0</Meas_Resp_Max>
-              <Meas_Err_Mie_Resp_Min unit="PixelIndex">0.0</Meas_Err_Mie_Resp_Min>
-              <Meas_Err_Mie_Resp_Max unit="PixelIndex">0.0</Meas_Err_Mie_Resp_Max>
-              <Ref_Pulse_Resp_Min unit="PixelIndex">0.0</Ref_Pulse_Resp_Min>
-              <Ref_Pulse_Resp_Max unit="PixelIndex">0.0</Ref_Pulse_Resp_Max>
-              <Ref_Pulse_Err_Mie_Resp_Min unit="PixelIndex">0.0</Ref_Pulse_Err_Mie_Resp_Min>
-              <Ref_Pulse_Err_Mie_Resp_Max unit="PixelIndex">0.0</Ref_Pulse_Err_Mie_Resp_Max>
-              <Ref_Pulse_Zero_Freq_Min unit="PixelIndex">0.0</Ref_Pulse_Zero_Freq_Min>
-              <Ref_Pulse_Zero_Freq_Max unit="PixelIndex">0.0</Ref_Pulse_Zero_Freq_Max>
-              <Ref_Pulse_Mean_Sensitivity_Min unit="PixelIndex/GHz">0.0</Ref_Pulse_Mean_Sensitivity_Min>
-              <Ref_Pulse_Mean_Sensitivity_Max unit="PixelIndex/GHz">0.0</Ref_Pulse_Mean_Sensitivity_Max>
-              <Meas_Zero_Freq_Min unit="PixelIndex">0.0</Meas_Zero_Freq_Min>
-              <Meas_Zero_Freq_Max unit="PixelIndex">0.0</Meas_Zero_Freq_Max>
-              <Meas_Mean_Sensitivity_Min unit="PixelIndex/GHz">0.0</Meas_Mean_Sensitivity_Min>
-              <Meas_Mean_Sensitivity_Max unit="PixelIndex/GHz">0.0</Meas_Mean_Sensitivity_Max>
+              <Meas_Resp_Min>0.0</Meas_Resp_Min>
+              <Meas_Resp_Max>0.0</Meas_Resp_Max>
+              <Meas_Err_Mie_Resp_Min>0.0</Meas_Err_Mie_Resp_Min>
+              <Meas_Err_Mie_Resp_Max>0.0</Meas_Err_Mie_Resp_Max>
+              <Ref_Pulse_Resp_Min>0.0</Ref_Pulse_Resp_Min>
+              <Ref_Pulse_Resp_Max>0.0</Ref_Pulse_Resp_Max>
+              <Ref_Pulse_Err_Mie_Resp_Min>0.0</Ref_Pulse_Err_Mie_Resp_Min>
+              <Ref_Pulse_Err_Mie_Resp_Max>0.0</Ref_Pulse_Err_Mie_Resp_Max>
+              <Ref_Pulse_Zero_Freq_Min unit="GHz">0.0</Ref_Pulse_Zero_Freq_Min>
+              <Ref_Pulse_Zero_Freq_Max unit="GHz">0.0</Ref_Pulse_Zero_Freq_Max>
+              <Ref_Pulse_Mean_Sensitivity_Min>0.0</Ref_Pulse_Mean_Sensitivity_Min>
+              <Ref_Pulse_Mean_Sensitivity_Max>0.0</Ref_Pulse_Mean_Sensitivity_Max>
+              <Meas_Zero_Freq_Min unit="GHz">0.0</Meas_Zero_Freq_Min>
+              <Meas_Zero_Freq_Max unit="GHz">0.0</Meas_Zero_Freq_Max>
+              <Meas_Mean_Sensitivity_Min>0.0</Meas_Mean_Sensitivity_Min>
+              <Meas_Mean_Sensitivity_Max>0.0</Meas_Mean_Sensitivity_Max>
             </Mie_Resp_Calib_Data_Screening_Params>
           </L1B_Cal_Char_Data_Screening_Params>
           <L1B_GWD_ADS_Screening_Params>
@@ -368,8 +284,8 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
             <Zero_Wind_Corr_Max unit="m/s">150.0</Zero_Wind_Corr_Max>
             <Zero_Wind_Corr_Weight_Factor_Min>0.0</Zero_Wind_Corr_Weight_Factor_Min>
             <Zero_Wind_Corr_Weight_Factor_Max>1.0</Zero_Wind_Corr_Weight_Factor_Max>
-            <Mie_Rayl_Correction_Offset_Min unit="m/s">-10.0</Mie_Rayl_Correction_Offset_Min>
-            <Mie_Rayl_Correction_Offset_Max unit="m/s">10.0</Mie_Rayl_Correction_Offset_Max>
+            <Mie_Rayl_Correction_Offset_Min unit="m/s">-10.</Mie_Rayl_Correction_Offset_Min>
+            <Mie_Rayl_Correction_Offset_Max unit="m/s">10.</Mie_Rayl_Correction_Offset_Max>
           </L1B_GWD_ADS_Screening_Params>
         </L1B_Screening_Params>
         <L2B_AMD_Screening_Params>

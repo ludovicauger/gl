@@ -76,12 +76,9 @@ USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOPHLC   , ONLY : LSPHLC
 USE YOMPHY0  , ONLY : ECMNP    ,GWDCD    ,GWDSE
 USE YOMPHY2  , ONLY : XMULAF
-USE YOPHNC   , ONLY : LETRAJP, LERADSW2 ,LENCLD2
-USE YOERAD   , ONLY : NTSW, NSW
-USE YOMDIM   , ONLY : NFLEVG
+USE YOPHNC   , ONLY : LETRAJP
 USE CONTROL_VECTORS
-USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL, ONLY : YGFL     ,YGFLC, YQ, YA, YL, YI
+USE YOM_YGFL, ONLY : YGFL     ,YGFLC, YQ
 USE GFL_SUBS_MOD ,ONLY  : DEACT_CLOUD_GFL
 
 !     ------------------------------------------------------------------
@@ -116,9 +113,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suallt7.intfb.h"
 #include "suhess.intfb.h"
 #include "suslb.intfb.h"
-#include "suswn.intfb.h"
-#include "suclopn.intfb.h"
-#include "suaersn.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -214,21 +208,6 @@ IF (LETRAJP) THEN
   LEPHYS=.TRUE.
   LAGPHY=.TRUE.
   CALL SUSLB   !! (recompute semi-Lagrangian buffer pointers for TL/AD)
-  IF (LERADSW2 .AND. NSW > 2) THEN
-    !       use only 2 spectral intervals for linearized sw
-    WRITE(NULOUT,*) 'USING 2 SPEC.INTERVALS FOR LINEARIZED SW'
-    NSW=2
-    CALL SUSWN   (NTSW, NSW)
-    CALL SUCLOPN (NTSW, NSW, NFLEVG)
-    CALL SUAERSN (NTSW, NSW)
-  ENDIF
-
-! Put perturbation of cloud variables to zero
-  IF (LENCLD2) THEN
-    GFL(:,:,YA%MP,:) = 0.0_JPRB
-    GFL(:,:,YL%MP,:) = 0.0_JPRB
-    GFL(:,:,YI%MP,:) = 0.0_JPRB
-  ENDIF
 ENDIF
 
 !*       2.2  First call to simulator

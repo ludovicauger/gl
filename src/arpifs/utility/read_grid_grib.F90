@@ -23,7 +23,7 @@ USE YOMLUN, ONLY: NULERR, nulout
 USE YOMMP , ONLY: MYPROC
 USE YOMMSC, ONLY: nintlen
 USE GRIB_HEADER_MIX
-USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=), GRIDPOINT_FIELD
+USE GRIDPOINT_FIELDS_MIX
 
 ! ----------------------------------------------------------------------
 

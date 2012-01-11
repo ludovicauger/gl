@@ -1,6 +1,6 @@
 SUBROUTINE RRTM_ECRT_140GP_MCICA &
  &( KIDIA, KFDIA, KLON, KLEV, KCOLS ,&
- &  PAER , PAPH , PAP , PAERTAUL, PAERASYL, PAEROMGL, &
+ &  PAER , PAPH , PAP , &
  &  PTS  , PTH  , PT  , &
  &  PEMIS, PEMIW, &
  &  PQ   , PCO2 , PCH4, PN2O  , PNO2, PC11, PC12, PC22, PCL4, POZN, PCLDF  , PTAUCLDI, &
@@ -24,7 +24,6 @@ USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE PARRRTM  , ONLY : JPBAND, JPXSEC, JPINPX  
 USE YOESW    , ONLY : RAER
-USE YOEAERATM, ONLY : LAERRRTM
 
 !------------------------------Arguments--------------------------------
 
@@ -38,7 +37,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOLS
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,6,KLEV) ! Aerosol optical thickness
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERTAUL(KLON,KLEV,16), PAERASYL(KLON,KLEV,16), PAEROMGL(KLON,KLEV,16)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) ! Interface pressures (Pa)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) ! Layer pressures (Pa)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) ! Surface temperature (K)
@@ -113,7 +111,7 @@ data ZAMCL4 / 153.8230_JPRB   /
 data ZAVGDRO/ 6.02214E23_JPRB /
 data ZGRAVIT/ 9.80665E02_JPRB /
 
-INTEGER(KIND=JPIM) :: IATM, JMOL, IXMAX, J1, J2, IAE, IKL, JK, JCOLS, JL, JLW
+INTEGER(KIND=JPIM) :: IATM, JMOL, IXMAX, J1, J2, IAE, IKL, JK, JCOLS, JL
 INTEGER(KIND=JPIM) :: ITMOL, INXMOL
 
 REAL(KIND=JPRB) :: ZAMM
@@ -228,26 +226,12 @@ DO JL = KIDIA, KFDIA
 ENDDO
   ENDDO
 
-!- If prognostic aerosols with proper RRTM optical properties, fill the RRTM aerosol arrays
-
-IF (LAERRRTM) THEN
-  DO JLW=1,16
-    DO JK=1,KLEV
-      IKL=KLEV-JK+1
-      DO JL=KIDIA,KFDIA
-        PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)
-      ENDDO
-    ENDDO
-  ENDDO
-
-ELSE
-
 !- Fill RRTM aerosol arrays with operational ECMWF aerosols,
 !  do the mixing and distribute over the 16 spectral intervals
 
   DO JK=1,KLEV
     IKL=KLEV-JK+1
-    DO JL = KIDIA, KFDIA
+DO JL = KIDIA, KFDIA
     IAE=1
     ZTAUAER(IAE) =&
    & RAER(IAE,1)*PAER(JL,1,IKL)+RAER(IAE,2)*PAER(JL,2,IKL)&
@@ -289,9 +273,8 @@ ELSE
     PTAUAERL(JL,JK,14)=ZTAUAER(5)
     PTAUAERL(JL,JK,15)=ZTAUAER(5)
     PTAUAERL(JL,JK,16)=ZTAUAER(5)
-    ENDDO
+ENDDO
   ENDDO
-ENDIF
 
   DO J2=1,KLEV
     DO J1=1,JPXSEC
