@@ -26,6 +26,7 @@ foreach $var ( qw/ HM_LIB
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
                    COMPCENTRE VLEV LSMIXBC
+                   ENSMSELX
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -306,6 +307,8 @@ if ( $dry eq 0 ) {
   # Check LMPOFF
   unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; } ;
 
+ 
+  print CU "export ENSMSELX=$ENSMSELX\n";
   print CU "if \[ \$\{ENSMBR--1\} -ge 0 \]; then\n"; 
   print CU "   ARCHIVE=\$\{ARCHIVE\}mbr\$ENSMBR/\n";
   print CU "   BDDIR=\$BDDIR/mbr\$ENSMBR\n";
