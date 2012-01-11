@@ -43,8 +43,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG, NSPEC2
 USE YOMLAP   , ONLY : NVALUE
-USE YOMSPJB  , ONLY : SPJB
-USE YOMJG    , ONLY : FP2TPS
+USE YOMJG    , ONLY : JB_STRUCT ! JB_DATA%SPJB, FP2TPS
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V, NPSP
 
 !     ------------------------------------------------------------------
@@ -76,8 +75,8 @@ IF (LHOOK) CALL DR_HOOK('CVARU2IAD',0,ZHOOK_HANDLE)
 !*    1.    Transpose data to vertical columns
 !           ----------------------------------
 
-IF (NPSP==1) ZSP=SPJB%SPR
-CALL TRMTOS(PSPT =SPJB%TEM,PSPSP=ZSP,&
+IF (NPSP==1) ZSP=JB_STRUCT%JB_DATA%SPJB%SPR
+CALL TRMTOS(PSPT =JB_STRUCT%JB_DATA%SPJB%TEM,PSPSP=ZSP,&
  &          PSPTG=ZSPTG,PSPSPG=ZSPSPG)
 
 !*    2.    Convert from P to T and ln(Ps)
@@ -92,7 +91,7 @@ DO JSP=1,NSPEC2V
   ZTPS(NFLEVG+1) = ZSPSPG(JSP)
   ZSPSPG(JSP) = 0.0_JPRB
 
-  CALL MXMAOP(FP2TPS(1,1,IN),NFLEVG+1,1,&
+  CALL MXMAOP(JB_STRUCT%JB_DATA%FP2TPS(:,:,IN),NFLEVG+1,1,&
    & ZTPS,1,NFLEVG+1,ZSPTG(1,JSP),1,NFLEVG,&
    & NFLEVG,NFLEVG+1,1)  
 
@@ -102,8 +101,8 @@ ENDDO
 !           ------------------------------------------------------------
 
 CALL TRSTOM(PSPTG=ZSPTG,PSPSPG=ZSPSPG,&
- &          PSPT =SPJB%TEM,PSPSP=ZSP)
-IF (NPSP==1) SPJB%SPR=ZSP
+ &          PSPT =JB_STRUCT%JB_DATA%SPJB%TEM,PSPSP=ZSP)
+IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SPR=ZSP
 
 !     ------------------------------------------------------------------
 

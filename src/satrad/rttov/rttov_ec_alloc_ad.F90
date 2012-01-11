@@ -2,7 +2,7 @@
 !
 SUBROUTINE RTTOV_EC_ALLOC_AD( &
      & errorstatus, ksat, nchannels, nprofiles, nlevels,  &
-     & lcloud, linterp, &
+     & lcloud, linterp, ltracer, &
      & asw)
 !
 !    This software was developed within the context of 
@@ -16,7 +16,7 @@ SUBROUTINE RTTOV_EC_ALLOC_AD( &
 !    Copyright 2009, ECMWF, All Rights Reserved.
 !
 ! Description:
-! to allocate or deallocate RTTOV temp structure for RTTOV_EC_AD.
+! to allocate or deallocate RTTOV traj structure for RTTOV_EC_AD.
 !
 ! Method
 !
@@ -26,6 +26,7 @@ SUBROUTINE RTTOV_EC_ALLOC_AD( &
 ! Version   Date        Comment
 ! -------   ----        -------
 !        21/10/2009     Intial version (T. Wilhelmsson)
+!        08/03/2011     Initial updates for RTTOV-10 (N. Bormann)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -41,19 +42,16 @@ SUBROUTINE RTTOV_EC_ALLOC_AD( &
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Use rttov_types, only : &
-    & rttov_coef     ,&
-    & rttov_coef_scatt_ir,&
-    & rttov_optpar_ir
+    & rttov_coefs,       &
+    & rttov_options
 
   USE MOD_CPARAM, ONLY : &
   ! Imported Scalar Variables with intent (in):
-    & coef     ,   &
-    & coef_scatt_ir,&
-    & optp     
+    & coef 
 
-  Use rttov_ec_temp, only : &
-    & temp, temp_ad 
-! temp and temp_ad are thread private, so we need to add an OpenMP directive prefix,
+  Use rttov_ec_traj, only : &
+    & traj, traj_ad 
+! traj and traj_ad are thread private, so we need to add an OpenMP directive prefix,
 ! in order for xlf_wrap to enable -qsmp=omp
 !$
 
@@ -62,7 +60,9 @@ SUBROUTINE RTTOV_EC_ALLOC_AD( &
 
   IMPLICIT NONE
 
-#include "rttov_alloc_temp.h"
+#include "rttov_alloc_traj.intfb.h"
+#include "rttov_ec_setopts.intfb.h"
+#include "rttov_errorreport.intfb.h"
 
 
   ! Subroutine arguments
@@ -75,6 +75,7 @@ SUBROUTINE RTTOV_EC_ALLOC_AD( &
 
   LOGICAL, INTENT(in) :: lcloud      ! switch for cloud computations
   LOGICAL, INTENT(in) :: linterp     ! switch for internal RTTOV interpolation
+  LOGICAL, DIMENSION(4), INTENT(in) :: ltracer   ! switch for tracers
 
   ! Array  arguments with intent(out):
   Integer(Kind=jpim) , INTENT(out):: errorstatus  !  return flag 
@@ -82,15 +83,11 @@ SUBROUTINE RTTOV_EC_ALLOC_AD( &
 
 ! Local variables:
 
-  Type( rttov_coef ), pointer        :: coef_pt          ! coefficients 
-  Type(rttov_coef_scatt_ir), pointer :: coef_scatt_ir_pt !
-  Type(rttov_optpar_ir), pointer     :: optp_pt          ! 
+  Type( rttov_coefs ), pointer        :: coef_pt          ! coefficients 
+  Type( rttov_options)            :: opts
 
   Character (len=80) :: errMessage  
   Character (len=17) :: NameOfRoutine = 'rttov_ec_alloc_ad'
-
-  Logical :: addsun  
-  Logical :: addaerosl
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -101,37 +98,31 @@ SUBROUTINE RTTOV_EC_ALLOC_AD( &
   errorstatus  = 0
 
   coef_pt          => coef(ksat)
-  coef_scatt_ir_pt => coef_scatt_ir(ksat)
-  optp_pt          => optp(ksat)
 
-  If ( .Not. linterp .And. coef_pt%nlevels /= nlevels ) Then
+  If ( .Not. linterp .And. coef_pt % coef % nlevels /= nlevels ) Then
     errorstatus = errorstatus_fatal
     Write( errMessage, &
      & '( "Number of input levels differs from coef file for ",i4,i4,i4)' ) &
-     & coef_pt%id_platform,coef_pt%id_sat,coef_pt%id_inst
+     & coef_pt%coef%id_platform,coef_pt%coef%id_sat,coef_pt%coef%id_inst
     Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)    
     IF (LHOOK) CALL DR_HOOK('RTTOV_EC_ALLOC_AD',1,ZHOOK_HANDLE)
     Return
   End If
 
-  addsun    = .False.
-  addaerosl = .False.
+  Call rttov_ec_setopts(coef_pt, lcloud, linterp, ltracer, opts)
+  opts % switchrad = .true.  ! for adjoint only
 
-  call rttov_alloc_temp( &
+  call rttov_alloc_traj( &
       & errorstatus,     &! out
       & nprofiles,       &! in
       & nchannels,       &! in
-      & linterp,         &! in
+      & opts,            &! in
       & nlevels,         &! in
       & coef_pt,         &! in
-      & coef_scatt_ir_pt,&! in
-      & optp_pt,         &! in
-      & addsun,          &! in
-      & addaerosl,       &! in
-      & lcloud,          &! in
       & asw,             &! in
-      & temp=temp,       &! inout
-      & temp_ad=temp_ad ) ! inout
+      & traj=traj,       &! inout
+      & traj_ad=traj_ad ) ! inout
+
   If( errorstatus .ne. errorstatus_success ) Then
     Write( errMessage, '( "rttov_ec_alloc_ad fatal error ")' )
     Call Rttov_ErrorReport( errorstatus_fatal, errMessage, NameOfRoutine )

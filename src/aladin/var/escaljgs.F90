@@ -40,6 +40,7 @@ SUBROUTINE ESCALJGS
 !      Modified : 01-03-16 C. Fischer fgscnm now a f90 structure
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      B.Chapnik: 10-Mar-06 Phasing w/ CY30R2 
+!      T. Montmerle (May 2011) : oopsimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,10 +49,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NMSMAX
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NCNTVAR
-USE YOMSPJB  , ONLY : SPJB
 USE YOMLAP   , ONLY : NVALUE   
 USE YEMLAP   , ONLY : MVALUE
-USE YOMJG    , ONLY : FGSCNM3D, FGSCNM2D, N_SPJB_VARS ,SPJB_VARS_INFO
+USE YOMJG    , ONLY : JB_STRUCT  ! JB_DATA%SPJB, FGSCNM3D, FGSCNM2D, N_SPJB_VARS ,SPJB_VARS_INFO
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
 
 !     ------------------------------------------------------------------
@@ -76,17 +76,18 @@ IF (NCNTVAR == 1) THEN
 !*      1.    CONTROL VARIABLES ARE MODEL VARIABLES
 !              -------------------------------------
 
-  DO JFIELD=1,N_SPJB_VARS
-    IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB
+  DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
+    IPTJB = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
 
-    IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+    IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
       IF(NPSP == 1)THEN
         DO JSP=1,NSPEC2
           IN=NVALUE(JSP)
           IM=MVALUE(JSP)
           IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-          SPJB%SP2D(JSP,IPTJB) = &
-            & FGSCNM2D(IKSTAR,IPTJB)*SPJB%SP2D(JSP,IPTJB)**2
+          JB_STRUCT%JB_DATA%SPJB%SP2D(JSP,IPTJB) = &
+            & JB_STRUCT%JB_DATA%FGSCNM2D(IKSTAR,IPTJB)* &
+            & JB_STRUCT%JB_DATA%SPJB%SP2D(JSP,IPTJB)**2
         ENDDO
       ENDIF
     ELSE
@@ -96,8 +97,9 @@ IF (NCNTVAR == 1) THEN
         IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
         DO JLEV=1,NFLEVL
           ILEVO=MYLEVS(JLEV)
-          SPJB%SP3D(JLEV,JSP,IPTJB) = &
-            & FGSCNM3D(ILEVO,IKSTAR,IPTJB)*SPJB%SP3D(JLEV,JSP,IPTJB)**2
+          JB_STRUCT%JB_DATA%SPJB%SP3D(JLEV,JSP,IPTJB) = &
+            & JB_STRUCT%JB_DATA%FGSCNM3D(ILEVO,IKSTAR,IPTJB)* &
+            & JB_STRUCT%JB_DATA%SPJB%SP3D(JLEV,JSP,IPTJB)**2
         ENDDO
       ENDDO
     ENDIF
@@ -111,11 +113,11 @@ ELSEIF (NCNTVAR == 2) THEN
 !              ----------------------------------------------------
 
   DO JSP=1,NSPEC2
-    SPJB%SP3D(:,JSP,:) = 1.0_JPRB
+    JB_STRUCT%JB_DATA%SPJB%SP3D(:,JSP,:) = 1.0_JPRB
   ENDDO
 
   DO JSP=1,NSPEC2
-    SPJB%SP2D(JSP,:) = 1.0_JPRB
+    JB_STRUCT%JB_DATA%SPJB%SP2D(JSP,:) = 1.0_JPRB
   ENDDO
 
 !    -------------------------------------------------------------

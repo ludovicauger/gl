@@ -277,7 +277,7 @@ IF (KPRINTLEV >= 1) THEN
   WRITE(KULOUT,'('' ***        Radiation       ***'')')
   WRITE(KULOUT,'('' Stefan-Bol.  = '',E13.7,'' W m-2 K-4'')')  RSIGMA
   WRITE(KULOUT,'('' Solar const. = '',E13.7,'' W m-2'')')RI0
-  WRITE(KULOUT,'('' Correction of solar drift = '',L)') LASTRF
+  WRITE(KULOUT,'('' Correction of solar drift = '',L1)') LASTRF
   WRITE(KULOUT,'('' *** Thermodynamic, gas     ***'')')
   WRITE(KULOUT,'('' Perfect gas  = '',e13.7)') R
   WRITE(KULOUT,'('' Dry air mass = '',e13.7)') RMD

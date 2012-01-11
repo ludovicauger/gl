@@ -1,14 +1,14 @@
 SUBROUTINE shuffledb(cdname_in, cdname_out, kall, kandat, kantim, knmxupd, kpes)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 ,ONLY : JPIM     ,JPRB
+USE YOMHOOK  ,ONLY : LHOOK,   DR_HOOK
 
-USE odbmp, only : ODBMP_myproc
-USE odb, only : ODB_swapout, ODB_pack
-USE odbutil, only : ODB_getnames, ODB_poolinfo
+USE odbmp, only    : ODBMP_myproc
+USE odb, only      : ODB_swapout, ODB_pack
+USE odbutil, only  : ODB_getnames, ODB_poolinfo
 USE yomdb
-USE YOMCOCTP, only : NGTHRB, NSCAT2, NSTRO3, NRADA1, NSATEM, NSSMI, &
- & NSCATT, NSATOB, NRADAR, NLIMB
+USE YOMCOCTP, only : NGTHRB, NSCAT2, NSTRESAT, NRADA1, NSATEM, NSSMI, &
+                   & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NGPSRO
 
 implicit none
 INTERFACE
@@ -30,7 +30,7 @@ character(len=80)               :: satparent(7), satchild(2)
 INTEGER(KIND=JPIM)              :: nsatobt(size(satparent)), nsatcdt(size(satparent))
 
 INTEGER(KIND=JPIM)              :: nradparent, nradchild
-character(len=80)               :: radparent(4), radchild(1)
+character(len=80)               :: radparent(3), radchild(1)
 INTEGER(KIND=JPIM)              :: nradobt(size(radparent)), nradcdt(size(radparent))
 
 character(len=80), allocatable  :: ctables(:), ctables_in(:)
@@ -47,23 +47,22 @@ REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SHUFFLEDB',0,ZHOOK_HANDLE)
 
 nsatparent = size(satparent)
-satparent(1) = 'atovs' ; nsatobt(1) = NSATEM ; nsatcdt(1) = NGTHRB
-satparent(2) = 'ssmi'  ; nsatobt(2) = NSATEM ; nsatcdt(2) = NSSMI
-satparent(3) = 'reo3'  ; nsatobt(3) = NSATEM ; nsatcdt(3) = NSTRO3
-satparent(4) = 'scatt' ; nsatobt(4) = NSCATT ; nsatcdt(4) = -1 ! i.e. any
-satparent(5) = 'satob' ; nsatobt(5) = NSATOB ; nsatcdt(5) = -1 ! i.e. any
-satparent(6) = 'limb'  ; nsatobt(6) = NLIMB  ; nsatcdt(6) = -1 ! i.e. any
-satparent(7) = 'radar' ; nsatobt(7) = NRADAR ; nsatcdt(7) = NRADA1
+satparent(1) = 'ssmi'  ; nsatobt(1) = NSATEM ; nsatcdt(1) = NSSMI
+satparent(2) = 'resat' ; nsatobt(2) = NSATEM ; nsatcdt(2) = NSTRESAT
+satparent(3) = 'scatt' ; nsatobt(3) = NSCATT ; nsatcdt(3) = -1 ! i.e. any
+satparent(4) = 'satob' ; nsatobt(4) = NSATOB ; nsatcdt(4) = -1 ! i.e. any
+satparent(5) = 'limb'  ; nsatobt(5) = NLIMB  ; nsatcdt(5) = -1 ! i.e. any
+satparent(6) = 'radar' ; nsatobt(6) = NRADAR ; nsatcdt(6) = NRADA1
+satparent(7) = 'gnssro' ; nsatobt(7) = NLIMB ; nsatcdt(7) = NGPSRO
 
 nsatchild = size(satchild)
 satchild(1) = 'body'
-satchild(2) = 'pred'
+satchild(2) = 'averaging_kernel'
 
 nradparent = size(radparent)
 radparent(1) = 'allsky'     ; nradobt(1) = NSATEM ; nradcdt(1) = NSSMI
 radparent(2) = 'cloud_sink' ; nradobt(2) = NSATEM ; nradcdt(2) =  -1  ! i.e. any
-radparent(3) = 'co2_sink'   ; nradobt(3) = NSATEM ; nradcdt(3) =  -1  ! i.e. any
-radparent(4) = 'surfemiss'  ; nradobt(4) = NSATEM ; nradcdt(4) =  -1  ! i.e. any
+radparent(3) = 'collocated_imager_information'  ; nradobt(3) = NSATEM ; nradcdt(3) =  NGTHRB  ! i.e. any
 
 nradchild = size(radchild)
 radchild(1) = 'body'
@@ -236,6 +235,21 @@ if (j > 0) then
   LLdone(j) = .true.
 endif
 
+target = 'radiance_body'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  CALL xchangedatadb(target,    &! cdwhat
+   & '@'//target,                &! cdtable
+   & trim(obsort_)//target,          &! cdview
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids, kpes) 
+  LLdone(j) = .true.
+  if (L_swapout) then
+      iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
+  endif
+endif
+
 !== The rest of the satellites
 
 do jloop=1,nsatparent
@@ -258,12 +272,21 @@ do jloop=1,nsatparent
       target = trim(satparent(jloop))//'_'//satchild(j2loop)
       j2 = table_lookup(target, LLdone)
       if (j2 > 0) then
-        CALL xchangedatadb('sat'//satchild(j2loop),    &! cdwhat
-         & '@'//target,                &! cdtable
-         & trim(obsort_)//target,          &! cdview
-         & cdname_in, cdname_out, &
-         & ihandle_in, ihandle_out, &
-         & kall, itype, nmypools, mypoolids, kpes) 
+        if (trim(satchild(j2loop)) == 'averaging_kernel') then
+          CALL xchangedatadb(target,     &! cdwhat
+           & '@'//target,                &! cdtable
+           & trim(obsort_)//target,          &! cdview
+           & cdname_in, cdname_out, &
+           & ihandle_in, ihandle_out, &
+           & kall, itype, nmypools, mypoolids, kpes)
+        else
+          CALL xchangedatadb('sat'//satchild(j2loop),    &! cdwhat
+           & '@'//target,                &! cdtable
+           & trim(obsort_)//target,          &! cdview
+           & cdname_in, cdname_out, &
+           & ihandle_in, ihandle_out, &
+           & kall, itype, nmypools, mypoolids, kpes)
+        endif
         LLdone(j2) = .true.
         if (L_swapout) then
           iret = ODB_swapout(ihandle_in, ctables(j2), poolno=-1)
@@ -289,6 +312,60 @@ do jloop=1,nsatparent
   endif
 enddo
 
+!== conv tables
+target='conv'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  itype = 0
+  CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids, kpes)
+  LLdone(j) = .true.
+endif
+
+target = 'conv_body'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  CALL xchangedatadb(target,    &! cdwhat
+   & '@'//target,                &! cdtable
+   & trim(obsort_)//target,          &! cdview
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids, kpes) 
+  LLdone(j) = .true.
+  if (L_swapout) then
+      iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
+  endif
+endif
+
+!== gbrad tables
+target='gbrad'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  itype = NRADRR * imult + NGBRAD
+  CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids, kpes)
+  LLdone(j) = .true.
+endif
+
+target = 'gbrad_body'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  CALL xchangedatadb(target,    &! cdwhat
+   & '@'//target,                &! cdtable
+   & trim(obsort_)//target,          &! cdview
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids, kpes) 
+  LLdone(j) = .true.
+  if (L_swapout) then
+      iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
+  endif
+endif
+
 !== radiance children
 do jloop=1,nradparent
   target = radparent(jloop)
@@ -296,7 +373,7 @@ do jloop=1,nradparent
   if (j > 0) then
     iobt = nradobt(jloop)
     icdt = nradcdt(jloop)
-    if (target /= 'allsky') then
+    if (target /= 'allsky' .and. target /= 'collocated_imager_information' ) then
       itype=0
     else
       itype = max(0,icdt) * imult + iobt

@@ -1,4 +1,3 @@
-#ifdef ECMA
 CREATE TABLE smos AS (
   snapshot_id       pk1int,          // snapshot indentifier
   grid_point_id     pk1int,          // grid point identifier
@@ -18,5 +17,4 @@ CREATE TABLE smos AS (
   report_tbflag     pk1int,          // observation flag in grid point
   tbvalue           pk9real,         // modelled brightness temperature
 );
-#endif //* ECMA *//
 

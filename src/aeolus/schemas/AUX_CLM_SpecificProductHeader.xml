@@ -9,6 +9,7 @@
           which was taken from branch dat_CY33R2_Sep04, file:
           Test/AuxClim_file_handling/
           AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.HDR)
+      J. de Kloe  15-Dec-2010 added unit attributes
 
 ==========================================================================-->
 
@@ -25,10 +26,10 @@
           <Ds_Name>AuxClim_ADS</Ds_Name>
           <Ds_Type>A</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000001733</Ds_Offset>
-          <Ds_Size>+0000192634</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000001733</Ds_Offset>
+          <Ds_Size unit="bytes">+0000192634</Ds_Size>
           <Num_Dsr>+0000000001</Num_Dsr>
-          <Dsr_Size>+0000192634</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000192634</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>

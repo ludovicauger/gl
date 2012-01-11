@@ -26,6 +26,7 @@ SUBROUTINE GEO923(KPINT,KLEN,PBO,PLONG,PMU,PSLAC,PSLOC,PCLOC)
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -34,7 +35,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NDGLG    ,NDLON
 USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,GLOPO    ,FACDI
 USE YOMCST   , ONLY : RPI
-USE YOMLEG   , ONLY : RW       ,RMU
+USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMGEM   , ONLY : NLOEN    ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
 
 IMPLICIT NONE
@@ -67,7 +68,7 @@ NPOTYP= NSTTYP
 PBO(1) = 1.0_JPRB
 DO JJ=1,NDGLG-1
   IND = MIN(JJ,NDGLG+1-JJ)
-  PBO(JJ+1) = PBO(JJ) - 2.0_JPRB*RW(IND)
+  PBO(JJ+1) = PBO(JJ) - 2.0_JPRB*YRCSGLEG%RW(IND)
 ENDDO
 PBO(NDGLG+1) = -1.0_JPRB
 
@@ -75,7 +76,7 @@ PBO(NDGLG+1) = -1.0_JPRB
 
 DO JJ=1,NDGLG
   IND = MIN(JJ,NDGLG+1-JJ)
-  PLONG(JJ) = SQRT(1.0_JPRB-RMU(IND)**2)
+  PLONG(JJ) = SQRT(1.0_JPRB-YRCSGLEG%RMU(IND)**2)
 ENDDO
 
 !  PMU   = Sine of latitude on the computation grid.
@@ -90,7 +91,7 @@ ILEN = 0
 DO JJ=1,NDGLG
   ZCJ = ZC2/REAL(NLOEN(JJ),JPRB)
   DO J=1,NLOEN(JJ)
-    PMU(J+ILEN) = RMU(JJ)
+    PMU(J+ILEN) = YRCSGLEG%RMU(JJ)
   ENDDO
   DO J=1,KPINT
     PSLAC((JJ-1)*KPINT+J) = PBO(JJ) + ZC1*(PBO(JJ+1)-PBO(JJ))*(J-0.5_JPRB)

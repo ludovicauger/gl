@@ -8,6 +8,8 @@ program Test_L1B_PCD_ADS
   !      17-Oct-2007  J. de Kloe   added a nullify statement
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !      07-Nov-2008  J. de Kloe   updated to changed Print_L1B_PCD_ADS
+  !      18-Nov-2010  J. de Kloe   updated to changed L1B_PCD_ADS interface
+  !      01-Dec-2010  J. de Kloe   updated to changed L1B_PCD_ADS interface
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -21,7 +23,8 @@ program Test_L1B_PCD_ADS
   integer            :: error_flag
   integer, parameter :: N_meas        = 67
   integer, parameter :: N_range_gates = 24
-  logical, parameter :: workaround_pre_5_00 = .true.
+  logical, parameter :: workaround_pre_5_00 = .false.
+  logical, parameter :: workaround_pre_5_06 = .false.
   !  #]
   !  #[ program code
   nullify(ProdConfData_ADS)
@@ -35,7 +38,12 @@ program Test_L1B_PCD_ADS
        call program_abort(error_flag,"Init_L1B_PCD_ADS")
 
   print *,"printing ProdConfData_ADS:"
-  call Print_L1B_PCD_ADS(ProdConfData_ADS,workaround_pre_5_00)
+  call Print_L1B_PCD_ADS(ProdConfData_ADS,workaround_pre_5_00,&
+                         workaround_pre_5_06, &
+                         prefix="L1B%PCD_ADS", PrintAll=.false., &
+                         error_flag=error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Print_L1B_PCD_ADS")
 
   print *,"deleting"
   call Delete_L1B_PCD_ADS(ProdConfData_ADS)

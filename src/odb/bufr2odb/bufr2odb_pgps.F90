@@ -62,14 +62,16 @@ REAL(KIND=JPRB) :: str_real8
 
 
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
+REAL(KIND=JPRB), allocatable :: conv(:,:)
+REAL(KIND=JPRB), allocatable :: conv_body(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
-REAL(KIND=JPRB), allocatable :: bufr_tables(:,:)
-REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
+REAL(KIND=JPRB), allocatable :: bufr(:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
+INTEGER(KIND=JPIM) :: nrows_conv, ncols_conv
+INTEGER(KIND=JPIM) :: nrows_convbody, ncols_convbody
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
-INTEGER(KIND=JPIM) :: nrows_bufr_tables, ncols_bufr_tables
 INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
@@ -116,6 +118,7 @@ INTEGER(KIND=JPIM), dimension(2)                 :: B_list=(/015031,015032/)
 INTEGER(KIND=JPIM)                                :: br
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,ksec17
 INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length, errstat_offset
+INTEGER(KIND=JPIM)                                :: conv_offset, convbody_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
 INTEGER(KIND=JPIM)                                :: number_of_subsets
@@ -125,15 +128,17 @@ INTEGER(KIND=JPIM)                                :: offset,start
 INTEGER(KIND=JPIM)                                :: ippcode
 INTEGER(KIND=JPIM)                                :: time_period
 
-character(len=256), dimension(:), allocatable :: csgn
+character(len=256), dimension(:), allocatable     :: csgn
 
 ! subroutine arguments
 
-INTEGER(KIND=JPIM)              , intent(inout)    :: h
-INTEGER(KIND=JPIM)              , intent(inout)    :: message_number
-INTEGER(KIND=JPIM)              , intent(inout)    :: kerr
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM)              , intent(inout)   :: h
+INTEGER(KIND=JPIM)              , intent(inout)   :: message_number
+INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 
+REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
+
+LOGICAL                                           :: Lwrong_report
 
 !--------------------------------------------------------------------------------------
 
@@ -145,6 +150,8 @@ nbytpw=jbpw/8
 iobs=0
 jobs=0
 ibufr=0
+
+Lwrong_report = .false. ! we assume all reports are correct
 
 ierr=0
 ksec1(7)=0
@@ -227,17 +234,21 @@ rc = ODB_getsize(h, '@hdr', nrows_hdr, ncols_hdr,poolno=pool_number)
 !   write(0,*) 'No. of columns in "hdr"-table : ',ncols_hdr
 !   write(0,*) 'No. of rows    in "hdr"-table : ',nrows_hdr
 
-rc = ODB_getsize(h, '@body', nrows_body, ncols_body,poolno=pool_number)
-!   write(0,*) 'No. of columns in "body"-table: ',ncols_body
-!   write(0,*) 'No. of rows    in "body"-table: ',nrows_body
+rc = ODB_getsize(h, '@conv', nrows_conv, ncols_conv,poolno=pool_number)
+!   write(0,*) 'No. of columns in "conv"-table : ',ncols_conv
+!   write(0,*) 'No. of rows    in "conv"-table : ',nrows_conv
+
+rc = ODB_getsize(h, '@conv_body', nrows_convbody, ncols_convbody,poolno=pool_number)
+!   write(0,*) 'No. of columns in "conv_body"-table : ',ncols_convbody
+!   write(0,*) 'No. of rows    in "conv_body"-table : ',nrows_convbody
 
 rc = ODB_getsize(h, '@errstat', nrows_errstat, ncols_errstat,poolno=pool_number)
 !   write(0,*) 'No. of columns in "errstat"-table: ',ncols_errstat
 !   write(0,*) 'No. of rows    in "errstat"-table: ',nrows_errstat
 
-!   rc = ODB_getsize(h, '@bufr_tables', nrows_bufr_tables, ncols_bufr_tables,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr_tables"-table: ',ncols_bufr_tables
-!   write(0,*) 'No. of rows    in "bufr_tables"-table: ',nrows_bufr_tables
+rc = ODB_getsize(h, '@body', nrows_body, ncols_body,poolno=pool_number)
+!   write(0,*) 'No. of columns in "body"-table: ',ncols_body
+!   write(0,*) 'No. of rows    in "body"-table: ',nrows_body
 
 rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
 !   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
@@ -247,20 +258,12 @@ body_offset=nrows_body
 bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 errstat_offset=nrows_errstat
+conv_offset=nrows_conv
+convbody_offset=nrows_convbody
 
 
 !-- Create poolno=pool_number
 
-
-!   nrows_bufr_tables=1
-
-!   if(.not.allocated(bufr_tables)) allocate(bufr_tables(nrows_bufr_tables, 0:ncols_bufr_tables))
-!   bufr_tables=0
-
-
-!   fill in bufr_tables
-
-!   bufr_tables(1,1)=bcd_tables(1:bcd_len)    ! bcd_len in words
 
 !-- hdr
 
@@ -270,6 +273,17 @@ nrows_hdr =number_of_subsets  ! number of possitions or times = number of sub-se
 if(.not. allocated(hdr))  allocate(hdr(nrows_hdr, 0:ncols_hdr))
 hdr=0
 
+nrows_conv =number_of_subsets  ! number of possitions or times = number of sub-sets
+
+if(.not. allocated(conv))  allocate(conv(nrows_conv, 0:ncols_conv))
+conv=-nvind
+
+nrows_convbody=number_of_variables*number_of_subsets  ! redefine nrows_body to numbers
+!                                                              of variables * number of subsets
+
+if(.not. allocated(conv_body)) allocate(conv_body(nrows_convbody, 0:ncols_convbody))
+conv_body=0
+
 
 nrows_body=number_of_variables*number_of_subsets  ! redefine nrows_body to numbers of variables
 
@@ -278,7 +292,7 @@ body=0
 
 nrows_errstat=number_of_variables*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
-errstat=0
+errstat=-nvind
 
 nrows_bufr=iword
 if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
@@ -451,7 +465,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
   
   ksec17= ksec1(7)
 
-  hdr(iobs,i_satinst) = ksec17
   hdr(iobs,i_subtype) = ksec1(7)        ! subtype
   hdr(iobs,i_bufrtype)= ksec1(6)        ! bufr_type
   hdr(iobs,i_date)    = idate           ! date
@@ -480,7 +493,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
   else
     hdr(iobs,i_stalt)=0.0_JPRB
   ENDIF
-  hdr(iobs,i_station_type)= -nvind
 
   ippcode=0
 
@@ -568,17 +580,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(B_index(j))
-      body(jobs,j_ppcode)=real(ippcode)
-      body(jobs,j_an_depar)=-nvind
-      body(jobs,j_fg_depar)=-nvind
-      body(jobs,j_fg_check_1)=-nvind
-      body(jobs,j_fg_check_2)=-nvind
-
-      errstat(jobs, m_final_obs_error) = -nvind
-      errstat(jobs, m_obs_error      ) = -nvind
-      errstat(jobs, m_repres_error   ) = -nvind
-      errstat(jobs, m_pers_error     ) = -nvind
-      errstat(jobs, m_fg_error       ) = -nvind
+!*AF removed      body(jobs,j_ppcode)=real(ippcode)
 
     case default
 
@@ -592,7 +594,9 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   if(i == 1) then
     body_offset=body_offset
+    convbody_offset=convbody_offset
     bufr_offset=bufr_offset
+    conv_offset=conv_offset
     errstat_offset=errstat_offset
 
     length=number_of_variables
@@ -603,12 +607,20 @@ do i=1,ksec3(3)   !  1 to number of subsets
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
 
+    hdr(iobs,i_conv  )=conv_offset
+    hdr(iobs,i_conv+1)= 1
+
+    conv(iobs,idx_conv%n_conv_body  )=convbody_offset
+    conv(iobs,idx_conv%n_conv_body+1)=length
+
     hdr(iobs,i_errstat  )=errstat_offset
     hdr(iobs,i_errstat+1)=length
 
   else
     length=number_of_variables
     body_offset=body_offset+length
+    conv_offset=conv_offset+1
+    convbody_offset=convbody_offset+length
     errstat_offset=errstat_offset+length
 
     hdr(iobs,i_body  )=body_offset
@@ -619,6 +631,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
     hdr(iobs,i_errstat  )=errstat_offset
     hdr(iobs,i_errstat+1)=length
+
+    hdr(iobs,i_conv  )=conv_offset
+    hdr(iobs,i_conv+1)=1
+
+    conv(iobs,idx_conv%n_conv_body  )=convbody_offset
+    conv(iobs,idx_conv%n_conv_body+1)=length
 
   ENDIF
 
@@ -644,30 +662,61 @@ where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
   hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
 ENDWHERE
 
-rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
-deallocate(hdr)
+do i=1, nrows_hdr
+  if (hdr(i, i_lat) < -90.0 .or. hdr(i, i_lat) > 90.0) then
+    Lwrong_report=.true.
+    write(0,*) 'WARNING ***: some latitudes are incorrect - iobs = ', i
+  endif
+  if (hdr(i, i_lon) < -180.0 .or. hdr(i, i_lon) > 180.0) then
+    Lwrong_report=.true.
+    write(0,*) 'WARNING ***: some longitudes are incorrect - iobs = ', i
+  endif
+enddo
 
-where (body(1:nrows_body,1:ncols_body) == rvind)
-  body(1:nrows_body,1:ncols_body)=-nvind
-ENDWHERE
+if (Lwrong_report) then
+  write(0,*) ' WARNING ********** Wrong report found in BUFR file: data will not be written to ODB!!! '
+  deallocate(hdr)
+  deallocate(conv)
+  deallocate(conv_body)
+  deallocate(errstat)
+  deallocate(body)
+  deallocate(bufr)
+else
+  rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
+  deallocate(hdr)
 
-rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
-deallocate(body)
+  where (body(1:nrows_body,1:ncols_body) == rvind)
+    body(1:nrows_body,1:ncols_body)=-nvind
+  ENDWHERE
 
-where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
-  errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
-ENDWHERE
+  where (conv(1:nrows_conv,1:ncols_conv) == rvind)
+    conv(1:nrows_conv,1:ncols_conv)=-nvind
+  ENDWHERE
 
-rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
-deallocate(errstat)
+  rc = ODB_put(h, '@conv', conv, nrows_conv, poolno=pool_number)
+  deallocate(conv)
 
-rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
-deallocate(bufr)
+  where (conv_body(1:nrows_convbody,1:ncols_convbody) == rvind)
+    conv_body(1:nrows_convbody,1:ncols_convbody)=-nvind
+  ENDWHERE
 
-!   rc = ODB_put(h, '@bufr_tables', bufr_tables, nrows_bufr_tables, poolno=pool_number)
-!    deallocate(bufr_tables)
+  rc = ODB_put(h, '@conv_body', conv_body, nrows_convbody, poolno=pool_number)
+  deallocate(conv_body)
 
+  rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
+  deallocate(body)
 
+  where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
+    errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
+  ENDWHERE
+
+  rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
+  deallocate(errstat)
+
+  rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
+  deallocate(bufr)
+
+endif
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_pgps',1,ZHOOK_HANDLE)
 

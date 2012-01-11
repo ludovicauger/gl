@@ -52,9 +52,9 @@ if (LDfwd) then
     ROBHDR(j, MDBLON) = DEG2RAD(ROBHDR(j, MDBLON))
     
 ! For planar 2D obs Sean Healy 
-    
-    IF (ABS(ROBHDR(j,MDB_LIMB_AZIMUTH)) /= ABS(MDIDB)) &
-    &ROBHDR(j, MDB_LIMB_AZIMUTH) = DEG2RAD(ROBHDR(j, MDB_LIMB_AZIMUTH))
+!*AF done on the fly in mkglobstab    
+!*AF    IF (ABS(ROBHDR(j,MDB_LIMB_AZIMUTH)) /= ABS(MDIDB)) &
+!*AF    &ROBHDR(j, MDB_LIMB_AZIMUTH) = DEG2RAD(ROBHDR(j, MDB_LIMB_AZIMUTH))
       
   enddo
 #endif

@@ -33,17 +33,20 @@ REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,0:NFLEVG,KHORIZ)     :: PTF5,PQF5
 REAL(KIND=JPRB),INTENT(INOUT),DIMENSION(KDLEN,0:NFLEVG,KHORIZ)     :: PCLWF5,PCIWF5,PCSWF5,PCRWF5,PCGWF5
 REAL(KIND=JPRB),INTENT(OUT),  DIMENSION(KDLEN,KDCOUNT,KDPP,KHORIZ) :: PXPP 
 REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,NFLEVG,KHORIZ)       :: PGEOPF5
-REAL(KIND=JPRB),DIMENSION(:), ALLOCATABLE :: ZWKGEOPF5 ! working array for PGEOPF5
+!REAL(KIND=JPRB),DIMENSION(:), ALLOCATABLE :: ZWKGEOPF5 ! working array for PGEOPF5
 REAL(KIND=JPRB)               :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB),DIMENSION(KDLEN,0:NFLEVG,KHORIZ) :: ZREFL,ZLBDA,ZREFL_MELT_CONV
-REAL(KIND=JPRB),DIMENSION(:), ALLOCATABLE :: ZWKREFL ! working array for ZREFL
+!REAL(KIND=JPRB),DIMENSION(:), ALLOCATABLE :: ZWKREFL ! working array for ZREFL
 REAL(KIND=JPRB) :: ZDTHETA  ! beamwidth
 REAL(KIND=JPRB) :: ZINTEXP,ZTEMP1 ! intermediate variable
-REAL(KIND=JPRB),DIMENSION(0:NFLEVG) :: ZTHETA ! angle at each model level (could have more dimensions for parallelization purposes) can be suppressed 
-REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZWKTHETA ! working array for ZTHETA
-INTEGER(KIND=JPIM) :: JLEN,JCOUNT,JLEV,JI,JPROF,JJ ! loop dummy counters for column, obs, level and working arrays
-INTEGER(KIND=JPIM) :: IMIN,IMAX,IBODY ! min and max levels for vertical interpolation (grosso modo beam vertical extension at column)
+REAL(KIND=JPRB),DIMENSION(0:NFLEVG) :: ZTHETA ! angle at each model level 
+! (could have more dimensions for parallelization purposes) can be suppressed 
+!REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZWKTHETA ! working array for ZTHETA
+INTEGER(KIND=JPIM) :: JLEN,JCOUNT,JLEV,JPROF,JJ ! loop dummy counters 
+!                                      for column, obs, level and working arrays
+INTEGER(KIND=JPIM) :: IMIN,IMAX,IBODY ! min and max levels for 
+!         vertical interpolation (grosso modo beam vertical extension at column)
 !INTEGER(KIND=JPIM) :: ICON ! error code for TRAP
 
 !!! constants
@@ -58,15 +61,15 @@ REAL(KIND=JPRB) :: ZFRAC_WATER
 ! end of hogeneisation
 REAL(KIND=JPRB) :: ZEQICE=0.224_JPRB,ZDMELT_FACT,ZEXP
 
-REAL(KIND=JPRB) :: RAE ! Earth's effective radius (4a/3)
+REAL(KIND=JPRB) :: Z_RAE ! Earth's effective radius (4a/3)
 REAL(KIND=JPRB),PARAMETER :: ZCOOEF=1. ! width for vertical interpolation
 
 !!!! REMPLISSAGE DES VARIABLES (TEMPORAIRE)
 !REAL(KIND=JPRB),PARAMETER :: STALT=150._JPRB
 !REAL(KIND=JPRB),PARAMETER :: ANTENHT=29._JPRB
-REAL(KIND=JPRB), DIMENSION(KDLEN) :: STALT,ANTENHT ! radar station altitude and antena height
+REAL(KIND=JPRB), DIMENSION(KDLEN) :: Z_STALT,Z_ANTENHT ! radar station altitude and antena height
 !REAL(KIND=JPRB),PARAMETER :: DISTANCE=30000._JPRB
-REAL(KIND=JPRB), DIMENSION(KDLEN,KDCOUNT) :: DISTANCE,ELEVATION ! elevation en degres 
+REAL(KIND=JPRB), DIMENSION(KDLEN,KDCOUNT) :: Z_DISTANCE,Z_ELEVATION ! elevation en degres 
 ! a convertir
 !REAL(KIND=JPRB),PARAMETER :: ELEVATION=1.2_JPRB
 !!!! FIN REMPLISSAGE DES VARIABLES (TEMPORAIRE)
@@ -74,12 +77,12 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,KDCOUNT) :: DISTANCE,ELEVATION ! elevation en d
 !#include "fcgeneralized_gamma.h"
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL DR_HOOK('REFLSIM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('REFLSIM_2DOP',0,ZHOOK_HANDLE)
 
 !*********************************************************
 ! 0. Initialization of constants (should be done outside)*
 !*********************************************************
-RAE=4._JPRB/3._JPRB*RA
+Z_RAE=4._JPRB/3._JPRB*RA
 
 ZREFL(:,:,:)=0._JPRB
 PXPP(:,:,:,:)=RMDI
@@ -88,81 +91,80 @@ ZTHETA(:)=RPI/2._JPRB
 !PCLWF5(:,:)=6.E-3_JPRB
 !*       0.1     CHARACTERISTICS OF THE SPECIES
 !   	        ------------------------------
-!
-!
+ 
 !*       0.1.1    Raindrops characteristics
-!
+ 
 !XAR = (RPI/6.0_JPRB)*XRHOLW
 !XBR = 3.0_JPRB
-!
+ 
 !XCCR = 1.E7_JPRB    ! N0_r with XCXR = -1, implicitly
-!
-!
+ 
+ 
 !*       0.1.2    Ice crystal characteristics
-!
-!
+ 
+ 
 !XAI = 0.82_JPRB      ! Plates
 !XBI = 2.5_JPRB       ! Plates 
-!
+ 
 !  Note that XCCI=N_i (a locally predicted value) and XCXI=0.0, implicitly
-!
+ 
 !*       0.1.3    Snowflakes/aggregates characteristics
-!
-!
+ 
+ 
 !XAS = 0.02_JPRB
 !XBS = 1.9_JPRB
-! 
+  
 !XCCS = 5.0_JPRB
 !XCXS = 1.0_JPRB
-!
+ 
 !*       0.1.4    Heavily rimed crystals characteristics
-!
-!
+ 
+ 
 !XAG = 19.6_JPRB  ! Lump graupel case
 !XBG = 2.8_JPRB   ! Lump graupel case
-!
+ 
 !XCCG = 5.E5_JPRB
 !XCXG = -0.5_JPRB
 ! XCCG = 4.E4 ! Test of Ziegler (1988)
 ! XCXG = -1.0 ! Test of Ziegler (1988)
-!
+ 
 !!*       0.2     DIMENSIONAL DISTRIBUTIONS OF THE SPECIES
 !	            ----------------------------------------
-!
+ 
 !*       0.2.1    Raindrops distribution
-!
+ 
 !XALPHAR = 1.0_JPRB  ! Exponential law
 !XNUR    = 1.0_JPRB  ! Exponential law
-!
+ 
 !*       0.2.2    Ice crystal distribution
-!
+ 
 !XALPHAI = 3.0_JPRB  ! Gamma law for the ice crystal volume
 !XNUI    = 3.0_JPRB  ! Gamma law with little dispersion
-!
+ 
 !XALPHAS = 1.0_JPRB  ! Exponential law
 !XNUS    = 1.0_JPRB  ! Exponential law
-!
+ 
 !XALPHAG = 1.0_JPRB  ! Exponential law
 !XNUG    = 1.0_JPRB  ! Exponential law
-!
+ 
 !*       0.2.3    Constants for shape parameter
-!
+ 
 !XLBEXR = 1.0_JPRB/(-1.0_JPRB-XBR)
 !XLBR   = ( XAR*XCCR*MOMG(XALPHAR,XNUR,XBR) )**(-XLBEXR)
-!
+ 
 !XLBEXI = 1.0_JPRB/(-XBI)
 !XLBI   = ( XAI*MOMG(XALPHAI,XNUI,XBI) )**(-XLBEXI)
-!
+ 
 !XLBEXS = 1.0_JPRB/(XCXS-XBS)
 !XLBS   = ( XAS*XCCS*MOMG(XALPHAS,XNUS,XBS) )**(-XLBEXS)
-!
+ 
 !XLBEXG = 1.0_JPRB/(XCXG-XBG)
 !XLBG   = ( XAG*XCCG*MOMG(XALPHAG,XNUG,XBG))**(-XLBEXG)
-!
+ 
 !*       0.2.4    Minimal values allowed for the mixing ratios
-!
+ 
 !ALLOCATE( XRTMIN(6) )
-!
+ 
 !XRTMIN(1) = 1.0E-20
 !XRTMIN(2) = 1.0E-20
 !XRTMINCLW = 1.0E-10_JPRB
@@ -387,12 +389,12 @@ write(NULOUT,*) shape(SATBODY),shape(SATHDR)
 DO JPROF=1,KHORIZ
 DO JLEN=1,KLEN ! loop over model columns of observations
    DO JCOUNT=1,KCOUNT(JLEN) ! loop over each observation data
-      STALT(JLEN)=SATHDR(JLEN,MDB_STALT_AT_RADAR_STATION)
-      ANTENHT(JLEN)=SATHDR(JLEN,MDB_ANTENHT_AT_RADAR_STATION)
+      Z_STALT(JLEN)=SATHDR(JLEN,MDB_STALT_AT_RADAR_STATION)
+      Z_ANTENHT(JLEN)=SATHDR(JLEN,MDB_ANTENHT_AT_RADAR_STATION)
       IBODY = MLNKH2B(JLEN)+ KPNLV(JLEN,JCOUNT) -1
-      DISTANCE(JLEN, JCOUNT)=SATBODY(IBODY,MDB_DISTANCE_AT_RADAR_BODY) 
-      ELEVATION(JLEN,JCOUNT)=SATBODY(IBODY,MDB_ELEVATION_AT_RADAR_BODY)
-!      write(NULOUT,*) 'cette elevation vaut',JLEN,JCOUNT,ELEVATION(JLEN,JCOUNT)
+      Z_DISTANCE(JLEN, JCOUNT)=SATBODY(IBODY,MDB_DISTANCE_AT_RADAR_BODY) 
+      Z_ELEVATION(JLEN,JCOUNT)=SATBODY(IBODY,MDB_ELEVATION_AT_RADAR_BODY)
+!      write(NULOUT,*) 'cette elevation vaut',JLEN,JCOUNT,Z_ELEVATION(JLEN,JCOUNT)
 !       DISTANCE(JLEN, JCOUNT)=ROBODY(IBODY,MDBVAR)
       IMIN=1
       IMAX=1
@@ -400,15 +402,15 @@ DO JLEN=1,KLEN ! loop over model columns of observations
       DO JLEV=1,NFLEVG
 ! ajout de la conversion si refl non nulle
 !         IF (ZREFL(JLEN,JLEV) > 0) ZREFL(JLEN,JLEV)=10.0*LOG10( 1.E18_JPRB*ZREFL(JLEN,JLEV) ) ! Z_e in dBZ
-         IF (DISTANCE(JLEN,JCOUNT) > 0.) THEN
-                IF ((((PGEOPF5(JLEN,JLEV,1)/RG-STALT(JLEN)-ANTENHT(JLEN)+RAE)**2&
-     &-DISTANCE(JLEN,JCOUNT)**2-RAE**2)/2._JPRB/DISTANCE(JLEN,JCOUNT)/RAE)&
+         IF (Z_DISTANCE(JLEN,JCOUNT) > 0.) THEN
+                IF ((((PGEOPF5(JLEN,JLEV,1)/RG-Z_STALT(JLEN)-Z_ANTENHT(JLEN)+Z_RAE)**2&
+     &-Z_DISTANCE(JLEN,JCOUNT)**2-Z_RAE**2)/2._JPRB/Z_DISTANCE(JLEN,JCOUNT)/Z_RAE)&
 &              < 1._JPRB) THEN
 
          ZTHETA(JLEV)=&
-&           ASIN(((PGEOPF5(JLEN,JLEV,1)/RG-STALT(JLEN)-ANTENHT(JLEN)+RAE)**2&
-         &-DISTANCE(JLEN,JCOUNT)**2-RAE**2)/2/DISTANCE(JLEN,JCOUNT)/RAE) &
-             & -ELEVATION(JLEN,JCOUNT)/RDEGREES ! directly from ODB
+&           ASIN(((PGEOPF5(JLEN,JLEV,1)/RG-Z_STALT(JLEN)-Z_ANTENHT(JLEN)+Z_RAE)**2&
+         &-Z_DISTANCE(JLEN,JCOUNT)**2-Z_RAE**2)/2/Z_DISTANCE(JLEN,JCOUNT)/Z_RAE) &
+             & -Z_ELEVATION(JLEN,JCOUNT)/RDEGREES ! directly from ODB
                 ELSE
 ! Level outside the beamwidth for reflectivities simulation. Angle > 1. ---> CYCLE
 !               WRITE(NULOUT,*)"--------Level outside the beamwidth for&
@@ -422,11 +424,11 @@ DO JLEN=1,KLEN ! loop over model columns of observations
          IF((ZTHETA(JLEV)*RDEGREES) >= .5_JPRB*ZCOOEF*ZDTHETA) IMIN=JLEV
          IF((ZTHETA(JLEV)*RDEGREES) >= (-0.5_JPRB)*ZCOOEF*ZDTHETA) IMAX=JLEV
 !     WRITE(NULOUT,*)'IMIN et IMAX et ZTHETA et DISTANCE dans reflsim valent',IMIN,IMAX,ZTHETA(JLEV)+ &
-!    & ELEVATION(JLEN,JCOUNT)/RDEGREES,DISTANCE(JLEN,JCOUNT)
+!    & Z_ELEVATION(JLEN,JCOUNT)/RDEGREES,Z_DISTANCE(JLEN,JCOUNT)
       ENDDO
 !     IF (JLEN==1) THEN 
 !                   WRITE(NULOUT,*)'IMIN et IMAX et ZTHETA et DISTANCE dans reflsim valent',IMIN,IMAX, &
-!                    & ELEVATION(1,JCOUNT)/RDEGREES,DISTANCE(1,JCOUNT)
+!                    & Z_ELEVATION(1,JCOUNT)/RDEGREES,Z_DISTANCE(1,JCOUNT)
 !                   WRITE(NULOUT,*)'LAT, LON de l obs correspondante',ROBHDR(1,MDBLAT)*RDEGREES,ROBHDR(1,MDBLON)*RDEGREES
 !                   WRITE(NULOUT,*)'IBODY=',IBODY,MLNKH2B(1)+(JCOUNT-1)
 !     END IF
@@ -487,7 +489,9 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !      END IF
 !      CALL DTRAP(ZWKGEOPF5(:)/RG,                       &
 !        &   EXP(-8._JPRB*LOG(2._JPRB)*(ZWKTHETA(:)/ZDTHETA*RDEGREES)**2),&
-!        &   IMAX-IMIN+1,ZINTEXP            ,ICON) ! there are more efficient methods to integrate this, but we want to keep consistency
+!        &   IMAX-IMIN+1,ZINTEXP            ,ICON) 
+! there are more efficient methods to integrate this, but we want to 
+! keep consistency
 !      IF(ICON/=0) PRINT*,"ERROR IN TRAP (MODULE REFLSIM.F90) 2"
 !************
 ! use new function from module YOMINTGT
@@ -522,13 +526,13 @@ DO JLEN=1,KLEN ! loop over model columns of observations
    ENDDO
 ENDDO
 ENDDO
-!WRITE(NULOUT,*)"altitude du radar et hauteur de l'antenne",STALT(1), ANTENHT(1) 
+!WRITE(NULOUT,*)"altitude du radar et hauteur de l'antenne",Z_STALT(1), Z_ANTENHT(1) 
 
 ! other method: interpolation of Z on the column and analytic integration of Z*exp(...).
 
 !PXPP(:,:,:)=0_JPRB
 
-IF (LHOOK) CALL DR_HOOK('REFLSIM',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('REFLSIM_2DOP',1,ZHOOK_HANDLE)
 
-!
+ 
 END SUBROUTINE  REFLSIM_2DOP

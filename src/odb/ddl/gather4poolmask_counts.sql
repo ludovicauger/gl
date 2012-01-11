@@ -8,9 +8,9 @@ READONLY;
 
 CREATE VIEW gather4poolmask_counts AS
    SELECT timeslot, obstype, codetype, sensor
-         ,bufrtype, subtype, satellite_instrument
+         ,bufrtype, subtype
   	 ,body.len
      FROM index, hdr
   ORDERBY timeslot, obstype, codetype, sensor
-         ,bufrtype, subtype, satellite_instrument
+         ,bufrtype, subtype
 ;

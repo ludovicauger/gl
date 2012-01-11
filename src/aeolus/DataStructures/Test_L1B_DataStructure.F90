@@ -12,6 +12,9 @@ program TestL1B_DataStructure
   !      27-Oct-2008  J. de Kloe   adapted to new interface 
   !                                of Init_L1B_BRC_DataStructure
   !      07-Nov-2008  J. de Kloe   updated to changed Print_L1B_Geoloc_ADS
+  !      18-Nov-2010  J. de Kloe   updated to changed L1B_PCD_ADS interface
+  !      01-Dec-2010  J. de Kloe   updated to changed L1B_PCD_ADS interface
+  !      
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -31,6 +34,7 @@ program TestL1B_DataStructure
   integer                :: error_flag
   logical, parameter :: workaround_pre_5_00 = .true.
   logical, parameter :: workaround_pre_5_04 = .true.
+  logical, parameter :: workaround_pre_5_06 = .true.
 
   !  #]
   !  #[ program code
@@ -49,11 +53,32 @@ program TestL1B_DataStructure
   print *,"BRC structure is initialised"
 
   ! stick to printing the 1.10 format (for compatibility reasons)
-  call Print_L1B_Geoloc_ADS(L1B%Geoloc_ADS,&
+  call Print_L1B_Geoloc_ADS(L1B%Geoloc_ADS, prefix="L1B%Geoloc_ADS",&
+                            PrintAll=.false., error_flag=error_flag, &
                             workaround_pre_1_11=.true.)
+  !IF (error_flag .ne. no_error) &
+  !     call program_abort(error_flag,"Print_L1B_Geoloc_ADS")
 
-  call Print_L1B_PCD_ADS(L1B%PCD_ADS,workaround_pre_5_00)
-  call Print_L1B_GWD_ADS(L1B%GWD_ADS,workaround_pre_5_00,workaround_pre_5_04)
+  ! ignore the error reported by the above call, caused by passing
+  ! it a nullified pointer
+  error_flag = no_error
+
+  call Print_L1B_PCD_ADS(L1B%PCD_ADS, workaround_pre_5_00, &
+                         workaround_pre_5_06, &
+                         prefix="L1B%PCD_ADS", PrintAll=.false., &
+                         error_flag=error_flag)
+  !IF (error_flag .ne. no_error) &
+  !     call program_abort(error_flag,"Print_L1B_PCD_ADS")
+
+  ! ignore the error reported by the above call, caused by passing
+  ! it a nullified pointer
+  error_flag = no_error
+
+  call Print_L1B_GWD_ADS(L1B%GWD_ADS, prefix="L1B%GWD_ADS",&
+                         PrintAll=.false., error_flag=error_flag, &
+                         workaround_pre_5_00=workaround_pre_5_00,&
+                         workaround_pre_5_04=workaround_pre_5_04)
+
   call Print_L1B_US_MDS(L1B%US_MDS)
 !  call Print_L1B_WV_MDS(L1B%WV_MDS)
 

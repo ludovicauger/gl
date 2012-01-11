@@ -172,6 +172,7 @@ SUBROUTINE ACTURB  ( KIDIA,  KFDIA,  KLON,   KTDIAT, KTDIAN, KLEV,&
 !      2008-10-06, E. Bazile : Computation of a 'unified' PBL height for 
 !                  the TKEcls, the top-entrainment and the diagnostic
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      2011-06: M. Jerczynski - some cleaning to meet norms
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -243,7 +244,7 @@ REAL(KIND=JPRB) :: ZLMECTF(KLON,KLEV),ZECTF  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZGKTF  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZGKTH  (KLON,KLEV)
 
-REAL(KIND=JPRB) :: ZH0(KLON),ZTH0(KLON),ZUSTAR(KLON),ZWSTAR(KLON)
+REAL(KIND=JPRB) :: ZUSTAR(KLON),ZWSTAR(KLON)
 
 !- - - - - - - - - - - - - - - -
 ! For the Top-PBL Entrainment :

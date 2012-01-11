@@ -36,14 +36,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMJG    , ONLY : NOFCEF
-USE YOMFCEB  , ONLY : FCEBUF
+USE YOMJG    , ONLY : JB_STRUCT ! NOFCEF, FCEBUF
 
 IMPLICIT NONE
 
 ! * DUMMY:
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCALE 
-REAL(KIND=JPRB) :: zfce(NPROMA,NOFCEF)
+REAL(KIND=JPRB) :: zfce(NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 
 INTEGER(KIND=JPIM) :: iendc, istc, jk, jkglo, jf
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -57,13 +56,13 @@ IF (LHOOK) CALL DR_HOOK('SCALEFE',0,ZHOOK_HANDLE)
 do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
-  call SC2RDG (FCEBUF,jkglo,istc,iendc,zfce)
-  do jf=1,NOFCEF
+  call SC2RDG (JB_STRUCT%JB_DATA%FCEBUF,jkglo,istc,iendc,zfce)
+  do jf=1,JB_STRUCT%JB_DATA%NOFCEF
     do jk=istc,iendc
       zfce(jk,jf)=pscale*zfce(jk,jf)
     enddo
   enddo
-  call SC2WRG (FCEBUF,jkglo,istc,iendc,zfce)
+  call SC2WRG (JB_STRUCT%JB_DATA%FCEBUF,jkglo,istc,iendc,zfce)
 enddo
 
 IF (LHOOK) CALL DR_HOOK('SCALEFE',1,ZHOOK_HANDLE)

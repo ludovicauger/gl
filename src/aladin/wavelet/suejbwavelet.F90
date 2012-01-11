@@ -24,21 +24,25 @@ SUBROUTINE SUEJBWAVELET
 ! Modifications:
 ! --------------
 !   29-Sep-2008     Original
-
+!   18-May-2011     OOPS
 ! End Modifications
 !------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
+USE PARKIND1  ,ONLY : JPRB, JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULNAM, NULOUT
-USE YEMWAVELET,ONLY : NWAVITER,NWAVSCALES,NGPX,NGPY,&
-                    & NWAVDIMX,NWAVDIMY  ,NWAVLATS
-USE WAV_LIFTING_MOD, ONLY : NPERIODIC
+USE YOMJG     ,ONLY : JB_STRUCT
 
 !------------------------------------------------------------------
 
 IMPLICIT NONE
-
+INTEGER(KIND=JPIM)   :: NPERIODIC
+INTEGER(KIND=JPIM)   :: NWAVITER
+INTEGER(KIND=JPIM)   :: NWAVSCALES
+INTEGER(KIND=JPIM)   :: NGPX
+INTEGER(KIND=JPIM)   :: NGPY
+INTEGER(KIND=JPIM)   :: NWAVDIMX
+INTEGER(KIND=JPIM)   :: NWAVDIMY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------
@@ -54,8 +58,8 @@ IF (LHOOK) CALL DR_HOOK('SUEJBWAVELET',0,ZHOOK_HANDLE)
 
 WRITE (NULOUT,*) 'SUEJBWAVELET: basic setup and allocations'
 ! Some default values:
-NPERIODIC=1
-NWAVITER=2
+JB_STRUCT%LAMWAVELET_CONFIG%NPERIODIC=1
+JB_STRUCT%LAMWAVELET_CONFIG%NWAVITER=2
 
 ! read the main wavelet namelist
 ! this also includes the filter initialisation
@@ -66,7 +70,9 @@ READ(NULNAM,NEMWAVELET)
 ! initialise some variables (e.g. scalesizex, NWAVBLOCKS...)
 CALL SUEJBWAVALLOC
 
-WRITE (NULOUT,*) 'NWAVLATS, NWAVDIMX, NWAVDIMY',NWAVLATS,NWAVDIMX,NWAVDIMY
+WRITE (NULOUT,*) 'NWAVLATS, NWAVDIMX, NWAVDIMY',JB_STRUCT%LAMWAVELET_INFO%NWAVLATS,&
+     & JB_STRUCT%LAMWAVELET_INFO%NWAVDIMX,&
+     & JB_STRUCT%LAMWAVELET_INFO%NWAVDIMY
 
 !------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBWAVELET',1,ZHOOK_HANDLE)

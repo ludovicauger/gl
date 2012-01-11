@@ -1,7 +1,7 @@
 !     ----------------------------------------------------------------
 NAMELIST /NAMSPSDT/ LSPSDT, SDEV_SDT,TAU_SDT,&
                    &NSCALES_SDT, &
-                   &LRDPATINIT_SDT, LWRPATTRUN_SDT, &
+                   &LRDPATINIT_SDT, LWRPATTRUN_SDT, NHOUR_PATTRUN,&
                    &CIPATINIT_SDT, COPATTRUN_SDT, &
                    &COPATSP_SDT, COPATGP_SDT, &
                    &CSPEC_SHAPE_SDT, XLCOR_SDT, &

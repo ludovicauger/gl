@@ -19,14 +19,15 @@ SUBROUTINE CABANE
 !  -------------
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib 01-04-2011 Bugfix for B-level distribution
+!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NDGENL
-USE YOMGC    , ONLY : GELAT    ,GM
-USE YOMGEM   , ONLY : NSTAGP   ,VBH      ,VAH
+USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMGEM   , ONLY : YRVAB    ,NSTAGP
 USE YOMANCS  , ONLY : RADIANS  ,RDEGREES
 USE YOMCT0   , ONLY : LELAM
 USE YOMMP    , ONLY : NSTA     ,NONL     ,MY_REGION_EW   ,NPTRFLOFF
@@ -163,9 +164,9 @@ ENDDO
 !  Calcul par GPPRE des niveaux pressions de la verticale de reference
 !  ou calculer les ecart-types, et interpolations par CABINE.
 
-! NB : cela fait que les data sont en niveaux sigma variable avec VAH et VBH !
+! NB : cela fait que les data sont en niveaux sigma variable avec YRVAB%VAH et YRVAB%VBH !
 ZPRESH(NFLEVG)=101325._JPRB
-CALL GPPRE(1, 1, 1, NFLEVG, VAH, VBH, ZPRESH, ZPRESF)
+CALL GPPRE(1, 1, 1, NFLEVG, YRVAB%VAH, YRVAB%VBH, ZPRESH, ZPRESF)
 
 ISTLAT=1
 IENDLAT=NDGENL
@@ -183,11 +184,11 @@ DO JGL = ISTLAT , IENDLAT
   IF (LELAM) IROF=ISTAGP(JGL)-1
   DO JLON = 1,NONL(NPTRFLOFF+JGL,MY_REGION_EW)
     IND = IROF+JLON
-    ZGM = GM(IND)
+    ZGM = YRGSGEOM_NB%GM(IND)
     IF (LELAM) ZGM = 3.5_JPRB
     QCAGUE(2,IND) = EXP( RCALPH * (1.0_JPRB/ZGM - ZGM) )
     QCAGUE(1,IND) = QCAGUE(2,IND)**2
-    ILAT = NINT(RDEGREES*GELAT(IND))
+    ILAT = NINT(RDEGREES*YRGSGEOM_NB%GELAT(IND))
     CALL CABINE(ZPHILO(1,ILAT),ZHULOC(1,ILAT),ZPRESF,IND)
   ENDDO
 ENDDO

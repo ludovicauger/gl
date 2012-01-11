@@ -40,25 +40,32 @@ module L1B_SPH
   !                                  explicit to avoid warnings with gfortran
   !        07-Nov-2008  J. de Kloe   updated to Dorits L1B product version 5.00
   !        26-Jan-2009  J. de Kloe   updated to Dorits L1B product version 5.02
+  !        18-Nov=2010  J. de Kloe   implemented units for those items that
+  !                                  need it and added and activated the
+  !                                  AsciiWrite routine
   !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, xml_node_get_string, &
                         ee_h_name, ee_vh_name, ee_sph_name, &
-                        check_length_xml_item
+                        check_length_xml_item, xml_tree_read_string_attribute
 !                        check_string_length
 
-  USE EE_CFI_Datatypes, only: maxlen_IntAl, maxlen_FAdoxy
-  USE DataSetDescriptor, only: DSD_type, Init_DSD, Print_DSD, &
+  USE EE_CFI_Datatypes, only: maxlen_IntAl, maxlen_FAdoxy, &
+                              Check_Unit_from_xml_tree
+  USE DataSetDescriptor, only: DSD_type, Init_DSD, &
                                maxlen_DS_Name, maxlen_DS_Type, &
-                               Read_DSD_from_KVT, Get_DSD_from_xml_tree
+                               Read_DSD_from_KVT, Get_DSD_from_xml_tree, &
+                               AsciiWrite_DSD
   ! support modules
+  USE LunManager, only: fileunit_stdout
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE KVT_module, only: max_str_len, Init_KVT_module, &
                         read_kvt_string, read_spare_kvt_string, &
                         Compare_XML_to_KVT_item_Repl
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
-                          error_reading_file
+                          error_reading_file, error_writing_file
   USE Numerics, only: i8_, i4_
 
   !  #]
@@ -281,12 +288,33 @@ contains
     L1B_SPH%NF_Order_Max = -1
   end subroutine Init_L1B_SPH
     !  #]
-  subroutine Print_L1B_SPH(L1B_SPH, &
+  subroutine Print_L1B_SPH(L1B_SPH, prefix, &
                            Software_Version_Major_Number, &
                            Software_Version_Minor_Number, &
                            error_flag)
     !  #[
     TYPE(L1B_SPH_type), pointer     :: L1B_SPH
+    character(len=*),   intent(in)  :: prefix    
+    integer,            intent(in)  :: Software_Version_Major_Number
+    integer,            intent(in)  :: Software_Version_Minor_Number
+    integer,            intent(out) :: error_flag
+
+    call AsciiWrite_L1B_SPH(L1B_SPH, fileunit_stdout, prefix,&
+                            Software_Version_Major_Number, &
+                            Software_Version_Minor_Number, &
+                            error_flag)
+    if (error_flag .ne. no_error) return
+    
+  end subroutine Print_L1B_SPH
+    !  #]
+  subroutine AsciiWrite_L1B_SPH(L1B_SPH, fileunit, prefix,&
+                                Software_Version_Major_Number, &
+                                Software_Version_Minor_Number, &
+                                error_flag)
+    !  #[
+    TYPE(L1B_SPH_type), pointer     :: L1B_SPH
+    integer,            intent(in)  :: fileunit
+    character(len=*),   intent(in)  :: prefix
     integer,            intent(in)  :: Software_Version_Major_Number
     integer,            intent(in)  :: Software_Version_Minor_Number
     integer,            intent(out) :: error_flag
@@ -314,208 +342,268 @@ contains
     END IF
 
     IF (.not. associated(L1B_SPH)) THEN
-       print *,"[pointer to L1B_SPH is not associated so nothing to print]"
+       write(fileunit,"(a)",err=999) trim(prefix)//"[seems not associated]"
        return
     END IF
 
     txt = L1B_SPH%SPH_Descriptor
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%SPH_Descriptor                  = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Sph_Descriptor                  = "//trim(txt)
 
     txt = L1B_SPH%Intersect_Start_Lat
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Intersect_Start_Lat             = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Intersect_Start_Lat             = "//&
+         trim(txt)//" [10-6DegN]"
 
     txt = L1B_SPH%Intersect_Start_Long
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Intersect_Start_Long            = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Intersect_Start_Long            = "//&
+         trim(txt)//" [10-6DegE]"
 
     txt = L1B_SPH%Intersect_Stop_Lat
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Intersect_Stop_Lat              = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Intersect_Stop_Lat              = "//&
+         trim(txt)//" [10-6DegN]"
 
     txt = L1B_SPH%Intersect_Stop_Long
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Intersect_Stop_Long             = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Intersect_Stop_Long             = "//&
+         trim(txt)//" [10-6DegE]"
 
     txt = L1B_SPH%Sat_Track
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Sat_Track                       = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Sat_Track                       = "//&
+         trim(txt)//" [deg]"
 
     ! Spare 1
 
     txt = L1B_SPH%Base_Laser_Frequency
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Base_Laser_Frequency            = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"...%Base_Laser_Frequency            = "//&
+         trim(txt)//" [GHz]"
 
     txt = L1B_SPH%N_Max
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%N_Max                           = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%N_Max                           = "//trim(txt)
 
     txt = L1B_SPH%N_Max_Actual
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%N_Max_Actual                    = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%N_Max_Actual                    = "//trim(txt)
 
     txt = L1B_SPH%Total_Num_of_Observations
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Total_Num_of_Observations       = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Observations       = "//trim(txt)
 
     txt = L1B_SPH%Total_Num_of_Measurements
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Total_Num_of_Measurements       = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Measurements       = "//trim(txt)
 
     txt = L1B_SPH%Total_Num_of_Reference_Pulses
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Total_Num_of_Reference_Pulses   = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Reference_Pulses   = "//trim(txt)
 
     ! Spare 2
 
     txt = L1B_SPH%Num_of_Mie_Obs_Used
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_of_Mie_Obs_Used             = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_of_Mie_Obs_Used             = "//trim(txt)
 
     txt = L1B_SPH%Num_of_Rayleigh_Obs_Used
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_of_Rayleigh_Obs_Used        = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_of_Rayleigh_Obs_Used        = "//trim(txt)
 
     txt = L1B_SPH%Num_of_Mie_Meas_Used
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_of_Mie_Meas_Used            = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_of_Mie_Meas_Used            = "//trim(txt)
 
     txt = L1B_SPH%Num_of_Rayleigh_Meas_Used
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_of_Rayleigh_Meas_Used       = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_of_Rayleigh_Meas_Used       = "//trim(txt)
 
     txt = L1B_SPH%Num_of_Mie_Ref_Pulses_Used
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_of_Mie_Ref_Pulses_Used      = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_of_Mie_Ref_Pulses_Used      = "//trim(txt)
 
     txt = L1B_SPH%Num_of_Rayleigh_Ref_Pulses_Used
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_of_Rayleigh_Ref_Pulses_Used = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_of_Rayleigh_Ref_Pulses_Used = "//trim(txt)
 
     ! Spare 3
 
     txt = L1B_SPH%Num_of_Mie_Zero_Wind_Detected
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_of_Mie_Zero_Wind_Detected   = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_of_Mie_Zero_Wind_Detected   = "//trim(txt)
 
     txt = L1B_SPH%Num_of_Rayleigh_Zero_Wind_Det
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_of_Rayleigh_Zero_Wind_Det   = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_of_Rayleigh_Zero_Wind_Det   = "//trim(txt)
 
     txt = L1B_SPH%Num_Mie_Meas_Ground_Echo_Det
     IF (len_trim(txt).eq.0) txt = "[empty]"
     if (workaround_pre_5_02) then
-       print *,"...%Num_of_Mie_Ground_Echo_Bins     = ",trim(txt)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Num_of_Mie_Ground_Echo_Bins     = "//trim(txt)
     else
-       print *,"...%Num_Mie_Meas_Ground_Echo_Det    = ",trim(txt)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Num_Mie_Meas_Ground_Echo_Det    = "//trim(txt)
     end if
 
     txt = L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det
     IF (len_trim(txt).eq.0) txt = "[empty]"
     if (workaround_pre_5_02) then
-       print *,"...%Num_of_Rayleigh_Grnd_Echo_Bins  = ",trim(txt)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Num_of_Rayleigh_Grnd_Echo_Bins  = "//trim(txt)
     else
-       print *,"...%Num_Rayl_Meas_Ground_Echo_Det   = ",trim(txt)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Num_Rayl_Meas_Ground_Echo_Det   = "//trim(txt)
     end if
 
     ! Spare 4
 
     txt = L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Tnum_of_Meas_Laser_Fr_Unlocked  = ",trim(txt)
+     write(fileunit,"(a)",err=999) &
+          trim(prefix)//"%Tnum_of_Meas_Laser_Fr_Unlocked  = "//trim(txt)
 
     txt = L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked  = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked  = "//trim(txt)
 
     txt = L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Tnum_of_Sat_Not_on_Target_Meas   = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Tnum_of_Sat_Not_on_Target_Meas   = "//trim(txt)
 
     txt = L1B_SPH%Tnum_of_Corrupt_Mie_Meas
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Tnum_of_Corrupt_Mie_Meas         = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Tnum_of_Corrupt_Mie_Meas         = "//trim(txt)
 
     txt = L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Tnum_of_Corrupt_Rayleigh_Meas    = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Tnum_of_Corrupt_Rayleigh_Meas    = "//trim(txt)
 
     txt = L1B_SPH%Tnum_of_Corrupt_Mie_Ref_Pulses
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Tnum_of_Corrupt_Mie_Ref_Pulses   = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Tnum_of_Corrupt_Mie_Ref_Pulses   = "//trim(txt)
 
     txt = L1B_SPH%Tnum_of_Corr_Rayleigh_Ref_Pulss
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Tnum_of_Corr_Rayleigh_Ref_Pulss  = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Tnum_of_Corr_Rayleigh_Ref_Pulss  = "//trim(txt)
 
     txt = L1B_SPH%NF_Order
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%NF_Order                         = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%NF_Order                         = "//trim(txt)
 
     ! Spare_5
 
     ! list of DSD's
-    print *,"...%DSDs_are_available = ",L1B_SPH%DSDs_are_available
-    print *,"L1B_SPH%Geolocation_DSD%..."
-    call Print_DSD(L1B_SPH%Geolocation_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"L1B_SPH%Product_Conf_Data_DSD%..."
-    call Print_DSD(L1B_SPH%Product_Conf_Data_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"L1B_SPH%Ground_Wind_Detection_DSD%..."
-    call Print_DSD(L1B_SPH%Ground_Wind_Detection_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"L1B_SPH%Measurement_DSD%..."
-    call Print_DSD(L1B_SPH%Measurement_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Geolocation_DSD,fileunit,&
+         trim(prefix)//"%Geolocation_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Product_Conf_Data_DSD,fileunit,&
+         trim(prefix)//"%Product_Conf_Data_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Ground_Wind_Detection_DSD,fileunit,&
+         trim(prefix)//"%Ground_Wind_Detection_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Measurement_DSD,fileunit,&
+         trim(prefix)//"%Measurement_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
 
     if (.not. workaround_pre_5_00) then
-       print *,"L1B_SPH%Mie_Core_Params_DSD%..."
-       call Print_DSD(L1B_SPH%Mie_Core_Params_DSD,"...",error_flag)
+       call AsciiWrite_DSD(L1B_SPH%Mie_Core_Params_DSD,fileunit,&
+         trim(prefix)//"%Mie_Core_Params_DSD",error_flag)
+       IF (error_flag .ne. no_error) return
     end if
 
-    print *,"L1B_SPH%Cal_DSD%..."
-    call Print_DSD(L1B_SPH%Cal_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"L1B_SPH%Useful_Signal_DSD%..."
-    call Print_DSD(L1B_SPH%Useful_Signal_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"L1B_SPH%Wind_Velocity_DSD%..."
-    call Print_DSD(L1B_SPH%Wind_Velocity_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"L1B_SPH%Aeolus_L1A_Product_DSD%..."
-    call Print_DSD(L1B_SPH%Aeolus_L1A_Product_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"L1B_SPH%Aeolus_MRC_DSD%..."
-    call Print_DSD(L1B_SPH%Aeolus_MRC_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"L1B_SPH%Aeolus_RRC_DSD%..."
-    call Print_DSD(L1B_SPH%Aeolus_RRC_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"L1B_SPH%Aeolus_ZWC_DSD%..."
-    call Print_DSD(L1B_SPH%Aeolus_ZWC_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"L1B_SPH%L1B_Proc_Params_DSD%..."
-    call Print_DSD(L1B_SPH%L1B_Proc_Params_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"L1B_SPH%Sat_Characterisation_DSD%..."
-    call Print_DSD(L1B_SPH%Sat_Characterisation_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"L1B_SPH%Orbit_Scenario_File_DSD%..."
-    call Print_DSD(L1B_SPH%Orbit_Scenario_File_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
+    call AsciiWrite_DSD(L1B_SPH%Cal_DSD,fileunit,&
+         trim(prefix)//"%Cal_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Useful_Signal_DSD,fileunit,&
+         trim(prefix)//"%Useful_Signal_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Wind_Velocity_DSD,fileunit,&
+         trim(prefix)//"%Wind_Velocity_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Aeolus_L1A_Product_DSD,fileunit,&
+         trim(prefix)//"%Aeolus_L1A_Product_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Aeolus_MRC_DSD,fileunit,&
+         trim(prefix)//"%Aeolus_MRC_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Aeolus_RRC_DSD,fileunit,&
+         trim(prefix)//"%Aeolus_RRC_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Aeolus_ZWC_DSD,fileunit,&
+         trim(prefix)//"%Aeolus_ZWC_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%L1B_Proc_Params_DSD,fileunit,&
+         trim(prefix)//"%L1B_Proc_Params_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Sat_Characterisation_DSD,fileunit,&
+         trim(prefix)//"%Sat_Characterisation_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Orbit_Scenario_File_DSD,fileunit,&
+         trim(prefix)//"%Orbit_Scenario_File_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
     if (associated(L1B_SPH%Digital_Elevation_Model_DSD)) then
-       print *,"L1B_SPH%Digital_Elevation_Model_DSD%..."
-       call Print_DSD(L1B_SPH%Digital_Elevation_Model_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
+       call AsciiWrite_DSD(L1B_SPH%Digital_Elevation_Model_DSD,fileunit,&
+            trim(prefix)//"%Digital_Elevation_Model_DSD",error_flag)
+       IF (error_flag .ne. no_error) return
     end if
-    print *,"L1B_SPH%Geoid_Model_DSD%..."
-    call Print_DSD(L1B_SPH%Geoid_Model_DSD,"...",error_flag)
-    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%Geoid_Model_DSD,fileunit,&
+         trim(prefix)//"%Geoid_Model_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    return
+
+999 call logmsg(log_error,"error writing to ascii output file")
+   error_flag = error_writing_file
+
+   return
     
-  end subroutine Print_L1B_SPH
+ end subroutine AsciiWrite_L1B_SPH
     !  #]
   subroutine Delete_L1B_SPH(L1B_SPH)
     !  #[
@@ -628,6 +716,7 @@ contains
     ! local variables
     character(len=max_str_len) :: exp_name
     character(len=max_str_len) :: exp_ds_type
+    character(len=12)          :: phys_unit
     logical                    :: order_as_expected
     logical                    :: distance_check_ok
     integer(i8_)               :: DS_distance
@@ -639,6 +728,7 @@ contains
     logical                    :: workaround_pre_1_06
     logical                    :: workaround_pre_5_00
     logical                    :: workaround_pre_5_02
+    logical                    :: workaround_pre_5_06
 
     !------------------------------
     ! reading the SPH KVT elements
@@ -654,18 +744,22 @@ contains
     END IF
 
     workaround_pre_5_00 = .false.
+    workaround_pre_5_02 = .false.
+    workaround_pre_5_06 = .false.
     IF (Software_Version_Major_Number .lt. 5) THEN
        workaround_pre_5_00 = .true.
+       workaround_pre_5_02 = .true.
+       workaround_pre_5_06 = .true.
     END IF
-
-    workaround_pre_5_02 = .false.
-    IF (Software_Version_Major_Number .lt. 5) THEN
+    
+    IF ( (Software_Version_Major_Number .eq. 5) .and. &
+         (Software_Version_Minor_Number .lt. 2)       ) THEN
        workaround_pre_5_02 = .true.
     END IF
-    IF (Software_Version_Major_Number .eq. 5) THEN
-       IF (Software_Version_Minor_Number .lt. 2) THEN
-          workaround_pre_5_02 = .true.
-       END IF
+
+    IF ( (Software_Version_Major_Number .eq. 5) .and. &
+         (Software_Version_Minor_Number .lt. 6)       ) THEN
+       workaround_pre_5_06 = .true.
     END IF
 
     do_Compare = .false.
@@ -787,8 +881,13 @@ contains
     !  #[ read the Base Laser Transmit frequency
     exp_val_length = len(SPH%Base_Laser_Frequency)
     exp_name       = "BASE_LASER_FREQUENCY"
+    if (workaround_pre_5_06) then
+       phys_unit="GigaHertz"
+    else
+       phys_unit="GHz"
+    end if
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,expected_phys_unit="GigaHertz")
+         expected_value_length=exp_val_length,expected_phys_unit=phys_unit)
     IF (error_flag .ne. no_error) return
 
     IF (do_Compare) THEN
@@ -1963,13 +2062,17 @@ contains
     ! local variables
     character(len=max_str_len) :: path
     character(len=max_str_len) :: text
+    character(len=max_str_len) :: attr_value
     character(len=1)           :: exp_ds_type
+    character(len=10)          :: expected_unit
+    character(len=2)           :: expected_dsd_count
     integer                    :: AllocStatus
     integer                    :: which_DSD
     logical                    :: workaround_pre_1_06
     logical                    :: workaround_1_08
     logical                    :: workaround_pre_5_00
     logical                    :: workaround_pre_5_02
+    logical                    :: workaround_pre_5_06
 
     ! init
     error_flag = no_error
@@ -1991,18 +2094,22 @@ contains
     END IF
 
     workaround_pre_5_00 = .false.
+    workaround_pre_5_02 = .false.
+    workaround_pre_5_06 = .false.
     IF (Software_Version_Major_Number .lt. 5) THEN
        workaround_pre_5_00 = .true.
+       workaround_pre_5_02 = .true.
+       workaround_pre_5_06 = .true.
     END IF
 
-    workaround_pre_5_02 = .false.
-    IF (Software_Version_Major_Number .lt. 5) THEN
+    IF ( (Software_Version_Major_Number .eq. 5) .and. &
+         (Software_Version_Minor_Number .lt. 2)       ) THEN
        workaround_pre_5_02 = .true.
     END IF
-    IF (Software_Version_Major_Number .eq. 5) THEN
-       IF (Software_Version_Minor_Number .lt. 2) THEN
-          workaround_pre_5_02 = .true.
-       END IF
+
+    IF ( (Software_Version_Major_Number .eq. 5) .and. &
+         (Software_Version_Minor_Number .lt. 6)       ) THEN
+       workaround_pre_5_06 = .true.
     END IF
 
     IF (.not. associated(L1B_SPH)) THEN
@@ -2039,6 +2146,13 @@ contains
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
+    ! check the unit
+    expected_unit = '10-6DegN'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag, &
+                                  warn_only=workaround_pre_5_06)
+    IF (error_flag .ne. no_error) return
+
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Intersect_Start_Long"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -2046,6 +2160,13 @@ contains
     L1B_SPH%Intersect_Start_Long = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
+
+    ! check the unit
+    expected_unit = '10-6DegE'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag, &
+                                  warn_only=workaround_pre_5_06)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Intersect_Stop_Lat"
@@ -2055,6 +2176,13 @@ contains
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
+    ! check the unit
+    expected_unit = '10-6DegN'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag, &
+                                  warn_only=workaround_pre_5_06)
+    IF (error_flag .ne. no_error) return
+
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Intersect_Stop_Long"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -2062,6 +2190,13 @@ contains
     L1B_SPH%Intersect_Stop_Long = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
+
+    ! check the unit
+    expected_unit = '10-6DegE'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag, &
+                                  warn_only=workaround_pre_5_06)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Sat_Track"
@@ -2283,6 +2418,31 @@ contains
 
     ! Spare_5: no need to read this one
 
+    ! check the count arribute for the List_of_Dsds tag
+    expected_dsd_count = "17"
+    if (workaround_pre_5_00) expected_dsd_count = "16"
+    if (workaround_pre_1_06) expected_dsd_count = "15"
+
+    if (workaround_1_08) then
+       path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/List_of_Data_Set_Descriptors"
+    else
+       path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/List_of_Dsds"
+    end if
+
+    call xml_tree_read_string_attribute(xml_tree,path,"count",attr_value,&
+                                        error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    if (trim(attr_value) .ne. trim(expected_dsd_count)) then
+       call logmsg(log_error,"ERROR in count attribute for List_of_Dsds:"//&
+            "expected count ["//trim(expected_dsd_count)//&
+            "] differs from actual count ["//trim(attr_value)//"]")
+       error_flag = error_reading_file
+       return
+    end if
+
     which_DSD = 0
     !  #[ DSD 1 Geolocation_DSD
     which_DSD = which_DSD + 1
@@ -2302,7 +2462,9 @@ contains
                                L1B_SPH%Geolocation_DSD,which_DSD,&
                                L1B_DS_Name_Geolocation_ADS, &
                                L1B_DS_Type_Geolocation_ADS, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 2 Product_Conf_Data_DSD
@@ -2323,7 +2485,9 @@ contains
                                L1B_SPH%Product_Conf_Data_DSD,which_DSD,&
                                L1B_DS_Name_Prod_Conf_Data_ADS, &
                                L1B_DS_Type_Prod_Conf_Data_ADS, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 3 Ground_Wind_Detection_DSD
@@ -2344,7 +2508,9 @@ contains
                                L1B_SPH%Ground_Wind_Detection_DSD,which_DSD,&
                                L1B_DS_Name_Ground_Wind_Det_ADS, &
                                L1B_DS_Type_Ground_Wind_Det_ADS, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 4 Measurement_DSD
@@ -2365,7 +2531,9 @@ contains
                                L1B_SPH%Measurement_DSD,which_DSD,&
                                L1B_DS_Name_Measurement_ADS, &
                                L1B_DS_Type_Measurement_ADS, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
 
@@ -2390,7 +2558,8 @@ contains
                                   L1B_SPH%Mie_Core_Params_DSD,which_DSD,&
                                   L1B_DS_Name_Mie_Core_Pars_GADS, &
                                   L1B_DS_Type_Mie_Core_Pars_GADS, &
-                                  error_flag)
+                                  error_flag, &
+                                  workaround2=workaround_pre_5_06)
        IF (error_flag .ne. no_error) return
        !  #]
     END IF
@@ -2413,7 +2582,9 @@ contains
                                L1B_SPH%Cal_DSD,which_DSD,&
                                L1B_DS_Name_Calibr_Char_GADS, &
                                L1B_DS_Type_Calibr_Char_GADS, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 6 (or 7) Useful_Signal_DSD
@@ -2445,7 +2616,9 @@ contains
                                L1B_SPH%Useful_Signal_DSD,which_DSD,&
                                L1B_DS_Name_Useful_Signal_DSD, &
                                exp_ds_type, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 7 (or 8) Wind_Velocity_DSD
@@ -2477,7 +2650,9 @@ contains
                                L1B_SPH%Wind_Velocity_DSD,which_DSD,&
                                L1B_DS_Name_Wind_Velocity_MDS, &
                                exp_ds_type, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 8 (or 9) Aeolus_L1A_Product_DSD
@@ -2498,7 +2673,9 @@ contains
                                L1B_SPH%Aeolus_L1A_Product_DSD,which_DSD,&
                                L1B_DS_Name_Aeolus_L1AP, &
                                L1B_DS_Type_Aeolus_L1AP, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 9 (or 10) Aeolus_MRC_DSD
@@ -2519,7 +2696,9 @@ contains
                                L1B_SPH%Aeolus_MRC_DSD,which_DSD,&
                                L1B_DS_Name_Aeolus_MRC, &
                                L1B_DS_Type_Aeolus_MRC, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 10 (or 11) Aeolus_RRC_DSD
@@ -2540,7 +2719,9 @@ contains
                                L1B_SPH%Aeolus_RRC_DSD,which_DSD,&
                                L1B_DS_Name_Aeolus_RRC, &
                                L1B_DS_Type_Aeolus_RRC, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 11 (or 12) Aeolus_ZWC_DSD
@@ -2561,7 +2742,9 @@ contains
                                L1B_SPH%Aeolus_ZWC_DSD,which_DSD,&
                                L1B_DS_Name_Aeolus_ZWC, &
                                L1B_DS_Type_Aeolus_ZWC, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 12 (or 13) L1B_Proc_Params_DSD
@@ -2582,7 +2765,9 @@ contains
                                L1B_SPH%L1B_Proc_Params_DSD,which_DSD,&
                                L1B_DS_Name_L1B_Proc_Pars, &
                                L1B_DS_Type_L1B_Proc_Pars, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 13 (or 14) Sat_Characterisation_DSD
@@ -2603,7 +2788,9 @@ contains
                                L1B_SPH%Sat_Characterisation_DSD,which_DSD,&
                                L1B_DS_Name_Sat_Char, &
                                L1B_DS_Type_Sat_Char, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 14 (or 15) Orbit_Scenario_File_DSD
@@ -2624,7 +2811,9 @@ contains
                                L1B_SPH%Orbit_Scenario_File_DSD,which_DSD,&
                                L1B_DS_Name_Orbit_Scenario_File, &
                                L1B_DS_Type_Orbit_Scenario_File, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
 
@@ -2649,7 +2838,9 @@ contains
                                   L1B_SPH%Digital_Elevation_Model_DSD,which_DSD,&
                                   L1B_DS_Name_DEM, &
                                   L1B_DS_Type_DEM, &
-                                  error_flag, workaround_1_08)
+                                  error_flag, &
+                                  workaround = workaround_1_08, &
+                                  workaround2 = workaround_pre_5_06)
        IF (error_flag .ne. no_error) return
        !  #]
     END IF
@@ -2672,13 +2863,16 @@ contains
                                L1B_SPH%Geoid_Model_DSD,which_DSD,&
                                L1B_DS_Name_Geoid_Model, &
                                L1B_DS_Type_Geoid_Model, &
-                               error_flag, workaround_1_08)
+                               error_flag, &
+                               workaround = workaround_1_08, &
+                               workaround2 = workaround_pre_5_06)
     IF (error_flag .ne. no_error) return
     !  #]
 
     return
 
   end subroutine Get_L1B_SPH_from_xml_tree
+
     !  #]
   !---------------------------------
 end module L1B_SPH

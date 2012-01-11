@@ -4,9 +4,10 @@ Subroutine RTTVI(                                                             &
      & knproc,kmyproc, kerr, kppf, kpnsat, kplev, kpch, kpchus,               &
      & kpnav, kpnsav, kpnssv, kpncv,                                          &
      & nrttovid, linterp, nlev, nmxchan,                                      &
-     & satcoef, platform, satellite, instrument, numchans, &
-     & ivch,                                                                  &
-     & preslev, niu1,laerosol,lcloud) 
+     & satcoef, platform, satellite, instrument,                              &
+     & numchans, ivch,                                                        &
+     & pifs_top, ntoplevels,                                                  &
+     & preslev, laerosol,lcloud) 
   !
   !    This software was developed within the context of 
   !    the EUMETSAT Satellite Application Facility on 
@@ -65,6 +66,10 @@ Subroutine RTTVI(                                                             &
   !        01/12/2002  P. Brunel    - Keep compatibility with RTTOV8 
   !        08/08/2007  N. Bormann   - RTTOV9
   !        08/10/2009  N. Bormann   - Allow mixed number of RT-levels if the RTTOV-interpolation is used
+  !        22/09/2010  A. Geer      - Unhack: Aqua AMSU-A is itself now, not "NOAA-20" 
+  !        07/01/2011 T.Wilhelmsson - Distributed file IO for RTTOV-10
+  !        08/03/2011  N. Bormann   - RTTOV-10
+  !        21/07/2011  N. Bormann   - Correct single-processor case
   !
   ! Code Description:
   !   Language:          Fortran 90.
@@ -72,6 +77,7 @@ Subroutine RTTVI(                                                             &
   !     Documenting Exchangeable Fortran 90 Code".
   !
   ! Declarations:
+#include "throw.h"
   ! Modules used:
   Use MOD_CPARAM, Only : &
        ! Imported Paramters:
@@ -87,8 +93,6 @@ Subroutine RTTVI(                                                             &
        & jpchpf ,     &! Max no. of profs * chans used
        & nulout ,     &! unit for error messages
        & coef   ,     &
-       & coef_scatt_ir,&
-       & optp,        &
        ! Imported Scalar Variables with intent (in):
        & njpnsat  ,   &! Total max sats to be used
        & njplev   ,   &! No. of pressure levels
@@ -118,16 +122,21 @@ Subroutine RTTVI(                                                             &
        & co_mixratio_to_ppmv,    &
        & n2o_mixratio_to_ppmv,   &
        & ch4_mixratio_to_ppmv
+
+  Use rttov_types, Only : rttov_options
   !
+  USE rttov_distribute_mod, ONLY: rttov_distribute
   Use parkind1, Only : jpim     ,jprb
   USE YOMLUN, ONLY : NULERR
   USE YOMANCS   ,ONLY : RMDI
  
   Implicit None
   !
-#include "rttov_errorhandling.h"
-#include "rttov_readcoeffs.h"
-#include "rttov_initcoeffs.h"
+#include "rttov_errorreport.intfb.h"
+#include "rttov_errorhandling.intfb.h"
+#include "rttov_read_coefs.intfb.h"
+#include "rttov_distribute_coefs.intfb.h"
+#include "rttov_init_coefs.intfb.h"
   !
   ! Subroutine arguments
   ! scalar arguments with intent(in):
@@ -151,13 +160,11 @@ Subroutine RTTVI(                                                             &
   Integer(Kind=jpim), Intent(in) :: instrument(nrttovid)   ! number of instrument. id's
   Logical, Intent(in) :: laerosol(nrttovid)  ! Switch for aerosol 
   Logical, Intent(in) :: lcloud(nrttovid)    ! Switch for cloud
+  Real(Kind=jprb), Intent(in)    :: pifs_top ! Top pressure of IFS [Pa]
 
   ! Array  arguments with intent(inout):
   ! ............. for each RTTOVid
   Integer(Kind=jpim), Intent(inout) :: numchans(nrttovid)  ! Number of channels initialised
-  Integer(Kind=jpim), Intent(inout) :: niu1      ! optional unit number to read
-                                                 ! rtcoef files 
-
   !
   ! Scalar arguments with intent(out):
   Integer(Kind=jpim), Intent(out) :: kppf   ! max no. profiles processed in parallel
@@ -174,12 +181,21 @@ Subroutine RTTVI(                                                             &
   Integer(Kind=jpim), Intent(out) :: kerr(nrttovid) ! error flag, returns kerr /= 0 if error
   Real(Kind=jprb), Intent(out) ::    preslev(nlev)! 43 pressure levels  (Pa)
   Integer(Kind=jpim), Intent(inout) :: ivch(nmxchan,nrttovid)  ! array of valid channel numbers
+  Integer(Kind=jpim), Intent(inout) :: ntoplevels(nrttovid) ! Number of RTTOV levels 
+  !           above IFS top: Used in rttov_ec to extend the input profile
+  !           by ntoplevels levels with values taken from the reference profiles  
+  !           provided in the coefficient file. Useful for cases where the forecast 
+  !           model top is significantly below the RTTOV top level (currently
+  !           not activated, ie ntoplevels = 0).
   !
 
   ! Local scalars:
   Integer(Kind=jpim) :: msat                 ! indice for RTTOV ids
   Integer(Kind=jpim) :: ref_ind              ! reference index for min/max 
 
+  type(rttov_options) :: opts                ! RTTOV options
+
+  Integer(Kind=jpim) :: err
   Integer(Kind=jpim) :: ig
   Integer(Kind=jpim) :: in_inst(3)              ! instrument rttov id
   Integer(Kind=jpim) :: ich
@@ -190,10 +206,10 @@ Subroutine RTTVI(                                                             &
   Character (len=16) :: NameOfRoutine = 'rttvi'
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
+  
 
   !- End of header ------------------------------------------------------
-
+  TRY
   !
   !     -----------------------------------------------------------------
   !*         1.   Set up profile constants.
@@ -226,7 +242,7 @@ Subroutine RTTVI(                                                             &
   njpchpf = jpchpf
 
   ! Error Handling setup routine
-  call rttov_errorhandling(-1, -1, .True.)
+  call rttov_errorhandling(NULERR, -1)
 
   !
   !*         1.   Set up data for all satellites.
@@ -240,17 +256,15 @@ Subroutine RTTVI(                                                             &
      WRITE(NULERR, *) '  nrttovid = ',nrttovid
      WRITE(NULERR, *) '  jpnsat = ',jpnsat
      kerr=-1
-     IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
-     Return
+     THROW(.true.)
   End If
-
+  
   If (.Not. linterp .And. nlev /= jplev) Then
      WRITE(NULERR, *) 'ERROR in RTTVI: IFS expects wrong number of RT-levels'
      WRITE(NULERR, *) '  nlev = ',nlev
      WRITE(NULERR, *) '  jplev = ',jplev
      kerr=-4
-     IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
-     Return
+     THROW(.true.)
   End If
 
   !
@@ -266,9 +280,8 @@ Subroutine RTTVI(                                                             &
      in_inst(3)  = instrument(msat)
 
 ! amsua aqua
-     if(instrument(msat) == 3 .and. satellite(msat) == 20) then
+     if(instrument(msat) == 3 .and. satellite(msat) == 9) then
         in_inst(2)  = 2
-        in_inst(1)  = 9
      endif
 
 ! Seviri/MSG at High Resolution over Western Europe (for ALADIN's 3DVar)
@@ -276,125 +289,64 @@ Subroutine RTTVI(                                                             &
         in_inst(3)  = 21    ! same coefs as Seviri/MSG CSR Low res
      endif
 
+     opts % addaerosl = laerosol(msat)
+     opts % addclouds = lcloud(msat)
+
      If(numchans(msat) > 0) Then
-        If( niu1 >0 ) Then
-           iofld=iofld+1
-           ioproc=mod(iofld-1,knproc)+1
-           Call rttov_readcoeffs  (  &
-                 & kerr(msat),               &! out
-                 & laerosol(msat),           &
-                 & lcloud(msat),             &
-                 & coef(msat),               &! inout
-                 & coef_scatt_ir(msat),      &! inout
-                 & optp(msat),               &
-                 & in_inst(:),               &! in
-                 & channels = ivch(1:numchans(msat),msat), &
-                 & kmyproc = kmyproc,        &! in
-                 & kioproc = ioproc,         &! in
-                 & file_id = niu1  ) ! in 
+        iofld=iofld+1
+        ioproc=mod(iofld-1,knproc)+1
 
-           If(kerr(msat) /= 0) Then
-             IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
-             Return
-           End If
+        If(kmyproc == ioproc) Then
+          Call rttov_read_coefs  (  &
+              & kerr(msat),               &! out
+              & coef(msat),               &! inout
+              & opts,                     &! in
+              & instrument = in_inst,     &! in
+              & channels = ivch(1:numchans(msat),msat)) ! in 
+        Endif
 
-           Call rttov_initcoeffs  (     &
+        If(knproc > 1) Call rttov_distribute(ioproc, kerr(msat))
+
+        THROW(kerr(msat) /= 0)
+
+        If(knproc > 1) Call rttov_distribute_coefs(ioproc,coef(msat))
+
+        Call rttov_init_coefs  (        &
                  & kerr(msat),          &
-                 & laerosol(msat),      &
-                 & lcloud(msat),        &
-                 & coef(msat),          &
-                 & coef_scatt_ir(msat), &! inout
-                 & optp(msat),          &
-                 & knproc,kmyproc, ioproc)
-        Else
-           iofld=iofld+1
-           ioproc=mod(iofld-1,knproc)+1
-           Call rttov_readcoeffs  (  &
-                 & kerr(msat),               &! out
-                 & laerosol(msat),           &
-                 & lcloud(msat),             &
-                 & coef(msat),               &! inout
-                 & coef_scatt_ir(msat),      &! inout
-                 & optp(msat),               &
-                 & in_inst(:),               &! in
-                 & channels = ivch(1:numchans(msat),msat), &
-                 & kmyproc = kmyproc,        &! in
-                 & kioproc = ioproc) ! in 
+                 & opts,                &
+                 & coef(msat))
 
-           If(kerr(msat) /= 0) Then
-             IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
-             Return
-           End If
+        THROW(kerr(msat) /= 0)
 
-           Call rttov_initcoeffs  (     &
-                 & kerr(msat),          &
-                 & laerosol(msat),           &
-                 & lcloud(msat),             &
-                 & coef(msat),          &
-                 & coef_scatt_ir(msat), &! inout
-                 & optp(msat),          &
-                 & knproc,kmyproc, ioproc)
-        End If
      Else
-        If( niu1 >0 ) Then
-           iofld=iofld+1
-           ioproc=mod(iofld-1,knproc)+1
-           Call rttov_readcoeffs  (  &
-                 & kerr(msat),               &! out
-                 & laerosol(msat),           &
-                 & lcloud(msat),             &
-                 & coef(msat),               &! inout
-                 & coef_scatt_ir(msat),      &! inout
-                 & optp(msat),               &
-                 & in_inst(:),               &! in
-                 & kmyproc = kmyproc,        &! in
-                 & kioproc = ioproc,         &! in
-                 & file_id = niu1  ) ! in 
+        iofld=iofld+1
+        ioproc=mod(iofld-1,knproc)+1
 
-           If(kerr(msat) /= 0) Then
-             IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
-             Return
-           End If
+        If(kmyproc == ioproc) Then
+          Call rttov_read_coefs  (  &
+              & kerr(msat),               &! out
+              & coef(msat),               &! inout
+              & opts,                     &! in
+              & instrument = in_inst)      ! in
+        Endif
 
-           Call rttov_initcoeffs  (     &
+        If(knproc > 1) Call rttov_distribute(ioproc, kerr(msat))
+
+        THROW(kerr(msat) /= 0)
+
+        If(knproc > 1) Call rttov_distribute_coefs(ioproc, coef(msat))
+
+        Call rttov_init_coefs  (        &
                  & kerr(msat),          &
-                 & laerosol(msat),           &
-                 & lcloud(msat),             &
-                 & coef(msat),          &
-                 & coef_scatt_ir(msat), &! inout
-                 & optp(msat),          &
-                 & knproc,kmyproc, ioproc)
-        Else
-           iofld=iofld+1
-           ioproc=mod(iofld-1,knproc)+1
-           Call rttov_readcoeffs  (  &
-                 & kerr(msat),               &! out
-                 & laerosol(msat),           &
-                 & lcloud(msat),             &
-                 & coef(msat),               &! inout
-                 & coef_scatt_ir(msat),      &! inout
-                 & optp(msat),               &
-                 & in_inst(:),               &! in
-                 & kmyproc = kmyproc,        &! in
-                 & kioproc = ioproc) ! in 
+                 & opts,                &
+                 & coef(msat))
 
-           If(kerr(msat) /= 0) Then
-             IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
-             Return
-           End If
+        THROW(kerr(msat) /= 0)
 
-           Call rttov_initcoeffs  (     &
-                 & kerr(msat),          &
-                 & laerosol(msat),           &
-                 & lcloud(msat),             &
-                 & coef(msat),          &
-                 & coef_scatt_ir(msat), &! inout
-                 & optp(msat),          &
-                 & knproc,kmyproc, ioproc)
-        End If
-        numchans(msat) =  coef(msat) % fmv_chn
+        numchans(msat) =  coef(msat) % coef % fmv_chn
+
         Do ich = 1, numchans(msat)
-           If(coef(msat) % ff_val_chn(ich) /= 0) Then
+           If(coef(msat) % coef % ff_val_chn(ich) /= 0) Then
               ivch(ich,msat) =  ich
            Else
               ivch(ich,msat) =  0
@@ -402,32 +354,42 @@ Subroutine RTTVI(                                                             &
         Enddo
      Endif
 
-     If(kerr(msat) /= 0) Then
-        IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
-        Return
-     Else
-        If (ref_ind == 0) ref_ind = msat
-     Endif
+     THROW(kerr(msat) /= 0)
 
-     If( .Not. linterp .And. jplev /= coef(msat) % nlevels ) Then
+     If (ref_ind == 0) ref_ind = msat
+
+     If( .Not. linterp .And. jplev /= coef(msat) % coef % nlevels ) Then
         WRITE(NULERR, *) 'ERROR in RTTVI: Cannot handle RTTOV-coefficients'
         WRITE(NULERR, *) ' with a level number other than ',jplev
         WRITE(NULERR, *) ' if the IFS-interpolation is used.'
         WRITE(NULERR, *) ' JPLEV =',jplev
-        WRITE(NULERR, *) ' coef % nlevels =',coef(msat) % nlevels
-        WRITE(NULERR, *) ' coef % id_platform',coef(msat) % id_platform
-        WRITE(NULERR, *) ' coef % id_sat',coef(msat) % id_sat
-        WRITE(NULERR, *) ' coef % id_inst',coef(msat) % id_inst
+        WRITE(NULERR, *) ' coef % nlevels =',coef(msat) % coef % nlevels
+        WRITE(NULERR, *) ' coef % id_platform',coef(msat) % coef % id_platform
+        WRITE(NULERR, *) ' coef % id_sat',coef(msat) % coef % id_sat
+        WRITE(NULERR, *) ' coef % id_inst',coef(msat) % coef % id_inst
         kerr(msat) = -3
-        IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
-        Return
+        THROW(.true.)
      Endif
 
      If( kmyproc == ioproc)Then
        Write( errMessage, '( "Number of RTTOV levels: ",I3 )' )&
-              & coef(msat) % nlevels
+              & coef(msat) % coef % nlevels
        Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
      End If
+
+     ! If the internal RTTOV-internal interpolation is used, the RT integration
+     ! is performed on IFS model levels. Work out here how many RTTOV levels are
+     ! above the IFS model top. The profile used inside RTTOV will be extended
+     ! in rttov_ec by this number of levels, with values taken from the RTTOV 
+     ! reference profile from the coefficient file. Currently deactivated
+     ! until the coefficient files include sensible values for the topmost
+     ! level.
+!     If( linterp )Then
+!       ntoplevels(msat) = &
+!        &  Count(coef(msat) % coef % ref_prfl_p < pifs_top/100._JPRB)
+!     Else
+       ntoplevels(msat) = 0
+!     End If
 
    Endif
   End Do
@@ -436,9 +398,6 @@ Subroutine RTTVI(                                                             &
 
   preslev = RMDI
 
-  Do msat = 1, nrttovid
-!
-   if (satcoef(msat) .ne. -9 .And. coef(msat) % nlevels == jplev)then
   !
   !     -----------------------------------------------------------------
   !
@@ -448,15 +407,18 @@ Subroutine RTTVI(                                                             &
   !
   ! Assume here for now that RTTOV pressure levels are all the same,
   ! change with big code-cleaning exercise
-     preslev(1:jplev) = coef(msat) % ref_prfl_p(1:jplev)*100._JPRB    ! (Pa)
 
-   Endif
+  Do msat = 1, nrttovid
+    If (satcoef(msat) .ne. -9) then
+      If( coef(msat) % coef % nlevels == jplev)then
+        preslev(1:jplev) = coef(msat) % coef % ref_prfl_p(1:jplev)*100._JPRB    ! (Pa)
+      Endif
+    Endif
   End Do
   If (ref_ind == 0) Then
      kerr = -2
      Write(nulout,*) 'rttvi: reference profiles index zero'
-     IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
-     Return
+     THROW(.true.)
   Endif
   !
   !
@@ -464,6 +426,8 @@ Subroutine RTTVI(                                                             &
   !        
   !     -----------------------------------------------------------------
   !
+  IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
+  CATCH
   IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
 
 End Subroutine RTTVI

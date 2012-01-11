@@ -19,8 +19,10 @@
                               the DateTime type
       J. de Kloe  23-Jan-2008 allow DateTime to be empty (i.e. missing)
       C. Caspar   29-Aug-2008 allow Spare to be empty
-                              added FAdoxy-, IntAul-, IntAuc-, IntAd-, IntAl- WithUnit types
+                              added FAdoxy-, IntAul-, IntAuc-, IntAd-, IntAl-
+                              WithUnit types
       J. de Kloe  27-Jan-2010 added type FAdoxy_deg
+      J. de Kloe  15-Dec-2010 added type IntAul_ps
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
@@ -76,7 +78,7 @@
            seems not allowd for numerical values ... -->
     <!-- WARNING: dont use type unsignedInt here 
          because it will not accept the optional '+' sign 
-         that is allowed by the EE standard IntAul type !!!! -->
+         that is allowed by the EE standard IntAuc type !!!! -->
       <xs:minInclusive value="0"/>
       <xs:maxInclusive value="255"/>
       <xs:whiteSpace value="collapse"/>
@@ -94,7 +96,7 @@
   <xs:simpleType name="IntAus">
     <!-- WARNING: dont use type unsignedShort here 
          because it will not accept the optional '+' sign 
-         that is allowed by the EE standard IntAul type !!!!
+         that is allowed by the EE standard IntAus type !!!!
          Also dont use short since that does not cover the range 
          from 32678 upto 65535 !!! -->
     <xs:restriction base="xs:long">
@@ -220,6 +222,21 @@
           <xs:simpleType>
             <xs:restriction base="xs:string">
               <xs:pattern value="s"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- IntAul simple type with ps unit attribute -->
+  <xs:complexType name="IntAul_ps">
+    <xs:simpleContent>
+      <xs:extension base="IntAul">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="ps"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:attribute>

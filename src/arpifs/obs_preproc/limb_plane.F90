@@ -29,9 +29,11 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB), INTENT(IN)     :: plat      ! Lat of sub-tangent pt [deg]
 REAL(KIND=JPRB), INTENT(IN)     :: plon      ! Lon of sub-tangent pt [deg]
-REAL(KIND=JPRB), INTENT(IN)     :: pazim1    ! Angle [deg to north] of                                                   ! viewing plane, positive                                                  ! is eastward
+REAL(KIND=JPRB), INTENT(IN)     :: pazim1    ! Angle [deg to north] of 
+                                             ! viewing plane, positive
+                                             ! is eastward
 INTEGER(KIND=JPIM), INTENT(IN)  :: kobtype   ! Number of points 
-INTEGER(KIND=JPIM), INTENT(IN)  :: kprof     ! Number of points                                                              ! to calculat
+INTEGER(KIND=JPIM), INTENT(IN)  :: kprof     ! Number of points to calculate
 REAL(KIND=JPRB), INTENT(OUT)    :: plat_2d(kprof)   ! Lats of points [deg] 
 REAL(KIND=JPRB), INTENT(OUT)    :: plon_2d(kprof)   ! Lons of points [deg]
 INTEGER(KIND=JPIM), INTENT(OUT) :: kerror ! Error code

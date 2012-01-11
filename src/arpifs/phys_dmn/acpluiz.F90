@@ -136,6 +136,7 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !         10-07, F.Bouyssel : Bug correction related with ZDPSGDT
 !         10-12, F.Bouyssel : Introduction of LADJCLD
 !         11-01, F.Bouyssel : Bug correction in case of negative temperature
+!         2011-06: M. Jerczynski - some cleaning to meet norms
 
 !-----------------------------------------------------------------------
 
@@ -196,7 +197,6 @@ REAL(KIND=JPRB) :: ZAUTOL (KLON,KLEV)
 REAL(KIND=JPRB) :: ZAUTOI (KLON,KLEV)
 REAL(KIND=JPRB) :: ZQL    (KLON,KLEV)
 REAL(KIND=JPRB) :: ZQI    (KLON,KLEV)
-REAL(KIND=JPRB) :: ZCOR   (KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZFLUXCOR(KLON,KLEV)
 

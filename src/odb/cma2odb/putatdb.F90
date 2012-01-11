@@ -4,8 +4,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 use odb_module
 USE yomdb
-USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NSTRO3, NSATEM, &
- & NSCATT, NSATOB, NRADAR, NLIMB, NDWLPCD
+USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NSTRESAT, NSATEM, &
+ & NSCATT, NSATOB, NRADAR, NLIMB, NSMOS, NGPSRO, NDWLPCD
 USE context, only : mctx_debug_proc
 USE yomct0b, only : LECMWF
 
@@ -85,13 +85,15 @@ if (len(cdretr) >= 4) then
     iobt = mod(itype, imult)
     icdt = itype/imult
     if (iobt == NSATEM) then
-      if (icdt == NGTHRB) then
-        cltable = '@atovs'
-      ELSEIF (icdt == NSSMI) then
+      IF (icdt == NSSMI) then
         cltable = '@ssmi'
-      else if (icdt == NSTRO3) then
-        cltable = '@reo3'
+      ELSEIF (icdt == NSMOS) then
+        cltable = '@smos'
+      else if (icdt == NSTRESAT) then
+        cltable = '@resat'
       endif
+    else if (iobt == NLIMB .and. icdt == NGPSRO) then
+       cltable = '@gnssro'
     else if (iobt == NSATOB) then
       cltable = '@satob'
     else if (iobt == NSCATT) then
@@ -216,6 +218,8 @@ case ('@HDR')
     ELSEIF (LLeCMA .or. LLCCMA) then
       CALL rlinks('sat'    , MLNK_HDR2SAT    , ROBHDR, .TRUE.)
       CALL rlinks('modsurf', MLNK_HDR2MODSURF, ROBHDR, .TRUE.)
+      CALL rlinks('gbrad', MLNK_HDR2GBRAD, ROBHDR, .TRUE.)
+      CALL rlinks('conv', MLNK_HDR2CONV, ROBHDR, .TRUE.)
       CALL rlinks('body'   , MLNK_HDR2BODY   , ROBHDR, .TRUE.)
       CALL rlinks('auxiliary'   , MLNK_HDR2AUXILIARY   , ROBHDR, .TRUE.)
       imxupd = ODB_getval(ihandle, '$nmxupd')
@@ -265,46 +269,36 @@ case ('@ERRSTAT')
   NROWS_ROBODY = 0
   NCOLS_ROBODY = 0
 
+case ('@GBRAD')
+cltable = '@gbrad'
+if (llput) then
+  if (LLeCMA .or. LLCCMA) then
+    CALL rlinks('gbrad_body', MLNK_GBRAD2GBRAD_BODY, SATHDR, .TRUE.)
+  endif
+  iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
+endif
+if (associated(SATHDR)) then
+  deallocate(SATHDR)
+  nullify(SATHDR)
+endif
+NROWS_SATHDR = 0
+NCOLS_SATHDR = 0
+
 case ('@AUXILIARY')
   cltable = '@auxiliary'
-  CALL rlinks('auxiliary'   , MLNK_AUXILIARY2AUXILIARY_BODY   , ROBODY, .TRUE.)
+  CALL rlinks('auxiliary'   , MLNK_AUXILIARY2AUXILIARY_BODY   , SATHDR, .TRUE.)
   if (llput) then
-    iret = ODB_put(ihandle, cltable, ROBODY, inrow, poolno=ipool)
+    iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
   endif
-  if (associated(ROBODY)) then
-    deallocate(ROBODY)
-    nullify(ROBODY)
+  if (associated(SATHDR)) then
+    deallocate(SATHDR)
+    nullify(SATHDR)
   endif
-  NROWS_ROBODY = 0
-  NCOLS_ROBODY = 0
-
-
-case ('@ATOVS_BODY')
-  cltable = '@atovs_body'
-  if (llput) then
-    iret = ODB_put(ihandle, cltable, ROBODY, inrow, poolno=ipool)
-  endif
-  if (associated(ROBODY)) then
-    deallocate(ROBODY)
-    nullify(ROBODY)
-  endif
-  NROWS_ROBODY = 0
-  NCOLS_ROBODY = 0
+  NROWS_SATHDR = 0
+  NCOLS_SATHDR = 0
 
 case ('@RADAR_BODY')
   cltable = '@radar_body'
-  if (llput) then
-    iret = ODB_put(ihandle, cltable, ROBODY, inrow, poolno=ipool)
-  endif
-  if (associated(ROBODY)) then
-    deallocate(ROBODY)
-    nullify(ROBODY)
-  endif
-  NROWS_ROBODY = 0
-  NCOLS_ROBODY = 0
-
-case ('@REO3_BODY')
-  cltable = '@reo3_body'
   if (llput) then
     iret = ODB_put(ihandle, cltable, ROBODY, inrow, poolno=ipool)
   endif
@@ -342,15 +336,17 @@ case ('@ENKF')
 case ('@SAT')
 cltable = '@sat'
 if (llput) then
-  CALL rlinks('radiance'   , MLNK_SAT2RADIANCE  , SATHDR, .TRUE.)
-  CALL rlinks('atovs'      , MLNK_SAT2ATOVS     , SATHDR, .TRUE.)
-  CALL rlinks('reo3'       , MLNK_SAT2REO3      , SATHDR, .TRUE.)
-  CALL rlinks('satob'      , MLNK_SAT2SATOB     , SATHDR, .TRUE.)
-  CALL rlinks('limb'       , MLNK_SAT2LIMB      , SATHDR, .TRUE.)
-  CALL rlinks('scatt'      , MLNK_SAT2SCATT     , SATHDR, .TRUE.)
-  CALL rlinks('ssmi'       , MLNK_SAT2SSMI      , SATHDR, .TRUE.)
-  CALL rlinks('radar'      , MLNK_SAT2RADAR     , SATHDR, .TRUE.)
+  CALL rlinks('radiance' , MLNK_SAT2RADIANCE  , SATHDR, .TRUE.)
+  CALL rlinks('resat'    , MLNK_SAT2RESAT     , SATHDR, .TRUE.)
+  CALL rlinks('satob'    , MLNK_SAT2SATOB     , SATHDR, .TRUE.)
+  CALL rlinks('limb'     , MLNK_SAT2LIMB      , SATHDR, .TRUE.)
+  CALL rlinks('scatt'    , MLNK_SAT2SCATT     , SATHDR, .TRUE.)
+  CALL rlinks('ssmi'     , MLNK_SAT2SSMI      , SATHDR, .TRUE.)
+  CALL rlinks('smos'     , MLNK_SAT2SMOS      , SATHDR, .TRUE.)
+  CALL rlinks('radar'    , MLNK_SAT2RADAR     , SATHDR, .TRUE.)
+  CALL rlinks('gnssro'   , MLNK_SAT2GNSSRO    , SATHDR, .TRUE.)
   CALL rlinks('aeolus_hdr' , MLNK_SAT2AEOLUS_HDR, SATHDR, .TRUE.)
+
   iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
 endif
 if (associated(SATHDR)) then
@@ -363,11 +359,10 @@ NCOLS_SATHDR = 0
 case ('@RADIANCE')
 cltable = '@radiance'
 if (llput) then
-  if (LLECMA) CALL rlinks('iasi' , MLNK_RADIANCE2IASI , ROBHDR, .TRUE.)
+  CALL rlinks('collocated_imager_information' , MLNK_RADIANCE2COLLOC_IM_INFO , ROBHDR, .TRUE.)
   CALL rlinks('allsky' , MLNK_RADIANCE2ALLSKY , ROBHDR, .TRUE.)
-  CALL rlinks('surfemiss' , MLNK_RADIANCE2SURFEMISS , ROBHDR, .TRUE.)
-  CALL rlinks('co2_sink' , MLNK_RADIANCE2CO2_SINK , ROBHDR, .TRUE.)
   CALL rlinks('cloud_sink' , MLNK_RADIANCE2CLOUD_SINK , ROBHDR, .TRUE.)
+  CALL rlinks('radiance_body' , MLNK_RADIANCE2RADIANCE_BODY , ROBHDR, .TRUE.)
 
   iret = ODB_put(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
 endif
@@ -377,6 +372,21 @@ if (associated(ROBHDR)) then
 endif
 NROWS_ROBHDR = 0
 NCOLS_ROBHDR = 0
+
+case ('@CONV')
+cltable = '@conv'
+if (llput) then
+  if (LLeCMA .or. LLCCMA) then
+    CALL rlinks('conv_body', MLNK_CONV2CONV_BODY, SATHDR, .TRUE.)
+  endif
+  iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
+endif
+if (associated(SATHDR)) then
+  deallocate(SATHDR)
+  nullify(SATHDR)
+endif
+NROWS_SATHDR = 0
+NCOLS_SATHDR = 0
 
 case ('@ALLSKY')
 cltable = '@allsky'
@@ -393,24 +403,9 @@ endif
 NROWS_SATHDR = 0
 NCOLS_SATHDR = 0
 
-case ('@SURFEMISS')
-cltable = '@surfemiss'
-if (llput) then
-  if (LLeCMA .or. LLCCMA) then
-    CALL rlinks('surfemiss_body', MLNK_SURFEMISS2SURFEMISS_BODY, SATHDR, .TRUE.)
-  endif
-  iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
-endif
-if (associated(SATHDR)) then
-  deallocate(SATHDR)
-  nullify(SATHDR)
-endif
-NROWS_SATHDR = 0
-NCOLS_SATHDR = 0
 
-
-case ('@CO2_SINK')
-cltable = '@co2_sink'
+case ('@COLLOCATED_IMAGER_INFORMATION')
+cltable = '@collocated_imager_information'
 if (llput) then
   iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
 endif
@@ -433,6 +428,30 @@ endif
 NROWS_SATHDR = 0
 NCOLS_SATHDR = 0
 
+case ('@AUXILIARY_BODY')
+  cltable = '@auxiliary_body'
+  if (llput) then
+    iret = ODB_put(ihandle, cltable, SATBODY, inrow, poolno=ipool)
+  endif
+  if (associated(SATBODY)) then
+    deallocate(SATBODY)
+    nullify(SATBODY)
+  endif
+  NROWS_SATBODY = 0
+  NCOLS_SATBODY = 0
+
+case ('@GBRAD_BODY')
+  cltable = '@gbrad_body'
+  if (llput) then
+    iret = ODB_put(ihandle, cltable, SATBODY, inrow, poolno=ipool)
+  endif
+  if (associated(SATBODY)) then
+    deallocate(SATBODY)
+    nullify(SATBODY)
+  endif
+  NROWS_SATBODY = 0
+  NCOLS_SATBODY = 0
+
 case ('@ALLSKY_BODY')
   cltable = '@allsky_body'
   if (llput) then
@@ -445,10 +464,22 @@ case ('@ALLSKY_BODY')
   NROWS_SATBODY = 0
   NCOLS_SATBODY = 0
 
-case ('@SURFEMISS_BODY')
-  cltable = '@surfemiss_body'
+case ('@CONV_BODY')
+  cltable = '@conv_body'
   if (llput) then
-!write(0,*) 'llput is true surfemiss_body', inrow, ipool
+    iret = ODB_put(ihandle, cltable, SATBODY, inrow, poolno=ipool)
+  endif
+  if (associated(SATBODY)) then
+    deallocate(SATBODY)
+    nullify(SATBODY)
+  endif
+  NROWS_SATBODY = 0
+  NCOLS_SATBODY = 0
+  
+case ('@RADIANCE_BODY')
+  cltable = '@radiance_body'
+  if (llput) then
+!write(0,*) 'llput is true radiance_body', inrow, ipool
     iret = ODB_put(ihandle, cltable, SATBODY, inrow, poolno=ipool)
   endif
   if (associated(SATBODY)) then
@@ -461,26 +492,25 @@ case ('@SURFEMISS_BODY')
 case ('@SATHDR')
 if (llput) then
   if (LLeCMA .or. LLCCMA) then
-    if (cltable == '@atovs') then
-      CALL rlinks('atovs_pred', MLNK_ATOVS2ATOVS_PRED, SATHDR, .TRUE.)
-      CALL rlinks('atovs_body', MLNK_ATOVS2ATOVS_BODY, SATHDR, .TRUE.)
-    else if (cltable == '@satob') then
+    if (cltable == '@satob') then
       continue
     else if (cltable == '@limb') then
       continue
+    else if (cltable == '@gnssro') then
+      CALL rlinks('gnssro_body', MLNK_GNSSRO2GNSSRO_BODY, SATHDR, .TRUE.)
     else if (cltable == '@scatt') then
       CALL rlinks('scatt_body', MLNK_SCATT2SCATT_BODY, SATHDR, .TRUE.)
     else if (cltable == '@ssmi') then
       CALL rlinks('ssmi_body', MLNK_SSMI2SSMI_BODY, SATHDR, .TRUE.)
     else if (cltable == '@radar') then
       CALL rlinks('radar_body', MLNK_RADAR2RADAR_BODY, SATHDR, .TRUE.)
-    else if (cltable == '@reo3') then
-      CALL rlinks('reo3_body', MLNK_REO32REO3_BODY, SATHDR, .TRUE.)
     else if (cltable == '@aeolus_hdr') then
       CALL rlinks('aeolus_hdr_cal', MLNK_AEOLUS_HDR2AEOLUS_HDR_CAL, SATHDR, .TRUE.)
       CALL rlinks('aeolus_1b', MLNK_AEOLUS_HDR2AEOLUS_1B, SATHDR, .TRUE.)
       CALL rlinks('aeolus_auxmet', MLNK_AEOLUS_HDR2AEOLUS_AUXMET, SATHDR, .TRUE.)
       CALL rlinks('aeolus_2b', MLNK_AEOLUS_HDR2AEOLUS_2B, SATHDR, .TRUE.)
+    else if (cltable == '@resat') then
+      CALL rlinks('resat_averaging_kernel', MLNK_RESAT2RESAT_AK, SATHDR, .TRUE.)
     endif
   endif
   iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
@@ -494,6 +524,18 @@ NCOLS_SATHDR = 0
 
 case ('@SATBODY')
   cltable = trim(cltable)//'_body'
+  if (llput) then
+    iret = ODB_put(ihandle, cltable, SATBODY, inrow, poolno=ipool)
+  endif
+  if (associated(SATBODY)) then
+    deallocate(SATBODY)
+    nullify(SATBODY)
+  endif
+  NROWS_SATBODY = 0
+  NCOLS_SATBODY = 0
+
+case ('@RESAT_AVERAGING_KERNEL')
+  cltable = '@resat_averaging_kernel'
   if (llput) then
     iret = ODB_put(ihandle, cltable, SATBODY, inrow, poolno=ipool)
   endif

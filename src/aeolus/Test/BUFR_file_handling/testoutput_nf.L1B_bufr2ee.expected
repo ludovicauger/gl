@@ -1,0 +1,2 @@
+ Usage: L1B_bufr2ee <filename[without extension]>
+ an error was reported from within subroutine: L1B_bufr2ee;error while parsing commandline options

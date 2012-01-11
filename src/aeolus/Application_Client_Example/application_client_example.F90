@@ -23,6 +23,7 @@ program application_client_example
   !                                should make our testsuite sensitive to this)
   !        22-Jun-2009 J. de Kloe  added workaround to allow reading old format L1B files
   !        23-Mar-2010 J. de Kloe  changed handling of AuxCal and AuxClm filenames
+  !        08-Jul-2010 J. de Kloe  changed again handling of AuxCal and AuxClm filenames
   !  #]
   !  #[ modules used
 
@@ -89,8 +90,8 @@ program application_client_example
   character(len=256)       :: filename_JobOrder
   character(len=256)       :: filename_AuxClm
   character(len=256)       :: filename_AuxCal
-  logical                  :: AuxClmFileUsed
-  logical                  :: AuxCalFileUsed
+  !logical                  :: AuxClmFileUsed
+  !logical                  :: AuxCalFileUsed
   type(DateTimeType)       :: DateTimeStart, DateTimeStop
   logical                  :: do_standalone_processing
 
@@ -242,13 +243,17 @@ program application_client_example
           N_Obs_Mie_to_write = M_Mie0
           N_Obs_Rayleigh_to_write = M_Rayleigh0
 
-          AuxClmFileUsed = .false.
-          AuxCalFileUsed = .false.
+          !AuxClmFileUsed = .false.
+          !AuxCalFileUsed = .false.
           filename_AuxClm = signal_unused_file
           filename_AuxCal = signal_unused_file
 
-          if (AuxClmFileUsed) filename_AuxClm = L2BP_Settings%AuxClm_filename
-          if (AuxCalFileUsed) filename_AuxCal = L2BP_Settings%AuxCal_filename
+          ! These file types are currently not used by the L2BP
+          ! so signal this in the corresponding reference DSD's by filling
+          ! the filename fields with "NOT USED" (this string is defined as 
+          ! the constant string parameter signal_unused_file)
+          !if (AuxClmFileUsed) filename_AuxClm = L2BP_Settings%AuxClm_filename
+          !if (AuxCalFileUsed) filename_AuxCal = L2BP_Settings%AuxCal_filename
 
           ! 2.4 write the L2B data to file
           call WriteL2BCfile (L2B_iBRC, L2B_Headers, L2B, N_Meas_to_write, &

@@ -1,11 +1,12 @@
 Interface
-  SUBROUTINE RTTOV_EC( &
-     & errorstatus, ksat, nchannels, nprofiles, nlevels,       &
-     & channels, lprofiles,                                    &
-     & ppres,pav, psav, pssv, ksurf, emissivity, pcv,          &
-     & pzenith, pazimuth, psolzenith, psolazimuth, plat, porog,&
-     & lcloud, linterp, ltracer,                               &
-     & ptbclr, pradclr, ptbtot, pradtot, pradcld, pradcldlev,  &
+SUBROUTINE RTTOV_EC( &
+     & errorstatus, ksat, nchannels, nprofiles, nlevels, ntoplevels, &
+     & channels, lprofiles,                                          &
+     & ppres,pav, psav, pssv, ksurf, emissivity, pcv,                &
+     & pzenith, pazimuth, psolzenith, psolazimuth,                   &
+     & plat, plon, porog,                                            &
+     & lcloud, linterp,ltracer,                                      &
+     & ptbclr, pradclr, ptbtot, pradtot, pradcld, pradcldlev,        &
      & tau, tausfc, lretr_emis_tskin, pobs, pvarout)
 
   USE MOD_CPARAM, ONLY : &
@@ -18,12 +19,15 @@ Interface
 
   IMPLICIT NONE
 
+
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
   Integer(Kind=jpim) , INTENT(in) :: ksat        ! Satellite index (see rttvi)
   Integer(Kind=jpim), INTENT(in)  :: nchannels   ! Number of radiances
   Integer(Kind=jpim) , INTENT(in) :: nprofiles   ! Number of profiles
   Integer(Kind=jpim) , INTENT(in) :: nlevels     ! Number of input levels
+  Integer(Kind=jpim) , INTENT(in) :: ntoplevels  ! Number of top RTTOV levels
+                                                 ! required for extension
 
   ! Array  arguments with intent(in):
   Integer(Kind=jpim) , INTENT(in) :: channels(nchannels) ! Channel indices
@@ -42,18 +46,19 @@ Interface
   Real(Kind=jprb) , INTENT(in)    :: psolazimuth(nprofiles)! Solar azimuth angle (deg)
 
   Real(Kind=jprb) , INTENT(in)    :: plat(nprofiles)   ! Latitude [deg]
+  Real(Kind=jprb) , INTENT(in)    :: plon(nprofiles)   ! Longitude [deg]
   Real(Kind=jprb) , INTENT(in)    :: porog(nprofiles)  ! Orography [m]
 
 
   LOGICAL, INTENT(in) :: lcloud      ! switch for cloud computations
   LOGICAL, INTENT(in) :: linterp     ! switch for internal RTTOV interpolation
-  LOGICAL, DIMENSION(4), INTENT(in) :: ltracer
+  LOGICAL, DIMENSION(4), INTENT(in) :: ltracer   ! switch for tracers
 
   ! Array arguments with intent(inout):
   Real(Kind=jprb) , INTENT(inout) :: emissivity(nchannels)!  surface emissivities
 
   ! Array  arguments with intent(out):
-  Integer(Kind=jpim) , INTENT(out):: errorstatus(nprofiles)  !  return flag 
+  Integer(Kind=jpim) , INTENT(out):: errorstatus  !  return flag 
 
   Real(Kind=jprb) , INTENT(out)   :: ptbclr(nchannels)! clear brightness temperatures (K)
   Real(Kind=jprb) , INTENT(out)   :: pradclr(nchannels)! clear radiances (mw/cm-1/ster/sq.m)
@@ -61,10 +66,10 @@ Interface
   Real(Kind=jprb) , INTENT(out)   :: pradtot(nchannels)!total radiance mw/m2/sr/cm-1
   Real(Kind=jprb) , INTENT(out)   :: pradcld(nchannels) ! 100% cloudy radiance at given
                                                 !   cloud top in mw/m2/sr/cm-1
-  Real(Kind=jprb) , INTENT(out)   :: pradcldlev(nlevels,nchannels) 
+  REAL(Kind=jprb) , INTENT(out)   :: pradcldlev(nlevels,nchannels) 
     ! 100% cloudy radiance for each level
 
-  Real(Kind=jprb) , INTENT(out)    :: tau(nlevels,nchannels)  ! transmittance from each 
+  REAL(Kind=jprb) , INTENT(out)    :: tau(nlevels,nchannels)  ! transmittance from each 
                                                 !   standard pressure level
   Real(Kind=jprb) , INTENT(out)    :: tausfc(nchannels)      ! transmittance from surface
   Real(Kind=jprb) , INTENT(in)     :: pobs(nchannels) !   Observed TB

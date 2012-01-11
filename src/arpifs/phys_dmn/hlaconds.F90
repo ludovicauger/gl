@@ -18,7 +18,6 @@ subroutine hlaconds(                             &
      &              psdin,                       &
      &              ptendt,   ptendq,  ptendql,  &
      &              ptendsv,                     &
-
      &              pcov2d,   pcwpath, pdraindt, &
      &              pdsnowdt, preta,   prcpst,   &
      &              prcpcu,   pstsnow, pcusnow,  &
@@ -69,6 +68,7 @@ subroutine hlaconds(                             &
  
 !     MODIFICATIONS: 
 !     Original version 2004-09-02.
+!     2011-06: M. Jerczynski - some cleaning to meet norms
 
 !     ======================================================
 
@@ -395,7 +395,6 @@ integer(kind=jpim)   ::   jl,  jk, jintt
      &             zdicedin,     zdicedt,                  &
      &             zpf,          zdpf,          zps,       &
      &             zdpsdin,      zahyb,         zbhyb,     &
-
      &             pcov2d,       pcwpath,       pdraindt,  &
      &             pdsnowdt,     preta,         prcpst,    &
      &             prcpcu,       pstsnow,       pcusnow,   &

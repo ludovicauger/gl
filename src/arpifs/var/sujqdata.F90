@@ -1,4 +1,4 @@
-SUBROUTINE SUJQDATA(klev,ksmax,pcovt,pcovv,pcovd,pcovq,pcovo)
+SUBROUTINE SUJQDATA(klev,ksmax,pcovt,pcovv,pcovd,k3d,pcov3)
 
 !     Purpose:
 !     --------
@@ -16,23 +16,24 @@ SUBROUTINE SUJQDATA(klev,ksmax,pcovt,pcovv,pcovd,pcovq,pcovo)
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMLUN  , ONLY: NULOUT, NULERR, NULTMP
+USE YOMLUN  , ONLY: NULOUT, NULERR, RESERVE_LUN, FREE_LUN
+USE YOMMODEL_ERROR, ONLY: ALPHAQ_Q,ALPHAQ_O
 USE YOMMP   , ONLY: MYPROC
 USE YOMCT0  , ONLY: NPROC
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM), INTENT(IN) :: klev,ksmax
+INTEGER(KIND=JPIM), INTENT(IN) :: klev,ksmax,k3d
 REAL(KIND=JPRB), INTENT(OUT) :: pcovt(klev+1,klev+1,0:ksmax)
 REAL(KIND=JPRB), INTENT(OUT) :: pcovv(klev,klev,0:ksmax)
 REAL(KIND=JPRB), INTENT(OUT) :: pcovd(klev,klev,0:ksmax)
-REAL(KIND=JPRB), INTENT(OUT) :: pcovq(klev,klev,0:ksmax)
-REAL(KIND=JPRB), INTENT(OUT) :: pcovo(klev,klev,0:ksmax)
+REAL(KIND=JPRB), INTENT(OUT) :: pcov3(klev,klev,0:ksmax,k3d)
 
 CHARACTER(LEN=3)  :: clvar
 CHARACTER(LEN=10) :: clid
 CHARACTER(LEN=72) :: clcom
 CHARACTER(LEN=32) :: clfile
-INTEGER(KIND=JPIM) :: ioproc
+INTEGER(KIND=JPIM) :: ioproc,i3d
+INTEGER(KIND=JPIM) :: IULTMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -49,70 +50,73 @@ WRITE(NULOUT,*)'Reading covariances from file ',clfile
 ioproc=1
 CALL GSTATS(1798,0)
 IF (MYPROC==ioproc) THEN
-  OPEN(NULTMP,file=clfile,form='unformatted')
+  IULTMP = RESERVE_LUN()
+  OPEN(IULTMP,file=clfile,form='unformatted')
 
 ! File header
 ! -----------
-  READ(NULTMP)clid
-  READ(NULTMP)clcom
+  READ(IULTMP)clid
+  READ(IULTMP)clcom
 
   WRITE(NULOUT,*)'ID=',clid
   WRITE(NULOUT,*)'Comment=',clcom
 
 ! Read covariance T-ps
 ! ---------------------
-  READ(NULTMP)clvar
+  READ(IULTMP)clvar
   WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
   IF (clvar/="TPS") CALL ABOR1('SUJQDATA: Error TPS')
-  CALL READCOVAR(NULTMP,klev+1,ksmax,pcovt)
+  CALL READCOVAR(IULTMP,klev+1,ksmax,pcovt)
 
 ! Read covariance Vor
 ! -------------------
-  READ(NULTMP)clvar
+  READ(IULTMP)clvar
   WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
   IF (clvar/="VOR") CALL ABOR1('SUJQDATA: Error VOR')
-  CALL READCOVAR(NULTMP,klev,ksmax,pcovv)
+  CALL READCOVAR(IULTMP,klev,ksmax,pcovv)
 
 ! Read covariance Div
 ! -------------------
-  READ(NULTMP)clvar
+  READ(IULTMP)clvar
   WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
   IF (clvar/="DIV") CALL ABOR1('SUJQDATA: Error DIV')
-  CALL READCOVAR(NULTMP,klev,ksmax,pcovd)
+  CALL READCOVAR(IULTMP,klev,ksmax,pcovd)
 
 ! Read covariance Hum
 ! -------------------
-  READ(NULTMP)clvar
-  WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
-  IF (clvar/="HUM") CALL ABOR1('SUJQDATA: Error HUM')
-  CALL READCOVAR(NULTMP,klev,ksmax,pcovq)
+  i3d=0
+  IF (ALPHAQ_Q>0.0_JPRB) THEN
+    i3d=i3d+1
+    READ(IULTMP)clvar
+    WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
+    IF (clvar/="HUM") CALL ABOR1('SUJQDATA: Error HUM')
+    CALL READCOVAR(IULTMP,klev,ksmax,pcov3(:,:,:,i3d))
+  ENDIF
 
 ! Read covariance Ozn
 ! -------------------
-  READ(NULTMP)clvar
-  WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
-  IF (clvar/="OZN") CALL ABOR1('SUJQDATA: Error OZN')
-  CALL READCOVAR(NULTMP,klev,ksmax,pcovo)
+  IF (ALPHAQ_O>0.0_JPRB) THEN
+    i3d=i3d+1
+    READ(IULTMP)clvar
+    WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
+    IF (clvar/="OZN") CALL ABOR1('SUJQDATA: Error OZN')
+    CALL READCOVAR(IULTMP,klev,ksmax,pcov3(:,:,:,i3d))
+  ENDIF
 
-  CLOSE(NULTMP)
+  CLOSE(IULTMP)
+  CALL FREE_LUN(IULTMP)
 ENDIF
 CALL GSTATS(1798,1)
 
 ! Broadcast data on all PEs
 ! -------------------------
 IF (NPROC>1) THEN
-  CALL BCASTCOV(klev,ksmax,PCOVT,PCOVV,PCOVD,PCOVQ,PCOVO,ioproc)
+  CALL BCASTCOV(klev,ksmax,PCOVT,PCOVV,PCOVD,k3d,PCOV3,ioproc)
 ENDIF
 
 !mf  Security : force covariances for vor/div at n=0 to n=1 values
 pcovv(:,:,0)=pcovv(:,:,1)
 pcovd(:,:,0)=pcovd(:,:,1)
-
-! Make covariance matrices compactly supported
-! --------------------------------------------
-!IF (LCORCOSU) THEN
-!  CALL SUJBCOSU(NJBVERB,pcovt,pcovv,pcovd,pcovq,pcovo,klev,ksmax+1)
-!ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUJQDATA',1,ZHOOK_HANDLE)
 ! ------------------------------------------------------------------

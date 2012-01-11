@@ -1,4 +1,4 @@
-SUBROUTINE LARMES2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
+SUBROUTINE LARMES2AD(YDSL,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
  & KSTABUF,&
  & KVLAG,KWLAG,&
  & KITER,LDPLANE,LDSETTLS,&
@@ -8,15 +8,11 @@ SUBROUTINE LARMES2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
  & PDTSA,PDTS62,PDTS22,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
- & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
- & PNORDL,PNORDM,&
+ & YDGSGEOM,YDCSGEOM,&
  & PLON,PLAT,PCOSCO,PSINCO,&
  & PSINLA,PCOPHI,&
  & PLON5,PLAT5,PCOSCO5,PSINCO5,&
  & PSINLA5,PCOPHI5,PR5,PS5,PUF5,PVF5)  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !**** *LARMES2AD - semi-LAgrangian scheme:  (adjoint version)
 !                Research of the MEdium point on the Sphere (2-d model)
@@ -38,7 +34,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        --------------------
 
 !        INPUT:
-!          KASLB1  - horizontal dimension of SLBUF1.
+!          YDSL    - SL_STRUCT definition.
 !          KPROMA  - horizontal dimension.
 !          KSTART  - first element of arrays where
 !                    computations are performed.
@@ -50,12 +46,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-!          KVLAG   - Switch for different discretizations of continuity
-!                    equation.
-!          KWLAG   - Switch for different discretizations of momentum
-!                    equations.
-!          KITER   - Number of iterations for computing the medium
-!                    point.
+!          KVLAG   - Switch for discretization of continuity equation.
+!          KWLAG   - Switch for discretization of momentum equation.
+!          KITER   - Number of iterations for computing the medium point.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
 !          LDSETTLS- switch: .T. = SETTLS two-time-level scheme
 !          LDELTRA - switch: .T. = "elegant" algorithm to find origin point
@@ -78,22 +71,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          PDTS62  - (Delta t/a)*(Delta t/a)/6
 !          PDTS22  - (Delta t/a)*(Delta t/a)/2
 !          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sine of the geographical latitude of the
-!                    pole.
+!          PMUCEN  - sine of the geographical latitude of the HR pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
-!          PCOLON  - cosine of the grid-point longitude on the
-!                    computational sphere.
-!          PSILON  - sine of the grid-point longitude on the
-!                    computational sphere.
-!          PGEMU   - sine of the grid-point geographical latitude.
-!          PGSQM2  - cosine of the grid-point geographical latitude.
-!          PGECLO  - cosine of the grid-point geographical longitude.
-!          PGESLO  - sine of the grid-point geographical longitude.
-!          PNORDL  - zonal component of the normalized vector directed
-!                    towards the geographical north pole.
-!          PNORDM  - meridian component of the normalized vector directed
-!                    towards the geographical north pole.
+!          YDGSGEOM- grid point geometry.
+!          YDCSGEOM- computational sphere geometry.
 
 !        INPUT, INPUT/OUTPUT or OUTPUT corresponding to INPUT/OUTPUT
 !        in the TL code:
@@ -161,11 +143,21 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Sep 2008): update comments + cleanings.
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE EINT_MOD , ONLY : SL_STRUCT
+USE YOMGC    , ONLY : TGSGEOM
+USE YOMGEM   , ONLY : TCSGEOM
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
+TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLX 
@@ -181,19 +173,19 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KWLAG
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
 LOGICAL           ,INTENT(IN)    :: LDSETTLS 
 LOGICAL           ,INTENT(IN)    :: LDELTRA 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSLBUF1(KASLB1,KFLDSLB1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL0(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL0(KASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSLBUF1(YDSL%NASLB1,KFLDSLB1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL0(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL0(YDSL%NASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL05(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL05(KASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL05(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL05(YDSL%NASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL5(KPROMA) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
@@ -201,18 +193,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTSA 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS62 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS22 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDM(KPROMA) 
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(KPROMA) 
@@ -297,13 +283,13 @@ DO JITER=KITER,1,-1
 !   * Compute number of updates for LARCIN2AD:
     IINC=8
 
-    CALL LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
+    CALL LARCIN2AD(YDSL,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
      & KSTABUF,&
      & IWISA,IXLAG,IROT,LDPLANE,&
      & IINC,KFLDSLB1,PSLBUF1,&
      & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
      & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
-     & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+     & YDGSGEOM,YDCSGEOM,&
      & PCOSCO,PSINCO,PSINLA,PCOPHI,&
      & PCOSCO5(1,JITER),PSINCO5(1,JITER),&
      & PSINLA5(1,JITER),PCOPHI5(1,JITER),&
@@ -332,18 +318,18 @@ DO JITER=KITER,1,-1
       ZNOR25= ( PURL5(JROF)*PURL5(JROF)+PVRL5(JROF)*PVRL5(JROF) )
       ZSPHSV5          =ZDTSA*(1.0_JPRB-ZDTS62*ZNOR25)
 
-      ZSPHSV=-( PURL5(JROF)*PNORDM(JROF)&
-       & -PVRL5(JROF)*PNORDL(JROF) )*PSINCO(JROF)  
-      PURL(JROF)=PURL(JROF)-ZSPHSV5*PNORDM(JROF)*PSINCO(JROF)
-      PVRL(JROF)=PVRL(JROF)+ZSPHSV5*PNORDL(JROF)*PSINCO(JROF)
-      ZINT=PGEMU(JROF)*PCOSCO(JROF)
-      PCOPHI(JROF)=PCOPHI(JROF)+PGSQM2(JROF)*PCOSCO(JROF)
-      ZINT=ZINT-PGSQM2(JROF)*PSINLA(JROF)
-      PCOPHI(JROF)=PCOPHI(JROF)+PGEMU(JROF)* PSINLA(JROF)
-      ZSPHSV=ZSPHSV+( PURL5(JROF)*PNORDL(JROF)&
-       & +PVRL5(JROF)*PNORDM(JROF) )*ZINT  
-      PURL(JROF)=PURL(JROF)+ZSPHSV5*PNORDL(JROF)*ZINT
-      PVRL(JROF)=PVRL(JROF)+ZSPHSV5*PNORDM(JROF)*ZINT
+      ZSPHSV=-( PURL5(JROF)*YDGSGEOM%GNORDM(JROF)&
+       & -PVRL5(JROF)*YDGSGEOM%GNORDL(JROF) )*PSINCO(JROF)  
+      PURL(JROF)=PURL(JROF)-ZSPHSV5*YDGSGEOM%GNORDM(JROF)*PSINCO(JROF)
+      PVRL(JROF)=PVRL(JROF)+ZSPHSV5*YDGSGEOM%GNORDL(JROF)*PSINCO(JROF)
+      ZINT=YDGSGEOM%GEMU(JROF)*PCOSCO(JROF)
+      PCOPHI(JROF)=PCOPHI(JROF)+YDGSGEOM%GSQM2(JROF)*PCOSCO(JROF)
+      ZINT=ZINT-YDGSGEOM%GSQM2(JROF)*PSINLA(JROF)
+      PCOPHI(JROF)=PCOPHI(JROF)+YDGSGEOM%GEMU(JROF)* PSINLA(JROF)
+      ZSPHSV=ZSPHSV+( PURL5(JROF)*YDGSGEOM%GNORDL(JROF)&
+       & +PVRL5(JROF)*YDGSGEOM%GNORDM(JROF) )*ZINT  
+      PURL(JROF)=PURL(JROF)+ZSPHSV5*YDGSGEOM%GNORDL(JROF)*ZINT
+      PVRL(JROF)=PVRL(JROF)+ZSPHSV5*YDGSGEOM%GNORDM(JROF)*ZINT
       ZNOR2=-ZDTSA*ZDTS62*ZSPHSV
       ZNOR2=ZNOR2-ZDTS22*PCOPHI(JROF)
       PURL(JROF)=PURL(JROF)+2.0_JPRB*PURL5(JROF)*ZNOR2
@@ -359,18 +345,18 @@ DO JITER=KITER,1,-1
 
     DO JROF=KSTART,KPROF
 
-!             ZPU,ZPV are the coordinates of VM in the local repere
-!             related to G.
+!           ZPU,ZPV are the coordinates of VM in the local repere
+!           related to G.
 
       IF(LDSETTLS) THEN
         ZPU5= 0.5_JPRB*(PR5(JROF,JITER-1)*PUF5(JROF,JITER-1)&
          & +PS5(JROF,JITER-1)*PVF5(JROF,JITER-1)&
-         & +PURL5(JROF)*PNORDM(JROF)&
-         & -PVRL5(JROF)*PNORDL(JROF))  
+         & +PURL5(JROF)*YDGSGEOM%GNORDM(JROF)&
+         & -PVRL5(JROF)*YDGSGEOM%GNORDL(JROF))  
         ZPV5=0.5_JPRB*(-PS5(JROF,JITER-1)*PUF5(JROF,JITER-1)&
          & +PR5(JROF,JITER-1)*PVF5(JROF,JITER-1)&
-         & +PURL5(JROF)*PNORDL(JROF)&
-         & +PVRL5(JROF)*PNORDM(JROF))  
+         & +PURL5(JROF)*YDGSGEOM%GNORDL(JROF)&
+         & +PVRL5(JROF)*YDGSGEOM%GNORDM(JROF))  
       ELSE
         ZPU5= PR5(JROF,JITER-1)*PUF5(JROF,JITER-1)&
          & +PS5(JROF,JITER-1)*PVF5(JROF,JITER-1)  
@@ -386,10 +372,10 @@ DO JITER=KITER,1,-1
 
       ZPU=-ZSPHSV5*PSINCO(JROF)
       ZSPHSV=-ZPU5*PSINCO(JROF)
-      ZINT=PGEMU(JROF)*PCOSCO(JROF)
-      PCOPHI(JROF)=PCOPHI(JROF)+PGSQM2(JROF)*PCOSCO(JROF)
-      ZINT=ZINT-PGSQM2(JROF)*PSINLA(JROF)
-      PCOPHI(JROF)=PCOPHI(JROF)+PGEMU(JROF)*PSINLA(JROF)
+      ZINT=YDGSGEOM%GEMU(JROF)*PCOSCO(JROF)
+      PCOPHI(JROF)=PCOPHI(JROF)+YDGSGEOM%GSQM2(JROF)*PCOSCO(JROF)
+      ZINT=ZINT-YDGSGEOM%GSQM2(JROF)*PSINLA(JROF)
+      PCOPHI(JROF)=PCOPHI(JROF)+YDGSGEOM%GEMU(JROF)*PSINLA(JROF)
       ZSPHSV=ZSPHSV+ZPV5*ZINT
       ZPV=ZSPHSV5*ZINT
       IF (JITER == KITER) THEN
@@ -404,8 +390,8 @@ DO JITER=KITER,1,-1
         ZS(JROF)=0.5_JPRB*(PVF5(JROF,JITER-1)*ZPU-PUF5(JROF,JITER-1)*ZPV)
         ZUF(JROF)=0.5_JPRB*(PR5(JROF,JITER-1)*ZPU-PS5(JROF,JITER-1)*ZPV)
         ZVF(JROF)=0.5_JPRB*(PS5(JROF,JITER-1)*ZPU+PR5(JROF,JITER-1)*ZPV)
-        PURL(JROF)=PURL(JROF)+0.5_JPRB*(PNORDM(JROF)*ZPU+PNORDL(JROF)*ZPV)
-        PVRL(JROF)=PVRL(JROF)+0.5_JPRB*(PNORDM(JROF)*ZPV-PNORDL(JROF)*ZPU)
+        PURL(JROF)=PURL(JROF)+0.5_JPRB*(YDGSGEOM%GNORDM(JROF)*ZPU+YDGSGEOM%GNORDL(JROF)*ZPV)
+        PVRL(JROF)=PVRL(JROF)+0.5_JPRB*(YDGSGEOM%GNORDM(JROF)*ZPV-YDGSGEOM%GNORDL(JROF)*ZPU)
       ELSE
         ZR(JROF)=PUF5(JROF,JITER-1)*ZPU+PVF5(JROF,JITER-1)*ZPV
         ZS(JROF)=PVF5(JROF,JITER-1)*ZPU-PUF5(JROF,JITER-1)*ZPV

@@ -31,13 +31,13 @@ EQUIVALENCE (KA(1,1,1),ABSA(1,1))
 
 !  NAME     TYPE     PURPOSE
 !  ----   : ----   : ---------------------------------------------------
-! ABSCO2  : REAL 
-! ABSA    : REAL
-! ABSB    : REAL
-! FRACREFA: REAL    
-! CFC11ADJ: REAL
-! CFC12   : REAL
-! KA      : REAL     
-! SELFREF : REAL     
+! ABSCO2  : REAL     absorption coefficient for CO2
+! ABSA    : REAL     absorption coefficient of major absorber for M reference tropospheric 
+!                    pressures and N reference tropospheric temperatures 
+! CFC11ADJ: REAL     absorption coefficient for CFC-11 (adjusted)
+! CFC12   : REAL     absorption coefficient for CFC-12
+! FRACREFA: REAL     distance from r and T reference tabulated points (troposphere)
+! KA      : REAL     absorption coefficient of major absorber (equiv. to ABSA)   
+! SELFREF : REAL     self broadening coefficient for water vapour
 !     -----------------------------------------------------------------
 END MODULE YOERRTA6

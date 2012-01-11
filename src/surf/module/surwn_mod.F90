@@ -10,7 +10,6 @@ USE YOS_LW    , ONLY : XP,TSTAND,NSIL
 USE YOS_SW    , ONLY : RALBICE_AR ,RALBICE_AN,RSUN,RWEIGHT
 USE YOS_RAD   , ONLY : NTSW,NSW,LE4ALB
 
-#ifdef DOC
 !**** *SURWN*   - INITIALIZE COMMON YOESW
 
 !     PURPOSE.
@@ -61,7 +60,6 @@ USE YOS_RAD   , ONLY : NTSW,NSW,LE4ALB
 !        JJMorcrette       20060530 MODIS Albedo
 !        E.Dutra/G.Balsamo 20070501 add lake tile
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

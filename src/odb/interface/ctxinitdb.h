@@ -1,6 +1,6 @@
-SUBROUTINE ctxinitdb(cdname, cdretr, kversion, knmxupd, knmxenkf)
+SUBROUTINE ctxinitdb(cdname, cdretr, kversion, knmxupd, knmxenkf, knmxfcdiag)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
 character(len=*), intent(in) :: cdname, cdretr
-INTEGER(KIND=JPIM), intent(in) :: kversion, knmxupd, knmxenkf
+INTEGER(KIND=JPIM), intent(in) :: kversion, knmxupd, knmxenkf, knmxfcdiag
 END SUBROUTINE ctxinitdb

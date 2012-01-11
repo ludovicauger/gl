@@ -23,11 +23,5 @@ LOGICAL :: LOBSTL
 !*    Alterations of the TL and AD models
 LOGICAL :: LDRYTL       ! .T. = remove the coupling of q and T in the dynamics
 
-!*    Switches for variational assimilation: incremental convergence filter
-LOGICAL :: LINCV        ! .T.= reject obs with bad incremental convergence
-LOGICAL :: LINCVDBG     ! .T.= print debugging diagnostics
-REAL(KIND=JPRB) :: RINCVLIM   ! rejection threshold for incremental convergence ratio
-REAL(KIND=JPRB) :: RINCVSLOP  ! stiffness of the rejection
-
 !     ------------------------------------------------------------------
 END MODULE YOMVRTL

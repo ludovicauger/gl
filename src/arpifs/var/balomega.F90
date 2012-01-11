@@ -33,6 +33,7 @@ SUBROUTINE BALOMEGA (PVOR,PT,PDIV)
 !        Original : 2001-11-10 Mike Fisher 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,7 +41,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG
 USE YOMMP    , ONLY : NBSETLEV, NPTRSV, NSPEC2V, MYSETN
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMGC    , ONLY : GEMU, GSQM2
+USE YOMGC    , ONLY : YRGSGEOM
 USE YOMSTA   , ONLY : STPRE, STTEM
 USE YOMCST   , ONLY : RD, RKAPPA, ROMEGA, RA
 USE YOMLAP   , ONLY : RLAPDI, NVALUE
@@ -119,14 +120,14 @@ DO JKGLO=1,NGPTOT,NPROMA
     ZGPNSU (1:ICEND,JLEV,IBL) =  ZGP (1:ICEND,JLEV+IOFF_EW_V,IBL) &
      & - ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)  &
      & + ZGP (1:ICEND,JLEV+IOFF_U,IBL)    &
-     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
-     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
+     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
 
     ZGPNSV (1:ICEND,JLEV,IBL) =  ZGP (1:ICEND,JLEV+IOFF_DIV,IBL)  &
      & - ZGP (1:ICEND,JLEV+IOFF_EW_U,IBL) &
      & + ZGP (1:ICEND,JLEV+IOFF_V,IBL)    &
-     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
-     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
+     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
 
 !      3. Calculate Q-vector (and additional beta-effect term)
 
@@ -142,7 +143,7 @@ DO JKGLO=1,NGPTOT,NPROMA
 
     ZGP2(1:ICEND,2*NFLEVG+JLEV,IBL) = &
      & - ZGP (1:ICEND,IOFF_EW_T+JLEV,IBL) &
-     & *2.0_JPRB*ROMEGA*GSQM2(JKGLO:JKGLO-1+ICEND)/RA &
+     & *2.0_JPRB*ROMEGA*YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA &
      & *RD/STPRE(JLEV)  
   ENDDO
 ENDDO

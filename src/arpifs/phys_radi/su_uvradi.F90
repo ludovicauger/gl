@@ -978,7 +978,7 @@ RCGUVA(3, :)= (/ &
 RCGUVA(4, :)= (/ &
  & 0.7209_JPRB , 0.7993_JPRB , 0.7700_JPRB , 0.7040_JPRB, .7008249_JPRB , 0.7782_JPRB /)  
 
-!- Definition of the CIE erythemasl action spectrum
+!- Definition of the CIE erythemal action spectrum
 
 RXPO = (/ 0.000_JPRB, -0.094_JPRB, -0.015_JPRB /)
 RXPL = (/ 298.0_JPRB,  328.0_JPRB,  139.0_JPRB /)

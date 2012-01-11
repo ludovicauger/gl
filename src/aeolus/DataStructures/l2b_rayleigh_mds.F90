@@ -898,16 +898,12 @@ contains
             "%Map_of_L1B_Measurements_Used = [seems not associated]"
     END IF
 
-
-
     IF (associated(Rayleigh_MDS%Rayleigh_Profile)) THEN
        s = Rayleigh_MDS%N_Obs_Rayleigh_Actual
        IF (PrintAll .or. (s .le. 1) ) THEN
           step=1
        ELSE
           step = s-1
-          !print "(a,i2,a)",&
-          !     " ==> N_Obs_Actual = ",s," [printing first and last one]"
        END IF
        DO p=1,s,step
           write(str_cntr,"(i2.2)",err=998) p

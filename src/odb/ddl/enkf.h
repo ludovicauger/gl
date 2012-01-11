@@ -4,9 +4,7 @@
 // Note: It is up to the software to decide how many of these tables will
 // actually be filled !!
 
-#ifdef CCMA
 CREATE TABLE enkf[1:$NMXENKF] AS (
   member          pk1int,             // enkf-member number
   hprior          pk9real,            // H(x)
 );
-#endif 

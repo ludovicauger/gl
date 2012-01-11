@@ -28,7 +28,7 @@ subroutine onedvar_diagnostics ( &
 use yomdim       , only: nflevg ! no. of vertical levels
 use yomcst       , only: rg, rd
 use parkind1     , only: jprb, jpim
-use yomgem       , only: vah, vbh
+use yomgem       , only: yrvab
 use yomhook      , only: lhook, dr_hook
 
 implicit none
@@ -60,7 +60,7 @@ call onedvar_rain_coeffs (zrho_rain, zrho_snow, zconv_rain, zconv_sp)
 do i_prof = kstart, kend
 
   ! Calculate half level pressures
-  zph(1:nflevg+1) = vbh (0:nflevg) * p_sfc(i_prof) + vah (0:nflevg)
+  zph(1:nflevg+1) = yrvab%vbh (0:nflevg) * p_sfc(i_prof) + yrvab%vah (0:nflevg)
 
   ! Calculate full level pressure width, and logarithmic pressure ratio
   do i_lev = 1, nflevg

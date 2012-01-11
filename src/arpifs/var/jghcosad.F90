@@ -54,7 +54,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,NCPEC2   ,NTPEC2  
 USE YOMLAP   , ONLY : NSTREL
 !! USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
-USE SPECTRAL_FIELDS_MOD
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
 !     ------------------------------------------------------------------
 

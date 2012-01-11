@@ -17,7 +17,7 @@ INSTALL_DIR=/vol/odb/ODBDIR/$(ARCH)/mytest
 #   but present for .F90 and linking
 #
 #   Please note: Cannot have -O2 for pgf90 (5.2) since
-#                produces wrong code for allocate_incore()@odb/lib/msgpass_obsdata.F90 ;-(
+#                produces wrong code for allocate_incore()@odb/lib/msgpass_loaddata.F90 and odb/lib/msgpass_storedata.F90 ;-(
 #
 FC=pgf90 -tp px -g -byteswapio -fPIC
 

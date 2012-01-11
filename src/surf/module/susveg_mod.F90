@@ -1,6 +1,6 @@
 MODULE SUSVEG_MOD
 CONTAINS
-SUBROUTINE SUSVEG(LD_LELAIV)
+SUBROUTINE SUSVEG(LD_LELAIV,LD_LECTESSEL,LD_LEAGS,PRLAIINT)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -8,13 +8,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOS_DIM   , ONLY : NCSS, NTILES
 USE YOS_CST   , ONLY : RETV
 USE YOS_SOIL  , ONLY : RDAW
-USE YOS_VEG   , ONLY : NVTYPES, RVCOV, RVLAI, RVROOTSA, RVLAMSK &
+USE YOS_VEG   , ONLY : NVTILES, NVTYPES, RVCOV, RVLAI, RVROOTSA, RVLAMSK &
  & , RVLAMSKS, RVTRSR, REPEVAP, RVINTER, RCEPSW, RVRSMIN, RVHSTR &
- & , RLHAERO, RLHAEROS, RCVC, RVLT, RVRAD, REPSR, RVZ0M, RVZ0H, LELAIV
+ & , RLHAERO, RLHAEROS, RCVC, RVLT, RVRAD, REPSR &
+ & , RVZ0M, RVZ0H, LELAIV, LECTESSEL, LEAGS, RLAIINT
 
 USE SRFROOTFR_MOD
 
-#ifdef DOC
 !**   *SUSVEG* IS THE SET-UP ROUTINE FOR COMMON BLOCK *YOS_VEG*
 
 !     PURPOSE
@@ -48,15 +48,20 @@ USE SRFROOTFR_MOD
 !     A. BELJAARS      ECMWF      03/12/05    roughness length tables for TOFD
 !     E. Dutra/G.Balsamo          01/05/08    add lake tile
 !     S. Boussetta/G.Balsamo May 2009 Add lai
+!     S. Boussetta/G.Balsamo May 2010 Add CTESSEL for CO2
+!     I. Sandu                    May 2010   modify momentum and heat roughness length tables 
+!     S. Boussetta/G.Balsamo June 2011 Add LEAGS for modularity of CO2&Evap
 !     ------------------------------------------------------------------
 
-#endif
 
 IMPLICIT NONE
 
-LOGICAL, INTENT(IN) :: LD_LELAIV
+LOGICAL,         INTENT(IN) :: LD_LELAIV
+LOGICAL,         INTENT(IN) :: LD_LECTESSEL
+LOGICAL,         INTENT(IN) :: LD_LEAGS
+REAL(KIND=JPRB), INTENT(IN) :: PRLAIINT
 
-INTEGER(KIND=JPIM) :: IVTYPES, JS
+INTEGER(KIND=JPIM) ::  ITILES, IVTYPES, JS
 REAL(KIND=JPRB)    :: ZLARGE, ZSNOW, ZCONV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -66,6 +71,9 @@ IF (LHOOK) CALL DR_HOOK('SUSVEG_MOD:SUSVEG',0,ZHOOK_HANDLE)
 
 ! Number of vegetation types
 NVTYPES=20
+
+! Number of vegetation TILES h/l
+NVTILES=2
 
 IVTYPES = MAX(NVTYPES,20)
 
@@ -123,8 +131,12 @@ RVLAI(18)=5._JPRB    ! Mixed Forest/woodland
 RVLAI(19)=2.5_JPRB   ! Interrupted Forest
 RVLAI(20)=4._JPRB    ! Water and Land Mixtures
 RVLAI(0)=RVLAI(8)
-!print*,'SUSVEG_MOD:',IVTYPES,RVLAI(0:IVTYPES)
+
 LELAIV = LD_LELAIV
+LECTESSEL = LD_LECTESSEL
+LEAGS = LD_LEAGS
+RLAIINT=PRLAIINT
+
 ! Skin layer conductivity
 
 ZSNOW=7._JPRB
@@ -246,25 +258,25 @@ RVHSTR(:)=ZCONV*RVHSTR(:)
 ! Roughness length for momentum (Mahfouf et al. 1995)
 
 IF(.NOT.ALLOCATED(RVZ0M)) ALLOCATE (RVZ0M(0:IVTYPES))
-RVZ0M(1)=0.15_JPRB     ! Crops, Mixed Farming
-RVZ0M(2)=0.02_JPRB     ! Short Grass
+RVZ0M(1)=0.25_JPRB     ! Crops, Mixed Farming
+RVZ0M(2)=0.2_JPRB     ! Short Grass
 RVZ0M(3)=2.00_JPRB     ! Evergreen Needleleaf Trees
 RVZ0M(4)=2.00_JPRB     ! Deciduous Needleleaf Trees
 RVZ0M(5)=2.00_JPRB     ! Deciduous Broadleaf Trees
 RVZ0M(6)=2.00_JPRB     ! Evergreen Broadleaf Trees
-RVZ0M(7)=0.10_JPRB     ! Tall Grass
+RVZ0M(7)=0.47_JPRB     ! Tall Grass
 RVZ0M(8)=0.013_JPRB    ! Desert                    # Masson et al.
-RVZ0M(9)=0.05_JPRB     ! Tundra
-RVZ0M(10)=0.15_JPRB    ! Irrigated Crops           # Crops type 1
-RVZ0M(11)=0.05_JPRB    ! Semidesert 
+RVZ0M(9)=0.034_JPRB     ! Tundra
+RVZ0M(10)=0.5_JPRB    ! Irrigated Crops           # Crops type 1
+RVZ0M(11)=0.17_JPRB    ! Semidesert 
 RVZ0M(12)=0.0013_JPRB  ! Ice Caps and Glaciers     # Mason et al. 
-RVZ0M(13)=0.05_JPRB    ! Bogs and Marshes
+RVZ0M(13)=0.83_JPRB    ! Bogs and Marshes
 RVZ0M(14)=0.0001_JPRB  ! Inland Water              # Not used but needs value here
 RVZ0M(15)=0.0001_JPRB  ! Ocean                     # Not used but needs value here
-RVZ0M(16)=0.10_JPRB    ! Evergreen Shrubs
-RVZ0M(17)=0.10_JPRB    ! Deciduous Shrubs
+RVZ0M(16)=0.1_JPRB    ! Evergreen Shrubs
+RVZ0M(17)=0.25_JPRB    ! Deciduous Shrubs
 RVZ0M(18)=2.00_JPRB    ! Mixed Forest/woodland
-RVZ0M(19)=0.50_JPRB    ! Interrupted Forest        # New value invented here
+RVZ0M(19)=1.1_JPRB    ! Interrupted Forest        # New value invented here
 RVZ0M(20)=0.02_JPRB    ! Water and Land Mixtures   # Not used but needs value here
 RVZ0M(0)=RVZ0M(8)      !                           # Bare soil value
 
@@ -272,25 +284,25 @@ RVZ0M(0)=RVZ0M(8)      !                           # Bare soil value
 ! Roughness length for heat
 
 IF(.NOT.ALLOCATED(RVZ0H)) ALLOCATE (RVZ0H(0:IVTYPES))
-RVZ0H(1)=RVZ0M( 1)/10._JPRB     ! Crops, Mixed Farming
-RVZ0H(2)=RVZ0M( 2)/10._JPRB     ! Short Grass
+RVZ0H(1)=RVZ0M( 1)/100._JPRB     ! Crops, Mixed Farming
+RVZ0H(2)=RVZ0M( 2)/100._JPRB     ! Short Grass
 RVZ0H(3)=RVZ0M( 3)              ! Evergreen Needleleaf Trees
 RVZ0H(4)=RVZ0M( 4)              ! Deciduous Needleleaf Trees
 RVZ0H(5)=RVZ0M( 5)              ! Deciduous Broadleaf Trees
 RVZ0H(6)=RVZ0M( 6)              ! Evergreen Broadleaf Trees
-RVZ0H(7)=RVZ0M( 7)/10._JPRB     ! Tall Grass
-RVZ0H(8)=RVZ0M( 8)/10._JPRB     ! Desert 
-RVZ0H(9)=RVZ0M( 9)/10._JPRB     ! Tundra
-RVZ0H(10)=RVZ0M(10)/10._JPRB    ! Irrigated Crops 
-RVZ0H(11)=RVZ0M(11)/10._JPRB    ! Semidesert 
+RVZ0H(7)=RVZ0M( 7)/100._JPRB     ! Tall Grass
+RVZ0H(8)=RVZ0M( 8)/100._JPRB     ! Desert 
+RVZ0H(9)=RVZ0M( 9)/100._JPRB     ! Tundra
+RVZ0H(10)=RVZ0M(10)/100._JPRB    ! Irrigated Crops 
+RVZ0H(11)=RVZ0M(11)/100._JPRB    ! Semidesert 
 RVZ0H(12)=RVZ0M(12)/10._JPRB    ! Ice Caps and Glaciers 
-RVZ0H(13)=RVZ0M(13)/10._JPRB    ! Bogs and Marshes
+RVZ0H(13)=RVZ0M(13)/100._JPRB    ! Bogs and Marshes
 RVZ0H(14)=RVZ0M(14)/10._JPRB    ! Inland Water  
 RVZ0H(15)=RVZ0M(15)/10._JPRB    ! Ocean 
-RVZ0H(16)=RVZ0M(16)/10._JPRB    ! Evergreen Shrubs
-RVZ0H(17)=RVZ0M(17)/10._JPRB    ! Deciduous Shrubs
+RVZ0H(16)=RVZ0M(16)/100._JPRB    ! Evergreen Shrubs
+RVZ0H(17)=RVZ0M(17)/100._JPRB    ! Deciduous Shrubs
 RVZ0H(18)=RVZ0M(18)             ! Mixed Forest/woodland
-RVZ0H(19)=RVZ0M(19)/10._JPRB    ! Interrupted Forest 
+RVZ0H(19)=RVZ0M(19)/100._JPRB    ! Interrupted Forest 
 RVZ0H(20)=RVZ0M(20)/10._JPRB    ! Water and Land Mixtures 
 RVZ0H(0)=RVZ0H(8)        
 

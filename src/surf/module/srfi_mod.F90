@@ -15,7 +15,6 @@ USE YOS_SOIL  , ONLY : RSIMP, RDAI    , RTFREEZSICE,&
 
 USE SRFWDIF_MOD
 
-#ifdef DOC
 !**** *SRFI* - Computes temperature changes in soil.
 
 !     PURPOSE.
@@ -78,7 +77,6 @@ USE SRFWDIF_MOD
 !     Modified J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

@@ -55,21 +55,22 @@ SUBROUTINE SYMTRANSIN(PST5,PGFLT5,PSPS5,PST7,PGFLT7,PSPS7)
 
 !     Modifications.
 !     --------------
-!        Original  : 03-04-15.
-!        M.Hamrud  : 03-08-01  GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Elias Holm: 04-01-23 Added ozone
-!        Elias Holm: 04-12-21 Change between RH (trop) and q(strat)
-!                             vertical geometry independent 
-!        Elias Holm: 05-04-04 Spindown reduction via capping of positive
-!                             RH increments for RH_b>0.8 and CAPE>125,
-!                             CAPE calucaleted in CUANCAPE.
-!        Elias Holm: 06-07-11 Tropopause level calculation moved to
-!                             TROPLEV and tropopause transition simplified
-!                             with function FQT.
-!        Elias Holm: 08-11-12 Move pressure and tropopause calculation into
-!                             PREGPRH. Added background and modified inversion.
-!                             Remove CUANCAPE. Simplify inversion.
+!      15-Avr-2003  Original  : 
+!      01-Aug-2003  M.Hamrud  :   GFL introduction
+!      01-Oct-2003  M.Hamrud  :   CY28 Cleaning
+!      23-Jan-2004  Elias Holm:   Added ozone
+!      21-Dec-2004  Elias Holm:   Change between RH (trop) and q(strat)
+!                                 vertical geometry independent 
+!      04-Avr-2005  Elias Holm:   Spindown reduction via capping of positive
+!                                 RH increments for RH_b>0.8 and CAPE>125,
+!                                 CAPE calucaleted in CUANCAPE.
+!      11-Jul-2006  Elias Holm:   Tropopause level calculation moved to
+!                                 TROPLEV and tropopause transition simplified
+!                                 with function FQT.
+!      12-Nov-2008  Elias Holm:   Move pressure and tropopause calculation into
+!                                 PREGPRH. Added background and modified inversion.
+!                                 Remove CUANCAPE. Simplify inversion.
+!     End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,9 +90,9 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOMMP    , ONLY : NBSETLEV
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
-USE YOMJBCHVAR , ONLY : RQS, RQT, RQTBAL, RQLMIN, RQLMAX,&
- & RQLSTD, RQHMIN, RQHMAX, RQHSTD, RO3MIN, RO3STD
-USE YOMJG    , ONLY : LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3
+USE YOMJG    , ONLY : JB_STRUCT ! LJB_NONLINEAR_CVHUM,
+                                ! LJB_NONLINEAR_CVO3, JBCHVAR
+USE YOMJBCHVAR_FUNCTIONS , ONLY : FQMIN, FQMAX
 
 IMPLICIT NONE
 
@@ -104,7 +105,7 @@ REAL(KIND=JPRB) :: ZTT0(NPROMA,NFLEVG,NGPBLKS), ZPS0(NPROMA,NGPBLKS)
 ! REAL(KIND=JPRB) :: ZTTM(NPROMA,NFLEVG,NGPBLKS), ZPSM(NPROMA,NGPBLKS)
 REAL(KIND=JPRB) :: ZPRSH0(NPROMA,0:NFLEVG), ZPRSF0(NPROMA,NFLEVG)
 ! REAL(KIND=JPRB) :: ZPRSH5(NPROMA,0:NFLEVG), ZPRSF5(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZPRSHM(NPROMA,0:NFLEVG), ZPRSFM(NPROMA,NFLEVG)
+!REAL(KIND=JPRB) :: ZPRSHM(NPROMA,0:NFLEVG), ZPRSFM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZES0(NPROMA,NFLEVG),ZRH0(NPROMA,NFLEVG),ZQP0(NPROMA,NFLEVG)
 ! REAL(KIND=JPRB) :: ZES5(NPROMA,NFLEVG),ZRH5(NPROMA,NFLEVG),ZQP5(NPROMA,NFLEVG)
 ! REAL(KIND=JPRB) :: ZQPM(NPROMA,NFLEVG)
@@ -118,7 +119,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttrm.h"
 #include "fcttre.h"
-#include "fjbchvar.h"
+!#include "fjbchvar.h"
 
 INTERFACE
 #include "inv_trans.h"
@@ -166,7 +167,7 @@ DO JKGLO=1,NGPTOT,NPROMA
   ICEND = MIN(NPROMA,NGPTOT-JKGLO+1)
 
 !*       2.1   ANALYSIS 
-  CALL PREGPRH (ICEND,ZTT0(1,1,IBL),GFL(1,1,YQ%MP,IBL),&
+  CALL PREGPRH (ICEND,ZTT0(1,1,IBL),GFL(:,:,YQ%MP,IBL),&
               & ZPS0(1,IBL),ZQP0,ZPRSH0,ZPRSF0,ZES0,ZRH0,ILTROP0)
 
 ! EH: below not needed in present cycle, but leave for next cycle updates
@@ -195,15 +196,15 @@ DO JKGLO=1,NGPTOT,NPROMA
 !*           pdf.
 !*           Note: Simplification necessary for allowing supersaturated states.
 
-  IF (LJB_NONLINEAR_CVHUM) THEN
+  IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
 
 !*       3.1   NONLINEAR ADJUSTMENT OF RH 
 
     DO JLEV=1,NFLEVG
       DO JROF=1,ICEND
         IF (JLEV > ILTROP0(JROF) ) THEN
-          ZRHMIN=FQMIN(JLEV,ZRH0(JROF,JLEV))
-          ZRHMAX=FQMAX(JLEV,ZRH0(JROF,JLEV))
+          ZRHMIN=FQMIN(JLEV,ZRH0(JROF,JLEV),JB_STRUCT%JBCHVAR)
+          ZRHMAX=FQMAX(JLEV,ZRH0(JROF,JLEV),JB_STRUCT%JBCHVAR)
 
 !*       3.1.1   INVERT ANALYSIS MODIFICATION OF RH TO Q MODIFICATION
 
@@ -221,7 +222,7 @@ DO JKGLO=1,NGPTOT,NPROMA
 
   ENDIF
 
-  IF (YO3%LACTIVE .AND. LJB_NONLINEAR_CVO3) THEN
+  IF (YO3%LACTIVE .AND. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVO3) THEN
 
 !*  Generalize for tracers
 

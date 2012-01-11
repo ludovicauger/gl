@@ -24,6 +24,10 @@ module L1B_Cal_ADS
   !                             to 4 byte int conversions explicit
   !      19-Feb-2009 J. de Kloe make 2 integer constants IntAl type to prevent
   !                             implicit conversion warnings with g95
+  !      20-Jul-2010 J. de Kloe changed all print statements into calls
+  !                             to logmsg()
+  !      18-Nov-2010 J. de Kloe updated IODD referencing in comments
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -61,12 +65,12 @@ module L1B_Cal_ADS
   ! of one subtype (FAdoxy, Int*, TYPE(*) ) are replaced by
   ! using just one element of this subtype (which simplifies the code a lot)
 
-  ! the next 2 types are basically the same, only the names differ
-  ! so it should be possible to use common code for them
+  ! the following datatypes are identical for the Rayleigh and Mie channel
+  ! only the names differ, so it should be possible to use common code for them
   ! however, since they might start to differ in the future, the same
   ! code is added twice in this module
 
-  TYPE Ref_Pulse_Calib_Valid_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-81
+  TYPE Ref_Pulse_Calib_Valid_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-191
      !  #[
      logical :: Mean_Sensitivity_Valid
      logical :: Error_Resp_Stdev_Valid
@@ -75,7 +79,7 @@ module L1B_Cal_ADS
   END TYPE Ref_Pulse_Calib_Valid_type
      !  #]
 
-  TYPE Meas_Calib_Valid_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-81
+  TYPE Meas_Calib_Valid_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-189
      !  #[
      logical :: Mean_Sensitivity_Valid
      logical :: Error_Resp_Stdev_Valid
@@ -84,10 +88,7 @@ module L1B_Cal_ADS
   END TYPE Meas_Calib_Valid_type
      !  #]
 
-  ! the next 4 types are basically the same, only the names differ
-  ! so it should be possible to use common code for them
-
-  TYPE Rayl_Ref_Pulse_Resp_Calib_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-79
+  TYPE Rayl_Ref_Pulse_Resp_Calib_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-187
      !  #[
      real(FAdoxy)    :: Ref_Pulse_Mean_Sensitivity
      real(FAdoxy)    :: Ref_Pulse_Zero_Freq
@@ -95,7 +96,7 @@ module L1B_Cal_ADS
   END TYPE Rayl_Ref_Pulse_Resp_Calib_type
      !  #]
 
-  TYPE Mie_Ref_Pulse_Resp_Calib_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-77
+  TYPE Mie_Ref_Pulse_Resp_Calib_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-185
      !  #[
      real(FAdoxy)    :: Ref_Pulse_Mean_Sensitivity   ! [PixelIndex/GHz]
      real(FAdoxy)    :: Ref_Pulse_Zero_Freq          ! [PixelIndex]
@@ -103,7 +104,7 @@ module L1B_Cal_ADS
   END TYPE Mie_Ref_Pulse_Resp_Calib_type
      !  #]
 
-  TYPE Rayl_Meas_Resp_Calib_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-75
+  TYPE Rayl_Meas_Resp_Calib_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-183
      !  #[
      real(FAdoxy)    :: Meas_Mean_Sensitivity    ! [PixelIndex/GHz]
      real(FAdoxy)    :: Meas_Zero_Freq           ! [PixelIndex]
@@ -111,7 +112,7 @@ module L1B_Cal_ADS
   END TYPE Rayl_Meas_Resp_Calib_type
      !  #]
 
-  TYPE Mie_Meas_Resp_Calib_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-73
+  TYPE Mie_Meas_Resp_Calib_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-181
      !  #[
      real(FAdoxy)    :: Meas_Mean_Sensitivity   ! [PixelIndex/GHz]
      real(FAdoxy)    :: Meas_Zero_Freq          ! [PixelIndex]
@@ -119,7 +120,7 @@ module L1B_Cal_ADS
   END TYPE Mie_Meas_Resp_Calib_type
      !  #]
 
-  TYPE Freq_Step_Data_Stat_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-71
+  TYPE Freq_Step_Data_Stat_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-179
      !  #[
      integer(IntAl) :: Num_Valid_Meas
      integer(IntAl) :: Num_Meas_Usable
@@ -132,10 +133,7 @@ module L1B_Cal_ADS
   END TYPE Freq_Step_Data_Stat_type
      !  #]
 
-  ! the next 2 types are basically the same, only the names differ
-  ! so it should be possible to use common code for them
-
-  TYPE Rayl_Freq_Step_Res_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-69
+  TYPE Rayl_Freq_Step_Res_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-177
      !  #[
      real(FAdoxy) :: Freq_Offset             ! [GHz]
      logical      :: Freq_Valid
@@ -145,11 +143,11 @@ module L1B_Cal_ADS
      real(FAdoxy) :: Meas_Err_Rayl_Resp      ! [PixelIndex]
      real(FAdoxy) :: Ref_Pulse_Resp          ! [PixelIndex]
      real(FAdoxy) :: Ref_Pulse_Err_Rayl_Resp ! [PixelIndex]
-     type(Freq_Step_Data_Stat_type) :: Freq_Step_Data_Stat ! see table 6-71
+     type(Freq_Step_Data_Stat_type) :: Freq_Step_Data_Stat ! see table 6-179
   END TYPE Rayl_Freq_Step_Res_type
      !  #]
 
-  TYPE Mie_Freq_Step_Res_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-67
+  TYPE Mie_Freq_Step_Res_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-175
      !  #[
      real(FAdoxy) :: Freq_Offset            ! [GHz]
      logical      :: Freq_Valid
@@ -159,27 +157,24 @@ module L1B_Cal_ADS
      real(FAdoxy) :: Meas_Err_Mie_Resp      ! [PixelIndex]
      real(FAdoxy) :: Ref_Pulse_Resp         ! [PixelIndex]
      real(FAdoxy) :: Ref_Pulse_Err_Mie_Resp ! [PixelIndex]
-     type(Freq_Step_Data_Stat_type) :: Freq_Step_Data_Stat ! see table 6-71
+     type(Freq_Step_Data_Stat_type) :: Freq_Step_Data_Stat ! see table 6-179
   END TYPE Mie_Freq_Step_Res_type
      !  #]
-
-  ! the next 2 types are basically the same, only the names differ
-  ! so it should be possible to use common code for them
 
   ! in L1B v1.04 numRRCFreqSteps decreased in size for 60 to 40 elements
   ! however, since we do not attempt to keep compatibility with file format
   ! versions below 1.04, this is not important anymore.
   integer, parameter :: numRRCFreqSteps = 40
 
-  TYPE Rayl_Resp_Calib_Data_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-65
+  TYPE Rayl_Resp_Calib_Data_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-173
      !  #[
      logical                              :: Calib_Valid
      type(Rayl_Freq_Step_Res_type), &
-          dimension(1:numRRCFreqSteps)    :: Rayl_Freq_Step_Res        ! see table 6-69
-     type(Rayl_Meas_Resp_Calib_type)      :: Rayl_Meas_Resp_Calib      ! see table 6-75
-     type(Rayl_Ref_Pulse_Resp_Calib_type) :: Rayl_Ref_Pulse_Resp_Calib ! see table 6-79
-     type(Meas_Calib_Valid_type)          :: Meas_Calib_Valid          ! see table 6-81
-     type(Ref_Pulse_Calib_Valid_type)     :: Ref_Pulse_Calib_Valid     ! see table 6-83
+          dimension(1:numRRCFreqSteps)    :: Rayl_Freq_Step_Res        ! see table 6-177
+     type(Rayl_Meas_Resp_Calib_type)      :: Rayl_Meas_Resp_Calib      ! see table 6-183
+     type(Rayl_Ref_Pulse_Resp_Calib_type) :: Rayl_Ref_Pulse_Resp_Calib ! see table 6-187
+     type(Meas_Calib_Valid_type)          :: Meas_Calib_Valid          ! see table 6-189
+     type(Ref_Pulse_Calib_Valid_type)     :: Ref_Pulse_Calib_Valid     ! see table 6-191
   END TYPE Rayl_Resp_Calib_Data_type
      !  #]
 
@@ -188,19 +183,19 @@ module L1B_Cal_ADS
   ! versions below 1.04, this is not important anymore.
   integer, parameter :: numMRCFreqSteps = 40
 
-  TYPE Mie_Resp_Calib_Data_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-63
+  TYPE Mie_Resp_Calib_Data_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-171
      !  #[
      logical                             :: Calib_Valid
      type(Mie_Freq_Step_Res_type), &
-          dimension(1:numMRCFreqSteps)   :: Mie_Freq_Step_Res         ! see table 6-67
-     type(Mie_Meas_Resp_Calib_type)      :: Mie_Meas_Resp_Calib       ! see table 6-73
-     type(Mie_Ref_Pulse_Resp_Calib_type) :: Mie_Ref_Pulse_Resp_Calib  ! see table 6-77
-     type(Meas_Calib_Valid_type)         :: Meas_Calib_Valid          ! see table 6-81
-     type(Ref_Pulse_Calib_Valid_type)    :: Ref_Pulse_Calib_Valid     ! see table 6-83
+          dimension(1:numMRCFreqSteps)   :: Mie_Freq_Step_Res         ! see table 6-175
+     type(Mie_Meas_Resp_Calib_type)      :: Mie_Meas_Resp_Calib       ! see table 6-181
+     type(Mie_Ref_Pulse_Resp_Calib_type) :: Mie_Ref_Pulse_Resp_Calib  ! see table 6-185
+     type(Meas_Calib_Valid_type)         :: Meas_Calib_Valid          ! see table 6-189
+     type(Ref_Pulse_Calib_Valid_type)    :: Ref_Pulse_Calib_Valid     ! see table 6-191
   END TYPE Mie_Resp_Calib_Data_type
      !  #]
 
-  TYPE Err_Quant_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-55
+  TYPE Err_Quant_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-163
      !  #[
      real(FAdoxy) :: Mie_Err_Quant_K1
      real(FAdoxy) :: Mie_Err_Quant_K2
@@ -216,28 +211,28 @@ module L1B_Cal_ADS
   ! than 1024 elements
   integer, parameter :: max_nr_of_harmonic_bias_coeff = 1024
 
-  TYPE Sat_Char_Data_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-53
+  TYPE Sat_Char_Data_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-161
      !  #[
      real(FAdoxy)                    :: Laser_Wavelength ! [nm]
-     type(Err_Quant_type)            :: Err_Quant
-     real(FAdoxy), dimension(1:16)   :: Tripod_Obscur_Corr ! see table 6-57
+     type(Err_Quant_type)            :: Err_Quant ! see table 6-163
+     real(FAdoxy), dimension(1:16)   :: Tripod_Obscur_Corr ! see table 6-165
      integer(IntAul)                 :: NF_Order
-     real(FAdoxy), dimension(:), pointer :: Mie_harmonic_bias_coeff_A  ! see table 6-59
-     real(FAdoxy), dimension(:), pointer :: Mie_harmonic_bias_coeff_B  ! see table 6-61
-     real(FAdoxy), dimension(:), pointer :: Rayl_harmonic_bias_coeff_A ! see table 6-59
-     real(FAdoxy), dimension(:), pointer :: Rayl_harmonic_bias_coeff_B ! see table 6-61
+     real(FAdoxy), dimension(:), pointer :: Mie_harmonic_bias_coeff_A  ! see table 6-167
+     real(FAdoxy), dimension(:), pointer :: Mie_harmonic_bias_coeff_B  ! see table 6-169
+     real(FAdoxy), dimension(:), pointer :: Rayl_harmonic_bias_coeff_A ! see table 6-167
+     real(FAdoxy), dimension(:), pointer :: Rayl_harmonic_bias_coeff_B ! see table 6-169
   END TYPE Sat_Char_Data_type
      !  #]
 
-  TYPE L1B_Char_Data_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-51
+  TYPE L1B_Char_Data_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-51
      !  #[
-     type(Sat_Char_Data_type)        :: Sat_Char_Data        ! see table 6-53
-     type(Mie_Resp_Calib_Data_type)  :: Mie_Resp_Calib_Data  ! see table 6-63
-     type(Rayl_Resp_Calib_Data_type) :: Rayl_Resp_Calib_Data ! see table 6-65
+     type(Sat_Char_Data_type)        :: Sat_Char_Data        ! see table 6-161
+     type(Mie_Resp_Calib_Data_type)  :: Mie_Resp_Calib_Data  ! see table 6-171
+     type(Rayl_Resp_Calib_Data_type) :: Rayl_Resp_Calib_Data ! see table 6-173
   END TYPE L1B_Char_Data_type
      !  #]
 
-  TYPE L1B_Cal_ADS_type ! see L1B IODD v3.6, sec. 6.3.5, table 6-49
+  TYPE L1B_Cal_ADS_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-157
      !  #[
      type(DateTimeType) :: MRC_First_Start_of_Obs_DateTime
      type(DateTimeType) :: MRC_Last_Start_of_Obs_DateTime
@@ -1917,10 +1912,12 @@ contains
 
     return
 
-998 call logmsg(log_error,"conversion error in AsciiWrite_Rayl_Resp_Calib_Data: "//&
-                "could not convert the counter i to a 2 char string ..")
+998 call logmsg(log_error,"conversion error in "//&
+         "AsciiWrite_Rayl_Resp_Calib_Data: "//&
+         "could not convert the counter i to a 2 char string ..")
     error_flag = error_writing_file
-
+    return
+    
 999 call logmsg(log_error,"ERROR in AsciiWrite_Rayl_Resp_Calib_Data: "//&
                           "error while writing to outputfile")
     error_flag = error_writing_file
@@ -2143,10 +2140,12 @@ contains
 
     return
 
-998 call logmsg(log_error,"conversion error in AsciiWrite_Mie_Resp_Calib_Data: "//&
-                "could not convert the counter i to a 2 char string ..")
+998 call logmsg(log_error,"conversion error in "//&
+         "AsciiWrite_Mie_Resp_Calib_Data: "//&
+         "could not convert the counter i to a 2 char string ..")
     error_flag = error_writing_file
-
+    return
+    
 999 call logmsg(log_error,"ERROR in AsciiWrite_Mie_Resp_Calib_Data: "//&
                           "error while writing to outputfile")
     error_flag = error_writing_file
@@ -2461,6 +2460,7 @@ contains
 
     ! local variables
     integer :: AllocStat, size
+    character(len=25) :: txt1, txt2
 
     error_flag = no_error
 
@@ -2470,9 +2470,11 @@ contains
     Sat_Char_Data%NF_Order = missing_indicator_IntAul
 
     if (NF_Order+1 .gt. max_nr_of_harmonic_bias_coeff) then
-       print *,"ERROR in Init_Sat_Char_Data: value of NF_Order should never "
-       print *,"be larger than: ",max_nr_of_harmonic_bias_coeff-1," but it "
-       print *,"seems to be: ",NF_Order
+       write(txt1,*,err=998) max_nr_of_harmonic_bias_coeff-1
+       write(txt2,*,err=999) NF_Order
+       call logmsg(log_error,"ERROR in Init_Sat_Char_Data: "//&
+            "value of NF_Order should never be larger than: "//&
+            trim(adjustl(txt1))//" but it seems to be: "//trim(adjustl(txt2)))
        error_flag = error_programming
        return
     end if
@@ -2485,7 +2487,7 @@ contains
                 Sat_Char_Data%Rayl_harmonic_bias_coeff_B(size),&
                 stat=AllocStat)
        if (AllocStat .ne. 0) then
-          print *,"Allocation error in Init_Sat_Char_Data"
+          call logmsg(log_error,"Allocation error in Init_Sat_Char_Data")
           error_flag = error_allocate
           return
        end if
@@ -2500,6 +2502,18 @@ contains
                Sat_Char_Data%Rayl_harmonic_bias_coeff_A, &
                Sat_Char_Data%Rayl_harmonic_bias_coeff_B)
     end if
+    
+    return
+
+998 call logmsg(log_error,"ERROR in Init_Sat_Char_Data: could not convert "//&
+         "the integer 'max_nr_of_harmonic_bias_coeff-1' to string.")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in Init_Sat_Char_Data: could not convert "//&
+         "the integer NF_Order to string.")
+    error_flag = error_programming
+    return
 
   end subroutine Init_Sat_Char_Data
     !  #]
@@ -2682,9 +2696,10 @@ contains
     integer,         intent(out) :: error_flag    ! result
 
     ! local variables
-    integer(IntAul) :: value_IntAul
-    integer         :: i,s
-    real(FAdoxy)    :: value_FAdoxy
+    integer(IntAul)   :: value_IntAul
+    integer           :: i,s
+    real(FAdoxy)      :: value_FAdoxy
+    character(len=25) :: txt1, txt2
 
     error_flag = no_error
 
@@ -2709,10 +2724,12 @@ contains
     IF (error_flag .ne. no_error) return
     Sat_Char_Data%NF_Order = value_IntAul
     IF (Sat_Char_Data%NF_Order .ne. NF_Order_Max) THEN
-       print *,"ERROR in Read_Sat_Char_Data: "
-       print *,"NF_Order found in Sat_Char_Data differs from SPH"
-       print *,"Sat_Char_Data%NF_Order = ",Sat_Char_Data%NF_Order
-       print *,"SPH%NF_Order_Max       = ",NF_Order_Max
+       write(txt1,*,err=996) Sat_Char_Data%NF_Order
+       write(txt2,*,err=997) NF_Order_Max
+       call logmsg(log_error,"ERROR in Read_Sat_Char_Data: "//&
+            "NF_Order found in Sat_Char_Data differs from SPH "//&
+            "Sat_Char_Data%NF_Order = "//trim(adjustl(txt1))//&
+            " SPH%NF_Order_Max       = "//trim(adjustl(txt2)))
        error_flag = error_reading_file
        return
     END IF
@@ -2720,10 +2737,12 @@ contains
     ! this is required because the structure found in the file cannot hold more
     ! than 1024 elements
     if (Sat_Char_Data%NF_Order .gt. max_nr_of_harmonic_bias_coeff) then
-       print *,"ERROR in Read_Sat_Char_Data: "
-       print *,"NF_Order may never exceed max_nr_of_harmonic_bias_coeff=",&
-                max_nr_of_harmonic_bias_coeff
-       print *,"but the current value seems to be: ",Sat_Char_Data%NF_Order
+       write(txt1,*,err=998) max_nr_of_harmonic_bias_coeff
+       write(txt2,*,err=999) Sat_Char_Data%NF_Order
+       call logmsg(log_error,"ERROR in Read_Sat_Char_Data: "//&
+            "NF_Order may never exceed max_nr_of_harmonic_bias_coeff = "//&
+            trim(adjustl(txt1))//&
+            "but the current value seems to be: "//trim(adjustl(txt2)))
        error_flag = error_reading_file
        return
     end if
@@ -2749,6 +2768,28 @@ contains
       IF (error_flag .ne. no_error) return
       Sat_Char_Data%Rayl_harmonic_bias_coeff_B(i) = value_FAdoxy
     enddo
+
+    return
+
+996 call logmsg(log_error,"ERROR in Read_Sat_Char_Data: could not convert "//&
+         "the integer Sat_Char_Data%NF_Order to string.")
+    error_flag = error_programming
+    return
+
+997 call logmsg(log_error,"ERROR in Read_Sat_Char_Data: could not convert "//&
+         "the integer NF_Order_Max to string.")
+    error_flag = error_programming
+    return
+
+998 call logmsg(log_error,"ERROR in Read_Sat_Char_Data: could not convert "//&
+         "the integer Sat_Char_Data%NF_Order to string.")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in Read_Sat_Char_Data: could not convert "//&
+         "the integer Sat_Char_Data%NF_Order to string.")
+    error_flag = error_programming
+    return
 
   end subroutine Read_Sat_Char_Data
     !  #]
@@ -2966,8 +3007,8 @@ contains
 
     error_flag = no_error
     IF (.not. associated(Cal_ADS)) THEN
-       print *,"ERROR in Init_L1B_Cal_ADS: "
-       print *,"pointer Cal_ADS seems not associated !!!"
+       call logmsg(log_error,"ERROR in Init_L1B_Cal_ADS: "//&
+            "pointer Cal_ADS seems not associated !!!")
        error_flag = error_programming
        return
     END IF
@@ -3067,19 +3108,20 @@ contains
     ! local variables
     integer(i8_)      :: pos, endpos
     integer           :: currentpos
+    character(len=25) :: txt1, txt2
 
     error_flag = no_error
 
     IF (.not. associated(Cal_DSD)) THEN
-       print *,"ERROR in Read_L1B_Cal_ADS()"
-       print *,"the pointer Cal_DSD seems not associated"
+       call logmsg(log_error,"ERROR in Read_L1B_Cal_ADS(): "//&
+            "the pointer Cal_DSD seems not associated")
        error_flag = error_programming
        return
     END IF
 
     IF (.not. associated(Cal_ADS)) THEN
-       print *,"ERROR in Read_L1B_Cal_ADS:"
-       print *,"the pointer Cal_ADS seems not associated"
+       call logmsg(log_error,"ERROR in Read_L1B_Cal_ADS: "//&
+            "the pointer Cal_ADS seems not associated")
        error_flag = error_programming
        return
     END IF
@@ -3088,7 +3130,8 @@ contains
     call SetFilePointer(fileunit,pos,error_flag)
     IF (error_flag .ne. no_error) return
 
-    print *,"trying to read the binary Calibration_Char_GADS " !,"nr. ",which_DS
+    call logmsg(log_debug,"starting to read the binary Calibration_Char_GADS")
+    !,"nr. ",which_DS
 
     ! read the 4 12 byte datetime fields
     call read_DateTime_from_bin_file(fileunit,&
@@ -3104,7 +3147,8 @@ contains
          Cal_ADS%RRC_Last_Start_of_Obs_DateTime,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call Read_L1B_Char_Data(Cal_ADS%L1B_Char_Data, fileunit, NF_Order_Max, error_flag)
+    call Read_L1B_Char_Data(Cal_ADS%L1B_Char_Data, fileunit, &
+                            NF_Order_Max, error_flag)
     IF (error_flag .ne. no_error) return
 
     ! calculate expected end-position after reading this block of data
@@ -3114,14 +3158,28 @@ contains
     inquire(unit=fileunit,nextrec=currentpos)
     
     IF (currentpos .ne. endpos) THEN
-       print *,"ERROR in Read_L1B_Cal_ADS():"
-       print *,"there seems to be a problem while reading this binary dataset"
-       print *,"expected file position after this DSR is: ",endpos
-       print *,"but the actual position seems to be:      ",currentpos
-       print *,"Maybe the fileformat definition has changed ???"
+       write(txt1,*,err=998) endpos
+       write(txt2,*,err=999) currentpos
+       call logmsg(log_error,"ERROR in Read_L1B_Cal_ADS(): "//&
+            "there seems to be a problem while reading this binary dataset "//&
+            "expected file position after this DSR is: "//trim(adjustl(txt1))//&
+            " but the actual position seems to be:      "//trim(adjustl(txt2))//&
+            " Maybe the fileformat definition has changed ???")
        error_flag = error_reading_file
        return
     END IF
+
+    return
+
+998 call logmsg(log_error,"ERROR in Read_L1B_Cal_ADS: could not convert "//&
+         "the integer endpos to string.")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in Read_L1B_Cal_ADS: could not convert "//&
+         "the integer currentpos to string.")
+    error_flag = error_programming
+    return
 
   end subroutine Read_L1B_Cal_ADS
     !  #]
@@ -3138,8 +3196,8 @@ contains
     error_flag = no_error
 
     IF (.not. associated(Cal_ADS)) THEN
-       print *,"ERROR in Read_L1B_Cal_ADS:"
-       print *,"the pointer Cal_ADS seems not associated"
+       call logmsg(log_error,"ERROR in Read_L1B_Cal_ADS: "//&
+            "the pointer Cal_ADS seems not associated")
        error_flag = error_programming
        return
     END IF

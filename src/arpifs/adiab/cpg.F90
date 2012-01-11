@@ -4,7 +4,7 @@
 SUBROUTINE CPG(&
  !---------------------------------------------------------------------
  ! - INPUT .
- & CDCONF,LDRETCFOU,LDWRTCFOU0,KGPCOMP, &
+ & CDCONF,YDSL,LDRETCFOU,LDWRTCFOU0,KGPCOMP, &
  & KBLKS,LDCPG_SPLIT,&
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
@@ -31,6 +31,7 @@ SUBROUTINE CPG(&
 !     INPUT:
 !     ------
 !        CDCONF       : configuration of work
+!        YDSL         : SL_STRUCT definition
 !        LDRETCFOU    : .T. -> CPPFTTCINV is called under MF_PHYS.
 !        LDWRTCFOU0   : .T. -> CPPFTTCDIR is called under MF_PHYS.
 !        KGPCOMP      : total number of grid points:
@@ -151,6 +152,9 @@ SUBROUTINE CPG(&
 !   L. Bengtsson-Sedlar & F. Vana  18-Feb-2011 : CA arrays for MF physics
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures + cleanings.
 !   F. Vana  21-Feb-2011: horiz. turbulence, N[x]LAG=4, diffus. on phys. tend.
+!   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!   E. Bazile (Sept. 2011): 1D model MUSC (LMUSCLFA)
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -165,14 +169,10 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NCURRENT_ITER  ,NSITER   , &
  &          SLHDA    ,SLHDD0
 USE YOMDYNA  , ONLY : LSLDIA
-USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
- &          GECLO    ,GESLO    ,GM       ,GOMVRL   ,GOMVRM   ,&
- &          GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM    ,&
- &          OROGLL   ,OROGMM   ,OROGLM   ,&
- &          NGPLAT   ,RCORIC   ,GNORDLCL ,GNORDMCL ,GNORDMCM  
-USE YOMGEM   , ONLY : NGPTOT   ,RATATH   ,RATATX   ,RCOLON   ,RINDX    ,RINDY
+USE YOMGC    , ONLY : YRGSGEOM ,YROROG
+USE YOMGEM   , ONLY : YRCSGEOM ,NGPTOT
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : NSLCORE  ,NFRSTLOFF,NASLB1
+USE YOMMP    , ONLY : NFRSTLOFF
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGFL   , ONLY : GFL      ,GFLSLP   ,GFLPT    ,GFLPC
@@ -183,7 +183,7 @@ USE YOMDPHY  , ONLY : NVEXTRDYN,NVCLIS   ,NTSSG
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMMDDH  , ONLY : NDHCVSUN
 USE YOMXFU   , ONLY : LRESET, NMEANSTEPS, NXGSTTS
-USE SURFACE_FIELDS_MIX  , ONLY :  &
+USE SURFACE_FIELDS_MIX  , ONLY :  YSP_ACT_RR, YSD_ACT_VF, &
  &          SP_SB    ,YSP_SB   ,YSP_SBD  ,SP_RR    ,YSP_RR   ,SP_SG    , &
  &          YSP_SG   ,SD_VF    ,YSD_VF   ,SD_VP    ,SD_VV    ,SD_VH    , &
  &          SD_VA    ,SD_VC    ,SD_VD    ,SD_SFL   ,SD_SFO
@@ -200,12 +200,15 @@ USE YOMGPDDH , ONLY : GMVTNDSI_DDH   ,GFLTNDHD_DDH   ,GMVTNDHD_DDH    ,&
 USE YOE_CUCONVCA, ONLY : RCUCONVCA, RNLCONVCA
 USE INTDYN_MOD,ONLY : YYTVC0   ,YYTTND   ,YYTHW0   ,YYTCTY0  , &
  & YYTRCP0  ,YYTRCP9  ,YYTXYB0_PHY,YYTXYB9_PHY,YYTXYB0  ,YYTXYB9
+USE EINT_MOD , ONLY : SL_STRUCT
+USE YOMLSFORC, ONLY : LMUSCLFA, IMUSCLFA
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+TYPE(SL_STRUCT),   INTENT(IN)    :: YDSL
 LOGICAL           ,INTENT(IN)    :: LDRETCFOU 
 LOGICAL           ,INTENT(IN)    :: LDWRTCFOU0 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPCOMP 
@@ -213,7 +216,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KBLKS
 LOGICAL           ,INTENT(IN)    :: LDCPG_SPLIT 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS,NGPBLKS) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(NASLB1,NFLDSLB1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(YDSL%NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1S(NPROMA,YT1%NDIMS,NGPBLKS) 
@@ -409,6 +412,8 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZXYB9_PHY(:,:,:)
 ! - other quantities.
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPAR (:,:,:)         ! cf. PGPAR in CPG_GP.
 REAL(KIND=JPRB),ALLOCATABLE :: ZSLBUF1AU(:,:,:)      ! local version of SLBUF1
+REAL(KIND=JPRB)             :: ZLSM(NPROMA)          ! cf. PLSM in CPG_DYN
+REAL(KIND=JPRB)             :: ZTSOL(NPROMA)         ! cf. PTSOL in CPG_DYN
 
 REAL(KIND=JPRB) :: ZDT, ZDTPHY, ZTE
 
@@ -444,10 +449,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpiniddh.intfb.h"
 #include "mf_phys_prep.intfb.h"
 #include "mf_phys.intfb.h"
+#include "open_output_lfa.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG',0,ZHOOK_HANDLE)
+
+IF (LMUSCLFA) CALL OPEN_OUTPUT_LFA
 
 !     ------------------------------------------------------------------
 
@@ -646,13 +654,13 @@ DO JSPLIT=1,ILP
        !---------------------------------------------------------------------
        ! - INPUT .
        & IST,IEND,ISTC,IENDC,IBL,ISTGLO,LLFSTEP,LLDIAB,LLADNMI,ZTE, &
-       & GM(IOFF),GNORDL(IOFF),GNORDM(IOFF),RCORI(IOFF),RCORIC(IOFF), &
-       & GNORDLCL(IOFF),GNORDMCL(IOFF),GNORDMCM(IOFF), &
-       & RATATX(IOFF),RATATH(IOFF),OROG(IOFF), &
-       & OROGL(IOFF),OROGM(IOFF),OROGLL(IOFF),OROGMM(IOFF),OROGLM(IOFF), &
+       & YRGSGEOM(IBL)%GM,YRGSGEOM(IBL)%GNORDL,YRGSGEOM(IBL)%GNORDM,YRGSGEOM(IBL)%RCORI,YRGSGEOM(IBL)%RCORIC, &
+       & YRGSGEOM(IBL)%GNORDLCL,YRGSGEOM(IBL)%GNORDMCL,YRGSGEOM(IBL)%GNORDMCM, &
+       & YRCSGEOM(IBL)%RATATX,YRCSGEOM(IBL)%RATATH,YROROG(IBL)%OROG, &
+       & YROROG(IBL)%OROGL,YROROG(IBL)%OROGM,YROROG(IBL)%OROGLL,YROROG(IBL)%OROGMM,YROROG(IBL)%OROGLM, &
        !---------------------------------------------------------------------
        ! - INPUT/OUTPUT .
-       & GFL(1,1,1,IBL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
+       & GFL(:,:,:,IBL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
        !---------------------------------------------------------------------
        ! - OUTPUT .
        & ZOROGL(1,ILL),ZOROGM(1,ILL), &
@@ -680,7 +688,7 @@ DO JSPLIT=1,ILP
        & GMVTNDSL_DDH(1,1,1,IBL),GFLTNDSL_DDH(1,1,1,IBL))
 
     ENDIF
-    
+
 !     ------------------------------------------------------------------
 
 !*       4.    PHYSICS + DIAGNOSTICS
@@ -689,9 +697,9 @@ DO JSPLIT=1,ILP
     IF(.NOT.LDCPG_SPLIT .OR. JSPLIT == 2) THEN
 
       ! * IGL3: first DM-local lat index of the current NPROMA-packet.
-      IGL3=NGPLAT(IOFF)-NFRSTLOFF
+      IGL3=YRGSGEOM(IBL)%NGPLAT(1)-NFRSTLOFF
       ! * IGL4: last DM-local lat index of the current NPROMA-packet.
-      IGL4=NGPLAT(ICEND+JKGLO-1)-NFRSTLOFF
+      IGL4=YRGSGEOM(IBL)%NGPLAT(ICEND)-NFRSTLOFF
 
 !     ------------------------------------------------------------------
 
@@ -730,7 +738,7 @@ DO JSPLIT=1,ILP
          & IST,IEND,LLFSTEP,ZDTPHY, &
          & ZSLBUF1AU(1,MSLB1UP9,ILL),ZSLBUF1AU(1,MSLB1VP9,ILL), &
          & ZSLBUF1AU(1,MSLB1TP9,ILL),ZSLBUF1AU(1,MSLB1GFLP9,ILL), &
-         & SAVTEND(1,1,1,IBL),GFLSLP(1,1,1,IBL))
+         & SAVTEND(1,1,1,IBL),GFLSLP(:,:,:,IBL))
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -742,7 +750,7 @@ DO JSPLIT=1,ILP
 !*       4.4.1   Call MF unlagged physics (predictor only if PC scheme).
 
         CALL MF_PHYS_PREP( &
-         & IST,IEND,LLALLOC_PRE9FPHY,LLALLOC_PRE9PHY,OROG(IOFF), &
+         & IST,IEND,LLALLOC_PRE9FPHY,LLALLOC_PRE9PHY,YROROG(IBL)%OROG, &
          & PGMV(1,1,1,IBL),ZRCP0(1,1,YYTRCP0%M_R,ILL),ZRCP9(1,1,YYTRCP9%M_CP,ILL), &
          & ZGWFT0(1,1,ILL),ZGWFT9(1,1,ILL),ZGWFL(1,1,ILL),ZGWFM(1,1,ILL), &
          & ZNHPRE0F(1,1,ILL),ZNHPRE9F(1,1,ILL),ZNHPRE0H(1,0,ILL),ZNHPRE9H(1,0,ILL), &
@@ -755,23 +763,25 @@ DO JSPLIT=1,ILP
         CALL MF_PHYS &
          & (CDCONF,IBL,IGPCOMP,IST,IEND,IGL1,IGL2,IGL3,IGL4,IOFF,ISTGLO, &
          & LDRETCFOU,LDWRTCFOU0,LLADNMI, &
-         & RINDX(IOFF),RINDY(IOFF),ZDTPHY, &
-         & GECLO(IOFF),GESLO(IOFF),GELAM(IOFF),GEMU(IOFF), &
-         & GM(IOFF),OROG(IOFF),RCORI(IOFF),RCUCONVCA(IOFF),RNLCONVCA(IOFF), &
-         & PGMV(1,1,1,IBL),PGMVS(1,1,IBL),GFL(1,1,1,IBL),&
+         & YRCSGEOM(IBL)%RINDX,YRCSGEOM(IBL)%RINDY,ZDTPHY, &
+         & YRGSGEOM(IBL)%GNORDL,YRGSGEOM(IBL)%GNORDM, &
+         & YRGSGEOM(IBL)%GECLO,YRGSGEOM(IBL)%GESLO,YRGSGEOM(IBL)%GELAM,YRGSGEOM(IBL)%GEMU, &
+         & YRGSGEOM(IBL)%GM,YROROG(IBL)%OROG,YRGSGEOM(IBL)%RCORI, &
+         & RCUCONVCA(IOFF),RNLCONVCA(IOFF), &
+         & PGMV(1,1,1,IBL),PGMVS(1,1,IBL),GFL(:,:,:,IBL),&
          & ZW0_PHY,ZW0L_PHY,ZW0M_PHY,ZRCP0(1,1,1,ILL),ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL), &
          & ZPREHYD0_PHY,ZPREHYD0F_PHY,ZPRE0_PHY,ZPRE0F_PHY,ZXYB0_PHY, &
          & ZVCRS0(1,0,YYTVC0%M_VCASRSH,ILL), &
          & ZW9_PHY,ZRCP9(1,1,1,ILL),ZPHI9(1,0,ILL),ZPHIF9(1,1,ILL), &
          & ZPREHYD9_PHY,ZPREHYD9F_PHY,ZPRE9_PHY,ZPRE9F_PHY,ZXYB9_PHY, &
          & ZKOZO(1,1,ILL), &
-         & ZOROGL(1,ILL), ZOROGM(1,ILL),RATATH(IOFF),RATATX(IOFF), &
+         & ZOROGL(1,ILL), ZOROGM(1,ILL),YRCSGEOM(IBL)%RATATH,YRCSGEOM(IBL)%RATATX, &
          & ZCTY0(1,0,1,ILL), &
          & ZSLBUF1AU(1,1,ILL),PB2(1,1,IBL),&
          & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL), &
-         & SP_SB(1,1,1,IBL),SP_SG(1,1,IBL),SP_RR(1,1,IBL),&
-         & SD_VF(1,1,IBL),SD_VP(1,1,IBL),SD_VV(1,1,IBL),SD_VH(1,1,IBL), &
-         & SD_VA(1,1,IBL),SD_VC(1,1,IBL),SD_VD(1,1,IBL),SD_SFL(1,1,IBL),SD_SFO(1,1,IBL),&
+         & SP_SB(:,:,:,IBL),SP_SG(:,:,IBL),SP_RR(:,:,IBL),&
+         & SD_VF(:,:,IBL),SD_VP(:,:,IBL),SD_VV(:,:,IBL),SD_VH(:,:,IBL), &
+         & SD_VA(:,:,IBL),SD_VC(:,:,IBL),SD_VD(:,:,IBL),SD_SFL(:,:,IBL),SD_SFO(:,:,IBL),&
          & EMTD(1,1,IBL), EMTU(1,1,IBL), TRSW(1,1,IBL),RMOON(1,IBL),&
          & ZGPAR(1,1,ILL) ,ZDHSF, &
          & ZALB,ZCAPE,ZCLCC,ZCLCH,ZCLCL,ZCLCM,ZCLCT,ZCLPH,ZCT, &
@@ -818,8 +828,8 @@ DO JSPLIT=1,ILP
          & PTENDVD=ZSLBUF1AU(1,ISLB1VD9,ILL), &
          & PTENDGFL=ZSLBUF1AU(1,ISLB1GFL9,ILL), &
          & PTENDSP=ZSLBUF1AU(1,MSLB1SP9,ILL), &
-         & PGFLPT=GFLPT(1,1,1,IBL),&
-         & PGFLT1=PGFLT1(1,1,1,IBL),PGFL=GFL(1,1,1,IBL),&
+         & PGFLPT=GFLPT(:,:,:,IBL),&
+         & PGFLT1=PGFLT1(1,1,1,IBL),PGFL=GFL(:,:,:,IBL),&
          & PGMV=PGMV(1,1,1,IBL),PGMVS=PGMVS(1,1,IBL))
 
       ENDIF
@@ -833,11 +843,11 @@ DO JSPLIT=1,ILP
       IF (NCURRENT_ITER == 0 .AND. NPHYINT == 0) THEN
         CALL CPG_DIA(CDCONF,IST,IEND,ISTC,IENDC,ISTGLO,IDDHI, &
          & LLDIAB,LLADNMI,LLFSTEP,LLRESET,NMEANSTEPS, NXGSTTS,&
-         & GM(IOFF),GEMU(IOFF),GSQM2(IOFF),GELAM(IOFF), &
-         & GNORDL(IOFF),GNORDM(IOFF), &
-         & RCORI(IOFF),RCORIC(IOFF),RATATX(IOFF),RATATH(IOFF), &
+         & YRGSGEOM(IBL)%GM,YRGSGEOM(IBL)%GEMU,YRGSGEOM(IBL)%GSQM2,YRGSGEOM(IBL)%GELAM, &
+         & YRGSGEOM(IBL)%GNORDL,YRGSGEOM(IBL)%GNORDM, &
+         & YRGSGEOM(IBL)%RCORI,YRGSGEOM(IBL)%RCORIC,YRCSGEOM(IBL)%RATATX,YRCSGEOM(IBL)%RATATH, &
          & ZOROGL(1,ILL),ZOROGM(1,ILL), &
-         & PGMV(1,1,1,IBL),GFL(1,1,1,IBL), &
+         & PGMV(1,1,1,IBL),GFL(:,:,:,IBL), &
          & ZPRE0(1,0,ILL),ZPRE0F(1,1,ILL),ZXYB0(1,1,1,ILL), &
          & ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL),ZPHI0FL(1,1,ILL),ZPHI0FM(1,1,ILL), &
          & ZRCP0(1,1,1,ILL),ZCTY0(1,0,1,ILL),PB2(1,MSLB2VVEL,IBL),ZKENE0(1,1,ILL), &
@@ -847,7 +857,7 @@ DO JSPLIT=1,ILP
          & ZQCHA0L(1,1,ILL),ZQCHA0M(1,1,ILL), &
          & ZVCRS0(1,0,1,ILL),ZVCW0F(1,1,ILL),ZVCMUS0F(1,1,ILL),ZWDLW0F(1,1,ILL), &
          & ZRDLR0(1,0,1,ILL), &
-         & SD_VF(1,1,IBL),SP_SG(1,1,IBL),SP_SB(1,1,1,IBL),SP_RR(1,1,IBL),&
+         & SD_VF(:,:,IBL),SP_SG(:,:,IBL),SP_SB(:,:,:,IBL),SP_RR(:,:,IBL),&
          & ZDHSF, &
          & ZALB,ZCAPE,ZCLCC,ZCLCH,ZCLCL,ZCLCM,ZCLCT,ZCLPH,ZCT, &
          & ZDIFCQ,ZDIFCQN,ZDIFCQL,ZDIFCS,ZDIFTQ,ZDIFTQN,ZDIFTQL,ZDIFTS, &
@@ -874,9 +884,9 @@ DO JSPLIT=1,ILP
       IF (LSLDIA .AND. (NCURRENT_ITER == NSITER) .AND. NPHYINT == 0 ) THEN
         ! * Calculate and print SL dynamics diagnostics.
         CALL CPDYSLDIA(NPROMA,LLFSTEP,IST,IEND,NFLEVG, &
-         & GEMU(IOFF),GSQM2(IOFF),RCOLON(IOFF), & 
+         & YRGSGEOM(IBL)%GEMU,YRGSGEOM(IBL)%GSQM2,YRCSGEOM(IBL)%RCOLON, &
          & PGMVS(1,YT0%MSP,IBL),ZXYB0(1,1,YYTXYB0%M_DELP,ILL),ZPRE0F(1,1,ILL), &
-         & PGMV(1,1,YT0%MT,IBL),GFL(1,1,1,IBL),PEXTRA(1,1,1,IBL))
+         & PGMV(1,1,YT0%MT,IBL),GFL(:,:,:,IBL),PEXTRA(1,1,1,IBL))
       ENDIF
 
     ENDIF
@@ -890,28 +900,40 @@ DO JSPLIT=1,ILP
 
 !*       5.1   Call dynamics.
 
+      IF (YSD_ACT_VF%L_LSM) THEN
+        ZLSM(IST:IEND)=SD_VF(IST:IEND,YSD_VF%YLSM%MP,IBL)
+      ELSE
+        ZLSM(IST:IEND)=0.0_JPRB
+      ENDIF
+      IF (YSP_ACT_RR%L_T) THEN
+        ZTSOL(IST:IEND)=SP_RR(IST:IEND,YSP_RR%YT%MP0,IBL)
+      ELSE
+        ZTSOL(IST:IEND)=PGMV(IST:IEND,NFLEVG,YT0%MT,IBL)
+      ENDIF
+
       CALL CPG_DYN( &
        !---------------------------------------------------------------------
        ! - INPUT .
        & CDCONF,IST,IEND,ISTGLO,LLADNMI,ZDT, &
        & SLHDA(IOFF),SLHDD0(IOFF), &
-       & GM(IOFF),GNORDL(IOFF),GNORDM(IOFF),RCORI(IOFF),RCORIC(IOFF), &
-       & GOMVRL(IOFF),GOMVRM(IOFF),RATATX(IOFF),RATATH(IOFF), &
-       & OROG(IOFF),ZOROGL(1,ILL),ZOROGM(1,ILL), &
+       & YRGSGEOM(IBL)%GM,YRGSGEOM(IBL)%GNORDL,YRGSGEOM(IBL)%GNORDM,YRGSGEOM(IBL)%RCORI,YRGSGEOM(IBL)%RCORIC, &
+       & YRGSGEOM(IBL)%GOMVRL,YRGSGEOM(IBL)%GOMVRM,YRCSGEOM(IBL)%RATATX,YRCSGEOM(IBL)%RATATH, &
+       & YROROG(IBL)%OROG, &
+       & ZOROGL(1,ILL),ZOROGM(1,ILL), &
        & ZPRE0(1,0,ILL),ZXYB0(1,1,YYTXYB0%M_RDELP,ILL),ZUVH0(1,0,1,ILL), &
        & ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL),ZRCP0(1,1,1,ILL), &
        & ZCTY0(1,0,1,ILL),ZKENE0(1,1,ILL), &
        & ZSGRTL(1,1,ILL),ZSGRTM(1,1,ILL), &
        & ZVCRS0(1,0,1,ILL),ZVCW0F(1,1,ILL),ZWDLW0F(1,1,ILL), &
        & ZVCRSSA9F(1,1,ILL),ZRDLR0(1,0,1,ILL),ZRDLR9(1,0,1,ILL), &
-       & SD_VF(1,YSD_VF%YLSM%MP,IBL),SP_RR(1,YSP_RR%YT%MP0,IBL),ZQSOL(1,ILL), &
+       & ZLSM,ZTSOL,ZQSOL(1,ILL), &
        & ZATND(1,1,1,ILL), &
        & ZDBBC(1,ILL),ZRDPHI(1,1,ILL),ZGWT0(1,1,ILL),ZGWT9(1,1,ILL),&
        & ZNHX0(1,1,ILL),ZNHX9(1,1,ILL),&
-       & GFL(1,1,1,IBL), &
+       & GFL(:,:,:,IBL), &
        !---------------------------------------------------------------------
        ! - INPUT/OUTPUT .
-       & GFLPC(1,1,1,IBL),ZGWS(1,ILL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
+       & GFLPC(:,:,:,IBL),ZGWS(1,ILL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
        & ZSLBUF1AU(1,1,ILL),PB2(1,1,IBL),PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL), &
        & PGFLT1(1,1,1,IBL),GMVTNDSI_DDH(1,1,1,IBL))
     
@@ -920,7 +942,7 @@ DO JSPLIT=1,ILP
       IF (LLUSEPB1) THEN
         DO JFLD=1,NFLDSLB1
           DO JROF=ISTGLO,MIN(ISTGLO-1+NPROMA,IGPCOMP)
-            PB1(NSLCORE(JROF),JFLD)=ZSLBUF1AU(JROF-ISTGLO+1,JFLD,ILL)
+            PB1(YDSL%NSLCORE(JROF),JFLD)=ZSLBUF1AU(JROF-ISTGLO+1,JFLD,ILL)
           ENDDO
         ENDDO
       ENDIF
@@ -934,10 +956,10 @@ DO JSPLIT=1,ILP
        !---------------------------------------------------------------------
        ! - INPUT .
        & CDCONF,IST,IEND,ISTC,IENDC,IBL,ISTGLO,LLADNMI,LLDIAB, &
-       & GM(IOFF),ZQS(1,ILL), &
+       & YRGSGEOM(IBL)%GM,ZQS(1,ILL), &
        !---------------------------------------------------------------------
        ! - INPUT/OUTPUT .
-       & GFL(1,1,1,IBL),ZGPAR(1,1,ILL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL))
+       & GFL(:,:,:,IBL),ZGPAR(1,1,ILL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL))
 
 !     ------------------------------------------------------------------
 
@@ -986,6 +1008,8 @@ IF (ALLOCATED(ZXYB9_PHY)) DEALLOCATE(ZXYB9_PHY)
 
 IF (ALLOCATED(ZGPAR)) DEALLOCATE(ZGPAR)
 IF (ALLOCATED(ZSLBUF1AU)) DEALLOCATE(ZSLBUF1AU)
+
+IF (LMUSCLFA) CALL LFAFER(IMUSCLFA)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPG',1,ZHOOK_HANDLE)

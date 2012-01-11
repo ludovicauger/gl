@@ -42,6 +42,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
@@ -82,50 +83,55 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DIAG_DCYCLE',0,ZHOOK_HANDLE)
 !----------------------------------------------------------------------
 
-ZRG=1.0_JPRB/RG
-ZHSTEP=KSTEP*PTSTEP/3600.
-
-ID=ZHSTEP/24
-ZH=ZHSTEP-ID*24
-IH=NINT(ZH)
-JK1= 1+IH
-JK2=25+IH
-JK3=50+IH
-
-IF(KSTEP==0) THEN
-  PEXTRA(:,:,:)=0.0_JPRB
-ENDIF
-ZFIELD2D(:)=0.0_JPRB
-DO JK=1,KLEV
-  DO JL=KIDIA,KFDIA
-    ZDP=(PRS1(JL,JK)-PRS1(JL,JK-1))*ZRG
-    ZFIELD2D(JL)=ZFIELD2D(JL)+(PL(JL,JK)+PI(JL,JK))*ZDP
+IF (KLEV<74) THEN
+  WRITE(NULOUT,*)'WARNING!! ROUTINE DIAG_CYCLE ONLY WORKS for KLEV>=74 LEVELS'
+  WRITE(NULOUT,*)'IT WILL NOT BE EXECUTED, SO NO DIURNAL CYCLE FIELDS'
+ELSE
+  ZRG=1.0_JPRB/RG
+  ZHSTEP=KSTEP*PTSTEP/3600.
+  
+  ID=ZHSTEP/24
+  ZH=ZHSTEP-ID*24
+  IH=NINT(ZH)
+  JK1= 1+IH
+  JK2=25+IH
+  JK3=50+IH
+  
+  IF(KSTEP==0) THEN
+    PEXTRA(:,:,:)=0.0_JPRB
+  ENDIF
+  ZFIELD2D(:)=0.0_JPRB
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZDP=(PRS1(JL,JK)-PRS1(JL,JK-1))*ZRG
+      ZFIELD2D(JL)=ZFIELD2D(JL)+(PL(JL,JK)+PI(JL,JK))*ZDP
+    ENDDO
   ENDDO
-ENDDO
-DO JL=KIDIA,KFDIA
-! surface precip
-  PEXTRA(JL,JK1,1)=PEXTRA(JL,JK1,1)&
-                  &+( PFPLCL(JL,KLEV)+PFPLCN(JL,KLEV)&
-                  &  +PFPLSL(JL,KLEV)+PFPLSN(JL,KLEV) )*PTSTEP
-! surface sensible heat flux
-  PEXTRA(JL,JK2,1)=PEXTRA(JL,JK2,1)+PDIFTS(JL,KLEV)*PTSTEP
-! surface moisture flux
-  PEXTRA(JL,JK3,1)=PEXTRA(JL,JK3,1)+PDIFTQ(JL,KLEV)*PTSTEP
-
-! OLR
-  PEXTRA(JL,JK1,2)=PEXTRA(JL,JK1,2)+PFRTH(JL,0)*PTSTEP
-! cloudy OLR=OLR-clear sky OLR
-  PEXTRA(JL,JK2,2)=PEXTRA(JL,JK2,2)+(PFRTH(JL,0)-PFRTHC(JL,0))*PTSTEP
-! total column water
-  PEXTRA(JL,JK3,2)=PEXTRA(JL,JK3,2)+ZFIELD2D(JL)*PTSTEP
-
-! skin temperature
-  PEXTRA(JL,JK1,3)=PTL  (JL)
-! 2m temperature
-  PEXTRA(JL,JK2,3)=PTCFL(JL)
-! 2m specific humidity
-  PEXTRA(JL,JK3,3)=PQCFL(JL)
-ENDDO
+  DO JL=KIDIA,KFDIA
+  ! surface precip
+    PEXTRA(JL,JK1,1)=PEXTRA(JL,JK1,1)&
+                    &+( PFPLCL(JL,KLEV)+PFPLCN(JL,KLEV)&
+                    &  +PFPLSL(JL,KLEV)+PFPLSN(JL,KLEV) )*PTSTEP
+  ! surface sensible heat flux
+    PEXTRA(JL,JK2,1)=PEXTRA(JL,JK2,1)+PDIFTS(JL,KLEV)*PTSTEP
+  ! surface moisture flux
+    PEXTRA(JL,JK3,1)=PEXTRA(JL,JK3,1)+PDIFTQ(JL,KLEV)*PTSTEP
+  
+  ! OLR
+    PEXTRA(JL,JK1,2)=PEXTRA(JL,JK1,2)+PFRTH(JL,0)*PTSTEP
+  ! cloudy OLR=OLR-clear sky OLR
+    PEXTRA(JL,JK2,2)=PEXTRA(JL,JK2,2)+(PFRTH(JL,0)-PFRTHC(JL,0))*PTSTEP
+  ! total column water
+    PEXTRA(JL,JK3,2)=PEXTRA(JL,JK3,2)+ZFIELD2D(JL)*PTSTEP
+  
+  ! skin temperature
+    PEXTRA(JL,JK1,3)=PEXTRA(JL,JK1,3)+PTL  (JL)*PTSTEP
+  ! 2m temperature
+    PEXTRA(JL,JK2,3)=PEXTRA(JL,JK2,3)+PTCFL(JL)*PTSTEP
+  ! 2m specific humidity
+    PEXTRA(JL,JK3,3)=PEXTRA(JL,JK3,3)+PQCFL(JL)*PTSTEP
+  ENDDO
+ENDIF
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIAG_DCYCLE',1,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------------

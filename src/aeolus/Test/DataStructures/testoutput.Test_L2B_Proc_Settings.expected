@@ -80,10 +80,13 @@ REALACC(12)
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_BackscatterRatio(:) [is not associated]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_Extinction(:) [is not associated]
 ENDREALACC
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method  = Scat_Ratio_Undefined
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method2 = Scat_Ratio_Undefined
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%PartExt_Method     = PartExt_Method_Undefined
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%MolExt_Method      = MolExt_Method_Undefined
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method               = Scat_Ratio_Undefined
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method2              = Scat_Ratio_Undefined
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%PartExt_Method                  = PartExt_Method_Undefined
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%MolExt_Method                   = MolExt_Method_Undefined
+REALACC(12)
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Min_Altitude_for_Assuming_Rho_1 = [missing] [km]
+ENDREALACC
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Error_Quantifier_Params%ErrorQuantMethod_Mie       = ErrorQuantMethod_Mie_undefined
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Error_Quantifier_Params%ErrorQuantMethod_Rayleigh  = ErrorQuantMethod_Ray_undefined
 REALACC(12)
@@ -106,17 +109,18 @@ L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algor
 ENDREALACC
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Corrupt_Data_Detection_Params%Max_Signal_Derivative      = [miss] [PixelLevel]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Corrupt_Data_Detection_Params%Pixel_Saturation_Threshold = [miss] [PixelLevel]
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Mie_Height_Assignment_Method = undefined_height_assignment_method
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Copy_L1B_Mie_Core_Algo_Params    = false
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Mie_Height_Assignment_Method     = undefined_height_assignment_method
 REALACC(12)
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Mie_Height_Weight_Upper      = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Mie_Height_Weight_Upper          = [missing]
 ENDREALACC
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Skip_Mie_Non_Linearity_Corr  = false
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Skip_Mie_Non_Linearity_Corr      = false
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Extrapolate_Mie_Calibration_Data = false
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Use_Ref_Pulse_Zero_Freq      = false
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Use_Meas_Zero_Freq           = false
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Use_Ref_Pulse_Zero_Freq          = false
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Use_Meas_Zero_Freq               = false
 REALACC(12)
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Offset_Subtr_Col20_Weight    = [missing]
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%SNR_Threshold                = [seems not associated]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Offset_Subtr_Col20_Weight        = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%SNR_Threshold                    = [seems not associated]
 ENDREALACC
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%RBC_Algorithm_Params%Rayleigh_Height_Assignm_Method = undefined_height_assignment_method
 REALACC(12)

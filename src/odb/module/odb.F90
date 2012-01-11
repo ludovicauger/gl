@@ -31,7 +31,8 @@ PRIVATE
 
 INTERFACE
 #include "fodb_checkviewreg.h"
-#include "msgpass_obsdata.h"
+#include "msgpass_loaddata.h"
+#include "msgpass_storedata.h"
 END INTERFACE
 
 INTERFACE ODB_distribute
@@ -347,7 +348,7 @@ INTEGER(KIND=JPIM) :: rc
 INTEGER(KIND=JPIM) :: j, k, npoolidx
 INTEGER(KIND=JPIM) :: iounit, ntables, glbNpools, locNpools
 character(len=maxvarlen), allocatable :: ctable(:)
-INTEGER(KIND=JPIM) :: isave(1), tmp, jtbl, io_openmp, ichunk, iret, inumt
+INTEGER(KIND=JPIM) :: isave(1), tmp, jtbl, ichunk, iret, inumt
 INTEGER(KIND=JPIM) :: iprevious_numt
 INTEGER(KIND=JPIM), external :: get_max_threads
 character(len=dbnamelen) dbname
@@ -400,80 +401,8 @@ if (odbHcheck(handle, 'ODB_close')) then
 !--   Message-pass obs. data back to I/O PEs and perform write, if applicable
 
     if (db(handle)%io_method == 4) then
-      CALL util_igetenv('ODB_IO_OPENMP_'//trim(db(handle)%name), ODB_NMDI, io_openmp)
-      if (io_openmp == ODB_NMDI) then
-        CALL util_igetenv('ODB_IO_OPENMP', def_io_openmp, io_openmp)
-      endif
 
-      if (io_openmp == 1) then
-
-!     New since 5-Dec-2005: Call msgpass_obsdata in OpenMP-parallel fashion for each table
-
-        if (.not.associated(db(handle)%ctables)) then
-          ! "cache-in" db(handle)%ntables & db(handle)%ctables(:)
-          iret = ODB_getnames(handle, '*', 'table')
-          allocate(CLtables(iret))
-          iret = ODB_getnames(handle, '*', 'table', CLtables)
-          deallocate(CLtables)
-        endif
-
-        allocate(zdv(db(handle)%ntables))
-        zdv(:) = 0
-
-        allocate(io_order(db(handle)%ntables))
-        
-        iprevious_numt = OML_NUM_THREADS('OML_MSGPASS_OBSDATA_WRITE')
-
-        if (associated(db(handle)%io_volume)) then
-          CALL keysort(iret, db(handle)%io_volume, db(handle)%ntables, &
-                     & descending=.TRUE., & ! Write the most time consuming tables first
-                     & index=io_order, init=.TRUE.)
-          ichunk = 1
-        else
-          do jtbl=1,db(handle)%ntables
-            io_order(jtbl) = jtbl
-          enddo
-          inumt = OML_NUM_THREADS()
-          ichunk = (db(handle)%ntables + inumt - 1)/inumt
-        endif
-
-        zwaltim(1) = util_walltime()
-
-!$OMP PARALLEL PRIVATE(IRET,JTBL,j)
-!$OMP DO SCHEDULE(STATIC,ichunk)
-        DO j=1,db(handle)%ntables
-          jtbl = io_order(j)
-          CALL msgpass_obsdata(handle, 'w', -1, &
-                              & trim(db(handle)%ctables(jtbl)), iret, &
-                              & LDopenmp=.TRUE., &
-                              & Pdatavolume=zdv(jtbl)) ! false sharing in zdv(:) ?? 
-        ENDDO
-!$OMP END DO
-!$OMP END PARALLEL
-        zwaltim(2) = util_walltime()
-
-        inumt = OML_NUM_THREADS(iprevious_numt) ! Reset back to normal
-
-        deallocate(io_order)
-
-        if (ODBMP_myproc == 1) then
-          zsum_datavolume = sum(zdv)
-          write(0,'(1x,a,f8.1,a,f7.2,a,f8.1,a)') &
-           & '=== MSGPASS_OBSDATA of db="'//trim(db(handle)%name)// &
-           & '" for mode=w : ',zsum_datavolume,' MBytes in ',zwaltim(2) - zwaltim(1),&
-           & ' secs (',zsum_datavolume/(zwaltim(2) - zwaltim(1) + epsilon(zwaltim(1))),&
-           & ' MB/s)' 
-        endif
-   
-        deallocate(zdv)
-
-        CALL comm_iomap(handle, 2, rc) ! Propagate up-to-date IOAID's
-
-      else ! do *NOT* use I/O over OpenMP
-
-        CALL msgpass_obsdata(handle, 'w', -1, '*', rc)
-
-      endif ! if (io_openmp == 1) then ... else ...
+      CALL msgpass_storedata(handle, rc)
 
     endif ! if (db(handle)%io_method == 4) then ...
 
@@ -1740,7 +1669,7 @@ character(len=*), intent(in) :: dbname
 INTEGER(KIND=JPIM), intent(out) :: rc
 INTEGER(KIND=JPIM) :: j, npoolidx, is_new, is_readonly, jtbl, iret
 INTEGER(KIND=JPIM) :: glbNpools, locNpools, ntables, naid, io_grpsize
-INTEGER(KIND=JPIM) :: tmp(2), io_openmp, ichunk, iadd_vars
+INTEGER(KIND=JPIM) :: tmp(2), ichunk, iadd_vars
 INTEGER(KIND=JPIM) :: pool_excess, io_method_updated
 INTEGER(KIND=JPIM) :: inumt, iprevious_numt
 REAL(KIND=JPRB) ZHOOK_HANDLE, zwaltim(2), zsum_datavolume
@@ -1980,117 +1909,7 @@ if (.NOT.db(handle)%newdb) then
 
   if (db(handle)%io_method == 4) then
 !--   Read and message-pass obs. data to other processors
-    CALL util_igetenv('ODB_IO_OPENMP_'//trim(db(handle)%name), ODB_NMDI, io_openmp)
-    if (io_openmp == ODB_NMDI) then
-      CALL util_igetenv('ODB_IO_OPENMP', def_io_openmp, io_openmp)
-    endif
-
-    if (io_openmp == 1) then
-
-!     New since 5-Dec-2005: Call msgpass_obsdata in OpenMP-parallel fashion for each table
-
-      if (.not.associated(db(handle)%ctables)) then
-        ! "cache-in" db(handle)%ntables & db(handle)%ctables(:)
-        iret = ODB_getnames(handle, '*', 'table')
-        allocate(CLtables(iret))
-        iret = ODB_getnames(handle, '*', 'table', CLtables)
-        deallocate(CLtables)
-      endif
-
-      CALL comm_iomap(handle, 1, rc) ! Get up-to-date IOAID
-
-      allocate(iconsider(db(handle)%ntables))
-      iconsider(:) = 0
-
-      allocate(zdv(db(handle)%ntables))
-      zdv(:) = 0
-
-      allocate(io_order(db(handle)%ntables))
-        
-      do jtbl=1,db(handle)%ntables
-        zsum_datavolume = 0
-        do j=1,size(db(handle)%ioaid,dim=1)
-          if (db(handle)%ioaid(j,jtbl,IOAID_NROWS) > 0) then
-            zsum_datavolume = zsum_datavolume + db(handle)%ioaid(j,jtbl,IOAID_LENGTH)
-          endif
-        enddo
-        zdv(jtbl) = zsum_datavolume/(1024 * 1024)! in MBytes
-      enddo
-
-      CALL keysort(iret, zdv, db(handle)%ntables, &
-                  & descending=.TRUE., & ! Read the most time consuming tables first
-                  & index=io_order, init=.TRUE.)
-      ichunk = 1
-
-!      write(0,*)'== Predicted sizes'
-!      do j=1,db(handle)%ntables
-!        jtbl = io_order(j)
-!        write(0,'(2i5,2x,a,f20.1)') j,jtbl,trim(db(handle)%ctables(jtbl)),zdv(jtbl)
-!      enddo
-
-      zdv(:) = 0
-
-      iprevious_numt = OML_NUM_THREADS('OML_MSGPASS_OBSDATA_READ')
-
-      zwaltim(1) = util_walltime()
-
-!$OMP PARALLEL PRIVATE(IRET,JTBL,j)
-!$OMP DO SCHEDULE(STATIC,ichunk)
-      DO j=1,db(handle)%ntables
-        jtbl = io_order(j)
-        CALL msgpass_obsdata(handle, 'r', -1, &
-                            & trim(db(handle)%ctables(jtbl)), iret, &
-                            & LDopenmp=.TRUE., &
-                            & Pdatavolume=zdv(jtbl), &   ! false sharing in zdv(:) ?? 
-                            & Kconsider=iconsider(jtbl)) ! false sharing in iconsider(:) ?? 
-      ENDDO
-!$OMP END DO
-!$OMP END PARALLEL
-
-      zwaltim(2) = util_walltime()
-
-      inumt = OML_NUM_THREADS(iprevious_numt) ! Reset back to normal
-
-      if (ODBMP_myproc == 1) then
-        zsum_datavolume = sum(zdv)
-        write(0,'(1x,a,f8.1,a,f7.2,a,f8.1,a)') &
-         & '=== MSGPASS_OBSDATA of db="'//trim(db(handle)%name)// &
-         & '" for mode=r : ',zsum_datavolume,' MBytes in ',zwaltim(2) - zwaltim(1),&
-         & ' secs (',zsum_datavolume/(zwaltim(2) - zwaltim(1) + epsilon(zwaltim(1))),&
-         & ' MB/s)' 
-      endif
-
-      if (.not.db(handle)%readonly) then
-        !-- Remember input I/O-times for (potential) output-I/O
-        CALL ODBMP_global('SUM',zdv,ldreprod=.FALSE.)
-
-        if (.not.associated(db(handle)%io_volume)) then
-          allocate(db(handle)%io_volume(db(handle)%ntables))
-        endif
-        db(handle)%io_volume(:) = zdv(:)
-      endif
-
-!      write(0,*)'== Actual sizes'
-!      do j=1,db(handle)%ntables
-!        jtbl = io_order(j)
-!        write(0,'(2i5,2x,a,f20.1)') j,jtbl,trim(db(handle)%ctables(jtbl)),zdv(jtbl)
-!      enddo
-
-      deallocate(io_order)
-      deallocate(zdv)
-
-      DO jtbl=1,db(handle)%ntables
-        CALL cODB_consider_table(handle, trim(db(handle)%ctables(jtbl)), iconsider(jtbl), rc)
-      ENDDO
-
-      deallocate(iconsider)
-
-    else ! do *NOT* use I/O over OpenMP
-
-      CALL msgpass_obsdata(handle, 'r', -1, '*', rc)
-
-    endif ! if (io_openmp == 1) then ... else ...
-
+    CALL msgpass_loaddata(handle, rc)
   endif ! if (db(handle)%io_method == 4) then ...
 endif
 

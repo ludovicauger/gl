@@ -38,21 +38,27 @@ EQUIVALENCE (KA(1,1,1),ABSA(1,1)),(KB(1,7,1),ABSB(1,1))
 
 !  NAME     TYPE     PURPOSE
 !  ----   : ----   : ---------------------------------------------------
-! ABSA    : REAL
-! ABSB    : REAL
-! ABSCO2A : REAL     
-! ABSCO2B : REAL     
-! ABSN2OA : REAL     
-! ABSN2OB : REAL 
-! CFC12   : REAL     
-! CFC22ADJ: REAL     
-! FRACREFA: REAL    
-! FRACREFB: REAL    
-! H2OREF  : REAL    
-! KA      : REAL     
-! KB      : REAL     
-! N2OREF  : REAL    
-! O3REF   : REAL    
-! SELFREF : REAL     
+! ABSA    : REAL     absorption coefficient of major absorber for M reference tropospheric 
+!                    pressures and N reference tropospheric temperatures 
+! ABSB    : REAL     absorption coefficient of secondary absorber for M reference stratospheric
+!                    pressures and N reference stratospheric temperatures 
+! ABSCO2A : REAL     absorption coefficient for CO2 for M reference tropospheric 
+!                    pressures and N reference tropospheric temperatures 
+! ABSCO2B : REAL     absorption coefficient for CO2 for M reference stratospheric 
+!                    pressures and N reference stratospheric temperatures     
+! ABSN2OA : REAL     absorption coefficient for N2O for M reference tropospheric 
+!                    pressures and N reference tropospheric temperatures     
+! ABSN2OB : REAL     absorption coefficient for N2O for M reference stratospheric 
+!                    pressures and N reference stratospheric temperatures 
+! CFC12   : REAL     absorption coefficient for CFC-12
+! CFC22ADJ: REAL     absorption coefficient for CFC-22 (adjusted)
+! FRACREFA: REAL     distance from r and T reference tabulated points (troposphere)
+! FRACREFB: REAL     distance from r and T reference tabulated points (stratosphere)
+! H2OREF  : REAL     reference profile for H2O
+! KA      : REAL     absorption coefficient of major absorber (equiv. to ABSA)   
+! KB      : REAL     absorption coefficient of secondary absorber (equiv. to ABSB)   
+! N2OREF  : REAL     reference profile for N2O
+! O3REF   : REAL     reference profile for O3
+! SELFREF : REAL     self broadening coefficient for water vapour
 !     -----------------------------------------------------------------
 END MODULE YOERRTA8

@@ -20,7 +20,6 @@ TYPE(IO_SERV), INTENT (INOUT) :: YDIOS
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "posname.intfb.h"
-#include "sulunio_serv.intfb.h"
 #include "io_serv_hdr_grok_size.intfb.h"
 #include "io_serv_suiosctmpl.intfb.h"
 
@@ -253,11 +252,6 @@ IF (YDIOS%NPROC_IO /= 0) THEN
   IF (YDIOS%NMSG_LEVEL >= 2) YDIOS%LINFO = .TRUE.
   IF (YDIOS%NMSG_LEVEL >= 3) YDIOS%LDBUG = .TRUE.
 
-
-! setup of logical files
-
-  CALL SULUNIO_SERV
-
 ! Even IO server tasks must go through the mpi_comm_create (this is 
 ! a MPI barrier)
 
@@ -292,7 +286,7 @@ IF (YDIOS%NPROC_IO /= 0) THEN
 ! we need to force the number of OpenMP thread to 1
 ! otherwise MPL calls MPI_CREATE_GROUP via MPL_LOCOMM_CREATE
 !$  CALL OMP_SET_NUM_THREADS (1)
-    CALL MPL_INIT (KOUTPUT=1, LDENV=.FALSE.)
+!   CALL MPL_INIT (KOUTPUT=1, LDENV=.FALSE.)
 
   ELSEIF (YDIOS%NPROC_WR > 0) THEN
 

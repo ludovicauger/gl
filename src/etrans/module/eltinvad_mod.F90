@@ -18,7 +18,6 @@ USE ESPNSDEAD_MOD
 USE ELEINVAD_MOD
 USE EASRE1BAD_MOD
 
-#ifdef DOC
 
 !**** *ELTINVAD* - Inverse Legendre transform
 
@@ -70,7 +69,6 @@ USE EASRE1BAD_MOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        01-Dec-2004   A. Deckmyn    add KMLOC to EVDTUVAD call
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

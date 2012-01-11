@@ -38,8 +38,9 @@
 !     Modifications.
 !     --------------
 !
-!          NONE.
-!
+!      B.Krzeminski      31-08-2010  Increased jbufl,jbyte,kelem for Aeolus
+!      J. Munoz Sabater  Mars -2011  Changed value of jbufl,jbyte,kelem
+!                                    jbufl set the max limit (in bytes) for a single bulletin sent via GTS
 
 
        implicit none
@@ -52,11 +53,11 @@
        integer, parameter :: jsec2=  4096
        integer, parameter :: jsec3=   4
        integer, parameter :: jsec4=   2 
-       integer, parameter :: jbufl=8192
+       integer, parameter :: jbufl=  512000
        integer, parameter :: jbpw =  32
-       integer, parameter :: jkey=46
-       integer, parameter :: jbyte=512000
-       integer, parameter :: kelem=30000
+       integer, parameter :: jkey=  46
+       integer, parameter :: jbyte= 2048000 
+!       integer, parameter :: kelem=160000
        integer, parameter :: kvals=4096000
        integer, parameter :: nkey=13
        integer, parameter :: nvind=2147483647

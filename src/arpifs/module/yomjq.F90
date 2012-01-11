@@ -15,13 +15,10 @@ MODULE YOMJQ
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPRB, JPIM
-USE SPECTRAL_FIELDS_MOD
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
 IMPLICIT NONE
 SAVE
-
-LOGICAL :: LQEQB    ! Use B as model error covariance matrix
-LOGICAL :: LJQBAL   ! Use Jb balance operators in Jq
 
 LOGICAL :: LJQHCOR  ! Use horizontal correlations
 LOGICAL :: LJQVCOR  ! Use vertical   correlations

@@ -32,19 +32,20 @@ SUBROUTINE RTSETUP
 !     V Guidard      : 070223 - Add IASI (after A Collard)
 !     N Bormann      : 081002 - Attempt to remove awful hardcoding of max channel numbers
 !     V Guidard   02-Mar-2010 - Clean up AIRS neural network
+!     N Bormann      : 110308 - Add ntoplevels option (see rttov_ec)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE SATS_MIX , ONLY : LRTTOV_INTERPOL
-USE YOMVAR   , ONLY : LCO2
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  ,NPROC    ,LSCREEN
 USE YOMDIMO  , ONLY : NLSAT    ,NMXTCH   ,NPNAV   ,&
  & NPTNAV   ,NPNSAV  ,NPNSSV   ,NPNCV    ,NMXTCHU      
+USE YOMGEM   , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULERR   ,NULOUT   ,NULRAD
 USE YOMTVRAD , ONLY : NJPPF    ,NJPNSAT , O3CLRT   ,NVALCHAN, RADPRE  ,&
- & SATGRP_TABLE  , CO2BGE_S, CO2CLRT_S, CO2BGE_T, CO2CLRT_T, &
+ & SATGRP_TABLE  , &
  & MSENSOR_AIRS, MSENSOR_IASI, M__NumAIRSChans, M__NumIASIChans, &
  & M__MaxIASIChans
 USE YOEPHY   , ONLY : LERAIN , LEMWAVE
@@ -57,6 +58,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM), PARAMETER :: JPL100=43
 REAL(KIND=JPRB), DIMENSION(JPL100) :: ZLEVS
+REAL(KIND=JPRB)    :: ZIFS_MODEL_TOP
 INTEGER(KIND=JPIM) :: I,IPPF,IPNSAT,IPLEV,IPCH,IPCHUS,IPNAV,IPNSSV,IPNCV,IPNSAV
 INTEGER(KIND=JPIM), ALLOCATABLE :: INUMCHS(:)
 INTEGER(KIND=JPIM) :: IU,IIU1,ISATGRP_DIM,IERROR
@@ -92,6 +94,7 @@ NPNAV=4
 IPNAV=NPNAV
 IF (NGHG > 0) IPNAV=4+JPGHG
 NPTNAV=IPNAV
+ZIFS_MODEL_TOP = YRVAB%VAF(1)
 
 ! Restrict initialised channels for kilochannel sounders:
 ALLOCATE(INUMCHS(ISATGRP_DIM))
@@ -110,8 +113,8 @@ CALL RTTVI(NPROC,MYPROC,IERR,IPPF,IPNSAT,IPLEV,IPCH,IPCHUS, &
  & ISATGRP_DIM,LRTTOV_INTERPOL,JPL100,NMXTCH,  & 
  & SATGRP_TABLE(:)%rtcoef_pos,SATGRP_TABLE(:)%rtseries,                     &
  & SATGRP_TABLE(:)%rtid,SATGRP_TABLE(:)%sensor, INUMCHS,                    &
- & NVALCHAN,                                                                &
- & ZLEVS,IIU1,LLAEROSOL,&
+ & NVALCHAN,ZIFS_MODEL_TOP,SATGRP_TABLE(:)%ntoplevels,                      &
+ & ZLEVS,LLAEROSOL,&
  & (SATGRP_TABLE(:)%cld_rtcalc_screen .AND. LSCREEN) &
  &  .OR.SATGRP_TABLE(:)%cld_rtcalc_assim)  
 
@@ -198,14 +201,6 @@ O3CLRT=(/&
  & 0.778113E-07_JPRB, 0.757306E-07_JPRB, 0.711752E-07_JPRB, 0.663465E-07_JPRB,&
  & 0.616040E-07_JPRB, 0.567638E-07_JPRB, 0.521222E-07_JPRB, 0.479273E-07_JPRB,&
  & 0.443969E-07_JPRB, 0.419678E-07_JPRB, 0.409984E-07_JPRB /)  
-
-! -- CO2 climatology for RT-model. (R.Engelen).
-IF(LCO2) THEN
-  CO2BGE_S  = 30.0_JPRB             
-  CO2BGE_T  = 30.0_JPRB             
-  CO2CLRT_S=375.0_JPRB
-  CO2CLRT_T=378.0_JPRB
-ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !     ------------------------------------------------------------------

@@ -55,6 +55,7 @@ SUBROUTINE SUBFPOS
 !      R. El Khatib     20-May-2005 NFPWIDE moved to YOMFPDS
 !      K. Yessad: 27-02-2007 Optimisation of distributed memory in FULL-POS
 !      K. Yessad Aug-2007: allow to relax the C1 constraint (NDLNPR=0) in NH
+!      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -63,14 +64,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPOS
 USE YOMFPC   , ONLY : LTRACEFP
-USE YOMMP    , ONLY : NAFPB1
-USE YOMWFPDS , ONLY : NFPWIDE
 USE YOMRFPDS , ONLY : NRFPOS
 USE YOMFPDIM , ONLY : NFPAUXB
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT  , &
  & NFPBLOFF ,NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP,NFPSORT_DEP, &
  & NFPBLOFF_DEP
 USE YOMFPG   , ONLY : LFPDISTRIB
+USE EINT_MOD , ONLY : YRFP
 
 !     ------------------------------------------------------------------
 
@@ -198,8 +198,8 @@ IF (LFPOS) THEN
 
 ELSE
 
-  NFPWIDE=0
-  NAFPB1=0
+  YRFP%NSLWIDE=0
+  YRFP%NASLB1=0
   NFPAUXB=0
 
 ENDIF

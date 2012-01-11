@@ -18,18 +18,17 @@ USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMCT0  , ONLY: NSTART, NSTOP
 USE YOMCT3  , ONLY: NSTEP
 USE YOMLUN  , ONLY: NULOUT
-USE YOMVAR  , ONLY: NUPTRA, LINITCV
+USE YOMVAR  , ONLY: NUPTRA
 USE YOMMODEL_ERROR, ONLY: NDIM_MODERR, NCOMP_MODERR, NSTEP_MODERR, NSERR, &
                      & NVE3GP, NVE2GP, NGRBMERRGP, GPMODERR, GPFGMODERR, &
                      & NVE3SP, NVE2SP, NGRBMERRSP, SPMODERR, SPFGMODERR, &
-                     & LFGMODERR, SPMODERR_HYB, GPMODERR_HYB, &
-                     & NTYPE_MODERR
-USE GRIDPOINT_FIELDS_MIX
-USE SPECTRAL_FIELDS_MOD
+                     & LFGMODERR
+USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=), GRIDPOINT_FIELD, SELF_ADD, DEALLOCATE_GRID, ALLOCATE_GRID
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, SELF_ADD, DEALLOCATE_SPEC, ALLOCATE_SPEC
 
 IMPLICIT NONE
 
-CHARACTER(LEN=14) :: clfile, clfile_diag
+CHARACTER(LEN=14) :: clfile
 TYPE(gridpoint_field) :: YLGRID
 TYPE(spectral_field)  :: YLSPEC
 INTEGER(KIND=JPIM) :: jj, js, isave, istperr, icomp
@@ -52,11 +51,6 @@ CALL ALLOCATE_SPEC(YLSPEC,NSERR,0,NVE3SP,NVE2SP,0,NGRBMERRSP)
 ! Book-keeping for model error components
 istperr=(NSTOP-NSTART)/NSTEP_MODERR
 NSTEP=NSTART
-IF (LINITCV .AND. (NTYPE_MODERR == 4 .OR.NTYPE_MODERR == 5)) THEN
-!GR: in this cases no model error at window-start, to be consistent with sumoderr!!!!!
-  istperr=(NSTOP-NSTART)/(NSTEP_MODERR+1)
-  NSTEP=NSTEP+istperr
-ENDIF
 icomp=0
 
 ! Save model error
@@ -67,20 +61,9 @@ DO js=1,NSTEP_MODERR
     YLGRID=GPMODERR(icomp)
     YLSPEC=SPMODERR(icomp)
 
-    IF (NTYPE_MODERR == 5) THEN
-        clfile_diag(1:14)='spmoderdiaXXYY'
-        WRITE(clfile_diag(11:12),'(I2.2)')NUPTRA
-        WRITE(clfile_diag(13:14),'(I2.2)') icomp
-        CALL WRMODERR(clfile_diag,YLSPEC,YLGRID,jj)
-        CALL SELF_ADD(YLGRID,GPMODERR_HYB(icomp))
-        CALL SELF_ADD(YLSPEC,SPMODERR_HYB(icomp))
-        write(nulout,*) 'nstep of moderr saving:',nstep
-        call spectral_norm(ylspec,' savmoderr: before writing reconstructed increments to file')
-    ELSE
-      IF (LFGMODERR) THEN
-        CALL SELF_ADD(YLGRID,GPFGMODERR(icomp))
-        CALL SELF_ADD(YLSPEC,SPFGMODERR(icomp))
-      ENDIF
+    IF (LFGMODERR) THEN
+      CALL SELF_ADD(YLGRID,GPFGMODERR(icomp))
+      CALL SELF_ADD(YLSPEC,SPFGMODERR(icomp))
     ENDIF
     clfile(1:14)='spmoderrinXXYY'
     WRITE(clfile(11:12),'(I2.2)')NUPTRA

@@ -56,6 +56,8 @@ SUBROUTINE SURAD
 !                               max channel numbers in rtsetup
 !     R. El Kathib   : 28-08-09 Optimization.
 !     A Fouilloux    :23/03/2010 Add a new codetype for meris (NTCWC)
+!     A Geer         :29/11/2010 Event and status summary in costfunction table
+!     N Bormann      : 08-03-11 Introduce ntoplevels (see rttov_ec)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,8 +82,10 @@ USE YOMTVRAD , ONLY : NVALCHAN ,NJPPF    ,&
 ! BEN do not use for now, MSENSOR_MODIS
 USE YOMDB
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, NPRTBINS
-USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB   ,NSTRO3   ,NSSMI   , NTCWC
+USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB   ,NSTRESAT   ,NSSMI   , NTCWC
 USE YOMANCS, ONLY  : NMDI
+USE YOMNMEV, ONLY : NODEV1
+USE YOEPHY   , ONLY : LESMOS
 USE SATS_MIX , ONLY : LRTCALC_HRETR,LCLD_RTCALC_ASSIM,LCLD_RTCALC_SCREEN
 
 IMPLICIT NONE
@@ -110,7 +114,7 @@ END INTERFACE
 
 #include "getsatid.intfb.h"
 #include "rtsetup.intfb.h"
-
+#include "smos_obsop_setup.intfb.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('SURAD',0,ZHOOK_HANDLE)
@@ -156,7 +160,7 @@ IF(IRET > 0) THEN
 ENDIF
 DO J=2,IRET
   ICDTYP=ROBSU(J,MDB_CODETYPE_AT_HDR)
-  IF (ICDTYP == NSTRO3 ) THEN
+  IF (ICDTYP == NSTRESAT ) THEN
     IF(ROBSU(J,MDB_SATID_AT_SAT) /= ROBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
        & ICDTYP                  /= ICDTYP_LAST .OR. &
        & ROBSU(J,MDBSSIA)        /= ROBSU(ILEN,MDBSSIA) .OR. &
@@ -215,7 +219,7 @@ do j=1,ISATGRP_DIM
   ENDIF
   ISATIDLIST(j,1)=ISATID
   ISATIDLIST(j,2)=ICDTYP
-  IF (ICDTYP == NSTRO3) THEN
+  IF (ICDTYP == NSTRESAT) THEN
     SATGRP_TABLE(J)%retrtype = ROBSU(j,MDB_RETRTYPE_AT_HDR)
    WRITE(IU,*) ' ISATIDLIST: ',j,ISATIDLIST(j,1),ISATIDLIST(j,2),ISENSOR,&
      & SATGRP_TABLE(J)%retrtype
@@ -236,6 +240,7 @@ do j=1,ISATGRP_DIM
   SATGRP_TABLE(J)%rtseries_ix  = -9
   SATGRP_TABLE(J)%rtsubtype_ix = -9
   SATGRP_TABLE(J)%nrtchannels  = -9
+  SATGRP_TABLE(J)%ntoplevels   = 0
 
   IF(ICDTYP /= NGTHRB .AND. ICDTYP /= NSSMI .AND. ICDTYP /= NTCWC) THEN
     SATGRP_TABLE(J)%rtcoef_pos = -9                 ! No RT required
@@ -265,6 +270,8 @@ IF (LLABORT) CALL ABORTDB('SURAD', 'ISENSOR(S) OUT OF RANGE', -1)
 do J=1,NSATGRP
   ALLOCATE(JOT(NSATEM)%jost(j)%cost (JPXVAR,NPRTBINS))
   ALLOCATE(JOT(NSATEM)%jost(j)%count(JPXVAR,NPRTBINS))
+  ALLOCATE(JOT(NSATEM)%jost(j)%countall(JPXVAR,NPRTBINS))
+  ALLOCATE(JOT(NSATEM)%jost(j)%event1(JPXVAR,NODEV1))
   ALLOCATE(JOT(NSATEM)%jost(j)%obimpact(JPXVAR,NPRTBINS))
 
   ICDTYP=SATGRP_TABLE(J)%codetype
@@ -275,11 +282,14 @@ do J=1,NSATGRP
   JOT(NSATEM)%jost(J)%bgerr(:)    = 0.0_JPRB
   JOT(NSATEM)%jost(J)%obimpact(:,:) = 0.0_JPRB
   JOT(NSATEM)%jost(J)%count(:,:)    = 0
+  JOT(NSATEM)%jost(J)%countall(:,:) = 0
+  JOT(NSATEM)%jost(J)%status(:,:)   = 0
+  JOT(NSATEM)%jost(J)%event1(:,:)   = 0
   JOT(NSATEM)%jost(J)%sname(1:32) = '                                '
   WRITE(JOT(NSATEM)%jost(J)%sname(12:16),'(I5)') SATGRP_TABLE(J)%bufrid  
 
 ! Ozone layer data
-  IF(ICDTYP == NSTRO3) THEN
+  IF(ICDTYP == NSTRESAT) THEN
     IF(SATGRP_TABLE(J)%retrtype == 1) THEN
       JOT(NSATEM)%jost(J)%sname(1:8)='GRG AK  '
     ELSE
@@ -513,7 +523,7 @@ CALL GSTATS(1784,1)
 
 
 do j=1,NSATGRP
-  WRITE(IU,'(1x,2A,8(/A,I7),2(/A,L1))')&
+  WRITE(IU,'(1x,2A,9(/A,I7),2(/A,L1))')&
    & ' JOT-sname: ',JOT(NSATEM)%jost(min(j,NSATGRP))%sname,&
    & ' SATGRP_TABLE%satgroup: ',  SATGRP_TABLE(J)%satgroup,&
    & '             %codetype: ',  SATGRP_TABLE(J)%codetype,&
@@ -523,6 +533,7 @@ do j=1,NSATGRP
    & '             %rtsubtype: ', SATGRP_TABLE(J)%rtsubtype,&
    & '             %rtcoef_pos: ',SATGRP_TABLE(J)%rtcoef_pos,&
    & '             %rtseries: ',  SATGRP_TABLE(J)%rtseries,&    
+   & '             %ntoplevels: ',SATGRP_TABLE(J)%ntoplevels,&
    & '             %cld_rtcalc_screen:',SATGRP_TABLE(J)%cld_rtcalc_screen,&
    & '             %cld_rtcalc_assim:',SATGRP_TABLE(J)%cld_rtcalc_assim
   IF(SATGRP_TABLE(J)%nrtchannels > 0 ) THEN
@@ -549,6 +560,14 @@ IF (.NOT. LVARBC) THEN
     WRITE(IU,*)'SURAD: NO SATEMS IN CMA'
   ENDIF
 ENDIF
+
+ ! Setup radiative transfer code for L-band
+ IF (LSCREEN) THEN
+    IF (LESMOS) THEN
+         CALL SMOS_OBSOP_SETUP
+         WRITE(NULOUT,*) 'SURAD: setting up CMEM rad transfer'
+    ENDIF
+ ENDIF
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

@@ -13,7 +13,7 @@ SET $refdt_l=0; // Left delta margin  (usually : - hh0000/2 + 1 minute)
 SET $refdt_r=0; // Right delta margin (usually : + hh0000/2 ... exact)
 
 CREATE VIEW fb_gettypes AS
-  SELECT DISTINCT subtype, bufrtype, satellite_instrument
+  SELECT DISTINCT subtype, bufrtype
     FROM hdr
    WHERE ( $use_twindow = 0) OR
           ( $use_twindow > 0 AND

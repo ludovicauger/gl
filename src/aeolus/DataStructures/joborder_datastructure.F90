@@ -35,7 +35,9 @@ module JobOrder_DataStructure
   ! 01-Oct-2008 J. de Kloe  remove the optional workaround in some routines,
   !                         and make a number of string truncations 
   !                         explicit to avoid warnings with gfortran
-  !
+  ! 07-Dec-2010 J. de Kloe  adapted some comments on the order_type field
+  !                         (used to define the file_class field in the FH in
+  !                         our product files)
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -457,20 +459,15 @@ contains
 ! Order_Type field, and check that it has 4 characters, and nothing more.
 
     ! check the Order_Type
-    ! should be one of: NRT, SYSTEMATIC, REPROCESSING, SUBS
-    ! JK: 03-Apr-2007, updated to the list currently defined in our
-    !     example  WorkstationConfigurationFile.
-    ! new list is: NRT, OFFL, RPRO, Reprocess, Systematic, Backlog_Processing
+    ! should be one of: OPER, RPRO, TEST
 !    select case(trim(Global_Configuration%Order_Type))
-!    case("NRT","OFFL","RPRO","Reprocess","Systematic","Backlog_Processing")
+!    case("OPER","RPRO","TEST")
 !       ! ok, this is a known Order_Type
 !    case default
 !       call logmsg(log_error,"ERROR in Check_Global_Configuration():"//&
 !            " this JobOrder requests an Order_Type: ["//&
 !            trim(Global_Configuration%Order_Type)//"] but the allowed"//&
-!            " types are: "//&
-!            "[NRT|OFFL|RPRO|Reprocess|SYSTEMATIC|Backlog_Processing]")
-!!            "[NRT|SYSTEMATIC|REPROCESSING|SUBS]")
+!            " types are: "//"[OPER|RPRO|TEST]")
 !       problem_found = .true.
 !    end select
 

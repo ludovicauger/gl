@@ -55,7 +55,7 @@ TYPE(type_varbc), ALLOCATABLE :: YLVARBC2(:)
 
 IF (lhook) CALL dr_hook('MERGE_VARBC',0,zhook_handle)
 
-CALL SULUN(NULOUT)
+CALL SULUN
 
 WRITE(NULERR,'(/,a)') 'BEGINNING OF MERGE_VARBC'
 

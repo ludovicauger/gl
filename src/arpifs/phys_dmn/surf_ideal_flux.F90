@@ -1,28 +1,50 @@
 SUBROUTINE SURF_IDEAL_FLUX(LDAROME,KIDIA, KFDIA, KLON, PZ, PRHOA, PSFORC, &
           &       PTS, PQS, PU, PV, PTHETAS, PSFTH, PSFTQ, PSFU, PSFV)
 
-!     ------------------------------------------------------------------
-!           Computes the surface fluxes for the temperature, 
-!             vapor and  horizontal components of the wind  
-!                         in ideal cases
-!     ------------------------------------------------------------------
-
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMRIP   , ONLY : RSTATI
-USE YOMLSFORC
+USE YOMLSFORC, ONLY : NLH_FORC_DEB, NLH_FORC_NUM, NSH_FORC_DEB, NSH_FORC_NUM,&
+ & NT_LH_ADV_TIME, NT_SH_ADV_TIME, RZ0_FORC
 USE YOMPHYDS , ONLY : NSFORC
 
-USE YOMCST   , ONLY : RG, RD, RV, RPI, RCPD, RLVTT, RALPD, RALPS, RALPW, &
+USE YOMCST   , ONLY : RG, RD, RV, RCPD, RLVTT, RALPD, RALPS, RALPW, &
  &          RBETD, RBETS, RBETW, RCPV, RCS, RCW, RETV, RGAMD, RGAMS, RGAMW, &
  &          RLSTT, RTT
-USE YOMPHY0   ,ONLY : VKARMN
 !USE MODE_SBLS
 !USE MODD_CSTS
 !USE MODD_SURF_PAR,  ONLY : XUNDEF
 
-!     ------------------------------------------------------------------
+!**** *SURF_IDEAL_FLUX
+
+!     Purpose.
+!     --------
+!           Computes the surface fluxes for the temperature, 
+!           vapor and  horizontal components of the wind  
+!           in ideal cases
+
+!**   Interface.
+!     ----------
+!        *CALL* *SURF_IDEAL_FLUX*
+
+!----------------------------------------------------------------
+!        Explicit arguments :     
+!        --------------------     
+
+!        Implicit arguments :
+!        --------------------
+
+!   References:
+!   -----------
+
+!   Author:
+!   ------
+   
+!   Modifications:
+!   -------------
+!   2011-06: M. Jerczynski - some cleaning to meet norms
+
+!   ------------------------------------------------------------------
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
@@ -44,8 +66,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)    :: PSFTH(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)    :: PSFTQ(KLON)
 
 !     ------------------------------------------------------------------
-INTEGER(KIND=JPIM) :: JLON, JFORC, JT, IINDA, IINDB, JITER
-REAL(KIND=JPRB) :: ZA, ZB, ZEPS, ZINT, ZWIND(KLON), ZZ(KLON), ZZ0(KLON), ZBFLX(KLON)
+INTEGER(KIND=JPIM) :: JLON, JT, IINDA, IINDB
+REAL(KIND=JPRB) :: ZA, ZB, ZEPS, ZINT, ZWIND(KLON), ZZ(KLON), ZZ0(KLON)
 REAL(KIND=JPRB) :: ZUSTAR(KLON),ZLMO(KLON),ZRS(KLON),ZQS(KLON),ZQ0(KLON),ZE0(KLON),ZLH(KLON)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE,ZDELTA
 
@@ -117,7 +139,7 @@ DO JLON=KIDIA,KFDIA
 ENDDO  
 
 !* water mixing ratio
-!
+
 ZRS(:) = 0._JPRB
 ZQS(:)  = PQS(:) 
 
@@ -155,14 +177,14 @@ IF (LDAROME) THEN
    WHERE (ZWIND>0.)
      PSFU(:) = - PRHOA(:) * ZUSTAR(:)**2 * PU(:) / ZWIND(:)
      PSFV(:) = - PRHOA(:) * ZUSTAR(:)**2 * PV(:) / ZWIND(:)
-   END WHERE
+   ENDWHERE
 ELSE
    PSFTH(:) = -PSFTH(:) 
    PSFTQ(:) = -PSFTQ(:) / ZLH(:)
    WHERE (ZWIND>0.)
      PSFU(:) = + PRHOA(:) * ZUSTAR(:)**2 * PU(:) / ZWIND(:)
      PSFV(:) = + PRHOA(:) * ZUSTAR(:)**2 * PV(:) / ZWIND(:)
-   END WHERE
+   ENDWHERE
 ENDIF
 
 

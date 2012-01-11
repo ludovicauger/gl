@@ -85,7 +85,7 @@ USE YOMFA    , ONLY :   YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
 USE YOMVAR   , ONLY : LTWGRA
 USE YOMDYNA  , ONLY : LNHX
 USE YOMSENS  , ONLY : LGRVOL
-USE YOMGEM   , ONLY : NGPTOT   ,VP00
+USE YOMGEM   , ONLY : NGPTOT!   ,YRVAB
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC   
 USE YOMSP    , ONLY : SP5SP    ,SPDIV    ,SPGFL    ,SPOR     ,SPSP     ,&
  & SPSPD    ,SPSVD    ,SPVOR    ,SPT      ,SPUB     ,&
@@ -496,7 +496,7 @@ IF (IFLDSPG > 0) THEN
                 ELSE
 !                 In variational, SP5SP is corrupted by COSJC and COSJG
 !                 Use approximate Ps=1015hPa
-                  ZGD5SP(1:NGPTOT)=LOG(VP00)
+!                 ZGD5SP(1:NGPTOT)=LOG(YRVAB%VP00)
                 ENDIF
                 ZGDSP(1:NGPTOT)=ZGDSP(1:NGPTOT)/EXP(ZGD5SP(1:NGPTOT))
                 IF (LELAM) THEN

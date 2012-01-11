@@ -3,8 +3,7 @@
 !OCL NOEVAL
 SUBROUTINE LARCHE2TL(KPROMA,KSTART,KPROF,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
- & PLOCEN,PMUCEN,PCOLON,PSILON,&
- & PGEMU,PGSQM2,PGECLO,PGESLO,&
+ & PLOCEN,PMUCEN,YDGSGEOM,YDCSGEOM,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
  & KROT,PLON,PLAT,PQX,PQY,&
@@ -32,57 +31,53 @@ SUBROUTINE LARCHE2TL(KPROMA,KSTART,KPROF,&
 !        --------------------
 
 !        INPUT:
-!          KPROMA  - horizontal dimension.
-!          KSTART  - first element of arrays where computations are performed.
-!          KPROF   - depth of work.
-!          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
-!          PDSTRET - 2*c (where c is the stretching factor).
-!          PC2M1   - c*c-1.
-!          PC2P1   - c*c+1.
-!          PI      - number PI
-!          PDEPI   - 2 * PI
-!          PLOCEN  - geographic longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographic latitude of the stretching pole.
-!          PCOLON  - cosinus of the g.p. longitude on the computational sphere.
-!          PSILON  - sinus of the g.p. longitude on the computational sphere.
-!          PGEMU   - sinus of the grid-point geographic latitude.
-!          PGSQM2  - cosinus of the grid-point geographic latitude.
-!          PGECLO  - cosinus of the grid-point geographic longitude.
-!          PGESLO  - sinus of the grid-point geographic longitude.
-!          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic lon and lat).
-!          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic lon and lat).
-!          PSINLA  - sinus of the interpolation point geographic latitude.
-!          PCOPHI  - cosinus of the geographic angle between the
-!                    interpolation point and the grid-point.
+!          KPROMA   - horizontal dimension.
+!          KSTART   - first element of arrays where computations are performed.
+!          KPROF    - depth of work.
+!          KSTTYP   - 1: Not tilted pole;  2: Tilted pole.
+!          PDSTRET  - 2*c (where c is the stretching factor).
+!          PC2M1    - c*c-1.
+!          PC2P1    - c*c+1.
+!          PI       - number PI
+!          PDEPI    - 2 * PI
+!          PLOCEN   - geographic longitude of the stretching pole.
+!          PMUCEN   - sinus of the geographic latitude of the stretching pole.
+!          YDGSGEOM - grid point geometry.
+!          YDCSGEOM - computational sphere geometry.
+!          PCOSCO   - cos(Longitude-Longitude(grid-point))*cos(Latitude)
+!                     of the interpolation point (geographic lon and lat).
+!          PSINCO   - sin(Longitude-Longitude(grid-point))*cos(Latitude)
+!                     of the interpolation point (geographic lon and lat).
+!          PSINLA   - sinus of the interpolation point geographic latitude.
+!          PCOPHI   - cosinus of the geographic angle between the
+!                     interpolation point and the grid-point.
 ! ----------------------- trajectory variables -------------------------
-!          PCOSCO5 - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic lon and lat).
-!          PSINCO5 - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic lon and lat).
-!          PSINLA5 - sinus of the interpolation point geographic latitude.
-!          PCOPHI5 - cosinus of the geographic angle between the
-!                    interpolation point and the grid-point.
+!          PCOSCO5  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
+!                     of the interpolation point (geographic lon and lat).
+!          PSINCO5  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
+!                     of the interpolation point (geographic lon and lat).
+!          PSINLA5  - sinus of the interpolation point geographic latitude.
+!          PCOPHI5  - cosinus of the geographic angle between the
+!                     interpolation point and the grid-point.
 ! ----------------------------------------------------------------------
-!          KROT    - KROT=1: computation of the elements po and pq
-!                    of the wind displacement matrix.
-!                    KROT=0: no computation.
+!          KROT     - KROT=1: computation of the elements po and pq
+!                     of the wind displacement matrix.
+!                     KROT=0: no computation.
 
 !        OUTPUT:
-!          PLON    - longitude of the interpolation point in the
-!                    computational sphere.
-!          PLAT    - latitude of the interpolation point in the
-!                    computational sphere.
-!          PQX     - first element of the wind displacement matrix (p,q).
-!          PQY     - second element of the wind displacement matrix (p,q).
+!          PLON     - longitude of the interpolation point in the
+!                     computational sphere.
+!          PLAT     - latitude of the interpolation point in the
+!                     computational sphere.
+!          PQX      - first element of the wind displacement matrix (p,q).
+!          PQY      - second element of the wind displacement matrix (p,q).
 ! ----------------------- trajectory variables -------------------------
-!          PLON5   - longitude of the interpolation point in the
-!                    computational sphere.
-!          PLAT5   - latitude of the interpolation point in the
-!                    computational sphere.
-!          PQX5    - first element of the wind displacement matrix (p,q).
-!          PQY5    - second element of the wind displacement matrix (p,q).
+!          PLON5    - longitude of the interpolation point in the
+!                     computational sphere.
+!          PLAT5    - latitude of the interpolation point in the
+!                     computational sphere.
+!          PQX5     - first element of the wind displacement matrix (p,q).
+!          PQY5     - second element of the wind displacement matrix (p,q).
 ! ----------------------------------------------------------------------
 
 !        Implicit arguments :
@@ -112,6 +107,9 @@ SUBROUTINE LARCHE2TL(KPROMA,KSTART,KPROF,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMGC    , ONLY : TGSGEOM
+USE YOMGEM   , ONLY : TCSGEOM
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -127,12 +125,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PI
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA(KPROMA) 
@@ -224,8 +218,7 @@ IF(KSTTYP == 1.AND.(.NOT.LLSTR)) THEN
 
   CALL LARCHE25(KPROMA,KSTART,KPROF,&
    & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
-   & PLOCEN,PMUCEN,PCOLON,PSILON,&
-   & PGEMU,PGSQM2,PGECLO,PGESLO,&
+   & PLOCEN,PMUCEN,YDGSGEOM,YDCSGEOM,&
    & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
    & KROT,PLON5,PLAT5,PQX5,PQY5,&
    & ZCOSLR5,ZCOSLA5,ZCOSL25,ZXX5,ZYY5,ZZW5,ZZA5,ZDECO5,Z1ST5,&
@@ -241,13 +234,13 @@ IF(KSTTYP == 1.AND.(.NOT.LLSTR)) THEN
     PLAT(JROF)=ZMU/ZCOSLA5(JROF)
 
     IF (ABS(ZZA5(JROF)) >= SQRT(0.5_JPRB)) THEN
-      ZXX=PCOLON(JROF)*PCOSCO(JROF) &
-       & -PSILON(JROF)*PSINCO(JROF)  
+      ZXX=YDCSGEOM%RCOLON(JROF)*PCOSCO(JROF) &
+       & -YDCSGEOM%RSILON(JROF)*PSINCO(JROF)  
       ZZW=(ZXX-ZXX5(JROF)*ZCOSLA(JROF)/ZCOSLA5(JROF))/ZCOSLA5(JROF)
       PLON(JROF)=-ZZW/ZZA5(JROF)
     ELSE
-      ZYY(JROF)=PSILON(JROF)*PCOSCO(JROF)&
-       & +PCOLON(JROF)*PSINCO(JROF)  
+      ZYY(JROF)=YDCSGEOM%RSILON(JROF)*PCOSCO(JROF)&
+       & +YDCSGEOM%RCOLON(JROF)*PSINCO(JROF)  
       ZZA=(ZYY(JROF)-ZYY5(JROF)*ZCOSLA(JROF)/ZCOSLA5(JROF))/ZCOSLA5(JROF)
       PLON(JROF)=ZZA/ZZW5(JROF)
     ENDIF
@@ -260,16 +253,16 @@ IF(KSTTYP == 1.AND.(.NOT.LLSTR)) THEN
       ZDECO =-PCOPHI(JROF)*ZDECO5(JROF)*ZDECO5(JROF)
       Z1ST  =-ZCOSLA(JROF)*Z1ST5(JROF)*Z1ST5(JROF)
 
-      PQX(JROF)=(PGSQM2(JROF)*ZCOSLA5(JROF) &
-       & +(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF))&
+      PQX(JROF)=(YDGSGEOM%GSQM2(JROF)*ZCOSLA5(JROF) &
+       & +(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSINLA5(JROF))&
        & *PCOSCO5(JROF)*Z1ST5(JROF))*ZDECO &
-       & +ZDECO5(JROF)*(PGSQM2(JROF)*ZCOSLA(JROF)+(1.0_JPRB+PGEMU(JROF)*&
+       & +ZDECO5(JROF)*(YDGSGEOM%GSQM2(JROF)*ZCOSLA(JROF)+(1.0_JPRB+YDGSGEOM%GEMU(JROF)*&
        & PSINLA5(JROF))*PCOSCO5(JROF)*Z1ST &
-       & +Z1ST5(JROF)*((1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF))*&
-       & PCOSCO(JROF)+PCOSCO5(JROF)*PGEMU(JROF)&
+       & +Z1ST5(JROF)*((1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSINLA5(JROF))*&
+       & PCOSCO(JROF)+PCOSCO5(JROF)*YDGSGEOM%GEMU(JROF)&
        & *PSINLA(JROF)))
       PQY(JROF)=-PSINCO5(JROF)*Z1ST5(JROF)*ZDECO5(JROF)*&
-       & PSINLA(JROF)-(PGEMU(JROF)+PSINLA5(JROF))*&
+       & PSINLA(JROF)-(YDGSGEOM%GEMU(JROF)+PSINLA5(JROF))*&
        & (PSINCO5(JROF)*Z1ST5(JROF)*ZDECO &
        & +PSINCO5(JROF)*Z1ST*ZDECO5(JROF) &
        & +PSINCO(JROF)*Z1ST5(JROF)*ZDECO5(JROF))  
@@ -285,8 +278,7 @@ ELSEIF(KSTTYP == 1.AND.LLSTR) THEN
 
   CALL LARCHE25(KPROMA,KSTART,KPROF,&
    & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
-   & PLOCEN,PMUCEN,PCOLON,PSILON,&
-   & PGEMU,PGSQM2,PGECLO,PGESLO,&
+   & PLOCEN,PMUCEN,YDGSGEOM,YDCSGEOM,&
    & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
    & KROT,PLON5,PLAT5,PQX5,PQY5,&
    & ZCOSLR5,ZCOSLA5,ZCOSL25,ZXX5,ZYY5,ZZW5,ZZA5,ZDECO5,Z1ST5,&
@@ -305,7 +297,7 @@ ELSEIF(KSTTYP == 1.AND.LLSTR) THEN
      & (PC2P1/(PC2P1*PSINLA5(JROF)-PC2M1)&
      & +PC2M1/(PC2P1-PC2M1*PSINLA5(JROF)))&
      & *PSINLA(JROF)
-    ZXX=PCOLON(JROF)*ZCOSCO-PSILON(JROF)*ZSINCO
+    ZXX=YDCSGEOM%RCOLON(JROF)*ZCOSCO-YDCSGEOM%RSILON(JROF)*ZSINCO
 
     ! * PLAT:
     ZMU=ZSINLA
@@ -327,24 +319,24 @@ ELSEIF(KSTTYP == 1.AND.LLSTR) THEN
       ZDECO=-ZDECO5(JROF)*ZDECO5(JROF)*PCOPHI(JROF)
       Z1ST=-Z1ST5(JROF)*Z1ST5(JROF)*ZCOSLR(JROF)
 
-      PQX(JROF)=(PGSQM2(JROF)*ZCOSLR5(JROF) &
-       & +(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF)) &
+      PQX(JROF)=(YDGSGEOM%GSQM2(JROF)*ZCOSLR5(JROF) &
+       & +(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSINLA5(JROF)) &
        & *PCOSCO5(JROF)*Z1ST5(JROF) )*ZDECO &
-       & +ZDECO5(JROF)*PGSQM2(JROF)*ZCOSLR(JROF) &
-       & +ZDECO5(JROF)*PCOSCO5(JROF)*Z1ST5(JROF)*PGEMU(JROF) &
+       & +ZDECO5(JROF)*YDGSGEOM%GSQM2(JROF)*ZCOSLR(JROF) &
+       & +ZDECO5(JROF)*PCOSCO5(JROF)*Z1ST5(JROF)*YDGSGEOM%GEMU(JROF) &
        & *PSINLA(JROF) &
-       & +ZDECO5(JROF)*(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF))*Z1ST5(JROF)&
+       & +ZDECO5(JROF)*(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSINLA5(JROF))*Z1ST5(JROF)&
        & *PCOSCO(JROF) &
-       & +ZDECO5(JROF)*(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF))&
+       & +ZDECO5(JROF)*(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSINLA5(JROF))&
        & *PCOSCO5(JROF)*Z1ST
 
       PQY(JROF)= &
        & -PSINCO5(JROF)*Z1ST5(JROF)*ZDECO5(JROF)*PSINLA(JROF) &
-       & -(PGEMU(JROF)+PSINLA5(JROF)) &
+       & -(YDGSGEOM%GEMU(JROF)+PSINLA5(JROF)) &
        & *Z1ST5(JROF)*ZDECO5(JROF)*PSINCO(JROF) &
-       & -(PGEMU(JROF)+PSINLA5(JROF)) &
+       & -(YDGSGEOM%GEMU(JROF)+PSINLA5(JROF)) &
        & *PSINCO5(JROF)*ZDECO5(JROF)*Z1ST &
-       & -(PGEMU(JROF)+PSINLA5(JROF)) &
+       & -(YDGSGEOM%GEMU(JROF)+PSINLA5(JROF)) &
        & *PSINCO5(JROF)*Z1ST5(JROF)*ZDECO
     ENDDO
   ENDIF
@@ -360,8 +352,7 @@ ELSEIF(KSTTYP == 2) THEN
 
   CALL LARCHE25(KPROMA,KSTART,KPROF,&
    & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
-   & PLOCEN,PMUCEN,PCOLON,PSILON,&
-   & PGEMU,PGSQM2,PGECLO,PGESLO,&
+   & PLOCEN,PMUCEN,YDGSGEOM,YDCSGEOM,&
    & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
    & KROT,PLON5,PLAT5,PQX5,PQY5,&
    & ZCOSLR5,ZCOSLA5,ZCOSL25,ZXX5,ZYY5,ZZW5,ZZA5,ZDECO5,Z1ST5,&
@@ -371,8 +362,8 @@ ELSEIF(KSTTYP == 2) THEN
   DO JROF=KSTART,KPROF
 
     ! * Intermediate quantities:
-    ZZY=PGESLO(JROF)*PCOSCO(JROF)+PGECLO(JROF)*PSINCO(JROF)
-    ZZX=PGECLO(JROF)*PCOSCO(JROF)-PGESLO(JROF)*PSINCO(JROF)
+    ZZY=YDGSGEOM%GESLO(JROF)*PCOSCO(JROF)+YDGSGEOM%GECLO(JROF)*PSINCO(JROF)
+    ZZX=YDGSGEOM%GECLO(JROF)*PCOSCO(JROF)-YDGSGEOM%GESLO(JROF)*PSINCO(JROF)
     ZCOSL2(JROF)=2.0_JPRB*(ZZY5(JROF)*ZZY+ZZX5(JROF)*ZZX)
     ZCOSLR(JROF)=0.5_JPRB*ZCOSL2(JROF)/ZCOSLR5(JROF)
     ZZZ(JROF)=ZPCLOP*ZZX+ZPSLOP*ZZY
@@ -406,24 +397,24 @@ ELSEIF(KSTTYP == 2) THEN
       ZDECO=-ZDECO5(JROF)*ZDECO5(JROF)*PCOPHI(JROF)
       Z1ST=-Z1ST5(JROF)*Z1ST5(JROF)*ZCOSLR(JROF)
 
-      ZP=(PGSQM2(JROF)*ZCOSLR5(JROF) &
-       & +(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF)) &
+      ZP=(YDGSGEOM%GSQM2(JROF)*ZCOSLR5(JROF) &
+       & +(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSINLA5(JROF)) &
        & *PCOSCO5(JROF)*Z1ST5(JROF) )*ZDECO &
-       & +ZDECO5(JROF)*PGSQM2(JROF)*ZCOSLR(JROF) &
-       & +ZDECO5(JROF)*PCOSCO5(JROF)*Z1ST5(JROF)*PGEMU(JROF) &
+       & +ZDECO5(JROF)*YDGSGEOM%GSQM2(JROF)*ZCOSLR(JROF) &
+       & +ZDECO5(JROF)*PCOSCO5(JROF)*Z1ST5(JROF)*YDGSGEOM%GEMU(JROF) &
        & *PSINLA(JROF) &
-       & +ZDECO5(JROF)*(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF))*Z1ST5(JROF)&
+       & +ZDECO5(JROF)*(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSINLA5(JROF))*Z1ST5(JROF)&
        & *PCOSCO(JROF) &
-       & +ZDECO5(JROF)*(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF))&
+       & +ZDECO5(JROF)*(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSINLA5(JROF))&
        & *PCOSCO5(JROF)*Z1ST
 
       ZQ= &
        & -PSINCO5(JROF)*Z1ST5(JROF)*ZDECO5(JROF)*PSINLA(JROF) &
-       & -(PGEMU(JROF)+PSINLA5(JROF)) &
+       & -(YDGSGEOM%GEMU(JROF)+PSINLA5(JROF)) &
        & *Z1ST5(JROF)*ZDECO5(JROF)*PSINCO(JROF) &
-       & -(PGEMU(JROF)+PSINLA5(JROF)) &
+       & -(YDGSGEOM%GEMU(JROF)+PSINLA5(JROF)) &
        & *PSINCO5(JROF)*ZDECO5(JROF)*Z1ST &
-       & -(PGEMU(JROF)+PSINLA5(JROF)) &
+       & -(YDGSGEOM%GEMU(JROF)+PSINLA5(JROF)) &
        & *PSINCO5(JROF)*Z1ST5(JROF)*ZDECO
 
       Z1STT=Z1STT5(JROF)*(Z1ST/Z1ST5(JROF)-ZCOSLA(JROF)/ZCOSLA5(JROF))

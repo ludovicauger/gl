@@ -2,6 +2,16 @@
 
       Program aerden
 
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2010, EUMETSAT, All Rights Reserved.
 !     Description:
 !     To set up profile-dependent variables for subsequent
 !     rt calculations by other subroutines of RTIASI.
@@ -22,8 +32,8 @@
 
 
 !       Local scalars:
-      INTEGER :: I,II,J,JPLEV,IR,K
-      INTEGER :: ILAY,JPLAY,NMAXLR
+      INTEGER :: I,II,J,IR
+      INTEGER :: ILAY
 
       REAL    :: SCALFAC
       REAL    :: RLH
@@ -31,8 +41,6 @@
       REAL    :: HFACSL2      
       REAL    :: HFACFT1      
       REAL    :: HFACFT2      
-      REAL    :: HFACST1      
-      REAL    :: HFACST2      
       REAL    :: DFLAT
       REAL    :: FAC
       REAL    :: ETA
@@ -77,7 +85,6 @@
       INTEGER :: CCOMP   (5,10)
       INTEGER :: CNUM    (10)
       INTEGER :: NLEVSF
-      INTEGER :: INTERP
       INTEGER :: NLEV
       
 
@@ -146,7 +153,7 @@
 
       OPEN(1,FILE='plevs.dat')
 
-      READ(1,*)INTERP,NLEV
+      READ(1,*)NLEV
       READ(1,*)(XPRES(I),I=1,NLEV)
 
       OPEN(2,FILE='prof.dat')
@@ -154,9 +161,8 @@
       READ(2,*)(TEMP(I),I=1,NLEV)
       READ(2,*)(Q(I),   I=1,NLEV)
 
-      WMIX(1:NLEV)=(exp(q(1:NLEV)) / 1000.) * q_mixratio_to_ppmv
-
-      
+!       WMIX(1:NLEV)=(exp(q(1:NLEV)) / 1000.) * q_mixratio_to_ppmv
+      WMIX(1:NLEV)=q(1:NLEV)    ! Input units are now ppmv
 
       ADENS(:,:,:)=0.
 
@@ -221,7 +227,6 @@
 !------------------------------------------------------------------------------
 
         DO IR=1,NLEV
-!          K         = JPLEV - IR + 1
           DMAIR(IR)= DAIR(IR)*(AIRMW*(1.0E6 - WATER(IR))+H2OMW*WATER(IR))/  &
                                      (1.0E6*AIRMW)
         ENDDO
@@ -411,7 +416,6 @@
               ADENS(ILAY,J,10)=SCALFAC*NDENSST*HFAC(ILAY) !HFACFT2
             ENDDO
 
-          write(10,'(11f11.3)')0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.
         do ii=nlev-1,1,-1
           write(10,'(11f11.3)')(ADENS(ii,j,i)/ltick(ii),i=1,10),0.
         enddo

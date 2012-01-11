@@ -65,6 +65,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RKOOP1   ,RKOOP2
 USE YOECLDP  , ONLY : RCLCRIT  ,RLCRITSNOW, RCLDMAX,&
  & RNICE    ,RCCNOM   ,RCCNSS, RCCNSU ,&
+ & NAECLBC, NAECLDU, NAECLOM, NAECLSS, NAECLSU,&
  & LAERLIQAUTOLSP, LAERLIQCOLL, LAERICESED, LAERICEAUTO    
 !USE YOMJFH   , ONLY : N_VMASS
 USE YOMLUN   , ONLY : NULOUT  
@@ -226,11 +227,12 @@ ZMAERMN(JAERSU)=1.02E-09_JPRB*1.E9_JPRB
 !     5      11-12  SO4/SO2 including sulfate prognostic stratospheric aerosols (SO4 is 11)
 
 !  What is used is: 
-! JTYP=1  SS1 (0.03-0.5)
+! JTYP=1  SS1 (0.03-0.5um)
 ! JTYP=2  POM1 (hydrophilic)
 ! JTYP=3  BC1 (hydrophilic)
 ! JTYP=4  SO4 
-! JTYP=5  DU1 (0.03-0.55)
+! JTYP=5  DU1 (0.03-0.55um)
+! ... in principle it should be the coarse dust, i.e., DU3 (0.9-20um), i.e., ZAERO(..,.., 6)
 
 ZMAER(:,:,:) = 0.0_JPRB
 
@@ -239,11 +241,11 @@ DO JK=1,KLEV
 
 !  PAERO are entered in kg/kg
 !  ZMAER are in ug / m3              ( micrograms per m**3 )
-    ZMAER(JL,JK,1) = ZAERO(JL,JK, 1)*ZRHO(JL,JK)*1.E9_JPRB
-    ZMAER(JL,JK,2) = ZAERO(JL,JK, 7)*ZRHO(JL,JK)*1.E9_JPRB
-    ZMAER(JL,JK,3) = ZAERO(JL,JK, 9)*ZRHO(JL,JK)*1.E9_JPRB
-    ZMAER(JL,JK,4) = ZAERO(JL,JK,11)*ZRHO(JL,JK)*1.E9_JPRB
-    ZMAER(JL,JK,5) = ZAERO(JL,JK, 4)*ZRHO(JL,JK)*1.E9_JPRB
+    ZMAER(JL,JK,1) = ZAERO(JL,JK,NAECLSS)*ZRHO(JL,JK)*1.E9_JPRB    ! sea-salt
+    ZMAER(JL,JK,2) = ZAERO(JL,JK,NAECLOM)*ZRHO(JL,JK)*1.E9_JPRB    ! org.matter
+    ZMAER(JL,JK,3) = ZAERO(JL,JK,NAECLBC)*ZRHO(JL,JK)*1.E9_JPRB    ! black carbon
+    ZMAER(JL,JK,4) = ZAERO(JL,JK,NAECLSU)*ZRHO(JL,JK)*1.E9_JPRB    ! sulphate
+    ZMAER(JL,JK,5) = ZAERO(JL,JK,NAECLDU)*ZRHO(JL,JK)*1.E9_JPRB    ! dust
   ENDDO
   IF (NSTEP == NSTART+10) THEN
     JL=(KIDIA+KFDIA)/2
@@ -353,14 +355,14 @@ IF (LAERICESED.OR.LAERICEAUTO) THEN
 ! T in oC
       ZTEMPC=PT(JL,JK)-RTT
 
-! Re form for ice crystals from Liou and Oort 1994
+! Re form for ice crystals from Liou and Oort 1994    (Ou and Liou, 1995, Atmos. Res., 35, 127-138)???
 ! used to derive Re(ice) as in Lohmann, 2002: JAS, 59, 647-656. Eqn 5 
       ZNICEHOMO=0.0_JPRB
       PRE_ICE(JL,JK)=0.5_JPRB*(326.3_JPRB+ZTEMPC* &
         & (12.42_JPRB + ZTEMPC*(0.197_JPRB + ZTEMPC*0.0012_JPRB)))
       PRE_ICE(JL,JK)=MAX(PRE_ICE(JL,JK),0.0_JPRB)
 
-! effect Re to volume mean from S Moss or Lohmann and Kaercher papers 200?
+! effect Re to volume mean from S Moss or Lohmann and Kaercher papers 200? 2002, JGR, 107B, doi:10.1029/2001JD000767.
       PRE_ICE(JL,JK)=(MAX(SQRT(5.113E6_JPRB+2.809E3_JPRB*PRE_ICE(JL,JK)**3.0_JPRB)-2.261E3_JPRB,0.0_JPRB))**0.333_JPRB
       PRE_ICE(JL,JK)=MAX(PRE_ICE(JL,JK),1.0_JPRB)  ! diameter minimum 1.0 microns
 
@@ -417,7 +419,7 @@ IF (LAERICESED.OR.LAERICEAUTO) THEN
 
 ! Number is 1.e6. 4/3 .pi.rho_l. r_crit**3
 ! 1e6 since IN in units of  N cm**-3
-! r_crit=9.3 microns
+! r_crit=60.0 microns
         PICRIT_AER(JL,JK)=1.333E6_JPRB*RPI*ZRHO_ICE*PNICE(JL,JK)*ZRICE_CRIT**3.0_JPRB/ZRHO(JL,JK)
 ! limit the effect to ratio of the "background" value
         PICRIT_AER(JL,JK)=MAX(PICRIT_AER(JL,JK),0.1_JPRB*RLCRITSNOW)

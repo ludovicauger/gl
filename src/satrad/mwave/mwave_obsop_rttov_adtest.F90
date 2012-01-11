@@ -57,6 +57,7 @@
 !     25-Apr-2008   Alan Geer   Extension to multiple sensors
 !     01-Oct-2008   Alan Geer   Final working version
 !     07-Apr-2010   Alan Geer   Cloud / precip fraction consistent with physics 
+!     08-Mar-2011   Niels Bormann RTTOV-10
 
 !**** MODULES
     use yomlun     , only: nulout, nulerr      
@@ -118,9 +119,8 @@
     real (kind=jprb) :: zhook_handle
     
 !* INTERFACES
-#include "rttov_scatt_setupindex.h"
-!#include "mwave_obsop_rttov_tl.h"
-!#include "mwave_obsop_rttov_ad.h"
+!#include "mwave_obsop_rttov_tl.intfb.h"
+!#include "mwave_obsop_rttov_ad.intfb.h"
 
     if (lhook) call dr_hook ('MWAVE_OBSOP_RTTOV_ADTEST',0,zhook_handle)
  

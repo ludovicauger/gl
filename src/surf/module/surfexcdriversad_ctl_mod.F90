@@ -60,7 +60,6 @@ USE VSURFSAD_MOD
 USE VEXCSSAD_MOD
 USE VEVAPSAD_MOD
 
-#ifdef DOC
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -196,7 +195,6 @@ USE VEVAPSAD_MOD
 !    See Physics Volume of IFS documentation
 
 !------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

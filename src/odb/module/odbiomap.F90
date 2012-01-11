@@ -45,9 +45,9 @@ grpsize => db(khandle)%grpsize
 if (naid > 0) then
   if (kcase == 0) then
     CALL ODBMP_global('MAX', grpsize)
-  else if (kcase == 1) then ! First thing in msgpass_obsdata
+  else if (kcase == 1) then ! First thing in msgpass_loaddata / msgpass_storedata
     CALL ODBMP_global('MAX', ioaid)
-  else if (kcase == 2) then ! Last thing in msgpass_obsdata (if STOREing)
+  else if (kcase == 2) then ! Last thing in msgpass_storedata (if STOREing)
     CALL ODBMP_global('MAX', ioaid)
   endif
   if (ODBMP_myproc == 1 .and. (kcase == 1 .OR. kcase == 2)) then

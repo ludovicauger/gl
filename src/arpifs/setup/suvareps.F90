@@ -58,7 +58,10 @@ USE YOMGRB   , ONLY : NGRBES   ,NGRBSMLT ,NGRBLSPF ,NGRBLSP  ,NGRBCP   ,&
                      &NGRBTTR  ,NGRBEWSS ,NGRBNSSS ,&
                      &NGRBE    ,NGRBSUND ,NGRBLGWS ,NGRBMGWS ,NGRBGWD  ,&
                      &NGRBSRC  ,NGRBRO   ,NGRBTSRC ,NGRBTTRC ,NGRBSSRC ,&
-                     &NGRBSTRC ,NGRBTP   ,NGRBCSF  ,NGRBLSF
+                     &NGRBSTRC ,NGRBTP   ,NGRBCSF  ,NGRBLSF  ,&
+                     &NGRBSRO  ,NGRBSSRO
+
+
 USE YOMDYN   , ONLY : LNEWHD, TSTEP, HDIRVOR, HDIRDIV, HDIRT, HDIRQ, RDAMPVOR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMFPC   , ONLY : MFPPHY, NFPPHY
@@ -243,6 +246,9 @@ IF(LVAREPS) THEN
   IAFGC(29)=NGRBTP
   IAFGC(30)=NGRBCSF
   IAFGC(31)=NGRBLSF
+  IAFGC(32)=NGRBSRO
+  IAFGC(33)=NGRBSSRO
+
 
 ! Check whether any of the post-processed surface fields is an accumulated one,
 ! and add it to the list NAFVAREPSGC

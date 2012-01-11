@@ -7,13 +7,13 @@ CREATE VIEW emiskf_amsub AS
     lldegrees(lon@hdr),
     lldegrees(lat@hdr),
     scanpos@radiance,
-    mwemis_sat_2@surfemiss_body,
+    emis_retr,
     fg_depar@body
-  FROM hdr,sat,radiance, atovs, modsurf, surfemiss_body, body, surfemiss_body
+  FROM hdr,sat,radiance, modsurf, body, radiance_body
   WHERE
     vertco_reference_1@body == 1
     AND datum_status.blacklisted@body == 1
-    AND datum_status.passive@body == 1
+    AND datum_status.use_emiskf_only@body == 1
     AND datum_event1.datum_redundant@body == 0
     AND lsm > 0.8
 ;

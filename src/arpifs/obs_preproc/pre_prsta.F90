@@ -1,4 +1,4 @@
-SUBROUTINE PRE_PRSTA(LDFIRST,KLEN)
+SUBROUTINE PRE_PRSTA(KLEN)
 
 !**** *PRE_PRSTA*  -  Collect and print ifs observation screening statistics
 
@@ -41,28 +41,36 @@ SUBROUTINE PRE_PRSTA(LDFIRST,KLEN)
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Geer        25-Nov-2010 Screening summary in JO table 
+!      A.Geer        11-Mar-2011 Screening summary now threadsafe
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE PARCMA   , ONLY : JPMXVAR
+USE PARDIMO  , ONLY : JPXVAR
 USE YOMANCS  , ONLY : RMDI     
 USE YOMSCREE , ONLY :    NRDBRR   ,NRDBRD   ,&
  & NREVTOT  ,NDEVTOT  ,NDOBVA   ,NDEPEX   ,&
  & NDEPNE     
 USE YOMNMEV  , ONLY : NOREV1   ,NODEV1
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMCOCTP , ONLY : MSQBYCTP, NSATEM, NSATOB, NLIMB 
+USE YOMCOSJO , ONLY : JOT
+USE YOMOBSET_THSAFE, ONLY : OBSET
 USE YOMDB
 USE MPL_MODULE
-USE OML_MOD, ONLY : OML_SET_LOCK, OML_UNSET_LOCK
+USE OML_MOD, ONLY : OML_SET_LOCK, OML_UNSET_LOCK, OML_MY_THREAD
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDFIRST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM) :: ILIST(32),IRSTA(4),IDSTA(4)
 
 INTEGER(KIND=JPIM) :: ICMVNM, ICOUNT,&
- & IEVENT, ILEV, IOBTYP, JNLV, JO, JOBS
+ & IEVENT, ILEV, IOBTYP, JNLV, JO, JOBS, & 
+ & ICTPSQ, JVNM, IIVAR, JCDTYP, JSET, ITID
 
 INTEGER(KIND=JPIM) :: &
     &   I_NRDBRR (SIZE(NRDBRR ,DIM=1),SIZE(NRDBRR ,DIM=2)), &
@@ -73,6 +81,10 @@ INTEGER(KIND=JPIM) :: &
     &   I_NDEPNE (SIZE(NDEPNE ,DIM=1),SIZE(NDEPNE ,DIM=2)), &
     &   I_NDEPEX (SIZE(NDEPEX ,DIM=1),SIZE(NDEPEX ,DIM=2))
 
+CHARACTER (LEN = 3) ::  CLV(JPMXVAR)
+REAL(KIND=JPRB) :: ZLAYL(JPMXVAR,2)
+INTEGER(KIND=JPIM) :: IVARL(JPMXVAR)
+
 REAL(KIND=JPRB) :: ZCMOMF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -80,6 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ngedsta.intfb.h"
 #include "ngereve.intfb.h"
 #include "ngersta.intfb.h"
+#include "hvnmtlt.intfb.h"
 
 #include "fcobs.h"
 
@@ -95,20 +108,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('PRE_PRSTA',0,ZHOOK_HANDLE)
 
+ITID = OML_MY_THREAD()
+
 !*          1.2  INITIALIZE THE GLOBAL ARRAYS
-
-IF(LDFIRST) THEN
-  NRDBRR (:,:) = 0
-  NREVTOT(:,:) = 0
-  NRDBRD (:,:) = 0
-  NDEVTOT(:,:) = 0
-  NDOBVA (:,:) = 0
-  NDEPNE (:,:) = 0
-  NDEPEX (:,:) = 0
-  IF (LHOOK) CALL DR_HOOK('PRE_PRSTA',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
-
 I_NRDBRR (:,:) = 0
 I_NREVTOT(:,:) = 0
 I_NRDBRD (:,:) = 0
@@ -116,6 +118,8 @@ I_NDEVTOT(:,:) = 0
 I_NDOBVA (:,:) = 0
 I_NDEPNE (:,:) = 0
 I_NDEPEX (:,:) = 0
+
+CALL HVNMTLT(JPMXVAR,CLV,IVARL,ZLAYL)
 
 !*
 !     ------------------------------------------------------------------
@@ -209,6 +213,42 @@ OBS_LOOP: DO JOBS = 1, KLEN
         ENDIF
       ENDDO
     ENDIF
+
+!*          3.7   DATUM STATUS AND EVENT SUMMARY IN "JO TABLE" FORM
+   
+    ! Tricky indexing copied/amalgamated from hop / hjo   
+    IF(IOBTYP == NSATEM .OR. IOBTYP == NSATOB .OR. &
+        & IOBTYP == NLIMB ) THEN   
+      JSET   = ROBHDR(JOBS,MDB_KSET_AT_INDEX)      
+      ! Unlike hjo need to use indexing from ecset_thsafe, not ecset!                 
+      ICTPSQ = MOD(OBSET(ITID)%MTYPOB(JSET)/100,100)
+    ELSE
+      JCDTYP = ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
+      ICTPSQ = MSQBYCTP(JCDTYP)
+    ENDIF
+    IIVAR = -1
+    DO JVNM=1,JPMXVAR
+      IF (ICMVNM == NVNUMB(JVNM)) IIVAR=IVARL(JVNM)
+    ENDDO
+
+    IF ((IIVAR  >= 1) .AND. (IIVAR  <= JPXVAR)) THEN
+
+!$OMP CRITICAL 
+
+      ! Count
+      JOT(IOBTYP)%jost(ICTPSQ)%countall(IIVAR,1)= &
+        & JOT(IOBTYP)%jost(ICTPSQ)%countall(IIVAR,1) + 1 
+      ! Status
+      JOT(IOBTYP)%jost(ICTPSQ)%status(IIVAR,1:4)= &
+        & JOT(IOBTYP)%jost(ICTPSQ)%status(IIVAR,1:4) + IDSTA(1:4)
+      ! Events
+      JOT(IOBTYP)%jost(ICTPSQ)%event1(IIVAR,1:NODEV1)= &
+        & JOT(IOBTYP)%jost(ICTPSQ)%event1(IIVAR,1:NODEV1) + ILIST(1:NODEV1) 
+
+!$OMP END CRITICAL
+
+    ENDIF
+
 !*
 !     ------------------------------------------------------------------
 

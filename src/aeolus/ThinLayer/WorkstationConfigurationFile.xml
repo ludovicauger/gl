@@ -20,6 +20,9 @@ D. Tan             26-Dec-2007   update processor version number to 01.33
 D. Tan             16-Dec-2008   update processor version number to 01.40
 D. Tan             30-Apr-2009   update processor version number to 01.41
 D. Tan             12-Apr-2010   update processor version number to 01.50
+J. de Kloe         03-Jan-2011   reformat processor version from 1.50 to 01.50
+                                 and fix bug in order count
+M. Rennie          01-Feb-2011   Disable everything except RPRO
 ==========================================================================-->
 <Proc_Table xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noProcessor_NamespaceSchemaLocation="WorkstationConfigurationFile.xsd">
  <List_of_Processors count="1">
@@ -29,33 +32,29 @@ D. Tan             12-Apr-2010   update processor version number to 01.50
    <Log_Level>INFO</Log_Level>
    <Stdout_Log_Level>INFO</Stdout_Log_Level>
    <Stderr_Log_Level>PROGRESS</Stderr_Log_Level>
-   <Task_Table>/usr/acs/processors/Test_L2BP_V1.50/TaskTable.AE_L1B_L2B_WIND.xml</Task_Table>
-   <List_of_Orders count="6">
+   <Task_Table>/usr/acs/processors/Test_L2BP_V01.50/TaskTable.AE_L1B_L2B_WIND.xml</Task_Table>
+   <List_of_Orders count="4">
      <!-- L2BP internal remark: if this list changes, remember to update the
           test in Check_Global_Configuration() defined in 
-          DataStructures/joborder_datastructure.F90 as well !!! -->
+          DataStructures/joborder_datastructure.F90 as well !!! 
+          Remark 2: this check has been disabled, so this is no longer
+          needed. Users are free to define their own ordertypes, and
+          the processors should just follow what is specified in the 
+          Order_Type field of the JobOrder file -->
     <Order>
-     <Order_Type>NRT</Order_Type>
+     <Order_Type>OPER</Order_Type>
      <Status>disabled</Status>
     </Order>
     <Order>
      <Order_Type>OFFL</Order_Type>
-     <Status>enabled</Status>
+     <Status>disabled</Status>
     </Order>
     <Order>
      <Order_Type>RPRO</Order_Type>
-     <Status>disabled</Status>
+     <Status>enabled</Status>
     </Order>
     <Order>
-     <Order_Type>Reprocess</Order_Type>
-     <Status>disabled</Status>
-    </Order>
-    <Order>
-     <Order_Type>Systematic</Order_Type>
-     <Status>disabled</Status>
-    </Order>
-    <Order>
-     <Order_Type>Backlog_Processing</Order_Type>
+     <Order_Type>TEST</Order_Type>
      <Status>disabled</Status>
     </Order>
    </List_of_Orders>

@@ -4,7 +4,7 @@ Subroutine rttov_q2v (&
        & h2o,       &! in
        & gaz_id,    &! in
        & q_gaz,     &! in
-       & v_gaz     ) ! inout 
+       & v_gaz     ) ! inout
   !
   ! Description:
   !   Conversion of specific concentration to volume mixing ratio gases.
@@ -40,29 +40,33 @@ Subroutine rttov_q2v (&
   ! Global variables:
   ! Modules used:
   ! Imported Parameters:
-  Use rttov_const, Only :   &
-        & mair                ,&
-        & mh2o                ,&
-        & mo3                 ,&
-        & mco2                ,&
-        & mn2o                ,&
-        & mco                 ,&
-        & mch4                ,&
-        & gas_id_mixed        ,&
-        & gas_id_watervapour  ,&
-        & gas_id_ozone        ,&
-        & gas_id_wvcont       ,&
-        & gas_id_co2          ,&
-        & gas_id_n2o          ,&
-        & gas_id_co           ,&
-        & gas_id_ch4          ,&
-        & gas_unit_specconc   ,&
-        & gas_unit_ppmv 
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+  
 
 
   Use parkind1, Only : jpim     ,jprb
 USE PARKIND1  ,ONLY : JPRB
+
+!INTF_OFF
+Use rttov_const, Only : &
+    mair,&
+    mh2o,&
+    mo3,&
+    mco2,&
+    mn2o,&
+    mco,&
+    mch4,&
+    gas_id_mixed,&
+    gas_id_watervapour,&
+    gas_id_ozone,&
+    gas_id_wvcont,&
+    gas_id_co2,&
+    gas_id_n2o,&
+    gas_id_co,&
+    gas_id_ch4,&
+    gas_unit_specconc,&
+    gas_unit_ppmv
+!INTF_ON
+
   Implicit None
 
   ! Subroutine arguments
@@ -79,7 +83,7 @@ USE PARKIND1  ,ONLY : JPRB
   Real(Kind=jprb)    , Intent (inout):: v_gaz  ! volume mixing ratio for gaz (ppmv)
 
 
-!INTF
+!INTF_END
 
   ! Local parameter
   Real(Kind=jprb), Parameter :: eps = mh2o / mair
@@ -89,12 +93,10 @@ USE PARKIND1  ,ONLY : JPRB
   ! Local variables
   Real(Kind=jprb) :: Mwet  ! equivalent molecular weight of wet air (g)
   Real(Kind=jprb) :: v_h2o ! volume mixing ratio for Water Vapour (v/v)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
   ! Calculate volume mixing ratio (no unit: v/v) for Water Vapour
-IF (LHOOK) CALL DR_HOOK('RTTOV_Q2V',0_jpim,ZHOOK_HANDLE)
   If( h2o_unit == gas_unit_specconc ) then
      v_h2o = h2o / (eps * (1-h2o) + h2o)
   Else If( h2o_unit == gas_unit_ppmv ) then
@@ -139,7 +141,6 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_Q2V',0_jpim,ZHOOK_HANDLE)
      v_gaz = 0._JPRB
 
   End Select
-IF (LHOOK) CALL DR_HOOK('RTTOV_Q2V',1_jpim,ZHOOK_HANDLE)
 
 
 

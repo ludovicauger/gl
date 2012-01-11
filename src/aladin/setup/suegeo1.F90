@@ -1,11 +1,15 @@
 
 SUBROUTINE SUEGEO1(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 
-!**** *SUEGEO1*  - Initialize geometry parameters
+!**** *SUEGEO1*  - Initialize geometry parameters in LAM models: part 1a
 
 !     Purpose.
 !     --------
-!           Initialize geometry and biperiodicisation keys (first part)
+!        Initialize geometry and biperiodicisation keys: part 1a
+!        LAM version of SUGEM1A.
+
+!        Initialize some quantities of YOMGEM and YEMGEO:
+!        Reads NAMGEM and NEMGEO.
 
 !**   Interface.
 !     ----------
@@ -287,7 +291,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.   Initialize part of YOMGC and YEMGEO for Arpege-Aladin
+!*       3.   Initialize part of YOMGC and YEMGEO for Arpege-Aladin
 !             -----------------------------------------------------
 
 IF (LOUTPUT) THEN
@@ -301,8 +305,12 @@ ENDIF
 
 !     ---------------------------------------------------------------------
 
-!*       5.    Fail-save variables of YOMGEM, YOMGC not used in Aladin
+!*       4.    Fail-save variables of YOMGEM, YOMGC not used in Aladin
 !              -------------------------------------------------------
+
+! k.y.: .NOT.LELAM counterpart of this piece of code is in part 1 of SUGEM1B
+!       for the following quantities: R4JP,RC2M1,RC2P1,RCOR0,RCOR1.
+!       global models require RCOR2 too.
 
 RMUCEN = 1.0_JPRB
 RLOCEN = 0.0_JPRB
@@ -333,7 +341,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       3.   Initialize NDGLU
+!*       5.   Initialize NDGLU
 !             ----------------
 
 IF(LNOEXTZ) THEN
@@ -372,7 +380,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.   Call MAKDO (successor of EGGX)
+!*       6.   Call MAKDO (successor of EGGX)
 !             ----------
 
 ELAT0=ELAT0/ZRDTODG

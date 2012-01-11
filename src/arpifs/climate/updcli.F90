@@ -50,6 +50,7 @@ SUBROUTINE UPDCLI(KGP)
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !      R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,10 +59,9 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,&
  & NDGSAL   ,NDGENG   ,NDGENL   ,NDLON    ,&
  & NFLEVG   ,NPROMA   ,NSMAX  
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
- & NSTTYP   ,NHTYP    ,NGPTOT   ,NGPTOTG  ,&
- & RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
-USE YOMLEG   , ONLY : RMU
+USE YOMGEM   , ONLY : YRVAB    ,NLOENG   ,NMENG    ,&
+ & NSTTYP   ,NHTYP    ,NGPTOT   ,NGPTOTG  ,RMUCEN   ,RLOCEN   ,RSTRET
+USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMCST   , ONLY : RG
 USE YOMPHY1  , ONLY : ALBGLA   ,ALBMER   ,ALCRIN   ,ALRCN1   ,&
  & EA       ,EMCRIN   ,EMMGLA   ,EMMMER   ,RD1      ,&
@@ -355,8 +355,8 @@ IF (MYPROC <= NSTRIN) THEN
   ZEPS=1.E-10_JPRB
   IINF=0
   CALL CHIEN (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,&
-   & NSMAX,NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,&
-   & VP00,VALH,VBH,NQUAD,IINF,NDGSAG,NDGENG,&
+   & NSMAX,NDGLG,NDLON,NLOENG,NMENG,YRCSGLEG%RMU,NHTYP,NFLEVG,&
+   & YRVAB%VP00,YRVAB%VALH,YRVAB%VBH,NQUAD,IINF,NDGSAG,NDGENG,&
    & ZEPS,LLFICP,NULOUT)  
   IF (.NOT.LLFICP) THEN
     CALL ABOR1 ('UPDCLI: ABOR1 CALLED: LLFICP=.F.')

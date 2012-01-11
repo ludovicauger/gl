@@ -56,6 +56,7 @@ VIEWS=\
 	a_ssmi_mlev \
 	a_ssmi_slev \
 	a_update \
+	black_allsky \
 	bator_hdr_1 \
 	bator_hdr_2 \
 	bator_hdr_3 \
@@ -101,6 +102,7 @@ VIEWS=\
 	matchup_hdr \
 	mkglobstab \
 	mkglobstab_atovs \
+	mkglobstab_gpsro \
 	mobhdr_obsort \
 	mobhdrca_obsort \
 	obatabs_robhdr \
@@ -167,7 +169,7 @@ VIEWS=\
 	sat_atovs \
 	sat_rtovs \
 	sat_rtovs_mlev \
-        satbody_screen_atovs \
+	satbody_screen_atovs \
 	satbody_screen_rtovs \
 	satbody_screen_ssmi \
 	sathdr_screen_atovs \
@@ -241,5 +243,103 @@ VIEWS=\
 	pre_thinn_robhdr_11 \
 	pre_thinn_robody_11 \
 	obstat_radrefl \
-	obstat_radhure
+	obstat_radhure \
+	time_numtsl \
+	setup_tovscv \
+	setup_tovscv_cloud_sink \
+	getsatid_resat \
+	hop_canari_conv \
+	robhdr_screen_conv 
+	airep_flight_phase_robhdr \
+	airep_flight_phase_robody \
+	ak_resat_averaging_kernel \
+	black_allsky \
+	black_gpsro \
+	black_robhdr_10 \
+	black_robody_10 \
+	conv_hdr \
+	decis_convbody_1 \
+	decis_convbody_2 \
+	ecmwf_matchup_gbrad \
+	fb_getresat \
+	fixresatlen \
+	gbrad_body_rr \
+	gbrad_rr \
+	getgbradid \
+	getsfcobsid \
+	get_soe_resat \
+	hretr_canari_satbody \
+	links_gbrad \
+	matchup_gbrad \
+	nak_resat_averaging_kernel \
+	obsdist_gbrad_body \
+	obsdist_gbrad \
+	obsdist_hdr2gbrad_body \
+	obsdist_hdr2radiance_body \
+	obsdist_hdr2resat_averaging_kernel \
+	obsdist_radiance_body \
+	obsdist_resat_averaging_kernel \
+	obsdist_resat \
+	obsdist_smos \
+	obsdist_windows \
+	obsort_collocated_imager_information \
+	obsort_conv_body \
+	obsort_conv \
+	obsort_gbrad_body \
+	obsort_gbrad \
+	obsort_gnssro_body \
+	obsort_gnssro \
+	obsort_hdr2conv_body \
+	obsort_hdr2gbrad_body \
+	obsort_hdr2gnssro_body \
+	obsort_hdr2radiance_body \
+	obsort_radiance_body \
+	obsort_resat_averaging_kernel \
+	obsort_resat \
+	obstat_conv \
+	obstatfc_10 \
+	obstatfc_11 \
+	obstatfc_12 \
+	obstatfc_13 \
+	obstatfc_14 \
+	obstatfc_15 \
+	obstatfc_16 \
+	obstatfc_17 \
+	obstatfc_18 \
+	obstatfc_19 \
+	obstatfc_1 \
+	obstatfc_20 \
+	obstatfc_2 \
+	obstatfc_3 \
+	obstatfc_4 \
+	obstatfc_5 \
+	obstatfc_6 \
+	obstatfc_7 \
+	obstatfc_8 \
+	obstatfc_9 \
+	obstat_fcdep_gpsro \
+	obstat_fcdep \
+	obstat_resat \
+	obstat_smos_land \
+	robhdr_gbrad_get_rr \
+	robhdr_gbrad_put_rr \
+	robhdr_rad \
+	robody_gbrad_get_rr \
+	robody_gbrad_put_rr \
+	robody_rad \
+	sat_aeolus \
+	satbody_atovs \
+	satbody_gpsro \
+	sat_gpsro \
+	sathdr_screen_aeolus_2b_part2 \
+	sathdr_screen_gpsro \
+	sathdr_screen_resat \
+	update_fcdiag_links \
+	update_links_gbrad \
+	varbc_gbrad_robhdr \
+	varbc_gbrad_robody \
+	varbc_mode_hist_robhdr \
+	varbc_mode_hist_robody \
+	varbc_sfcobs_robhdr \
+	varbc_sfcobs_robody
 

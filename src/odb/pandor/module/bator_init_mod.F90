@@ -24,7 +24,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, &
                        & NSCAT2SQ, NSCAT3SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
-                       & NROCSH,NSCATT
+                       & NROCSH,NSCATT, SUCOCTP
 USE YOMANA, ONLY       : NANDAT, NANTIM
 USE YOMCMA, ONLY       : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMERSCA, ONLY     : ASCAT_RESOL
@@ -79,7 +79,6 @@ SUBROUTINE bator_initloc
 #include "bator_namelist.h"
 
 #include "posnam.intfb.h"
-#include "sucmoctp.intfb.h"
 #include "sucmad1.intfb.h"
 #include "suvnmb.intfb.h"
 #include "sudyncore.intfb.h"
@@ -93,13 +92,12 @@ SUBROUTINE bator_initloc
   BATOUT   = 6     
   NULOBI   = 11
   NULFLN   = 13
-  BATNAM   = 4
-  NULNAM = BATNAM
+  BATNAM   = NULNAM
 
 ! ------ init arpege ------------------------
   open (BATNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=904)
   call SETCOMCM(NULOUT)       ! yomcma
-  call SUCMOCTP(NULOUT)       ! yomcoctp
+  call SUCOCTP(NULOUT)       ! yomcoctp
   call SUCMAD1                ! yomcmddr
   call SUVNMB(NULOUT)         ! nvnumb
   call SUDYNCORE          ! yomdyncore

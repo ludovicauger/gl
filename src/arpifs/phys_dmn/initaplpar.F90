@@ -31,7 +31,6 @@ USE YOMCT0    ,ONLY : LAROME
 USE YOMARPHY  ,ONLY : LMDUST
 USE YOM_YGFL , ONLY : NGFL_EXT
 
-#ifdef DOC
 !**** *INITAPLPAR*
 
 !     Purpose.
@@ -333,9 +332,9 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 !        2007-05-07: Y. Seity, initialisation of Graupel and Hail fluxes
 !        2009-08-07: A. Alias, PFRMQ added
 !        ????-??-??  M. Mokhtari: Initialisation of the desert aerosols and introduction of LMDUST 
+!        2011-06: M. Jerczynski - some cleaning to meet norms
 
 !     ----------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

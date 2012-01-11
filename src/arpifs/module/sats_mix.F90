@@ -34,6 +34,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT   ,NULNAM
 USE YOMCT0    ,ONLY : NPRINTLEV
+USE YOMTVRAD  ,ONLY : MXSENSOR
 
 
 IMPLICIT NONE
@@ -57,7 +58,7 @@ END TYPE SUBT_TABLE_T
 
 INTEGER(KIND=JPIM), PARAMETER :: JPMXSATIDS=100
 INTEGER(KIND=JPIM), PARAMETER :: JPMXSUBTS=50
-INTEGER(KIND=JPIM), PARAMETER :: JPMXSENSOR=31
+!INTEGER(KIND=JPIM), PARAMETER :: JPMXSENSOR=31
 
 !     MEMIS_SW     : switch for new ice /land classif method for emis
 INTEGER(KIND=JPIM) :: MEMIS_SW=1
@@ -66,35 +67,41 @@ INTEGER(KIND=JPIM) :: MEMIS_SW=1
 INTEGER(KIND=JPIM) :: MISSING_INDICATOR=2147483647
 
 ! Define for which sensors radiance calculations should be performed in hretr
-LOGICAL :: LRTCALC_HRETR(0:JPMXSENSOR)= &
+LOGICAL :: LRTCALC_HRETR(0:MXSENSOR)= &
  & (/.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,&
  &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.TRUE. ,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE./)
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.TRUE.,.FALSE./)
 
 ! Define for which sensors cloudy radiance calculations should be performed in hretr
-LOGICAL :: LCLD_RTCALC_SCREEN(0:JPMXSENSOR)= &
+LOGICAL :: LCLD_RTCALC_SCREEN(0:MXSENSOR)= &
  & (/.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE./)
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE./)
 
 ! Define for which sensors cloudy radiance calculations should be performed in the assimilation
 ! Note: This is not yet working correctly
-LOGICAL :: LCLD_RTCALC_ASSIM(0:JPMXSENSOR)= &
+LOGICAL :: LCLD_RTCALC_ASSIM(0:MXSENSOR)= &
  & (/.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE./)
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE./)
 
 !     LCO2_DIAG_AIRS: switch for CO2-slicing on AIRS data
 LOGICAL :: LCO2_DIAG_AIRS = .FALSE.
@@ -176,3 +183,4 @@ IF (LHOOK) CALL DR_HOOK('SATS_MIX:SUSATS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSATS
 
 END MODULE SATS_MIX
+

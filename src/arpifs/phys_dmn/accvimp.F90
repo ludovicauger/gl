@@ -183,13 +183,13 @@ SUBROUTINE ACCVIMP ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !               condensation (GCVQCCR>0) - F. Bouyssel
 !      2011-01, Intro. of GCVOMGE, GCVOMGQ - F. Bouyssel
 !      2011-03, Intro. of GCVOMGS, GCVOMGP - F. Bouyssel
+!      2011-06: M. Jerczynski - some cleaning to meet norms
 !      2011-06, Security forcing KNND=0 with unrealistic tendency - F. Bouyssel
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGEM   , ONLY : TEQK
 USE YOMPHY   , ONLY : NBITER   ,NPHYREP, LNEIGE   ,LCVDD    ,&
  & LCAPE, LCVCAS, LCVLIS, LSLC ,LNOIAS  
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&

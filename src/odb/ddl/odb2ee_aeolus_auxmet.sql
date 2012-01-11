@@ -12,9 +12,9 @@ date@hdr, time@hdr,
 andate@desc, antime@desc, 
 error_t@aeolus_auxmet, error_rh@aeolus_auxmet, error_p@aeolus_auxmet, 
 aeolus_hdrflag@aeolus_hdr, 
-sonde_type@hdr
+retrtype@hdr
      FROM hdr, sat, aeolus_hdr, aeolus_auxmet, timeslot_index, index, desc
-     WHERE sonde_type@hdr=1
+     WHERE retrtype@hdr=1
      ORDERBY date@hdr,time@hdr,aeolus_hdrflag@aeolus_hdr
 ;
 

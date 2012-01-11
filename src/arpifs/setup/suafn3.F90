@@ -76,6 +76,8 @@ SUBROUTINE SUAFN3
 !      JJMorcrette 20100212 PP of CBASE, 0DEGL and VISIH
 !      R. Forbes   01-Mar-10 Added TCRW, TCSW diagnostics
 !      T. Wilhelmsson: 25-Mar-2010 Add 6 hourly min/max fields
+!      T. Wilhelmsson: 20-Dec-2010 Add 3 hourly min/max fields
+!      G.Balsamo/S.Boussetta: 17-Apr-2011 Add land carbon dioxide
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -423,6 +425,7 @@ IF (NPRINTLEV >=1) THEN
   ENDDO
 
   CALL PRINT_GFP('WIND GUST 10 M  ..................','GFP_10FG ',GFP_10FG )
+  CALL PRINT_GFP('WIND GUST 10 M SINCE LAST 3 HOURS.','GFP_10FG3',GFP_10FG3)
   CALL PRINT_GFP('WIND GUST 10 M SINCE LAST 6 HOURS.','GFP_10FG6',GFP_10FG6)
   CALL PRINT_GFP('10M.UWIND       ..................','GFP_10U  ',GFP_10U  )
   CALL PRINT_GFP('10M.VWIND       ..................','GFP_10V  ',GFP_10V  )
@@ -507,10 +510,12 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('MEDIUM.CC       ..................','GFP_MCC  ',GFP_MCC  )
   CALL PRINT_GFP('MER.GRAV.WAVE.ST..................','GFP_MGWS ',GFP_MGWS )
   CALL PRINT_GFP('MIN.TEMP.       ..................','GFP_MN2T ',GFP_MN2T )
+  CALL PRINT_GFP('MIN.TEMP. SINCE LAST 3 HOURS......','GFP_MN2T3',GFP_MN2T3)
   CALL PRINT_GFP('MIN.TEMP. SINCE LAST 6 HOURS......','GFP_MN2T6',GFP_MN2T6)
   CALL PRINT_GFP('MSL             ..................','GFP_MSLD ',GFP_MSLD )
   CALL PRINT_GFP('SURFACE PRESSURE..................','GFP_SP   ',GFP_SP   )
   CALL PRINT_GFP('MAX.TEMP.       ..................','GFP_MX2T ',GFP_MX2T )
+  CALL PRINT_GFP('MAX.TEMP. SINCE LAST 3 HOURS......','GFP_MX2T3',GFP_MX2T3)
   CALL PRINT_GFP('MAX.TEMP. SINCE LAST 6 HOURS......','GFP_MX2T6',GFP_MX2T6)
   CALL PRINT_GFP('V-STRESS        ..................','GFP_NSSS ',GFP_NSSS )
   CALL PRINT_GFP('RUNOFF          ..................','GFP_RO   ',GFP_RO   )
@@ -544,6 +549,12 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('LEV4RESERV.EAU  ..................','GFP_SWL4 ',GFP_SWL4 )
   CALL PRINT_GFP('TOTAL.CC        ..................','GFP_TCC  ',GFP_TCC  )
   CALL PRINT_GFP('TOT.COL.OZON    ..................','GFP_TCO3 ',GFP_TCO3 )
+  CALL PRINT_GFP('NET ECOSYSTEM EXCHANGE OF CO2.....','GFP_NEE  ',GFP_NEE  )
+  CALL PRINT_GFP('GROSS PRIMARY PRODUCTION OF CO2...','GFP_GPP  ',GFP_GPP  )
+  CALL PRINT_GFP('ECOSYSTEM RESPIRATION OF CO2......','GFP_REC  ',GFP_REC  )
+  CALL PRINT_GFP('INST.NET ECOSYSTEM EXCHANGE CO2...','GFP_INEE ',GFP_INEE )
+  CALL PRINT_GFP('INST.GROSS PRIMARY PRODUCTION CO2.','GFP_IGPP ',GFP_IGPP )
+  CALL PRINT_GFP('INST.ECOSYSTEM RESPIRATION CO2....','GFP_IREC ',GFP_IREC )
   DO JVAR=1,JPOSGHG
     WRITE(CLTEXU,FMT='(A24,I2.2,A8)') 'Total column GHG var nr ',JVAR,'........'
     CALL PRINT_GFP(CLTEXU,'GFP_TCGHG',GFP_TCGHG(JVAR) )

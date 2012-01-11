@@ -6,41 +6,33 @@ USE init_module
 
 !   hdr table
 !   ---------
-    INTEGER(KIND=JPIM), parameter :: hdrlen=41+MAX_number_of_updates
+    INTEGER(KIND=JPIM), parameter :: hdrlen=27
 
     character(len=64) , dimension(hdrlen)  :: hdrname
     INTEGER(KIND=JPIM)           , dimension(hdrlen)      :: hdridx
     INTEGER(KIND=JPIM)                                    :: i_subtype, i_bufrtype
-    INTEGER(KIND=JPIM)                                    :: i_date, i_time, i_statid, i_ident
-    INTEGER(KIND=JPIM)                                    :: i_rdbflag, i_lat, i_lon
-    INTEGER(KIND=JPIM)                                    :: i_numlev, i_bufr, i_body
+    INTEGER(KIND=JPIM)                                    :: i_date, i_time, i_statid
+    INTEGER(KIND=JPIM)                                    :: i_rdbflag, i_lat, i_lon, i_numlev
+    INTEGER(KIND=JPIM)                                    :: i_sat, i_bufr, i_body, i_conv, i_errstat
     INTEGER(KIND=JPIM)                                    :: i_seqno, i_subsetno
-    INTEGER(KIND=JPIM)                                    :: i_stalt, i_anemoht, i_errstat, i_station_type
-    INTEGER(KIND=JPIM)                                    :: i_sonde_type, i_baroht, i_sat
-    INTEGER(KIND=JPIM)                                    :: i_satinst
     INTEGER(KIND=JPIM)                                    :: i_report_description_1
     INTEGER(KIND=JPIM)                                    :: i_report_description_2
-    INTEGER(KIND=JPIM)                                    :: i_satem_instdata, i_satem_dataproc
-    INTEGER(KIND=JPIM)                                    :: i_event1, i_blacklist, i_event2, i_status
-    INTEGER(KIND=JPIM)                                    :: i_retrtype, i_radcurv, i_limb_azimuth, i_undulation
-    INTEGER(KIND=JPIM)                                    :: i_flight_phase
-    INTEGER(KIND=JPIM), dimension(MAX_number_of_updates)  :: i_update
+    INTEGER(KIND=JPIM)                                    :: i_retrtype, i_source
     INTEGER(KIND=JPIM)                                    :: i_distribtype
     INTEGER(KIND=JPIM)                                    :: i_groupid, i_reportype, i_obstype, i_codetype, i_sensor
+    INTEGER(KIND=JPIM)                                    :: i_stalt
+
 !   body table
 !   ----------
 
-    INTEGER(KIND=JPIM), parameter :: bodylen=21
+    INTEGER(KIND=JPIM), parameter :: bodylen=10
 
     character(len=64) , dimension(bodylen) :: bodyname
     INTEGER(KIND=JPIM)           , dimension(bodylen) :: bodyidx
     INTEGER(KIND=JPIM)                                :: j_varno, j_vertco_type
-    INTEGER(KIND=JPIM)                                :: j_rdbflag, j_anflag,j_status
-    INTEGER(KIND=JPIM)                                :: j_event1, j_blacklist, j_entryno
+    INTEGER(KIND=JPIM)                                :: j_rdbflag, j_entryno
     INTEGER(KIND=JPIM)                                :: j_press,j_press_rl, j_obsvalue
-    INTEGER(KIND=JPIM)                                :: j_aux_1, j_event2, j_ppcode, j_level
-    INTEGER(KIND=JPIM)                                :: j_an_depar,j_fg_depar,j_fg_check_1, j_fg_check_2
-    INTEGER(KIND=JPIM)                                :: j_biascorr, j_nlayer
+    INTEGER(KIND=JPIM)                                :: j_nlayer, j_biascorr, j_tbcorr
 
 !   errstat table
 !   -------------
@@ -53,16 +45,6 @@ USE init_module
     INTEGER(KIND=JPIM)                                     :: m_final_obs_error, m_obs_error, m_repres_error
     INTEGER(KIND=JPIM)                                     :: m_pers_error, m_fg_error, m_obs_ak_error
 
-!   update table
-!   --------------
-
-    INTEGER(KIND=JPIM), parameter :: updatelen=4
-    INTEGER(KIND=JPIM), parameter :: nxupd=99
-    character(len=64) , dimension(updatelen,nxupd) :: updatename
-    INTEGER(KIND=JPIM), dimension(updatelen,nxupd) :: updateidx
-    INTEGER(KIND=JPIM), dimension(updatelen,nxupd) :: m_update
-    INTEGER(KIND=JPIM), dimension(nxupd)           :: im_update
-
 !   Sat table
 !   ---------
 
@@ -71,38 +53,94 @@ USE init_module
     character(len=64) , dimension(satlen)             :: satname
     INTEGER(KIND=JPIM), dimension(satlen)             :: satidx
     INTEGER(KIND=JPIM)                                :: k_satid
-    INTEGER(KIND=JPIM)                                :: k_rad, k_reo3, k_satob, k_scatt, k_ssmi , k_atovs
+    INTEGER(KIND=JPIM)                                :: k_rad, k_resat, k_satob, k_scatt, k_ssmi 
     INTEGER(KIND=JPIM)                                :: k_zenith, k_azimuth, k_solar_zenith, k_solar_azimuth
     INTEGER(KIND=JPIM)                                :: k_aeolus_hdr, k_gen_centre, k_gen_subcentre, k_datastream
-    INTEGER(KIND=JPIM)                                :: k_smos
+    INTEGER(KIND=JPIM)                                :: k_smos, k_gnssro
     INTEGER(KIND=JPIM)                                :: k_satinst
 
+
+!   conv table
+!   -----------
+
+    INTEGER(KIND=JPIM), parameter                     :: convlen=7
+
+    character(len=64) , dimension(convlen)            :: convname
+    INTEGER(KIND=JPIM), dimension(convlen)            :: convidx
+
+    type conv_t
+    INTEGER(KIND=JPIM)                                :: n_flight_phase
+    INTEGER(KIND=JPIM)                                :: n_anemoht, n_station_type
+    INTEGER(KIND=JPIM)                                :: n_sonde_type, n_baroht
+    INTEGER(KIND=JPIM)                                :: n_conv_body
+    INTEGER(KIND=JPIM)                                :: n_flight_dp_o_dt
+    end type conv_t
+
+    type (conv_t)                                     :: idx_conv
+
+
+!   conv_body table
+!   -----------
+
+    INTEGER(KIND=JPIM), parameter                     :: conv_bodylen=3
+
+    character(len=64) , dimension(conv_bodylen)       :: conv_bodyname
+    INTEGER(KIND=JPIM), dimension(conv_bodylen)       :: conv_bodyidx
+
+    type conv_body_t
+    INTEGER(KIND=JPIM)                                :: n_ppcode
+    INTEGER(KIND=JPIM)                                :: n_level
+    INTEGER(KIND=JPIM)                                :: n_datum_qcflag
+    end type conv_body_t
+
+    type (conv_body_t)                                :: idx_conv_body
 
 !   Radiance table
 !   -----------
 
-    INTEGER(KIND=JPIM), parameter                     :: radlen=5
+    INTEGER(KIND=JPIM), parameter                     :: radlen=8
 
     character(len=64) , dimension(radlen)             :: radname
     INTEGER(KIND=JPIM), dimension(radlen)             :: radidx
 
     type rad_t
-    INTEGER(KIND=JPIM)                                :: r_scanline, r_scanpos, r_typesurf, r_orbit
-    INTEGER(KIND=JPIM)                                :: r_iasi
+    INTEGER(KIND=JPIM)                                :: r_scanline, r_scanpos, r_typesurf, r_orbit, r_corr_version
+    INTEGER(KIND=JPIM)                                :: r_cldcover
+    INTEGER(KIND=JPIM)                                :: r_rad_body
+    INTEGER(KIND=JPIM)                                :: r_collocated_imager_info
     end type rad_t
 
     type (rad_t)                                      :: idx_rad
 
 
+!   Radiance_body table
+!   ---------------
+
+    INTEGER(KIND=JPIM), parameter                     :: radbodylen=4
+
+    character(len=64) , dimension(radbodylen)         :: radbodyname
+    INTEGER(KIND=JPIM), dimension(radbodylen)         :: radbodyidx
+
+    type radbody_t
+    INTEGER(KIND=JPIM)                                :: r_csr_pclear
+    INTEGER(KIND=JPIM)                                :: r_cold_nedt
+    INTEGER(KIND=JPIM)                                :: r_warm_nedt
+    INTEGER(KIND=JPIM)                                :: r_channel_qc
+    end type radbody_t
+
+    type (radbody_t)                                  :: idx_radbody
+
+
+
 !   Iasi table
 !   -----------
 
-    INTEGER(KIND=JPIM), parameter                     :: iasilen=10
+    INTEGER(KIND=JPIM), parameter                     :: collocated_imager_info_len=10
 
-    character(len=64) , dimension(iasilen)             :: iasiname
-    INTEGER(KIND=JPIM), dimension(iasilen)             :: iasiidx
+    character(len=64) , dimension(collocated_imager_info_len)             :: collocated_imager_infoname
+    INTEGER(KIND=JPIM), dimension(collocated_imager_info_len)             :: collocated_imager_infoidx
 
-    type iasi_t
+    type collocated_imager_info_t
     INTEGER(KIND=JPIM)                                  :: l_provider_qc
     INTEGER(KIND=JPIM)                                  :: l_avhrr_max_cluster
     INTEGER(KIND=JPIM)                                  :: l_avhrr_mean_ir, l_avhrr_stddev_ir
@@ -111,40 +149,22 @@ USE init_module
     INTEGER(KIND=JPIM)                                  :: l_avhrr_warmest_cluster_ir
     INTEGER(KIND=JPIM)                                  :: l_avhrr_largest_cluster_ir
     INTEGER(KIND=JPIM)                                  :: l_avhrr_num_clusters
-    end type iasi_t
+    end type collocated_imager_info_t
 
-    type (iasi_t)                                      :: idx_iasi
+    type (collocated_imager_info_t)                     :: idx_collocated_imager_info
 
-
-!   Atovs table
-!   -----------
-
-    INTEGER(KIND=JPIM), parameter                       :: atovslen=1
-
-    character(len=64) , dimension(atovslen)  :: atovsname
-    INTEGER(KIND=JPIM)           , dimension(atovslen)  :: atovsidx
-
-    type atovs_t
-    INTEGER(KIND=JPIM)                                  :: l_cldcover
-    end type atovs_t
-
-    type (atovs_t) :: idx_atovs
 
 !   satob table
 !   -----------
 
-#ifdef BOM
-    INTEGER(KIND=JPIM), parameter :: satoblen = 11 + 4
-#else
     INTEGER(KIND=JPIM), parameter :: satoblen=14
-#endif
 
     character(len=64) , dimension(satoblen):: satobname
     INTEGER(KIND=JPIM)           , dimension(satoblen):: satobidx
 
     type satob_t
     INTEGER(KIND=JPIM)                                :: l_comp_method, l_instdata, l_dataproc
-    INTEGER(KIND=JPIM)                                :: l_QI_1, l_QI_2, l_QI_3
+    INTEGER(KIND=JPIM)                                :: l_QI_fc, l_RFF, l_QI_nofc
     INTEGER(KIND=JPIM)                                :: l_segment_size_x, l_segment_size_y, l_zenith, l_tb, l_chan_freq
     INTEGER(KIND=JPIM)                                :: l_ham, l_tcm, l_ls
     end type satob_t
@@ -166,12 +186,7 @@ USE init_module
 
 !   SCATT_BODY table
 
-#ifdef BOM
-! plus sel_wnd_indx, prcp_prob
-    INTEGER(KIND=JPIM), parameter                       :: scatt_bodylen = 13 + 2
-#else
     INTEGER(KIND=JPIM), parameter                       :: scatt_bodylen=13+2
-#endif
 
     character(len=64) , dimension(scatt_bodylen)        :: scatt_bodyname
     INTEGER(KIND=JPIM)      , dimension(scatt_bodylen)  :: scatt_bodyidx
@@ -181,9 +196,6 @@ USE init_module
     INTEGER(KIND=JPIM)                                  :: m_dirskill, m_mpc
     INTEGER(KIND=JPIM)                                  :: m_kp_qf, m_sigma0_qf, m_sigma0_sm, m_soilmoist_sd
     INTEGER(KIND=JPIM)                                  :: m_soilmoist_cf, m_soilmoist_pf, m_land_fraction
-#ifdef BOM
-      Integer(Kind=JPIM) :: m_sel_wnd_indx, m_prcp_prob
-#endif
     INTEGER(KIND=JPIM)                                  :: m_wetland_fraction, m_topo_complex
     end type scatt_body_t
 
@@ -205,14 +217,14 @@ USE init_module
     end type smos_t
     type (smos_t) :: idx_smos
 
-!   reo3 table
+!   resat table
 
-    INTEGER(KIND=JPIM), parameter                       :: reo3len=22
+    INTEGER(KIND=JPIM), parameter                       :: resatlen=22
 
-    character(len=64) , dimension(reo3len)              :: reo3name
-    INTEGER(KIND=JPIM), dimension(reo3len)              :: reo3idx
+    character(len=64) , dimension(resatlen)              :: resatname
+    INTEGER(KIND=JPIM), dimension(resatlen)              :: resatidx
 
-    type reo3_t
+    type resat_t
     INTEGER(KIND=JPIM)                                  :: l_instrument_type, l_product_type
     INTEGER(KIND=JPIM)                                  :: l_lat_fovcorner_1, l_lat_fovcorner_2
     INTEGER(KIND=JPIM)                                  :: l_lat_fovcorner_3, l_lat_fovcorner_4
@@ -221,44 +233,40 @@ USE init_module
     INTEGER(KIND=JPIM)                                  :: l_solar_elevation, l_fov
     INTEGER(KIND=JPIM)                                  :: l_cloud_cover    , l_cloud_top_press
     INTEGER(KIND=JPIM)                                  :: l_quality_retrieval, l_number_layers
-    INTEGER(KIND=JPIM)                                  :: l_reo3_body
+    INTEGER(KIND=JPIM)                                  :: l_resat_ak
     INTEGER(KIND=JPIM)                                  :: l_snow_ice_indicator, l_surface_type_indicator
     INTEGER(KIND=JPIM)                                  :: l_methane_correction, l_surface_height
     INTEGER(KIND=JPIM)                                  :: l_retrsource
-    end type reo3_t
+    end type resat_t
 
-    type (reo3_t) :: idx_reo3
+    type (resat_t) :: idx_resat
 
-!   reo3_body table
+!   resat_averaging_kernel table
 
-    INTEGER(KIND=JPIM), parameter                       :: reo3_max_nak=50
-    INTEGER(KIND=JPIM), parameter                       :: reo3_bodylen = 3*reo3_max_nak + 1
+    INTEGER(KIND=JPIM), parameter                       :: resat_max_nak=50
+    INTEGER(KIND=JPIM), parameter                       :: resat_aklen = 3*resat_max_nak + 1
 
-    character(len=64) , dimension(reo3_bodylen)  :: reo3_bodyname
-    INTEGER(KIND=JPIM), dimension(reo3_bodylen)  :: reo3_bodyidx
+    character(len=64) , dimension(resat_aklen)  :: resat_akname
+    INTEGER(KIND=JPIM), dimension(resat_aklen)  :: resat_akidx
 
-    type reo3_body_t 
+    type resat_ak_t 
     INTEGER(KIND=JPIM)                                  :: m_nak
-    INTEGER(KIND=JPIM), dimension(reo3_max_nak)         :: m_wak, m_pak, m_apak
-    end type reo3_body_t
+    INTEGER(KIND=JPIM), dimension(resat_max_nak)         :: m_wak, m_pak, m_apak
+    end type resat_ak_t
 
-    type (reo3_body_t) :: idx_reo3_body
+    type (resat_ak_t) :: idx_resat_ak
  
-!   atovs_pred table
+!   gnssro table
+!   ------------------
+    INTEGER(KIND=JPIM), parameter                       :: gnssro_len=2
+    character(len=64) , dimension(gnssro_len    )       :: gnssro_name
+    INTEGER(KIND=JPIM), dimension(gnssro_len    )       :: gnssro_idx
 
-    INTEGER(KIND=JPIM), parameter                       :: atovs_predlen=17
+    type gnssro_t
+    INTEGER(KIND=JPIM)                                  :: g_radcurv, g_undulation
+    end type gnssro_t
 
-    character(len=64)   , dimension(atovs_predlen) :: atovs_predname
-    INTEGER(KIND=JPIM)           , dimension(atovs_predlen) :: atovs_predidx
-    type atovs_pred_t
-    INTEGER(KIND=JPIM)                                  :: i_predictor_1, i_predictor_2,i_predictor_3,i_predictor_4
-    INTEGER(KIND=JPIM)                                  :: i_predictor_5, i_predictor_6,i_predictor_7,i_predictor_8
-    INTEGER(KIND=JPIM)                                  :: i_predictor_9, i_predictor_10, i_predictor_11, i_predictor_12
-    INTEGER(KIND=JPIM)                                  :: i_predictor_13,i_predictor_14, i_predictor_15, i_predictor_16
-    INTEGER(KIND=JPIM)                                  :: i_skintemp
-    end type atovs_pred_t
-
-    type (atovs_pred_t) :: idx_atovs_pred
+    type (gnssro_t)                                     :: idx_gnssro
 
 !   Aeolus header table
 !   -----------

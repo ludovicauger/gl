@@ -15,8 +15,7 @@
                               changed include into import, added ee: 
                               to all items imported from EE_DataTypes.xsd
                               added dsd: to subtypes defined in this file
-      C. Caspar   29-Aug-2008 changed types to types with "unit" attribute
-                              were needed.
+      J. de Kloe  15-Dec-2010 added unit attributes.
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
@@ -46,10 +45,10 @@
       <xs:element name="Ds_Name"    type="String"        />
       <xs:element name="Ds_Type"    type="DsType"        />
       <xs:element name="Filename"   type="StringOrEmpty" />
-      <xs:element name="Ds_Offset"  type="IntAd"         />
-      <xs:element name="Ds_Size"    type="IntAl"         />
+      <xs:element name="Ds_Offset"  type="IntAd_bytes"   />
+      <xs:element name="Ds_Size"    type="IntAl_bytes"   />
       <xs:element name="Num_Dsr"    type="IntAl"         />
-      <xs:element name="Dsr_Size"   type="IntAl"         />
+      <xs:element name="Dsr_Size"   type="IntAl_bytes"   />
       <xs:element name="Byte_Order" type="ByteOrderType" />
       <xs:element name="Spare_1"    type="Spare"         />
     </xs:sequence>

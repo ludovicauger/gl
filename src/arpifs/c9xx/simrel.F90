@@ -51,6 +51,7 @@ SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 !      Modified : 05-03-25 F. Taillefer, back to an old minimization code
 !      Modified : 05-04-04 D. Giard, update, semi-envelope and old ARPEGE 
 !                          cost functions, adding a polynomial one
+!      Modified : Feb 2011 G.Mozdzynski OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,7 +61,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NSEFRE   ,NSPEC2   ,NSMAX    ,NMSMAX
 USE PTRSPOR  , ONLY : XREV     ,XPDS     ,XPDL     ,XEXT
 USE YOMCLA   , ONLY : HDIM     ,QPOWER   ,QCONST   ,FACE     ,&
  & LNEWORO  , LNEWORO2 ,NLISSP
-USE YOMLEG   , ONLY : RW
+USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NTSTAGP  ,NGPTOT
 USE YOMCT0   , ONLY : LELAM
 USE YOMLAP   , ONLY : NASN0
@@ -124,7 +125,7 @@ PF=0.0_JPRB
 
 IF (LNEWORO) THEN
   DO JK=1,NDGLG
-    ZW=RW(JK)/REAL(NLOENG(JK),JPRB)
+    ZW=YRCSGLEG%RW(JK)/REAL(NLOENG(JK),JPRB)
     DO JI=1,NLOENG(JK)
       IADR=JI+IADL(JK)
       ZDF=(ABS(ZS(IADR)-XREV(IADR))/HDIM)**XPDS(IADR)
@@ -138,7 +139,7 @@ IF (LNEWORO) THEN
 ELSEIF (LNEWORO2) THEN
   ZCST=QCONST**QPOWER
   DO JK=1,NDGLG
-    ZW=RW(JK)/REAL(NLOENG(JK),JPRB)
+    ZW=YRCSGLEG%RW(JK)/REAL(NLOENG(JK),JPRB)
     DO JI=1,NLOENG(JK)
       IADR=JI+IADL(JK)
       ZDF=FACE*XPDS(IADR)*(ZS(IADR)-XREV(IADR))**2 &
@@ -154,7 +155,7 @@ ENDIF
 
 IF (LELAM) THEN
   DO JK=1,NDGLG
-    ZW=RW(JK)/REAL(NLOENG(JK),JPRB)
+    ZW=YRCSGLEG%RW(JK)/REAL(NLOENG(JK),JPRB)
     DO JI=1,NLOENG(JK)
       IADR=JI+IADL(JK)
       ZS(IADR)=ZS(IADR)*ZW

@@ -73,8 +73,7 @@ USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP     ,&
- & TDT      ,BETADT   ,VESL     ,&
- & XIDT     ,LIMPF
+ & TDT      ,BETADT   ,VESL     ,XIDT     ,LIMPF
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : RLEPDIM  ,NPME     ,MVALUE
 USE YOMGEM   , ONLY : RSTRET
@@ -292,7 +291,7 @@ IF (LLDOSI) THEN
 
   ENDIF
 
-  CALL SIGAMAD(1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL)
+  CALL SIGAMAD(1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
 
   !*        2.2  Set up helper arrays for implicit Coriolis case.
                                                                                 

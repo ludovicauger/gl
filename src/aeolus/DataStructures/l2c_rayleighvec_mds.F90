@@ -4,7 +4,8 @@ module L2C_RayleighVec_MDS
   !  #[ Documentation
   !
   !     a module to handle the L2C Rayleigh VecWind Measurement dataset
-  !     as defined in L2B/L2C-IODD, version 1.1 (draft, 16-Jun-2006).
+  !     as defined in AE-IF_ECMWF-L2BP-001 (L2B/L2C IODD), version 1.40 
+  !     section 4.3.7  (dated 28-Feb-2009)
   !
   !     Written by David Tan, ECMWF
   !     Based on l2b_mie_mds.F90 by  J. de Kloe, KNMI 

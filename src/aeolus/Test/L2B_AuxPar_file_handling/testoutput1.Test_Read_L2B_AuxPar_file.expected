@@ -33,25 +33,25 @@ test_L2B_AuxPar%MPH%Cycle               = +000
 test_L2B_AuxPar%MPH%Rel_Orbit           = +00000
 test_L2B_AuxPar%MPH%Abs_Orbit           = +00000
 test_L2B_AuxPar%MPH%State_Vector_Time   = [missing]
-test_L2B_AuxPar%MPH%Delta_UT1           = +.000000
-test_L2B_AuxPar%MPH%X_Position          = +0000000.000
-test_L2B_AuxPar%MPH%Y_Position          = +0000000.000
-test_L2B_AuxPar%MPH%Z_Position          = +0000000.000
-test_L2B_AuxPar%MPH%X_Velocity          = +0000.000000
-test_L2B_AuxPar%MPH%Y_Velocity          = +0000.000000
-test_L2B_AuxPar%MPH%Z_Velocity          = +0000.000000
-test_L2B_AuxPar%MPH%Vector_Source       = [empty]
+test_L2B_AuxPar%MPH%Delta_UT1           = +.000000 [s]
+test_L2B_AuxPar%MPH%X_Position          = +0000000.000 [m]
+test_L2B_AuxPar%MPH%Y_Position          = +0000000.000 [m]
+test_L2B_AuxPar%MPH%Z_Position          = +0000000.000 [m]
+test_L2B_AuxPar%MPH%X_Velocity          = +0000.000000 [m/s]
+test_L2B_AuxPar%MPH%Y_Velocity          = +0000.000000 [m/s]
+test_L2B_AuxPar%MPH%Z_Velocity          = +0000.000000 [m/s]
+test_L2B_AuxPar%MPH%Vector_Source       = [empty] [m/s]
 test_L2B_AuxPar%MPH%UTC_SBT_Time        = [missing]
 test_L2B_AuxPar%MPH%Sat_Binary_Time     = +0000000000
-test_L2B_AuxPar%MPH%Clock_Step          = +0000000000
+test_L2B_AuxPar%MPH%Clock_Step          = +0000000000 [ps]
 test_L2B_AuxPar%MPH%Leap_Utc            = [missing]
 test_L2B_AuxPar%MPH%Leap_Sign           = +000
 test_L2B_AuxPar%MPH%Leap_Err            = 0
 test_L2B_AuxPar%MPH%Product_Err         = 0
-test_L2B_AuxPar%MPH%Tot_Size            = +619001
-test_L2B_AuxPar%MPH%Sph_Size            = +5144
+test_L2B_AuxPar%MPH%Tot_Size            = +619001 [bytes]
+test_L2B_AuxPar%MPH%Sph_Size            = +5144 [bytes]
 test_L2B_AuxPar%MPH%Num_Dsd             = +1
-test_L2B_AuxPar%MPH%Dsd_Size            = +288
+test_L2B_AuxPar%MPH%Dsd_Size            = +288 [bytes]
 test_L2B_AuxPar%MPH%Num_Data_Sets       = +1
 test_L2B_AuxPar%SPH%SPH_Descriptor = AUX_PAR_2B_SPECIFIC_HEADER
 call to AsciiWrite_DSD has been temporarily disabled until the
@@ -88,10 +88,13 @@ test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_Extinction(01)%A
 test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_Extinction(02)%Threshold_Value = 0.11 [m-1]
 test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_Extinction(02)%Altitude        = 30. [km]
 ENDREALACC
-test_L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method  = Scat_Ratio_from_L1B
-test_L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method2 = Scat_Ratio_Dont_Use
-test_L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%PartExt_Method     = PartExt_Method_Old
-test_L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%MolExt_Method      = MolExt_Method_Proper
+test_L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method               = Scat_Ratio_from_L1B
+test_L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method2              = Scat_Ratio_Dont_Use
+test_L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%PartExt_Method                  = PartExt_Method_Old
+test_L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%MolExt_Method                   = MolExt_Method_Proper
+REALACC(12)
+test_L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Min_Altitude_for_Assuming_Rho_1 = 10. [km]
+ENDREALACC
 test_L2B_AuxPar%Data%WVM_Params%Error_Quantifier_Params%ErrorQuantMethod_Mie       = ErrorQuantMethod_Mie_1Bweighted
 test_L2B_AuxPar%Data%WVM_Params%Error_Quantifier_Params%ErrorQuantMethod_Rayleigh  = ErrorQuantMethod_Ray_1Bweighted
 REALACC(12)
@@ -114,16 +117,17 @@ test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Para
 ENDREALACC
 test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Corrupt_Data_Detection_Params%Max_Signal_Derivative      = +65534 [PixelLevel]
 test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Corrupt_Data_Detection_Params%Pixel_Saturation_Threshold = +65534 [PixelLevel]
-test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Mie_Height_Assignment_Method = use_fixed_weight
+test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Copy_L1B_Mie_Core_Algo_Params    = true
+test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Mie_Height_Assignment_Method     = use_fixed_weight
 REALACC(12)
-test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Mie_Height_Weight_Upper      = 0.5
+test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Mie_Height_Weight_Upper          = 0.5
 ENDREALACC
-test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Skip_Mie_Non_Linearity_Corr  = false
+test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Skip_Mie_Non_Linearity_Corr      = false
 test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Extrapolate_Mie_Calibration_Data = false
-test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Use_Ref_Pulse_Zero_Freq      = false
-test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Use_Meas_Zero_Freq           = false
+test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Use_Ref_Pulse_Zero_Freq          = false
+test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Use_Meas_Zero_Freq               = false
 REALACC(12)
-test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Offset_Subtr_Col20_Weight    = 1.
+test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%Offset_Subtr_Col20_Weight        = 1.
 test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%SNR_Threshold(1)%Threshold_Value    = 17.
 test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%SNR_Threshold(1)%Altitude_Low       = -1.
 test_L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%SNR_Threshold(1)%Altitude_High      = 2.

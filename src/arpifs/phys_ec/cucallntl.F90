@@ -267,7 +267,7 @@ REAL(KIND=JPRB) ::     ZTP15(KLON,KLEV),       ZQP15(KLON,KLEV),&
 REAL(KIND=JPRB) ::     ZTP1(KLON,KLEV),        ZQP1(KLON,KLEV),&
  & ZUP1(KLON,KLEV),        ZVP1(KLON,KLEV),&
  & ZTU(KLON,KLEV),         ZQU(KLON,KLEV),&
- & ZQSAT(KLON,KLEV),       ZRAIN(KLON)         
+ & ZQSAT(KLON,KLEV)
 !-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZQEA5(KLON,KLEV)&
@@ -280,8 +280,7 @@ REAL(KIND=JPRB) :: ZCONDFLL5(KLON),ZCONDFLN5(KLON)
 REAL(KIND=JPRB) :: ZQEA(KLON,KLEV)&
  & ,  ZTEA(KLON,KLEV)&
  & ,  ZVEA(KLON,KLEV)&
- & ,  ZUEA(KLON,KLEV)&
- & ,  ZENTHD(KLON,KLEV)  
+ & ,  ZUEA(KLON,KLEV)
 
 ! Tracers
 REAL(KIND=JPRB) :: ZCP15(KLON,KLEV,KTRAC), ZCP1(KLON,KLEV,KTRAC)
@@ -387,12 +386,11 @@ CALL CUMASTRNTL &
  & PMFU5,    PMFD5,&
  & KTRAC,    ZCP15,    PTENC5,   PSCAV5,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,&
- & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
- & PAP,      PAPH,     PGEO,     PGEOH,&
+ & PVERVEL,  ZQSAT,&
+ & PAPH,     PGEO,     PGEOH,&
  & PTENT,    PTENQ,    PTENU,    PTENV,&
- & ZTU,      ZQU,      PLU,      PLUDE,&
- & ZENTHD,   PFPLCL,   PFPLCN,   ZRAIN,&
- & PMFU,     PMFD,&
+ & ZTU,      ZQU,      PLU,&
+ & PMFU,&
  & ZCP1,     PTENC )  
 
 !----------------------------------------------------------------------

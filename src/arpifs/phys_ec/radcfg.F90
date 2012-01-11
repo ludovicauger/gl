@@ -93,6 +93,7 @@ SUBROUTINE RADCFG(KST,KEND,&
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      S. Boussetta/G.Balsamo   May 2009   (Add variable LAI)
 !      K. Yessad (Jan 2011): remove useless overdimension.
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -102,7 +103,7 @@ USE YOMCT0   , ONLY : NSTART, LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TDT
 USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
+USE YOMGEM   , ONLY : YRVAB
 USE YOMRIP   , ONLY : RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR
 USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
 USE YOERAD   , ONLY : NTSW
@@ -112,7 +113,6 @@ USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER,&
  & YSD_VDD, YSD_VD, YSD_VFD, YSD_VF, YSD_VND, YSD_VN
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YA, YAERO, NAERO
 
-!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -239,10 +239,10 @@ ENDIF
 !             ---------------------------------
 
 !*       3.1   Compute pressure
-CALL GPPREH(NPROMA,IST,IEND,NFLEVG,VAH,VBH,PPRE9)
+CALL GPPREH(NPROMA,IST,IEND,NFLEVG,YRVAB%VAH,YRVAB%VBH,PPRE9)
 
 !*       3.2   Compute auxiliary arrays related to the vertical
-CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC,&
+CALL GPXYB(NPROMA,IST,IEND,NFLEVG,YRVAB%VDELB,YRVAB%VC,&
  & PPRE9,PDELP9,ZRDELP9,ZLNPR9,ZALPH9,ZDUM,&
  & ZDUM,ZDUM)  
 CALL GPPREF(NPROMA,IST,IEND,NFLEVG,ZALPH9,PPRE9,PPRE9F)
@@ -260,7 +260,7 @@ IF (LRWSDLR) THEN
   ALLOCATE(ZSPD9(NPROMA,NFLEVG))
   ! Ignore (provisionally) the NH effects in this calculation,
   ! because GMV attribute YPH9%MSPD is not ready for the time being.
-  ! Normally, ZSPD9 should be <=> PGMV(.,.,YPH9%MSPD,IBLOCK) in RADDRV.
+  ! Normally, ZSPD9 should be <=> PGMV(.,.,YPH9%MSPD,IBL) in RADDRV.
   ZSPD9(IST:IEND,1:NFLEVG)=0.0_JPRB
   ! Transform "presim" quantities into "prehyd" quantities.
   CALL GNHDLRB(NPROMA,IST,IEND,.TRUE.,POROG,PTT9,ZR9,ZSPD9, &

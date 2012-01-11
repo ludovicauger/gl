@@ -59,6 +59,8 @@ SUBROUTINE GEFGER(KTSLOT)
 !     David Tan        02-Mar-2006 Introduce Aeolus HLoS (Doppler wind lidar)
 !     Alan Geer        10-Jun-2009 FG error estimates for all-sky sensors
 !     Anne Fouilloux   31-Mar-2010 Use new codetype for meris
+!     Alan Geer        21-Sep-2010 Generalised all-sky treatment to allow AMSU-A
+!     J Hague          21-Mar-2011 YGOM Derived type added
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,7 +85,7 @@ USE YOMCOCTP , ONLY : NSATEM ,NSSMI  ,NGTHRB ,NTCWC ,NSATOB ,NLIMB
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : ND1EVENT
-USE YOMGEM   , ONLY : VBH      ,VAH
+USE YOMGEM   , ONLY : YRVAB
 USE YOMGRB   , ONLY : NGRBT    ,NGRBU    ,NGRBV    ,NGRBQ    ,&
  & NGRBLNSP ,NGRBGH   ,NGRBBTMP  ,NGRBTCWV ,NGRBO3   ,&
  & NGRBTCO3, NGRBR ,NGRBGRG                                
@@ -92,10 +94,10 @@ USE YOMSCC   , ONLY : LSCDPR
 USE YOMFGER  , ONLY : JPMAXVAR ,MNROWS  ,MNVARS  ,MNFLDS  ,&
  & MNPTE   ,MNLEVMX  ,MLONE   ,MFIELDS ,MNLEVS  ,&
  & RZLATE  ,RZLON0E  ,RZDLONE ,RZA     ,RZB     ,RZEGRID  
-USE GOMS_MIX  , ONLY : YGOMUA,YGOMS, YGOMS_2D
+USE GOMS_MIX , ONLY : YGOM
 USE YOMECTAB , ONLY : NOBSPROFS
 USE YOM_YGFL , ONLY : JPGRG
-USE YOMMWAVE, ONLY : MWAVE_ID, N_SATSENS, MWAVE_ERROR_MODEL 
+USE YOMMWAVE, ONLY : MWAVE_ID, MWAVE_ERROR_MODEL, MWAVE_GETSAT 
 USE MPL_MODULE
 USE OML_MOD, ONLY : OML_MY_THREAD
 USE YOMLIMB,   ONLY : Y_LIMBGRP_TABLE
@@ -111,13 +113,13 @@ INTEGER(KIND=JPIM) :: ICDTYPE, ICH, ICMCH, ICMVCO,&
  & IVLNSP, IVO3, IVQ, IVR, IVT, IVTBT, IVTCO3, IVTCWV, &
  & IVU, IVV, JLEV, JNLV, JOBS, JSET, JVAR, &
  & IDEVN1, IDEV17, IDSTAT, IDREJ, INSTA, IDSTA(4), &
- & IMAPOMM, ITID, JGRG, JSAT, ISATID
+ & IMAPOMM, ITID, JGRG, JSAT, ISATID, ISCANPOS
 
 INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: IVGRG
 
 LOGICAL :: LLGH, LLLNSP, LLO3, LLQ, LLRAD1C, LLMWAVE, LLT, LLTBT,&
  & LLTCO3, LLTCWV, LLU, LLV, LLVINT, LLR, &
- & LLAERSM, LLAERLG, LLSATFOUND  
+ & LLAERSM, LLAERLG  
 
 LOGICAL, DIMENSION(JPGRG) :: LLGRG
 
@@ -125,7 +127,7 @@ REAL(KIND=JPRB) :: Z, ZCMPPP(1,1), ZCMPRL, ZESOP, ZEXP, ZFGEMIN,&
  & ZFGER, ZMODPS, ZOBLAT(1), ZOBLON(1), ZQS, ZTTT(1,1), &
  & ZW   , ZOBER
 
-REAL(KIND=JPRB) :: ZP37
+REAL(KIND=JPRB) :: ZCPROX
 
 #include "fcobs.h"
 #include "fcttrm.h"
@@ -361,10 +363,10 @@ ENDIF
 
 !    WRITE(NULOUT,*)"IMAPOMM, IOBSTYPE sont dans gefger",IMAPOMM,ROBHDR(IOBS,MDBOTP)
     IF (NOBSPROFS(IOBTYP)==1) THEN
-       ZMODPS = YGOMS(IMAPOMM)%SP
+       ZMODPS = YGOM%YS(IMAPOMM)%SP
        ZMODPS=EXP(ZMODPS)
     ELSE
-       ZMODPS = YGOMS_2D(IMAPOMM)%SP(1)
+       ZMODPS = YGOM%YS_2D(IMAPOMM)%SP(1)
        ZMODPS=EXP(ZMODPS)
     ENDIF
 !*
@@ -751,12 +753,12 @@ ENDIF
 !                 2.18.1.1   CALCULATE PRESSURE ON MODELS LEVELS
 
             ZMODPH(NFLEVG) = ZMODPS
-            CALL GPPRE(1,1,1,NFLEVG,VAH,VBH,ZMODPH,ZMODPF)
+            CALL GPPRE(1,1,1,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZMODPH,ZMODPF)
 
 !*                2.18.1.2 INTERPOLATE MODEL TEMPERATURE IN THE VERTICAL
 
             DO JLEV=1, NFLEVG
-              ZMODT(JLEV) = YGOMUA(IMAPOMM)%T(JLEV)
+              ZMODT(JLEV) = YGOM%YUA(IMAPOMM)%T(JLEV)
             ENDDO
             ZMODT(0) = ZMODT(1)
             CALL SUVIFCE(ZMODT,ZMODPF,1,1,NFLEVG,ZTTT,ZCMPPP,1)
@@ -791,31 +793,25 @@ ENDIF
         ELSEIF(ICMVNM == NVNUMB(50)) THEN
           IF(ICDTYPE == NSSMI) THEN
 
-            ! All-sky radiances - mean normalised 37GHz polarisation difference
-            ZP37 = 0.5 * (SATHDR (IOBS,MDB_OB_P37) &
-               & + SATHDR (IOBS,MDB_FG_P37)) 
+            ! All-sky radiances - mean of cloud proxy variable
+            ZCPROX = 0.5 * (ROBHDR (IOBS,MDB_OB_P37) + ROBHDR (IOBS,MDB_FG_P37)) 
 
             ! Find satellite index in mwave_id array
-            LLSATFOUND=.FALSE.
-            DO JSAT=1,N_SATSENS
-              IF ( ISATID == MWAVE_ID(JSAT) % BUFR_ID ) THEN
-                LLSATFOUND=.TRUE.
-                EXIT
-              ENDIF
-            ENDDO
-            IF (.NOT. LLSATFOUND) THEN
-              WRITE(NULERR,*) ' GEFGER all sky satellite ',ISATID,' unknown in : ', &
-                & MWAVE_ID(:) % BUFR_ID
+            JSAT = MWAVE_GETSAT( ISATID, ISENSOR )
+            IF (JSAT == -1) THEN
+              WRITE(NULERR,*) ' GEFGER all sky satellite/sensor ',ISATID,ISENSOR,' unknown'
               CALL ABOR1(' GEFGER all-sky (mwave) FG error estimate - sensor unknown ')
             ENDIF
 
+            ISCANPOS = ROBHDR (IOBS,MDB_SCANPOS_AT_RADIANCE)
             ICH = NINT(ZCMPPP(1,1))
             IF ( ICH <= MWAVE_ID (JSAT) % NCHANNELS) THEN
               ! Estimate FG error 
-              ZVALM(1) = MWAVE_ERROR_MODEL (ZP37, JSAT, ICH, LDOBS = .FALSE.)
+              ZVALM(1) = MWAVE_ERROR_MODEL (ZCPROX, JSAT, ICH, ISCANPOS, LDOBS = .FALSE.)
             ELSE
               ZVALM(1) = 3._JPRB
             ENDIF
+
           ELSE
 
             ! Normal satellite radiances

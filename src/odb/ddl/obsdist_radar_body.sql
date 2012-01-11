@@ -5,14 +5,16 @@
 //
 
 READONLY;
+NOREORDER; // Do not change the given table order in FROM-statement (important)
 
 SET $pe = 0;
 SET $obstype = -1;
 SET $codetype = -1;
 SET $sensor = -1;
+SET $hdr_min = -1;
 
 CREATE VIEW obsdist_radar_body AS
-  SELECT distribid, seqno, "*@radar_body"
+  SELECT distribid, seqno, window_offset, "*@radar_body"
     FROM hdr, sat, radar, radar_body, body
    WHERE obstype = $radar
      AND 1 <= distribid
@@ -22,5 +24,6 @@ CREATE VIEW obsdist_radar_body AS
      AND (obstype = $obstype OR $obstype = -1 )
      AND (codetype = $codetype OR $codetype = -1)
      AND (sensor = $sensor OR $sensor = -1)
+     AND (window_offset = $hdr_min OR $hdr_min = -1)
      AND paral($pe, distribid)
 ;

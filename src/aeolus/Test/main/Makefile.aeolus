@@ -1,11 +1,14 @@
-#------------------------------------------------------#
-#    makefile to run the tests on the main             #
-#    program for the ADM L2B processor                 #
-#                                                      # 
-#    Written by:  Jos de Kloe/David Tan                #
-#    created:     28-Jul-2005                          #
-#    last change: 07-Apr-2010                          #
-#------------------------------------------------------#
+#-----------------------------------------------------------------#
+#    makefile to run the tests on the main                        #
+#    program for the ADM L2B processor                            #
+#                                                                 #
+#    Written by:  Jos de Kloe/David Tan                           #
+#    created:     28-Jul-2005                                     #
+#                                                                 #
+#    Modifications:                                               #
+#    17-Mar-2011 J. de Kloe  adapted to new L1B v5.07 input files #
+#                                                                 #
+#-----------------------------------------------------------------#
 
 # implemented tests:
 # run the L2B_processor in various ways
@@ -39,10 +42,21 @@
 #              any required input files)
 # ==>test 301: test the preprocessing option, which reads the L1B datafile,
 #              and produces a small text file describing the measurement geometry
-#              (date,time,lat,lon) needed to retrieve NWP data . This test will
+#              (date,time,lat,lon) needed to retrieve NWP data. This test will
 #              read the JobOrder file, and will check for the existence of
 #              the specified input files.
-
+#              (to keep thing simple, all input files from test 101 are reused)
+#
+# NOTE: the pre-processing mentioned in test 301 above is NOT the pre-processing
+#       of the L1B file to create SuperBRCs that will ne added for continuous mode !!!!
+#       (as has been discussed by teleconf end 2010, and in L2B PM21 on 2-Mar-2011)
+#       Maybe we should rename this option to something like: extractgeolocation
+#       to avoid future confusion
+#
+# ==>test 401: test the case that the JobOrder timewindow is choosen in such
+#              a way that no L1B data is processed at all
+#              (to keep thing simple, all input files from test 101 are reused)
+#
 # ==> run the primary processing on the 8 test lite datafiles
 #        including N=67 and N=30 for L1B input (tests 1-10)
 # ==> test the command line option processing (test 13)
@@ -87,22 +101,19 @@ RBC_DATAFILE_GAUS     = AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001
 RBC_DATAFILE_GAUS_DBL = $(RBC_DATADIR)$(RBC_DATAFILE_GAUS).DBL
 RBC_DATAFILE_GAUS_HDR = $(RBC_DATADIR)$(RBC_DATAFILE_GAUS).HDR
 
-# location of the L1B v5.01 data files to be used for testing
-#L1B_DATADIR = ../../input_data/l1bv501_e2sv208_20090506
-
-# location of the L1B v5.04 data files to be used for testing
-L1B_DATADIR = ../../input_data/l1bv504_e2sv209_patched_20091012
+# location of the L1B data files to be used for testing
+L1B_DATADIR = ../../input_data/l1b_current_version
 
 #################################################################
 # define all settings (inputs and outputs) used by test 101
 #################################################################
-# NOTE: this test replaces the old test case 8
+
 TESTNAME101 = test101
 TEST101     = $(TESTNAME101).done
 TESTTEXT101 = LITE Scene S (Sahara dust case)
-# L1B file produced by test TEST_TN3_1_0105_LITE_scene_S
-L1B_DATADIR_101      = $(L1B_DATADIR)/tn31_0105_LITE_scene_S/
-L1B_TESTFILE_101     = AE_TEST_ALD_U_N_1B_20101002T000002009_000084144_017071_0001
+# L1B file produced by test TEST_TN3_1_0105 using LITE_scene_S
+L1B_DATADIR_101      = $(L1B_DATADIR)/Test_TN3_1_0105/
+L1B_TESTFILE_101     = AE_TEST_ALD_U_N_1B_20101002T000002041_000083892_017071_0001
 # AMD file produced by test TEST_TN3_1_0105_LITE_scene_S
 AMD_DATADIR_101      = $(L1B_DATADIR_101)
 AMD_TESTFILE_101     = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
@@ -127,13 +138,13 @@ STOPDATETIME_101  = 20171002_000441000000
 #################################################################
 # define all settings (inputs and outputs) used by test 102
 #################################################################
-# NOTE: this test replaces the old test cases 2 and 5
+
 TESTNAME102 = test102
 TEST102     = $(TESTNAME102).done
 TESTTEXT102 = LITE Scene C (Convective case)
-# L1B file produced by test TEST_TN3_1_0106_LITE_scene_C
-L1B_DATADIR_102      = $(L1B_DATADIR)/tn31_0106_LITE_scene_C/
-L1B_TESTFILE_102     = AE_TEST_ALD_U_N_1B_20101002T000002009_000083968_017071_0001
+# L1B file produced by test TEST_TN3_1_0106 using LITE_scene_C
+L1B_DATADIR_102      = $(L1B_DATADIR)/Test_TN3_1_0106/
+L1B_TESTFILE_102     = AE_TEST_ALD_U_N_1B_20101002T000001990_000084080_017071_0001
 # AMD file produced by test TEST_TN3_1_0106_LITE_scene_C
 AMD_DATADIR_102      = $(L1B_DATADIR_102)
 AMD_TESTFILE_102     = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
@@ -158,13 +169,13 @@ STOPDATETIME_102  = 20171002_000441000000
 #################################################################
 # define all settings (inputs and outputs) used by test 103
 #################################################################
-# NOTE: this test replaces the old test cases 4 and 6
+
 TESTNAME103 = test103
 TEST103     = $(TESTNAME103).done
 TESTTEXT103 = LITE Scene D (Mountain case)
-# L1B file produced by test TEST_TN3_1_0110_LITE_scene_D
-L1B_DATADIR_103 = $(L1B_DATADIR)/tn31_0110_LITE_scene_D/
-L1B_TESTFILE_103 = AE_TEST_ALD_U_N_1B_20101002T000002009_000083947_017071_0001
+# L1B file produced by test TEST_TN3_1_0110 using LITE_scene_D
+L1B_DATADIR_103 = $(L1B_DATADIR)/Test_TN3_1_0110/
+L1B_TESTFILE_103 = AE_TEST_ALD_U_N_1B_20101002T000002042_000083968_017071_0001
 # AMD file produced by test TEST_TN3_1_0110_LITE_scene_D
 AMD_DATADIR_103 = $(L1B_DATADIR_103)
 AMD_TESTFILE_103 = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
@@ -189,13 +200,13 @@ STOPDATETIME_103  = 20171002_000441000000
 #################################################################
 # define all settings (inputs and outputs) used by test 104
 #################################################################
-# NOTE: this test replaces the old test cases 3 and 7
+
 TESTNAME104 = test104
 TEST104     = $(TESTNAME104).done
 TESTTEXT104 = LITE Scene H (North sea case)
-# L1B file produced by test TEST_TN3_1_0113_LITE_scene_H
-L1B_DATADIR_104 = $(L1B_DATADIR)/tn31_0113_LITE_scene_H/
-L1B_TESTFILE_104 = AE_TEST_ALD_U_N_1B_20101002T000002009_000027956_017071_0001
+# L1B file produced by test TEST_TN3_1_0113 using LITE_scene_H
+L1B_DATADIR_104 = $(L1B_DATADIR)/Test_TN3_1_0113/
+L1B_TESTFILE_104 = AE_TEST_ALD_U_N_1B_20101002T000002076_000028006_017071_0001
 # AMD file produced by test TEST_TN3_1_0113_LITE_scene_H
 AMD_DATADIR_104 = $(L1B_DATADIR_104)
 AMD_TESTFILE_104 = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
@@ -220,13 +231,13 @@ STOPDATETIME_104  = 20171002_000441000000
 #################################################################
 # define all settings (inputs and outputs) used by test 105
 #################################################################
-# NOTE: this test replaces the old test case 18
+
 TESTNAME105 = test105
 TEST105     = $(TESTNAME105).done
 TESTTEXT105 = 4BRC case (as published in Tellus)
-# L1B file produced by test Test_Pauls_4BRC_case (TEST_TN3_1_0027)
-L1B_DATADIR_105 = $(L1B_DATADIR)/tn31_0027_Pauls_4BRC_cloudlayers/
-L1B_TESTFILE_105 = AE_TEST_ALD_U_N_1B_20101002T000002009_000083971_017071_0001
+# L1B file produced by test TEST_TN3_1_0027_Pauls_4BRC_case (as published in Tellus)
+L1B_DATADIR_105 = $(L1B_DATADIR)/Test_TN3_1_0027_Pauls_4BRC_case/
+L1B_TESTFILE_105 = AE_TEST_ALD_U_N_1B_20101002T000002035_000084023_017071_0001
 # AMD file produced by test Test_Pauls_4BRC_case (TEST_TN3_1_0027)
 AMD_DATADIR_105 = $(L1B_DATADIR_105)
 AMD_TESTFILE_105 = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
@@ -251,23 +262,13 @@ STOPDATETIME_105  = 20171002_000441000000
 #################################################################
 # define all settings (inputs and outputs) used by test 106
 #################################################################
-# NOTE: this test replaces the old test case 16
-
-# one old L1B file to demonstrate we are still compatible with this 
-# format (provided the switch -AllowOldL1Bfiles is present)
-# It also serves as a backup case, for the unlikely event that we will get an L1bP update
-# but do not succeed to get it running on any of our systems (in that case we cannot
-# recreate the L1B files for the TN3.1 tests, and have no other choice than use the
-# L1B file from the test dataset in the L1bP delivery)
-
-# 07-Apr-2010: replaced with the one from l1bv505
 
 TESTNAME106 = test106
 TEST106     = $(TESTNAME106).done
-TESTTEXT106 = L1B file from the L1bP_InstallTest_5.05.tar.gz package
+TESTTEXT106 = 'L1B file from the L1bP_InstallTest_*.tar.gz package'
 # L1B v5.05, N=20, NumBRC=133
-L1B_DATADIR_106  = ../../input_data/l1bv505_test_12345_ref_N_20/
-L1B_TESTFILE_106 = AE_OPER_ALD_U_N_1B_20071002T001842036_003696000_000005_0001
+L1B_DATADIR_106  = ../../input_data/l1b_current_install_test_file/
+L1B_TESTFILE_106 = AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001
 # any AMD file will do, so just use the same as for test 101
 AMD_DATADIR_106      = $(AMD_DATADIR_101)
 AMD_TESTFILE_106     = $(AMD_TESTFILE_101)
@@ -293,39 +294,6 @@ STARTDATETIME_106 = 20011002_000000000000
 STOPDATETIME_106  = 20071002_002242000000
 
 #################################################################
-# define all settings (inputs and outputs) used by test 107
-#################################################################
-# NOTE: this test replaces the old test case 17
-# all settings are copied from test101 except the datetime range
-TESTNAME107 = test107
-TEST107     = $(TESTNAME107).done
-TESTTEXT107 = Empty L2B product test case
-# L1B file produced by test TEST_TN3_1_0105_LITE_scene_S
-L1B_DATADIR_107      = $(L1B_DATADIR)/tn31_0105_LITE_scene_S/
-L1B_TESTFILE_107     = AE_TEST_ALD_U_N_1B_20101002T000002009_000084144_017071_0001
-# AMD file produced by test TEST_TN3_1_0105_LITE_scene_S
-AMD_DATADIR_107      = $(L1B_DATADIR_107)
-AMD_TESTFILE_107     = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
-# RBC FILE (GAUS since the E2S only implements that model)
-RBC_TESTFILE_107     = $(RBC_DATAFILE_GAUS)
-# L2B AUX PAR file
-AUXPAR_DATADIR_107   = ./
-AUXPAR_FILE_107      = AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0107.EEF
-# AUX CLM file
-AUXCLM_DATADIR_107   = ../AuxClim_file_handling/
-AUXCLM_FILE_107      = AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001
-# AUX CAL file
-AUXCAL_DATADIR_107   = ../../input_data/aux_cal/
-AUXCAL_FILE_107      = AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001
-# L2B.EE file names generated by the L2B_processor executable for this test
-L2B_OUTPUTFILENAME_107 = AE_TEST_ALD_U_N_2B_00000000T000000_00000000T000000_0001
-# define a filename for the test output
-TESTOUTPUT107 = testoutput.$(EXECUTABLE1).$(TESTNAME107).Empty_L2B_product
-# set the timerange such dat all data from the L1B file is rejected
-STARTDATETIME_107 = 20011002_000000000000
-STOPDATETIME_107  = 20021002_000441000000
-
-#################################################################
 # define all settings (inputs and outputs) used by test 108
 #################################################################
 
@@ -336,17 +304,16 @@ STOPDATETIME_107  = 20021002_000441000000
 # define all settings (inputs and outputs) used by test 109
 #################################################################
 
-# todo: add a test case for gert-jan's experimental optical properties algo
+# todo: add a test case for Gert-Jan's experimental optical properties algo
 
 # test for classification on extinction from the Optical Properties calc.
-#FLAGS_TEST_20 = JobOrder.test20.xml -PartExt Old -ExpExtAlgo -AllowOldL1Bfiles
+#FLAGS_TEST_20 = JobOrder.test20.xml -PartExt Old -ExpExtAlgo
 
 
 #################################################################
 # define all settings (inputs and outputs) used by test 201
 #################################################################
 # commandline handling test
-# NOTE: this test replaces the old test case 13
 
 TESTNAME201 = test201
 TEST201 = $(TESTNAME201).done
@@ -361,7 +328,6 @@ FLAGS_TEST_201 = JobOrder.test201.xml -uselite -usedummylatlon \
 # define all settings (inputs and outputs) used by test 301
 #################################################################
 # pre-processing test
-# NOTE: this test replaces the old test cases 14, C and D
 
 TESTNAME301 = test301
 TEST301 = $(TESTNAME301).done
@@ -371,7 +337,7 @@ EXPECTEDTESTOUTPUT301 = $(TESTOUTPUT301).expected
 # flags needed to test the pre-processing 
 FLAGS_TEST_301 = JobOrder.test301.xml --preprocess -NWPmetaDataFile NWPmetaData
 
-# NWP aux data in ascii format (used for test 14)
+# NWP aux data in ascii format
 RPT_DATADIR_301     = ../../input_rpt/
 RPT_DATAFILE_301_C1 = elwl_20050621.rpt
 RPT_DATAFILE_301_C  = infile.dat
@@ -403,7 +369,7 @@ AUXCLM_FILE_301    = $(AUXCLM_FILE_101)
 AUXCAL_DATADIR_301 = $(AUXCAL_DATADIR_101)
 AUXCAL_FILE_301    = $(AUXCAL_FILE_101)
 
-# note, these inputs file refer now to the original location below 
+# note, these inputs file refer to the original location below 
 # the ../input_data dir, so no action like creation of symlinks is
 # needed to be able to use them
 INPUTS301 = $(L1B_DATADIR_301)/$(L1B_TESTFILE_301) \
@@ -412,6 +378,63 @@ INPUTS301 = $(L1B_DATADIR_301)/$(L1B_TESTFILE_301) \
             $(AUXPAR_DATADIR_301)/$(AUXPAR_FILE_301) \
             $(AUXCLM_DATADIR_301)/$(AUXCLM_FILE_301) \
             $(AUXCAL_DATADIR_301)/$(AUXCAL_FILE_301)
+
+#################################################################
+# define all settings (inputs and outputs) used by test 401
+#################################################################
+
+# all settings are copied from test101 except the datetime range
+TESTNAME401 = test401
+TEST401     = $(TESTNAME401).done
+TESTTEXT401 = Empty L2B product test case
+EXPECTEDTESTOUTPUT401 = $(TESTOUTPUT401).expected
+
+# flags needed to test the pre-processing 
+FLAGS_TEST_401 = JobOrder.test401.xml
+
+# needed to pass the JobOrder filename on to 
+# the ../Makefile.TestOneExecutable script
+OPTIONS_TEST_401 = testinput.test401
+
+# NOTE that all input files have been hardcoded for now
+# in the JobOrder.test401.xml file, because this test differs too much
+# from the normal L2B tests to easily use the run_one_main_test.sc script
+# TODO: see if I can adapt the script anyway, without introducing
+#       too many if-thens
+
+# inputs are copied from test 101
+L1B_DATADIR_401      = $(L1B_DATADIR_101)
+L1B_TESTFILE_401     = $(L1B_TESTFILE_101)
+AMD_DATADIR_401      = $(AMD_DATADIR_101)
+AMD_TESTFILE_401     = $(AMD_TESTFILE_101)
+RBC_TESTFILE_401     = $(RBC_TESTFILE_101)
+AUXPAR_DATADIR_401   = $(AUXPAR_DATADIR_101)
+AUXPAR_FILE_401      = $(AUXPAR_FILE_101)
+AUXCLM_DATADIR_401   = $(AUXCLM_DATADIR_101)
+AUXCLM_FILE_401      = $(AUXCLM_FILE_101)
+AUXCAL_DATADIR_401   = $(AUXCAL_DATADIR_101)
+AUXCAL_FILE_401      = $(AUXCAL_FILE_101)
+
+# No L2B EE files will be generated by the L2B_processor executable for this test
+# so no definition needed for those.
+
+# define a filename for the test output
+TESTOUTPUT401 = testoutput.$(EXECUTABLE1).$(TESTNAME401).Empty_L2B_product
+
+# set the timerange such dat all data from the L1B file is rejected
+# (this is hardcoded in the JobOrder.test401.xml for now)
+#STARTDATETIME_401 = 20011002_000000000000
+#STOPDATETIME_401  = 20021002_000441000000
+
+# note, these inputs file refer to the original location below 
+# the ../input_data dir, so no action like creation of symlinks is
+# needed to be able to use them
+INPUTS401 = $(L1B_DATADIR_401)/$(L1B_TESTFILE_401) \
+            $(AMD_DATADIR_401)/$(AMD_TESTFILE_401) \
+            $(RBC_TESTFILE_401) \
+            $(AUXPAR_DATADIR_401)/$(AUXPAR_FILE_401) \
+            $(AUXCLM_DATADIR_401)/$(AUXCLM_FILE_401) \
+            $(AUXCAL_DATADIR_401)/$(AUXCAL_FILE_401)
 
 #################################################################
 # executables to be used for testing:
@@ -424,13 +447,15 @@ EXECUTABLE2  = Write_L2BC_Text_Product
 # the dummy L2C processor (only used for test 99 at the moment)
 EXECUTABLE3  = Dummy_L2C_processor
 
+#EXECUTABLE3_ACTUAL=$(TESTINGDIR)$(EXECUTABLE3)
+EXECUTABLE3_ACTUAL=../../L2C_construction/L2C_Processor
+
 #################################################################
 # the list of tests to be run
 #################################################################
 
 all: $(TEST101) $(TEST102) $(TEST103) $(TEST104) $(TEST105) $(TEST106) \
-     $(TEST107) \
-     $(TEST201) $(TEST301)
+     $(TEST201) $(TEST301) $(TEST401)
 
 #--------------------------------------------------------------------
 # execute the executable to be tested 
@@ -512,18 +537,6 @@ $(TEST106): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
                                  $(TESTOUTPUT106) $(L2B_OUTPUTFILENAME_106) \
                                  $(STARTDATETIME_106) $(STOPDATETIME_106)
 
-$(TEST107): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
-	@-echo "Running test 107: $(TESTTEXT107)"
-	@-./run_one_main_test.sc $(TESTNAME107) \
-                                 $(L1B_DATADIR_107)$(L1B_TESTFILE_107) \
-                                 $(AMD_DATADIR_107)$(AMD_TESTFILE_107) \
-                                 $(RBC_DATADIR)$(RBC_TESTFILE_107) \
-                                 $(AUXPAR_DATADIR_107)$(AUXPAR_FILE_107) \
-                                 $(AUXCLM_DATADIR_107)$(AUXCLM_FILE_107) \
-                                 $(AUXCAL_DATADIR_107)$(AUXCAL_FILE_107) \
-                                 $(TESTOUTPUT107) $(L2B_OUTPUTFILENAME_107) \
-                                 $(STARTDATETIME_107) $(STOPDATETIME_107)
-
 #--------------------------------------------------------------------
 # test the command line handling of the main program
 # this test produces no output files
@@ -555,7 +568,33 @@ $(TEST301): $(EXECUTABLE1)
 	@-touch $(TEST301)
 
 #--------------------------------------------------------------------
-# test use of 2 AMD files on a single L1B file
+# test the case without any L1B BRC inputs within the timewindow set by the JobOrder
+#--------------------------------------------------------------------
+#$(TEST401): $(EXECUTABLE1)
+#	@echo "executing command: $(EXECUTABLE1) $(FLAGS_TEST_401)"
+#	@-./$(EXECUTABLE1) $(FLAGS_TEST_401) > $(TESTOUTPUT401).tmp
+#	@-../simplify_logging_lines $(TESTOUTPUT401).tmp \
+#               $(TESTOUTPUT401) > /dev/null
+#	@-$(RM) $(RMFLAGS) $(TESTOUTPUT401).tmp
+#	@-../compare_result_reals $(TESTOUTPUT401) \
+#                  $(EXPECTEDTESTOUTPUT401) 401
+#	@-touch $(TEST401)
+
+# changed to use the ../Makefile.TestOneExecutable since that one
+# allows for easy checking of the program exit status, which is 
+# essential for this test case
+
+$(TEST401): $(EXECUTABLE1)
+	@-make -k -f ../Makefile.TestOneExecutable \
+              TESTINGDIR=../../main/    \
+              EXECUTABLE=$(EXECUTABLE1)    \
+              TESTNAME=L2B_processor.$(TESTNAME401).Empty_L2B_product      \
+              OPTIONSFILE=$(OPTIONS_TEST_401)  \
+              COUNT=401 > /dev/null; \
+        cat test401.done;
+
+#--------------------------------------------------------------------
+# test use of 2 AMD files on a single L1B file (to be named test 108)
 #--------------------------------------------------------------------
 
 #$(TESTOUTPUT19) $(OUTPUTFILE19a_HDR) $(OUTPUTFILE19a_DBL) \
@@ -585,8 +624,8 @@ $(EXECUTABLE2):
 	@-../check_executable_exists $(CONVTOOLDIR)$(EXECUTABLE2)
 	@$(LN) $(LNFLAGS) $(CONVTOOLDIR)$(EXECUTABLE2) $(EXECUTABLE2)
 $(EXECUTABLE3):
-	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE3)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE3) $(EXECUTABLE3)
+	@-../check_executable_exists $(EXECUTABLE3_ACTUAL)
+	@$(LN) $(LNFLAGS) $(EXECUTABLE3_ACTUAL) $(EXECUTABLE3)
 
 #--------------------------------------------------------------------
 # make sure tests in Test/AuxClim_file_handling have been run 
@@ -605,20 +644,18 @@ clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT104) $(TESTOUTPUT104).L2C
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT105) $(TESTOUTPUT105).L2C
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT106) $(TESTOUTPUT106).L2C
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT107) $(TESTOUTPUT107).L2C
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT201)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT301)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT401)
 	@$(RM) $(RMFLAGS) *.$(TESTNAME101)
 	@$(RM) $(RMFLAGS) *.$(TESTNAME102)
 	@$(RM) $(RMFLAGS) *.$(TESTNAME103)
 	@$(RM) $(RMFLAGS) *.$(TESTNAME104)
 	@$(RM) $(RMFLAGS) *.$(TESTNAME105)
 	@$(RM) $(RMFLAGS) *.$(TESTNAME106)
-	@$(RM) $(RMFLAGS) *.$(TESTNAME107)
 	@$(RM) $(RMFLAGS) JobOrder.$(TESTNAME101).xml JobOrder.$(TESTNAME102).xml
 	@$(RM) $(RMFLAGS) JobOrder.$(TESTNAME103).xml JobOrder.$(TESTNAME104).xml
 	@$(RM) $(RMFLAGS) JobOrder.$(TESTNAME105).xml JobOrder.$(TESTNAME106).xml
-	@$(RM) $(RMFLAGS) JobOrder.$(TESTNAME107).xml
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 	@$(RM) $(RMFLAGS) *.tmp *.LIST *.done
 	@$(RM) $(RMFLAGS) $(OUTPUTFILE_301_BODY) $(OUTPUTFILE_301_HDR)

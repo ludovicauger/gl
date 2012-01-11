@@ -31,6 +31,7 @@ SUBROUTINE CANARI
 !        F.Taillefer   12-Nov-2009 Use LOBS to run without any obs file
 !        K. Yessad (Jan 2010): revised code for obs interpolator (first draft)
 !        L. Berre  (Mar 2011): introduce optional call to inflation_pert
+!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,7 +44,7 @@ USE YOMCT0   , ONLY : NTASKS   ,LCASIG   ,LOBS ,LINFLAT
 USE YOMLUN   , ONLY : NULOUT   ,NULASS   ,NULERR
 USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMGC    , ONLY : GELAT    ,GELAM
+USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMANCS  , ONLY : RDEGREES
 USE SURFACE_FIELDS_MIX, ONLY : SP_CI, YSP_CI
 USE QAPABL   , ONLY : JP3KSE
@@ -61,8 +62,9 @@ USE QALBAR   , ONLY : LRESCPL  ,NRESECR
 USE QACVEG   , ONLY : LISSEW   ,L_SM_WP
 USE QACTAN   , ONLY : LANMASK  ,ALATNB   ,ALATSB   ,ALONWB   ,ALONEB
 USE YOMPHY   , ONLY : LSOLV
-USE YOMSC2   , ONLY : NFLDOBB1
+USE YOMSC2   , ONLY : NFLDOBB1,NFLDOBB
 USE MODULE_OBB1_MIX,ONLY : SUOBB
+USE GOMS_MIX , ONLY : YGOM
 
 !---------------------------------------------------------------------------
 
@@ -202,11 +204,11 @@ IF (RCLISST>0.0_JPRB) CALL CACLSST
 
 IF (LANMASK) THEN
 
-  IPCT=SIZE(GELAM)
+  IPCT=SIZE(YRGSGEOM_NB%GELAM)
   ALLOCATE(ZLON(IPCT))
   ALLOCATE(ZLAT(IPCT))
-  ZLON(:)=GELAM(:) * RDEGREES
-  ZLAT(:)=GELAT(:) * RDEGREES
+  ZLON(:)=YRGSGEOM_NB%GELAM(:) * RDEGREES
+  ZLAT(:)=YRGSGEOM_NB%GELAT(:) * RDEGREES
 
   ZDLON=ALONEB-ALONWB
 
@@ -242,7 +244,7 @@ IF ( LAEOMF ) THEN
   LRESCPL = .TRUE.
   LCASIG  = .TRUE.
   ! SUOBB must be recalled each time LCASIG is modified.
-  CALL SUOBB(NFLDOBB1)
+  CALL SUOBB(YGOM,NFLDOBB1,NFLDOBB)
 
   CALL CADAVR
 
@@ -433,7 +435,7 @@ IF ( LAEOMN ) THEN
   LRESCPL = .NOT.LAEOMF
   LCASIG  = .NOT.LAEOMF
   ! SUOBB must be recalled each time LCASIG is modified.
-  CALL SUOBB(NFLDOBB1)
+  CALL SUOBB(YGOM,NFLDOBB1,NFLDOBB)
 
   CALL CADAVR
 

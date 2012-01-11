@@ -7,7 +7,6 @@ Subroutine rttov_mieproc_ad (&
      & frequencies,       &! in
      & lprofiles,         &! in
      & profiles,          &! in
-     & coef_rttov,        &! in
      & coef_scatt,        &! in
      & scatt_aux,         &! inout
      & scatt_aux_ad)       ! inout 
@@ -69,7 +68,6 @@ Subroutine rttov_mieproc_ad (&
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
   
   Use rttov_types, Only :    &
-       & rttov_coef           ,&
        & profile_scatt_aux    ,&
        & profile_Type   ,&
        & rttov_scatt_coef     
@@ -89,12 +87,11 @@ Subroutine rttov_mieproc_ad (&
   Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels) ! Profile indices
 
   Type (profile_Type),      Intent (in)    :: profiles    (nprofiles)  
-  Type (rttov_coef),        Intent (in)    :: coef_rttov               ! RTTOV Coefficients
   Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt               ! RTTOV_SCATT Coefficients
   Type (profile_scatt_aux), Intent (inout) :: scatt_aux                ! Auxiliary profile variables
   Type (profile_scatt_aux), Intent (inout) :: scatt_aux_ad             ! Auxiliary profile variables
 
-!INTF
+!INTF_END
 
 !* Local variables:
   Integer (Kind=jpim) :: iwc(coef_scatt % nhydro), itemp(coef_scatt % nhydro), itype, ichan, iprof, ifreq, ilayer
@@ -103,14 +100,15 @@ Subroutine rttov_mieproc_ad (&
   Real    (Kind=jprb) :: wc(coef_scatt % nhydro)   , temp   ,  kp   , ap   , gp   , s_k   , s_a   , s_g   , zln10
   Real    (Kind=jprb) :: kpp,app,gpp
   Real    (Kind=jprb) :: wc_ad,  kp_ad, ap_ad, gp_ad    
-  Real    (Kind=jprb) :: cont(coef_scatt % nhydro), cont_ad(coef_scatt % nhydro), cont_min, offset_t(coef_scatt % nhydro)  
+  Real    (Kind=jprb) :: cont(coef_scatt % nhydro), cont_ad(coef_scatt % nhydro), cont_min, offset_t(coef_scatt % nhydro)
+  
   Real    (Kind=jprb) :: ext, ssa, asm
 
   REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------      
 
-  if (lhook) call dr_hook('RTTOV_MIEPROC_AD',0_jpim,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_MIEPROC_AD',0,zhook_handle)
 
   if (nprofilesad == nprofiles) then 
     adk = adk_adjoint   ! Adjoint mode
@@ -327,7 +325,7 @@ Subroutine rttov_mieproc_ad (&
               & - coef_scatt % ext (ifreq,itype,itemp(itype),iwc(itype))
             s_a = coef_scatt % ssa (ifreq,itype,itemp(itype),iwc(itype)+1) &
               & - coef_scatt % ssa (ifreq,itype,itemp(itype),iwc(itype))
-            s_g = coef_scatt % asp (ifreq,itype,itemp(itype),iwc(itype)+1) & 
+            s_g = coef_scatt % asp (ifreq,itype,itemp(itype),iwc(itype)+1) &
               & - coef_scatt % asp (ifreq,itype,itemp(itype),iwc(itype))
 
             kp  = coef_scatt % ext (ifreq,itype,itemp(itype),iwc(itype)) + s_k * (wc(itype) - iwc(itype))
@@ -383,7 +381,7 @@ Subroutine rttov_mieproc_ad (&
            endif
            if( kp > 1E-10_JPRB) wc_ad = wc_ad + s_k * kp_ad
            kp_ad = 0.0_JPRB
-
+ 
          endif
 
          cont_ad(itype) = 0.0_JPRB
@@ -391,8 +389,8 @@ Subroutine rttov_mieproc_ad (&
            cont_ad(itype) = cont_ad(itype) + coef_scatt % scale_water * wc_ad / (zln10 * cont(itype)) 
          else if (cont(itype) < cont_min .and. cont(itype) > 0.0_JPRB) then
            cont_ad(itype) = cont_ad(itype) + wc_ad / cont_min 
-!          else
-!            cont_ad(itype) = cont_ad(itype) + 0.0_JPRB
+  !        else
+  !          cont_ad(itype) = cont_ad(itype) + 0.0_JPRB
          endif
 
          wc_ad = 0.0_JPRB
@@ -417,6 +415,6 @@ Subroutine rttov_mieproc_ad (&
     enddo nchan_loop2
   enddo nlayer_loop2
 
-  if (lhook) call dr_hook('RTTOV_MIEPROC_AD',1_jpim,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_MIEPROC_AD',1,zhook_handle)
 
 End subroutine rttov_mieproc_ad

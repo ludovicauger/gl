@@ -23,8 +23,6 @@ PRIVATE int io_write_empty_files = 0;
 PRIVATE int io_profile = 0;
 PRIVATE int io_lock = 0;
 
-PRIVATE int io_openmp = 0;
-
 /* 
    io_method:
    1 = use cma_readb/cma_writeb as usual (the default)
@@ -33,7 +31,7 @@ PRIVATE int io_openmp = 0;
    4 = assume data has been written into memory (horizontal concatenation) -- is working
    5 = Access to individual columns via DCA-files
 
-   For method#4, you may need to understand the coding in ../lib/msgpass_obsdata.F90, too.
+   For method#4, you may need to understand the coding in ../lib/msgpass_loaddata.F90 and ../lib/msgpass_storedata.F90, too.
  */
 
 PRIVATE int io_method = 1;
@@ -148,7 +146,7 @@ init_IOs()
       env = getenv("ODB_IO_KEEP_INCORE");
       if (env) io_keep_incore = atoi(env);
       /*== NOTE == Make sure ODB_IO_FILESIZE & ODB_IO_GRPSIZE consistent with
-	../lib/msgpass_obsdata.F90 */
+	../lib/msgpass_loaddata.F90 and ../lib/msgpass_storedata.F90*/
       /* Display preferred filesize (used in horizontal concatenation scheme) */
       env = getenv("ODB_IO_FILESIZE");
       if (env) io_filesize = atoi(env);
@@ -162,9 +160,6 @@ init_IOs()
       env = getenv("ODB_CONSIDER_TABLES");
       if (env) consider_tables = STRDUP(env);
       else     consider_tables = STRDUP("*"); /* i.e. all */
-      env = getenv("ODB_IO_OPENMP");
-      if (env) io_openmp = atoi(env);
-      if (io_openmp != 1) io_openmp = 0;
       
       if (io_profile) Profile_newio32_init(newio_myproc); 
 
@@ -179,7 +174,6 @@ init_IOs()
 	fprintf(stderr,"\t       ODB_IO_PROFILE=%d\n",io_profile);
 	fprintf(stderr,"\t       ODB_IO_VERBOSE=%d\n",io_verbose);
 	fprintf(stderr,"\t        ODB_IO_METHOD=%d\n",io_method);
-	fprintf(stderr,"\t        ODB_IO_OPENMP=%d\n",io_openmp);
 	if (version_env) {
 	  fprintf(stderr,"\t          ODB_VERSION=%s (environment variable)\n",version_env);
 	}

@@ -1,13 +1,12 @@
-SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
+SUBROUTINE LAINOR2TL(YDSL,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
  & KSTABUF,&
  & KVLAG,KWLAG,LDPLANE,&
  & LDQMHW,LDQMHP,&
  & PUL9,PVL9,PCL9,PUL0,PVL0,PCL0,&
  & PUL95,PVL95,PCL95,PUL05,PVL05,PCL05,&
- & PINDX,PINDY,&
+ & YDGSGEOM,YDCSGEOM,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
- & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
  & PLON,PLAT,&
@@ -38,7 +37,7 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
 !        --------------------
 
 !        INPUT:
-!          KASLB1  - horizontal dimension of SLBUF1 array.
+!          YDSL    - SL_STRUCT definition.
 !          KPROMA  - horizontal dimension of point handled by this call.
 !          KSTART  - first element of arrays where
 !                    computations are performed.
@@ -72,8 +71,8 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
 !          PVL05   - cf. PVL0.
 !          PCL05   - cf. PCL0.
 ! ---------------------------------------------------------------------------
-!          PINDX   - x coordinate on the plane.
-!          PINDY   - y coordinate on the plane.
+!          YDGSGEOM- grid point geometry.
+!          YDCSGEOM- computational sphere geometry.
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
 !          PC2M1   - c*c-1.
@@ -86,14 +85,6 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
 !          PMUCEN  - sine of the geographical latitude of the pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
-!          PCOLON  - cosine of the grid-point longitude on the
-!                    computational sphere.
-!          PSILON  - sine of the grid-point longitude on the
-!                    computational sphere.
-!          PGEMU   - sine of the grid-point geographical latitude.
-!          PGSQM2  - cosine of the grid-point geographical latitude.
-!          PGECLO  - cosine of the grid-point geographical longitude.
-!          PGESLO  - sine of the grid-point geographical longitude.
 
 !        INPUT/OUTPUT:
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
@@ -169,16 +160,21 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Sep 2008): update comments + cleanings.
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE EINT_MOD , ONLY : SL_STRUCT
+USE YOMGC    , ONLY : TGSGEOM
+USE YOMGEM   , ONLY : TCSGEOM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
+TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLX 
@@ -192,20 +188,20 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KWLAG
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
 LOGICAL           ,INTENT(IN)    :: LDQMHW 
 LOGICAL           ,INTENT(IN)    :: LDQMHP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL9(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL9(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL9(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL0(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL0(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL0(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL95(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL95(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL95(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL05(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL05(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL05(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL9(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL9(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL9(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL0(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL0(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL0(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL95(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL95(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL95(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL05(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL05(YDSL%NASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL05(YDSL%NASLB1,KFLDN:KFLDX) 
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
@@ -218,12 +214,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(KPROMA) 
@@ -284,15 +274,7 @@ IXLAG(1)=KVLAG
 IXLAG(4)=KWLAG
 
 IF(LDPLANE) THEN    !! TL not done !!
-
-  DO JROF=KSTART,KPROF
-
-!   * computations on horizontal plans.
-
-    PSINCO(JROF)=2.0_JPRB*PSINCO(JROF)-PINDY(JROF)
-    PCOSCO(JROF)=2.0_JPRB*PCOSCO(JROF)-PINDX(JROF)
-  ENDDO
-
+  ! not coded
 ELSE
 
   DO JROF=KSTART,KPROF
@@ -305,9 +287,9 @@ ELSE
      & +PCOPHI5(JROF)*PSINCO(JROF))  
     PCOSCO(JROF)=2.0_JPRB*(PCOPHI(JROF)*PCOSCO5(JROF)&
      & +PCOPHI5(JROF)*PCOSCO(JROF))  
-    PSINLA5(JROF)=2.0_JPRB*PCOPHI5(JROF)*PSINLA5(JROF)-PGEMU (JROF)
+    PSINLA5(JROF)=2.0_JPRB*PCOPHI5(JROF)*PSINLA5(JROF)-YDGSGEOM%GEMU (JROF)
     PSINCO5(JROF)=2.0_JPRB*PCOPHI5(JROF)*PSINCO5(JROF)
-    PCOSCO5(JROF)=2.0_JPRB*PCOPHI5(JROF)*PCOSCO5(JROF)-PGSQM2(JROF)
+    PCOSCO5(JROF)=2.0_JPRB*PCOPHI5(JROF)*PCOSCO5(JROF)-YDGSGEOM%GSQM2(JROF)
 
 !   * Computation of the angle <0,G> before calling LARCIN:
 
@@ -328,12 +310,12 @@ IROT=1
 !  Warning: ZURL0,ZVRL0,ZUF0,ZVF0,ZURL05,ZVRL05,ZUF05,ZVF05 are not
 !              used in this call to LARCINTL.
 
-CALL LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
+CALL LARCIN2TL(YDSL,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
  & KSTABUF,IWISA(1),IXLAG,IROT,&
  & LDPLANE,LDQMHW,LDQMHP,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
- & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+ & YDGSGEOM,YDCSGEOM,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
  & ZURL0,ZVRL0,&

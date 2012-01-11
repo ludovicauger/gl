@@ -17,7 +17,7 @@ program TestL2B_Geoloc_ADS
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L2B_Geoloc_ADS, only: Init_L2B_Geoloc_ADS_module, &
+  USE L2B_Geoloc_ADS, only: &
        Geolocation_Bin_type, Init_Geoloc_Height_Bin, &
        Print_Geoloc_Height_Bin, GetByteSize_Geoloc_Height_Bin, &
        Write_Geoloc_Height_Bin, Read_Geoloc_Height_Bin, &
@@ -32,6 +32,7 @@ program TestL2B_Geoloc_ADS
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
   USE EE_CFI_Datatypes, only: IntAuc, IntAs, IntAl, FAdoxy, SetDateTime
   USE LunManager, only: fileunit_stdout
+  USE Logging, only: Init_Logging
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE ErrorHandler, only: no_error,  error_opening_file, program_abort
   !  #]
@@ -60,7 +61,9 @@ program TestL2B_Geoloc_ADS
   IF (error_flag .ne. no_error) &
        call program_abort(error_opening_file,"Init_DirectBinaryIO_module")
 
-  call Init_L2B_Geoloc_ADS_module(ChoosenVerbosity=VerbosityReport)
+  !call Init_L2B_Geoloc_ADS_module(ChoosenVerbosity=VerbosityReport)
+  call Init_Logging("DEBUG","NOOP",error_flag)
+
   !  #]
   !  #[ Tests for the Geolocation_Bin_type
   print *,"==="

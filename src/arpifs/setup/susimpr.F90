@@ -41,6 +41,7 @@ SUBROUTINE SUSIMPR
 !     Modifications.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,9 +50,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY :     NDGSAG   ,NDGENG   ,NDGENL
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGC    , ONLY : GAW
+USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
-USE YOMLEG   , ONLY : RW
+USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMMP    , ONLY : MY_REGION_NS   ,MY_REGION_EW   ,NONL     ,NPTRFRSTLAT,&
  & NFRSTLAT ,NLSTLAT  
 USE YOMMDDH  , ONLY : HDSF
@@ -93,14 +94,14 @@ ENDDO
 
 !     3. Weigths for each grid point
 
-HDSF(:) = GAW(:)
+HDSF(:) = YRGSGEOM_NB%GAW(:)
 
 ILAT = IGUX/2
 ILON = ILOEN(ILAT)/2
 IF (NPRINTLEV >= 1) THEN
   WRITE (NULOUT,*) ' '
   WRITE (NULOUT,*) ' JGL = ',ILAT,' JLON = ',ILON
-  WRITE (NULOUT,*) ' RW = ',RW(ILAT),' ILOEN = ',ILOEN(ILAT)
+  WRITE (NULOUT,*) ' RW = ',YRCSGLEG%RW(ILAT),' ILOEN = ',ILOEN(ILAT)
   WRITE (NULOUT,*) ' HDSF(',ILON+NSTAGP(ILAT)-ILONDEP,')= ',&
    & HDSF(ILON+NSTAGP(ILAT)-ILONDEP)  
 ENDIF

@@ -45,6 +45,7 @@ SUBROUTINE PREGPFPOS (LDBEFORE,LDPHY,LDXFU,LDCFU)
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      M.Hamrud      01-Jul-2006  Revised surface fields
 !      R. El Khatib : 30-Jul-2009 Support of GRIB 1 encoding needs names
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,7 +65,7 @@ USE SURFACE_FIELDS_MIX  , ONLY : NSURF, SURF_STORE, SURF_RESTORE, &
  & YSP_SB   ,YSP_SG   ,YSP_RR   ,YSP_EP   ,YSP_X2   ,YSP_CI   ,YSD_VF   , &
  & YSD_VP   ,YSD_VV   ,YSD_VN   ,YSD_VH   ,YSD_VA   ,YSD_VC   ,YSD_VD   , &
  & YSD_WS
-USE YOMGC    , ONLY : GM
+USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE GRIDPOINT_BUFFERS_MIX , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
@@ -186,7 +187,7 @@ IF (LDXFU.AND.LDBEFORE.AND.NFDXFU > 0) THEN
         DO JF=1,NFDXFU
           IF (IPARX(JF) == 1) THEN
             DO JROF=IST,IEND
-              ZGP(JROF,JF)=ZGP(JROF,JF)*GM(JROF+JKGLO-1)
+              ZGP(JROF,JF)=ZGP(JROF,JF)*YRGSGEOM_NB%GM(JROF+JKGLO-1)
             ENDDO
           ENDIF
         ENDDO
@@ -203,7 +204,7 @@ IF (LDXFU.AND.LDBEFORE.AND.NFDXFU > 0) THEN
         IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
         CALL SC2RDG(XFUBUF,JKGLO,IST,IEND,ZGP)
         DO JROF=IST,IEND
-          Z1SGM(JROF)=1.0_JPRB/GM(JROF+JKGLO-1)
+          Z1SGM(JROF)=1.0_JPRB/YRGSGEOM_NB%GM(JROF+JKGLO-1)
         ENDDO
         DO JF=1,NFDXFU
           IF (IPARX(JF) == 1) THEN
@@ -247,7 +248,7 @@ IF (LDCFU.AND.LDBEFORE.AND.NFDCFU > 0) THEN
         DO JF=1,NFDCFU
           IF (IPARC(JF) == 1) THEN
             DO JROF=IST,IEND
-              ZGP(JROF,JF)=ZGP(JROF,JF)*GM(JROF+JKGLO-1)
+              ZGP(JROF,JF)=ZGP(JROF,JF)*YRGSGEOM_NB%GM(JROF+JKGLO-1)
             ENDDO
           ENDIF
         ENDDO
@@ -264,7 +265,7 @@ IF (LDCFU.AND.LDBEFORE.AND.NFDCFU > 0) THEN
         IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
         CALL SC2RDG(GFUBUF,JKGLO,IST,IEND,ZGP)
         DO JROF=IST,IEND
-          Z1SGM(JROF)=1.0_JPRB/GM(JROF+JKGLO-1)
+          Z1SGM(JROF)=1.0_JPRB/YRGSGEOM_NB%GM(JROF+JKGLO-1)
         ENDDO
         DO JF=1,NFDCFU
           IF (IPARC(JF) == 1) THEN

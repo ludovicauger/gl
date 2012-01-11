@@ -101,7 +101,7 @@ SUBROUTINE SUGRIDSPA(&
 !     Modifications.
 !     --------------
 !      Original     : Dec 2005.
-!      M. Hortal    : 27 Oct 2010 introduce call to EUVSPE
+!       E. Bazile 2011-08-29 : Change the threshold value for the pressure.
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -518,10 +518,10 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
   IF (KFILE /= 3 .AND. I3DINI == 0) THEN
     ! If ZZSP contains pressure, transform it in log(pressure).
     ! The following test must remain consistent with the one done in SUSPSP
-    ! (value 8E+4_JPRB must be put in a module constant in the future).
+    ! (value 5E+4_JPRB must be put in a module constant in the future).
     ! This transformation must not be done if KFILE=3 because in this case
     ! ZZSP contains pressure increments.
-    IF (MAXVAL(ZZSP) > 8E+4_JPRB) THEN
+    IF (MAXVAL(ZZSP) > 5E+4_JPRB) THEN
       ZZSP(IST:IEND)=LOG(ZZSP(IST:IEND))
     ENDIF
   ENDIF

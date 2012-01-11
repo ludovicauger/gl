@@ -396,9 +396,13 @@ contains
           ! point to this RangeGate for shorter notation
           WD_RayleighRangeGate => WorkingData%RayleighMeas(m)%RangeGate(r)
           BackscatterRatio = WD_RayleighRangeGate%backscatter_ratio
+
+          ! print *,"TESTJOS2: classification: BackscatterRatio = ",&
+          !      WD_RayleighRangeGate%backscatter_ratio,&
+          !      ' rho_ok = ',WD_RayleighRangeGate%rho_ok
+
           IF (missing_real(BackscatterRatio).or. &
                .not.(WD_RayleighRangeGate%rho_ok)) THEN
-!          IF (missing_real(BackscatterRatio)) THEN
              WD_RayleighRangeGate%class = no_classification_possible
           ELSE
              IF ( missing_real(WD_RayleighRangeGate%alt_start) .or. &

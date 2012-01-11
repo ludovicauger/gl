@@ -185,7 +185,7 @@ USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX    ,&
             &SENTR    ,SENTRX   ,NPEEXP0 ,NPEEXP1
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMCT3   , ONLY : NSTEP
-USE YOM_YGFL , ONLY : YUEN_NL
+USE YOM_YGFL , ONLY : YUEN
 USE YOE_CUCONVCA, ONLY : LCUCONV_CA, NLIVES
 
 !-----------------------------------------------------------------------
@@ -339,7 +339,7 @@ IZNNN=1 ! allows to suppress auto-advection of pudom by setting to zero.
 LLDIVENT=.TRUE.
 LLDEQC=.TRUE.
 LLNEBINS=.TRUE.
-LLCOLDS=NSTEP==0.AND.YUEN_NL%NREQIN==0
+LLCOLDS=NSTEP==0.AND.YUEN%NREQIN==0
 ZEXPND=EXP(-TSPHY/GCVTAUDE)
 
 !**CA scheme parameters:

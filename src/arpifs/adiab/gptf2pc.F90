@@ -68,8 +68,6 @@ USE YOMDYN   , ONLY : REPS2    ,NCURRENT_ITER
 USE YOMDYNA  , ONLY : NVDVAR  
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMGMV
-
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

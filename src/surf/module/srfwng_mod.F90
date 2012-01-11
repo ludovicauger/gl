@@ -12,7 +12,6 @@ USE YOS_THF   , ONLY : RHOH2O
 USE YOS_SOIL  , ONLY : RWSAT    ,RWSATM   ,RDAW &
  &                    ,LEVGEN
 
-#ifdef DOC
 !**** *SRFWNG* -  COMPUTES CORRECTIONS TO AVOID NEGATIVE SOIL MOISTURE.
 
 !     PURPOSE.
@@ -75,7 +74,6 @@ USE YOS_SOIL  , ONLY : RWSAT    ,RWSATM   ,RDAW &
 !     P. Viterbo    24-05-2004      Change surface units
 !     G. Balsamo    03-07-2004      Add soil type
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

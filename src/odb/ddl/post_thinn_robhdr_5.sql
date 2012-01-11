@@ -21,8 +21,8 @@ CREATE VIEW post_thinn_robhdr_5 AS
          report_status  UPDATED,              // possibly updated (in ECMA)
          report_event1  UPDATED,              // possibly updated (in ECMA)
          gen_centre,                   // r/o
-         QI_1@satob,                   // r/o
-         QI_3@satob,                   // r/o
+         QI_fc@satob,                   // r/o
+         QI_nofc@satob,                   // r/o
          comp_method,                  // r/o
          trlat, trlon,                 // r/o
 	     lat, lon                  // r/o

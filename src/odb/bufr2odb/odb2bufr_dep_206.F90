@@ -157,7 +157,8 @@ jbody = 1
 
 do jhdr=1,nrows_hdr
 
-  satinst  =hdr(jhdr,i_satinst)
+!*AF I am not sure about it... was i_satinst but does not exist anymore in hdr
+  satinst  =hdr(jhdr,i_sensor)
 
   no_layers=hdr(jhdr,i_numlev)
 

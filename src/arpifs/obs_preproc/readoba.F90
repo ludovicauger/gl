@@ -41,12 +41,12 @@ USE YOMCMA   , ONLY : LECFIO   ,NRESUPD
 USE MPL_MODULE
 USE YOMMP    , ONLY : MYPROC
 USE YOMOBS   , ONLY : LMKCMARPL, LRPLSWAPOUT
-
+USE YOMVAR   , ONLY : LMONITOR_OBSTATFC
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZDDRS (NLENCD1+NLENCD2)
 INTEGER(KIND=JPIM) :: INFO(2)
-LOGICAL :: LLP
+LOGICAL :: LLP, LLSCREEN
 INTEGER(KIND=JPIM) :: IRET,ILENDDRS
 INTEGER(KIND=JPIM) :: IU
 INTEGER(KIND=JPIM) :: J
@@ -89,9 +89,7 @@ END INTERFACE
 !                 -------------------
 
 IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
-
-LL_ecmwf = .TRUE.
-
+LLSCREEN= LSCREEN .AND. .NOT.LMONITOR_OBSTATFC
 !--ODB
 CALL getenv('ODB_CMA', CL_dbname)
 if (CL_dbname /= ' ') then
@@ -113,7 +111,7 @@ if (CL_dbname /= ' ') then
   endif
 
   inmxupd = info(2)
-  if (LECMWF .and. .not. LSCREEN .and. CL_dbname == 'CCMA') then
+  if (LECMWF .and. .not. LLSCREEN .and. CL_dbname == 'CCMA') then
     !-- Reserved no. of updates from MXUP_TRAJ or rely on $NMXUPD in database layout
     CALL GSTATS(1778,0)
     call grid_nearest(.FALSE.) !LDtransform = .FALSE. 
@@ -124,14 +122,17 @@ if (CL_dbname /= ' ') then
 !*AF BEGIN CHANGES 13/04/2010
     CALL GSTATS(1791,0)
     CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+    inandat = int(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
+    inantim = int(ROBDDR(1, MDB_ANTIME_AT_DESC))
+    i_date=int(ROBDDR(1, MDB_INIDATE_AT_DESC))
+    i_time=int(ROBDDR(1, MDB_INITIME_AT_DESC))
+    itslots=int(ROBDDR(1,MDB_NUMTSL_AT_DESC))
+    CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
     CALL GSTATS(1791,1)
+    iret=0
+    CALL GETDB('TIME_INFO',1,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
     if (iret > 0) then
-      inandat = int(ROBHDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
-      inantim = int(ROBHDR(1, MDB_ANTIME_AT_DESC))
-      i_date=int(ROBHDR(1, MDB_INIDATE_AT_DESC))
-      i_time=int(ROBHDR(1, MDB_INITIME_AT_DESC))
       CALL ref_time(inandat,inantim,iref0)
-      itslots= maxval(ROBHDR(1:IRET,MDB_TIMESLOT_AT_TIMESLOT_INDEX))
       CALL ref_time(i_date,i_time,iref)
       ileft_margin = iref - iref0
       i_date=int(ROBHDR(iret, MDB_ENDDATE_AT_TIMESLOT_INDEX)) 
@@ -140,7 +141,7 @@ if (CL_dbname /= ' ') then
       CALL ref_time(i_date,i_time,iref)
       iright_margin = iref - iref0
       CALL GSTATS(1791,0)
-      CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
+      CALL PUTDB('TIME_INFO',1,iret,info,0,ZINFO,0)
       CALL GSTATS(1791,1)
     endif
   
@@ -153,7 +154,7 @@ if (CL_dbname /= ' ') then
        & itslots)
     CALL GSTATS(1774,1)
 !*AF debug only    CALL CLOSEDB(.TRUE.)  
-  elseif (.not. LSCREEN .and. .not. LCANARI .and. CL_dbname == 'ECMA') then
+  elseif (.not. LLSCREEN .and. .not. LCANARI .and. CL_dbname == 'ECMA') then
 !*AF Add matchup in the last trajectory only if ODB_MATCHUP_DIRECT=1
     CALL getenv('ODB_MATCHUP_DIRECT', clenv)
     ienv = 0
@@ -171,7 +172,7 @@ if (CL_dbname /= ' ') then
     endif
 
 !*AF last trajectory 
-  elseif ((LSCREEN .OR. LCANARI) .and. CL_dbname == 'ECMA') then ! To reduce I/O ...
+  elseif ((LLSCREEN .OR. LCANARI) .and. CL_dbname == 'ECMA') then ! To reduce I/O ...
     CALL getenv('ODB_MERGEODB_DIRECT', clenv)
     ienv = 0
     if (clenv /= ' ') read(clenv,*) ienv
@@ -218,15 +219,18 @@ if (CL_dbname /= ' ') then
         iret=0
         CALL GSTATS(1791,0)
         CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+        inandat = int(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
+        inantim = int(ROBDDR(1, MDB_ANTIME_AT_DESC))
+        i_date=int(ROBDDR(1, MDB_INIDATE_AT_DESC))
+        i_time=int(ROBDDR(1, MDB_INITIME_AT_DESC))
+        itslots= int(ROBDDR(1,MDB_NUMTSL_AT_DESC))
+        CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
         CALL GSTATS(1791,1)
+        iret=0
+        CALL GETDB('TIME_INFO',1,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
         if (iret > 0) then
-          inandat = int(ROBHDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
-          inantim = int(ROBHDR(1, MDB_ANTIME_AT_DESC))
           if (ileft_margin == 0) then
             CALL ref_time(inandat,inantim,iref0)
-            itslots= maxval(ROBHDR(1:IRET,MDB_TIMESLOT_AT_TIMESLOT_INDEX))
-            i_date=int(ROBHDR(1, MDB_INIDATE_AT_DESC))
-            i_time=int(ROBHDR(1, MDB_INITIME_AT_DESC))
             CALL ref_time(i_date,i_time,iref)
             ileft_margin = iref - iref0
             i_date=int(ROBHDR(iret, MDB_ENDDATE_AT_TIMESLOT_INDEX)) 
@@ -237,7 +241,7 @@ if (CL_dbname /= ' ') then
           endif
         endif
         CALL GSTATS(1791,0)
-        CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
+        CALL PUTDB('TIME_INFO',1,iret,info,0,ZINFO,0)
         CALL GSTATS(1791,1)
       endif
 
@@ -250,7 +254,7 @@ if (CL_dbname /= ' ') then
       !-- Run incore MERGEODB on already opened ECMA-database
       !   (compare with ../var/writeoba.F90 for CCMA direct creation procedure)
       CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'ECMA', &
-       & LLSAVE, LLSWAPOUT, LLFULL, &
+       & LLSAVE, LLSWAPOUT, &
        & inandat, inantim, imxupd, &
        & ileft_margin, iright_margin, &
        & itslots, &
@@ -269,7 +273,7 @@ ILENDDRS = NLENCD1+NLENCD2
 
 ZDDRS(1:ILENDDRS) = 0
 ZDDRS(NCD1NPU)  = inmxupd  ! We need to initialise NCD1NPU even if empty pool...
-IF (LSCREEN) THEN
+IF (LLSCREEN) THEN
   ZDDRS(NCD1NUP) = -1
 ELSE
   ZDDRS(NCD1NUP) = 0
@@ -321,7 +325,7 @@ IF (IRET > 0) THEN
         ZDDRS(NCD1NAT)  =  ZDDRS(NCD1NAT) + 1
       ELSEIF (icodetype == NSSMI.or. icodetype == NSMOS .or. icodetype == NTCWC) then
         ZDDRS(NCD1NSSM) =  ZDDRS(NCD1NSSM) + 1
-      ELSEIF (icodetype == NSTRO3 )                    then
+      ELSEIF (icodetype == NSTRESAT )                    then
         ZDDRS(NCD1NRO3) =  ZDDRS(NCD1NRO3) + 1
       ENDIF
     ENDIF

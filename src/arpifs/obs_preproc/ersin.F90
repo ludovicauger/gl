@@ -120,7 +120,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "ers1if.intfb.h"
-#include "finoerr.intfb.h"
+#include "finoerev.intfb.h"
 #include "filfbde.intfb.h"
 #include "getsete.intfb.h"
 #include "obinstp.intfb.h"
@@ -446,7 +446,7 @@ UPDATE_BODIES: DO JALL = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
       IF(LERRPERS .AND. (JVAR(IV) == 49)) &
       &  ZAUPERR = 1.0_JPRB ! Rough first estimate of persistence error
 
-      CALL FINOERR(ZAUPERR,ZAUOERR,ZAUFERR)
+      CALL FINOEREV(ZAUPERR,ZAUOERR,RMDI,ZAUFERR)
       IAUVERCO = NSCACVC
       ZAUPRES  = IWIND
    ENDIF

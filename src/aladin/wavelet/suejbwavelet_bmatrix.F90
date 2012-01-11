@@ -1,14 +1,14 @@
 SUBROUTINE SUEJBWAVELET_BMATRIX
 ! Purpose :
 ! ---------
-! Main setup routine for wavelet-Jb in ALADIN 
+! Setup routine for wavelet-Jb in ALADIN: read the B matrix 
 
 ! Interface :
 ! -----------
 
 ! Externals :
 ! -----------
-!   POSNAM, SUEJBWAVALLOC, SUEJBWAVDAT
+!  SUEJBWAV_READ_SIGMAB,SUEJBWAV_READ_EIGVAL,SUEJBWAV_READ_EIGVEC 
 
 ! Method :
 ! --------

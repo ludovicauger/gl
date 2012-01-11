@@ -55,13 +55,21 @@ MODULE Logging
   !        Dec-2007 P. Poli    added GetFatalError() function
   !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !     27-Jan-2009 J. de Kloe apply Stdout_Log_Level to the logfile as well
+  !     15-Jul-2010 J. de Kloe some sanity checks added on logmsg()
+  !     02-Aug-2010 J. de Kloe added a program_abort subroutine that writes 
+  !                            its error message to the logging system in 
+  !                            stead of to stdout
+  !     02-Feb-2011 J. de Kloe add initialisation for total_log_msg in logmsg()
   !
   !---------------------------------------------------
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE ErrorHandler, only: no_error, error_programming, error_opening_file
-  USE StringTools, only: space,contains_spaces,contains_crnl
+  USE ErrorHandler, only: no_error, error_programming, error_opening_file, &
+                          get_error_text, abort_with_given_code, &
+                          request_program_to_stop, do_abort_on_error
+  USE StringTools, only: space,contains_spaces,contains_crnl, &
+                         to_lowercase
   USE LunManager, only: stdout, stderr, get_lun, free_lun
   USE DateTimeMod, only: date_type, time_type, get_current_date_time,&
                          date2string_sep,time2string_sep_ms
@@ -209,9 +217,11 @@ contains
     integer,    optional, intent(in) :: FatalError
 
     ! local variables
-    integer                          :: pos, ios, log_level
+    integer                          :: pos, exc_pos
+    integer                          :: ios, log_level
     character(len=1)                 :: msg_type_copy
     character(len=len(msg_text)+256) :: msg_text_copy
+    character(len=len(msg_text)+256) :: tmp_txt
     character(len=len(msg_text)+512) :: total_log_msg
     ! max expected length is: 26+1+20+1+20+1+5+1+12+1+3+1+len(msg_text)+256
     ! 92+len(msg_txt)+256  (+256 in case of added error texts)
@@ -263,6 +273,42 @@ contains
     ! copy the msg_text to be able to add some text to it in case
     ! something goes wrong inside this routine
     msg_text_copy = msg_text
+
+    tmp_txt = to_lowercase(msg_text)
+    
+    ! sanity check: warn if the string "error" occurs in log msgs
+    ! that are not of type log_error:
+    if (msg_type .ne. log_error) then
+       pos = index(tmp_txt,"error")
+
+       ! define some exceptions that should not trigger this 
+       ! special error case. Beware to translate the text to lowercase
+       ! first, before including it below as an exception.
+       exc_pos = index(tmp_txt,"velocity_of_attitude_uncertainty_error")
+
+       if ((pos .gt. 0) .and. (exc_pos .eq. 0))then
+          msg_text_copy = trim(msg_text_copy)//" ADDITIONAL ERROR: "//&
+               "This message contains the word 'error'. This should not "//&
+               "occur unless the error type is log_error !!!!"
+          msg_type_copy = log_error
+       end if
+    end if
+
+    ! sanity check: warn if the string "warn" occurs in log msgs
+    ! that are not of type log_warn:
+    if (msg_type .ne. log_warn) then
+       pos = index(tmp_txt,"warn")
+       if (pos .gt. 0) then
+          msg_text_copy = trim(msg_text_copy)//" ADDITIONAL WARNING: "//&
+               "This message contains the word 'warn'. This should not "//&
+               "occur unless the error type is log_warn !!!!"
+          ! only change the msg type if it is not an errpr
+          ! (which is more severe ofcourse)
+          if  (msg_type .ne. log_error) then
+             msg_type_copy = log_warn
+          end if
+       end if
+    end if
 
     ! get the current date and time and construct a DateTimeString from them
     ! remark: the used stringformat for datetime is yet a little different
@@ -347,6 +393,7 @@ contains
     END IF
 
     ! construct the message line
+    total_log_msg(:) = ' '
     write(total_log_msg,"(a)",err=997) &
          DateTimeString//space//&
          trim(Nodename)//space//&
@@ -463,5 +510,33 @@ contains
     return
   end function GetFatalError
     !  #]
+  subroutine program_abort(error_flag,subroutine_name)
+    !  #[
+    ! (same as the copy in errorhandler, but now write the text output 
+    ! in logging formatting and if needed to the logfile before aborting)
+
+    integer,          intent(in) :: error_flag
+    character(len=*), intent(in) :: subroutine_name
+
+    ! local variable
+    character(len=512) :: error_text
+
+    error_text = get_error_text(error_flag,subroutine_name)
+    call logmsg(log_error,trim(error_text))
+
+    IF (error_flag .eq. request_program_to_stop) stop 0 ! normal exit
+
+    IF (do_abort_on_error) THEN
+       call Close_Logging()
+       ! make sure the exit status of the program will have different
+       ! values on different error conditions
+       call abort_with_given_code(error_flag)
+    ELSE
+       call logmsg(log_warn,"==> trying to resume the program ...")
+       return
+    END IF
+
+  end subroutine program_abort
+  !  #]
   !--------------------------------
 end MODULE Logging

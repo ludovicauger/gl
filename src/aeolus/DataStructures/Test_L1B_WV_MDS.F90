@@ -7,6 +7,7 @@ program Test_L1B_WV_MDS
   !      12-May-2006  D. Tan       Null use of ParKind1 module
   !      17-Oct-2007  J. de Kloe   added a nullify statement
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
+  !      18-Nov-2010  J. de Kloe   adapt to changed interface of l1b_wv_mds
   !
   !  #]
 
@@ -21,6 +22,8 @@ program Test_L1B_WV_MDS
   integer, parameter :: N_range_gates = 24
   TYPE(L1B_WV_MDS_type), pointer :: WV_MDS
 
+  logical, parameter :: workaround_pre_5_06 = .false.
+
   nullify(WV_MDS)
 
   print *,"testing L1B_WV_MDS"
@@ -32,7 +35,7 @@ program Test_L1B_WV_MDS
        call program_abort(error_flag,"Init_L1B_WV_MDS")
 
   print *,"printing datastructure: "
-  call Print_L1B_WV_MDS(WV_MDS)
+  call Print_L1B_WV_MDS(WV_MDS,workaround_pre_5_06)
 
   print *,"deleting"
   call Delete_L1B_WV_MDS(WV_MDS)

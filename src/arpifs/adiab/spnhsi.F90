@@ -605,7 +605,7 @@ IF (LLDOSI) THEN
     ENDDO
 
     ! * Provides "Gamma d(t+dt)" in array ZWORK.
-    CALL SIGAM(1,NFLEVG,ZWORK,ZZSPSVDG,ZSP,ISPCOL)
+    CALL SIGAM(1,NFLEVG,ZWORK,ZZSPSVDG,ZSP,ISPCOL,NFLEVG)
 
     ! * Provides
     !   " beta**2 (Delta t)**2 vnabla'**2 (- SITR Gamma + C**2) d(t+dt)

@@ -64,6 +64,7 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 !      Y. Takaya : 29-01-2009 GRIB parameters for table 151
 !      P. Bechtold + Nils Wedi : 13-03-2009 Add extended 128 table 228
 !      T. Wilhelmsson : 25-Mar-10 Add 6 hourly min/max fields
+!      T. Wilhelmsson : 20-Dec-10 Add 3 hourly min/max fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,13 +84,14 @@ USE YOMGRB   , ONLY : MSEC0,  MSEC1,    MSEC3,  MSEC4    ,&
  & NSEC0,  NSEC1,    NSEC3,  NSEC4, &
  & NSEC2GG  ,NSEC2SPP, NSEC2SPM,  &
  & NLOCGRB  ,MSMAXNP  ,NBITSSH  ,NGRBZ    ,&
- & NGRBLNSP ,NGRBMX2T ,NGRBMN2T ,NGRBMX2T6,NGRBMN2T6,NGRBCLWC ,NGRBCIWC ,&
- & NGRBCC   ,NGRBSD   ,NGRBFSR  ,NGRB10FG ,NGRB10FG6,NSMAXNP  ,&
+ & NGRBLNSP ,NGRBMX2T ,NGRBMN2T ,NGRBMX2T3,NGRBMN2T3,NGRBMX2T6,NGRBMN2T6,&
+ & NGRBCLWC ,NGRBCIWC ,&
+ & NGRBCC   ,NGRBSD   ,NGRBFSR  ,NGRB10FG ,NGRB10FG3,NGRB10FG6,NSMAXNP  ,&
  & NLEG     ,NREFERENCE   ,NGRBBTMP
 USE YOMVAR   , ONLY : NUPTRA, MUPTRA, NSIM4D, LTWGRA, LTWINC, LTWBGV, LTWCGL,&
  & NFGFCLEN, LBGM
 USE YOMANEB  , ONLY : NANERADS
-USE YOMSKF   , ONLY : LTWSKFY, LTWSKFZ
+USE YOMJG    , ONLY : JB_STRUCT ! SKFDATA%LTWSKFY, SKFDATA%LTWSKFZ
 USE YOMFPD   , ONLY : NLAT
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,NFPLEV
 USE YOMGEM   , ONLY : NLOENG
@@ -477,13 +479,59 @@ ELSE
         KSEC1(18) = 10
       ENDIF
       NSTEPLPP(KGRIBCD) = NSTEP
+    ELSEIF(KGRIBCD == NGRBMX2T3.OR.KGRIBCD == NGRBMN2T3.OR.KGRIBCD == NGRB10FG3) THEN
+
+! In VAREPS if the LEG is great/equal than 2 then the initial step ISECLPP
+! should be shifted by ISEC0 (please note that the final step IHOUR0 has been 
+! already shifted few lines above)
+
+      IF (MOD(ISEC,3600) /= 0) CALL ABOR1('PREGRBENC: 3 hour min/max only on whole hours ')
+
+      IHOURLPP = IHOUR0
+      IDAYLPP  = IHOURLPP/IHDAY
+
+      ISECLPP  = MAX(ISEC-3*3600,ISEC0)
+      IHOURLPP = ISECLPP/ISHOUR
+
+      IDAYLPP  = IHOURLPP/IHDAY
+      IF (IHOUR <= 255) THEN
+        KSEC1(15) = 1
+        KSEC1(16) = IHOURLPP
+        KSEC1(17) = IHOUR
+        KSEC1(18) = 2
+      ELSEIF (IHOUR <= 255*3) THEN
+        KSEC1(15) = 10
+        KSEC1(16) = IHOURLPP/3
+        KSEC1(17) = IHOUR/3
+        KSEC1(18) = 2
+      ELSEIF (IHOUR <= 255*6) THEN
+        KSEC1(15) = 11
+        KSEC1(16) = IHOURLPP/6
+        KSEC1(17) = IHOUR/6
+        KSEC1(18) = 2
+      ELSEIF (IHOUR <= 255*12) THEN
+        KSEC1(15) = 12
+        KSEC1(16) = IHOURLPP/12
+        KSEC1(17) = IHOUR/12
+        KSEC1(18) = 2
+      ELSEIF (IHOUR <= 255*24) THEN
+        KSEC1(15) = 2
+        KSEC1(16) = IDAYLPP
+        KSEC1(17) = IDAY
+        KSEC1(18) = 2
+      ELSE
+        KSEC1(15) = 2
+        KSEC1(16) = IDAY
+        KSEC1(17) = 0
+        KSEC1(18) = 10
+      ENDIF
     ELSEIF(KGRIBCD == NGRBMX2T6.OR.KGRIBCD == NGRBMN2T6.OR.KGRIBCD == NGRB10FG6) THEN
 
 ! In VAREPS if the LEG is great/equal than 2 then the initial step ISECLPP
 ! should be shifted by ISEC0 (please note that the final step IHOUR0 has been 
 ! already shifted few lines above)
 
-      IF (MOD(ISEC,3600) /= 0) CALL ABOR1('PREGRBENC: 6 hour min/min only on whole hours ')
+      IF (MOD(ISEC,3600) /= 0) CALL ABOR1('PREGRBENC: 6 hour min/max only on whole hours ')
 
       IHOURLPP = IHOUR0
       IDAYLPP  = IHOURLPP/IHDAY
@@ -592,10 +640,49 @@ ELSE
         KSEC1(18) = 10
       ENDIF
       NSTEPLPP(KGRIBCD) = NSTEP
+    ELSEIF(KGRIBCD == NGRBMX2T3.OR.KGRIBCD == NGRBMN2T3.OR.KGRIBCD == NGRB10FG3) THEN
+!       these parameters apply to time since the last 3 hours
+
+      IF (MOD(ISEC,3600) /= 0) CALL ABOR1('PREGRBENC: 3 hour min/max only on whole hours ')
+
+      ISECLPP  = MAX(ISEC-3*3600,0)
+      IHOURLPP = ISECLPP/ISHOUR
+      IDAYLPP  = IHOURLPP/IHDAY
+      IF (IHOUR <= 255) THEN
+        KSEC1(15) = 1
+        KSEC1(16) = IHOURLPP
+        KSEC1(17) = IHOUR
+        KSEC1(18) = 2
+      ELSEIF (IHOUR <= 255*3) THEN
+        KSEC1(15) = 10
+        KSEC1(16) = IHOURLPP/3
+        KSEC1(17) = IHOUR/3
+        KSEC1(18) = 2
+      ELSEIF (IHOUR <= 255*6) THEN
+        KSEC1(15) = 11
+        KSEC1(16) = IHOURLPP/6
+        KSEC1(17) = IHOUR/6
+        KSEC1(18) = 2
+      ELSEIF (IHOUR <= 255*12) THEN
+        KSEC1(15) = 12
+        KSEC1(16) = IHOURLPP/12
+        KSEC1(17) = IHOUR/12
+        KSEC1(18) = 2
+      ELSEIF (IHOUR <= 255*24) THEN
+        KSEC1(15) = 2
+        KSEC1(16) = IDAYLPP
+        KSEC1(17) = IDAY
+        KSEC1(18) = 2
+      ELSE
+        KSEC1(15) = 2
+        KSEC1(16) = IDAY
+        KSEC1(17) = 0
+        KSEC1(18) = 10
+      ENDIF
     ELSEIF(KGRIBCD == NGRBMX2T6.OR.KGRIBCD == NGRBMN2T6.OR.KGRIBCD == NGRB10FG6) THEN
 !       these parameters apply to time since the last 6 hours
 
-      IF (MOD(ISEC,3600) /= 0) CALL ABOR1('PREGRBENC: 6 hour min/min only on whole hours ')
+      IF (MOD(ISEC,3600) /= 0) CALL ABOR1('PREGRBENC: 6 hour min/max only on whole hours ')
 
       ISECLPP  = MAX(ISEC-6*3600,0)
       IHOURLPP = ISECLPP/ISHOUR
@@ -765,7 +852,8 @@ IF(CDREPR == 'SH') THEN
     KSEC4(17) = 500
   ELSEIF (KGRIBCD == NGRBLNSP.AND.CDLTYPE(1:2) == 'ML'&
      & .AND..NOT.(     LTWGRA .OR. LTWINC .OR. LTWBGV &
-     & .OR. LTWCGL .OR. LTWSKFY .OR. LTWSKFZ)) THEN  
+     & .OR. LTWCGL .OR. JB_STRUCT%SKFDATA%LTWSKFY .OR. &
+     &  JB_STRUCT%SKFDATA%LTWSKFZ)) THEN  
     KSEC4(17) = 500
   ELSEIF(ISTRUNC < ISMAX .AND. (.NOT.LLFPOSRES .OR. CFPFMT=="MODEL")) THEN
     CALL FITSPECTRUM(ISMAX,ISPEC2,PDATA,ISTRUNC,ZBETA0,ZBETA1)

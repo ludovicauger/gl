@@ -17,6 +17,7 @@ P. Poli            19-Dec-2007   Copied to JobOrder.AeolusL2BP.xml Use Tenti RBC
 D. Tan             30-Apr-2009   Software_version 01.41
 D. Tan             12-Apr-2010   Software_version 01.50
 B. Krzeminski      19-Apr-2010   Level 1B version 5.04 input
+J. de Kloe         17-Mar-2011   new L1B v5.07 datafile
 ==========================================================================-->
 <Ipf_Job_Order xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="JobOrder.xsd">
    <Ipf_Conf>
@@ -47,13 +48,13 @@ B. Krzeminski      19-Apr-2010   Level 1B version 5.04 input
                <File_Type>ALD_U_N_1B</File_Type>
                <File_Name_Type>Stem</File_Name_Type>
                <List_of_File_Names count="1">
-                  <File_Name>AE_TEST_ALD_U_N_1B_20101002T000002009_000083971_017071_0001</File_Name>
+                  <File_Name>AE_TEST_ALD_U_N_1B_20101002T000002035_000084023_017071_0001</File_Name>
                </List_of_File_Names>
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20101002_000000000000</Start>
                      <Stop>20101002_235959000000</Stop>
-                     <File_Name>AE_TEST_ALD_U_N_1B_20101002T000002009_000083971_017071_0001</File_Name>
+                     <File_Name>AE_TEST_ALD_U_N_1B_20101002T000002035_000084023_017071_0001</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>

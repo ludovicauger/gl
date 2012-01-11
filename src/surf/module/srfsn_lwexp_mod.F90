@@ -23,7 +23,6 @@ USE YOS_SOIL  , ONLY : RHOICE   ,RLAMICE  ,RHOCI    ,RALFMINSN,&
 USE YOS_THF   , ONLY : RHOH2O
 USE YOS_FLAKE , ONLY : RH_ICE_MIN_FLK, LEFLAKE
 
-#ifdef DOC
 !**** *SRFSN* - CONTAINS SNOW PARAMETRIZATION 
 !     PURPOSE.
 !     --------
@@ -116,7 +115,6 @@ USE YOS_FLAKE , ONLY : RH_ICE_MIN_FLK, LEFLAKE
 !     E. Dutra       11/11/2008     Inclusion of prognostic liquid water content+rainfall
 !                                   REMOVE OF SNOW DENSITY AND ALBEDO CALCULATION - SRFSN_RSN
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

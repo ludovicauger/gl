@@ -9,7 +9,6 @@ USE YOS_CST  , ONLY : RATM, RD, RV, RTT
 USE YOS_THF  , ONLY : RHOH2O, RVTMP2, R2ES, R3LES, R3IES, R4LES, R4IES &
                   & , R5LES, R5IES
 
-#ifdef DOC
 !**   *SUSTHF* IS THE SET-UP ROUTINE FOR COMMON BLOCK *YOS_CST*
 !              This contains the fundamental model constants
 
@@ -29,7 +28,6 @@ USE YOS_THF  , ONLY : RHOH2O, RVTMP2, R2ES, R3LES, R3IES, R4LES, R4IES &
 !     Original    P. Viterbo      May 2005
 !        Based on the IFS suphec
 
-#endif
 
 IMPLICIT NONE
 

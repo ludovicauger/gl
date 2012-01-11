@@ -13,6 +13,7 @@ SAVE
 INTEGER(KIND=JPIM) :: NAERCONF
 INTEGER(KIND=JPIM) :: NINIDAY   
 INTEGER(KIND=JPIM) :: NXT3DAER
+INTEGER(KIND=JPIM) :: NBCOPT, NDDOPT, NOMOPT, NSSOPT, NSUOPT
 
 REAL(KIND=JPRB) :: RGRATE
 REAL(KIND=JPRB) :: RMASSE(15)
@@ -20,11 +21,16 @@ REAL(KIND=JPRB) :: RMASSE(15)
 REAL(KIND=JPRB) :: REPSCAER
 
 LOGICAL :: LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERHYGRO, LAERLISI 
-LOGICAL :: LAERNGAT , LAERSCAV , LAERSEDIM, LAERSURF, LAER6SDIA
-LOGICAL :: LAERGTOP , LAERRAD  , LAERCCN  , LAEROPT(8)
-LOGICAL :: LAERUVP  , LUVINDX
+LOGICAL :: LAERNGAT , LAERSCAV , LAERSEDIM, LAERSURF , LAER6SDIA
+LOGICAL :: LAERGTOP , LAERRAD  , LAERCCN  , LAEROPT(8),LAERINIT
+LOGICAL :: LAERCSTR , LAERDIAG1, LAERDIAG2, LAERRRTM , LAERUVP , LUVINDX   
 
 !     ------------------------------------------------------------------
+! NBCOPT     : index for choosing the black carbon LW and SW optic.prop. (1: Boucher, 2: Bond, Bergstrom, 3: Stier et al.)
+! NDDOPT     : index for choosing the dust LW and SW optic.prop. (1: Boucher, 2: Highwood, 3: Woodward)
+! NOMOPT     : index for choosing the organic carbon optic.prop.
+! NSSOPT     : index for choosing the sea salt optic.prop.
+! NSUOPT     : index for choosing the sulphate optic.prop.
 ! RGRATE     : transformation rate from hygrophopic to hygrophilic for BC and OM aerosols
 ! RMASSE     : Molar mass: N.B.: either g/mol or Avogadro number
 
@@ -48,6 +54,10 @@ LOGICAL :: LAERUVP  , LUVINDX
 ! LAEROPT(.) : .T. if a given aerosol type is radiatively interactive
 ! LAERCCN    : .T. if prognostic aerosols are used to define the Re of liq.wat.clds
 ! LAERUVP    : .T. if prognostic aerosols are used in UV-processor
+! LAERCSTR   : .T. if climatological stratospheric aerosols are used in radiation 
+!                  schemes with the prognostic tropospheric aerosols.
+! LAERRRTM   : .T. if RRTM schemes get the information from the prognostic aerosols
+! LAERINIT   : .T. if analysed prognostic aerosols are ONLY used as "climatological" aerosols
 !     ------------------------------------------------------------------
 END MODULE YOEAERATM
 

@@ -7,6 +7,7 @@ IMPLICIT NONE
 SAVE
 
 INTEGER(KIND=JPIM) :: NVTYPES                ! Number of vegetation (surface cover) types
+INTEGER(KIND=JPIM) :: NVTILES                ! Number of vegetation (surface cover) tiles
 
 REAL(KIND=JPRB),ALLOCATABLE :: RVCOV(:)      ! VEGETATION COVER FOR EACH TYPE
 REAL(KIND=JPRB),ALLOCATABLE :: RVLAI(:)      ! LEAF AREA INDEX
@@ -34,5 +35,8 @@ REAL(KIND=JPRB) :: RVRAD                     ! FRACTION OF THE NET SW RADIATION
 REAL(KIND=JPRB) :: REPSR                     ! MINIMUM VALUE FOR SW RADIATION IN
                                              !  THE CANOPY RESISTANCE COMPUTATION
                                              !  (Simplified physics only)
+REAL(KIND=JPRB) :: RLAIINT                   ! Interactive LAI coefficient (1=interactive ; 0=climatology)
 LOGICAL         :: LELAIV                    ! VARIABLE LAI
+LOGICAL         :: LECTESSEL                 ! True when using CTESSEL scheme for CO2 surface fluxes
+LOGICAL         :: LEAGS                     ! True when using CTESSEL scheme for H20 surface fluxes
 END MODULE YOS_VEG

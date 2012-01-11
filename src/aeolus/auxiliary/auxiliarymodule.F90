@@ -124,7 +124,8 @@ module AuxiliaryModule
   !      07-Nov-2008 J. de Kloe  rename Geoid_Separation_of_Height_Bin to
   !                              Geoid_Separation
   !      03-Feb-2009 D. Tan      Introduce FakeYear optional argument
-  !
+  !      16-Mar-2011 M. Rennie   Change sonde_type@hdr to retrtype@hdr
+
   !  #]
   !  #[ Modules used:
 
@@ -714,7 +715,7 @@ contains
                    end if
                 end if
 
-                ! TODO: sonde_type@hdr
+                ! TODO: retrtype@hdr
                 read_statement_number = 255
 
                 ! Convert from geopotential to geopotential height
@@ -904,7 +905,7 @@ contains
                    end if
                 end if
 
-                ! TODO: sonde_type@hdr
+                ! TODO: retrtype@hdr
                 read_statement_number = 455
 
                 ! Display these even though we do not save them in profiles

@@ -18,7 +18,6 @@ USE YOS_THF   , ONLY : RVTMP2
 USE YOS_VEG   , ONLY : RVLAMSK  ,RVLAMSKS ,RVTRSR
 USE YOS_FLAKE , ONLY : RH_ICE_MIN_FLK
 
-#ifdef DOC
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -100,7 +99,6 @@ USE YOS_FLAKE , ONLY : RH_ICE_MIN_FLK
 !     diffusion tridiagonal matrix). 
 
 !------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

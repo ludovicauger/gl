@@ -2,18 +2,16 @@ module yomcmemtypes
 
 ! This module contains all variables needed to run CMEM
 ! organized as
-!
+ 
 ! general fields  (cmem_surface type)
 ! and subtypes:
 !      soil variables  (cmem_soils type)
 !      vegetation variables (cmem_veget type)
 !      atmosphere variables (cmem_atmos type)
-!
-!
+  
 ! Description :
-!
 ! 1.- Module containing CMEM I/O datafields (cmem_surface type)
-!
+ 
 ! ftair : Air temperature at screen level (2m) (K)
 ! ftskin : skin temperature
 ! ftveg : Canopy temperature (K)
@@ -21,26 +19,26 @@ module yomcmemtypes
 ! ftsurf : Surface Temperature 0-10cm (K)
 ! ftl2 : Soil Temperature layer 2 at 10-35cm (K)
 ! ftdeep : Deep soil Temperature at 35-100cm (K)
-!
+ 
 ! fwc : water content of surface layer 1 [m3/m3]
 ! fwc2 : water content of layer 2 [m3/m3]
 ! fwc3 : water content of layer 3 [m3/m3]
-!
+ 
 ! ftb_soil  surface brightness temperature (K)
 ! ftb_toa  TOA brightness temperature (K)
 ! fsurf_emis : global surface emissivity [-]
-!
+ 
 ! fsand [%]
 ! fclay [%]
 ! frho_b : bulk density  [kg/m3]
 ! fp : porosity [%]
 ! fWP : Wilting point [%]
 ! falpha : alpha for WANG dielectric model
-!
+ 
 ! ftau_atm
 ! ftb_ad [K]
 ! ftb_au [K]
-!
+ 
 ! fsnowd : snow depth, water equivalent (m)
 ! frsnow : snow density (kg/m3)
 ! fLSM(:)   
@@ -51,22 +49,22 @@ module yomcmemtypes
 ! mask(:) : point on which TB is going to be computed (1), or masked (0)
 !  fs_laiL : global LAI for Low vegetation of ecoclimap
 !  fs_laiH : global LAI for High vegetation of ecoclimap, NOT USED
-!
+ 
 ! fwc_veg : vegetation water content for low (1) and high vegetation (2) [kg/m3]
 ! fh : effective roughness height [cm]
 ! fb : b parameter (Jackson)
 ! fsal_wat : salinity of water  (psu = ppt(weight) )
 ! ftauN: vegetation optical thickness at Nadir
-!
+ 
 ! Control variables :
 !  N : number of data cells in field
 !  JJ : current field cell of computation
 !  JCMEMTILE : current tile
 ! for ascci input/outputs : doy,ndate,ntime,nbpt,NFCASCMAX
-!
+ 
 
 ! 2.- Variables containing the soil emissivity model for a single cell (cmem_soil type)
-!
+ 
 ! Soil variables :
 !   tb_soil : soil brightness temperature (K), Index 1 = hor. pol., 2 = ver. pol.
 !   tsoil : temperature of each soil layer (K)
@@ -84,10 +82,10 @@ module yomcmemtypes
 !   r_s : reflectivity of smooth soil surface (-), index 1 = h-pol., 2 = v-pol.
 !   r_r : reflectivity of rough soil surface (-),  index 1 = h-pol., 2 = v-pol.
 !   tsd : thermal sampling depth (cm), Index 1 = hor. pol., 2 = ver. pol.
-!
+ 
 ! Snow variables :
 !   XMV : snow moisture [cm3/cm3]
-!
+ 
 ! Soil Texture Parameters:
 !   p : porosity of dry soil (cm3/cm3)
 !   rho_b : soil bulk density (g/cm3) ~1.3,  f(soiltexture) 
@@ -96,14 +94,14 @@ module yomcmemtypes
 !   clay  : clay fraction (% of dry weight of soil)
 !   wp : wilting point (cm3/cm3)
 !   alpha : fitting parameter (Wang and Schmugge, 1980)
-!
+ 
 !   sal_soil : soil water salinity (psu = ppt(weight) ) , ATBD 0, (~0.65)
 !   sal_sea : sea water salinity (psu = ppt(weight) ) , lmeb 32.5, range 6-60psu
 !   sal_wat : water salinity (psu = ppt(weight) )   
 !   Q : Cross polarization parameter [-]
 !   Nrv : exponent in surface roughness expression
 !   Nrh
-!
+ 
 ! parameters for effective temperature :
 !   w0 : teff wign parameter (f(texture)) avignon (0.3) smosrex (0.33) ATBD (0.3)
 !   bw : teff wign parameter (f(texture)) avignon (0.3) smosrex (0.63) ATBD (0.3)
@@ -118,13 +116,13 @@ module yomcmemtypes
 !   eps_0 : permittivity of free space (Klein and Swift 1977) [Farads/meter] 
 !   ea : dielectric constant of air
 !   er : dielectric constant of rock
-!  ef :  dielectric constant of frozen soil (Hallikainen et al. 1984, 1985)
-!
+!   ef :  dielectric constant of frozen soil (Hallikainen et al. 1984, 1985)
+ 
 ! Control variables :
 !   layer : current soil layer of computation
 
 !3.- Variables containing the variables for the vegetation model for a single cell
-!
+ 
 !   t_veg   : vegetation temperature (K)
 !   wc_veg  : vegetation water content (kg/m2)
 !   sal_vw  : salinity of vegetation water (psu = ppt (weight))
@@ -142,7 +140,7 @@ module yomcmemtypes
 !   eps_vw  : dielectric constant of vegetation water
 
 !4. Variables needed for the atmosphere and vegetation for a single cell
-!
+ 
 ! Atmosphere variables :
 !   tb_toa :: top-of-atmosphere brightness temperature (K)
 !   tb_tov :: top-of-atmosphere brightness temperature (K)

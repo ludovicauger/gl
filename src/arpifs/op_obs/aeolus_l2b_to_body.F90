@@ -24,7 +24,7 @@ SUBROUTINE AEOLUS_L2B_TO_BODY(KLEN) ! Placeholder for future development
 !     2008-Feb-14   David Tan         Suspend use of aeolus offsets.
 !     2008-Mar-06   David Tan         Import from module/aeolus_l2bp_wrapper_mod.F90.
 !     2008-Mar-26   David Tan         Allow for hlos_method=0 in aeolus_2b table.
-
+!     2011-Mar-16   M Rennie          Change sonde_type@hdr to retrtype@hdr
 
 !     ------------------------------------------------------------------
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -48,11 +48,11 @@ INTEGER(KIND=JPIM) :: JOBS, i_l2b     ! loops
 INTEGER(KIND=JPIM) :: i_l2b_channel    ! loops
 INTEGER(KIND=JPIM) :: i_l2b_rangebin   ! loops
 INTEGER(KIND=JPIM) :: i_aeolus_2b ! indices for ODB arrays
-INTEGER(KIND=JPIM) :: i_sonde_type_at_hdr ! For sanity checks
+INTEGER(KIND=JPIM) :: i_retrtype_at_hdr ! For sanity checks
 
 ! Other local variables
 INTEGER(KIND=JPIM), PARAMETER :: JP_NUM_AEOLUS_RANGEBINS=24
-INTEGER(KIND=JPIM), PARAMETER :: JP_SONDE_TYPE_LAST_L1B=100+JP_NUM_AEOLUS_RANGEBINS
+INTEGER(KIND=JPIM), PARAMETER :: JP_RETRTYPE_LAST_L1B=100+JP_NUM_AEOLUS_RANGEBINS
 
 
 ! Aeolus variables
@@ -87,12 +87,12 @@ INTEGER(KIND=JPIM), PARAMETER :: JP_SONDE_TYPE_LAST_L1B=100+JP_NUM_AEOLUS_RANGEB
       ! Transfer values from aeolus_2b table to hdr and body.
       ! Used in assimilation.
 
-      IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) <= JP_SONDE_TYPE_LAST_L1B ) CYCLE OBS_LOOP2
+      IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) <= JP_RETRTYPE_LAST_L1B ) CYCLE OBS_LOOP2
 
-         i_sonde_type_at_hdr     = ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR)
-         i_l2b_channel           = mod(i_sonde_type_at_hdr,10000) / 100 ! Integer division ! TODO: simplify?
-         i_l2b_rangebin          = mod(i_sonde_type_at_hdr,100)         ! TODO: simplify?
-         i_l2b                   = i_sonde_type_at_hdr/10000            ! Integer division! L2B-class
+         i_retrtype_at_hdr       = ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR)
+         i_l2b_channel           = mod(i_retrtype_at_hdr,10000) / 100 ! Integer division ! TODO: simplify?
+         i_l2b_rangebin          = mod(i_retrtype_at_hdr,100)         ! TODO: simplify?
+         i_l2b                   = i_retrtype_at_hdr/10000            ! Integer division! L2B-class
 
          i_aeolus_2b = JOBS ! Indexing is one-to-one when suitable sql employed.
 
@@ -140,10 +140,10 @@ INTEGER(KIND=JPIM), PARAMETER :: JP_SONDE_TYPE_LAST_L1B=100+JP_NUM_AEOLUS_RANGEB
     OBS_LOOP3: DO JOBS = 1, klen
 
       ! Reprieve for L2B observations
-      IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) > JP_SONDE_TYPE_LAST_L1B ) CYCLE OBS_LOOP3
+      IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) > JP_RETRTYPE_LAST_L1B ) CYCLE OBS_LOOP3
 
       ! Reprieve for L1B observations
-      !IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) <= JP_SONDE_TYPE_LAST_L1B ) CYCLE OBS_LOOP3
+      !IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) <= JP_RETRTYPE_LAST_L1B ) CYCLE OBS_LOOP3
 
       ROBODY(JOBS,MDBVNM) = -999 ! 174 is AOD
 

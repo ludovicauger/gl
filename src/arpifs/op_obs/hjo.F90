@@ -41,23 +41,25 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 
 !**   MODIFICATIONS
 !     -------------
-!     S. Healy        27/10/04 : Introduce GPSRO to JO tables
-!     Niels Bormann   23/12/04 : LIMBGRP-based JO table entries for LIMB obs
-!     S.Saarinen      18/08/06 : More vectorization by use of MBODYJOBS
-!     Gabor Radnoti   03/03/06 : Correlated obs errors
-!     H.Hersbach      22/11/07 : Flag non-closest ambiguities for scatterometer wind
-!     C.Payan         27/04/07 : 0.25_jprb replaced by WSCAT5_FAC in NSCAT5 case
-!     K. Scipal       10/04/08 : assured that combination of Jo's under point 1.4 is only carried out if
-!                                scat information is wind and not soil moisture
-!     Y.Tremolet    22-Feb-2008 Obs space adjoint test
-!     Y.Tremolet    29-May-2008 Print Jo table by bins
-!     C.Payan         12/06/06 : bf for scat (LLFIN definition and Jo calculation)
-!     R. El Kathib    28/08/09 : Optimizations - Inlining of NFLGDSE (keyword = VARQC)
-!     A. Fouilloux   31/03/10: use new codetype for MERIS data 
-!     C.Payan MF      02/04/10 : 36t2 NRESUPD no longer used
-!     C.Payan MF      23/08/11 : LLFIN support for 3DVAR (flag for SCATT data)
+!       27-Oct-2004  S. Healy      : Introduce GPSRO to JO tables
+!       23-Dec-2004  Niels Bormann : LIMBGRP-based JO table entries for LIMB obs
+!       18-Aug-2006  S.Saarinen    : More vectorization by use of MBODYJOBS
+!       03-Mar-2006  Gabor Radnoti : Correlated obs errors
+!       22-Nov-2007  H.Hersbach    : Flag non-closest ambiguities for scatterometer wind
+!       27-Avr-2007  C.Payan       : 0.25_jprb replaced by WSCAT5_FAC in NSCAT5 case
+!       10-Avr-2008  K. Scipal     : assured that combination of Jo's under point 1.4 is
+!                                    only carried out if scat information is wind and   
+!                                    not soil moisture
+!       22-Feb-2008  Y.Tremolet    : Obs space adjoint test
+!       29-May-2008  Y.Tremolet    : Print Jo table by bins
+!       12-Jun-2006  C.Payan       : bf for scat (LLFIN definition and Jo calculation)
+!       28-Aug-2009  R. El Kathib  : Optimizations - Inlining of NFLGDSE (keyword = VARQC)
+!       31-Mar-2010  A. Fouilloux  : use new codetype for MERIS data 
+!       02-Avr-2010  C.Payan MF    : 36t2 NRESUPD no longer used
+!       23-Aug-2011  C.Payan MF    : LLFIN support for 3DVAR (flag for SCATT data)
 !     C.Payan MF      04/10/11 : if NUPTRA=0, scat wind solution flagged fg2big if rank>nscawsolmax(codetype)
-!                               + fg2big for ambiguous components bodies only, base 37t1_bf.02
+!                               + fg2big for ambiguous components bodies only, base 37t1_bf.02/37t1_r3b.05
+!     End Modifications
 !  -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +74,7 @@ USE YOMCOSJO , ONLY : LQSCATT  ,LVARQCG  ,LVARQC   ,NITERQC  ,&
  & LTC      ,RAQC     ,RLQC     ,FJOS     ,FJOADJ, &
  & NTCOBS_L ,NTCONM_L ,RTCNDP   ,RTCNDPHR ,NTCIXG_L ,&
  & LVARQC_RAD1C ,RAQC_RAD1C ,RLQC_RAD1C   ,&
- & JOT      ,NVAR_Z,NVAR_PS,NVAR_U,NVAR_RAD,&
+ & JOT      ,NVAR_Z,NVAR_PS,NVAR_U,NVAR_RAD, &
  & LQVARQC  ,LOBSCOR,  OBSCOR_SCALPR,  NBCORBLK,  OBSCOR_EIGVAL,  OBSCOR_TRUN, &
  & NRITZ_OBSCOR, WSCAT5_FAC ,WSCAT6_FAC, LHUBERMINQC, RHUBERLEFT, RHUBERRIGHT, NPRTBINS, OBSCOR_AUX
 USE YOMVAR   , ONLY : NITER    ,NSIM4D   ,NITER4D  ,NUPTRA   ,&
@@ -85,8 +87,8 @@ USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC, NCMAVFOC, NCMAVFBP
 USE YOMDB
 USE TESTVAR_MIX, ONLY: LTESTADJH
 USE YOMSCREE , ONLY : NDFLMX, NDFLMN
-USE OML_MOD  , ONLY :OML_SET_LOCK, OML_UNSET_LOCK
 USE RANDOM_NUMBERS_MIX
+!$ USE OML_MOD  , ONLY :OML_SET_LOCK, OML_UNSET_LOCK
 
 IMPLICIT NONE
 
@@ -478,9 +480,9 @@ IF(LLITERQC) THEN
     CALL ABOR1('HJO:INCONSISTENCY 1')
   ENDIF
 ENDIF
-!
+
 ! Incorporate obs error correlation in effective departue Zeff=W^0.5 R^-1 W^0.5 Z
-!
+
 IF (LOBSCOR) THEN
   IF (NBCORBLK > 0) IOBSCOR_COUNT(1:NBCORBLK)=0
   DO IBODY=1,MLNKH2B(ILEN+1)-1
@@ -576,13 +578,13 @@ IF(.NOT.LOBSC1) THEN
     IF (LTESTADJH) THEN
       IF (PHOFX(JOBS,JBODY)/=RMDI .AND. ROBODY(IBODY,MDBFOE)/=RMDI) THEN
         ZOBSTEST = 2.0_JPRB * ZRANDOM(IBODY) - 1.0_JPRB
-        ROBODY(IBODY,MDBIOM0(NUPTRA+1)) = -ZOBSTEST
+        ROBODY(IBODY,MDB_ACTUAL_DEPAR) = -ZOBSTEST
         ZFJOAD(JOBS,JBODY) = PHOFX(JOBS,JBODY) * ZOBSTEST
       ELSE
-        ROBODY(IBODY,MDBIOM0(NUPTRA+1)) = RMDI
+        ROBODY(IBODY,MDB_ACTUAL_DEPAR) = RMDI
       ENDIF
     ELSE
-      ROBODY(IBODY,MDBIOM0(NUPTRA+1))=ZOM1DEP(JOBS,JBODY)
+      ROBODY(IBODY,MDB_ACTUAL_DEPAR)=ZOM1DEP(JOBS,JBODY)
     ENDIF
   ENDDO
 ENDIF

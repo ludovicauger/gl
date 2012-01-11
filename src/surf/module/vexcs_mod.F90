@@ -16,7 +16,6 @@ USE YOS_EXCS  , ONLY : JPRITBL  ,RITBL    ,RCHBA    ,RCHBB    ,&
  & RCHBD    ,RCHB23A  ,RCHBBCD  ,RCHBCD   ,RCHETA   ,&
  & RCHETB   ,RCHBHDL  ,RCDHALF  ,RCDHPI2  ,DRITBL  
 
-#ifdef DOC
 !     ------------------------------------------------------------------
 
 !**   *VEXCS* - DETERMINES THE EXCHANGE COEFFICIENTS BETWEEN THE
@@ -104,7 +103,6 @@ USE YOS_EXCS  , ONLY : JPRITBL  ,RITBL    ,RCHBA    ,RCHBB    ,&
 !     0 OR 1 ITERATION SHOULD BE SUFFICIENT.
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

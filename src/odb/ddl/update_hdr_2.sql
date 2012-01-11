@@ -9,7 +9,6 @@ UPDATED;
 CREATE VIEW update_hdr_2 AS
   SELECT 
          lat, lon,  // Updated (degrees -> radians)
-	 limb_azimuth, // Updated (degrees -> radians)
          statid,    // Updated (right shifted)
     FROM hdr
 ;

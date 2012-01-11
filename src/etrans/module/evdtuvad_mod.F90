@@ -17,7 +17,6 @@ USE MPL_MODULE
 USE ABORT_TRANS_MOD
 USE SET2PE_MOD
 
-#ifdef DOC
 
 !**** *EVDTUVAD* - Compute U,V in  spectral space
 
@@ -74,7 +73,6 @@ USE SET2PE_MOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        01-Dec-2004   A. Deckmyn    Fix mean wind for NPRTRW > 1
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

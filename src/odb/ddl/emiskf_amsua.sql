@@ -1,19 +1,19 @@
 CREATE VIEW emiskf_amsua AS
   SELECT
     satellite_identifier@sat,
-    vertco_reference_1@body,
-    date@hdr,
-    time@hdr,
+    vertco_reference_1,
+    date,
+    time,
     lldegrees(lon@hdr),
     lldegrees(lat@hdr),
     scanpos@radiance,
-    mwemis_sat_2@surfemiss_body,
-    fg_depar@body
-  FROM hdr,sat,radiance, body, atovs, modsurf, surfemiss_body
+    emis_retr,
+    fg_depar
+  FROM hdr,sat,radiance, body, modsurf, radiance_body
   WHERE
     vertco_reference_1@body == 3
     AND datum_status.blacklisted@body == 1
-    AND datum_status.passive@body == 1
+    AND datum_status.use_emiskf_only@body == 1
     AND datum_event1.datum_redundant@body == 0
     AND lsm > 0.8
 ;

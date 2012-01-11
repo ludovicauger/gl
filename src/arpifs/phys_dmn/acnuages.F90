@@ -66,6 +66,10 @@ SUBROUTINE ACNUAGES(KST,KEND,KPROMA,KLEV,KLEVST,PT,PRP,PQV,PCAPE,PCIN,KLCL,KFCL,
 !          ONLY THE SUM OF POSITIVE TERMS.
 
 ! AUTEUR/AUTHOR:   O.Riviere starting from fpcincape.F90
+
+!           Modifications.
+!           --------------
+!           2011-06: M. Jerczynski - some cleaning to meet norms
 ! --------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -111,7 +115,7 @@ REAL(KIND=JPRB) :: ZBUOYPREC(KPROMA),ZQS(KPROMA),ZQV(KPROMA), ZQV1(KPROMA), &
 REAL(KIND=JPRB) :: ZFDERFOLH0(KPROMA),ZDELARG0(KPROMA),ZL0(KPROMA),ZCP0(KPROMA)
 REAL(KIND=JPRB) :: ZFDERQS0(KPROMA)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE,ZDZ
-LOGICAL::LISOSAT
+LOGICAL::LLISOSAT
 !---------
 
 !  FUNCTIONS
@@ -126,7 +130,7 @@ LOGICAL::LISOSAT
 IF (LHOOK) CALL DR_HOOK('ACNUAGES',0,ZHOOK_HANDLE)
 
 
-LISOSAT=.TRUE.
+LLISOSAT=.TRUE.
 
 PQVO(:,:)=0.0_JPRB
 PQLO(:,:)=0.0_JPRB
@@ -236,7 +240,7 @@ DO JLEV=KLEVST,2,-1
  
  ! on sort de cette boucle zt1 et zqv1
 
- IF(LISOSAT) THEN
+ IF(LLISOSAT) THEN
   DO JIT=1,1!NCAPEITER
 !   The next two loops are not fused because one single loop was leading 
 !   to problems when vectorization is active on VPP5000 ; I don't understand
@@ -273,7 +277,7 @@ DO JLEV=KLEVST,2,-1
        & PRP(JLON,JLEV))  
     ENDDO
   ENDDO
-  ELSE !LISOSAT
+  ELSE !LLISOSAT
     DO JLON=KST,KEND
       ZT1(JLON)=ZT(JLON)
       ZQV1(JLON)=ZQV(JLON)

@@ -62,7 +62,10 @@ LOGICAL :: LHGHG
 LOGICAL :: LEMODAL
 LOGICAL :: LESO4HIS
 LOGICAL :: LETRACGMS
+LOGICAL :: LAERCLIM
 LOGICAL :: LVOLCSPEC
+LOGICAL :: LVOLCDAMP
+LOGICAL :: LDIAGFORCING
 
 CHARACTER (LEN = 256) ::  CRTABLEDIR
 CHARACTER (LEN = 32) ::   CRTABLEFIL
@@ -160,6 +163,7 @@ REAL(KIND=JPRB) :: RVOLCSPEC(3)
 !        = 0 NO VARIABILITY OF SOLAR CONSTANT IS ACCOUNTED FOR 
 !        = 1 IF YEAR-TO-YEAR VARIABILITY OF SOLAR CONSTANT IS ACCOUNTED FOR 
 !        = 2 IF MONTH-TO-MONTH VARIABILITY OF SOLAR CONSTANT IS ACCOUNTED FOR 
+!        = 3 IF YEAR-TO-YEAR VARIABILITY OF SOLAR CONSTANT IS ACCOUNTED FOR ACCORDING TO CMIP5 RECOMMENDATIONS
 ! LECO2VAR: LOGICAL: .T. IF ERA-40/AMIP2 VARIABILITY OF GHG IS ON
 ! LHGHG  : LOGICAL : .T. IF VARIABILITY OF GREENHOUSE GASES (INCLUDING CO2) IS ON
 ! N.B.: LHGHG supercedes LECO2VAR and allows using better specification of trace gases
@@ -173,18 +177,22 @@ REAL(KIND=JPRB) :: RVOLCSPEC(3)
 ! NMCICA : INTEGER :  0: NO McICA
 !                     1: McICA w maximum-random in cloud generator
 !                     2: McICA w generalized overlap in cloud generator
-! LESO4HIS: LOGICAL: .T. O.Boucher sulphate: obs.1920-1990, A1B scenario 2000-2100 
+! LESO4HIS: LOGICAL:.T.: Use historical/projected SO4 data per decade and month
 ! NGHGRAD: INTEGER : configuration of 3D GHG climatologies accounted for in radiation
 !                     0: global values
 !                     1: CO2       2: CH4    3: N2O    4: NO2    5:CFC11   6:CFC12
 !                    12: CO2+CH4  13: CO2+CH4+N2O     
 !                    16: CO2+CH4+N2O+CFC11+CFC12
 ! LETRACGMS: LOGICAL : F=Cariolle climatol. T=GEMS-derived clim for CO2, CH4, O3
+! LAERCLIM : LOGICAL : .T. for output of the climatological aerosol optical depth at 550 nm
 ! NVOLCVERT: INTEGER : Vertical distribution of volcanic aerosol
 !                       0: original profile, diagnosed from T
 !                       1: original profile, but upper boundary at 10hPa
 !                       2: lower boundary diagnosed from ozone, upper boundary at 10hPa
 ! LVOLCSPEC: LOGICAL : T for specified volcanic aerosol
+! LVOLCDAMP: LOGICAL : T for damping of specified volcanic aerosol from initial value
 ! RVOLCSPEC: REAL    : Specified volcanic aerosol (total optical depth) in NH/Tropics/SH
+! LDIAGFORCING : LOGICAL : T Write input ozone, ghg and aerosol forcing to 3D fields 
+!                            To be used for diagnostics only; do not use in production runs
 !     ------------------------------------------------------------------
 END MODULE YOERAD

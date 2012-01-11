@@ -67,6 +67,7 @@ SUBROUTINE SUEJBCOSU (KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
 !        G. Boloni 04-03-05 : correct nproma loop for masking
 !     K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive
 !       definite.
+!     T. Montmerle: May 2011      oopsimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -86,7 +87,7 @@ USE YEMVARGP , ONLY : ENIL1    ,ENIL2    ,LCORCOSU_AUTO,LCORCOSU_STAT,&
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,NPROCM   ,&
  & MYSETV  
 USE YOMTAG   , ONLY : MTAGFCE
-USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT, SPJB_VARS_INFO
+USE YOMJG    , ONLY : JB_STRUCT ! STPS, SDIV ,SHUM ,BFACT, SPJB_VARS_INFO
 USE YOMGRB   , ONLY : NGRBO3
 USE MPL_MODULE
 
@@ -222,7 +223,7 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
   WRITE(NULOUT,*) '     3 : unbalanced divergence'
   WRITE(NULOUT,*) '     4 : specific humidity'
   IVARMAX=4
-   IF(ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3))THEN
+   IF(ANY(JB_STRUCT%SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3))THEN
     WRITE(NULOUT,*) '     5 : unbalanced ozone '
     CALL ABOR1(' SUEJBCOSU : No Ozone implemented in Aladin 3DVAR ')
     IVARMAX=5
@@ -511,7 +512,7 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
   WRITE(NULOUT,*) '     2 : unbalanced divergence'
   WRITE(NULOUT,*) '     3 : specific humidity'
   IVARMAX=3
-    IF(ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3))THEN
+    IF(ANY(JB_STRUCT%SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3))THEN
     WRITE(NULOUT,*) '     4 : unbalanced ozone '
     CALL ABOR1(' SUEJBCOSU : No Ozone implemented in Aladin 3DVAR ')
     IVARMAX=4
@@ -566,9 +567,9 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
 
 !         2.2.1 Apply diffusion to spectrum of one pair of levels
 
-        IF (JFIL==1) ZCORSP_3K(II,:)=ZDIF(:)*STPS(JLEV1,JLEV2,:)
-        IF (JFIL==2) ZCORSP_3K(II,:)=ZDIF(:)*SDIV(JLEV1,JLEV2,:)
-        IF (JFIL==3) ZCORSP_3K(II,:)=ZDIF(:)*SHUM(JLEV1,JLEV2,:)
+        IF (JFIL==1) ZCORSP_3K(II,:)=ZDIF(:)*JB_STRUCT%JB_DATA%STPS(JLEV1,JLEV2,:)
+        IF (JFIL==2) ZCORSP_3K(II,:)=ZDIF(:)*JB_STRUCT%JB_DATA%SDIV(JLEV1,JLEV2,:)
+        IF (JFIL==3) ZCORSP_3K(II,:)=ZDIF(:)*JB_STRUCT%JB_DATA%SHUM(JLEV1,JLEV2,:)
 
         II=II+1
       ENDDO LEV2_LOOP_21
@@ -646,9 +647,9 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
 
       I3K=1
       LEV2_LOOP_24 : DO JLEV2=1,I_KDIM2
-        IF (JFIL==1) STPS(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
-        IF (JFIL==2) SDIV(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
-        IF (JFIL==3) SHUM(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
+        IF (JFIL==1) JB_STRUCT%JB_DATA%STPS(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
+        IF (JFIL==2) JB_STRUCT%JB_DATA%SDIV(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
+        IF (JFIL==3) JB_STRUCT%JB_DATA%SHUM(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
         I3K=I3K+1
       ENDDO LEV2_LOOP_24
 
@@ -700,7 +701,7 @@ LCORCOSU_HBAL_TEST : IF (LCORCOSU_HBAL) THEN
 ! Note that each wave (m=0,n) contributes exactly one time and for the corresponding kstar only
       JM=0
       IKSTAR=FKSTAR(JN,JM,NSMAX,NMSMAX)
-      ZCORSP(IKSTAR)=ZCORSP(IKSTAR)+ZDIF(JN)*BFACT(II)
+      ZCORSP(IKSTAR)=ZCORSP(IKSTAR)+ZDIF(JN)*JB_STRUCT%JB_DATA%BFACT(II)
       II=II+4
     ENDDO
     DO JROC=1,NPRTRW-1
@@ -765,7 +766,7 @@ LCORCOSU_HBAL_TEST : IF (LCORCOSU_HBAL) THEN
 
 !         3.4.  Go back to Inverse Laplacian on the torus
 
-  CALL EFILL_ISOTROPIC(1,0,NSMAX,NSPEC2,ZCORSP,BFACT,'SF')
+  CALL EFILL_ISOTROPIC(1,0,NSMAX,NSPEC2,ZCORSP,JB_STRUCT%JB_DATA%BFACT,'SF')
 
 ENDIF LCORCOSU_HBAL_TEST
 

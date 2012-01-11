@@ -20,11 +20,11 @@ program Test_difftool
   ! 13-Feb-2009 J. de Kloe   removed the NECSX exception
   ! 16-Feb-2009 J. de Kloe   adapted to new normalisation of reals (which
   !                          always returns exponent indicators in uppercase)
-  !
+  ! 06-Dec-2010 J. de Kloe   Added tests for the new escape_commands() function
   !  #]
   !  #[ modules used
   USE diff_module, only: Init_diff_module, get_real_acc, split_complex_word, &
-                         determine_is_complex,determine_is_real
+                         determine_is_complex,determine_is_real, escape_commands
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Compiler_Features, only: newline
@@ -54,6 +54,24 @@ program Test_difftool
   call Init_diff_module(error_flag,ChoosenVerbosity=VerbosityReport)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_diff_module")
+  !  #]
+  !  #[ Testing: escape_commands
+
+  print *,"Test01: "//trim(escape_commands("JUSTAWORD"))
+  print *,"Test02: "//trim(escape_commands("PREPENDEDJUNKREALACC"))
+  print *,"Test03: "//trim(escape_commands("REALACC"))
+  print *,"Test04: "//trim(escape_commands("REALACCWITHJUNK"))
+  print *,"Test05: "//trim(escape_commands("ENDREALACC"))
+  print *,"Test06: "//trim(escape_commands("ENDREALACCWITHJUNK"))
+  print *,"Test07: "//trim(escape_commands("REALABSACC"))
+  print *,"Test08: "//trim(escape_commands("REALABSACCWITHJUNK"))
+  print *,"Test09: "//trim(escape_commands("ENDREALABSACC"))
+  print *,"Test10: "//trim(escape_commands("ENDREALABSACCWITHJUNK"))
+  print *,"Test11: "//trim(escape_commands("DIFFTOOLIGNORE"))
+  print *,"Test12: "//trim(escape_commands("DIFFTOOLIGNOREWITHJUNK"))
+  print *,"Test13: "//trim(escape_commands("DIFFTOOLENDIGNORE"))
+  print *,"Test14: "//trim(escape_commands("DIFFTOOLENDIGNOREWITHJUNK"))
+
   !  #]
   !  #[ Testing: get_real_acc
 

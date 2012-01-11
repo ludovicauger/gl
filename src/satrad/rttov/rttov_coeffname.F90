@@ -1,5 +1,5 @@
 !
-Subroutine rttov_coeffname (errorstatus, instrument, coeffname,aerosl,clouds, lbinary)
+Subroutine rttov_coeffname (ERR, instrument, coeffname, type, lbinary)
   ! Description:
   !
   ! Returns the file name of a coefficent file for the instrument given
@@ -30,6 +30,9 @@ Subroutine rttov_coeffname (errorstatus, instrument, coeffname,aerosl,clouds, lb
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
+  !  2.0       02/12/2009  Introduced principal component capability. Marco Matricardi. ECMWF
+  !
+  ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -39,33 +42,34 @@ Subroutine rttov_coeffname (errorstatus, instrument, coeffname,aerosl,clouds, lb
   ! Declarations:
   ! Modules used:
   ! Imported Parameters:
-  Use rttov_const, Only :   &
-        & errorstatus_success ,&
-        & errorstatus_fatal   ,&
-        & nplatforms          ,&
-        & ninst               ,&
-        & inst_name           ,&
-        & platform_name 
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-  Use parkind1, Only : jpim     ,jprb
-USE PARKIND1  ,ONLY : JPRB
+#include "throw.h"
+  
+  Use parkind1, Only : jpim, jplm
+
+!INTF_OFF
+Use rttov_const, Only : &
+    nplatforms,&
+    ninst,&
+    inst_name,&
+    platform_name
+!INTF_ON
+
+
   Implicit None
 
 
   ! subroutine arguments
   ! scalar arguments with intent(in):
-  Logical,Optional,          Intent (in) ::aerosl
-  Logical,Optional,          Intent (in) ::clouds
+  Character(len=*), Intent(in) :: type
   Integer(Kind=jpim), Intent (in) :: instrument(3)  ! (platform, sat_id, inst) numbers
-  Logical, Optional, Intent (in) :: lbinary         ! if binary file wanted
+  Logical(Kind=jplm), Optional, Intent (in) :: lbinary  ! if binary file wanted
   ! scalar arguments with intent(out):
-  Integer(Kind=jpim), Intent (out)       :: errorstatus! return code
+  Integer(Kind=jpim), Intent (out)       :: ERR! return code
   Character (*), Intent (out) :: coeffname  ! filename of the coefficient file
 
-!INTF
+!INTF_END
 
-#include "rttov_errorreport.h"
 
 
 
@@ -76,14 +80,10 @@ USE PARKIND1  ,ONLY : JPRB
   Integer(Kind=jpim) :: inst
   Character (len=4)  :: ext         ! filename extension
   Character (len=2)  :: ch_sat_id
-  Character (len=80) :: errMessage
-  Character (len=16) :: NameOfRoutine = 'rttov_coeffname '
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header --------------------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('RTTOV_COEFFNAME',0_jpim,ZHOOK_HANDLE)
+TRY
   coeffname  = 'no_name'
-  errorstatus       = errorstatus_success
+  ERR       = errorstatus_success
 
   ! Consider lbinary option to create the extension character string
   If(Present(lbinary)) Then
@@ -102,7 +102,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_COEFFNAME',0_jpim,ZHOOK_HANDLE)
   inst     = instrument(3)
 
   ! Test sat_id and convert to string
-  If( sat_id < 10 .And. sat_id > 0 ) Then
+  If( sat_id < 10 .And. sat_id >= 0 ) Then
      ! one digit
      Write(ch_sat_id,'(i1)') sat_id
   Else If( sat_id >= 10 .And. sat_id < 99 ) Then
@@ -110,66 +110,29 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_COEFFNAME',0_jpim,ZHOOK_HANDLE)
      Write(ch_sat_id,'(i2)') sat_id
   Else
      ! ERROR and exit
-     Write(errMessage,"('invalid sat_id: ', i4)") sat_id
-     errorstatus = errorstatus_fatal
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-IF (LHOOK) CALL DR_HOOK('RTTOV_COEFFNAME',1_jpim,ZHOOK_HANDLE)
-     Return
+     ERR = sat_id
+     THROWM(ERR .NE. 0,"invalid sat_id")
   Endif
 
   ! Test platform number
-  If( platform <= 0 .Or. platform > nplatforms ) Then
-     ! ERROR and exit
-     Write(errMessage,"('invalid platform number: ', i4)") platform
-     errorstatus = errorstatus_fatal
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-IF (LHOOK) CALL DR_HOOK('RTTOV_COEFFNAME',1_jpim,ZHOOK_HANDLE)
-     Return
-  Endif
+  If( platform <= 0 .Or. platform > nplatforms ) err = errorstatus_fatal
+  THROWM(ERR .NE. 0,"invalid platform number")
+
 
   ! Test instrument number  (0 is HIRS)
-  If( inst < 0 .Or. inst > ninst) Then
-     ! ERROR and exit
-     Write(errMessage,"('invalid instrument number: ', i4)") inst
-     errorstatus = errorstatus_fatal
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-IF (LHOOK) CALL DR_HOOK('RTTOV_COEFFNAME',1_jpim,ZHOOK_HANDLE)
-     Return
-  Endif
+  If( inst < 0 .Or. inst > ninst) err = errorstatus_fatal
+  THROWM(ERR .NE. 0,"invalid instrument number")
 
-  if(Present(aerosl))then
-  ! create the file name "scaercoef_platform_satellite_inst.dat"
-  coeffname = 'scaercoef_'                // &
+  ! create the file name "pccoef_platform_satellite_inst.dat"
+  coeffname = trim(type) //'_'           // &
          & Trim(platform_name(platform)) // &
          & '_'                           // &
          & Trim(ch_sat_id)               // &
          & '_'                           // &
          & Trim(inst_name(inst))         // &
-         & ext 
- ! write(0,'("RTTOV_COEFFNAME: ",A)')coeffname
-  else if (Present(clouds))then
-  ! create the file name "sccldcoef_platform_satellite_inst.dat"
-  coeffname = 'sccldcoef_'                // &
-         & Trim(platform_name(platform)) // &
-         & '_'                           // &
-         & Trim(ch_sat_id)               // &
-         & '_'                           // &
-         & Trim(inst_name(inst))         // &
-         & ext 
- else
- ! write(0,'("RTTOV_COEFFNAME: ",A)')coeffname
-  ! create the file name "rtcoef_platform_satellite_inst.dat"
-  coeffname = 'rtcoef_'                // &
-         & Trim(platform_name(platform)) // &
-         & '_'                           // &
-         & Trim(ch_sat_id)               // &
-         & '_'                           // &
-         & Trim(inst_name(inst))         // &
-         & ext 
- ! write(0,'("RTTOV_COEFFNAME: ",A)')coeffname
-  endif
-IF (LHOOK) CALL DR_HOOK('RTTOV_COEFFNAME',1_jpim,ZHOOK_HANDLE)
+         & ext
 
 
 
+CATCH
 End Subroutine rttov_coeffname

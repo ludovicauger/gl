@@ -1,8 +1,6 @@
-#ifdef DOC
 !     ------------------------------------------------------------------
 !  Fonctions pour l'analyse du contenu en eau du sol associee a ISBA    
 !     ------------------------------------------------------------------
-#endif
 
 ! fonction definissant la dependance par rapport aux erreurs d'observation
 REAL(KIND=JPRB) :: G
