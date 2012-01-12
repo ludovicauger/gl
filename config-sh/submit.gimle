@@ -35,9 +35,12 @@ $TARGETNODE  = $SMSHOST;
 # Number of processors and pools
 $nprocx=8;
 $nprocy=8;
-$ntasks=8 ;
-$nnode =( $nprocx * $nprocy ) / $ntasks ;
 $nproc = $nprocx * $nprocy ;
+$maxtasks=8 ;
+$ntasks=8 ;
+if ( $nproc lt $maxtasks ) { $ntasks=$nproc ; } ;
+$nnode =( $nprocx * $nprocy ) / $ntasks ;
+
 $npools= $nprocx * $nprocy ;
 
 
