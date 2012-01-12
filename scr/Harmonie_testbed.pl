@@ -81,7 +81,7 @@ $EXP = $ENV{EXP} or $EXP = 'EXP';
  my $VAR4D_DOMAIN = 'SCANDINAVIA';
          my $VLEV = 'HIRLAM_60';
       my $CLIMDIR = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS';
-my $DECOMPOSITION = '1D';
+my $DECOMPOSITION = '2D';
 
 #
 # Define host specific settings
@@ -105,6 +105,7 @@ my $DECOMPOSITION = '1D';
    'OBDIR'          => '$HM_REV/testbed_data/observations/',
    'CLIMDIR'        => '$HM_REV/testbed_data/climate/$DOMAIN/$PHYSICS',
   },
+
   'ecgate' => {
    'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
@@ -113,7 +114,7 @@ my $DECOMPOSITION = '1D';
   },
 
   'gimle' => {
-   'BDDIR'      => '/nobackup/smhid9/sm_uandr/HARMONIE/testbed_data/37h1/9662/$BDLIB/archive/@YYYY@/@MM@/@DD@/@HH@',
+   'BDDIR'      => '/nobackup/smhid9/sm_uandr/HARMONIE/testbed_data/37h1/9662/$BDLIB/archive/@YYYY@/@MM@/@DD@/@HH@/',
    'OBDIR'      => '/nobackup/smhid9/sm_uandr/HARMONIE/testbed_data/37h1/9662/observations',
   },
 
@@ -369,6 +370,9 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  ###########################################################################################################################
  # ALARO deviations                                                                                                        #
  ###########################################################################################################################
+ $test_defs{'ALARO_1D'}{'config'}         = 'ALARO' ;
+ $test_defs{'ALARO_1D'}{'DECOMPOSITION'}  = '1D' ;
+
  $test_defs{'ALARO_MF_60'}{'config'}  = 'ALARO' ;
  $test_defs{'ALARO_MF_60'}{'VLEV'}    = 'MF_60' ;
 
