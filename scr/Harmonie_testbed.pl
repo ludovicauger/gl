@@ -105,7 +105,6 @@ my $DECOMPOSITION = '2D';
    'OBDIR'          => '$HM_REV/testbed_data/observations/',
    'CLIMDIR'        => '$HM_REV/testbed_data/climate/$DOMAIN/$PHYSICS',
   },
-
   'ecgate' => {
    'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
@@ -233,6 +232,15 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  ###########################################################################################################################
  # AROME deviations                                                                                                        #
  ###########################################################################################################################
+ $test_defs{'AROME_MUSC'}{'config'}     = 'AROME' ;
+ $test_defs{'AROME_MUSC'}{'ANAATMO'}    = 'none' ;
+ $test_defs{'AROME_MUSC'}{'ANASURF'}    = 'none' ;
+ $test_defs{'AROME_MUSC'}{'PLAYFILE'}   = 'musc' ;
+ $test_defs{'AROME_MUSC'}{'HOST_MODEL'} = 'aro' ;
+ $test_defs{'AROME_MUSC'}{'DOMAIN'}     = 'MUSC' ;
+ $test_defs{'AROME_MUSC'}{'BDSTRATEGY'} = 'available' ;
+ $test_defs{'AROME_MUSC'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME/@YYYY@/@MM@/@DD@/@HH@/';
+
  $test_defs{'AROME_EPS'}{'config'}     = 'AROME' ;
  $test_defs{'AROME_EPS'}{'description'}= 'Basic AROME EPS forecast' ;
  $test_defs{'AROME_EPS'}{'ENSMSEL'}    = '0,1,2' ;
@@ -370,6 +378,15 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  ###########################################################################################################################
  # ALARO deviations                                                                                                        #
  ###########################################################################################################################
+ $test_defs{'ALARO_MUSC'}{'config'}     = 'ALARO' ;
+ $test_defs{'ALARO_MUSC'}{'ANAATMO'}    = 'none' ;
+ $test_defs{'ALARO_MUSC'}{'ANASURF'}    = 'none' ;
+ $test_defs{'ALARO_MUSC'}{'PLAYFILE'}   = 'musc' ;
+ $test_defs{'ALARO_MUSC'}{'HOST_MODEL'} = 'ala' ;
+ $test_defs{'ALARO_MUSC'}{'DOMAIN'}     = 'MUSC' ;
+ $test_defs{'ALARO_MUSC'}{'BDSTRATEGY'} = 'available' ;
+ $test_defs{'ALARO_MUSC'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALARO/@YYYY@/@MM@/@DD@/@HH@/';
+
  $test_defs{'ALARO_1D'}{'config'}         = 'ALARO' ;
  $test_defs{'ALARO_1D'}{'DECOMPOSITION'}  = '1D' ;
 

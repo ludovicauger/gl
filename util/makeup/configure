@@ -36,6 +36,7 @@
 #   -S : Suppress subshells
 #   -A : configure and build GRIB_API libs as part of make-process (experimental)
 #   -N : configure and build NETCDF libs as part of make-process (experimental)
+#   -Y : configure to build only MUSC related binaries 
 #
 
 pids=$$
@@ -55,7 +56,7 @@ cmd=$CMDROOT/$(basename $cmd)
 ODBS=${ODBS:="CCMA ECMA"}
 
 #-- Parse args
-FLAGS="Ab:Bcd:E:f:gGh:Hi:L:M:Np:PsSX:"
+FLAGS="Ab:Bcd:E:f:gGh:Hi:L:M:Np:PsSX:Y"
 
 grib_api=0
 netcdf=0
@@ -80,6 +81,7 @@ wpdir=.
 wppp=0
 rsync=0
 nosubshell=0
+musc=0
 
 abort=no
 
@@ -91,7 +93,7 @@ do
       B) monou="${monou}:monitor:oulan";;
       c) check_intfb=1 ;;
       d) dgiven=1; sources="$OPTARG" ; emosetc=1; monou="${monou}:monitor:oulan"; hook="${hook}:mpa:mse:surfex"; utilgl=1; ;;
-      E) sources="$OPTARG" ; emosetc=1;;
+      E) sources="$OPTARG" ; emosetc=1 ; dgiven=1; ;; 
       f) config="$OPTARG" ;;
       g) gen_intfb=1 ;;
       G) utilgl=1 ;;
@@ -106,6 +108,7 @@ do
       s) speed=1 ;;
       S) nosubshell=1 ;;
       X) xn="$OPTARG" ;;
+      Y) musc=1 ;;
       *) abort=yes ; break ;;
   esac
 done
@@ -160,6 +163,12 @@ else
   echo "$Usage3"
   echo "$Usage4"
   exit 1
+fi
+
+
+if [[ $musc -eq 1 ]] ; then
+GL_EXES="\$(LIBDISK)/gl"
+AUX_EXES="\$(LIBDISK)/PGD \$(LIBDISK)/PREP \$(LIBDISK)/ACADFA1D"
 fi
 
 found=1
@@ -789,6 +798,7 @@ $FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs) \
    -type f | $xargs_plain -n1 --replace=XX ln -s ../.XX .programs/programs/ 2>/dev/null || : 
 
 ln -s ../../uti/addsurf/proajout.F .programs/programs/addsurf.F 2>/dev/null || :
+ln -s ../../uti/aca/acadfa1D_main.F90 .programs/programs/acadfa1d.F90 2>/dev/null || :
 
 for d in $PROJ
 do
@@ -866,7 +876,7 @@ do
           if [[ "$d" = @(odb|odbport|odbdummy|odbmain|mpi_serial) ]] ; then
 	      case "$d" in
 		       odb) case "$i" in
-		            lib|aux)              files=$(\ls -C1 [a-z]*.F90 [a-z]*.c 2>/dev/null) ;;
+		            lib|aux)              files=$(\ls -C1 [a-z]*.F90 [a-z]*.c 2>/dev/null | egrep '^[a-z]' 2>/dev/null) ;;
 		            module|pandor/module) files=$(\ls -C1 *.F90 2>/dev/null) ;;
 		            esac ;;
 		   odbport) case "$i" in
@@ -874,8 +884,8 @@ do
 		            pandor/extrtovs|pandor/fcq) files=$(\ls -C1 *.F90 2>/dev/null) ;;
 		            pandor/mandalay)            files=$(\ls -C1 *.F90 2>/dev/null | fgrep -v 'mandalay.F90') ;;
 		            esac ;;
-		  odbdummy) [[ "$i" != "lib"   ]] || files=$(\ls -C1 [A-Z]*.F90 [A-Z]*.c 2>/dev/null | fgrep -v 'Dummies_netcdf.c') ;;
-		   odbmain) [[ "$i" != "tools" ]] || files=$(\ls -C1 [A-Z]*.F90 *.c *.F 2>/dev/null) ;;
+		  odbdummy) [[ "$i" != "lib"   ]] || files=$(\ls -C1 [A-Z]*.F90 [A-Z]*.c 2>/dev/null | egrep '^[A-Z]' 2>/dev/null | fgrep -v 'Dummies_netcdf.c') ;;
+		   odbmain) [[ "$i" != "tools" ]] || files=$(\ls -C1 [A-Z]*.F90 | egrep '^[A-Z]' 2>/dev/null ; \ls -C1 *.c *.F 2>/dev/null) ;;
 		mpi_serial) [[ "$i" != "extras/mpi_serial" ]] || files=$(\ls -C1 *.F *.c 2>/dev/null) ;;
 	      esac
           elif [[ "$d" = "$wb" ]] ; then
@@ -1081,7 +1091,7 @@ BASEROOT=$(shell dirname $(shell pwd))
 include config.mk
 include $(DEFAULTS)
 
-all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean precompiled rsync intfb:
+all bindir libdir masterodb musc_exes aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean precompiled rsync intfb:
 	@date
 	 $(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE="$(MAKE)" CONFIGMK=$(CONFIGMK) $(THIS_HURTS) $@
 	@date
@@ -1141,6 +1151,17 @@ echo ""                  >> $configmk
 echo "BUILD_UTILGL=yes"  >> $configmk
 echo ""                  >> $configmk
 }
+
+[[ $musc -eq 0 ]] || {
+echo "AUX_EXES=$AUX_EXES" >> $configmk
+echo ""                   >> $configmk
+}
+
+[[ $utilgl -eq 1 && musc -eq 1 ]] && {
+echo "GL_EXES=$GL_EXES"  >> $configmk
+echo ""                  >> $configmk
+}
+
 [[ $emosetc -eq 0 ]] || {
 echo "AUXSOURCES=$sources" >> $configmk
 echo ""                    >> $configmk
@@ -1149,12 +1170,14 @@ echo ""                    >> $configmk
 echo 'MY_SYSLIBS=-L$(LIBDISK) -lrgb -lgribex -lbufr' >> $configmk
 echo ""                    >> $configmk
 }
+
 [[ $monitor -eq 0 ]] || {
 echo "MONROOT=$MONROOT"  >> $configmk
 echo ""                  >> $configmk
 echo "BUILD_MONITOR=yes" >> $configmk
 echo ""                  >> $configmk
 }
+
 [[ $oulan -eq 0 ]] || {
 echo "OUROOT=$OUROOT"    >> $configmk
 echo ""                  >> $configmk

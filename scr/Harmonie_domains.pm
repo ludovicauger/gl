@@ -12,6 +12,19 @@ sub Harmonie_domains{
   my $domain=shift;
 
   my %domains = (
+   'MUSC'=>{
+      'TSTEP'  => '60',                                 # Time step
+      'NLON'   => '4',                                  # Number of points (x)
+      'NLAT'   => '1',                                  # Number of points (y)
+      'LONC'   => '14.0',
+      'LATC'   => '59.2',
+      'LON0'   => '14.0',
+      'LAT0'   => '59.2',
+      'GSIZE'  => '2500.',                              # Grid size in meters (x,y)
+      'EZONE'  => '0',
+      'NMSMAX_LINE' => '1',
+      'NSMAX_LINE' => '0',
+   },
    'SWEDEN_2.5'=>{
       'TSTEP'  => '60',                                 # Time step
       'NLON'   => '450',                                # Number of points (x)

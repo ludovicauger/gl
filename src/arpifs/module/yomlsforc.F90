@@ -56,6 +56,10 @@ SAVE
 ! NLSOMEGA_FREQ     : time step between 2 forcing times (in seconds)
 ! NLSOMEGA_DEB      : index of the first large scale omega in GFL%YFORC
 ! NLSOMEGA_NUM      : total number of large scale omega in GFL%YFORC
+! LT_NUDG           : switch for T nudging
+! LQV_NUDG          : switch for QV nudging
+! LUV_NUDG          : switch for UV nudging
+! RELAX_TAU(T,Q,U)         : relaxation time (s). for T, Q, and Wind
 
 LOGICAL            :: LGEOST_UV_FRC      
 REAL(KIND=JPRB)    :: RCORIO_FORC, RZ0_FORC         
@@ -98,6 +102,10 @@ INTEGER(KIND=JPIM) :: NLSOMEGA_FREQ
 INTEGER(KIND=JPIM) :: NLSOMEGA_DEB            
 INTEGER(KIND=JPIM) :: NLSOMEGA_NUM     
 
+LOGICAL            :: LT_NUDG, LQV_NUDG, LUV_NUDG
+REAL(KIND=JPRB)    :: RELAX_TAUT, RELAX_TAUQ, RELAX_TAUU
+INTEGER(KIND=JPIM) :: NT_NUDG, NQV_NUDG, NU_NUDG, NV_NUDG
+
 INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE :: NT_SH_ADV_TIME
 INTEGER(KIND=JPIM) :: NSH_FORC_DEB
 INTEGER(KIND=JPIM) :: NSH_FORC_NUM
@@ -106,11 +114,14 @@ INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE :: NT_LH_ADV_TIME
 INTEGER(KIND=JPIM) :: NLH_FORC_DEB
 INTEGER(KIND=JPIM) :: NLH_FORC_NUM
 
+LOGICAL            :: LMUSCLFA
+INTEGER(KIND=JPIM) :: IMUSCLFA
+
 ! Namelist array
-INTEGER(KIND=JPIM) ::NL_GEOST_UV_TIME(20), NL_UV_ADV_TIME(20), &
- &                   NL_T_ADV_TIME(20)   , NL_QV_ADV_TIME(20), &
- &                   NL_LSW_TIME(20)     , NL_LSOMEGA_TIME(20),&
- &                   NL_SH_ADV_TIME(20)  , NL_LH_ADV_TIME(20)
+INTEGER(KIND=JPIM) ::NL_GEOST_UV_TIME(50), NL_UV_ADV_TIME(50), &
+ &                   NL_T_ADV_TIME(50)   , NL_QV_ADV_TIME(50), &
+ &                   NL_LSW_TIME(50)     , NL_LSOMEGA_TIME(50),&
+ &                   NL_SH_ADV_TIME(50)  , NL_LH_ADV_TIME(50)
 
 !     ------------------------------------------------------------------
 END MODULE YOMLSFORC

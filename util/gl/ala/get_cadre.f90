@@ -150,6 +150,8 @@ SUBROUTINE get_cadre(geo,key)
 
      SELECT CASE(geo%projection)
 
+     CASE(1)
+        WRITE(6,*)'No projection, MUSC'
      CASE(3)
 
 

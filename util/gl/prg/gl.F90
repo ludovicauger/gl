@@ -90,9 +90,9 @@ PROGRAM gl
     SELECT CASE(arg)
 
 #ifdef ALADIN
-    CASE('-scum')
+    CASE('-musc')
        action        = 'CONVERT'
-       output_format = 'SCUM'
+       output_format = 'MUSC'
        input_format  = 'FA'
 #endif ALADIN
 
@@ -253,7 +253,7 @@ PROGRAM gl
        WRITE(6,*)'-c    : Convert a FA/lfi file to grib ( -f implicit )          '
        WRITE(6,*)'-p    : Convert a FA file to grib output without extension zone'
        WRITE(6,*)'        (-c and -f implicit )                                  '
-       WRITE(6,*)'-scum : Convert a SCUM FA file ASCII ( -c implicit )           '
+       WRITE(6,*)'-musc : Convert a MUSC FA file ASCII ( -c implicit )           '
        WRITE(6,*)'-a    : Convert a HIRLAM file to ALADIN input                  '
        WRITE(6,*)'        climate_aladin assumed available                       '
        WRITE(6,*)'-d    : Together with -a it gives a (bogus) NH boundary file   '

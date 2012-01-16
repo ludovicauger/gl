@@ -44,6 +44,12 @@ SUBROUTINE clear_spectral
 
  IMPLICIT NONE
 
+ INTERFACE
+#include "etrans_end.h"
+ END INTERFACE
+
+ CALL etrans_end
+
  IF ( ALLOCATED(ispecini) ) DEALLOCATE(ispecini)
  IF ( ALLOCATED(ispecfin) ) DEALLOCATE(ispecfin)
  IF ( ALLOCATED(fspecini) ) DEALLOCATE(fspecini)
@@ -95,7 +101,9 @@ SUBROUTINE setup_spectral(geo)
  exty   = geo%nlat_e
  truncx = geo%truncx
  truncy = geo%truncy
- IF(EXTY /= 0) THEN
+ IF(    exty /= 0 .OR. &
+    ( truncx == 0 .OR. &
+      truncy == 0 ) ) THEN
    DIMX = GEO%NLON
    DIMY = GEO%NLAT
    NDGUX = DIMY - EXTY
@@ -146,6 +154,10 @@ SUBROUTINE setup_spectral(geo)
  ispecfin(truncx)     = nspec
 
  do_spectral = .FALSE.
+
+ ! Deallocate
+ DEALLOCATE(kloen)
+ DEALLOCATE(kesm0)
 
  RETURN
 

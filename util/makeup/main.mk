@@ -80,6 +80,8 @@ mon_exes: $(MON_EXES)
 
 ou_exes: $(OU_EXES)
 
+musc_exes: $(MUSC_EXES)
+
 $(AUX_EXES): $(EXE) $(LIBSFULL)
 	set -ex; \
 	  for X in $(AUX_EXES) ; do \

@@ -81,6 +81,15 @@ SUBROUTINE set_cadre(geo,key)
 
      SELECT CASE(geo%projection) 
 
+     CASE(-1)
+
+         icad3(1)  =  0
+         zcad4(01) = -1._jprb
+         zcad4(02) = 0._jprb
+         zcad4(04) = geo%projlat * radi
+         lonc = geo%lonc
+         latc = geo%latc
+         
      CASE(3)
 
          ! Find upper right corner
@@ -158,10 +167,10 @@ SUBROUTINE set_cadre(geo,key)
      zcad4(06) = latc * radi
      zcad4(07) = geo%dlat
      zcad4(08) = geo%dlon
-     zcad4(09) = geo%nlat * geo%dlat
-     zcad4(10) = geo%nlon * geo%dlon
-     zcad4(11) = 2._jprb* pi / geo%dlat / REAL(geo%nlat)
-     zcad4(12) = 2._jprb* pi / geo%dlon / REAL(geo%nlon)
+     zcad4(09) = geo%nlon * geo%dlon
+     zcad4(10) = geo%nlat * geo%dlat
+     zcad4(11) = 2._jprb* pi / geo%dlon / REAL(geo%nlon)
+     zcad4(12) = 2._jprb* pi / geo%dlat / REAL(geo%nlat)
      zcad4(13) = geo%west  * radi
      zcad4(14) = geo%south * radi
      zcad4(15) = geo%east  * radi

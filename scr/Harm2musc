@@ -1,0 +1,176 @@
+#!/bin/sh
+#
+# A script (template) to extract atmospheric and surface input for MUSC
+# from HARMONIE AROME files by using gl 
+#
+# Prepare boundaries from HIRLAM/ECMWF to ALADIN
+# Arguments :
+# d  Input directory 
+# o  Output directory 
+#
+
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+#
+
+set -x
+
+ INDIR=""
+ OUTDIR=$WRK
+
+ while getopts d:o: opt; do
+                case $opt in
+                        d)      INDIR=$OPTARG  ;;
+                        o)      OUTDIR=$OPTARG  ;;
+                esac
+ done
+
+#
+
+
+# Location and grid size
+LAT=$LAT0
+LON=$LON0
+DLON=$GSIZE
+DLAT=$GSIZE
+
+
+# Namelist for atmospheric file
+cat > naminterp_fa <<EOF
+&NAMINTERP
+  OUTPUT_FORMAT     = 'MUSC_FORCING_FA',
+  OUTGEO%NLON       =   1 ,
+  OUTGEO%NLAT       =   1,
+  OUTGEO%NLEV       =  -1,
+  OUTGEO%DLON       =   $GSIZE,
+  OUTGEO%DLAT       =   $GSIZE,
+  OUTGEO%NLAT       =   1,
+  OUTGEO%PROJECTION =   0,
+  ORDER             =   0
+  LINTERP_FIELD     = F,
+  GPLAT          = $LAT0,
+  GPLON          = $LON0,
+  READKEY(1:14)%name  = 'SPECSURFGEOPOTEN', 'SURFPRESSION',
+                       'SNNNWIND.U.PHYS',  'SNNNWIND.V.PHYS',
+                       'SNNNTEMPERATURE',  'SNNNHUMI.SPECIFI',
+                       'SNNNPRESS.DEPART', 'SNNNVERTIC.DIVER'
+                       'SNNNLIQUID_WATER', 'SNNNSOLID_WATER',
+                       'SNNNSNOW',         'SNNNRAIN',
+                       'SNNNGRAUPEL',      'SNNNTKE',
+  READKEY(1:14)%lll  = 000,000,
+                       -1,-1,
+                       -1,-1,
+                       -1,-1,
+                       -1,-1,
+                       -1,-1,
+                       -1,-1,
+  READKEY(1:14)%ttt  = 105,105,
+                       109,109,
+                       109,109,
+                       109,109,
+                       109,109,
+                       109,109,
+                       109,109,
+  READKEY(1:14)%nnn  =   1,  1,  1,  1,  1, 
+                         0,  0,  0,
+                         0,  0,  0,
+                         0,  0,  0,
+  PPPKEY%name = '#','SNNNFORC001','SNNNFORC002','SNNNFORC003'
+  PPPKEY%ttt = 109,109,109,109,
+  PPPKEY%lll = -1,-1,-1,-1,
+  PPPKEY%ppp = 32,-1,-1,-1,
+  PPPKEY%nnn = 0,0,0,0,
+  PPPKEY%lwrite = F,T,T,T,
+  IFORCE     = 011,051,032,
+EOF
+
+case $PHYSICS in
+
+ arome)
+cat >> naminterp_fa << EOF
+  READKEY(15:24)%name  = 
+    'SURFAEROS.SEA   ',
+    'SURFAEROS.LAND  ',
+    'SURFAEROS.SOOT  ',
+    'SURFAEROS.DESERT',
+    'SURFA.OF.OZONE  ',
+    'SURFB.OF.OZONE  ',
+    'SURFC.OF.OZONE  ',
+    'SURFTEMPERATURE',
+    'SURFRESERV.NEIGE',
+    'SURFIND.TERREMER ',
+EOF
+ 
+ ;;
+ alaro)
+
+cat >> naminterp_fa << EOF
+  READKEY(15:37)%name  = 
+    'SURFAEROS.SEA   ',
+    'SURFAEROS.LAND  ',
+    'SURFAEROS.SOOT  ',
+    'SURFAEROS.DESERT',
+    'SURFA.OF.OZONE  ',
+    'SURFB.OF.OZONE  ',
+    'SURFC.OF.OZONE  ',
+    'SURFTEMPERATURE',
+    'SURFRESERV.NEIGE',
+    'SURFIND.TERREMER ',
+    'PROFTEMPERATURE',
+    'PROFRESERV.EAU ',
+    'PROFRESERV.GLACE',
+    'SURFRESERV.INTER', 
+    'SURFRESERV.EAU',
+    'SURFRESERV.GLACE',
+    'SURFET.GEOPOTENT',  
+    'SURFPROP.VEGETAT',
+    'SURFVAR.GEOP.ANI', 
+    'SURFVAR.GEOP.DIR',
+    'SURFPROP.ARGILE',
+    'SURFPROP.SABLE',
+    'SURFEPAIS.SOL',
+EOF
+ ;;
+ *)
+ ;;
+
+esac
+
+echo "/" >> naminterp_fa
+
+cat > naminterp_lfi <<EOF
+&NAMINTERP
+  OUTPUT_FORMAT     = 'MUSC_FORCING_LFI',
+  OUTGEO%NLON       =   1 ,
+  OUTGEO%NLAT       =   1,
+  OUTGEO%NLEV       =  -1,
+  OUTGEO%DLON       =   $GSIZE,
+  OUTGEO%DLAT       =   $GSIZE,
+  OUTGEO%PROJECTION =   0,
+  OUTGEO%ARAKAWA    =  'A',
+  ORDER             =   0
+  LINTERP_FIELD     = F,
+  GPLAT          = $LAT0,
+  GPLON          = $LON0,
+/
+
+EOF
+
+# Generate the initial and forcing file with gl
+
+$BINDIR/gl -l -n naminterp_fa  $INDIR/ICMSHHARM+0006    -o MUSC.fa  || exit
+$BINDIR/gl -l -n naminterp_lfi $INDIR/AROMOUT_.0006.lfi -o MUSC || exit
+
+mv MUSC.fa MUSC.lfi $WRK/.
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+exit

@@ -30,7 +30,6 @@ else
 endif
 
 # Misc
-
 ifeq ($(PHYSICS),aladin)
 ifeq ($(DYNAMICS),h)
  EXTRA_FORECAST_OPTIONS := vfe
@@ -48,6 +47,11 @@ ifeq ($(CISBA),2-L)
 endif
 ifeq ($(CISBA),3-L)
  ISBA_TYPE := 3L
+endif
+
+# MUSC
+ifeq ($(DOMAIN),MUSC)
+ EXTRA_FORECAST_OPTIONS := $(EXTRA_FORECAST_OPTIONS) musc
 endif
 
 default : forecast e927 postpp canari minimization screening screening_coldstart climate e927_surfex dfi minim4d screen4d traj4d e401 e501 oulan sfx_pgd sfx_prep sfx_dfi sfx_forecast sfx_oi_main sfx_ekf_main

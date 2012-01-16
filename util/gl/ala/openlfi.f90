@@ -1,8 +1,7 @@
 SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
  !
- ! Open lfi file of type PGD.lfi, use glkind, only: jpim,jprb
- ! Open lfi file of type PGD.lfi, used in SURFEX
+ ! Open lfi file used in SURFEX
  ! Examine and extract useful geographical info
  !
  ! Ulf Andrae, SMHI, 2005
@@ -10,6 +9,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
  USE glkind, ONLY: jpim,jprb
  USE typez
+ USE lfi_header
  USE griblist
  USE fa_and_grib
  USE cadre, ONLY : lfi_version, set_lfi_xundef,xundef
@@ -21,7 +21,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
  ! Input
  
- INTEGER(KIND=jpim),          INTENT(IN )  :: klun
+ INTEGER(KIND=jpim),  INTENT(IN )  :: klun
  CHARACTER(LEN=*), INTENT(IN )  :: infile
  TYPE(geometry),   INTENT(OUT)  :: geo
  TYPE(gribkey),    INTENT(OUT)  :: key
@@ -30,26 +30,30 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
  ! Local
  
- INTEGER(KIND=jpim) :: iret,ilen,ipos,ii,jj,n,i,j
+ INTEGER(KIND=jpim) :: iret,ilen,ipos,ii,jj,n,i,j,&
+                       kk,kmax,kmin,icc
  CHARACTER(LEN=16 ) :: cname
  CHARACTER(LEN=120) :: com
 
  INTEGER(KIND=jprb),ALLOCATABLE :: zz(:)
  REAL(KIND=jprb),   ALLOCATABLE :: yy(:,:)
 
- REAL(KIND=jprb) :: wx,wy,wxi,wyi
+ REAL(KIND=jprb) :: wx,wy,wxi,wyi,rpk
 
  TYPE(trans  ) :: t
  TYPE(gribkey) :: k
 
+ LOGICAL :: store_lfi_header = .TRUE.
 
  !---------------------------------------------------------------
  ! Init counter 
 
- n = 0
+ n   = 0
+ icc = 0
 
  ! Init types
 
+ IF ( store_lfi_header ) CALL setup_lfi_header
  CALL allocate_gribhead
 
  k%yy = 2005
@@ -73,7 +77,8 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
  HEADER_LOOP : DO
 
-   CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) !get next record name & length
+   ! Get next record name & length
+   CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.)
 
    IF ( ilen > 0 ) THEN
 
@@ -84,13 +89,12 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
       CALL lfilec(iret,klun,cname,zz,ilen)  
 
       ! Get comment
-      IF (lgribinfo) THEN
+      IF (lgribinfo .OR. store_lfi_header) THEN
          com = ' '
          ii=zz(2)
          DO jj=1,min(ii,len(com)) 
             com(jj:jj)=char(zz(jj+2)) 
          ENDDO 
-         WRITE(6,'(2A)')'COMMENT:',TRIM(com)
       ENDIF
 
    ENDIF
@@ -100,11 +104,26 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
    ii = zz(2)+3
 
+   IF (lgribinfo) WRITE(6,*)'CHECK:',TRIM(cname),' | ',TRIM(com)
+
    SELECT CASE (TRIM(cname))
 
-   CASE('COVER')
-   ! Unknown
-
+   CASE('RPK')
+     rpk = TRANSFER(zz(ii),1.0_jprb)
+     IF ( rpk == 0.0_jprb ) THEN
+        ! Mercator
+        glist%geo%projection = 1
+     ELSEIF ( rpk > 0.0_jprb .AND. rpk < 1.0_jprb ) THEN
+        ! Lambert
+        glist%geo%projection = 3
+     ELSEIF ( rpk == 1.0_jprb ) THEN
+        ! Polar stereographic
+        glist%geo%projection = 5
+     ELSE
+        WRITE(6,*)'Cannot handle this projection',rpk
+     ENDIF
+     IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+     CALL store_conf(cname,com,ilen,ii,zz)
    CASE('DTCUR%TDATE')
          IF (lfiyy == 1111) THEN
           k%yy = zz(ii  )
@@ -115,7 +134,8 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
           k%mm = lfimm
           k%dd = lfidd
          ENDIF
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii:ii+2)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',zz(ii:ii+2)
+         CALL store_conf(cname,com,ilen,ii,zz)
    CASE('DTCUR%TIME')
          IF (lfiyy == 1111) THEN
           !
@@ -130,41 +150,60 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
           k%ff = lfill
          ENDIF
          k%mn = 0
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         CALL store_conf(cname,com,ilen,ii,zz)
    CASE('VERSION')
          lfi_version = zz(ii)
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',zz(ii)
          CALL set_lfi_xundef(lfi_version)
+         CALL store_conf(cname,com,ilen,ii,zz)
    CASE('IMAX')
          glist%geo%nlon = zz(ii)
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',zz(ii)
+         icc = icc + 1
+         CALL store_conf(cname,com,ilen,ii,zz)
    CASE('JMAX')
          glist%geo%nlat = zz(ii)
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',zz(ii)
+         icc = icc + 1
+         CALL store_conf(cname,com,ilen,ii,zz)
    CASE('LATORI','LATOR')
          glist%geo%south    = TRANSFER(zz(ii  ),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         CALL store_conf(cname,com,ilen,ii,zz)
    CASE('LONORI','LONOR')
          glist%geo%west     = TRANSFER(zz(ii  ),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         CALL store_conf(cname,com,ilen,ii,zz)
    CASE('LAT0')
          glist%geo%projlat  = TRANSFER(zz(ii  ),1.0_jprb)
          glist%geo%projlat2 = TRANSFER(zz(ii  ),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         CALL store_conf(cname,com,ilen,ii,zz)
    CASE('LON0')
          glist%geo%projlon  = TRANSFER(zz(ii  ),1.0_jprb)
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         CALL store_conf(cname,com,ilen,ii,zz)
    CASE('XHAT')
          glist%geo%dlon     = TRANSFER(zz(ii+1),1.0_jprb) - &
                               TRANSFER(zz(ii  ),1.0_jprb) 
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii+1),1.0_jprb)
+         CALL store_conf(cname,com,ilen,ii,zz)
    CASE('YHAT')
          glist%geo%dlat     = TRANSFER(zz(ii+1),1.0_jprb) - &
                               TRANSFER(zz(ii  ),1.0_jprb) 
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii+1),1.0_jprb)
+         CALL store_conf(cname,com,ilen,ii,zz)
    CASE DEFAULT
-      ! Extract field
-      IF ( ilen > 500 ) THEN
+      IF ( (ilen-ii+1) ==                   &
+           ( glist%geo%nlon*glist%geo%nlat+ &
+             glist%geo%nlon*2+              &
+            (glist%geo%nlat+2)*2) .AND. icc == 2) THEN
+
+        ! This is a field
+        CALL store_conf(cname,com,ilen,0,zz)
         n = n + 1
         CALL find_fa(cname,t)
         glist%key(n) = gribkey(t%tab,t%par,t%lev,t%typ,               &
@@ -174,6 +213,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
                                TRIM(cname),.TRUE.,.FALSE.)
         glist%nkey   = n
 
+        IF ( lmakemean ) THEN
         IF (ALLOCATED(yy)) DEALLOCATE(yy)
         ALLOCATE(yy(glist%geo%nlon,glist%geo%nlat))
 
@@ -184,40 +224,46 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
         ! 9XX9
         ! 9999
         !
-        ! where 9 is a dummy value and X a real(kind=jprb) value
+        ! where 9 is a dummy value and X a real value
         !
 
+        !WRITE(6,*)zz(2)+2
         ii=zz(2)+2+1+glist%geo%nlon+1+1
         jj=glist%geo%nlon*glist%geo%nlat
         DO j=1,glist%geo%nlat
           DO i=1,glist%geo%nlon
               yy(i,j)=TRANSFER(zz( (j-1)*(glist%geo%nlon+2) + i + ii ),1.0_jprb)
+          !   WRITE(6,*) (j-1)*(glist%geo%nlon+2) + i + ii,yy(i,j),i,j
           ENDDO
         ENDDO
 
-       CALL calc_fld_stat(glist%geo%nlon,    &
-                          glist%geo%nlat,    &
-                          yy,xundef,         &
-                          glist%key(n)%fmin, &
-                          glist%key(n)%fmen, &
-                          glist%key(n)%fmax, &
-                          glist%key(n)%fstd,.TRUE.)
+        CALL calc_fld_stat(glist%geo%nlon,    &
+                           glist%geo%nlat,    &
+                           yy,xundef,         &
+                           glist%key(n)%fmin, &
+                           glist%key(n)%fmen, &
+                           glist%key(n)%fmax, &
+                           glist%key(n)%fstd,.TRUE.)
 
-         IF (lgribinfo) WRITE(6,*)'FIELD ',TRIM(cname)
+        ENDIF
+
+        IF (lgribinfo) WRITE(6,*)'  FIELD ',TRIM(cname)
       ELSE
-         IF (lgribinfo) WRITE(6,*)'UNKNOWN HEADER ',TRIM(cname),' ',zz(ii)
+         CALL store_conf(cname,com,ilen,ii,zz)
       ENDIF
    END SELECT
 
  ENDDO HEADER_LOOP
 
+
  !
- ! Lambert projection is set default at the moment
+ ! Lambert projection is the only one implemented at the moment
  !
 
  glist%geo%projection = 3
  glist%geo%nlev       = 1
 
+ IF ( glist%geo%projection == 3 ) THEN
 
  !
  ! Adjust lower left corner
@@ -260,6 +306,11 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
      glist%geo%projlat2,				&
      -1)
 
+ ELSE
+   WRITE(6,*)'Cannot handle this projection',glist%geo%projection
+   CALL abort
+ ENDIF
+
 
  ! Update date 
  DO  j = 1,glist%nkey
@@ -290,26 +341,3 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  RETURN
 
  END SUBROUTINE openlfi
-!SUBROUTINE print_mnhkey(key)
-! USE typez
-!
-  !IMPLICIT NONE
-!
-  !TYPE(gribkey), INTENT(IN) :: key
-  !CHARACTER(LEN=100) :: txt = ' '
-  !CHARACTER(LEN=3)   :: num = ' '
-!
-  !IF ( key%name(1:5) == 'COVER' ) THEN
-  !
-  !txt = 'trans_tab( i ) = trans('''           &
-  !//TRIM(key%name)//''','' '','' '',1,001,'   &
-  !//key%name(6:8)//',000,112,''Ecoclimap type '//key%name(6:8)//''')'
-  !ELSE
-  !txt = 'trans_tab( i ) = trans('''//TRIM(key%name)//''','' '','' '',1,001,000,000,112,''XXX'')'
-  !ENDIF
-
-  !WRITE(6,'(A)')TRIM(txt)
-  !WRITE(6,'(A)')' i = i + 1'
-
-  !RETURN
- !END SUBROUTINE print_mnhkey

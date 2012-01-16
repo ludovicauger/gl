@@ -21,6 +21,9 @@ SUBROUTINE fa_or_lfi(infile,klun)
  
  CALL lfiouv(iret,klun,.TRUE.,TRIM(infile),'OLD',.FALSE.,.FALSE.,0,0,knrec)
  CALL lfinfo(iret,klun,'MASDEV',ilen,ipos)
+ IF ( ilen == 0 ) THEN
+    CALL lfinfo(iret,klun,'BUG',ilen,ipos)
+ ENDIF
  CALL lfifer(iret,klun,' ')
 
  IF ( ilen > 0 ) THEN

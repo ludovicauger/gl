@@ -3,7 +3,7 @@
       ONUMDIFF,OHORELAX_UVWTH,OHORELAX_RV,OHORELAX_RC,OHORELAX_RR,    &
       OHORELAX_RI,OHORELAX_RS, OHORELAX_RG, OHORELAX_RH,OHORELAX_TKE, & 
       OHORELAX_SV,OVE_RELAX,OCHTRANS,ONUDGING,                        &
-      HRAD,HDCONV,HTURB,HTURBDIM,HCLOUD,KULOUT                          )
+      HRAD,HDCONV,HTURB,HTURBDIM,HCLOUD,ILUOUT                          )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
@@ -135,7 +135,7 @@ CHARACTER (LEN=*), INTENT(IN) :: HTURB  ! type of the turbulence scheme
 CHARACTER (LEN=*), INTENT(IN) :: HTURBDIM! dimensionnality of the turbulence 
                                         ! scheme
 CHARACTER (LEN=*), INTENT(IN) :: HCLOUD ! type of microphysical scheme
-INTEGER, INTENT(IN) :: KULOUT           ! output unit number
+INTEGER, INTENT(IN) :: ILUOUT           ! output unit number
 
 !
 !*       0.2   declarations of local variables
@@ -145,10 +145,8 @@ INTEGER, DIMENSION(JPBUMAX,JPBUPROMAX+1) :: IPROACTV      ! switches set by the
                                                           ! activation
 INTEGER :: JI, JJ, JK , JJJ                               ! loop indices
 INTEGER :: IIMAX_ll, IJMAX_ll ! size of the physical global domain
-INTEGER :: ILUOUT                                         ! logical unit number
                                                           ! for the outputs
 INTEGER :: ITEN                                           ! tens for CBURECORD
-INTEGER :: IRESP                                          ! return code (FMLOOK)
 INTEGER :: IPROC                                          ! counter for processes
 INTEGER :: IIU, IJU                                       ! size along x and y directions
                                                           ! of the extended subdomain
@@ -1981,8 +1979,6 @@ END DO
 !-------------------------------------------------------------------------------
 !*       5.    COMPUTE PROCESSES ACTIONS AND NAMES OF BUDGET OUTPUT ARRAYS 
 !              -----------------------------------------------------------
-!
-!CALL FMLOOK_ll(HLUOUT,HLUOUT,ILUOUT,IRESP)
 !
 DO JI=1,JPBUMAX                                ! loop on the allowed budgets
                                                ! names of recording files for:

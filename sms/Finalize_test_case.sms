@@ -19,6 +19,9 @@ default.sms:  the default SMS container
  # Archive data from this experiment
  mv $HM_FOLLOW/$MY_EXP/archive $HM_DATA/archive_$TEST_EXP || true
 
+ # Wait a bit before we submit next experiment
+ sleep 5
+
 %include <end.h>
 
 %comment

@@ -68,6 +68,7 @@ MODULE namelist_control
                                            ! xtool operators 
                                            ! (statistics is not calculated in misval points)
 
+ INTEGER(jpim)     :: iforce(256) = -1     ! Forcing mapping
 
  LOGICAL :: lpp_2d        = .FALSE.        ! Postprocess 2D academic fields
  LOGICAL :: lwrite_pponly = .FALSE.        ! Write only fields from pppkey
@@ -100,7 +101,7 @@ MODULE namelist_control
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=10) :: input_format  = 'GRIB'              ! Format of input file
- CHARACTER(LEN=10) :: output_format = 'GRIB'              ! Format of output file
+ CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
  CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
 
  TYPE (geometry) :: outgeo ! Output geometry
@@ -151,7 +152,7 @@ MODULE namelist_control
            change_keys,do_shp,sfis,                &
            user_trans,                             &
            mlevlist,forc_interv,forc_tstep,        &
-           yforcing_filetype
+           yforcing_filetype,iforce
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -260,6 +261,8 @@ MODULE namelist_control
 
   do_shp = .FALSE.
   sfis   = rmisval
+
+  iforce = -1
 
   RETURN
 

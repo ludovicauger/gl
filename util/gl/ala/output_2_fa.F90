@@ -11,9 +11,10 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
 
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : gribkey
- USE namelist_control, ONLY : outgeo,readkey,printlev,mars_oro_param
+ USE namelist_control, ONLY : outgeo,readkey,printlev,mars_oro_param,&
+                              output_format
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,&
-      &espareord,sp_oro,spg,LNOEXTZ, NGPTOT
+      &espareord,sp_oro,spg,LNOEXTZ, NGPTOT,clear_spectral
  USE griblist,         ONLY : print_gribkey,glist,lmakemean
  USE fa_and_grib
 
@@ -30,8 +31,11 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
  ! Local
 
  INTEGER(KIND=jpim) :: j,iret,ounit
+ INTEGER(KIND=jpim) :: IREP,IUFD,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL,INGRIG
 
  REAL(KIND=jprb),  ALLOCATABLE :: spfld(:),spout(:),gpout(:,:)
+
+ LOGICAL :: lmusc = .FALSE.
 
  ! This kind should be the same as in the lfi libraries
  CHARACTER(LEN=40) :: prefix = ' '
@@ -47,7 +51,22 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
     WRITE(6,*)
  ENDIF 
 
- IF ( outgeo%truncx == 0 .OR. outgeo%truncy == 0 ) THEN
+ IF ( TRIM(output_format) == 'MUSC_FORCING_FA' ) THEN
+   outgeo%nlon   = 1
+   outgeo%nlat   = 4
+   outgeo%nlon_e = 0
+   outgeo%nlat_e = 0
+   outgeo%nlon_i = 0
+   outgeo%nlat_i = 0
+   outgeo%truncx = 0
+   outgeo%truncy = 1
+   lmusc = .TRUE.
+   CALL clear_spectral
+ ELSE 
+   lmusc = .FALSE.
+ ENDIF
+
+ IF ( outgeo%truncx == 0 .AND. outgeo%truncy == 0 .AND. .NOT. lmusc ) THEN
    outgeo%truncx = FLOOR((outgeo%nlon - 2 ) / 2._jprb )
    outgeo%truncy = FLOOR((outgeo%nlat - 2 ) / 2._jprb )
  ENDIF
@@ -94,6 +113,12 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
 
  CALL makefa(ounit,outfile,nreadkey,outgeo,key)
 
+ IF ( lmusc ) THEN
+      INGRIG = 0
+      CALL FAVEUR(IREP,ounit,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+      CALL FAGOTE(IREP,ounit,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+ ENDIF
+
  ALLOCATE(spout(nspec))
  ALLOCATE(gpout(outgeo%nlon,outgeo%nlat))
 
@@ -107,6 +132,8 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
     ENDIF
 
     IF ( readkey(j)%ppp == 254 .AND. readkey(j)%lll == 65535 ) CYCLE
+
+   
 
     IF (readkey(j)%name /= '#' ) THEN
        CALL find_fa(readkey(j)%name,t)
@@ -138,8 +165,14 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
        ! Store logarithm of pressure
        IF ( TRIM(readkey(j)%name) == 'SURFPRESSION') allfld(:,:,j) = LOG(allfld(:,:,j))
 
-       CALL faienc(iret,ounit,trim(t%cpar),t%flev,trim(t%ctyp),    &
-                   allfld(:,:,j),.FALSE.)
+       IF ( lmusc ) THEN
+          gpout(1,1:outgeo%nlat) = allfld(1,1,j)
+          CALL faienc(iret,ounit,trim(t%cpar),t%flev,trim(t%ctyp),    &
+                      gpout,.FALSE.)
+       ELSE
+          CALL faienc(iret,ounit,trim(t%cpar),t%flev,trim(t%ctyp),    &
+                      allfld(:,:,j),.FALSE.)
+       ENDIF
 
     CASE(1)
 
@@ -147,17 +180,24 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
        ! This is a spectral field
        !
 
-       CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
-            1,outgeo%nlon-outgeo%nlon_e,      &
-            outgeo%nlat-outgeo%nlat_e,1,      &
-            outgeo%nlon,allfld(:,:,j),        &
-            .TRUE.,.TRUE.,0)
+       IF ( .NOT. lmusc ) THEN
+          IF ( printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
+          CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
+               1,outgeo%nlon-outgeo%nlon_e,      &
+               outgeo%nlat-outgeo%nlat_e,1,      &
+               outgeo%nlon,allfld(:,:,j),        &
+               .TRUE.,.TRUE.,0)
+       ENDIF
 
        ! Store logarithm of pressure
        IF ( TRIM(readkey(j)%name) == 'SURFPRESSION') allfld(:,:,j) = LOG(allfld(:,:,j))
 
-       IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
-       CALL gps(spfld,nspec,allfld(:,:,j),outgeo%nlon,outgeo%nlat)
+       IF ( lmusc ) THEN
+          gpout(1,1:outgeo%nlat) = allfld(1,1,j)
+          CALL gps(spfld,nspec,gpout,outgeo%nlon,outgeo%nlat)
+       ELSE
+          CALL gps(spfld,nspec,allfld(:,:,j),outgeo%nlon,outgeo%nlat)
+       ENDIF
        IF (printlev > 1 ) CALL print_gribkey('Transform:',readkey(j))
 
        CALL espareord(1,nspec,spout,spfld,.FALSE.)     

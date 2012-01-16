@@ -3089,3 +3089,58 @@ NANBOB=>{
   },
 );
 
+
+# MUSC 
+%musc=(
+ NAMDIM=>{
+  'NPROMA' => '-4,',
+ },
+ NAMCT0=>{
+  'LSFORC' => '.TRUE.,',
+ },
+ NAMFA=>{
+  'NVGRIB' => '0,',
+ },
+ NAMFPSC2=>{
+  'NFPROMA' => '-4,',
+ },
+ NAMFPSC2_DEP=>{
+  'NFPROMA_DEP'=> '-4,',
+ },
+ NAMGFL=>{
+  'NGFL_FORC'=>'3,',
+  'YFORC_NL(1)%CNAME'=>'\'FORC001\',',
+  'YFORC_NL(2)%CNAME'=>'\'FORC002\',',
+  'YFORC_NL(3)%CNAME'=>'\'FORC003\',',
+ },
+ NAMLSFORC=>{
+  'LMUSCLFA'=>'.TRUE.,',
+  'LGEOST_UV_FRC'=>'.FALSE.,',
+  'LT_ADV_FRC'=>'.FALSE.,',
+  'LQV_ADV_FRC'=>'.FALSE.,',
+  'LUV_ADV_FRC'=>'.FALSE.,',
+  'LSW_FRC'=>'.FALSE.,',
+  'LT_NUDG'=>'.TRUE.,',
+  'LUV_NUDG'=>'.TRUE.,',
+  'LQV_NUDG'=>'.TRUE.,',
+  'RELAX_TAUT'=>'3600.',
+  'RELAX_TAUU'=>'3600.',
+  'RELAX_TAUQ'=>'3600.',
+  'NT_NUDG'=>'1',
+  'NQV_NUDG'=>'2',
+  'NU_NUDG'=>'3',
+ },
+ NAMPAR0=>{
+  'LMPOFF'   => '.TRUE.',
+ },
+ NAMPAR1=>{
+  'L_GATHERV_WRGP'=>'.FALSE.,',
+ },
+ NEMELBC0A=>{
+  'LESPCPL' => '.FALSE.',
+ },
+ NEMGEO=>{
+   'RLAT_ACAD'=> $ENV{LAT0},
+   'RLON_ACAD'=> $ENV{LON0},
+ },
+) ;

@@ -19,6 +19,7 @@ for my $var ( sort keys %domain_props ) {
 # Get the required environment variables
 # -----------------------------------------
 foreach $var ( qw/ HM_LIB 
+                   DOMAIN
                    PHYSICS DYNAMICS SURFACE DFI
                    ANAATMO ANASURF 
                    FCINT NOUTERLOOP ILRES DOMAIN
@@ -252,12 +253,14 @@ if ( $facerror ) { $error .= "NLAT $NLAT has factor(s) that are greater than 5. 
 
 #
 # Check grid truncation. Linear grid needed for spectral smoothed orography
+if ( $DOMAIN ne "MUSC" ) {
 if ( ( $NLON - 2 )% 2 != 0 ){
   $error .= "NLON $NLON is not divisible by 2\n";
 }
 if ( ( $NLAT - 2 )% 2 != 0 ){
   $error .= "NLAT $NLAT is not divisible by 2\n";
 }
+} ;
 if ( $ANAATMO eq "4DVAR" ){
   foreach my $res (split(',',$ILRES))  {
     if ( $res != 0 ) {
