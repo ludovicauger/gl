@@ -26,7 +26,6 @@ MODULE typez
  END TYPE points
 
 
-
  TYPE geometry
 
     !
@@ -157,6 +156,18 @@ MODULE typez
          CHARACTER(LEN=full_name_len) :: txt =' '
 
  END TYPE trans 
+ 
+ TYPE lfi_conf_type
+   CHARACTER(LEN=100) :: txt
+   CHARACTER(LEN=100) :: com
+   INTEGER(KIND=jprb), POINTER :: val(:)
+ END TYPE lfi_conf_type
+
+ TYPE lfi_header_type
+   INTEGER                      :: nc 
+   TYPE(lfi_conf_type), POINTER :: conf(:)
+ END TYPE lfi_header_type
+
 
  CONTAINS 
 

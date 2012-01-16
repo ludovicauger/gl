@@ -1,6 +1,5 @@
-ARCH    := ecgate
+ARCH    := linuxgfortran
 ROOTDIR := $(PWD)
-
 export ARCH ROOTDIR
 
 include $(ROOTDIR)/config/config.$(ARCH)

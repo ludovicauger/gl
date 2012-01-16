@@ -38,7 +38,7 @@ SUBROUTINE any2any(infile,outfile)
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
                               write_gmt,ldemand_inside,lresample,       &
-                              rmisval
+                              rmisval,iforce
 
  USE konstants, ONLY : gconv,rd1
 
@@ -427,7 +427,7 @@ SUBROUTINE any2any(infile,outfile)
  !
  ! First rotate SURFEX surface winds from geographical grid to model grid
  !
- IF ( TRIM(input_format) == 'LFI' ) THEN
+ IF ( TRIM(input_format) == 'LFI' .AND. OUTPUT_FORMAT /= 'LFI' ) THEN
     CALL rotate_surfex_winds(nreadkey,npppkey, &
                              outgeo,readkey,allfld)
 
@@ -911,14 +911,14 @@ SUBROUTINE any2any(infile,outfile)
    
      END SELECT
 
-      !
-      ! Interpolate to pressure or z levels
-      ! We loop over all variables inside
-      ! the routine so this has to be called 
-      ! only once
-      !
+     !
+     ! Interpolate to pressure or z levels
+     ! We loop over all variables inside
+     ! the routine so this has to be called 
+     ! only once
+     !
 
-      IF (  do_plev ) THEN
+     IF (  do_plev ) THEN
 
          CALL postp_pressure_level(nreadkey,readkey(1:nreadkey),   &
                                    outgeo,                         &
@@ -927,7 +927,7 @@ SUBROUTINE any2any(infile,outfile)
                                    allfld)
          do_plev = .FALSE.
 
-      ENDIF
+     ENDIF
 
       IF ( readkey(j)%ppp == 220 .AND.   &
            readkey(j)%lll == 1   .AND.   &
@@ -947,7 +947,7 @@ SUBROUTINE any2any(infile,outfile)
      ENDIF
 
      !
-     ! wind speed or direction
+     ! Wind speed or direction
      !
 
      IF ( readkey(j)%ppp == 32 .OR. readkey(j)%ppp == 31 ) THEN
@@ -977,6 +977,21 @@ SUBROUTINE any2any(infile,outfile)
 
      END IF
 
+     !
+     ! Fill MUSC forcing fields by coupling them with
+     ! their corresponding parameter
+     !
+
+     IF ( readkey(j)%name(5:8) == 'FORC' ) THEN
+       READ(readkey(j)%name(9:11),'(I3.3)')i
+       IF ( iforce(i) /= -1 ) THEN
+         inkey = readkey(j)
+         inkey%ppp = iforce(i)
+         CALL soft_check_key(inkey,readkey,nreadkey)
+         IF ( inkey%pos /= -1 ) allfld(:,:,j) = allfld(:,:,inkey%pos)
+       ENDIF
+     ENDIF
+
      ENDIF ! npppkey /= 0
 
     ENDDO
@@ -984,14 +999,14 @@ SUBROUTINE any2any(infile,outfile)
  ENDIF
 
  !        
- ! Output to GRIB,FA,SCUM,ASCII or gridpoint file
+ ! Output to GRIB,FA,MUSC,ASCII or gridpoint file
  !
 
 #ifdef ALADIN
  IF (ingeo%nlon == 1 .AND. ingeo%nlat == 4 .AND. ingeo%projection == 1) THEN
 
     !
-    ! This is a SCUM input
+    ! This is a MUSC input
     ! Prescribe geographical values
     ! 
 
@@ -1069,14 +1084,14 @@ SUBROUTINE any2any(infile,outfile)
                            outfile,       &
                            allfld)
  
-    CASE('SCUM')
+    CASE('MUSC')
 
        !
-       ! SCUM output
+       ! MUSC output
        !
 
-       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.scum'
-       CALL  scum_2_ascii(nreadkey,      &
+       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.musc'
+       CALL  musc_2_ascii(nreadkey,      &
                           outfile,       &
                           allfld)
 
@@ -1086,21 +1101,72 @@ SUBROUTINE any2any(infile,outfile)
        ! General ASCII output
        !
 
-       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.scum'
+       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.musc'
        CALL  output_2_ascii(nreadkey,      &
                             outfile,       &
                             allfld)
 
 #ifdef ALADIN
+    CASE('LFI')
+       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.lfi'
+       CALL  output_2_lfi(inkey,        &
+                          nreadkey,     &
+                          outfile,      &
+                          allfld)
+    CASE('MUSC_FORCING_LFI')
+       outgeo%projection = -1
+       outgeo%latc       = gplat(1)
+       outgeo%lonc       = gplon(1)
+       outgeo%south      = gplat(1)
+       outgeo%west       = gplon(1)
+       outgeo%north      = gplat(1)
+       outgeo%east       = gplon(1)
+       outgeo%projlat    = gplat(1)
+       outgeo%projlon    = gplon(1)
+
+       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.lfi'
+       CALL  output_2_lfi(inkey,        &
+                          nreadkey,     &
+                          outfile,      &
+                          allfld)
     CASE('FA')
-    IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.fa'
-    CALL  output_2_fa(inkey,         &
-                      nreadkey,      &
-                      outfile,       &
-                      allfld)
+       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.fa'
+       CALL  output_2_fa(inkey,         &
+                         nreadkey,      &
+                         outfile,       &
+                         allfld)
     CASE('FORCING')
-      CALL  output_2_surfex_forcing(nreadkey,      &
-                                    allfld)
+       CALL  output_2_surfex_forcing(nreadkey,      &
+                                     allfld)
+
+    CASE('MUSC_FORCING_FA')
+
+       !
+       ! Set the geometry parameters for MUSC
+       !
+
+       outgeo%projection = -1
+       outgeo%truncx     = 0
+       outgeo%truncy     = 1
+       outgeo%latc       = gplat(1)
+       outgeo%lonc       = gplon(1)
+       outgeo%south      = gplat(1)
+       outgeo%west       = gplon(1)
+       outgeo%north      = gplat(1)
+       outgeo%east       = gplon(1)
+       outgeo%projlat    = gplat(1)
+       outgeo%projlon    = gplon(1)
+
+       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.fa'
+       CALL  output_2_fa(inkey,         &
+                         nreadkey,      &
+                         outfile,       &
+                         allfld)
+
+    CASE('MUSC_FORCING')
+        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.musc_forcing'
+        CALL output_2_musc_forcing(allfld,nreadkey,outfile)
+
 #endif
     CASE('GP_ASCII')
 

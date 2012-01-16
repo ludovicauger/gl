@@ -1,9 +1,9 @@
-SUBROUTINE scum_2_ascii(nreadkey,      &
+SUBROUTINE musc_2_ascii(nreadkey,      &
                         outfile,       &
                         allfld)
  
  !
- ! Output to ASCII from a SCUM FA file
+ ! Output to ASCII from a MUSC FA file
  !
  ! Ulf Andrae, 2007, SMHI
  !
@@ -71,4 +71,4 @@ SUBROUTINE scum_2_ascii(nreadkey,      &
 
  RETURN
 
-END SUBROUTINE scum_2_ascii
+END SUBROUTINE musc_2_ascii

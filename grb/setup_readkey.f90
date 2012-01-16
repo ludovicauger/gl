@@ -4,7 +4,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
  ! Setup readkey and pppkey depending on users choice
  ! Use exclkey to exclude keys
  !
- ! Ulf Andrae, SMHI, 2007
+ ! Ulf Andrae, SMHI, 2007 - 2011
  !
 
  USE glkind, ONLY: jpim,jprb
@@ -15,7 +15,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
                               lignore_duplicates,outkey,              &
                               nobits_default,input_format,            &
                               mlevlist,maxl
- USE griblist,         ONLY : glist,print_gribkey,soft_check_key
+ USE griblist,         ONLY : glist,print_gribkey,soft_check_key,     &
+                              soft_check_key_name
  USE fa_and_grib,      ONLY : find_fa
 
 
@@ -24,11 +25,11 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
  ! Input
  INTEGER(KIND=jpim), INTENT(INOUT) :: nreadkey,npppkey
- LOGICAL, INTENT(INOUT) :: do_plev
+ LOGICAL,            INTENT(INOUT) :: do_plev
 
  ! Local
  INTEGER(KIND=jpim)       :: i,j,k,nloop,nobits
- TYPE(gribkey) :: tmpkey(maxkey)
+ TYPE(gribkey) :: tmpkey(maxkey),key
  TYPE(trans)   :: t
 
  CHARACTER(LEN=30) :: ctmp = ' '
@@ -56,7 +57,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
                      tmpkey(1)%name == '#'      ) THEN
 
     !
-    ! readkey is not defined by user. Extract all data in file
+    ! The readkey is not defined by user. Extract all data in file
     !
 
     IF (printlev > 1 ) WRITE(6,*)'Copy all fields from input file'
@@ -64,7 +65,9 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
     j = 0
     DO i=1,glist%nkey
 
+       ! Skip HIRLAM ASIMOF field
        IF ( glist%key(i)%ppp == 254 ) CYCLE
+
        use_key = .TRUE.
 
        ! Should we exclude this field?
@@ -112,31 +115,59 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
           !
           ! Search first by FA/lfi names
+          ! Multilevel fields are expanded
           !
 
-          CALL find_fa(tmpkey(i)%name,t)
-          tmpkey(i)%ggg = t%tab
-          tmpkey(i)%ppp = t%par
-          tmpkey(i)%lll = t%lev
-          tmpkey(i)%ttt = t%typ
-
-          CALL soft_check_key(tmpkey(i),glist%key,glist%nkey)
-
-          IF (tmpkey(i)%pos == -1 ) THEN
-             CALL print_gribkey('Not found in file',tmpkey(i))
+          IF ( tmpkey(i)%name(1:4) == 'SNNN' ) THEN
+          !IF ( tmpkey(i)%ttt == 109 .AND. tmpkey(i)%lll == -1 ) THEN
+             nloop = glist%geo%nlev
+             IF ( ALL( mlevlist == -1 )  ) THEN
+                IF ( glist%geo%nlev > maxl ) THEN
+                   WRITE(6,*)'Number of levels > maxl, increase maxl'
+                   CALL ABORT
+                ENDIF
+                DO j=1,nloop
+                   mlevlist(j) = j
+                ENDDO
+             ENDIF
           ELSE
-             ctmp = 'Found name '//TRIM(tmpkey(i)%name)
-             IF (printlev > 0 ) CALL print_gribkey(ctmp,tmpkey(i))
-             nreadkey = nreadkey + 1 
-             readkey(nreadkey) = tmpkey(i)
-             IF ( readkey(nreadkey)%nobits == -1 ) &
-                  readkey(nreadkey)%nobits = glist%key(readkey(nreadkey)%pos)%nobits
+             nloop = 1
           ENDIF
+
+          DO j=1,nloop
+
+            IF ( nloop > 1 .AND. .NOT. ANY(mlevlist == j) ) CYCLE
+
+            key = tmpkey(i)
+            IF ( nloop > 1 ) THEN
+              key%lll = j
+              WRITE(key%name(2:4),'(I3.3)')j
+            ENDIF
+
+            CALL find_fa(key%name,t)
+            key%ggg = t%tab
+            key%ppp = t%par
+            key%lll = t%lev
+            key%ttt = t%typ
+
+            CALL soft_check_key_name(key,glist%key,glist%nkey)
+
+            IF (key%pos == -1 ) THEN
+               CALL print_gribkey('Not found in file',key)
+            ELSE
+               ctmp = 'Found name '//TRIM(key%name)
+               IF (printlev > 0 ) CALL print_gribkey(ctmp,key)
+               nreadkey = nreadkey + 1 
+               readkey(nreadkey) = key
+               IF ( readkey(nreadkey)%nobits == -1 ) &
+                  readkey(nreadkey)%nobits = glist%key(readkey(nreadkey)%pos)%nobits
+            ENDIF
+          ENDDO
 
        ELSEIF (tmpkey(i)%ppp > 0 ) THEN
 
           !
-          ! Search by GRIB parameters
+          ! Search by GRIB parameters and expand multilevel fields
           !
 
           IF ( tmpkey(i)%ttt == 109 .AND. tmpkey(i)%lll == -1 ) THEN
@@ -204,9 +235,9 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
  !
 
  npppkey = 0
- IF (pppkey(1)%ppp /= -1 .OR. lpp_2d ) THEN
+ IF (pppkey(1)%ppp /= -1 .OR. lpp_2d .OR. ANY(pppkey%name /= '#')) THEN
 
-    ! This is a special treatment for caclulations in flux
+    ! This is a special treatment for calculations in flux
     IF ( pppkey(1)%ppp == -1 .AND. lpp_2d ) THEN
        pppkey(1:glist%geo%nlev)%ppp = 040
        pppkey(1:glist%geo%nlev)%ttt = 109
@@ -217,9 +248,11 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
  
     j = 0
     DO i=1,maxkey
-       IF( pppkey(i)%ppp == -1 ) EXIT
 
-       IF ( pppkey(i)%ttt == 109 .AND.pppkey(i)%lll == -1 ) THEN
+       IF( pppkey(i)%ppp == -1 .AND. pppkey(i)%name == '#' ) EXIT
+
+       IF ( ( pppkey(i)%ttt == 109 .AND.pppkey(i)%lll == -1 ) .OR. &
+              pppkey(i)%name(1:4) == 'SNNN' ) THEN
           nloop = glist%geo%nlev
        ELSE
           nloop = 1
@@ -241,13 +274,21 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
           readkey(nreadkey+j)%ppp    = pppkey(i)%ppp
           readkey(nreadkey+j)%ttt    = pppkey(i)%ttt
           readkey(nreadkey+j)%pos    = -1
-          readkey(nreadkey+j)%name   = '#'
           readkey(nreadkey+j)%lwrite = pppkey(i)%lwrite
           readkey(nreadkey+j)%nobits = pppkey(i)%nobits
+          readkey(nreadkey+j)%nnn    = pppkey(i)%nnn
+
+          IF ( pppkey(i)%name /= '#' ) THEN
+             readkey(nreadkey+j)%name   = pppkey(i)%name
+             WRITE(readkey(nreadkey+j)%name(2:4),'(I3.3)') k
+          ELSE
+             readkey(nreadkey+j)%name   = '#'
+          ENDIF
+
+          IF (printlev > 1 ) CALL print_gribkey('NEW KEY:',readkey(nreadkey+j))
 
        ENDDO
 
-       IF (printlev > 1 ) CALL print_gribkey('NEW KEY:',readkey(nreadkey+j))
 
     ENDDO
     npppkey = j
