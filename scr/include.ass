@@ -62,14 +62,8 @@ if [ "$JB_INTERPOL" == "yes" ]; then
   f_JBCV=stabfiltn_${DOMAIN}_${VLEV}_jbconv.cv
   f_JBBAL=stabfiltn_${DOMAIN}_${VLEV}_jbconv.bal
   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
-else   
-  f_JBCV=undefined
-  f_JBBAL=undefined
-  JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
-fi
-
 # Specific settings for generated structure functions
-if [ "$DOMAIN" = SCANDINAVIA -a ! "${OLDSTRFUN-no}" = yes ]; then
+elif [ "$DOMAIN" = SCANDINAVIA -a ! "${OLDSTRFUN-no}" = yes ]; then
    f_JBCV=stabfiltn_SCAALD_20060920_168.cv
    f_JBBAL=stabfiltn_SCAALD_20060920_168.bal
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
