@@ -116,10 +116,10 @@ elif [ $OFORMAT = "BUFR" ]; then
     #--- Namelist
     SDATE=`echo ${DTG} | cut -c 1-8`
     SHOUR=`echo ${DTG} | cut -c 9-10`
-    cp ${HM_LIB}/nam/${f_OULANNML} ./${f_OULANNML}
+    cp ${HM_LIB}/nam/namelist_oulan .
     sed -e "s/DDATE/$SDATE/"    \
         -e "s/HHOUR/$SHOUR/"    \
-        ${f_OULANNML} >NAMELIST || \
+        namelist_oulan >NAMELIST || \
         { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
     cp -f ${HM_LIB}/nam/Hongrie_meteo.lst . || \
     { echo "No SYNOP list to run OULAN!" ; exit 1 ; }

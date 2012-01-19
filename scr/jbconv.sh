@@ -13,6 +13,13 @@ else
   climfile=$2
 fi
 
+#
+# Reference statistics for interpolation
+# If you change this remeber to change
+# the input parameters below as well
+#
+JBREF=stabfiltn_denmark_20060920_168
+
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
@@ -31,8 +38,8 @@ case $vlev in
     ELAT2_IN=59.6881451127888738
     ELON0_IN=0.000000000000000000
     ELAT0_IN=56.2999999999999972
-    stabal_bal=$HM_LIB/const/jb_data/stabfiltn_denmark_20060920_168.bal.gz
-    stabal_cv=$HM_LIB/const/jb_data/stabfiltn_denmark_20060920_168.cv.gz
+    stabal_bal=$HM_LIB/const/jb_data/$JBREF.bal.gz
+    stabal_cv=$HM_LIB/const/jb_data/$JBREF.cv.gz
   ;;
   *)
     echo "No reference domain exists for the vertical levels: $vlev"
@@ -100,8 +107,8 @@ $BINDIR/jbconv < nl || exit 1
 if [ -f stabal96_out.cv -a -f stabal96_out.bal ]; then
   gzip stabal96_out.cv
   gzip stabal96_out.bal
-  mv stabal96_out.cv.gz ${HM_LIB}/const/jb_data/stabfiltn_${DOMAIN}_${VLEV}_jbconv.cv.gz
-  mv stabal96_out.bal.gz ${HM_LIB}/const/jb_data/stabfiltn_${DOMAIN}_${VLEV}_jbconv.bal.gz
+  mv stabal96_out.cv.gz ${HM_LIB}/const/jb_data/$f_JBCV.cv.gz
+  mv stabal96_out.bal.gz ${HM_LIB}/const/jb_data/$f_JBBAL.bal.gz
 else
   echo "ERROR: Output structure functions not produced!"
   exit 1
