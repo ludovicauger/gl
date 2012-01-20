@@ -675,8 +675,7 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  # child experiment
  #
 
- my $starter =          "unset EXP; unset HM_CLA ; unset SMSMETER ; unset HM_LIB1 ; ";
- $starter .= "unset HM_LIB0 ; unset CDP ; unset Env_system ; " ;
+ my $starter = "unset EXP HM_CLA SMSMETER HM_LIB0 CDP Env_system HM_LIB1 f_JBBAL f_JBCV JBDIR ; ";
  if ( $mitraille ) {
    if ( -s "config-sh/Harmonie" ){
      $starter .= "config-sh/Harmonie mitraillette ";
