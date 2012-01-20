@@ -3,6 +3,12 @@
 # 
 # Accumulate field verification statistics
 #
+# Arguments
+# -s DTGBEG : start of accumulation
+# -e DTGEND : end of accumulation
+# -n DTGFIL : date in the name of the resulting file
+# -p POST   : Post processing suffix on file names
+#
 
 set -x 
 
@@ -15,16 +21,14 @@ Workdir $WDIR
 trap "Trapbody $WDIR ; exit 1" 0
 
 
-# Analysis increments
-
- while getopts s:e:n:p: opt; do
-                case $opt in
-                        s) DTGBEG=$OPTARG  ;;
-                        e) DTGEND=$OPTARG  ;;
-                        n) DTGFIL=$OPTARG  ;;
-                        p) POST=$OPTARG    ;;
-                esac
- done
+while getopts s:e:n:p: opt; do
+  case $opt in
+    s) DTGBEG=$OPTARG  ;;
+    e) DTGEND=$OPTARG  ;;
+    n) DTGFIL=$OPTARG  ;;
+    p) POST=$OPTARG    ;;
+  esac
+done
 
 # These variables are exported from outside
 
@@ -58,7 +62,6 @@ hh=$( mandtg -hour  $DTGBEG )
 if [ ! "$HM_DATA" = "" ] ; then
     FLD_ARC=$ARCHIVE
     ARCHIVE=$HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/
-    [ ${ENSMBR--1} -ge 0 ] && ARCHIVE=${ARCHIVE}mbr$ENSMBR/
     [[ -s $FLD_ARC ]] || { echo "$FLD_ARC does not exist, exit" ; exit 1 ; } 
     NAMLIS_E=${NAMLIS_E-/}
 

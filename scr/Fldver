@@ -7,7 +7,7 @@ set -x
 function fetch_file {
  if [ ! -s $1 ]; then
   F=$( basename $1 )
-  Access_lpfs $AR_EXP/$YYYY/$MM/$DD/$HH/$F $1 || echo "Could not find $1"
+  Access_lpfs -from $AR_EXP/$YYYY/$MM/$DD/$HH/$F $1 || echo "Could not find $1"
  fi
  echo ""
 }
@@ -19,11 +19,13 @@ Workdir $WDIR
 trap "Trapbody $WDIR ; exit 1" 0
 
 FORCE=yes
+unset ARCHIVE
 
-while getopts d:f: opt; do
+while getopts a:d:f: opt; do
    case $opt in
-      d)   DTG=$OPTARG  ;;
-      f) FORCE=$OPTARG  ;;
+      a) ARCHIVE=$OPTARG ;;
+      d)     DTG=$OPTARG ;;
+      f)  FORCE=$OPTARG  ;;
    esac
 done
 
