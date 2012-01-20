@@ -1,6 +1,14 @@
 #!/bin/sh
 
-set -x
+#
+# RunInit: observation preprocessing
+# 
+# Arguments: none
+#
+# - Extract BUFR data from MARS if obYYYYMMDDHH file is not found
+# - Split the bufr file per observation type ( ShuffleBufr )
+# - Create the OBSOUL file to be used by BATOR ( Oulan )
+#
 
 . header.sh
 
@@ -11,7 +19,7 @@ Workdir $WDIR
 trap "Trapbody $WDIR ; exit 1" 0
 
 #-----------------------------------------------------------------------
-# Initialisation of ALADIN environment - directories and other stuff 
+# Initialisation of HARMONIE environment - directories and other stuff 
 #------------------------------------------------------------------------
 
 . include.ass
@@ -20,23 +28,24 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 if [ $OFORMAT = "OBSOUL" ]; then
 		
-   echo "OBSOUL is not supported"
-   exit 1
+ echo "OBSOUL is not supported"
+ exit 1
 
 elif [ $OFORMAT = "BUFR" ]; then
 
-    OBDIR=$( Parse_dates.pl $OBDIR $DTG )
+  OBDIR=$( Parse_dates.pl $OBDIR $DTG )
 
-    [[ -s $OBDIR ]] || $MKDIR $OBDIR
+  [[ -s $OBDIR ]] || $MKDIR $OBDIR
                 
-    BUFRFILE=$OBDIR/ob$DTG
+  BUFRFILE=$OBDIR/ob$DTG
 
-    if [ ! -s $BUFRFILE ] ; then
+  if [ ! -s $BUFRFILE ] ; then
 
     [[ "$COMPCENTRE" = ECMWF ]] || { echo "Could not find $BUFRFILE" ; exit ; }
     #--- Get BUFR file from MARS
 
-    #--- Get the domain ---#
+    # Get the domain to extract and an extended domain for
+    # ATOVS and AMV
     export SOUTHEC WESTEC NORTHEC EASTEC
 
     $BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > foo$$
@@ -45,6 +54,13 @@ elif [ $OFORMAT = "BUFR" ]; then
     NORTHEC=$( tail -2 foo$$ | head -1 | sed 's/ //g' )
      WESTEC=$( tail -3 foo$$ | head -1 | sed 's/ //g' )
     SOUTHEC=$( tail -4 foo$$ | head -1 | sed 's/ //g' )
+
+    set +e
+    EASTEC_SAT=$( expr $EASTEC + 50 )
+    WESTEC_SAT=$( expr $WESTEC - 50 )
+   NORTHEC_SAT=$( expr $NORTHEC + 50 )
+   SOUTHEC_SAT=$( expr $SOUTHEC - 50 )
+    set -e
 
     rm -f foo$$
 
@@ -64,7 +80,10 @@ elif [ $OFORMAT = "BUFR" ]; then
     RANGE=$( expr $RANGE - 1 )
     
     GEOL="$NORTHEC/$WESTEC/$SOUTHEC/$EASTEC"
+    GEOL_SAT="$NORTHEC_SAT/$WESTEC_SAT/$SOUTHEC_SAT/$EASTEC_SAT"
+
     OBSLIST=""
+    OBSLIST_SAT=""
 
 	if [ $BUOY_OBS -eq 1 ];then
         OBSLIST="$OBSLIST/SSD"
@@ -75,11 +94,11 @@ elif [ $OFORMAT = "BUFR" ]; then
 	fi
 
 	if [ $AMV_OBS -eq 1 ];then
-        OBSLIST="$OBSLIST/SLS"
+        OBSLIST_SAT="$OBSLIST_SAT/SLS"
 	fi
 
 	if [ $AMSUA_OBS -eq 1 ] || [ $AMSUB_OBS -eq 1 ] ;then
-        OBSLIST="$OBSLIST/ATOV"
+        OBSLIST_SAT="$OBSLIST_SAT/ATOV"
 	fi
 
 	if [ $PILOT_OBS -eq 1 ];then
@@ -95,40 +114,49 @@ elif [ $OFORMAT = "BUFR" ]; then
 	fi
 
     OBSLIST=$( echo $OBSLIST | sed 's/\///' )
+    OBSLIST_SAT=$( echo $OBSLIST_SAT | sed 's/\///' )
     [[ -s ./retrin ]] && rm -f retrin
-    WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST -m ./retrin -z $BUFRFILE -g $GEOL
+    # Write request for Conventional data
+    WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST     -m ./retrin -z $BUFRFILE -g $GEOL
+    # Write request for ATOVS and AMV over and extended area    
+    WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST_SAT -m ./retrin -z $BUFRFILE -g $GEOL_SAT
 
 	if [ $IASI_OBS -eq 1 ];then
+        # Write request for IASI
         WriteMARSreq -d $DATE -t $TIME -r $RANGE -o IASI -m ./retrin -z $BUFRFILE -g $GEOL
 	fi
 
 	#--- MARS queue
      
-        mars retrin || { echo "MARS failed" ; exit 1 ; }
+    mars retrin || { echo "MARS failed" ; exit 1 ; }
 
-    fi 
+  fi 
 
-    # Check bufrtables
-    Link_bufrtables
+  # Check bufrtables
+  Link_bufrtables
 
-    $BINDIR/ShuffleBufr -i ${BUFRFILE} -s3 -a || { echo "SHUFFLEBUFR failed" ; exit 1 ; }
+  # Split the buffer files depending on observation type
+  $BINDIR/ShuffleBufr -i ${BUFRFILE} -s3 -a || { echo "SHUFFLEBUFR failed" ; exit 1 ; }
                 
-    #--- Namelist
-    SDATE=`echo ${DTG} | cut -c 1-8`
-    SHOUR=`echo ${DTG} | cut -c 9-10`
-    cp ${HM_LIB}/nam/namelist_oulan .
-    sed -e "s/DDATE/$SDATE/"    \
-        -e "s/HHOUR/$SHOUR/"    \
-        namelist_oulan >NAMELIST || \
-        { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
-    cp -f ${HM_LIB}/nam/Hongrie_meteo.lst . || \
-    { echo "No SYNOP list to run OULAN!" ; exit 1 ; }
+  #--- Namelist
+  SDATE=`echo ${DTG} | cut -c 1-8`
+  SHOUR=`echo ${DTG} | cut -c 9-10`
+  cp ${HM_LIB}/nam/namelist_oulan .
+  sed -e "s/DDATE/$SDATE/"    \
+      -e "s/HHOUR/$SHOUR/"    \
+      namelist_oulan >NAMELIST || \
+      { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
+  cp -f ${HM_LIB}/nam/Hongrie_meteo.lst . || \
+  { echo "No SYNOP list to run OULAN!" ; exit 1 ; }
 
-    $BINDIR/oulan || { echo "OULANBUFR failed" ; exit 1 ; }
+  # Create the OBSOUL file to be given to BATOR
+  $BINDIR/oulan || { echo "OULANBUFR failed" ; exit 1 ; }
 
 else
-        echo "Obs format not valid!"
-        exit 1
+
+  echo "Obs format not valid!"
+  exit 1
+
 fi
 
 # Normal exit
