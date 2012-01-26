@@ -28,6 +28,7 @@ foreach $var ( qw/ HM_LIB
                    VERIFY OBSEXTR VOBSDIR
                    COMPCENTRE VLEV LSMIXBC
                    ENSMSEL ENSMDA
+                   TESTBED_LIST
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -338,6 +339,12 @@ if ( $dry eq 0 ) {
     print CU "   LL=\$FCINT\n";
     print CU "fi\n";
   } ;
+
+  # Set number of testbed cases
+  $TESTBED_LIST =~ s/( ){1,}/ /g ;
+  @tmp = split(' ',$TESTBED_LIST)  ;
+  $testbed_cases = scalar(@tmp) ;	
+  print CU "export TESTBED_CASES=$testbed_cases\n";
 
   close CU;
 
