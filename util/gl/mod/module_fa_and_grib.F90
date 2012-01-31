@@ -345,4 +345,47 @@ MODULE fa_and_grib
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------
 
+ SUBROUTINE print_param_list
+  
+  IMPLICIT NONE
+  
+  INTEGER(KIND=jpim) :: i,j,ii,iis
+  CHARACTER(LEN=10)  :: cmodel
+
+  IF (set_trans_tab) CALL init_trans
+
+  iis = -1
+  DO i=1,numtrans
+   IF ( TRIM(trans_tab(i)%full_name) == 'COVER001' ) iis = i
+  ENDDO
+
+  DO j=1,254
+
+   WRITE(6,'(A,1X,I3.3)')'Parameter:',j
+ 
+   ii=0
+   cmodel = ' HARMONIE '
+   DO i=1,numtrans
+    IF ( trans_tab(i)%par /= j ) CYCLE
+    ii = ii + 1
+    IF ( i >= iis ) cmodel = ' SURFEX'
+    WRITE(6,'(I4,A10,1X,A,4(I5),1X,A)') &
+               ii,cmodel,               &
+               trans_tab(i)%full_name,  &
+               trans_tab(i)%tab,        &
+               trans_tab(i)%par,        &
+               trans_tab(i)%lev,        &
+               trans_tab(i)%typ,        &
+          TRIM(trans_tab(i)%txt)
+   ENDDO
+
+  ENDDO
+
+  RETURN
+ END SUBROUTINE print_param_list
+
+! --------------------------------------------------------------
+! --------------------------------------------------------------
+! --------------------------------------------------------------
+
 END MODULE fa_and_grib
