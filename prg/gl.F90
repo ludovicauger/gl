@@ -19,7 +19,7 @@ PROGRAM gl
  USE griblist
  USE namelist_control
  USE konstants
- USE fa_and_grib, ONLY : print_trans_tab
+ USE fa_and_grib, ONLY : print_trans_tab,print_param_list
 #ifdef ALADIN
  USE cadre,       ONLY : clear_cadre,lfainfo
  USE spectral,    ONLY : clear_spectral
@@ -199,6 +199,10 @@ PROGRAM gl
           WRITE(6,*)
        ENDIF
 
+    CASE('-tp')
+       CALL print_param_list
+       STOP
+
     CASE('-t')
        CALL print_trans_tab
        STOP
@@ -271,6 +275,7 @@ PROGRAM gl
 #endif
        WRITE(6,*)'-m    : Prints min,mean,max of the fields                      '
        WRITE(6,*)'-i    : Prints the namelist options (useless)                  '
+       WRITE(6,*)'-tp   : Prints the GRIB parameter usage                        '
        WRITE(6,*)'-t    : Prints the FA/lfi/GRIB table (useful)                  '
        WRITE(6,*)'-q    : Cross check the FA/lfi/GRIB table (try)                '
        WRITE(6,*)'-pl X : Give polster_projlat in degrees                         '
