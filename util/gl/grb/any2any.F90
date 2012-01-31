@@ -38,7 +38,7 @@ SUBROUTINE any2any(infile,outfile)
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
                               write_gmt,ldemand_inside,lresample,       &
-                              rmisval,iforce,lnew_postpp
+                              rmisval,iforce
 
  USE konstants, ONLY : gconv,rd1
 
