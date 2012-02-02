@@ -7,17 +7,17 @@ ifeq($ENV{BUILD},no)
 endif
       trigger ( InitRun == complete )
 if ( $ENV{MAKEUP} eq 'yes' )
-         task Makeup_sync
-         task Makeup_configure
-           trigger ( Makeup_sync == complete ) 
-         task Makeup
-           trigger ( Makeup_configure == complete )
+      task Makeup_sync
+      task Makeup_configure
+         trigger ( Makeup_sync == complete ) 
+      task Makeup
+         trigger ( Makeup_configure == complete )
       family Utilities
-      if ( $ENV{COMPCENTRE} eq 'ECMWF' )
+         if ( $ENV{COMPCENTRE} eq 'ECMWF' )
          task Make_monitor
-      endif
+         endif
          task Make_gl_grib_api
-           trigger ( ../Makeup == complete )
+            trigger ( ../Makeup == complete )
       endfamily # Utilities
 else
       family Rootpack_family
@@ -49,9 +49,13 @@ else
          task Make_gl_ecgate
  endif
       endfamily # Utilities
+endif
       task CollectLogs 
          edit SMSTRIES 2
+if ( $ENV{MAKEUP} eq 'yes' )
+         trigger ( Utilities == complete )
+else
          trigger (Build_others == complete and Utilities == complete )
-         edit ENVT 'FROM=Build noABTonABT=1'
 endif
+         edit ENVT 'FROM=Build noABTonABT=1'
    endfamily # Build
