@@ -39,7 +39,7 @@ Cat_logs fort.4 EXSEG1.nam
 ln -sf $WRK/MUSC.fa   ICMSHMUSCINIT
 ln -sf $WRK/MUSC.lfi    TEST.lfi
 
-$BINDIR/$MODEL -c001 -vmeteo -maladin -eMUSC -t$TSTEP -fh$LL -asli || exit
+$MPPEXEC $BINDIR/$MODEL -c001 -vmeteo -maladin -eMUSC -t$TSTEP -fh$LL -asli || exit
 
 Cat_logs NODE* OUTPUT_LISTING
 
