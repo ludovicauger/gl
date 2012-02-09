@@ -66,6 +66,8 @@ if ( ($host eq "f02n07l") || ($host eq "f05n07l") ) { $host="njord"; }
 if ( $host =~ /stokes/ ) { $host="stokes"; }
 # Force ecgaNN hostname to ecgate
 if ( $host =~ /ecga/ ) { $host="ecgate"; }
+# Force svcs1 and svcs2 hostname to ve
+if ( $host =~ /svcs/ ) { $host="ve"; }
 
 # Set experiment name
 my $EXP; 
@@ -146,6 +148,11 @@ my $DECOMPOSITION = '2D';
    'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed',
    'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
+  },
+  've' => {
+    'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
+    'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/obs/',
+    'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
   }
 
  );
@@ -857,7 +864,30 @@ sub submission_host_defs{
            'nprocy' =>  '12',
          },  
        },  
-    },  
+    },
+    've' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '4',
+         },
+         '2D' => {
+           'nprocx' =>  '2',
+           'nprocy' =>  '2',
+         },
+       },
+       'BIG' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '64',
+         },
+         '2D' => {
+           'nprocx' =>  '8',
+           'nprocy' =>  '8',
+         },
+       },
+    },
   );  
 
   #
