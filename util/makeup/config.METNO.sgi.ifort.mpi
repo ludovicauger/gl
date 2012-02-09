@@ -7,14 +7,14 @@
 
 MOD=mod
 
-FOPT=-pc 64 -noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 
+FOPT=-pc 64 -O3 -ip -no-prec-div -xHost -mp1 -cpp -w -noauto -convert big_endian -assume byterecl -ftz -fpe0
 COPT=-O2
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
      -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
-     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF
+     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES
 
-CC=icc -g -traceback -pc 64
+CC=icc -g -traceback
 CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64 
 
 FC=ifort -g -traceback
@@ -24,8 +24,8 @@ FCFREE=-free
 FCFIXED=-nofree
 AUTODBL=-r8
 
-LD=ifort -g -traceback
-LDFLAGS=-nothreads -fp-stack-check
+LD=ifort -g -traceback -mp1 -fpe0
+LDFLAGS=-fp-stack-check
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 LD_SYS01 = -lpthread
@@ -63,15 +63,6 @@ AUXSOURCES=sources.linux
 # comma-separated list of external module references 
 EXTMODS=grib_api,netcdf
 
-ifeq ($(PROJ),mse)
-prep_isba_%.o:  FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
-prep_isba_%.o:  HOOK_PROJS :=
-prep_isba_%.o:
-	touch $@
-
-prep_teb_%.o:   FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
-endif
-
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))
 endif
@@ -86,16 +77,7 @@ ifeq ($(PROJ),rgb)
 AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
 endif
 
-ifeq ($(PROJ),surfex)
-subscale_z0eff.o: FCFLAGS := $(subst -O2,-O0,$(FCFLAGS)) 
-endif
-
 ifeq ($(PROJ),arp)
-radlsw.o: FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
-swu.o: FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
-endif
-
-ifeq ($(PROJ),mpa)
-rain_ice.o: FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
-prandtl.o: FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
+rdclimo.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+openfpfa.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 endif

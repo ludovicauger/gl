@@ -5,19 +5,16 @@
 
 # Identify and describe your system
 
-export COMPCENTRE=METNO		        # computer centre
-if [ "$USER" = "forecast" ]; then
-   export SCRATCH=${HOME}/work/atmos/harmonie
-else
-   export SCRATCH=/work/${USER}/harmonie
-fi
+export COMPCENTRE=METNO		                 # computer centre
+export SCRATCH=${HOME}/work/atmos/harmonie
+[ -d ${HOME}/work/atmos/harmonie/tmp ] || mkdir -p ${HOME}/work/atmos/harmonie/tmp
 
 # Load modules needed
 . /usr/share/modules/init/sh
-module load netcdf/3.6.2-intel.11.1.073
+module load netcdf/4.1.3
 module load cmkl/12.0.5.220
 module load mpt/2.04
-module load intelcomp/11.1.073 
+module load intelcomp/12.0.5.220
 
 # Define hosts and the location of this file on each host
 # lvfs: large volatile file system, should be fast
