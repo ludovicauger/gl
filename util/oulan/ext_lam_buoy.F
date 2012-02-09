@@ -184,7 +184,7 @@
         ZLON = ZLONA(JO)             !Z_DONNEES(19,JO)
 !        IF ( I_CQ_BDM(18,JO).EQ.2 .OR. I_CQ_BDM(19,JO).EQ.2 )
 !     &    CYCLE OBS_BCLE
-        IF (INT(ZLAT).EQ.999999 .OR. INT(ZLON).EQ.999999) 
+        IF (ZLAT.EQ.999999. .OR. ZLON.EQ.999999.) 
      &  CYCLE OBS_BCLE
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
@@ -263,7 +263,7 @@
 
 !        IF ( Z_DONNEES(24,JO).NE.RABSI .AND. I_CQ_BDM(24,JO).NE.2 )
 
-         IF ( INT(ZPMERA(JO)).NE.999999) ZPMER = ZPMERA(JO)   !Z_DONNEES(26,JO)
+         IF ( ZPMERA(JO).NE.999999.) ZPMER = ZPMERA(JO)   !Z_DONNEES(26,JO)
 
          IF (ZPSTAA(JO).NE.999999.) ZPSTA =ZPSTAA(JO)*100 
                    !Z_DONNEES(25,JO)
@@ -272,9 +272,9 @@
 !     &       I_CQ_BDM(21,JO).NE.2             ) THEN
 !          IF ( I_CQ_BDM(21,JO).NE.NABSI ) ICQCV = I_CQ_BDM(21,JO)
 
-         IF(INT(ZPSTA).NE.NABSO) THEN
+         IF(ZPSTA.NE.RABSO) THEN
            ZPSTA=ZPSTA
-         ELSE IF(INT(ZPMER).NE.NABSO) THEN
+         ELSE IF(ZPMER.NE.RABSO) THEN
            ZPSTA=-ZPMER
          ELSE
            CYCLE OBS_BCLE
@@ -285,7 +285,7 @@
 
 !  geopotentiel
 
-        IF ( INT(ZPSTA).NE.NABSO .OR. INT(ZPMER).NE.NABSO) THEN
+        IF ( ZPSTA.NE.RABSO .OR. ZPMER.NE.RABSO) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(3)
           ZPOB(INBP) = ZPSTA
@@ -332,7 +332,7 @@
 
 !  temperature a 2m
 
-        IF ( INT(ZT2M(JO)).NE.999999) THEN
+        IF ( ZT2M(JO).NE.999999.) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(10)
           ZPOB(INBP) = ZPSTA
@@ -357,8 +357,8 @@
 !     &       I_CQ_BDM(29,JO).NE.2      .AND.
 !     &       I_CQ_BDM(30,JO).NE.2      .AND.
 !     &           Z_DONNEES(30,JO).LE.Z_DONNEES(29,JO) ) THEN
-         IF ( INT(ZT2M(JO)).NE.999999 .AND.INT(ZDEW2M(JO)).NE.999999 
-     &                          .AND. INT(ZPSTA) .NE. 999999) THEN
+         IF ( ZT2M(JO).NE.999999. .AND.ZDEW2M(JO).NE.999999. 
+     &                          .AND. ZPSTA .NE. 999999.) THEN
           ZT   = ZT2M(JO) + 273.16
           ZTD  = ZDEW2M(JO) + 273.16
           INBP = INBP + 1
@@ -400,7 +400,7 @@
 !     &       Z_DONNEES(27,JO).NE.400.  .AND.
 !     &       I_CQ_BDM(27,JO).NE.2      .AND.
 !     &       I_CQ_BDM(28,JO).NE.2             ) THEN
-         IF ( INT(ZDIR(JO)).NE.999999.AND.INT(ZWSP(JO)).NE.999999)THEN
+         IF ( ZDIR(JO).NE.999999. .AND.ZWSP(JO).NE.999999.)THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(56)
           ZPOB(INBP) = ZPSTA
@@ -420,7 +420,7 @@
 !        IF ( Z_DONNEES(36,JO).NE.RABSI .AND.
 !     &       I_CQ_BDM(36,JO).NE.2             ) THEN
 
-         IF ( INT(ZNEB(JO)).NE.999999.AND.ZNEB(JO).LE.100.
+         IF ( ZNEB(JO).NE.999999. .AND.ZNEB(JO).LE.100.
      &      AND.ZNEB(JO).GE.0.) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(45)

@@ -536,8 +536,13 @@ END DO
                     IF( NTDEXP(J).EQ.12003 ) TD(JLEV)   = VALUES(J)
                     IF( NTDEXP(J).EQ.11001 ) DD(JLEV)   = VALUES(J)
                     IF( NTDEXP(J).EQ.11002 ) FF(JLEV)   = VALUES(J)
-                    IF( NTDEXP(J).EQ. 8001 ) NSIGN(JLEV)  = NINT(VALUES(J))
-
+                    IF( NTDEXP(J).EQ. 8001 ) THEN
+                      IF (VALUES(J) .LT. 1.E+38 ) THEN
+                        NSIGN(JLEV)  = NINT(VALUES(J))
+                      ELSE
+                        SKIPTHISLEV=.TRUE.
+                      ENDIF
+                    ENDIF
                  END DO
 
 !                    IF(NINT(VALUES(1))*1000+NINT(VALUES(2)) .EQ. 06011) THEN
@@ -545,7 +550,7 @@ END DO
 !                                & DD(JLEV),FF(JLEV),NSIGN(JLEV)
 !                    ENDIF
                  
-                CALL SIGN_LEVEL(NSIGN(JLEV),LSFC,LSTD,LTRP,LMAW,LTEM,LWIN,LMIS)
+                 IF(.NOT.SKIPTHISLEV) CALL SIGN_LEVEL(NSIGN(JLEV),LSFC,LSTD,LTRP,LMAW,LTEM,LWIN,LMIS)
 
                  IF(LBUFRVERBOSE) WRITE(*,*) '--------------------------'
 
