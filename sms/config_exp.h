@@ -73,9 +73,9 @@ DFI="none"                              # Digital filter initialization (idfi|fd
                                         # none : No initialization (AROME case)
 
 # Highlighted physics switches
-MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|edmfm)
+MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
-                                        # edkf is default AROME version
+                                        # edkf is the AROME-MF version
                                         # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"
 
