@@ -282,10 +282,12 @@ SUBROUTINE any2any(infile,outfile)
     infld = 0._jprb
 
     inkey%pos  = 0
+    inkey%ggg  = readkey(j)%ggg
     inkey%ppp  = readkey(j)%ppp
     inkey%ttt  = readkey(j)%ttt
     inkey%lll  = readkey(j)%lll
     inkey%ff   = readkey(j)%ff 
+    inkey%f0   = readkey(j)%f0 
     inkey%name = readkey(j)%name
 
     infldp => infld(1:filegeo%nlon,1:filegeo%nlat)
