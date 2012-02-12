@@ -4560,6 +4560,10 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SPLB2E1',0,ZHOOK_HANDLE)
       ne=1
+      zxy=0.
+      zxy1=0.
+      zx1y=0.
+      zx1y1=0.
 
 c Calcul de la spline pour le sd idx*idy
       if(idx1.eq.0.and.idy1.eq.0)then
@@ -4676,13 +4680,10 @@ c Calcul de la spline idx*idy, idx1*idy, idx*idy1, idx1*idy1
             ax1y1=ax1y1/sum_a
             ze=axy*zxy+axy1*zxy1+ax1y*zx1y+ax1y1*zx1y1
          endif
-         IF (LHOOK) CALL DR_HOOK('SPLB2E1',1,ZHOOK_HANDLE)
-         return
       endif
 
       IF (LHOOK) CALL DR_HOOK('SPLB2E1',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLB2E1',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -4779,7 +4780,6 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       IF (LHOOK) CALL DR_HOOK('SPLBSD',1,ZHOOK_HANDLE)
       return
-      IF (LHOOK) CALL DR_HOOK('SPLBSD',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c

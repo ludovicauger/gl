@@ -149,6 +149,8 @@ c--- simulate LINPAC routines SGEDI/DGEDI using LAPACK
       DET(1) = 1.0E0
       DET(2) = 0.0E0
       TEN = 10.0E0
+cov-- JOB is uninitialized, assume it to be 0
+      JOB = 0
 
       IF (JOB/10 /= 0) THEN
         DETLOOP: DO I = 1, N
