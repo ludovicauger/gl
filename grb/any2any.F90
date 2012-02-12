@@ -145,12 +145,9 @@ SUBROUTINE any2any(infile,outfile)
 
  !
  ! Setup read list according to readkey
- ! Copy date and time to the inkey
  !
 
  CALL setup_readkey(nreadkey,npppkey,do_plev)
-
- inkey = readkey(1)
 
  !
  ! Check if we can do this cheap
@@ -279,18 +276,15 @@ SUBROUTINE any2any(infile,outfile)
 
  READ_LOOP : DO 
 
+    ! Copy key information
+    inkey     = readkey(j)
+    inkey%pos = 0
+
+    ! Init read field
     infld = 0._jprb
 
-    inkey%pos  = 0
-    inkey%ggg  = readkey(j)%ggg
-    inkey%ppp  = readkey(j)%ppp
-    inkey%ttt  = readkey(j)%ttt
-    inkey%lll  = readkey(j)%lll
-    inkey%ff   = readkey(j)%ff 
-    inkey%f0   = readkey(j)%f0 
-    inkey%name = readkey(j)%name
-
     infldp => infld(1:filegeo%nlon,1:filegeo%nlat)
+
     SELECT CASE(TRIM(input_format))
 
     CASE('GRIB')
