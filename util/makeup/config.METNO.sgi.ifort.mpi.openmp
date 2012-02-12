@@ -7,7 +7,7 @@
 
 MOD=mod
 
-FOPT=-pc 64 -openmp -openmp-threadprivate compat -O3 -ip -no-prec-div -xHost -mp1 -cpp -w -noauto -convert big_endian -assume byterecl -ftz -fpe0
+FOPT= -openmp -openmp-threadprivate compat -O3 -ip -no-prec-div -xHost -mp1 -align all -fno-alias -cpp -w -convert big_endian -assume byterecl -ftz -fpe0
 COPT=-O2
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
@@ -25,7 +25,7 @@ FCFIXED=-nofree
 AUTODBL=-r8
 
 LD=ifort -g -traceback -openmp -openmp-threadprivate compat -mp1 -fpe0
-LDFLAGS=-fp-stack-check
+LDFLAGS=-fp-stack-check -openmp-lib compat
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 LD_SYS01 = -lpthread
@@ -75,9 +75,4 @@ AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
 endif
 ifeq ($(PROJ),rgb)
 AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
-endif
-
-ifeq ($(PROJ),arp)
-rdclimo.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
-openfpfa.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 endif
