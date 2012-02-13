@@ -1,4 +1,4 @@
-SUBROUTINE postprocess(nreadkey,do_plev,allfld)
+SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
  
  ! 
  ! Post process variables from a HARMONIE model state file
@@ -19,7 +19,7 @@ SUBROUTINE postprocess(nreadkey,do_plev,allfld)
 
  ! Input
 
- INTEGER(KIND=jpim), INTENT(IN   ) :: nreadkey
+ INTEGER(KIND=jpim), INTENT(IN   ) :: nreadkey,npppkey
  LOGICAL,            INTENT(INOUT) :: do_plev
  REAL(KIND=jprb),    INTENT(INOUT) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
 
@@ -35,7 +35,7 @@ SUBROUTINE postprocess(nreadkey,do_plev,allfld)
  ! Derived quantities
  !
 
- DO j=nreadkey,nreadkey
+ DO j=nreadkey+1-npppkey,nreadkey
 
    IF (readkey(j)%pos == -1 ) THEN
 
