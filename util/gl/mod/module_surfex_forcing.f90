@@ -7,7 +7,7 @@ implicit none
 
 INTEGER(KIND=jpim),PARAMETER                 :: sfxdim=11
 INTEGER(KIND=jpim),PARAMETER                 :: sfxdim_const=4
-INTEGER(KIND=jpim),DIMENSION(sfxdim,3)       :: sfxkey
+INTEGER(KIND=jpim),DIMENSION(sfxdim+1,3)     :: sfxkey
 INTEGER(KIND=jpim)                           :: sfx_t_ind
 CHARACTER(LEN=20),DIMENSION(sfxdim)          :: sfxvar
 CHARACTER(LEN=20),DIMENSION(sfxdim_const)    :: sfxvar_const
