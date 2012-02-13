@@ -568,10 +568,8 @@ SUBROUTINE any2any(infile,outfile)
  
  IF ( npppkey /= 0 ) THEN
 
-
     nreadkey = nreadkey + npppkey
-
-    CALL postprocess(nreadkey,do_plev,allfld)
+    CALL postprocess(nreadkey,npppkey,do_plev,allfld)
 
  ENDIF ! npppkey /= 0
 
