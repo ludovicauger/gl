@@ -257,7 +257,7 @@ c     MIN/MAX scanning
      +     nobs,1,prec_up_min(1:nobs))
 
       inside_obs = .FALSE.
-      inside_obs(1:nobs) = inside_1(:,1)
+      inside_obs(1:nobs) = ( inside_0(:,1) .AND. inside_1(:,1) )
       do kobs=1,nobs
          if( inside_obs(kobs) ) pmsl_obs(kobs) = exp(pmsl_obs(kobs))
       end do
