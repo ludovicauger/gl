@@ -4,8 +4,8 @@ SUBROUTINE HLEVAPPREC(K,PSNOWAB,PRAINAB,                & !INPUT
   & PDPF,PQ,PCOV2D,                                        & 
   & PSNOWSHAPE,PRAINSHAPE,                                 & 
 !   OUTPUT
-  & ZSNOWRES,ZRAINRES,ZDZ,                                 & 
-  & EVAPS,EVAPR,CEVAP)                                       
+  & PSNOWRES,PRAINRES,PDZ,                                 & 
+  & PEVAPS,PEVAPR,PCEVAP)                                       
 
 !----------------------------------------------------------------------- 
 !     Purpose:
@@ -51,24 +51,22 @@ SUBROUTINE HLEVAPPREC(K,PSNOWAB,PRAINAB,                & !INPUT
 !                 NOT OF DRIZZLE TYPE
 !     OUTPUT  ARGUMENTS  (ARGUMENTS D'SORTIE)
 !     ----------------------------------------------------- 
-!     EVAPS,   : RATE OF EVAP OF FALLIN SNOW  (1/S) 
-!     EVAPR,   : RATE OF EVAP OF FALLING RAIN  (1/S) 
-!     CEVAP,   : RATE OF EVAP OF FALLING PRECIP  IN THE CLODY AREA (1/S)
+!     PEVAPS,  : RATE OF EVAP OF FALLIN SNOW  (1/S) 
+!     PEVAPR,  : RATE OF EVAP OF FALLING RAIN  (1/S) 
+!     PCEVAP,  : RATE OF EVAP OF FALLING PRECIP  IN THE CLODY AREA (1/S)
 !                SHOULD BE ZERO OR NEGATIVE. ( NEGATIVE FOR SNOW IF QSI > 1 )
-!     ZDZ      : THICKNESS OF MODEL LEVEL IN METRES  
-!     ZSNOWRES : SNOW INTENSITY (KG/MS^2) AFTER EVAPOATION, DEPOSITION
-!     ZRAINRES : RAIN INTENSITY (KG/MS^2) AFTER EVAPOATION
+!     PDZ      : THICKNESS OF MODEL LEVEL IN METRES  
+!     PSNOWRES : SNOW INTENSITY (KG/MS^2) AFTER EVAPOATION, DEPOSITION
+!     PRAINRES : RAIN INTENSITY (KG/MS^2) AFTER EVAPOATION
 
 
 !     WORK  VARIABLES  :
 !     ----------------------------------------------------- 
 !     ZQSI      : SATURATION SPEC HUM. OF WATER VAPOR OVER ICE
 !     ZQSW      : SATURATION SPEC HUM. OF WATER VAPOR OVER WATER
-!     ZSNOWPART : THE PART OF THE FALLING PRECIP. THAT IS SNOW ( FRACTION)
 !     ZFALLTIME: THE TIME FOR PRECIPITATION TO FALL TROUGH A MODEL LAYER (S)
 !     ZHKEVAP_MIX : HKEVAP MODYFIED DUE TO ASSUMED LAGRER SURFACE
 !                  OF SNOWFLAKES THAN OF RAIN FOR THE SAME PRECIP AMOUNT. 
-!     ZNBD        : PRECIPITATON INTENSITY   (KG/MS^2) 
 
 
 !     ==================================================================
@@ -78,14 +76,13 @@ SUBROUTINE HLEVAPPREC(K,PSNOWAB,PRAINAB,                & !INPUT
 !-----------------------------------------------------------------------
 
 USE YOMHOOK   ,ONLY  : LHOOK,   DR_HOOK
-USE YOMCST   , ONLY : RG        ,RDT      ,RD       ,&
+USE YOMCST   , ONLY : RG        ,RDT      ,&
  & RV       ,RGAMD    ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RMD      ,RMV      ,RCPD
-USE YOMPHY0  , ONLY : RSMDTX, RDTFAC
+ & RALPD    ,RBETD    ,RMD      ,RMV
+USE YOMPHY0  , ONLY : RDTFAC
 USE YOMPHY2  , ONLY : TSPHY
-USE YOMLUN    ,ONLY : NULOUT
 USE PARKIND1  ,ONLY : JPRB,JPIM
 
 !
@@ -97,14 +94,14 @@ INTEGER(KIND=JPIM),  INTENT(IN) ::   K
 REAL(KIND=JPRB) ,    INTENT(IN) ::   PSNOWAB,PRAINAB,PPF,&
 & PT,PQS,PDPF,PQ,PCOV2D,PSNOWSHAPE,PRAINSHAPE  
 !  OUTPUT ARGUMENTS :
-REAL(KIND=JPRB) ,  INTENT(OUT)  ::   EVAPS,EVAPR,CEVAP,&
-& ZSNOWRES,ZRAINRES,ZDZ
+REAL(KIND=JPRB) ,  INTENT(OUT)  ::   PEVAPS,PEVAPR,PCEVAP,&
+& PSNOWRES,PRAINRES,PDZ
+
 !  WORK VARIABLES :
-REAL(KIND=JPRB)                 ::   ZQSI,ZQSW,ZQTL,   &
-& ZSNOWPART,ZFALLTIME,ZHKEVAP_MIX,ZNBD,ZHVSNOW,ZHVRAIN,ZVDRIZ, &
+REAL(KIND=JPRB)                 ::   ZQSI,ZQSW,&
+& ZFALLTIME,ZHKEVAP_MIX,ZHVSNOW,ZHVRAIN,ZVDRIZ,&
 & ZEPSILO,ZEW,ZEI,ZKEVAP,ZRHOE,ZRAINAB,ZSNOWAB
 !  EXTERNAL FUNCTIONS:
-REAL(KIND=JPRB)                 :: HLQSATMX
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 
 #include "fctdoi.h"
@@ -112,59 +109,59 @@ REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('HLEVAPPREC',0,ZHOOK_HANDLE)
       
- CEVAP  = 0._JPRB
- EVAPR = 0._JPRB
- EVAPS  = 0._JPRB
+ PCEVAP  = 0._JPRB
+ PEVAPR = 0._JPRB
+ PEVAPS  = 0._JPRB
  ZHVRAIN = 5._JPRB
  ZHVSNOW = 1._JPRB
  ZVDRIZ = 2._JPRB
  ZKEVAP = 1.2E-2_JPRB
  ZEPSILO=0.622_JPRB  !RMV/RMD
- ZRAINRES = 0._JPRB
- ZSNOWRES = 0._JPRB
+ PRAINRES = 0._JPRB
+ PSNOWRES = 0._JPRB
 
       IF(PSNOWAB+PRAINAB > 0._JPRB)THEN
          ZRHOE=PPF/PT/287._JPRB
 !        conversion from specific precipitation to kg/m S^2 (grid mean)
          ZSNOWAB = PSNOWAB*ZRHOE*ZHVSNOW
          ZRAINAB = PRAINAB*ZRHOE*ZHVRAIN
-         ZDZ = PDPF / RG / ZRHOE
+         PDZ = PDPF / RG / ZRHOE
 
          IF(ZRAINAB > 1.0E-20_JPRB)THEN
             ZEW= FOEW (PT,0._JPRB)
             ZQSW = MIN(ZEPSILO*ZEW/(PPF - ZEW),1._JPRB)
             ZHVRAIN = ZHVRAIN*PRAINSHAPE + ZVDRIZ*(1._JPRB-PRAINSHAPE)
-            ZFALLTIME = MIN(ZDZ/ZHVRAIN,TSPHY)
-            EVAPR = SQRT(ZRAINAB) -                          & 
+            ZFALLTIME = MIN(PDZ/ZHVRAIN,TSPHY)
+            PEVAPR = SQRT(ZRAINAB) -                          & 
      &        0.5_JPRB*ZKEVAP*(ZQSW-PQ)*                     & 
      &        SQRT(MAX(0.1_JPRB,PCOV2D)/ZHVRAIN)*     & 
      &        ZFALLTIME
 
-            EVAPR = MAX(0._JPRB,EVAPR)**2
+            PEVAPR = MAX(0._JPRB,PEVAPR)**2
 !           Residual rain in kg/m^2
-            ZRAINRES = MAX(0._JPRB,ZRAINAB-EVAPR)
+            PRAINRES = MAX(0._JPRB,ZRAINAB-PEVAPR)
 
-            EVAPR =  (ZRAINAB - EVAPR)*RG / PDPF
+            PEVAPR =  (ZRAINAB - PEVAPR)*RG / PDPF
 
          ENDIF
 
          IF(ZSNOWAB > 1.0E-20_JPRB)THEN
             ZEI= FOEW (PT,1._JPRB)
             ZQSI = MIN(ZEPSILO*ZEI/(PPF - ZEI),1._JPRB)
-            ZFALLTIME = MIN(ZDZ/ZHVSNOW,TSPHY)
+            ZFALLTIME = MIN(PDZ/ZHVSNOW,TSPHY)
             ZHKEVAP_MIX = ZKEVAP*PSNOWSHAPE         
-            EVAPS = SQRT(ZSNOWAB) -                                       & 
+            PEVAPS = SQRT(ZSNOWAB) -                                       & 
      &        0.5_JPRB*ZHKEVAP_MIX*(ZQSI-PQ)*                             & 
      &        SQRT(MAX(0.1_JPRB,PCOV2D)/ZHVSNOW)*                 & 
      &        ZFALLTIME
 
-            EVAPS = MAX(0._JPRB,EVAPS)**2
+            PEVAPS = MAX(0._JPRB,PEVAPS)**2
 
 !           Residual snow in kg/m s^2
 
-            ZSNOWRES = MAX(0._JPRB,ZSNOWAB-EVAPS)
+            PSNOWRES = MAX(0._JPRB,ZSNOWAB-PEVAPS)
  
-            EVAPS =  (ZSNOWAB - EVAPS)*RG / PDPF 
+            PEVAPS =  (ZSNOWAB - PEVAPS)*RG / PDPF 
 
 !     Note that negative evaporation (depositional snow growth)
 !     is allowed here, since it is an important part of the BF-process
@@ -173,10 +170,10 @@ IF (LHOOK) CALL DR_HOOK('HLEVAPPREC',0,ZHOOK_HANDLE)
 !     deposition in the cloudy area
 
             IF(PT < RTT)THEN                                             
-               CEVAP= SQRT(ZSNOWAB) - 0.5_JPRB*ZHKEVAP_MIX*(ZQSI-PQS)*       & 
+               PCEVAP= SQRT(ZSNOWAB) - 0.5_JPRB*ZHKEVAP_MIX*(ZQSI-PQS)*       & 
      &            SQRT(MAX(0.1_JPRB,PCOV2D)/ZHVSNOW)*ZFALLTIME
-               CEVAP = MAX(0._JPRB,CEVAP)**2
-               CEVAP =MIN(0._JPRB,(ZSNOWAB - CEVAP)*RG/PDPF)
+               PCEVAP = MAX(0._JPRB,PCEVAP)**2
+               PCEVAP =MIN(0._JPRB,(ZSNOWAB - PCEVAP)*RG/PDPF)
             ENDIF
          ENDIF
       ENDIF

@@ -1,6 +1,6 @@
       SUBROUTINE HLSNOWMELT(PSNOWAB, PRAINAB,              & ! INPUT AND OUTPUT
      & PT,PTW,PPF,PDZ,PDPF,PQ,PCOV2D,PVSNOW,               & ! INPUT
-     & NEWRAIN)                                              ! OUTPUT
+     & PNEWRAIN)                                             ! OUTPUT
 !     -----------
 !     Purpose:  (*)
 
@@ -12,7 +12,7 @@
 !     Based on the method by Sundqvist. With a modification by using wet bulb temp. 
 !     instead of temperature. 
 !     Output is the new rain and snow amount. Note that they are also input.
-!     newrain is pure output and is the amount of snow that has melt.
+!     PNREWRAIN is pure output and is the amount of snow that has melt.
 
 !     -----------
 !     Author: 
@@ -39,14 +39,13 @@
 
 !     OUTPUT  ARGUMENTS  (ARGUMENTS D'SORTIE)
 !     ----------------------------------------------------- 
-!     NEWRAIN  : SNOW MELTING TO RAIN AS INTENSITY (KG/MS^2)
+!     PNEWRAIN  : SNOW MELTING TO RAIN AS INTENSITY (KG/MS^2)
 
 !     WORK  VARIABLES  :
 !     ----------------------------------------------------- 
-!     ZTIW,ZHLTIWMX: WET BULB. TEMPERATURE (K)
+!     ZTIW: WET BULB. TEMPERATURE (K)
 !     ZFALLTIME : THE TIME FOR PRECIPITATION TO FALL TROUGH A MODEL LAYER (S)
 !     ZNEWSNOW     : SNOW INTENSITY AFTER MELTING (KG/MS^2)
-!     ZQX          : SATURATION SPEC HUM. OF WATER VAPOR OVER ICE (NOT USED)
 
 !     1. DECLARATIONS. 
 !     ==================================================================
@@ -54,14 +53,10 @@
 !     1.1 MODULES USED
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY  : LHOOK,   DR_HOOK
-USE YOMCST   , ONLY : RG        ,RDT      ,RD       ,&
- & RV       ,RGAMD    ,RCPV     ,RETV     ,RCW      ,&
- & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
- & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RMD      ,RMV      ,RCPD
-USE YOMPHY0  , ONLY : RSMDTX, RDTFAC
+USE YOMCST   , ONLY : RG        ,&
+ & RLVTT    ,RLSTT    ,RTT      ,&
+ & RCPD
 USE YOMPHY2  , ONLY : TSPHY
-USE YOMLUN    ,ONLY : NULOUT
 
 !---------------------------------------------------------------------
 !1.2 ARGUMENT DECLARATIONS
@@ -73,16 +68,15 @@ REAL(KIND=JPRB) ,  INTENT(INOUT)     ::  PSNOWAB,PRAINAB
 REAL(KIND=JPRB) ,  INTENT(IN)        ::  PT,PTW,PPF,PDZ,PDPF,PQ,&
 & PCOV2D,PVSNOW
 !  OUTPUT ARGUMENTS :
-REAL(KIND=JPRB) ,  INTENT(OUT)       ::  NEWRAIN
+REAL(KIND=JPRB) ,  INTENT(OUT)       ::  PNEWRAIN
 !  WORKING VARIBLES : 
-REAL(KIND=JPRB) ::  ZFALLTIME,ZNEWSNOW,ZQX,ZKMELT
+REAL(KIND=JPRB) ::  ZFALLTIME,ZNEWSNOW,ZKMELT
 !  EXTERNAL FUNCTION:
-REAL(KIND=JPRB) :: HLTIWMX
 REAL(KIND=JPRB)    ::  ZHOOK_HANDLE
 IF(LHOOK) CALL DR_HOOK('HLSNOWMELT',0,ZHOOK_HANDLE)
 
  ZKMELT=2.E-4_JPRB 
- NEWRAIN=0._JPRB
+ PNEWRAIN=0._JPRB
 
       IF(PSNOWAB > 0._JPRB .AND.PTW > RTT.AND.PT > RTT)THEN  
 
@@ -101,8 +95,8 @@ IF(LHOOK) CALL DR_HOOK('HLSNOWMELT',0,ZHOOK_HANDLE)
  
 
 !     Final result
-         NEWRAIN = PSNOWAB - ZNEWSNOW
-         PRAINAB = PRAINAB + NEWRAIN
+         PNEWRAIN = PSNOWAB - ZNEWSNOW
+         PRAINAB  = PRAINAB + PNEWRAIN
          PSNOWAB = ZNEWSNOW 
 
       ENDIF

@@ -79,11 +79,10 @@ SUBROUTINE HLCLDIAG ( khor    , klev  , kstart , kstop, pt    ,  &
 
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCST   , ONLY : RG        ,RDT      ,RD       ,&
- & RV       ,RGAMD    ,RCPV     ,RETV     ,RCW      ,&
+USE YOMCST   , ONLY :  RV       ,RGAMD    ,RCPV     ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RMD      ,RMV      ,RCPD
+ & RETV     ,RCW      ,RALPD    ,RBETD
 USE YHLCONST  ,ONLY : EPSILO
 
 IMPLICIT NONE
