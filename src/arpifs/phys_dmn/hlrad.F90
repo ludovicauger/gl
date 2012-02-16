@@ -123,7 +123,6 @@ USE YOMPHY    ,ONLY : LCONDWT
 ! Solar radiative flux on top of the atmosphere
 USE YOMPHY3   ,ONLY : RII0
 
-USE YHLOPTION ,ONLY : LHLTEND
 USE YHLRAD    ,ONLY : COSMIN
 
 
@@ -252,7 +251,7 @@ ENDIF
 
 !     Solar angle correction to surface alb 
 DO jl = KIDIA,KFDIA
-  zsalbcor(jl)=0.2/(1.+MAX(PMU0(jl),COSMIN)) - 0.12
+  zsalbcor(jl)=0.2_JPRB/(1._JPRB+MAX(PMU0(jl),COSMIN)) - 0.12_JPRB
 ENDDO
 
 ! Call subroutine HLRADIA
@@ -268,14 +267,6 @@ CALL HLRADIA(  KLON    , KLEV    , KIDIA   , KFDIA  , PVETAF  ,  &
      &         PFRSOFS ,                                         &
      &         PFRSODS , zslwnet , zsswnet , ztswdn , ztlwnet ,  &
      &         ztswnet , PFRTH   , PFRSO   , zdtdt )
-
-  IF( LHLTEND ) THEN 
-    DO JK=1,KLEV
-      DO JL=KIDIA,KFDIA
-        PTENDT(JL,JK)=PTENDT(JL,JK) + zdtdt(jl,jk)
-      ENDDO
-    ENDDO
-  ENDIF  
 
 IF (LHOOK) CALL DR_HOOK('HLRAD',1,ZHOOK_HANDLE)
 END SUBROUTINE HLRAD

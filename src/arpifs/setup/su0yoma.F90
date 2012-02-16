@@ -82,7 +82,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "su0phy.intfb.h"
-#include "suhloption.intfb.h"
 #include "suafn.intfb.h"
 #include "suallo.intfb.h"
 #include "suarg.intfb.h"
@@ -202,10 +201,6 @@ CALL SUCST_IFSAUX
 !*    Initialize control of physical parameterizations
 WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
 CALL SU0PHY(NULOUT)
-
-!*    Initialize control of Hirlam physical parameterizations
-WRITE(NULOUT,*) '-- Set up Hirlam physical parameterizations ',CLINE
-CALL SUHLOPTION(NULOUT)
 
 !*    Initialize control of the adjoint physics
 WRITE(NULOUT,*) '------ Set up adjoint physics -------',CLINE

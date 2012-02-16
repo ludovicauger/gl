@@ -58,7 +58,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "suphec.intfb.h"
 #include "suphmf.intfb.h"
-#include "suhlph.intfb.h"
 #include "sumts.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -89,10 +88,6 @@ CALL SUPHMF(KULOUT)
 IF (.NOT.LL2D.AND..NOT.LLDYN) THEN
   CALL SUPHEC(KULOUT)
 ENDIF
-
-!        1.3   Initialize HIRLAM physics
-!              -------------------------
-CALL SUHLPH(KULOUT)
 
 !     ------------------------------------------------------------------
 

@@ -389,7 +389,6 @@ USE YOMARPHY , ONLY : LMPA, LMSE, LMDUST
 USE YOMPARAR , ONLY : NRR      ,NGPAR    ,MVTS
 USE YOMCST   , ONLY : RG
 USE YOMCHET  , ONLY : GCHETN
-USE YHLOPTION, ONLY : LHL
 USE INTDYN_MOD,ONLY : YYTCTY0  ,YYTRCP0  ,YYTRCP9  ,YYTXYB0_PHY,YYTXYB9_PHY
 USE YOMLSFORC, ONLY : LMUSCLFA, IMUSCLFA
 
@@ -745,7 +744,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "apl_arome.intfb.h"
 #include "aplpar.intfb.h"
-#include "hl_aplpar.intfb.h"
 #include "aplpars.intfb.h"
 #include "aplpassh.intfb.h"
 #include "cpchet.intfb.h"
@@ -953,7 +951,6 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
     PSD_VF(JROF,YSD_VF%YLSM%MP)=REAL(NINT(PSD_VF(JROF,YSD_VF%YLSM%MP)),JPRB)
   ENDDO
   
-  IF (.NOT. LHL) THEN
     IF (LTWOTL) THEN
 
       ITDIA=1_JPIM
@@ -1121,139 +1118,7 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
        & PDERNSHF, ZTENDEXT_DEP, PSD_VD(1,YSD_VD%YSUND%MP))
 
     ENDIF
-  ENDIF
 
-  IF (LHL) THEN
-    IF (LTWOTL) THEN
-
-      ITDIA=1_JPIM
-      CALL HL_APLPAR ( KST    , KEND   , NPROMA ,&
-       & ITDIA  , NFLEVG  ,&
-       & NVCLIS , YSD_VVD%NUMFLDS ,&
-       & NSTEP  ,&
-       & NTSSG  , YSP_SBD%NLEVS   ,&
-       & KBL    , KGPCOMP,&
-       & PINDX  , PINDY  ,PCTY0(1,1,YYTCTY0%M_VVEL) ,&
-       & PHI0  , PRE0  , PHIF0 , PRE0F , PXYB0(1,1,YYTXYB0_PHY%M_ALPH) , PSD_VV(1,YSD_VV%YARG%MP)   ,&
-       & PSD_VV(1,YSD_VV%YD2%MP)    ,&
-       & PXYB0(1,1,YYTXYB0_PHY%M_DELP),PSD_VV(1,YSD_VV%YIVEG%MP),PSD_VV(1,YSD_VV%YLAI%MP), &
-       & PXYB0(1,1,YYTXYB0_PHY%M_LNPR),PXYB0(1,1,YYTXYB0_PHY%M_RDELP),&
-       & PSD_VV(1,YSD_VV%YRSMIN%MP) , PSD_VV(1,YSD_VV%YSAB%MP  ) ,&
-       & PSD_VV(1,YSD_VV%YZ0H%MP  ), PRCORI          ,&
-       & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGFL(1,1,YQ%MP),PGFL(1,1,YI%MP),PGFL(1,1,YL%MP),&
-       & PGFL(1,1,YS%MP),PGFL(1,1,YR%MP),PGFL(1,1,YTKE%MP),PGFL(1,1,YCVV%MP),&
-       & PGFL(1,1,YA%MP),PGFL(1,1,YQVA%MP), & 
-       & PGFL(1,1,YO3%MP),&
-       & PRCP0(1,1,YYTRCP0%M_CP), ZCVGQ  , ZCVGQL , ZCVGQI  , ZCVGT  ,PRCP0(1,1,YYTRCP0%M_R), PKOZO  ,&
-       & ZFPLCH , ZFPLSH ,&
-       & PTENDU , PTENDV , ZTENDT , ZTENDTKE, ZTENDQ , &
-       & ZTENDQL, ZTENDQI, ZTENDH , &
-       & PGFL(1,1,YUEN%MP),PGFL(1,1,YUNEBH%MP),&
-       & PSD_VH(1,YSD_VH%YTCCH%MP  ) ,  PSD_VH(1,YSD_VH%YSCCH%MP  ) , PSD_VH(1,YSD_VH%YBCCH%MP  ) ,&
-       & PSD_VH(1,YSD_VH%YSPSH%MP  ) ,PSD_VH(1,YSD_VH%YPBLH%MP  ) , &
-       & PGPAR , &
-       & PSP_SG(1,YSP_SG%YF%MP0) , PSP_SG(1,YSP_SG%YA%MP0), PSP_SG(1,YSP_SG%YR%MP0),&
-       & PSP_SB(1,1,YSP_SB%YT%MP0 ) , PSP_RR(1,YSP_RR%YT%MP0 ) , PSP_RR(1,YSP_RR%YFC%MP0) ,&
-       & PSP_SB(1,1,YSP_SB%YQ%MP0 ) , PSP_SB(1,1,YSP_SB%YTL%MP0), PSP_RR(1,YSP_RR%YW%MP0)  ,&
-       & PSP_RR(1,YSP_RR%YIC%MP0),&
-       & PSD_VV(1,YSD_VV%YHV%MP)    ,&
-       & PSD_VV(1,YSD_VV%YALV%MP )  ,&
-       & PSD_VF(1,YSD_VF%YALBF%MP ) , PSD_VF(1,YSD_VF%YALBSF%MP) , PSD_VF(1,YSD_VF%YEMISF%MP) ,&
-       & PSD_VF(1,YSD_VF%YGETRL%MP) , PSD_VF(1,YSD_VF%YLSM%MP  ) , PSD_VF(1,YSD_VF%YVEG%MP  ) ,&
-       & PSD_VF(1,YSD_VF%YZ0F%MP  ) , PSD_VF(1,YSD_VF%YZ0RLF%MP ),&
-       & PSD_VF(1,YSD_VF%YVRLAN%MP) , PSD_VF(1,YSD_VF%YVRLDI%MP) , PSD_VC(1,YSD_VC%YVC(1)%MP)  ,&
-       & ZMU0   ,ZMU0N   , PGELAM, PGEMU  , &
-       & PDIFCQ , PDIFCQI, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQI,&
-       & PDIFTQL,&
-       & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQNG ,&
-       & PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  ,&
-       & PFRTH  , PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
-       & PSTRTU ,&
-       & PSTRTV , PSTRMU , PSTRMV , PFRMH  , ZFRMQ  , PFCHOZ ,&
-       & ZCPS   , ZLHS   ,&
-       & ZRS    , ZLH    , ZLSCPE , PNEB   , &
-       & ZQSAT  ,&
-       & ZQW    , PRH    , ZTW    , PALB   , ZCD    , ZCDN   ,&
-       & ZCH    ,&
-       & ZC1    , ZC2    , PCT    , ZEMIS  , PFCHSP , PFCLL  ,&
-       & PFCLN  ,&
-       & PFCS   , ZFEVI  , PFEVL  , PFEVN  , PFEVV  , PFTR   ,&
-       & PFLWSP , PFONTE , PSP_SG(1,YSP_SG%YT%MP1), PFGEL  , PFGELS ,&
-       & PFRSODS, PFRSOPT, PFRTHDS, &
-       & ZFTKE  , PGZ0   , PGZ0H  , ZNEIJ  , ZVEG   , PQS,&
-       & ZQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  ,&
-       & PTCLS  ,&
-       & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  ,&
-       & ICLPH  , PCLPH  , PUGST  , PVGST  ,&
-       & ZTENDPTKE, &
-       & PDERNSHF)
-
-    ELSE
-
-      ITDIA=1_JPIM
-      CALL HL_APLPAR ( KST    , KEND   , NPROMA ,&
-       & ITDIA  , NFLEVG  ,&
-       & NVCLIS , YSD_VVD%NUMFLDS ,&
-       & NSTEP  ,&
-       & NTSSG  , YSP_SBD%NLEVS   ,&
-       & KBL    , KGPCOMP,&
-       & PINDX  , PINDY  ,PCTY0(1,1,YYTCTY0%M_VVEL) ,&
-       & PHI0  , PRE0  , PHIF0 , PRE0F , PXYB0(1,1,YYTXYB0_PHY%M_ALPH) , PSD_VV(1,YSD_VV%YARG%MP)   ,&
-       & PSD_VV(1,YSD_VV%YD2%MP)    ,&
-       & PXYB0(1,1,YYTXYB0_PHY%M_DELP),PSD_VV(1,YSD_VV%YIVEG%MP),PSD_VV(1,YSD_VV%YLAI%MP), &
-       & PXYB0(1,1,YYTXYB0_PHY%M_LNPR),PXYB0(1,1,YYTXYB0_PHY%M_RDELP),&
-       & PSD_VV(1,YSD_VV%YRSMIN%MP) , PSD_VV(1,YSD_VV%YSAB%MP  ) ,&
-       & PSD_VV(1,YSD_VV%YZ0H%MP  ), PRCORI          ,&
-       & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGFL(1,1,YQ%MP),PGFL(1,1,YI%MP),PGFL(1,1,YL%MP),&
-       & PGFL(1,1,YS%MP),PGFL(1,1,YR%MP),PGFL(1,1,YTKE%MP),PGFL(1,1,YCVV%MP),&
-       & PGFL(1,1,YA%MP),PGFL(1,1,YQVA%MP), & 
-       & PGFL(1,1,YO3%MP),&
-       & PRCP0(1,1,YYTRCP0%M_CP), ZCVGQ  , ZCVGQL , ZCVGQI  , ZCVGT  ,PRCP0(1,1,YYTRCP0%M_R), PKOZO  ,&
-       & ZFPLCH , ZFPLSH ,&
-       & PTENDU , PTENDV , ZTENDT , ZTENDTKE, ZTENDQ , &
-       & ZTENDQL, ZTENDQI, ZTENDH , &
-       & PGFL(1,1,YUEN%MP),PGFL(1,1,YUNEBH%MP),&
-       & PSD_VH(1,YSD_VH%YTCCH%MP  ) ,  PSD_VH(1,YSD_VH%YSCCH%MP  ) , PSD_VH(1,YSD_VH%YBCCH%MP  ) ,&
-       & PSD_VH(1,YSD_VH%YSPSH%MP  ) ,PSD_VH(1,YSD_VH%YPBLH%MP  ) , &
-       & PGPAR , &
-       & PSP_SG(1,YSP_SG%YF%MP0) , PSP_SG(1,YSP_SG%YA%MP0), PSP_SG(1,YSP_SG%YR%MP0),&
-       & PSP_SB(1,1,YSP_SB%YT%MP0 ) , PSP_RR(1,YSP_RR%YT%MP0 ) , PSP_RR(1,YSP_RR%YFC%MP0) ,&
-       & PSP_SB(1,1,YSP_SB%YQ%MP0 ) , PSP_SB(1,1,YSP_SB%YTL%MP0), PSP_RR(1,YSP_RR%YW%MP0)  ,&
-       & PSP_RR(1,YSP_RR%YIC%MP0),&
-       & PSD_VV(1,YSD_VV%YHV%MP)    ,&
-       & PSD_VV(1,YSD_VV%YALV%MP )  ,&
-       & PSD_VF(1,YSD_VF%YALBF%MP ) , PSD_VF(1,YSD_VF%YALBSF%MP) , PSD_VF(1,YSD_VF%YEMISF%MP) ,&
-       & PSD_VF(1,YSD_VF%YGETRL%MP) , PSD_VF(1,YSD_VF%YLSM%MP  ) , PSD_VF(1,YSD_VF%YVEG%MP  ) ,&
-       & PSD_VF(1,YSD_VF%YZ0F%MP  ) , PSD_VF(1,YSD_VF%YZ0RLF%MP ),&
-       & PSD_VF(1,YSD_VF%YVRLAN%MP) , PSD_VF(1,YSD_VF%YVRLDI%MP) , PSD_VC(1,YSD_VC%YVC(1)%MP)  ,&
-       & ZMU0   ,ZMU0N, PGELAM, PGEMU  , &
-       & PDIFCQ , PDIFCQI, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQI,&
-       & PDIFTQL,&
-       & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQNG ,&
-       & PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  ,&
-       & PFRTH  , PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
-       & PSTRTU ,&
-       & PSTRTV , PSTRMU , PSTRMV , PFRMH  , ZFRMQ  , PFCHOZ ,&
-       & ZCPS   , ZLHS   ,&
-       & ZRS    , ZLH    , ZLSCPE , PNEB   , &
-       & ZQSAT  ,&
-       & ZQW    , PRH    , ZTW    , PALB   , ZCD    , ZCDN   ,&
-       & ZCH    ,&
-       & ZC1    , ZC2    , PCT    , ZEMIS  , PFCHSP , PFCLL  ,&
-       & PFCLN  ,&
-       & PFCS   , ZFEVI  , PFEVL  , PFEVN  , PFEVV  , PFTR   ,&
-       & PFLWSP , PFONTE , PSP_SG(1,YSP_SG%YT%MP1), PFGEL  , PFGELS ,&
-       & PFRSODS, PFRSOPT, PFRTHDS, &
-       & ZFTKE  , PGZ0   , PGZ0H  , ZNEIJ  , ZVEG   , PQS,&
-       & ZQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  ,&
-       & PTCLS  ,&
-       & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  ,&
-       & ICLPH  , PCLPH  , PUGST  , PVGST  ,&
-       & ZTENDPTKE, &
-       & PDERNSHF)
-
-    ENDIF
-  ENDIF
 ENDIF
 
 !        2.3  Computes MOCON in the CLP.
@@ -1356,8 +1221,6 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LMPA)) THEN
 
   IF (LTWOTL) THEN
 
-    IF ( .NOT.LHL ) THEN
-
       CALL CPTEND_NEW( NPROMA, KST, KEND, NFLEVG,&
        & PDIFCQ , PDIFCQI, PDIFCQL, PDIFCS ,ZDIFEXT,&
        & PDIFTQ , PDIFTQI, PDIFTQL, PDIFTS ,&
@@ -1383,42 +1246,7 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LMPA)) THEN
        & ZTENDGFL(1,1,YR%MP1),ZTENDGFL(1,1,YS%MP1),ZTENDGFL(1,1,YTKE%MP1),&
        & ZTENDEXT )
        
-    ELSE
-
-      CALL CPFHPFS( NPROMA, KST, KEND, NFLEVG,&
-       & PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
-       & PFPLCL , PFPLCN , PFPLSL , PFPLSN ,&
-       & PFPEVPSL,PFPEVPSN,&
-       & PRCP0(1,1,YYTRCP0%M_CP),PGMV(1,1,YT0%MT),&
-       & ZCPS   , PSP_RR(1,YSP_RR%YT%MP0)  ,&
-       & PFHSCL , PFHSCN , PFHSSL , PFHSSN ,&
-       & PFHPCL , PFHPCN , PFHPSL , PFHPSN ,&
-       & ZFHP   , ZFP    , ZFEPFP )  
-
-      CALL CPTEND( NPROMA, KST, KEND, NFLEVG,&
-       & PDIFCQ , PDIFCQI, PDIFCQL, PDIFCS ,&
-       & PDIFTQ , PDIFTQI, PDIFTQL, PDIFTS ,&
-       & PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
-       & PFPLCL , PFPLCN , PFPLSL , PFPLSN ,&
-       & PFPFPSL, PFPFPSN, PFPFPCL, PFPFPCN,&
-       & PFPEVPSL,PFPEVPSN,PFPEVPCL,PFPEVPCN,&
-       & PFRMH  , ZFRMQ  , PFRSO  , PFRTH  , ZFTKE  ,&
-       & ZFHP   , ZFP    ,&
-       & PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
-       & PSTRTU , PSTRTV , PSTRMU , PSTRMV ,&
-       & PXYB0(1,1,YYTXYB0_PHY%M_RDELP), &
-       & PGFL(1,1,YQ%MP),PGFL(1,1,YI%MP),PGFL(1,1,YL%MP),&
-       & PQS    , &
-       & PTENDU , PTENDV , ZTENDH ,&
-       & ZTENDGFL(1,1,YQ%MP1),ZTENDGFL(1,1,YI%MP1),ZTENDGFL(1,1,YL%MP1),   &
-       & ZTENDGFL(1,1,YR%MP1),ZTENDGFL(1,1,YS%MP1),ZTENDGFL(1,1,YTKE%MP1), &
-       & ZTENDT ) 
-
-    ENDIF  ! .NOT.LHL
-
   ELSE
-
-    IF ( .NOT.LHL ) THEN
 
       CALL CPTEND_NEW( NPROMA, KST, KEND, NFLEVG,&
        & PDIFCQ , PDIFCQI, PDIFCQL, PDIFCS ,ZDIFEXT,&
@@ -1444,39 +1272,6 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LMPA)) THEN
        & ZTENDGFL(1,1,YQ%MP1),ZTENDGFL(1,1,YI%MP1),ZTENDGFL(1,1,YL%MP1), &
        & ZTENDGFL(1,1,YR%MP1),ZTENDGFL(1,1,YS%MP1),ZTENDGFL(1,1,YTKE%MP1),&
        & ZTENDEXT )
-
-    ELSE
-
-      CALL CPFHPFS( NPROMA, KST, KEND, NFLEVG,&
-       & PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
-       & PFPLCL , PFPLCN , PFPLSL , PFPLSN ,&
-       & PFPEVPSL,PFPEVPSN,&
-       & PRCP9(1,1,YYTRCP9%M_CP),PGMV(1,1,YT9%MT),&
-       & ZCPS   , PSP_RR(1,YSP_RR%YT%MP9 ) ,&
-       & PFHSCL , PFHSCN , PFHSSL , PFHSSN ,&
-       & PFHPCL , PFHPCN , PFHPSL , PFHPSN ,&
-       & ZFHP   , ZFP    , ZFEPFP )  
-
-      CALL CPTEND( NPROMA, KST, KEND, NFLEVG,&
-       & PDIFCQ , PDIFCQI, PDIFCQL, PDIFCS ,&
-       & PDIFTQ , PDIFTQI, PDIFTQL, PDIFTS ,&
-       & PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
-       & PFPLCL , PFPLCN , PFPLSL , PFPLSN ,&
-       & PFPFPSL, PFPFPSN, PFPFPCL, PFPFPCN,&
-       & PFPEVPSL,PFPEVPSN,PFPEVPCL,PFPEVPCN,&
-       & PFRMH  , ZFRMQ  , PFRSO  , PFRTH  , ZFTKE  ,&
-       & ZFHP   , ZFP    ,&
-       & PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
-       & PSTRTU , PSTRTV , PSTRMU , PSTRMV ,&
-       & PXYB9(1,1,YYTXYB9_PHY%M_RDELP), &
-       & PGFL(1,1,YQ%MP9),PGFL(1,1,YI%MP9),PGFL(1,1,YL%MP9),&
-       & PQS    ,&
-       & PTENDU , PTENDV , ZTENDH ,&
-       & ZTENDGFL(1,1,YQ%MP1),ZTENDGFL(1,1,YI%MP1),ZTENDGFL(1,1,YL%MP1),  &
-       & ZTENDGFL(1,1,YR%MP1),ZTENDGFL(1,1,YS%MP1),ZTENDGFL(1,1,YTKE%MP1),&
-       & ZTENDT )
-
-    ENDIF  ! .NOT.LHL
 
     IF ( L3MT.OR.LSTRAPRO.OR.(NDPSFI==1)) THEN
 !     PFEPFP was ZFEPFP in CPTEND_NEW, before, ZFEPFP still in CPFHPFS
@@ -1673,22 +1468,7 @@ IF(LRRGUST) THEN
   ENDDO
 ENDIF
 
-!        2.9b Evolution of humidity amplitude YQVA
-!             (put values into the new time level,
-!             to be swapped later in routine "scan2m"
-!             Save cloud cover field.
-!             --------------------------------------------
-
-IF( LHL ) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KEND
-      PGFLT1(JROF,JLEV,YQVA%MP1)=PGFL(JROF,JLEV,YQVA%MP)
-      PGFLT1(JROF,JLEV,YA%MP1)=PGFL(JROF,JLEV,YA%MP)
-    ENDDO
-  ENDDO
-ENDIF
-
-!       2.9c Prognostic convection etc.
+!       2.9b Prognostic convection etc.
 !            --------------------------
 
 ! TRANSFER NOT ADVECTED VARIABLES INTO PGFLT1

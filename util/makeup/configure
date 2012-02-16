@@ -896,10 +896,8 @@ do
           elif [[ "$d" = "utilgl" ]] ; then
 	    if [[ "$i" = "flu" ]] ; then
   	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null | egrep -v '^gp')
-	    elif [[ "$i" = "ala" ]] ; then
-  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null | egrep -v '^mpi_dum')
 	    else
-  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null | fgrep -v 'hlcond')
+  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null )
 	    fi
 	  elif [[ "$d" = @(rgb|gribex|bufr) ]] ; then
 	    case "$d" in

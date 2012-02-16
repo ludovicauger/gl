@@ -79,7 +79,11 @@ SUBROUTINE HLCLDIAG ( khor    , klev  , kstart , kstop, pt    ,  &
 
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE YOMCST   , ONLY : RG        ,RDT      ,RD       ,&
+ & RV       ,RGAMD    ,RCPV     ,RETV     ,RCW      ,&
+ & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+ & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+ & RALPD    ,RBETD    ,RMD      ,RMV      ,RCPD
 USE YHLCONST  ,ONLY : EPSILO
 
 IMPLICIT NONE
@@ -117,7 +121,8 @@ REAL(KIND=JPRB)    :: zcons,zacrit,zrelh,zrelhc,zrelhi,zcl
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-#include "hlesat.h"
+#include "fcttrm.h"
+
 ! -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('HLCLDIAG',0,ZHOOK_HANDLE)
 
@@ -207,7 +212,8 @@ IF (.NOT.ldcov) THEN
 !       ------------------------------------------------------
 !       zrelh=relative humidity/zacrit= "effective" relative humidity
 
-        zrelh = zq(jl,jk)*pf(jl,jk)/(esat(pt(jl,jk))*zcons)
+!       zrelh = zq(jl,jk)*pf(jl,jk)/(esat(pt(jl,jk))*zcons)
+        zrelh = zq(jl,jk)*pf(jl,jk)/(foew(pt(jl,jk),0._jprb)*zcons)
         zcl = ( zrelh-zrelhc ) * zrelhi
 
 !       note that ptotcov(jl,1)=0., since pf(jl,1)=0. => zrelh=0.

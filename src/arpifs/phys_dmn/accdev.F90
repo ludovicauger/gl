@@ -221,7 +221,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "hlsnowmelt.intfb.h"
 #include "fctdoi.h"
 #include "fcttrm.h"
-#include "hlesat.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCDEV',0,ZHOOK_HANDLE)
@@ -492,7 +491,6 @@ IF(LRKCDEV) THEN
     DO JLON=KIDIA,KFDIA
 
 ! Define the coefficients for Condensation - Evaporation calculations
-! Warning:For now esati, esatw,desdti and desdtw comes from hlesat.h
 
       ZICE=PRMF(JLON,JLEV)
       ZQSATS=PQSATS(JLON,JLEV)
