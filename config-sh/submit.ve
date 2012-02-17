@@ -129,6 +129,9 @@ $par_job{'ZNPROCY'}  = 'export NPROCY='.$nprocy;
 $job_list{'Makeup'}{'ZNPROC'}    = 'export NPROC=16';
 $job_list{'Makeup'}{'WALLTIME'}  = $submit_type.' -l walltime=02:00:00';
 
+$job_list{'Build_rootpack'}{'ZNPROC'}    = 'export GMK_THREADS=16';
+$job_list{'Build_rootpack'}{'WALLTIME'}  = $submit_type.' -l walltime=03:00:00';
+
 # CANARI
 $job_list{'RunCanari'}{'NODES'}    = $submit_type.' -l select='.$cannodes.':ncpus='.$ncpus.':mpiprocs='.$cantasks;
 $job_list{'RunCanari'}{'ZNPROC'}   = 'export NPROC='.$cannproc;

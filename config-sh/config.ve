@@ -66,7 +66,7 @@ export HOMEBIN=$HM_DATA/bin
 export GMKFILE=INTEL.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$PATH:$GMKROOT/util
-export LIBFRT=INTEL`ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g'`
+export LIBFRT=INTEL`ifort --version 2>&1 | head -1 | awk '{print $3}' | sed 's/\./_/g'`
 
 # Obsolescing
 export HM_COMDAT=$HM_DATA/..
@@ -104,8 +104,8 @@ else
 fi
 
 # NETCDF
-export NETCDF_INC="-I/sw/sdev/Modules/netcdf/netcdf-3.6.2-intel.11.1.073/include"                 # NETCDF root dir
-export NETCDF_LIB="-L/sw/sdev/Modules/netcdf/netcdf-3.6.2-intel.11.1.073/lib -lnetcdf -lnetcdff"  # Netcdf libraries
+export NETCDF_INC="-I$NETCDF_PREFIX/include"                 # NETCDF root dir
+export NETCDF_LIB="-L$NETCDF_PREFIX/lib -lnetcdf -lnetcdff"  # Netcdf libraries
 
 # GRIB API
 export GRIB_API_INCLUDE="-I$GRIB_API/include"

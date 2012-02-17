@@ -31,7 +31,7 @@ LIBFRT = echo $LIBFRT
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -noauto  -convert big_endian -pc 64 -assume byterecl  
+FRTFLAGS = -g -traceback -c -pc 64 -O3 -ip -no-prec-div -xHost -mp1 -cpp -w -noauto -convert big_endian -assume byterecl -ftz -fpe0
 VCCFLAGS = -O3 -c -I local/odb/include
 # Option -C in order to create files without compiling inside odb98
 # Option -O3 because without it just crashes !
@@ -56,7 +56,7 @@ FIXED_FRTFLAG = -fixed
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O2 -traceback 
+OPT_FRTFLAGS = 
 OPT_VCCFLAGS = 
 
 # Debugging compilation flag
@@ -72,7 +72,7 @@ BCD_FRTFLAGS = -check bounds
 # Listing compilation flag
 # ------------------------
 
-LIST_FRTFLAGS = -list -show include
+LIST_FRTFLAGS =
 LIST_VCCFLAGS =
 
 # Filename extension for listing
@@ -108,7 +108,7 @@ LNK_CC = icc
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS = -fp-stack-check -convert big_endian -assume byterecl
+LNK_FLAGS = -g -traceback -mp1 -fpe0 -fp-stack-check -convert big_endian -assume byterecl
 
 
 # Fortran Flag for start/end group libraries
@@ -198,7 +198,7 @@ INC_MPI =
 
 LD_MPI_DUMMY = $AUXLIBS/libmpidummy.a
 
-INCLUDEPATH = /sw/sdev/Modules/netcdf/netcdf-3.6.2-intel.11.1.073/include:/prod/forecast/lib/grib_api/1.9.9/include
+INCLUDEPATH = $NETCDF_PREFIX/include:/prod/forecast/lib/grib_api/1.9.9/include
 
 # ranlib
 # ------
