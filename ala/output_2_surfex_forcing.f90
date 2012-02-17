@@ -11,7 +11,8 @@ SUBROUTINE output_2_surfex_forcing( nreadkey,      &
 
  USE glkind,           ONLY : jpim,jprb
  USE namelist_control, ONLY : readkey,printlev,lffmin,   &
-                              forc_interv,forc_tstep,outgeo
+                              forc_interv,forc_tstep,pppkey,&
+                              outgeo
  USE griblist,         ONLY : glist
  USE surfex_forcing 
 
@@ -26,21 +27,21 @@ SUBROUTINE output_2_surfex_forcing( nreadkey,      &
    if (readkey(j)%lwrite ) then
      if (printlev > 4 ) write(*,*) readkey(j)%ppp
      do i=1,sfxdim
-       if ((readkey(j)%ppp == sfxkey(i,1) ) .and. (readkey(j)%ttt == sfxkey(i,2) )) then
-         if ( sfxkey(i,3) == -1 ) then
-           sfxkey(i,3) = outgeo%nlev
+       if ((readkey(j)%ppp == pppkey(i)%ppp ) .and. (readkey(j)%ttt == pppkey(i)%ttt )) then
+         if ( pppkey(i)%lll == -1 ) then
+           pppkey(i)%lll = outgeo%nlev
          endif
-         if (readkey(j)%lll == sfxkey(i,3) ) then
-           if (printlev > 3 ) write(*,*) 'Found: ',trim(sfxvar(i)),sfxkey(i,1),sfxkey(i,2),sfxkey(i,3),i,j
+         if (readkey(j)%lll == pppkey(i)%lll ) then
+           if (printlev > 3 ) write(*,*) 'Found: ',trim(sfxvar(i)),pppkey(i)%ppp,pppkey(i)%ttt,pppkey(i)%lll
            call make_surfex_compatible(i,outgeo%nlon,outgeo%nlat,allfld(:,:,j))
          endif
        endif
      enddo
      ! Z0 is sfxdim+1
      if (sfx_t_ind == 1) then
-       if (( readkey(j)%ppp == sfxkey(sfxdim+1,1) ) .and. (readkey(j)%ttt == sfxkey(sfxdim+1,2)) .and. &
-          ( readkey(j)%lll == sfxkey(sfxdim+1,3) )) then
-         if (printlev > 3 ) write(*,*) 'Found: PZS ',sfxkey(sfxdim+1,1),sfxkey(sfxdim+1,2),sfxkey(sfxdim+1,3)
+       if (( readkey(j)%ppp == pppkey(sfxdim+1)%ppp ) .and. (readkey(j)%ttt == pppkey(sfxdim+1)%ttt) .and. &
+          ( readkey(j)%lll == pppkey(sfxdim+1)%lll )) then
+         if (printlev > 3 ) write(*,*) 'Found: PZS ',pppkey(sfxdim+1)%ppp,pppkey(sfxdim+1)%ttt,pppkey(sfxdim+1)%lll
          call set_surfex_forc_z0(outgeo%nlon,outgeo%nlat,allfld(:,:,j))
        endif
      endif
