@@ -94,13 +94,13 @@ $backg_c1a_job{'SUBMIT'} =~ s/gpfs\///g ;
 #
 
 # Number of processors and pools
-$nprocx=9;
-$nprocy=10;
+$nprocx=8;
+$nprocy=16;
 $nproc = $nprocx * $nprocy ;
 $npools= $nprocx * $nprocy ;
 
 # Forecast and less memory consuming tasks
-$nodes_low = int(($nproc-1) / 45) + 1 ;
+$nodes_low = int(($nproc-1) / 64) + 1 ;
 $tasks_low = $nproc / $nodes_low ;
 $memory_low = int(50000/$tasks_low)-50 ;
 
@@ -114,7 +114,7 @@ $nprocx4 = $nprocx ;
 $nprocy4 = $nprocy / 2 ;
 $nproc4  = $nprocx4 * $nprocy4 ;
 
-$nodes_high4 = int(($nproc4-1) / 45) + 1 ;
+$nodes_high4 = int(($nproc4-1) / 64) + 1 ;
 $tasks_high4 = int( $nproc4 / $nodes_high4 ) ;
 $nproc4 = $nodes_high4 * $tasks_high4 ;
 $memory_high4 = int(50000/$tasks_high4)-50 ;
