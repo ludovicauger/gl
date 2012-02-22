@@ -164,9 +164,11 @@ EOF
 
 # Generate the initial and forcing file with gl
 
+export DR_HOOK=0
 $BINDIR/gl -l -n naminterp_fa  $INDIR/ICMSHHARM+0006    -o MUSC.fa  || exit
 $BINDIR/gl -l -n naminterp_lfi $INDIR/AROMOUT_.0006.lfi -o MUSC || exit
 
+cp MUSC.fa MUSC.lfi $ARCHIVE/.
 mv MUSC.fa MUSC.lfi $WRK/.
 
 # Normal exit
