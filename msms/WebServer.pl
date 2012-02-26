@@ -397,8 +397,8 @@ EOD
       $Data::Dumper::Indent = 0;
       $Data::Dumper::Useqq = 1;
       foreach my $scalar ('msms','SuiteList','VarNumber','CKPFILE',
-			  'monitored') {
-	 $content .= Data::Dumper->Dump([${$scalar}],[$scalar]) . "\n";
+			  'monitored','Exitafter') {
+	 $content .= Data::Dumper->Dump([${$scalar}],[$scalar]) . "\n" if defined(${$scalar});
       }
       foreach my $array ('STSGNF','VarNumber','VarParent','MyCOMPLETE') {
 	 $content .= Data::Dumper->Dump([\@{$array}],["*$array"]) . "\n";

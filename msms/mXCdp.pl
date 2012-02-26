@@ -174,8 +174,8 @@ unless ($wrunning) {
 }
 
 $wuser = $wpasswd = '';
-$minSleep = 10;
-$maxSleep = 1740;
+$minSleep = 30;
+$maxSleep = 1770;
 $Sleep = $minSleep;
 $last_activity = time;
 $alarmed_aborted = 1;
@@ -841,6 +841,21 @@ sub Xinit {
 				     }
 				     my $url = '_ctrl/set?d=' . $DEBUG;
 				     &WsendRequest($url,\&WevalPL) if $wrunning; } ] ] );
+# autoexit
+   $xmctrl->command(-label=>'auto exit after ...',
+                    -command=> [ \&XEntry, 'an integer >= 0', \$Exitafter,
+                    "auto-exit after (seconds):\n",
+                    "set auto exit" ],
+                    -underline=>0);
+
+# autoabort (not a command line option, choose a reasonable default)
+   $xautoabort = $Exitafter ? $Exitafter * 30 : $Die;
+   $xmctrl->command(-label=>'auto abort after ...',
+                    -command=> [ \&XEntry, 'an integer >= 0', \$xautoabort,
+                    "auto-abort after (seconds):\n",
+                    "set auto abort" ],
+                    -underline=>0);
+
 # change environment
    $xmctrlE  =
    $xmctrl->command(-label=>'modify Environment (unsafe!)',
@@ -907,6 +922,7 @@ sub Xinit {
    $XMW->Pixmap('no_server',-file => "$ENV{HM_LIB}/msms/no_server.xpm");
    $XMW->Pixmap('smile',-file => "$ENV{HM_LIB}/msms/smile.xpm");
    $XMW->Pixmap('frown',-file => "$ENV{HM_LIB}/msms/frown.xpm");
+   $XMW->Pixmap('tense',-file => "$ENV{HM_LIB}/msms/tense.xpm");
    my $img = ( $wrunning ? 'no_comm' : 'no_server' );
    $xcommind = $xfmenu->Menubutton(-image=>$img);
    $xcommind->pack(-padx=>25,-side=>'left');
@@ -928,15 +944,15 @@ sub Xinit {
       } else {
          $nstat = $VAR_V{$path};
       }
-      if ($path eq "/") { $name = "mini-SMS"};
-      my $len = length($name) + 2;
-      my $f1 = $xtree->Frame(-relief=>'flat')->pack(-expand=>1,-fill=>'both');
+      if ($path eq "/") { $name = "mini-SMS" };
+      my $f1 = $xtree->Frame(-relief=>'flat')->pack(-expand=>1,-fill=>'both',-padx=>0,-pady=>0);
       my $f2 = $f1->Frame(-relief=>'raised',-borderwidth=>1);
-      $f2->pack(-expand=>0,-fill=>'none',-side=>'left');
-      $Xnode{$path} = $f2->Label(-text=>$name,-width=>$len,
-				  -background=>$XbgColor[$nstat],
-				  -foreground=>$XfgColor[$nstat]);
-      $Xnode{$path}->pack(-side=>'left', -expand=>0, -fill=>'none');
+      $Xnode{$path} = $f2->Label(-text=>" $name ",
+##maybe later				 -font=>'Verdana 9',
+				 -background=>$XbgColor[$nstat],
+				 -foreground=>$XfgColor[$nstat]);
+      $f2->pack(-expand=>0,-fill=>'none',-side=>'left',-padx=>0,-pady=>0);
+      $Xnode{$path}->pack(-side=>'left', -expand=>0, -fill=>'none',-pady=>0);
 
 # ornaments: repeat index, bindings
       Xrepeat($path) if (exists $REPEAT{$path});
@@ -1659,7 +1675,7 @@ sub XEnv {
 # synopsis: XEnv(name) or XEnv()
 # author: Gerard Cats, 8 January 2001
 # if called with a valid name, request the value for that environment variable
-# else, request the name and call again, but now  with a name
+# else, request the name and call again, but now with a name
   my $name = shift;
   if ( defined ($name) && $name =~ /^[a-z_A-Z]+\w*$/ ) {
       $ENV{$name} = $ENV{$name} || "";
@@ -1672,8 +1688,8 @@ sub XEnv {
              \$name,
              "after you entered the name of the variable,\n" .
              "a new window will ask you to enter its value.\n",
-             "Enter name of environment variable"
-             , [ sub {  my $ref = \$name; XEnv($$ref); } ]
+             "Enter name of environment variable",
+	     [ sub { my $ref = \$name; XEnv($$ref); } ]
             );
    }
 }
@@ -1791,7 +1807,7 @@ sub Xrepeat {
       } else {
          $text .= ": $VAR_V{$rvar}";
       }
-      my $len = length($text) + 2;
+      my $len = length($text);
       $Xnode{$path}->configure(-text=>$text,-width=>$len);
    }
 }
@@ -1800,7 +1816,7 @@ sub XnodeStC {
 # XnodeStC: register a node status change in the graphical monitor
 # synopsis: XnodeStC($path,$status)
 # author: Ole Vignes, 9 November 2000
-   my($path,$status) = @_;
+   my($path,$status,$noac) = @_;
    my ($nstat, $item);
    return unless (exists $Xnode{$path});
    if ( $VAR_state{$path} == 1 ) {
@@ -1823,6 +1839,8 @@ sub XnodeStC {
       $XTW -> itemconfigure( "b$i", -fill => $bg );
       $XTW -> itemconfigure( "f$i", -fill => $fg );
    }
+
+   return if $noac;
 
 # Automatic open / close of families
    if ( $VAR_T{$path} eq 'S' && $path ne "/" ) {
@@ -1889,7 +1907,7 @@ sub XnodeStC {
            $XnotifyExitButton -> configure(-state => "disabled") if (Tk::Exists($XnotifyExitButton) and $folo == 0);
         }
         # only warn again if we have been active in the meantime
-	$alarmed_aborted = 0 if ($status eq 'active');
+	$alarmed_aborted = 0 if ($wrunning and $status eq 'active');
      }
 # update control menu buttons
      if ( $folo == 0 ) {
@@ -1972,7 +1990,10 @@ sub Xupdate {
 ##??      $sl = 0 if $StC;
    }
 # reset auto-exit timer if the user did do something
-#   $autox = 0 if $totev;
+   if ($totev > 10) {
+      $autox = 0;
+      $last_activity = $now;
+   }
 
 # record meter changes
 ##   &Xmeterchanges;
@@ -1984,8 +2005,6 @@ sub Xupdate {
       "Xupdate: exited after ",$now-$start," seconds, $totev events\n"; }
    if ($DEBUG > 1 and $autox) { print DBFILE
       "Xupdate: auto-exit activated, after ",$now-$start," seconds\n"; }
-   
-   $last_activity = $now if ($totev > 10);
 }
 # ------------------------------------------------------------------------------
 sub XfastUpdate {
@@ -2461,10 +2480,11 @@ sub XSubmit {
    return unless $wrunning;
    $smscmd{$Task} = '' if ($level == 0);
    if ( $smscmd{$Task} ) {
-      my $pressed = $XMW->Dialog(-title => "$SuiteList: submit $Task?",
-                   -text  => "submit $Task with command\n$smscmd{$Task}",
-                   -bitmap => 'question',
-                   -buttons => [ 'OK', 'Cancel' ])->Show;
+##      my $pressed = $XMW->Dialog(-title => "$SuiteList: submit $Task?",
+##                   -text  => "submit $Task with command\n$smscmd{$Task}",
+##                   -bitmap => 'question',
+##                   -buttons => [ 'OK', 'Cancel' ])->Show;
+      my $pressed = 'OK';
       if ( $pressed eq 'OK' ) {
          foreach ( qw/active submitted/ ) {
             if ( $_ eq $STSGNF[$VAR_V{$Task}] ) {
@@ -2476,15 +2496,17 @@ sub XSubmit {
                return;
             }
          }
+	 XnewManualSubmit($Task);
 	 if ( Jsubmit($Task,1,1) ) {
-	    XnewManualSubmit($Task);
 	    $smscmd{$Task} = '';
          } else {
 	    $XMW->Dialog(-title => "$SuiteList: Internal error:",
 			 -text  => "Cannot submit $Task, please try again",
 			 -bitmap => 'error',
 			 -buttons => [ 'OK' ])->Show;
-	 } 
+	    delete $Manually_submitted{$Task};
+	    &XshowEmoticon($Task,$VAR_V{$Task});
+	 }
       }
    } else {
       if ( Jsubmit($Task,0,1) ) {
@@ -2493,7 +2515,7 @@ sub XSubmit {
          XSubmit($Task,1);
       } else {
          $XMW->Dialog(-title => "$SuiteList: Internal error:",
-		      -text  => "Cannot submit $Task, please try again",
+		      -text  => "Could not submit $Task, please try again",
 		      -bitmap => 'error',
 		      -buttons => [ 'OK' ])->Show;
       }
@@ -2917,7 +2939,7 @@ sub XstartmSMS {
    for ( keys %VAR_V ) { $VAR_V{$_} = $STSGNF{unknown}; }  # force repaint
    &WsendRequest('_state',\&WevalPL);  # no delay here
    $XMW->Unbusy;
-   my $text = "mini-SMS is restarted in the halted state. Sort out eventual inconsistencies before resuming.";
+   my $text = "mini-SMS is restarted in the halted state. You may need to sort out eventual inconsistencies before resuming. To do so, press 'OK' now and resume by choosing 'Control' -> 'Resume normal exectution' from the menu later. If happy with the current state press 'Resume now'.";
    my $pressed = $XMW->Dialog(-title => "Server halted",
 			      -text  => $text,
 			      -bitmap => 'info',
@@ -2977,25 +2999,27 @@ sub XnewManualSubmit {
 	}
     }
     $Manually_submitted{$Task} = 1;
+    &XshowEmoticon($Task,$STSGNF{queued});
 }
 # ------------------------------------------------------------------------------
 sub XshowEmoticon {
 # display emoticon for manually submitted tasks that complete or abort
     my($path,$status) = @_;
-    for my $task ( keys %Manually_submitted ) {
-	if ( $path eq $task ) {
-	    my $xemoticon = $Xemoticon{$path};
-	    $xemoticon->destroy if ( Tk::Exists($xemoticon) );
-	    delete $Xemoticon{$path};
-	    if ($status == $STSGNF{complete}) {
-		$Xemoticon{$path} = $Xnode{$path}->parent->parent->Label(-image=>'smile')
-		    ->pack(-side=>'left',-fill=>'y');
-	    } elsif ($status == $STSGNF{aborted}) {
-		$Xemoticon{$path} = $Xnode{$path}->parent->parent->Label(-image=>'frown')
-		    ->pack(-side=>'left',-fill=>'y');
-	    }
+    my %image = ( 'complete'=>'smile','aborted'=>'frown' );
+    my $xemoticon = $Xemoticon{$path};
+    if ( exists $Manually_submitted{$path} ) {
+	my $image = $image{$STSGNF[$status]} || 'tense';
+	if ( Tk::Exists($xemoticon) ) {
+	    $xemoticon->configure(-image=>$image);
+	} else {
+	    $Xemoticon{$path} = $Xnode{$path}->parent->parent->Label(-image=>$image)
+		->pack(-side=>'left',-fill=>'y');
 	}
+    } else {
+	$xemoticon->destroy if ( Tk::Exists($xemoticon) );
+	delete $Xemoticon{$path};
     }
+    &XfastUpdate();
 }
 # ------------------------------------------------------------------------------
 sub JfindEdit{
@@ -3524,6 +3548,29 @@ sub readCKPF {
 # update repeat variable
 	   Xrepeat($path) if (exists $REPEAT{$path});
 # what about meters?
+	   if ( not $qopen ) {
+# propagate status upwards
+	      next if ($STSGNF[$status] eq 'suspended');  # breaks propagation
+##	      next if ($STSGNF[$status] eq 'queued');  # is this right ??
+	      my $i = $VarNumber{$path};
+	      my $noac = 1;
+	      do {
+		 $i = $VarParent[$i];
+		 my $path = $VarNumber[$i];
+		 if ($STSGNF[$status] eq 'complete') {
+		    my $all_complete = 1;
+		    for my $child ( split(' ',$SUBNODES{$path}) ) {
+		       if ($VAR_V{$child} != $status) {
+			  $all_complete = 0;
+			  last;
+		       }
+		    }
+		    last unless($all_complete);
+		    $noac = 0;
+		 }
+		 XnodeStC($path,$STSGNF[$status],$noac);
+	      } while ($i);
+	   }
        }
    }
    close(CKPFILE) if $qclose;
