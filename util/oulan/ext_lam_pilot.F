@@ -344,6 +344,8 @@
              CYCLE PAR_BCLE
            ENDIF
 
+!OV: ICQNV is uninitialized below, assume 0 (???)
+           ICQNV = 0
 !          ICQNV = INT(Z_DONNEES(ID+2,JO))
 !          INSTD = KBITLU(ICQNV,6,1)
 !          ISURF = KBITLU(ICQNV,7,1)

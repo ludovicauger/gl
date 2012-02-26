@@ -515,7 +515,9 @@ END IF
 !             0006 01 DESCENDING(DES)
 !             0007 01 MISSING VALUE
 
-
+!OV: IPHASE and ISIST may be undefined after the loop, set them to zero (??)
+                IPHASE = 0
+                ISIST = 0
                 DO J=1,21
                   IF( VALUES(J).LT.1.E+38 ) THEN
                           IF( NTDEXP(J).EQ.8004) IPHASE=NINT(VALUES(J))
