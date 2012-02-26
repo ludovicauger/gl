@@ -4,6 +4,7 @@ C Jan-2011 P. Marguinaud Thread-safe LFI
       USE LFIMOD, ONLY : LFICOM
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE SAMIO_MOD
 C****
 C        Sous-programme charge des Lectures de DOnnees du logiciel LFI,
 C     *SAUF* pour les articles d'index de type caractere.
@@ -30,13 +31,24 @@ C
 #else
       INTEGER KTAB (LFI%JPLARD*KFACTM)
 #endif
+      LOGICAL :: LLSAMIO
 #include "lficom_mt.h"
 C
 C        LECTURE .
 C
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('LFILDO_MT',0,ZHOOK_HANDLE)
-      READ (UNIT=KNUMER,REC=KREC,ERR=901,IOSTAT=KREP) KTAB
+C
+      LLSAMIO = SAMIO_HAS_OPENED(KNUMER)
+      IF (LLSAMIO) THEN
+#ifdef USE_SAMIO
+        CALL SAMIO_READ (UNIT=KNUMER,REC=KREC,ERR=901,IOSTAT=KREP, 
+     &        ARRAY=KTAB)
+        IF (KREP /= 0) GOTO 901
+#endif
+      ELSE
+        READ (UNIT=KNUMER,REC=KREC,ERR=901,IOSTAT=KREP) KTAB
+      ENDIF
 C
       IF (LFI%LMISOP) THEN
         WRITE (UNIT=LFI%NULOUT,FMT=*)

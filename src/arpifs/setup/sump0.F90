@@ -140,7 +140,6 @@ lompdist=.false.
 lsync_slcom=.false.
 lsync_trans=.false.
 ndistio=0
-ndistio=0
 lwrgridalltoall=.false.
 lwrgridunscramble=.false.
 lusewrgridall=.false.
@@ -211,10 +210,15 @@ write(iu,'('' NCOMBFLEN  '',I12)') ncombflen
 write(iu,'('' LSYNC_SLCOM  '',L2)') lsync_slcom
 write(iu,'('' LSYNC_TRANS  '',L2)') lsync_trans
 write(iu,'('' LOMPDIST = '',L2,'' LSLONDEM = '',L2)')LOMPDIST,LSLONDEM
-write(iu,'('' NOUTTYPE = '',I2,'' NSTRIN = '',I2,'' NSTROUT = '',I2)') &
+write(iu,'('' NOUTTYPE = '',I2,'' NSTRIN = '',I4,'' NSTROUT = '',I4)') &
  & NOUTTYPE,NSTRIN,NSTROUT  
-write(iu,'('' NFLDIN = '',I2)') NFLDIN
+write(iu,'('' NFLDIN = '',I4)') NFLDIN
 write(iu,*)' LSPLITOUT = ',LSPLITOUT,' NWRTOUT = ',NWRTOUT
+write(iu,*)' L_GATHERV_WRGP = ',L_GATHERV_WRGP,' M_BARRINC_DIWRGIRD = ',M_BARRINC_DIWRGRID
+write(iu,'('' LUSEWRGRIDALL  '',L2)') lusewrgridall
+write(iu,'('' LWRGRIDALLTOALL  '',L2)') lwrgridalltoall
+write(iu,'('' LWRGRIDOPENMP  '',L2)') lwrgridopenmp
+write(iu,'('' LWRGRIDUNSCRAMBLE  '',L2)') lwrgridunscramble
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMP0',1,ZHOOK_HANDLE)
