@@ -73,7 +73,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZLON(:),ZLAT(:)
 REAL(KIND=JPRB) :: ZTLON, ZDLON
 INTEGER(KIND=JPIM) :: IDLON, IREP, IREPN, IREPO
 INTEGER(KIND=JPIM) :: IBLK, IEND, IOFF, IPCT, IST, JSTGLO, JL
-LOGICAL :: LLANA
+LOGICAL :: LLANA, LLPR
 CHARACTER :: CLDAT*8, CLTIM*10, CLCONF*9
 CHARACTER(len=20) :: CL_dbname
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -115,10 +115,12 @@ IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
 !  - 1 -  Mise a jour de l'ebauche si mode incremental
 !         --------------------------------------------
 
+LLPR = (MYPROC <= 1)
+
 IF ( LAEINC ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,A27)') CLTIM(1:2),':',CLTIM(3:4), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A27)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         Debut maj ebauche '  
 
   IF (LINFLAT) THEN
@@ -128,7 +130,7 @@ IF ( LAEINC ) THEN
   ENDIF
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,A17)') CLTIM(1:2),':', &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A17)') CLTIM(1:2),':', &
    & CLTIM(3:4),':',CLTIM(5:6),' Fin maj ebauche '  
 
   CALL FLUSH(NULOUT)
@@ -139,7 +141,7 @@ ENDIF
 !         -------------------------------------------------
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
-WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':',CLTIM(3:4), &
+IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':',CLTIM(3:4), &
  & ':',CLTIM(5:6),'         Debut stat. ebauche '  
 
 IREPO=0
@@ -147,7 +149,7 @@ IREPN=0
 CALL CALIFE(IREPO,IREPN)
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
-WRITE(NULERR,'(A2,A1,A2,A1,A2,A19)') CLTIM(1:2),':', &
+IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A19)') CLTIM(1:2),':', &
  & CLTIM(3:4),':',CLTIM(5:6),' Fin stat. ebauche '  
 
 CALL FLUSH(NULOUT)
@@ -158,7 +160,7 @@ CALL FLUSH(NULOUT)
 
 IF (LOBS) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,A33)') CLTIM(1:2),':',CLTIM(3:4), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A33)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         Initialisations sur obs.'  
 
   CALL CASINO
@@ -167,7 +169,7 @@ IF (LOBS) THEN
 !  IF (CL_dbname == 'ECMA') CALL CAREDO
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':', &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':', &
    & CLTIM(3:4),':',CLTIM(5:6), &
    & ' Fin initialisation sur obs. '  
 ENDIF
@@ -233,7 +235,7 @@ ENDIF
 
 IF ( LAEOMF ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         1er calcul des residus '  
 
   NRESECR = 1
@@ -249,7 +251,7 @@ IF ( LAEOMF ) THEN
   IF ( NAEINC == 1 ) CALL CAIFC1
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':', &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':', &
    & CLTIM(3:4),':',CLTIM(5:6),' Fin 1er calcul residus '  
 
   IF ( LAVORO ) THEN
@@ -290,7 +292,7 @@ ENDIF
 
 IF ( LAECHK ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         Debut controle qualite '  
 
   WRITE (NULOUT,602)
@@ -298,7 +300,7 @@ IF ( LAECHK ) THEN
   WRITE (NULOUT,603)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':', &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':', &
    & CLTIM(3:4),':',CLTIM(5:6),&
    & ' Fin controle qualite '  
 
@@ -336,7 +338,7 @@ CALL FLUSH(NULOUT)
 
 IF ( LLANA ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',CLTIM(3:4), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         Debut analyses '  
 
   WRITE (NULOUT,701)
@@ -358,7 +360,7 @@ IF ( LLANA ) THEN
   CALL CANACO(2)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,A18)') CLTIM(1:2),':', &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A18)') CLTIM(1:2),':', &
    & CLTIM(3:4),':',CLTIM(5:6),' Fin analyses ! '  
 
   IF ( LAVOAN ) THEN
@@ -426,7 +428,7 @@ IF ( LAEICS .AND. LISSEW ) CALL CAEINCW
 
 IF ( LAEOMN ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         Debut residus analyses '  
 
   NRESECR = 2
@@ -438,7 +440,7 @@ IF ( LAEOMN ) THEN
   CALL CADAVR
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':', &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':', &
    & CLTIM(3:4),':',CLTIM(5:6),' Fin residus analyses '  
 
   CALL FLUSH(NULOUT)

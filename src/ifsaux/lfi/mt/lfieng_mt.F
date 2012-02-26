@@ -4,6 +4,7 @@ C Jan-2011 P. Marguinaud Thread-safe LFI
       USE LFIMOD, ONLY : LFICOM
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE MPL_DATA_MODULE, ONLY : MPL_RANK
 C****
 C        THIS SUBROUTINE PRINTS STANDARD MESSAGES FROM LFI INDEXED-
 C     FILE SOFTWARE, ABORTING PROGRAM IF REQUIRED.
@@ -165,6 +166,7 @@ C        Search for "useful" length of argument CDACTI.
 C        (i.e. not taking into account any blank characters at the end)
 C
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (MPL_RANK.GT.1) RETURN
       IF (LHOOK) CALL DR_HOOK('LFIENG_MT',0,ZHOOK_HANDLE)
       IDECBL=0
 C

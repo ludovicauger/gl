@@ -135,8 +135,10 @@ if (MYPROC == 1) write(0,*) 'Entering SHUFFLE_ODB for '//trim(cltransmode)
 
 iuptra = NUPTRA
 NUPTRA = -9999 ! Turn translator mode on
-write(6,*) 'PERSO TURN NUPTRA ',iuptra,NUPTRA; call flush(6)
-write(0,*) 'PERSO TURN NUPTRA ',iuptra,NUPTRA; call flush(0)
+if (MYPROC == 1) then
+  write(6,*) 'PERSO TURN NUPTRA ',iuptra,NUPTRA; call flush(6)
+  write(0,*) 'PERSO TURN NUPTRA ',iuptra,NUPTRA; call flush(0)
+endif
 
 j = isopendb(dbase_in)
 is_writable = force_writable

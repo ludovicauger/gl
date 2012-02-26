@@ -65,7 +65,7 @@ CHARACTER(LEN=120) :: YLINE
 CHARACTER(LEN=1)   :: YLTEST
 INTEGER            :: ILEN,ILEY,INDL,IND1,IRET
 INTEGER            :: J,JA, JFILE
-LOGICAL            :: LLOPENED
+LOGICAL            :: LLOPENED,LLPR
 !
 CHARACTER(LEN=1),DIMENSION(26) :: YLO=(/'a','b','c','d','e','f','g','h', &
       'i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z'/) 
@@ -77,6 +77,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_POS_SURF:POSNAM',0,ZHOOK_HANDLE)
+!!LLPR=PRESENT(KLUOUT)
+LLPR=.FALSE.
 OFOUND=.FALSE.
 ILEN=LEN(HDNAML)
 !
@@ -90,7 +92,7 @@ DO JFILE=1,2
          IF (IRET /= 0) THEN
            INQUIRE(KULNAM,OPENED=LLOPENED)
            IF (LLOPENED) THEN
-             IF (PRESENT(KLUOUT)) &
+             IF (LLPR) &
                WRITE(KLUOUT,FMT=*) 'MODE_POS_SURF : read error in namelist file unit ',KULNAM 
                CALL ABOR1_SFX('MODE_POS_SURF: read error in namelist file')
            ELSE
@@ -113,7 +115,7 @@ DO JFILE=1,2
 !                 NAMELIST FOUND : RETURN
                        BACKSPACE(KULNAM)
                        OFOUND=.TRUE.
-                       IF (PRESENT(KLUOUT)) WRITE(KLUOUT,FMT=*) '-- namelist ',HDNAML,' read'
+                       IF (LLPR) WRITE(KLUOUT,FMT=*) '-- namelist ',HDNAML,' read'
                        IF (LHOOK) CALL DR_HOOK('MODE_POS_SURF:POSNAM',1,ZHOOK_HANDLE)
                        RETURN
                   ENDIF
@@ -127,8 +129,7 @@ ENDDO
 
 REWIND(KULNAM)
 ! end of file: namelist name not found
-IF (PRESENT(KLUOUT)) &
- WRITE(KLUOUT,FMT=*)  &
+IF (LLPR) WRITE(KLUOUT,FMT=*)  &
  '-- namelist ',HDNAML,' not found: default values used if required' 
 IF (LHOOK) CALL DR_HOOK('MODE_POS_SURF:POSNAM',1,ZHOOK_HANDLE)
 !------------------------------------------------------------------

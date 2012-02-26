@@ -64,7 +64,7 @@ C
 C
 C         Envoi d'une banniere.
 C
-      WRITE (UNIT=LFI%NULOUT,FMT='(///)')
+COV      WRITE (UNIT=LFI%NULOUT,FMT='(///)')
 C
       IF (LFI%LFRANC) THEN
         WRITE (UNIT=CLMESS,
@@ -188,7 +188,7 @@ C
 C
       ENDIF
 C
-      WRITE (UNIT=LFI%NULOUT,FMT='(//)')
+COV      WRITE (UNIT=LFI%NULOUT,FMT='(//)')
 C**
 C     3.  -  RENSEIGNEMENTS INDIVIDUALISES SUR LES ARTICLES LOGIQUES.
 C            (DONNEES, ET SUR OPTION TROUS REPERTORIES DANS L'INDEX)
@@ -416,11 +416,11 @@ C
      S             FMT='(I7,''-eme article de donnees: "'',A,
      S             ''",'',I7,'' mots, position'',I9,'' a'',I9)')
      S       INALDI,LFI%CNOMAR(IXC(J,IRGPIM)),ILONGA,IPOSDE,IPOSFI
-          ELSE
-            WRITE (UNIT=LFI%NULOUT,
-     S             FMT='(I7,''-th data record: "'',A,''",'',I7,
-     S             '' words, position'',I9,'' to'',I9)')
-     S       INALDI,LFI%CNOMAR(IXC(J,IRGPIM)),ILONGA,IPOSDE,IPOSFI
+COV          ELSE
+COV            WRITE (UNIT=LFI%NULOUT,
+COV     S             FMT='(I7,''-th data record: "'',A,''",'',I7,
+COV     S             '' words, position'',I9,'' to'',I9)')
+COV     S       INALDI,LFI%CNOMAR(IXC(J,IRGPIM)),ILONGA,IPOSDE,IPOSFI
           ENDIF
 C
         ELSE
@@ -434,13 +434,13 @@ C
      S             I8,'' >'')')
      S   INALDI,LFI%CNOMAR(IXC(J,IRGPIM)),ILONGA,IPOSDE,
      S   IPOSFI,IDERPU-IPOSFI
-          ELSE
-            WRITE (UNIT=LFI%NULOUT,
-     S       FMT='(I7,''-th data record: '''''',A,
-     S       '''''','',I7,'' words, position'',I9,'' to'',I9,'' <'',
-     S       SP,I8,'' >'')')
-     S   INALDI,LFI%CNOMAR(IXC(J,IRGPIM)),ILONGA,IPOSDE,
-     S   IPOSFI,IDERPU-IPOSFI
+COV          ELSE
+COV            WRITE (UNIT=LFI%NULOUT,
+COV     S       FMT='(I7,''-th data record: '''''',A,
+COV     S       '''''','',I7,'' words, position'',I9,'' to'',I9,'' <'',
+COV     S       SP,I8,'' >'')')
+COV     S   INALDI,LFI%CNOMAR(IXC(J,IRGPIM)),ILONGA,IPOSDE,
+COV     S   IPOSFI,IDERPU-IPOSFI
           ENDIF
 C
         ENDIF
@@ -456,11 +456,11 @@ C
      S ''-eme TROU repertorie dans l''''index, longueur reutilisable:'',
      S         I7,'' mots, position'',I9,'' a'',I9)')
      S   INTROI,ILONGA,IPOSDE,IPOSFI
-        ELSE
-          WRITE (UNIT=LFI%NULOUT,FMT='(TR1,5(''=''),''>'',T10,I6,
-     S ''-th HOLE cataloged within index, re-usable length:'',
-     S         I7,'' words, position'',I9,'' to'',I9)')
-     S   INTROI,ILONGA,IPOSDE,IPOSFI
+COV        ELSE
+COV          WRITE (UNIT=LFI%NULOUT,FMT='(TR1,5(''=''),''>'',T10,I6,
+COV     S ''-th HOLE cataloged within index, re-usable length:'',
+COV     S         I7,'' words, position'',I9,'' to'',I9)')
+COV     S   INTROI,ILONGA,IPOSDE,IPOSFI
         ENDIF
 C
       ENDIF
@@ -493,10 +493,10 @@ C
      S           '' logical records of data and'',I6,
      S           '' holes within index listed'',TR3,8(''-''),//)')
      S    INALDI,INTROI
-        ELSE
-          WRITE (UNIT=LFI%NULOUT,FMT='(//,T5,8(''-''),TR3,I7,
-     S       '' logical records of data listed'',TR3,8(''-''),//)')
-     S    INALDI
+COV        ELSE
+COV          WRITE (UNIT=LFI%NULOUT,FMT='(//,T5,8(''-''),TR3,I7,
+COV     S       '' logical records of data listed'',TR3,8(''-''),//)')
+COV     S    INALDI
         ENDIF
 C
       ENDIF
@@ -515,7 +515,7 @@ C
 C
         CALL LFIEMS_MT (LFI, KNUMER,INIMES,IREP,LLFATA,
      S                  CLMESS,CLNSPR,CLACTI)
-        WRITE (UNIT=LFI%NULOUT,FMT='(///)')
+COV        WRITE (UNIT=LFI%NULOUT,FMT='(///)')
       ELSE
         IREP=-16
       ENDIF
