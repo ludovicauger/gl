@@ -106,7 +106,9 @@ my $DECOMPOSITION = '2D';
    'BDDIR'          => '$HM_REV/testbed_data/$BDLIB/',
    'OBDIR'          => '$HM_REV/testbed_data/observations/',
    'CLIMDIR'        => '$HM_REV/testbed_data/climate/$DOMAIN/$PHYSICS',
+   'JBDIR'          => '$HM_REV/testbed_data/jb_data',
   },
+
   'ecgate' => {
    'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
@@ -114,21 +116,11 @@ my $DECOMPOSITION = '2D';
    'LARGE_EC_BD' => 'yes',
   },
 
-  'gimle' => {
-   'BDDIR'      => '/nobackup/smhid9/sm_uandr/HARMONIE/testbed_data/37h1/9662/$BDLIB/archive/@YYYY@/@MM@/@DD@/@HH@/',
-   'OBDIR'      => '/nobackup/smhid9/sm_uandr/HARMONIE/testbed_data/37h1/9662/observations',
-  },
-
   'njord' => {
    'OBSMONITOR'     => 'no',
    'BDDIR'          => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
    'OBDIR'          => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/obs',
    'ARCHIVE_ECMWF'  => 'no',
-  },
-
-  'nrlx019.dyn.smhi.se' => {
-   'BDDIR'      => '/local_disk/local/data/$BDLIB/',
-   'OBDIR'      => '/local_disk/local/data/obs/',
   },
 
   'pc2640' => {
@@ -698,7 +690,8 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
    $starter .= "DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
    $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
  }
- $starter .= "AUTOEXIT=1";
+ $starter .= "AUTOEXIT=1 mSMS_WEBPORT=2 ";
+
 
  print"\nStarting new experiment with:\n  $starter\n";
  my $iret=system($starter);
@@ -716,7 +709,9 @@ sub submission_host_defs{
   my $mod_host;
   # Default size
   $mod_size="BIG";
-  if ( $sub_domain eq "TEST_11" || $sub_domain eq "TEST_8" || $sub_domain eq "TEST_2.5" || $sub_domain eq  "TEST_11_BIG" || $sub_domain eq "IRELAND150" ) {
+  if ( $sub_domain eq "TEST_11"  || $sub_domain eq "TEST_8"      || 
+       $sub_domain eq "TEST_2.5" || $sub_domain eq "TEST_11_BIG" || 
+       $sub_domain eq "IRELAND150" || $sub_domain eq "MUSC" ) {
     $mod_size="SMALL";
   }
   # Modify if host is similar to others
@@ -727,6 +722,7 @@ sub submission_host_defs{
 
   # Set PEs depending on domain and if 1D or 2D decomposition
   my %submission_test_defs = (
+
     'default' => {
        # Set PEs depending on domain
        'SMALL' => {
