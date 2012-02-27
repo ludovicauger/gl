@@ -349,8 +349,13 @@ MODULE fa_and_grib
   
   IMPLICIT NONE
   
+
+  INTEGER, PARAMETER :: param_id_max = 254
   INTEGER(KIND=jpim) :: i,j,ii,iis
   CHARACTER(LEN=10)  :: cmodel
+  LOGICAL            :: lfirst
+
+ 
 
   IF (set_trans_tab) CALL init_trans
 
@@ -359,15 +364,26 @@ MODULE fa_and_grib
    IF ( TRIM(trans_tab(i)%full_name) == 'COVER001' ) iis = i
   ENDDO
 
-  DO j=1,254
+  DO j=1,1000
 
+   IF ( j <= param_id_max ) &
    WRITE(6,'(A,1X,I3.3)')'Parameter:',j
  
    ii=0
    cmodel = ' HARMONIE '
+   lfirst = .TRUE.
    DO i=1,numtrans
     IF ( trans_tab(i)%par /= j ) CYCLE
     ii = ii + 1
+
+    IF ( lfirst ) THEN
+      IF ( j > param_id_max ) THEN
+        WRITE(6,'(A,1X,I3.3)')'Parameter:',j
+        WRITE(6,*)'ERROR: FORBIDDEN GRIB PARAMETER'
+      ENDIF
+      lfirst = .FALSE.
+    ENDIF
+
     IF ( i >= iis ) cmodel = ' SURFEX'
     WRITE(6,'(I4,A10,1X,A,4(I5),1X,A)') &
                ii,cmodel,               &
