@@ -1814,7 +1814,7 @@ sub Xrepeat {
 # ------------------------------------------------------------------------------
 sub XnodeStC {
 # XnodeStC: register a node status change in the graphical monitor
-# synopsis: XnodeStC($path,$status)
+# synopsis: XnodeStC($path,$status[,$noac])
 # author: Ole Vignes, 9 November 2000
    my($path,$status,$noac) = @_;
    my ($nstat, $item);
@@ -1861,7 +1861,7 @@ sub XnodeStC {
   if ( $path eq "/" ) {
 
 # alarm if complete or aborted
-     if ( $status eq "complete" or ($status eq "aborted" and not $alarmed_aborted) ) {
+     if ( $status eq "complete" or ($wrunning and $status eq "aborted" and not $alarmed_aborted) ) {
         $XMW -> bell;
         if ( Tk::Exists( $XnotifyLabel ) ) {
            $XnotifyLabel -> configure( -text => "mini-SMS became $status at\n$curlog",
@@ -2878,7 +2878,7 @@ sub XstartmSMS {
       my $text = "Found $mSpidf in $HM_DATA. This indicates that mSMS is already running, unless it was killed. If you are absolutely sure mSMS is not running, you may proceed.";
       if ( ($XMW->Dialog(-title => "$SuiteList: remove $mSpidf?",
 			 -text  => $text,
-			 -bitmap => 'question',
+			 -bitmap => 'info',
 			 -buttons => [ 'OK','Cancel' ])->Show) eq 'OK' ) {
 	 unlink $mSpidf;
       } else {
@@ -2890,7 +2890,7 @@ sub XstartmSMS {
 	  "from the last written checkpoint file.\n";
       return unless( ($XMW->Dialog(-title => "$SuiteList: restart mSMS?",
 				   -text  => $text,
-				   -bitmap => 'question',
+				   -bitmap => 'info',
 				   -buttons => [ 'OK','Cancel' ])->Show)
 		     eq 'OK' );
    }
@@ -2933,6 +2933,7 @@ sub XstartmSMS {
       alert("mini-SMS seems to have started, but does not accept connections!");
       return;
    }
+   $alarmed_aborted = 1;
    $XMW->Busy;
    &WnewServer();
    &WsendRequest('',\&WevalPL);  # to be consistent with server
@@ -3551,24 +3552,19 @@ sub readCKPF {
 	   if ( not $qopen ) {
 # propagate status upwards
 	      next if ($STSGNF[$status] eq 'suspended');  # breaks propagation
-##	      next if ($STSGNF[$status] eq 'queued');  # is this right ??
 	      my $i = $VarNumber{$path};
-	      my $noac = 1;
+	      my $noac = exists $Manually_submitted{$path};
 	      do {
 		 $i = $VarParent[$i];
 		 my $path = $VarNumber[$i];
-		 if ($STSGNF[$status] eq 'complete') {
-		    my $all_complete = 1;
-		    for my $child ( split(' ',$SUBNODES{$path}) ) {
-		       if ($VAR_V{$child} != $status) {
-			  $all_complete = 0;
-			  last;
-		       }
-		    }
-		    last unless($all_complete);
-		    $noac = 0;
+		 my $maxstat = 0;
+		 for my $child ( split(' ',$SUBNODES{$path}) ) {
+		     if ($VAR_V{$child} > $maxstat) {
+			 $maxstat = $VAR_V{$child};
+		     }
 		 }
-		 XnodeStC($path,$STSGNF[$status],$noac);
+		 $VAR_V{$path} = $maxstat;
+		 XnodeStC($path,$STSGNF[$maxstat],$noac);
 	      } while ($i);
 	   }
        }
