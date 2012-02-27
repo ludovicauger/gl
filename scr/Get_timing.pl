@@ -69,6 +69,8 @@ unless (@ARGV) {
 
            $dtg = substr($dtg, 7,20);
 
+           next unless $dtg =~/:/ ;
+
            ($time,$date) = split(/ /,$dtg) ;
            ($d,$m,$y)    = split(/\./,$date) ;
            ($h,$mi,$s)   = split(/\:/,$time) ;
