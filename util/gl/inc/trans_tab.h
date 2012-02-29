@@ -1624,6 +1624,12 @@ i = i + 1
 trans_tab( i ) = trans('SWU_ISBA_5      ',' ',' ',1,001,119,t%lev+5,105,'SW up band 5') 
 i = i + 1
 trans_tab( i ) = trans('SWU_ISBA_6      ',' ',' ',1,001,119,t%lev+6,105,'SW up band 6') 
+i = i + 1
+trans_tab( i ) = trans('RUNOFF_ISBA     ',' ',' ',1,001,128,t%lev,105,'Runoff')
+i = i + 1
+trans_tab( i ) = trans('DRAIN_ISBA      ',' ',' ',1,001,129,t%lev+1,105,'Drainage - exceedence of field capacity')
+i = i + 1
+trans_tab( i ) = trans('SNOMLT_ISBA     ',' ',' ',1,001,099,t%lev,105,'Snow melt')
 
 !
 ! Town Energy Balance model
@@ -1839,6 +1845,12 @@ i = i + 1
 trans_tab( i ) = trans('SWU_5             ',' ',' ',1,001,119,005,105,'SW up band 5') 
 i = i + 1
 trans_tab( i ) = trans('SWU_6             ',' ',' ',1,001,119,006,105,'SW up band 6') 
+i = i + 1
+trans_tab( i ) = trans('RUNOFF            ',' ',' ',1,001,128,t%lev,105,'Runoff')
+i = i + 1
+trans_tab( i ) = trans('DRAIN             ',' ',' ',1,001,129,t%lev+1,105,'Drainage - exceedence of field capacity')
+i = i + 1
+trans_tab( i ) = trans('SNOMLT            ',' ',' ',1,001,099,t%lev,105,'Snow melt')
 
 ! Extra yet unknown SURFEX variables
 i = i + 1
