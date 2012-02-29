@@ -117,8 +117,8 @@ SUBROUTINE fl(infile,klun)
        key%fmin = MINVAL(gpwrk)
        key%fmax = MAXVAL(gpwrk)
        key%fmen = SUM(gpwrk)/FLOAT(geo%nlon*geo%nlat)
-       key%fstd= SQRT( SUM(gpwrk*gpwrk)/FLOAT(geo%nlon*geo%nlat) - &
-                      (SUM(gpwrk)/FLOAT(geo%nlon*geo%nlat))**2)
+       key%fstd= SQRT( ABS(SUM(gpwrk*gpwrk)/FLOAT(geo%nlon*geo%nlat) - &
+                      (SUM(gpwrk)/FLOAT(geo%nlon*geo%nlat))**2))
     ENDIF
 
     IF (lgribprint) THEN
