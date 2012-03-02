@@ -25,17 +25,20 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
  ! Local variable
 
- INTEGER(KIND=jpim) :: ikey,i,j,u_ind,v_ind
+ INTEGER(KIND=jpim) :: ikey,i,j,u_ind,v_ind,nreadkey_orig
 
  TYPE(gribkey) :: inkey,climkey
 
  !------------------------------------------------------------------------------
-
  !        
- ! Derived quantities
+ ! Loop over all postprocessing variables.
+ ! I.e. the ones that have been defined in the pppkey.
+ ! Restore the old nreadkey for usage further down
  !
 
- DO j=nreadkey+1-npppkey,nreadkey
+ nreadkey_orig = nreadkey-npppkey
+
+ DO j=nreadkey_orig+1,nreadkey
 
    IF (readkey(j)%pos == -1 ) THEN
 
@@ -71,7 +74,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
         inkey%ppp = 062
         inkey%lll = 000
         inkey%ttt = 105
-        CALL soft_check_key(inkey,readkey,nreadkey)
+        CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
 
         IF ( inkey%pos /= -1 ) THEN
 
@@ -83,7 +86,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 063
            inkey%lll = 000
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -92,7 +95,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 079
            inkey%lll = 000
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -101,7 +104,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 078
            inkey%lll = 000
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -110,7 +113,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 201
            inkey%lll = 000
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -119,7 +122,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 204
            inkey%lll = 000
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -138,7 +141,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 061
            inkey%lll = 457
            inkey%ttt = 105 
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -147,7 +150,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 062
            inkey%lll = 457
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -156,7 +159,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 063
            inkey%lll = 457
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -165,7 +168,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 064
            inkey%lll = 457
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -197,12 +200,12 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
         inkey%ttt = 105
         CALL soft_check_key(inkey,readkey,nreadkey)
         ikey = inkey%pos
-        allfld(:,:,ikey)=0.
+        allfld(:,:,ikey)=0._jprb
 
         inkey%ppp = 079
         inkey%lll = 000
         inkey%ttt = 105
-        CALL soft_check_key(inkey,readkey,nreadkey)
+        CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
 
         IF ( inkey%pos /= -1 ) THEN
 
@@ -214,7 +217,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 078
            inkey%lll = 000
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -223,7 +226,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 201
            inkey%lll = 000
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -232,7 +235,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 204
            inkey%lll = 000
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -249,7 +252,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 062
            inkey%lll = 457
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -258,7 +261,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 063
            inkey%lll = 457
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -267,7 +270,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            inkey%ppp = 064
            inkey%lll = 457
            inkey%ttt = 105
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
            ENDIF
@@ -276,8 +279,10 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
      CASE(66)
 
-        ! Snow
+        !
+        ! Snow depth
         ! Rescale kg/m2 -> m3/m3
+        !
 
         inkey = readkey(j)
         CALL soft_check_key(inkey,readkey,nreadkey)
