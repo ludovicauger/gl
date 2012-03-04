@@ -10,7 +10,8 @@
 # It will read the definition and checkpoint files, if found.
 
 BEGIN {
-   push @INC,"$ENV{HM_LIB}/msms";
+   $msmsdir = "$ENV{HM_LIB}/msms";
+   push @INC,$msmsdir;
    push @INC,$ENV{PERLTKDIR} if (exists $ENV{PERLTKDIR});
 }
 
@@ -28,7 +29,7 @@ use File::Basename;
 ## Check proper invocation
 die "Usage: Harmonie mon\n" unless (exists $ENV{EXP} and exists $ENV{HM_DATA});
 $exp = $ENV{EXP};
-$HM_DATA = $ENV{HM_DATA};
+$HX_DATA = $ENV{HM_DATA};
 
 ## Get options
 $DEBUG = 0;
@@ -63,12 +64,12 @@ for (my $ntry=0; $ntry<$maxtry; $ntry++) {
 ## Check suite definition file
 if ($msms) {
    $die_msg = "mXCdp aborts because no definition file was found"
-       . " for playfile '$msms' in $HM_DATA" unless( -s "$msms.def" );
+       . " for playfile '$msms' in $HX_DATA" unless( -s "$msms.def" );
 } else {
    # Determine suite def file from most recently modified checkpoint file
    my $minckpfage = 99999;
    my $ckpf = '';
-   for my $file ( <$HM_DATA/*.check> ) {
+   for my $file ( <$HX_DATA/*.check> ) {
       my $age = -M $file;
       if ( $age < $minckpfage ) {
 	 $minckpfage = $age;
@@ -79,7 +80,7 @@ if ($msms) {
       $msms = $1;
    } else {
       $die_msg = "mXCdp aborts because no scheduler is running"
-	  . " and no checkpoint file was found in $HM_DATA";
+	  . " and no checkpoint file was found in $HX_DATA";
    }
 }   
 
@@ -221,7 +222,7 @@ sub WgetServerURL {
    if (-r $wsfile) {
       chomp($webhome = qx(cat $wsfile));
    } else {
-      $webhome = "$HM_DATA/";
+      $webhome = "$HX_DATA/";
    }
    return $webhome;
 }
@@ -406,7 +407,7 @@ sub mygetppid {
    my $ppid = '';
    my $inode = (stat(STDOUT))[1];
    local(*DH);
-   if ( opendir(DH,$HM_DATA) ) {
+   if ( opendir(DH,$HX_DATA) ) {
       while( my $file = readdir(DH) ) {
 	 if ( $file =~ /^mXCdp(\d+)\.log$/ ) {
 	    my $pid = $1;
@@ -916,13 +917,13 @@ sub Xinit {
    $xmhelp->pack(-side=>'right');
 
 ## add communication indicator images
-   $XMW->Pixmap('no_comm',-file => "$ENV{HM_LIB}/msms/no_comm.xpm");
-   $XMW->Pixmap('comm_active',-file => "$ENV{HM_LIB}/msms/comm_active.xpm");
-   $XMW->Pixmap('comm_unknown',-file => "$ENV{HM_LIB}/msms/comm_unknown.xpm");
-   $XMW->Pixmap('no_server',-file => "$ENV{HM_LIB}/msms/no_server.xpm");
-   $XMW->Pixmap('smile',-file => "$ENV{HM_LIB}/msms/smile.xpm");
-   $XMW->Pixmap('frown',-file => "$ENV{HM_LIB}/msms/frown.xpm");
-   $XMW->Pixmap('tense',-file => "$ENV{HM_LIB}/msms/tense.xpm");
+   $XMW->Pixmap('no_comm',-file => "$msmsdir/no_comm.xpm");
+   $XMW->Pixmap('comm_active',-file => "$msmsdir/comm_active.xpm");
+   $XMW->Pixmap('comm_unknown',-file => "$msmsdir/comm_unknown.xpm");
+   $XMW->Pixmap('no_server',-file => "$msmsdir/msms/no_server.xpm");
+   $XMW->Pixmap('smile',-file => "$msmsdir/smile.xpm");
+   $XMW->Pixmap('frown',-file => "$msmsdir/frown.xpm");
+   $XMW->Pixmap('tense',-file => "$msmsdir/tense.xpm");
    my $img = ( $wrunning ? 'no_comm' : 'no_server' );
    $xcommind = $xfmenu->Menubutton(-image=>$img);
    $xcommind->pack(-padx=>25,-side=>'left');
@@ -2875,7 +2876,7 @@ sub XstartmSMS {
 ## Restart mini-SMS from the monitor
    my $ask = $_[0];
    if ( -e $mSpidf ) {
-      my $text = "Found $mSpidf in $HM_DATA. This indicates that mSMS is already running, unless it was killed. If you are absolutely sure mSMS is not running, you may proceed.";
+      my $text = "Found $mSpidf in $HX_DATA. This indicates that mSMS is already running, unless it was killed. If you are absolutely sure mSMS is not running, you may proceed.";
       if ( ($XMW->Dialog(-title => "$SuiteList: remove $mSpidf?",
 			 -text  => $text,
 			 -bitmap => 'info',
@@ -2896,15 +2897,15 @@ sub XstartmSMS {
    }
    print STDERR "$curlog: trying to restart mini-SMS from checkpoint file.\n";
    my $cmd;
-   if ( -s "$HM_DATA/mSMS.job" ) {
-      if ( open(FH,">$HM_DATA/.msmsopts") ) {
+   if ( -s "$HX_DATA/mSMS.job" ) {
+      if ( open(FH,">$HX_DATA/.msmsopts") ) {
 	 my $msmsopts = "--monitored --halted";
 	 $msmsopts .= " --debug $DEBUG" if $DEBUG;
 	 print FH "$msmsopts\n";
 	 close(FH);
 	 sleep 1;
       }
-      $cmd = "env __mSMS__=0 JOBOUTDIR=$HM_DATA perl -S Submit.pl $HM_DATA/mSMS.job";
+      $cmd = "env __mSMS__=0 JOBOUTDIR=$HX_DATA perl -S Submit.pl $HX_DATA/mSMS.job";
    } else {
       $ENV{mXCdp} = 'DISABLE';   # no second monitoring window!!
       my $msmsopts = "--monitored --halted --debug $DEBUG --play $msms";
@@ -3188,8 +3189,8 @@ sub Init {
    $VAR_state{'/'}	= 0;			# not suspended
 
 # files
-   $DEFFILE = "$HM_DATA/$play.def";	# suite definition file
-   $CKPFILE = "$HM_DATA/$play.check";	# checkpoint file
+   $DEFFILE = "$HX_DATA/$play.def";	# suite definition file
+   $CKPFILE = "$HX_DATA/$play.check";	# checkpoint file
 }
 # ----------------------------------------------------------------------------
 sub Lcomplete{
