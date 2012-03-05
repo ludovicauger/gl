@@ -920,7 +920,7 @@ sub Xinit {
    $XMW->Pixmap('no_comm',-file => "$msmsdir/no_comm.xpm");
    $XMW->Pixmap('comm_active',-file => "$msmsdir/comm_active.xpm");
    $XMW->Pixmap('comm_unknown',-file => "$msmsdir/comm_unknown.xpm");
-   $XMW->Pixmap('no_server',-file => "$msmsdir/msms/no_server.xpm");
+   $XMW->Pixmap('no_server',-file => "$msmsdir/no_server.xpm");
    $XMW->Pixmap('smile',-file => "$msmsdir/smile.xpm");
    $XMW->Pixmap('frown',-file => "$msmsdir/frown.xpm");
    $XMW->Pixmap('tense',-file => "$msmsdir/tense.xpm");
