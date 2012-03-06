@@ -1,6 +1,7 @@
 sub get_job
 {
 
+
 @tmp = split('/',shift) or die "No argument given to get_job \n" ;
 $job = pop @tmp ;
 
@@ -97,7 +98,6 @@ $backg_c1a_job{'SUBMIT'} =~ s/gpfs\///g ;
 $nprocx=8;
 $nprocy=16;
 $nproc = $nprocx * $nprocy ;
-$npools= $nprocx * $nprocy ;
 
 # Forecast and less memory consuming tasks
 $nodes_low = int(($nproc-1) / 64) + 1 ;
@@ -106,8 +106,10 @@ $memory_low = int(50000/$tasks_low)-50 ;
 
 # Assimilation and more memory consuming tasks
 $nodes_high = int(($nproc-1) / 30) + 1 ;
-$tasks_high = $nproc / $nodes_high ;
+$tasks_high = int( $nproc / $nodes_high ) ;
+$nproc_high =  $nodes_high * $tasks_high ;
 $memory_high = int(50000/$tasks_high)-50 ;
+$npools= $nproc_high ;
 
 #4DVAR low resolution jobs
 $nprocx4 = $nprocx ;
@@ -202,14 +204,16 @@ $job_list{'mSMS'}{'ZEMPTY'}= 'cd '.$ENV{HM_DATA};
 $job_list{'RunScreening'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
 $job_list{'RunScreening'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
 $job_list{'RunScreening'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
-$job_list{'RunScreening'}{'ZNPROCX'}      = 'export NPROCX=1';
-$job_list{'RunScreening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
+$job_list{'RunScreening'}{'ZNPROCX'}       = 'export NPROCX=1';
+$job_list{'RunScreening'}{'ZNPROCY'}       = 'export NPROCY='.$nproc_high ;
+$job_list{'RunScreening'}{'ZNPROC'}        = 'export NPROC='.$nproc_high ;
 
 $job_list{'RunMinim'}{'TASK_PER_NODE'}     = $submit_type.'tasks_per_node = '.$tasks_high ;
 $job_list{'RunMinim'}{'NODE'}              = $submit_type.'node           = '.$nodes_high ;
 $job_list{'RunMinim'}{'RESOURCES'}         = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
-$job_list{'RunMinim'}{'ZNPROCX'}          = 'export NPROCX=1';
-$job_list{'RunMinim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
+$job_list{'RunMinim'}{'ZNPROCX'}           = 'export NPROCX=1';
+$job_list{'RunMinim'}{'ZNPROCY'}           = 'export NPROCY='.$nproc_high ;
+$job_list{'RunMinim'}{'ZNPROC'}            = 'export NPROC='.$nproc_high ;
 
 # 4D-Var
 $job_list{'4DVtraj'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
