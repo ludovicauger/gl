@@ -79,14 +79,18 @@ export PATH
 
 PATH=/ms_perm/hirlam/local/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
 
+# BUFR
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/	# directory with BUFR tables
+
 # 4. Utilities
 
 # 4.1 for the main unix platform
 
-export MAKE MKDIR WHENCE
+export MAKE MKDIR WHENCE RSYNC
 MAKE=gmake
 MKDIR="mkdir -p"
 WHENCE=whence
+RSYNC="/usr/local/bin/rsync -e rsh"
 
 # 4.2 For (mini-)SMS
 
