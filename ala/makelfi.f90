@@ -74,20 +74,20 @@ SUBROUTINE makelfi(outfile,outgeo,outkey,  &
 
  CALL get_lfih_ind('XHAT',i)
  DEALLOCATE(lfih%conf(i)%val)
- ALLOCATE(lfih%conf(i)%val(outgeo%nlon+1))
+ ALLOCATE(lfih%conf(i)%val(outgeo%nlon+2))
  delta = -outgeo%dlon/2._jprb
  lfih%conf(i)%val(1) = TRANSFER(delta,1_JPRB)
- DO j=1,outgeo%nlon
+ DO j=1,outgeo%nlon+1
     delta = delta + outgeo%dlon
     lfih%conf(i)%val(j+1) = TRANSFER(delta,1_JPRB)
  ENDDO
  
  CALL get_lfih_ind('YHAT',i)
  DEALLOCATE(lfih%conf(i)%val)
- ALLOCATE(lfih%conf(i)%val(outgeo%nlat+1))
+ ALLOCATE(lfih%conf(i)%val(outgeo%nlat+2))
  delta = -outgeo%dlat/2._jprb
  lfih%conf(i)%val(1) = TRANSFER(delta,1_JPRB)
- DO j=1,outgeo%nlat
+ DO j=1,outgeo%nlat+1
     delta = delta + outgeo%dlat
     lfih%conf(i)%val(j+1) = TRANSFER(delta,1_JPRB)
  ENDDO
