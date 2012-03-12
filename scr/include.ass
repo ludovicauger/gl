@@ -222,16 +222,29 @@ OFORMAT="BUFR"
 #---------------------------------------------------
 # Shuffle will operate from ANALYSISTIME - $SHUFFLE_LMARGIN
 # and ANALYSISTIME + $SHUFFLE_RMARGIN (in minutes)
-if [ "$ANAATMO" = 4DVAR ]; then
-  export SHUFFLE_LMARGIN=-180
-  export SHUFFLE_RMARGIN=180
-  export SHUFFLE_LMARGIN_OB=-240
-  export SHUFFLE_RMARGIN_OB=180
-else
-   export SHUFFLE_LMARGIN=-180
-   export SHUFFLE_RMARGIN=180
-   export SHUFFLE_LMARGIN_OB=-180
-   export SHUFFLE_RMARGIN_OB=180
+
+SHUFFLE_LMARGIN=$(( - $FCINT * 60 / 2 ))
+SHUFFLE_RMARGIN=$(( $FCINT * 60 / 2 ))
+SHUFFLE_LMARGIN_OB=$(( $SHUFFLE_LMARGIN - 60 )) 
+SHUFFLE_RMARGIN_OB=$SHUFFLE_RMARGIN
+
+export SHUFFLE_LMARGIN SHUFFLE_RMARGIN SHUFFLE_LMARGIN_OB SHUFFLE_RMARGIN_OB
+
+# Time-slots for 3D-Var
+if [ $ANAATMO = 3DVAR ]; then
+
+  HHTMP=$(( $FCINT / 2  ))
+  MINTMP=$(( ( $FCINT * 60 / 2 ) - ( $HHTMP * 60 ) ))
+  HHTMP2=$HHTMP
+  if [ $MINTMP -ne "0" ] ; then
+    HHTMP2=$(( $HHTMP + 1 ))
+  fi
+  if [ $MINTMP -eq "0" ] ; then
+    MINTMP=00
+  fi
+
+  export MINTMP HHTMP HHTMP2
+
 fi
 
 # To export ODB environment
@@ -353,6 +366,11 @@ export LVARBC="T"        # T|F
 
 # Start with empty VARBC coefficients
 export VARBC_COLD_START=no # yes|no
+
+if [ $FCINT -ne "06" ] ; then
+  VARBC_COLD_START=yes
+fi
+
 
 #---------------------------------------------------
 # Configure OULAN_BUFR

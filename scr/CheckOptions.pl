@@ -22,7 +22,8 @@ foreach $var ( qw/ HM_LIB
                    DOMAIN
                    PHYSICS DYNAMICS SURFACE DFI
                    ANAATMO ANASURF 
-                   FCINT NOUTERLOOP ILRES DOMAIN
+                   FCINT BDINT
+                   NOUTERLOOP ILRES DOMAIN
                    TFLAG OUTINT
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
@@ -159,6 +160,9 @@ if ( $ANAATMO =~ /VAR/ ) {
    if  ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
       $error .= " No JB statistis for this DOMAIN=$DOMAIN \n";
    }
+   if  ( $FCINT lt $BDINT ) {
+      $error .= " FCINT < BDINT. Assimilation cycle cannot be shorter than available boundary data frequency \n"; 
+   }
 } else {
    if ( $LSMIXBC eq 'yes' ) {
       $error .= " LSMIXBC=yes is not meaningful with ANAATMO=$ANAATMO\n";
@@ -185,6 +189,9 @@ if ( $ANASURF =~ /CANARI/ ) {
    if ( $ANASURF eq 'CANARI' && $SURFACE eq 'surfex' ) {
       $error .= " ANASURF=CANARI has do be run together with SURFACE=old_surface \n";
    } ;
+   if  ( $FCINT lt $BDINT ) {
+      $error .= " FCINT < BDINT. Assimilation cycle cannot be shorter than available boundary data frequency \n"; 
+   }
 
 } ;
 

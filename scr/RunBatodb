@@ -301,8 +301,8 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     if [ $ANAATMO = 3DVAR ]; then
       export BATOR_NBSLOT=1
       dat=${YMD}${HH}
-      echo "`mandtg ${dat} + -3`0000"  > ficdate
-      echo "`mandtg ${dat} +  3`0000" >> ficdate
+      echo "`mandtg ${dat} + -${HHTMP2}`${MINTMP}00"  > ficdate
+      echo "`mandtg ${dat} +  ${HHTMP}`${MINTMP}00" >> ficdate
     fi
 
     # Time-slots for 4D-Var
@@ -316,6 +316,15 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
       echo "`mandtg ${dat} +  0`3000" >> ficdate
       echo "`mandtg ${dat} +  1`3000" >> ficdate
       echo "`mandtg ${dat} +  2`3000" >> ficdate
+      if [ $FCINT -eq "03" ] ; then
+        echo "`mandtg ${dat} + -2`3000"  > ficdate
+        echo "`mandtg ${dat} + -1`0000" >> ficdate
+        echo "`mandtg ${dat} + -1`3000" >> ficdate
+        echo "`mandtg ${dat} + -0`0000" >> ficdate
+        echo "`mandtg ${dat} +  0`3000" >> ficdate
+        echo "`mandtg ${dat} +  1`0000" >> ficdate
+        echo "`mandtg ${dat} +  1`3000" >> ficdate
+      fi
     fi
 
     #--- get Namelist
