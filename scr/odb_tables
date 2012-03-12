@@ -13,4 +13,7 @@
   tables="$tables ssmi ssmi_body ssmi_mlev ssmi_slev"
   tables="$tables timeslot_index update limb reo3_body"
   tables="$tables radar radar_body radar_station"
+  tables="$tables modsurf radiance allsky co2_sink cloud_sink iasi surfemiss"
+  tables="$tables auxiliary auxiliary_body surfemiss_body allsky_body"
   tables="$tables update_1 update_2 update_3 update_4 update_5 update_6 update_7 update_8 update_9 update_10"
+

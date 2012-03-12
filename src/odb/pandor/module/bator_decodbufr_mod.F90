@@ -109,6 +109,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
 
   USE BATOR_MODULE, ONLY :  LMFBUFR
   CHARACTER(LEN=*), INTENT(IN)     :: filename
+  CHARACTER(LEN=5)                 :: ctest
   CHARACTER(LEN=256)               :: cl_error
   INTEGER(KIND=jpim),INTENT(OUT)   :: err
   INTEGER(KIND=jpim),INTENT(INOUT) :: kobs
@@ -129,16 +130,19 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
   kpreviousw   = kw
   NoConfig     = 1
 
+  write(batout,*) ' in ExpandBufrFile 111 '
   IF (lhook) CALL dr_hook('ExpandBufrFile',0,zhook_handle)
 
 ! 02 open and expand bufr file
 !-----------------------------
+  write(batout,*) 'filename = ',filename
   CALL pbopen(nulbufr,filename,'r',iret)
   IF (iret /= 0) THEN
     WRITE(cl_error,'("** ERROR : ExpandBufrFile() can''t open file ",A)') filename
     CALL Abor1(TRIM(cl_error))
   ENDIF
   DO
+   write(batout,*) '111111111111111111111'
     CALL pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
     SELECT CASE (iret)
     CASE (-1)
@@ -148,6 +152,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
       WRITE(cl_error,'("** ERROR : ExpandBufrFile() can''t read file ",A)') filename
       CALL Abor1(TRIM(cl_error))
     CASE DEFAULT
+      write(batout,*) '222222222222222'
       iword = kbufl/(jbpw/8)+1
       CALL bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
       IF(iret /= 0) THEN
@@ -161,9 +166,14 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
                   & kel,cnames,cunits,jwork,values,cvals,iret)
         IF (iret == 0) THEN
           CALL busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
+          write(batout,*) '33333333333333333333'
           CALL ControlBufrType(NoConfig,iret)
+          write(batout,*) 'ControlBufrType iret = ', iret
+          ctest=filename(6:10) 
+          write(batout,*) ' ctest = ', ctest
           IF (iret == 0) THEN
-            SELECT CASE (tconfig(NoConfig)%ssensor)
+            SELECT CASE (ctest) 
+            !(tconfig(NoConfig)%ssensor)
             CASE ('airs')
               CALL airs(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
             CASE ('aqua')
@@ -173,7 +183,9 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
                 CALL amsua(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
               ENDIF
             CASE ('amsua')
-              CALL amsua(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              IF (filename=='BUFR.amsua') THEN
+                CALL amsua(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              ENDIF
             CASE ('amsub')
               CALL amsub(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
             CASE ('hirs')
@@ -345,10 +357,14 @@ SUBROUTINE ControlBufrType(NoConfig,iret)
   IF (lhook) CALL Dr_Hook('ControlBufrType',0,zhook_handle)
 
   iret = 1
+  write(batout,*) 'CCCCCCCCCCCCCCCCCCCCCCC'
   imin = MIN(ktdlen, SIZE(tconfig(NoConfig)%ictrlcodage))
+  write(batout,*) 'ccc imin = ', imin, tconfig(NoConfig)%ictrlcodage
   SELECT CASE (SIZE(tconfig(NoConfig)%ictrlcodage) == ktdlen .AND. ALL(tconfig(NoConfig)%ictrlcodage(1:imin) .EQ. ktdlst(1:imin)))
+  
   CASE (.TRUE.)
     iret = 0
+    write(batout,*) ' caseee  iret =0 ' 
   CASE DEFAULT
     DO i=1,INbTypeObs
       imin = MIN(ktdlen, SIZE(tconfig(i)%ictrlcodage))
@@ -928,6 +944,7 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
 ! --- recuperation du sensor et traitement 
       IF (values(j*kel+tconfig%iindice(002048)) /= rabsi) THEN
         sensor = NINT(values(j*kel+tconfig%iindice(002048)))
+        write(batout,*) 'amsub sensor = ',sensor
         SELECT CASE (ts_amsub(num_sat)%t_satsens%ModSensor)
         CASE (-1)
         CASE (-9)
@@ -975,7 +992,9 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
 
       DO jc=0, tconfig%icheck(1) - 1
         IF (values(j*kel+tconfig%iindice(012063)+(jc*6)) /= rabsi .AND. &
-          & SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*6)))-42,TS_AMSUB(num_sat)%t_select)) THEN
+         & values(j*kel+tconfig%iindice(012063)+(jc*6)) /= rabsi ) THEN 
+        !  & SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*6)))-42,TS_AMSUB(num_sat)%t_select)) THEN
+          
           kw0                = kw0 + 1
           zwagon((kw0+kw),1) = 119
           zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*6))-42    ! numero de canal
@@ -1027,6 +1046,7 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
 
   iobs0    = kobs
 
+   write(batout,*) ' INside AMSUA routine !!!!! '
 ! - boucle sur les subsets
     DO j=0, ksup(6)-1
 
@@ -1034,6 +1054,7 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
       IF (values(j*kel+tconfig%iindice(001007)) /= rabsi) THEN
         sid_prov = NINT(values(j*kel+tconfig%iindice(001007)))
         SELECT CASE (ts_amsua(sid_prov)%t_satsid%ModSid)
+       ! write(batout, *) 'ts_amsua = ', ts_amsua(sid_prov)%t_satsid%ModSid
         CASE (-1)
           num_sat = sid_prov
         CASE (-9)
@@ -1041,13 +1062,17 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
           CYCLE
         CASE DEFAULT
           num_sat = ts_amsua(sid_prov)%t_satsid%ModSid
+         ! write(batout,*) 'num_sat = ',num_sat
           CALL PrintSelect(ts_amsua(sid_prov)%t_satsid,sid_prov)
+          write(batout,*) 'PrintSelect 1 OK'
         END SELECT
         CALL PrintSelect(ts_amsua(sid_prov)%t_select,sid_prov)
+        !write(batout,*) 'PrintSelect 2 OK'
       ELSE
         iterr(1) = iterr(1) + 1
         CYCLE
       ENDIF
+      !write(batout,*) ' AMSUA 1111'
 
 ! --- recuperation du Field Of View et Scanline Number
       IF (values(j*kel+tconfig%iindice(005043)) /= rabsi .AND. values(j*kel+tconfig%iindice(005041)) /= rabsi) THEN
@@ -1058,6 +1083,7 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
         CYCLE
       ENDIF
 
+      !write(batout,*) ' AMSUA 222222'
 ! --- selection des observations en FOV et SCANLINE
       IF (.NOT.(SelSclAndFov(iscl,ifov,ts_amsua(sid_prov)%t_select))) THEN
         CYCLE
@@ -1120,7 +1146,8 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
       kw0 = 0
       DO jc=0,tconfig%icheck(1) - 1
         IF (values(j*kel+tconfig%iindice(012063)+(jc*6)) /= rabsi .AND. &
-           & SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*6)))-27,ts_amsua(sid_prov)%t_select)) THEN
+           &  values(j*kel+tconfig%iindice(012063)+(jc*6)) /= rabsi) THEN 
+          !SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*6)))-27,ts_amsua(sid_prov)%t_select)) THEN
           kw0                = kw0 + 1
           zwagon((kw0+kw),1) = 119
           zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*6))-27    ! numero de canal
@@ -3478,10 +3505,13 @@ NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
     ENDDO
 
     iw0 = kw
+    ich=0
     wagons : DO jc=1,MaxChans
          ! NINT(values(j*kel+tconfig%iindice(031002)))
+      ! write(batout,*) '005042 sel channel ', values(j*kel+tconfig%iindice(005042)+(jc-1)*2)
       Z_select_chan=values(j*kel+tconfig%iindice(005042)+(jc-1)*2)
       IF ( ANY((Z__channels(1:I__number_of_channels)) == Z_select_chan) ) THEN
+       ich=ich+1
        IF (values(j*kel+tconfig%iindice(005042)+(jc-1)*2) /= rabsi .AND. &
           & SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc-1)*2)),ts_iasi(num_sat)%t_select)) THEN
         kw           = kw + 1
@@ -3497,10 +3527,13 @@ NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
             IF ((zwagon(kw,2) >= Channel_Scale_Factor(1,Itruc)).AND. &
               & (zwagon(kw,2) <= Channel_Scale_Factor(2,Itruc))) THEN
               ScaleFactor = Channel_Scale_Factor(3,Itruc)
+              write(batout, *) ' Itruc = ', Itruc, zwagon(kw,2), Channel_Scale_Factor(1,Itruc),&
+                                 & Channel_Scale_Factor(2,Itruc)
               EXIT
             ENDIF
           ENDDO
           USRadiance = values(j*kel+tconfig%iindice(014046)+((jc-1)*2))
+            write(batout,*) 'ScaleFactor ', ScaleFactor, USRadiance
           IF (ScaleFactor > 0 .AND. USRadiance > 0) THEN
             Radiance     = USRadiance/(10**ScaleFactor)
             Denominateur = LOG(Planck_Coeffs_1(FLOOR(zwagon(kw,2)+0.5))/Radiance + 1._jprb)

@@ -2099,7 +2099,6 @@ NAMPHY2=>{
  NAMOBS=>{
 'LCACHMT' => '.TRUE.,',
 'LCAPACH' => '.TRUE.,',
-'LMKCMARPL(2,9)' => '.TRUE.,',
 'LRSTBIAS_ODB' => '.FALSE.',
 'LSLRW10' => '.TRUE.,',
 'L_F_SCR_WORK_TS' => '.FALSE.,',

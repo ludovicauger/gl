@@ -348,12 +348,13 @@ SUBROUTINE bator_lecbufr(kfic,kobs,kw)
   REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
   INTEGER(KIND=jpim)                :: iret
 
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',0,ZHOOK_HANDLE)
+  !IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',0,ZHOOK_HANDLE)
 
   WRITE(nomfic,'(''BUFR.'',a8)') TREF_FICOBS(kfic)%nomfic
+  write(batout, *) 'nomfic = ', nomfic
   CALL ExpandBufrFile(TRIM(nomfic),kobs,kw,kfic,iret)
 
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
+  !IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
 
 END SUBROUTINE bator_lecbufr
 
@@ -379,7 +380,9 @@ SUBROUTINE bator_lecbufr0(kfic)
 !----------------------------------
   inbloc = 0
   iret   = 0
+  
   WRITE(nomfic,'(''BUFR.'',a8)') TREF_FICOBS(kfic)%nomfic
+  write(batout,*) ' nomfic0  = ', nomfic
   CALL pbopen(nulbufr,TRIM(nomfic),'r',iret)
   IF (iret /= 0) CALL Abor1('ERR : lecbufr0  Pb ouverture ')
   iret = 0
