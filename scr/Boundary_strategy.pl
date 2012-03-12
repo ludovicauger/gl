@@ -83,9 +83,9 @@ $rules{'aro'} = $rules{'ald'} ;
 
 # Copy environment information
 
-$dtg      = $ENV{DTG};
+$dtg        = $ENV{DTG};
 $starthour  = $ENV{StartHour};
-$hh       = $dtg % 100 ;
+$hh         = $dtg % 100 ;
 
 if ( $ENV{LLMAIN} ) { 
    # Account for shorter forecasts at 06/18 if LLMAIN is set 
@@ -114,6 +114,7 @@ print "     BDINT: $bdint\n";
 print "   BDCYCLE: $bdcycle\n";
 print "  STRATEGY: $strategy\n";
 print "     BDDIR: $ENV{BDDIR}\n";
+print "    ENSMBR: $ENV{ENSMBR}\n";
 if ( $ENV{BDFILE}     ) { 
      $rules{$host_model}{BDFILE}     = $ENV{BDFILE}      ; 
      print "    BDFILE: $ENV{BDFILE}\n";
@@ -158,22 +159,26 @@ $write_surf_ini = 1 ;
 $first_dtg = 0;
 $hh_offset = substr($dtg,8,2) % $bdcycle ;
 if ( $strategy eq 'jb_ensemble' && $dtg >= 2010010100 ) { 
-   $hh_offset = 6;
-   if ( $starthour ne '00' && $starthour ne '12' ) { 
-   $hh_offset = 0;
-   }
+   if ( $starthour == 0 || $starthour == 12 ) { 
+     $hh_offset = 6;
+   } else { 
+     $hh_offset = 0;
+   } ;
 }
 if ( $strategy eq 'enda' && $dtg >= 2010010100 ) { 
    $hh_offset = 6;
-   if ( $hh ne '0' && $hh ne '12' ) { 
-   $hh_offset = 0;
-   }
+   if ( $hh == 0 || $hh == 12 ) { 
+     $hh_offset = 6;
+   } else { 
+     $hh_offset = 0;
+   } ;
 }
 if ( $strategy eq 'eps_ec' ) { 
-   $hh_offset = 0;
-   if ( $starthour ne '00' && $starthour ne '12' ) { 
+   if ( $starthour == 0 || $starthour == 12 ) { 
+      $hh_offset = 0;
+   } else { 
       $hh_offset = 6;
-   }
+   } ;
 }
 print "# hh_offset is $hh_offset ; DTG is $dtg, hh is $hh \n";
 
