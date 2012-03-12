@@ -156,12 +156,15 @@ if (( $TFLAG eq "min" ) && ( $OUTINT > 0 ) && ( ( $OUTINT * 60 ) % $TSTEP  != 0 
 # Check upper air assimilation options
 #
 
+$bdcycle = $ENV{BDCYCLE} or $bdcycle = 6 ; 
+
 if ( $ANAATMO =~ /VAR/ ) {
    if  ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
       $error .= " No JB statistis for this DOMAIN=$DOMAIN \n";
    }
-   if  ( $FCINT lt $BDINT ) {
-      $error .= " FCINT < BDINT. Assimilation cycle cannot be shorter than available boundary data frequency \n"; 
+
+   if  ( $FCINT < $BDINT && $FCINT < $bdcycle ) {
+      $error .= " FCINT=$FCINT < BDINT=$BDINT and BDCYCLE=$bdcycle . Assimilation cycle cannot be shorter than available boundary data frequency \n"; 
    }
 } else {
    if ( $LSMIXBC eq 'yes' ) {
@@ -189,8 +192,9 @@ if ( $ANASURF =~ /CANARI/ ) {
    if ( $ANASURF eq 'CANARI' && $SURFACE eq 'surfex' ) {
       $error .= " ANASURF=CANARI has do be run together with SURFACE=old_surface \n";
    } ;
-   if  ( $FCINT lt $BDINT ) {
-      $error .= " FCINT < BDINT. Assimilation cycle cannot be shorter than available boundary data frequency \n"; 
+
+   if  ( $FCINT < $BDINT && $FCINT < $bdcycle ) {
+      $error .= " FCINT=$FCINT < BDINT=$BDINT and BDCYCLE=$bdcycle . Assimilation cycle cannot be shorter than available boundary data frequency \n"; 
    }
 
 } ;
