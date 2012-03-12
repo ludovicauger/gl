@@ -81,18 +81,18 @@ export MAKEUP=yes
 
 # Derived environment variables depending on build options
 if [ "$MAKEUP" = "yes" ]; then
-  export AUXLIBS=$HM_LIB/ve/util/auxlibs/                                  # Where makeup compiles AUXLIBS
-  #PRECOMPILED="not_used"
+  export AUXLIBS=$HM_LIB/ve/util/auxlibs/                                              # Where makeup compiles AUXLIBS
+  #export PRECOMPILED="not_used"
   #export MAKE_OWN_PRECOMPILED=no
   # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
   # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
   # built on top of PRECOMPILED's compiled binaries.
-  export GRIB_API=/prod/forecast/lib/grib_api/1.9.9/                       # directory for grib_api libraries
-  export BUFR_TABLES=$AUXLIBS/bufr_000381/bufrtables/                      # directory with BUFR tables
-  export BUFRTAB_DIR=$AUXLIBS/bufr_000381/bufrtables/                      # directory with BUFR
-  export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribex_000350/gribtemplates/  # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribex_000350/gribtables/         # Grib definitions
-  export HDF_LIB="libhdf.a"                                                # HDF library
+  export GRIB_API=/prod/forecast/lib/grib_api/1.9.9/                                   # directory for grib_api libraries
+  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/                      # directory with BUFR tables
+  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/                      # directory with BUFR
+  export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
+  export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
+  export HDF_LIB="libhdf.a"                                                            # HDF library
 else
   export AUXLIBS=/prod/forecast/lib/auxlibs/v1.5/INTEL/lib                 # Pre-installed auxlibs
   export GRIB_API=/prod/forecast/lib/grib_api/1.9.9/                       # directory for grib_api libraries
