@@ -28,7 +28,7 @@ suite $ENV{EXP}
 include build.inc
 
    task Wrapup
-      trigger ( Build == complete )
+      trigger ( Build == complete && InitRun == complete )
 
 enddsuite
 
