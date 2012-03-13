@@ -1,0 +1,15 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+Listen2file
+%end
+
+
+ Listen2file Postpp
+
+%include <end.h>
+
+%comment
+$Id$
+%end

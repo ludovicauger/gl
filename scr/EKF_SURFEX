@@ -131,7 +131,7 @@ while [ "$pert" -le "$EKF_NPERT" ]; do
   pert=$(( $pert + 1 ))
 done
 cp -f $WRK/OBSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT OBSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT 
-ln -sf $WRK/ICMSHANAL+0000 CANARI  
+ln -sf $ARCHIVE/ICMSHANAL+0000 CANARI  
 
 echo 'Soil analysis ...'
 $BINDIR/EKF_MAIN || exit
@@ -151,12 +151,12 @@ mv ANAL_INCR  $WRK/ANAL_INCR_$FGYY$FGMM${FGDD}_r$NT.dat
 [ -f HO_TG1_v2 ] && mv HO_TG1_v2  $WRK/HO_TG1_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
 [ -f HO_TG1_v3 ] && mv HO_TG1_v3  $WRK/HO_TG1_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
 
-mv PREP.lfi $WRK/PREP.lfi # store LFI file
-mv BGROUNDout $WRK/BGROUND_$YY$MM$DD$HH.DAT
+mv PREP.lfi $ARCHIVE/PREP.lfi # store LFI file
+mv BGROUNDout $ARCHIVE/BGROUND_$YY$MM$DD$HH.DAT
 
 # Update the pointer to the first guess / fc start
-ln -sf $WRK/PREP.lfi $WRK/first_guess_sfx
-ln -sf $WRK/PREP.lfi $WRK/fc_start_sfx
+ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
+ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx
 
 #------------------------------- 
 # tidy up and terminate 

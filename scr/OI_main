@@ -31,7 +31,7 @@ fi
 
 # Copy first guess for surfex to SURFXINI.lfi. 
 # SURFEX need full file because it corrects with increments
-cp    $WRK/first_guess_sfx   PREP.lfi
+cp $WRK/first_guess_sfx PREP.lfi
 
 # Climate file
 MM=$( mandtg -month $DTG )
@@ -64,15 +64,15 @@ $MPPEXEC $BINDIR/OI_MAIN
 
 # Archive result and redirect first guess
 
-cp PREP.lfi $WRK/PREP.lfi 
-ln -sf $WRK/PREP.lfi $WRK/first_guess_sfx
-ln -sf $WRK/PREP.lfi $WRK/fc_start_sfx  
+mv PREP.lfi $ARCHIVE/PREP.lfi 
+ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
+ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx  
 #
 
 # Redirect first_guess to CANARI output for upper air if LSMIXBC=yes
 if [ "$LSMIXBC" = "yes" ]; then
-  ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
-  ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
+  ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/first_guess
+  ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/fc_start
 fi
 
 #------------------------------- 

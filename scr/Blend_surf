@@ -121,16 +121,16 @@ EOF
 
   if [ "$ANASURF" != "none" ]; then
 
-    mv FILE3 ../ANAL_CAN_BLENDED 
+    mv FILE3 $ARCHIVE/ANAL_CAN_BLENDED 
 
     # Relink fc start
-    ln -sf $WRK/ANAL_CAN_BLENDED $WRK/fc_start
+    ln -sf $ARCHIVE/ANAL_CAN_BLENDED $WRK/fc_start
   else
 
-    mv FILE3 ../BLENDED_SURF
+    mv FILE3 $ARCHIVE/BLENDED_SURF
 
     # Relink fc start
-    ln -sf $WRK/BLENDED_SURF $WRK/fc_start
+    ln -sf $ARCHIVE/BLENDED_SURF $WRK/fc_start
   fi
 
 elif [ "$SURFACE" == "surfex" ] && [ "$ANAATMO" == "blending" ]; then

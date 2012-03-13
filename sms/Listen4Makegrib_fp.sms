@@ -2,17 +2,11 @@
 %include <hosts.h>
 
 %manual
-Postpp_all.sms:  
+Listen2file
 %end
 
-N=0
-while [ $N -le $LL ]; do
 
-  Postpp $N
-
-  N=$(( $N + 1 ))
-
-done
+ Listen2file Makegrib_pp
 
 %include <end.h>
 

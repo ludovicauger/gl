@@ -321,6 +321,14 @@ endif
       endif
                endfamily # Analysis
 
+         family PostAnalysis
+                   trigger ( Analysis == complete )
+           task Archive_odb
+           ifeq($ENV{MAKEGRIB},yes)
+             task Makegrib_an
+           endif
+         endfamily #PostAnalysis
+
 !! TODO from here
 
                family Forecasting
@@ -335,44 +343,20 @@ endif
                      edit SMSTRIES 2
                      trigger ( ( Forecast == active ) || ( Forecast == complete ) )
 !! may need EnsListener
-                     task Listen
-                        meter progress -1 $ENV{LLMAX_TS} $ENV{FCINT}
+               task Listen
+                  meter progress -1 $ENV{LLMAX_TS} $ENV{FCINT}
 
-      if(  $ENV{OPERATIONAL_POSTP} eq 'yes' )
-        loop(FCL,0,$ENV{LLMAX_TS},1)
-          if(( $ENV{TDF_WRITUPTIMES} =~ /\b0*@FCL@\b/ ) or ( $ENV{TDF_PWRITUPTIMES} =~ /\b0*@FCL@\b/ ))
-          ! If not POSTP or MAKEGRIB is set there is no need to make msms boxes even though the time is in TDF_PWRITUPTIMES
-            if( ($ENV{POSTP} eq 'yes') or ($ENV{MAKEGRIB} eq 'yes' ))
-                     family Wait4file@FCL@
-                        task Wait4file
-                     endfamily # Wait4file@FCL@
-              if( $ENV{POSTP} eq 'yes')
-                if ( $ENV{TDF_PWRITUPTIMES} =~ /\b0*@FCL@\b/ )
-                     family Postpp@FCL@
-                        trigger ( Wait4file@FCL@ == complete )
-                        task Postpp
-                     endfamily # Postpp@FCL@
-                endif
-              endif
-              if( $ENV{MAKEGRIB} eq 'yes')                        
-                     family Makegrib@FCL@
-          ! Set trigger depending of post-procesing was done or not
-                if (( $ENV{TDF_PWRITUPTIMES} =~ /\b0*@FCL@\b/ ) and ( $ENV{POSTP} eq 'yes' ))
-                        trigger (( Postpp@FCL@ == complete ) and ( Wait4file@FCL@ == complete ))
-                else
-                        trigger ( Wait4file@FCL@ == complete ) 
-                endif
-                        task Makegrib 
-                     endfamily # Makegrib@FCL@
+            ifeq($ENV{POSTP},yes)
+               task Listen4Postpp
+            endif
+            ifeq($ENV{MAKEGRIB},yes)                        
+               task Listen4Makegrib
+              ifeq($ENV{POSTP},yes)
+               task Listen4Makegrib_fp
               endif
             endif
-          endif
-        endloop # FCL
-      endif # OPERATIONAL_POSTP 
-                  endfamily # Listen2Forecast
-                  task Archive
-                     trigger (( Forecast == complete ) and ( Listen2Forecast == complete ))
-               endfamily # Forecasting
+            endfamily #Listen2Forecast
+         endfamily # Forecasting
             endfamily # Mbr@ENSMBR@
     endif # ENSMSELX
   endloop # ENSMBR
@@ -433,24 +417,7 @@ endif
                   complete 1
       endif
                   trigger ( Gather_extract == complete )
-               family Postp_family
-      if( $ENV{POSTP} ne 'yes' or $ENV{OPERATIONAL_POSTP} eq 'yes' )
-                  complete 1
-      endif
-      if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
-                  task Postpp_all
-      endif
-               endfamily # Postp_family
 
-               family Grib_family
-      if( $ENV{MAKEGRIB} ne 'yes' or $ENV{OPERATIONAL_POSTP} eq 'yes' )
-                  complete 1
-      endif
-                  trigger ( Postp_family == complete )
-      if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
-                  task Makegrib_all
-      endif
-               endfamily # Grib_family
                family Fldver_family
       ifeq($ENV{FLDVER},no)
                   complete 1
@@ -460,9 +427,7 @@ endif
                      trigger ( Fldver == complete )
                endfamily # Fldver_family
                task Archive_c1a
-                  trigger (   Postp_family == complete and \
-                            Gather_extract == complete and \
-                               Grib_family == complete and \
+                  trigger ( Gather_extract == complete and \
                              Fldver_family == complete and \
                                 obsmonitor == complete and \
                            Verify_harmonie == complete )

@@ -12,70 +12,39 @@ Workdir $WDIR
 trap "Trapbody $WDIR ; exit 1" 0
 
 set -x
-# Check if a process should be performed for this time step or not
-# Check if input from mini-SMS comes from Listener (OPERATIONAL_POSTP == yes)
-if [ "$OPERATIONAL_POSTP" == "yes" ]; then
-  FROMDIR=$WRK
-else
-  FROMDIR=$ARCHIVE
-fi
-
-if [ "$1" ]; then
-  N=$1
-else
-  N=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
-fi
-SHOULD_DO=1
-# Check if N has a value
-if [ "$N" == "" ]; then
-  echo "ERROR: No argument is given to the script $0!"
-  echo "Argument is assumed to come from \$SMSPARENT"
-  exit
-# Check if N is inside forecast range
-elif [ "$N" -lt "0" ] || [ "$N" -gt "$LL" ]; then
-  echo "WARNING: The argument to be used for making grib files is outside the forecast range"
-  SHOULD_DO=0
-# Check if this timestep is the list which should be processed if we have hourly values
-else
-    MGLIST=$( perl -S Output_freq.pl MG_TS $N )
-  OUTLIST=$( perl -S Output_freq.pl OUTLIST )
-  if [ "$MGLIST" == "" ]; then
-    echo "No entries for output hour $N is not found in \$OUTLIST."
-    echo "      \$OUTLIST: $OUTLIST"
-    echo "        \$TFLAG: $TFLAG"
-    echo "       \$OUTINT: $OUTINT"
-    echo "        \$TSTEP: $TSTEP"
-    SHOULD_DO=0
+if [ "$#" -eq "2" ]; then
+  MG=$1
+  GTYPE=$2
+  if [ "$MG" -lt "0" ] || [ "$MG" -gt "$LL" ]; then
+    echo "ERROR: The argument $MG to be used for making grib files is outside the forecast range"
+    exit 1
   fi
+else
+  echo "Usage: $0 FC_HOUR/STEP TYPE"
+  exit 1
 fi
 
-# Ready to continue with making grib files
-if [ "$SHOULD_DO" != "1" ]; then
-  echo "... Skipping Makegrib for step $N ..."
+
+YY=$( mandtg -year  $DTG )
+MM=$( mandtg -month $DTG )
+DD=$( mandtg -day   $DTG )
+HH=$( mandtg -hour  $DTG )
+
+# 
+# Prepare namelists for grib conversion
+# 
+
+
+# FF is hour and timestep if TFLAG=min
+FF=$MG
+if [ $TFLAG = "min" ] ; then
+  set +e
+  FF=$( expr $FF \* $TSTEP \/ 60 )
+  set -e 
+  USEMIN=".TRUE."  
 else
-
-
-  YY=$( mandtg -year  $DTG )
-  MM=$( mandtg -month $DTG )
-  DD=$( mandtg -day   $DTG )
-  HH=$( mandtg -hour  $DTG )
-
-  # 
-  # Prepare namelists for grib conversion
-  # 
-
-  for MG in $MGLIST ; do
-
-    # FF is hour and timestep if TFLAG=min
-    FF=$MG
-    if [ $TFLAG = "min" ] ; then
-      set +e
-      FF=$( expr $FF \* $TSTEP \/ 60 )
-      set -e 
-      USEMIN=".TRUE."  
-    else
-      USEMIN=".FALSE."
-    fi
+  USEMIN=".FALSE."
+fi
 
 # Namelist for surfex
 cat > namelist_makegrib${MG}_sfx << EOF
@@ -119,93 +88,70 @@ cat > namelist_makegrib${MG}_pf << EOF
 /
 EOF
 
-  done
 
-  #
-  # Start file conversion
-  #
+#
+# Start file conversion
+#
 
-  # Time loop
-  for MG in $MGLIST ; do
+set +e
+FFFF=`perl -e "printf('%4.4i', '$MG')"`
+FFF=`perl -e "printf('%3.3i', '$MG')"`
+FG=`perl -e "printf('%3.3i', '$MG')"`
+if [ $TFLAG = "min" ] ; then
+  MIN=$( expr $MG \* $TSTEP \/ 60 )
+  FG=`perl -e "printf('%4.4i', '$MIN')"`
+fi
+set -e
 
-    set +e
-    FFFF=`perl -e "printf('%4.4i', '$MG')"`
-    FFF=`perl -e "printf('%3.3i', '$MG')"`
-    FG=`perl -e "printf('%3.3i', '$MG')"`
-    if [ $TFLAG = "min" ] ; then
-       MIN=$( expr $MG \* $TSTEP \/ 60 )
-       FG=`perl -e "printf('%4.4i', '$MIN')"`
-    fi
-    set -e
-
-    # File type loop
-    for GTYPE in $TOGRIB ; do
-
-      if [ $GTYPE = "his" ] ; then
-        A=ICMSH${CNMEXP}+$FFFF           # Atmospheric file
-        S=AROMOUT_.$FFFF.lfi             # Surfex file
-        G=fc${DTG}+${FG}grib             # Atmospheric GRIB file
-        GSFX=fc${DTG}+${FG}grib_sfx      # Surfex GRIB file
-      else
-        A=PF${CNMEXP}000+${FFFF}${GTYPE} # Atmospheric file
-        G=fc${DTG}+${FG}grib_${GTYPE}    # Atmospheric GRIB file
-      fi
-
-      #
-      # Convert the atmospheric file
-      # Convert only if it is available
-      #
-
-      if [ $GTYPE = "his" ] ; then
-
-           $MPPGL $BINDIR/gl -p $FROMDIR/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
-
-         if [ $MG -eq 0 ] ; then
-            if [ $ANASURF != "none" ] ; then
-              if [ $DTG != $DTGBEG ]; then
-                $MPPGL $BINDIR/gl -p $FROMDIR/ICMSHANAL+0000 -o $ARCHIVE/sa${DTG}+000grib -s -n namelist_makegrib${MG} || exit
-                if [ "$ANASURF" != "CANARI" ]; then  
-                  $MPPGL $BINDIR/gl -p $FROMDIR/PREP.lfi -o $ARCHIVE/sa${DTG}+000grib_sfx -s -n namelist_makegrib${MG}_sfx || exit
-                fi
-              fi
-            fi
-            if [ $ANAATMO != "none" ]; then
-              if [ $DTG != $DTGBEG ]; then
-                if [ $ANAATMO == "4DVAR" ] || [ $ANAATMO == "3DVAR" ]; then
-                  if [ $ANAATMO == "4DVAR" ] ; then
-                    $MPPGL $BINDIR/gl -p $FROMDIR/an        -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
-                    # Exclude the duplicated orography
-                    sed -e "s/\//exclkey%name = 'SPECSURFGEOPOTEN', \//" namelist_makegrib${MG} > foo
-                    $MPPGL $BINDIR/gl -p $FROMDIR/an_begwin -o $ARCHIVE/ba${DTG}+000grib -s -n foo || exit
-                  else 
-                    $MPPGL $BINDIR/gl -p $FROMDIR/MXMIN1999+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
-                    $MPPGL $BINDIR/gl -p $FROMDIR/ANAB1999+0000  -o $ARCHIVE/ba${DTG}+000grib -s -n namelist_makegrib${MG} || exit
-                  fi
-                elif [ $ANAATMO = "blending" ]; then
-                  $MPPGL $BINDIR/gl -p $FROMDIR/blended_first_guess -o $ARCHIVE/ba${DTG}+000grib -s -n namelist_makegrib${MG} || exit
-                fi
-              fi
-            fi
-         fi
-      else
-        # Postprocessed files may not exist
-
-        if [ -s $ARCHIVE/$A ] ; then
-          $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
+# Analysis files
+if [ $GTYPE = "ana" ] ; then
+  if [ $MG -eq 0 ] ; then
+    if [ $ANASURF != "none" ] ; then
+      if [ $DTG != $DTGBEG ]; then
+        $MPPGL $BINDIR/gl -p $ARCHIVE/ICMSHANAL+0000 -o $ARCHIVE/sa${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+        if [ "$ANASURF" != "CANARI" ]; then  
+          $MPPGL $BINDIR/gl -p $ARCHIVE/PREP.lfi -o $ARCHIVE/sa${DTG}+000grib_sfx -s -n namelist_makegrib${MG}_sfx || exit
         fi
       fi
-
-      #
-      # Convert the SURFEX file if available
-      #
-      if [ -s $FROMDIR/$S ] && [ $GTYPE = "his" ] ; then
-        $MPPGL $BINDIR/gl -p $FROMDIR/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}_sfx  || exit
+    fi
+    if [ $ANAATMO != "none" ]; then
+      if [ $DTG != $DTGBEG ]; then
+        if [ $ANAATMO == "4DVAR" ] || [ $ANAATMO == "3DVAR" ]; then
+          if [ $ANAATMO == "4DVAR" ] ; then
+            $MPPGL $BINDIR/gl -p $ARCHIVE/an -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+            # Exclude the duplicated orography
+            sed -e "s/\//exclkey%name = 'SPECSURFGEOPOTEN', \//" namelist_makegrib${MG} > foo
+            $MPPGL $BINDIR/gl -p $ARCHIVE/an_begwin -o $ARCHIVE/ba${DTG}+000grib -s -n foo || exit
+          else 
+            $MPPGL $BINDIR/gl -p $ARCHIVE/MXMIN1999+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+            $MPPGL $BINDIR/gl -p $ARCHIVE/ANAB1999+0000  -o $ARCHIVE/ba${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+          fi
+        elif [ $ANAATMO = "blending" ]; then
+          $MPPGL $BINDIR/gl -p $ARCHIVE/blended_first_guess -o $ARCHIVE/ba${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+        fi
       fi
+    fi
+  fi
 
-    done # file type loop
-    rm -f namelist_makegrib${MG}
-  done # time loop
+# Historic file
+elif [ $GTYPE = "his" ] ; then
+  A=ICMSH${CNMEXP}+$FFFF           # Atmospheric file
+  G=fc${DTG}+${FG}grib             # Atmospheric GRIB file
+  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
+
+# Historic SURFEX files
+elif [ $GTYPE = "sfx" ] ; then
+  S=AROMOUT_.$FFFF.lfi             # Surfex file
+  GSFX=fc${DTG}+${FG}grib_sfx      # Surfex GRIB file
+  $MPPGL $BINDIR/gl -p $ARCHIVE/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}_sfx  || exit
+
+# All other files assumed to be Fullpos post-processed files
+else
+  A=PF${CNMEXP}000+${FFFF}${GTYPE} # Atmospheric file
+  G=fc${DTG}+${FG}grib_${GTYPE}    # Atmospheric GRIB file
+  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
 fi
+rm -f namelist_makegrib${MG}
 
 cd ..
 rm -fr $WDIR

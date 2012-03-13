@@ -9,7 +9,7 @@ default.sms:  the default SMS container
  
     FILE2=$WRK/very_first_guess
     FILE1=$WRK/first_guess
-    FILE3=$WRK/blended_sfcan_first_guess
+    FILE3=$ARCHIVE/blended_sfcan_first_guess
 
     FG_POINTER=$FILE3
     FC_POINTER=$FILE3
@@ -18,19 +18,19 @@ default.sms:  the default SMS container
 
     FILE1=$WRK/fc_start
     FILE2=$WRK/blend_first_guess
-    FILE3=$WRK/blended_first_guess
+    FILE3=$ARCHIVE/blended_first_guess
 
     FG_POINTER=$FILE3
     FC_POINTER=$FILE3
 
  elif [ $ANAATMO = "3DVAR" -o $ANAATMO = "4DVAR" ] ; then
 
-    FILE1=$WRK/MXMIN1999+0000
+    FILE1=$ARCHIVE/MXMIN1999+0000
     FILE2=$WRK/very_first_guess
-    FILE3=$WRK/ANAB1999+0000
+    FILE3=$ARCHIVE/ANAB1999+0000
 
-    FG_POINTER=$WRK/ANAB1999+0000
-    FC_POINTER=$WRK/ANAB1999+0000
+    FG_POINTER=$FILE3
+    FC_POINTER=$FILE3
 
  else
 

@@ -14,138 +14,100 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 set -x
 
-# Check whether postpp should be performed for this time step
-if [ "$1" ]; then
-  N=$1
-else
-  N=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
-fi
-SHOULD_DO=1
-# Check if N has a value
-if [ "$N" == "" ]; then
-  echo "ERROR: No argument is given to the script $0!"
-  echo "and no meaningful argument was extracted from \$SMSPARENT"
-  exit
-# Check if N is inside forecast scope
-elif [ "$N" -lt "0" ] || [ "$N" -gt "$LL" ]; then
-   echo "WARNING: The argument to be used for post processing is outside the forecast scope"
-  SHOULD_DO=0
-# Check if this timestep is the list which should be processed if we have hourly values
-else
-  # Check if any postprocessing requests exist
-  PPLIST=$( perl -S Output_freq.pl PP_TS $N )
-  if [ "$PPLIST" == "" ]; then
-    echo "No entries for output time $N are found in \$PWRITUPTIMES."
-    echo " \$PWRITUPTIMES: $PWRITUPTIMES"
-    echo "        \$TFLAG: $TFLAG"
-    echo "       \$OUTINT: $OUTINT"
-    SHOULD_DO=0
+if [ "$#" -eq "2" ]; then
+  PPH=$1
+  TYPE=$2
+  if [ "$PPH" -lt "0" ] || [ "$PPH" -gt "$LL" ]; then
+    echo "ERROR: The argument $PPH to be used for making grib files is outside the forecast range"
+    exit 1
   fi
+else
+  echo "Usage: $0 FC_HOUR/STEP PP_TYPE"
+  exit 1
 fi
 
-# Ready to continue with the verification
-if [ "$SHOULD_DO" != "1" ]; then
-  echo "... Skipping Postpp for step $N ..."
-else
+#
+# Local settings
+#
 
-  #
-  # Local settings
-  #
+# Finding the month we should use as climate for Fullpos
+# When we do Post-processing for minutely output, we do it for
+# PPH-1 < time <= PPH. This means all inter-mediate time steps will 
+# have the same month as PPH
+MLL=`perl -e "printf('%3.3i', '$PPH')"`
+CDTG=$( mandtg $DTG + $MLL )
+CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 
-  # Finding the month we should use as climate for Fullpos
-  # When we do Post-processing for minutely output, we do it for
-  # N-1 < time <= N. This means all inter-mediate time steps will 
-  # have the same month as N
-  MLL=`perl -e "printf('%3.3i', '$N')"`
-  CDTG=$( mandtg $DTG + $MLL )
-  CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
+#  Get namelist name
+NAMELIST=$HM_LIB/nam/namelist_pp
 
-  # Copy the host forecasts
-  if [ "$OPERATIONAL_POSTP" = "yes" ] ; then
-     DDIR=$WRK
-  else
-     DDIR=$ARCHIVE
-  fi
+# Postprocessing levels
 
-  for PP in $PPLIST ; do
-    M=`perl -e "printf('%4.4i', '$PP')"`
-    ln -sf $DDIR/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${PP}
-  done
+# Pressure levels
+RFP3P="10000., 15000., 20000., 25000., 30000., 40000.,50000., 60000., 70000., 80000., 85000., 90000.,92500., 95000., 100000.,"
 
-  #  Get namelist name
-  NAMELIST=$HM_LIB/nam/namelist_pp
+# Height levels
+RFP3H="30.,   50.,  100.,  150.,  200.,  300.,400.,  500.,  600.,  800., 1000., 1250.,1500., 1750., 2000., 2500., 3000., 3500., 4000.,"
 
-  # Postprocessing levels
+# Model levels
+if [ "$VLEV" = BOUNDARIES ] ; then
+  export BDNLEV=$( $BINDIR/domain_prop ICMSH${CNMEXP}INIT${PPH} -f -NLEV | tail -1 )
+fi
 
-  # Pressure levels
-  RFP3P="10000., 15000., 20000., 25000., 30000., 40000.,50000., 60000., 70000., 80000., 85000., 90000.,92500., 95000., 100000.,"
-
-  # Height levels
-  RFP3H="30.,   50.,  100.,  150.,  200.,  300.,400.,  500.,  600.,  800., 1000., 1250.,1500., 1750., 2000., 2500., 3000., 3500., 4000.,"
-
-  # Model levels
-  if [ "$VLEV" = BOUNDARIES ] ; then
-     export BDNLEV=$( $BINDIR/domain_prop ICMSH${CNMEXP}INIT${PP} -f -NLEV | tail -1 )
-  fi
-
-  NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
+NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
 
 
-  # Vertical velocity name convention
-  case $DYNAMICS in 
+# Vertical velocity name convention
+case $DYNAMICS in 
 
-    h)
+  h)
     VV="'VITESSE_VERTICALE'"
-    ;; 
-    nh)
+  ;; 
+  nh)
     VV="'VERT.VELOCIT'"
-    ;;
-  esac
+  ;;
+esac
 
-  #
-  # Some fields are no possible to postproces when running with SURFEX
-  #
+#
+# Some fields are no possible to postproces when running with SURFEX
+#
 
-  case $SURFACE in 
-    surfex)
+case $SURFACE in 
+  surfex)
     CFPPHY_EXTRA=""
     CFPXFU_EXTRA=""
     CFP2DF_EXTRA=""
     NFPCLI=1
-    ;;
-    *)
+  ;;
+  *)
     CFPPHY_EXTRA="'PROFTEMPERATURE','SURFRESERV.EAU','PROFRESERV.EAU','PROFRESERV.GLACE','SURFRESERV.NEIGE'"
     CFPXFU_EXTRA="'CLSTEMPERATURE','CLSHUMI.RELATIVE','CLSVENT.ZONAL','CLSVENT.MERIDIEN'"
     CFP2DF_EXTRA="'CLSRAFALES.POS'"
     NFPCLI=3
-    ;;
-  esac
+  ;;
+esac
 
-  case $PHYSICS in 
-    arome) 
+case $PHYSICS in 
+  arome) 
     CFP3DF_EXTRA="$VV,'RAIN','SNOW','GRAUPEL'"
-    ;;
-    alaro)
+  ;;
+  alaro)
     CFP3DF_EXTRA="$VV,'RAIN','SNOW'"
-    ;;
-    aladin)
+  ;;
+  aladin)
     CFP3DF_EXTRA="$VV,'RAIN','SNOW'"
-    ;;
-  esac
-  #
-  # Loop over postprocess types
-  #
+  ;;
+esac
 
-  for TYPE in $PPTYPE ; do
 
-    # Update namelist
-    sed -e "s/NBPROC/$NPROC/g"  \
-        -e "s/NPROCX/$NPROCX/g" \
-        -e "s/NPROCY/$NPROCY/g" \
-        $NAMELIST > namprov || exit
+# Update namelist
+sed -e "s/NBPROC/$NPROC/g"  \
+-e "s/NPROCX/$NPROCX/g" \
+-e "s/NPROCY/$NPROCY/g" \
+$NAMELIST > namprov || exit
 
-    # NAMFPC settings
-    # This is where you control the output
+# NAMFPC settings
+# This is where you control the output
 cat << EOF > namfpc
  &NAMFPC
    CFPFMT='LELAM',
@@ -162,9 +124,9 @@ cat << EOF >> namfpc
 EOF
 fi
 
-    case $TYPE in 
+case $TYPE in 
 
-      pp)
+  pp)
 
       # Pressure level data
 
@@ -179,15 +141,15 @@ cat << EOF >> namfpc
    CFPPHY='SURFTEMPERATURE','INTSURFGEOPOTENT',$CFPPHY_EXTRA 
    RFP3P=$RFP3P
 EOF
-      if [ $SURFACE = "old_surface" ] ; then
+    if [ $SURFACE = "old_surface" ] ; then
 cat << EOF >> namfpc
    CFPXFU=$CFPXFU_EXTRA
 EOF
-      fi
+    fi
 
-      ;;
+  ;;
 
-      md)
+  md)
 
       # Model diagnostics
 
@@ -197,9 +159,9 @@ cat << EOF >> namfpc
    NRFP3S=$NRFP3S
 EOF
 
-      ;;
+  ;;
 
-      zz)
+  zz)
 
       # Height levels
 
@@ -212,8 +174,8 @@ cat << EOF >> namfpc
    RFP3H=$RFP3H
 EOF
 
-      ;;
-      sat)
+  ;;
+  sat)
 
       # Pseudo satellite fields
       # Only possible with PHYSICS=arome
@@ -222,59 +184,51 @@ cat << EOF >> namfpc
    CFP2DF='C001_METEOSAT_08_SEVIRI.POS', 'C001_GOES_12_IMAGE.POS',
    NRFP3S=$NRFP3S
 EOF
-      ;;
-      *)
-        echo "Postprocessing option "$TYPE" not available. Exit"
-        exit
-      ;;
-    esac
+  ;;
+  *)
+    echo "Postprocessing option "$TYPE" not available. Exit"
+    exit 1
+  ;;
+esac
 
-    # Add end of namelist
-    echo ' /'  >> namfpc
+# Add end of namelist
+echo ' /'  >> namfpc
 
-    if [ $TYPE = "sat" -a $MODEL = "AROMODB" ] ; then
-cat <<EOF >> namfpc
+if [ $TYPE = "sat" -a $MODEL = "AROMODB" ] ; then
+  cat <<EOF >> namfpc
  &NAMMTS
    LMTS=.TRUE.,
    LMTSCL=.TRUE.,
  /
 EOF
-      # Link satellite coefficient files
-      ln -sf $HM_LIB/const/sat_const/rtcoef*.dat .
-    fi
-
-    cat namfpc namprov > fort.4
-    cat fort.4
-
-    # Loop over time 
-    for PP in $PPLIST ; do
-
-      # Input geometry
-      ln -sf  $CLIMDIR/m$CM Const.Clim
-
-      # Output geometry
-      ln -sf  $CLIMDIR/m$CM const.clim.000
-
-      rm -f PX* PF* ncf927 variables
-      ln -sf ICMSH${CNMEXP}INIT${PP} ICMSH${CNMEXP}INIT 
-
-      export DR_HOOK=1
-      $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
-
-      Cat_logs NODE.001_01
-
-      M=`perl -e "printf('%4.4i', '$PP')"`
-
-      mv PF${CNMEXP}000+0000 $ARCHIVE/PF${CNMEXP}000+${M}${TYPE}
-
-      rm -f ICMSH${CNMEXP}INIT PX* ncf927 NODE.001_01
-
-    done # time-loop
-
-    rm -f PX* ncf927 
-
-  done # pptype-loop
+  # Link satellite coefficient files
+  ln -sf $HM_LIB/const/sat_const/rtcoef*.dat .
 fi
+
+cat namfpc namprov > fort.4
+cat fort.4
+
+# Input geometry
+ln -sf  $CLIMDIR/m$CM Const.Clim
+
+# Output geometry
+ln -sf  $CLIMDIR/m$CM const.clim.000
+
+rm -f PX* PF* ncf927 variables
+
+M=`perl -e "printf('%4.4i', '$PPH')"`
+ln -sf $ARCHIVE/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${PPH}
+ln -sf ICMSH${CNMEXP}INIT${PPH} ICMSH${CNMEXP}INIT 
+
+export DR_HOOK=1
+$MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit 1
+
+Cat_logs NODE.001_01
+
+mv PF${CNMEXP}000+0000 $ARCHIVE/PF${CNMEXP}000+${M}${TYPE}
+
+rm -f ICMSH${CNMEXP}INIT PX* ncf927 NODE.001_01
+rm -f PX* ncf927 
 
 cd ..
 rm -fr $WDIR

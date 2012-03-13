@@ -9,7 +9,7 @@ Is a wrapper around the script Listener
 
 $SMSMETER progress -1 -1 $LL
 
- Listener SMSMETER 
+ Listen SMSMETER 
 
 %include <end.h>
 

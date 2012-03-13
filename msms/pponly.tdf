@@ -82,33 +82,10 @@ ifeq($ENV{VERIFY},no)
             complete 1
 endif
             trigger ( Gather_extract == complete )
-         family Postp_family
-ifeq($ENV{POSTP},no)
-            complete 1
-endif
-loop(N,0,$ENV{LLMAX},1)
-            family Postp@N@
-               task Postpp
-            endfamily # Postp@N@
-endloop
-         endfamily # Postp_family
 
-         family Grib_family
-if( ("$ENV{MAKEGRIB}" ne "yes") || ("$ENV{OPERATIONAL_POSTP}" eq "yes") )
-            complete 1
-endif
-            trigger ( Postp_family == complete )
-loop(N,0,$ENV{LLMAX},1)
-            family Grib@N@
-               task Makegrib
-            endfamily # Grib@N@
-endloop
-         endfamily # Grib_family
          task Cleancycle
             trigger ( Gather_extract == complete and \
-                          obsmonitor == complete and \
-                        Postp_family == complete and \
-                         Grib_family == complete )
+                          obsmonitor == complete )
          family ECMWF
 if( ("$ENV{COMPCENTRE}" ne "ECMWF") || ("$ENV{ARCHIVE_ECMWF}" eq "no") )
             complete 1

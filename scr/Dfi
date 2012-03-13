@@ -169,10 +169,11 @@ $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t$TSTEP -fh00 -asli ||
 
 Cat_logs NODE.001_01
 
-mv ICMSH${CNMEXP}+0000 $WRK/ICMSH${CNMEXP}DFI
+# Archive result
+mv ICMSH${CNMEXP}+0000 $ARCHIVE/ICMSH${CNMEXP}DFI
 
 # Change the link to fc_start
-ln -sf  $WRK/ICMSH${CNMEXP}DFI  $WRK/fc_start
+ln -sf  $ARCHIVE/ICMSH${CNMEXP}DFI  $WRK/fc_start
 ls -l $WRK/fc_start
 
 # Normal exit

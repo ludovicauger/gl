@@ -26,11 +26,4 @@ if [ $SMSGRANDPARENT = "MakeCycleInput" ] ; then
    rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz fc* PF* Failed_* oulan odb*
 
 
-   #
-   # Clean ARCHIVE
-   #
-
-   cd $ARCHIVE || exit
-   rm -rf *
-
 fi

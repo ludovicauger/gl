@@ -153,6 +153,8 @@ $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
 Cat_logs NODE.001_01 OUTPUT_LISTING
 
 mv SURFXINI.lfi $OUTFILE
+# Set the initial file for EKF to the initial SURFEX file
+ln -sf $OUTFILE $ARCHIVE/PREP_init.lfi
    
 #
 # normal exit

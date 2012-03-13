@@ -148,10 +148,10 @@ d_MINIM=$WRK/$WDIR
        cp -f VARBC.cycle $ARCHIVE/.
     fi
 
-	mv MXMIN1999+0000 ../.
+	mv MXMIN1999+0000 $ARCHIVE
 
     # Point fc_start to the analysis
-    ln -sf $WRK/MXMIN1999+0000 $WRK/fc_start
+    ln -sf $ARCHIVE/MXMIN1999+0000 $WRK/fc_start
 
 # Normal exit
 cd ..

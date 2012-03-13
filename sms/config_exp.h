@@ -217,7 +217,6 @@ SURFEXOUTPUT=large                      # Surfex output type (large|small|none).
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
 # **** Postprocessing ****
-OPERATIONAL_POSTP=yes                   # Postprocessing directly from the listener (yes|no)
 POSTP=no                                # Postprocessing by Fullpos (yes|no)
 # Postprocessing times (space separated list)
 PWRITUPTIMES="00 03 06 09 12 15 18 21 24 30 36 42 48 54 60"
@@ -264,7 +263,7 @@ OBSMONITOR=obtime:obstat                # Create Observation statistics plots
 # Exporting variables for the system
 export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD
-export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT OPERATIONAL_POSTP POSTP PPTYPE MAKEGRIB TOGRIB
+export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB TOGRIB
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO 
 export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION

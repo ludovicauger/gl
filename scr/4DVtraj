@@ -56,7 +56,7 @@ res=$( echo $ILRES | cut -d, -f$loop )
 # Fetching hr fg, lr fg, lr an, and LBC
 
 cp $WRK/first_guess ICMSHTRAJINIT
-cp $WRK/MXMINI999_b+0000 ICMSHTRAJANIN 
+cp $ARCHIVE/an_begwin ICMSHTRAJANIN
 cp $WRK/ELSCFHARM_${res}x_hr+0003 ICMSHTRAJFGIN
 cp $WRK/first_guess ELSCFTRAJALBC000
 
