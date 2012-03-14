@@ -25,7 +25,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 # Patience in seconds
 patience=16200
 # Sleep time between checks
-sleeptime=5
+sleeptime=2
 # To which file the listener should listen to
 #########################################################
 #########################################################
@@ -68,6 +68,7 @@ while [ $fc_complete -eq 0 ] ; do
 
   if [ -f $signalfile ]; then
     process=0
+    any_processed=0
     while read line; do
       task=`echo $line | awk '{print $1}'`
       ll=`echo $line | awk '{print $2}'`
@@ -86,6 +87,7 @@ while [ $fc_complete -eq 0 ] ; do
             "Makegrib")
               echo "$cmd $ll $filetype"
               $cmd $ll $filetype || exit
+              any_processed=1
             ;;
             "Postpp")
               echo "$cmd $ll $filetype"
@@ -93,6 +95,7 @@ while [ $fc_complete -eq 0 ] ; do
               if [ "$MAKEGRIB" == "yes" ]; then
                 echo "Makegrib $ll $filetype" >> $WRK/listener_pp.txt
               fi
+              any_processed=1
             ;;
             *)
               echo "$cmd not implemented"
@@ -100,15 +103,18 @@ while [ $fc_complete -eq 0 ] ; do
             ;;
           esac
 
-          # Save the line we processed
+          # Save the line we processed and only process one line as we otherwise might 
+          # get problems because the file has been changed
           last_line=$line
+          process=0
         fi
 
         # Start process when we have seen the last previous procecced line
         if [ "$line" == "$last_line" ]; then
           process=1
         fi
-      elif [ "$task" == "COMPLETE" ]; then
+
+      elif [ "$task" == "COMPLETE" -a $any_processed -eq 0 ]; then
         echo "$cmd complete"
         # complete, tell it to Makegrib_pp
         if [ "$cmd" == "Postpp" -a "$MAKEGRIB" == "yes" ]; then
@@ -116,9 +122,11 @@ while [ $fc_complete -eq 0 ] ; do
         fi
         fc_complete=1
         echo
+        echo "Signals which was in signal file:"
         cat $signalfile
+        echo
 
-      elif [ "$task" == "ABORTED" ]; then
+      elif [ "$task" == "ABORTED" -a $any_processed -eq 0 ]; then
         echo "$cmd aborted"
         # Model has aborted, tell it to Makegrib_pp
         if [ "$cmd" == "Postpp" -a "$MAKEGRIB" == "yes" ]; then
