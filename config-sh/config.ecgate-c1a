@@ -90,7 +90,7 @@ export MAKE MKDIR WHENCE RSYNC
 MAKE=gmake
 MKDIR="mkdir -p"
 WHENCE=whence
-RSYNC="/usr/local/bin/rsync -e rsh"
+RSYNC="/usr/local/bin/rsync --rsh=rsh"
 
 # 4.2 For (mini-)SMS
 

@@ -85,67 +85,52 @@ print HD $hm_cla;
 
 close HD;
 
-# create the sandboxes on all hosts where the system needs to be installed
+# Create the sandboxes on all hosts where the system needs to be installed
 # ------------------------------------------------------------------------
 
-# loop over hosts
+# Treat HOST0 separately
 
-$n = 0;
-while ( $ENV{ "HOST$n" } ) {
-   my $s = "";
-   $host = $ENV{ "HOST$n" };
+chdir $hm_lib[0];
+if ( ! -e "$HM_WD/experiment_is_locked" ) {
 
+  if ( $MAKEUP eq 'yes' ) { $EXCLUDE_SRC = "" ; } else { $EXCLUDE_SRC="--exclude=/src" ; } ;
+  System("$RSYNC -vau $RSYNC_EXCLUDE $EXCLUDE_SRC $HM_REV/ .");
+
+  # Extract src if we are going to build a rootpack
+  System("$RSYNC -vau $RSYNC_EXCLUDE $HM_REV/src ./rep_src") if ( $BUILD_ROOTPACK eq 'yes' && $MAKEUP eq 'no') ;
+
+  # Extract common modifications
+  System("$RSYNC -vau $RSYNC_EXCLUDE $HM_CMODS/ .") if $HM_CMODS;
+
+} ;
+
+# Always rsync the private code
+System("$RSYNC -va  $RSYNC_EXCLUDE $HM_WD/ .") ;
+
+# Loop over remote hosts
+
+for ( $n=1; exists $ENV{"HOST$n"}; $n++ ) {
+
+   $host = $ENV{"HOST$n"};
    if ( $HOST_INSTALL =~ m~(^|:)$n(:|$)~ ) {	# : separated list
-
-      if ( $n == 0 ) {
-
-         if ( ! -e "$HM_WD/experiment_is_locked" ) {
-
-            $s .= "cd $hm_lib[ $n ]\n";
-            # extract all unless the user thinks it is not necessary
-            if ( $MAKEUP eq 'yes' ) { $EXCLUDE_SRC = "" ; } else { $EXCLUDE_SRC="--exclude=/src" } ;
-           
-            $s .= "$RSYNC -vau $RSYNC_EXCLUDE $EXCLUDE_SRC $HM_REV/ .;" ;
-            # extract src if we are going to build a rootpack
-            $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HM_REV/src ./rep_src ; " if ( $BUILD_ROOTPACK eq 'yes' && $MAKEUP eq 'no') ;
-
-         } ;
-
-      }else {
-         $s .= "$RSH $host '" unless $n == 0;	# remote execution
-         $s .= "cd $hm_lib[ $n ]\n";
-
-# extract src if we are going to build a rootpack
-      $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HM_REV/src ./rep_src    ; " if ( $n == 0 && $BUILD_ROOTPACK eq 'yes' && $MAKEUP eq 'no' ) ;
-# on hosts different from HOST0, overwrite with files in HM_LIB on HOST0; these
-# already include the system-wide and user mods
-      $s .= "$RSYNC -vau --exclude=$HARMONIE_CONFIG $RSYNC_EXCLUDE $HOST0:$hm_lib[ 0 ]/ .\n" ;
-      $s .= "'" ;			# close remote execution string
-
-      } ;
-
-      unless ( $s eq "" ) { System( $s ) && die; } ;
-
+   # On hosts different from HOST0, overwrite with files in HM_LIB on HOST0; these
+   # already include the system-wide and user mods
+      System("$RSYNC -vau --exclude=$HARMONIE_CONFIG $RSYNC_EXCLUDE $hm_lib[0]/ $host:$hm_lib[$n]");
    }
-#  on HOST0, overwrite with system-wide and user mods
-   if ( $n == 0 ) {
-      $s  = "";
-      $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HM_CMODS/ .\n" if $HM_CMODS;
-      $s .= "$RSYNC -va  $RSYNC_EXCLUDE $HM_WD/ .\n";
-      System( $s ) && die;
-   }
-   $n ++;
+
 }
 
 #-------------------------------------------------------------------------------
 sub System{
 # System: invoke a system and treat errors
-# usage: $status = System( command ) && exit $status;
+# usage: $status = System( command )
 # Gerard Cats,  8 March 2005
+# Modified: Ole Vignes, 9 March 2012
+   print "+ " . join(' ',@_) . "\n";
    my $s = system( @_ );
    if ( $s ) {
       my ($exit, $sign, $core) = ( $? >> 8, $? & 127, $? & 128 );
-      print STDERR "system(", join(' ',@_), ")failed: exit code=$exit, signal $sign\n"
+      die "system(", join(' ',@_), ")failed: exit code=$exit, signal $sign\n"
    }
    return $s;
 }
