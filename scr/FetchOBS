@@ -37,8 +37,8 @@ if [ $OBSEXTR == bufr ] ; then
 Link_bufrtables
 
 # Get station list
-ln -fs $HM_LIB/scr/allsynop.list synop.list
-ln -fs $HM_LIB/scr/alltemp.list   temp.list
+ln -fs $HM_LIB/util/gl/scr/alltemp.list synop.list
+ln -fs $HM_LIB/util/gl/scr/alltemp.list temp.list
 
 # Check the already extracted data for this period
 

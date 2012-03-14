@@ -88,8 +88,8 @@ cat > fldextr.dat << EOF
 EOF
 
   if [ $USE_STNLIST = yes ] ; then
-    ln -fs $HM_LIB/scr/allsynop.list synop.list
-    ln -fs $HM_LIB/scr/alltemp.list   temp.list 
+    ln -fs $HM_LIB/util/gl/scr/alltemp.list  synop.list
+    ln -fs $HM_LIB/util/gl/scr/alltemp.list   temp.list 
   else
     ln -fs $EXTRARCH/found_list_synop synop.list
     ln -fs $EXTRARCH/found_list_temp   temp.list
