@@ -181,7 +181,7 @@ EOF
       # Only possible with PHYSICS=arome
 
 cat << EOF >> namfpc
-   CFP2DF='C001_METEOSAT_08_SEVIRI.POS', 'C001_GOES_12_IMAGE.POS',
+   CFP2DF='C001_METEOSAT_09_SEVIRI.POS',
    NRFP3S=$NRFP3S
 EOF
   ;;
@@ -194,7 +194,7 @@ esac
 # Add end of namelist
 echo ' /'  >> namfpc
 
-if [ $TYPE = "sat" -a $MODEL = "AROMODB" ] ; then
+if [ $TYPE = "sat" ] ; then
   cat <<EOF >> namfpc
  &NAMMTS
    LMTS=.TRUE.,
@@ -203,6 +203,7 @@ if [ $TYPE = "sat" -a $MODEL = "AROMODB" ] ; then
 EOF
   # Link satellite coefficient files
   ln -sf $HM_LIB/const/sat_const/rtcoef*.dat .
+  ln -sf $HM_LIB/const/sat_const/sccldcoef_meteosat_9_seviri.dat .
 fi
 
 cat namfpc namprov > fort.4
