@@ -107,8 +107,8 @@ $BINDIR/jbconv < nl || exit 1
 if [ -f stabal96_out.cv -a -f stabal96_out.bal ]; then
   gzip stabal96_out.cv
   gzip stabal96_out.bal
-  mv stabal96_out.cv.gz ${HM_LIB}/const/jb_data/$f_JBCV.cv.gz
-  mv stabal96_out.bal.gz ${HM_LIB}/const/jb_data/$f_JBBAL.bal.gz
+  mv stabal96_out.cv.gz ${HM_LIB}/const/jb_data/$f_JBCV.gz
+  mv stabal96_out.bal.gz ${HM_LIB}/const/jb_data/$f_JBBAL.gz
 else
   echo "ERROR: Output structure functions not produced!"
   exit 1
