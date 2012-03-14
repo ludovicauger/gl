@@ -228,11 +228,7 @@ PPTYPE=""                               # Postprocessing type, space separated l
 
 # **** GRIB ****
 MAKEGRIB=no                             # Conversion to GRIB (yes|no)
-TOGRIB="his "$PPTYPE                    # GRIB file types to be converted, space separated list
-                                        # his = history (+ surfex) files
-                                        # pp = pressure levels
-                                        # md = model level diagnostics
-                                        # zz = height levels
+
 
 # **** Obs verification ****
 VERIFY=no                               # Run verification (yes|no)
@@ -263,7 +259,7 @@ OBSMONITOR=obtime:obstat                # Create Observation statistics plots
 # Exporting variables for the system
 export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD
-export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB TOGRIB
+export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO 
 export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION

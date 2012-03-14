@@ -126,6 +126,7 @@ my $DECOMPOSITION = '2D';
   'pc2640' => {
    'BDDIR'      => '/disk1/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
    'OBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/obs/',
+   'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
   },
 
   'armoin' => {
