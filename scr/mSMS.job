@@ -9,7 +9,7 @@ SMSNAME=mSMS     export SMSNAME
 SMSTRYNO=log     export SMSTRYNO
 
 ## Recover original environment (saved from Start script)
-mSMS_env=.mSMS_env_sh
+mSMS_env=./.mSMS_env_sh
 if [ ! -s $mSMS_env ]; then
    echo "FATAL ERROR: mSMS environment file $mSMS_env not found!"
    echo "Cannot (re)start mini-SMS scheduler!"
@@ -23,7 +23,7 @@ export mXCdp=DISABLE
 
 ## What extra mSMS options do we need? For a run restarted from the
 ## monitor they are different from those of the first invocation
-mSMS_opts=.msmsopts
+mSMS_opts=./.msmsopts
 if [ ! -s $mSMS_opts ]; then
    echo "FATAL ERROR: mSMS option file $mSMS_opts not found!"
    echo "Cannot (re)start mini-SMS scheduler!"
