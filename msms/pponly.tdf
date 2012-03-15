@@ -62,17 +62,11 @@ endif
 ifeq($ENV{OBSEXTR},none)
             complete 1
 endif
-loop(N,0,$ENV{LLMAX},1)
-            family fldextr@N@
-ifeq($ENV{FLDEXTR},no)
+            task Run_fldver_all
+ifeq($ENV{FLDEXTR},'no')
                complete 1
 endif
-if( ("$ENV{USE_STNLIST}" ne "yes") && ("$ENV{OBSEXTR}" eq "bufr") )
-               trigger ( ../FetchOBS == complete )
-endif
-               task Run_fldver
             endfamily # fldextr
-endloop
          endfamily # Extract4ver
 
          task Gather_extract

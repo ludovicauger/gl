@@ -52,7 +52,7 @@ fi
 
 # Do not try to extract analysis vfld files if no analysis
 if [ $ANAATMO != "none" -o $ANASURF != "none" ] ; then
-  if [ $DTG -eq $DTGBEG ] ; then
+  if [ $DTG -eq $DTGBEG -a $N -eq 0 ] ; then
     SHOULD_DO=0
   fi
 fi
@@ -87,15 +87,11 @@ cat > fldextr.dat << EOF
  /
 EOF
 
-  if [ $USE_STNLIST = yes ] ; then
-    ln -fs $HM_LIB/util/gl/scr/alltemp.list  synop.list
-    ln -fs $HM_LIB/util/gl/scr/alltemp.list   temp.list 
-  else
-    ln -fs $EXTRARCH/found_list_synop synop.list
-    ln -fs $EXTRARCH/found_list_temp   temp.list
-  fi
+  # Link the station lists
+  ln -fs $HM_LIB/util/gl/scr/allsynop.list  synop.list
+  ln -fs $HM_LIB/util/gl/scr/alltemp.list   temp.list 
 
-    II=`perl -e "printf('%4.4i', '$vv')"`
+  II=`perl -e "printf('%4.4i', '$vv')"`
   if [ $N -eq 0 ] ; then
      # At step 0 we have several options
      if [ "$ANAATMO" == "none" -o "$ANAATMO" == "blending" ] && \

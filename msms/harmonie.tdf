@@ -431,32 +431,21 @@ endif
 
          family Extract4ver
             task FetchOBS
-ifeq($ENV{OBSEXTR},none)
-            complete 1
-endif
-loop(N,0,$ENV{LLMAX_TS},1)
-
-  if( $ENV{TDF_VERITIMES} =~ /\b0*@N@\b/ )
-            family fldextr@N@
-    ifeq($ENV{FLDEXTR},no)
-               complete 1
-    endif
-    if( $ENV{USE_STNLIST} ne 'yes' && $ENV{OBSEXTR} eq 'bufr' )
-               trigger ( ../FetchOBS == complete )
-    endif
-               task Run_fldver
-            endfamily # fldextr
-  endif
-endloop
-         endfamily # Extract4ver
-
-         task Gather_extract
-            trigger ( Extract4ver == complete )
-         task Verify_harmonie
+            ifeq($ENV{OBSEXTR},none)
+              complete 1
+            endif
+            task Run_fldver_all
+            ifeq($ENV{FLDEXTR},'no')
+              complete 1
+            endif
+            task Verify_harmonie
 ifeq($ENV{VERIFY},no)
             complete 1
 endif
-            trigger ( Gather_extract == complete )
+            trigger (       FetchOBS == complete and \
+                      Run_fldver_all == complete )
+         endfamily # Extract4ver
+
          family Fldver_family
 ifeq($ENV{FLDVER},no)
             complete 1
@@ -466,20 +455,18 @@ endif
                trigger ( Fldver == complete )
          endfamily # Fldver_family
          task Archive_c1a
-            trigger ( Gather_extract == complete and \
+            trigger (    Extract4ver == complete and \
                        Fldver_family == complete and \
-                          obsmonitor == complete and \
-                     Verify_harmonie == complete )
+                          obsmonitor == complete )
 if( $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' )
             complete 1
 endif
             edit SMSTRIES 2
          family Disk_cleaning
             trigger (    Archive_c1a == complete and \
-                      Gather_extract == complete and \
+                         Extract4ver == complete and \
                        Fldver_family == complete and \
-                          obsmonitor == complete and \
-                     Verify_harmonie == complete )
+                          obsmonitor == complete )
             task SaniDisk
             task SaniDisk_ecgate
 if( $ENV{COMPCENTRE} ne 'ECMWF' )

@@ -401,22 +401,20 @@ endif
 
                family Extract4ver
                   task FetchOBS
-      if( $ENV{OBSEXTR} eq 'none' )
-                     complete 1
-      endif
+                  ifeq($ENV{OBSEXTR},none)
+                    complete 1
+                  endif
                   task Run_fldver_all
-      if( $ENV{USE_STNLIST} ne 'yes' and $ENV{OBSEXTR} eq 'bufr' )
-                     trigger ( FetchOBS == complete )
-      endif
+                  ifeq($ENV{FLDEXTR},'no')
+                    complete 1
+                  endif
+                  task Verify_harmonie
+                  ifeq($ENV{VERIFY},no)
+                    complete 1
+                  endif
+                  trigger (       FetchOBS == complete and \
+                            Run_fldver_all == complete )
                endfamily # Extract4ver
-
-               task Gather_extract
-                  trigger ( Extract4ver == complete )
-               task Verify_harmonie
-      if( $ENV{VERIFY} eq 'no' )
-                  complete 1
-      endif
-                  trigger ( Gather_extract == complete )
 
                family Fldver_family
       ifeq($ENV{FLDVER},no)
@@ -427,10 +425,9 @@ endif
                      trigger ( Fldver == complete )
                endfamily # Fldver_family
                task Archive_c1a
-                  trigger ( Gather_extract == complete and \
+                  trigger (    Extract4ver == complete and \
                              Fldver_family == complete and \
-                                obsmonitor == complete and \
-                           Verify_harmonie == complete )
+                                obsmonitor == complete )
       if( $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' )
                   complete 1
       endif

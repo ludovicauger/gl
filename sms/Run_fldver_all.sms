@@ -14,6 +14,24 @@ while [ $N -le $LL ]; do
 
 done
 
+
+# Determine experiment name, may be different in case of an ensemble run
+VFLDEXP=${VFLDEXP-$EXP}
+
+cd $WRK
+VFLD=""
+FOUND_VFLD=0
+for F in $( find . -name "vfld*" ) ; do
+  VFLD="$VFLD $F"
+  FOUND_VFLD=1
+done
+
+if [ $FOUND_VFLD -eq 1 ] ; then
+  tar cvf vfld$VFLDEXP$YMD$HH.tar $VFLD || exit
+  gzip vfld$VFLDEXP$YMD$HH.tar 
+  mv vfld$VFLDEXP$YMD$HH.tar.gz $EXTRARCH/.
+fi 
+
 %include <end.h>
 
 %comment

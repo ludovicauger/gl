@@ -231,14 +231,12 @@ MAKEGRIB=no                             # Conversion to GRIB (yes|no)
 
 
 # **** Obs verification ****
-VERIFY=no                               # Run verification (yes|no)
-OBSEXTR=none                            # Extract observations from BUFR (bufr|vobs|none)
+VERIFY=no                               # Run verification in the experiment (yes|no)
+OBSEXTR=bufr                            # Extract observations from BUFR (bufr|vobs|none)
                                         # bufr = create vobs file from BUFR files
                                         # vobs = copy pre-extracted vobs file from VOBSDIR
 VOBSDIR=$EXTRARCH                       # Local directory of pre-extracted vobs files
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
-USE_STNLIST=yes                         # Use predefined station list or use what is in the BUFR files
-                                        # (yes)
 VERITIMES=$WRITUPTIMES                  # Verification interval in hours (01|03|06)
 VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
 
@@ -261,7 +259,7 @@ export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD
 export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO 
-export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
+export VERITIMES OBSEXTR FLDEXTR VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL

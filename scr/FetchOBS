@@ -37,8 +37,8 @@ if [ $OBSEXTR == bufr ] ; then
 Link_bufrtables
 
 # Get station list
-ln -fs $HM_LIB/util/gl/scr/alltemp.list synop.list
-ln -fs $HM_LIB/util/gl/scr/alltemp.list temp.list
+ln -fs $HM_LIB/util/gl/scr/allsynop.list synop.list
+ln -fs $HM_LIB/util/gl/scr/alltemp.list  temp.list
 
 # Check the already extracted data for this period
 
@@ -180,18 +180,6 @@ EOF
   fi
 done 
 
-if [ $USE_STNLIST = no ] ; then
-
-   # If station list is not used, store the station list 
-   # to be used in Run_vfld
-
-   obslist.pl .
-   mv found_list_synop $EXTRARCH/.
-   mv found_list_temp  $EXTRARCH/.
-
-fi
-
-
 # Finally pack all extracted data togheter
 # with possible old data
 
@@ -201,7 +189,7 @@ do
    DATE=`mandtg -date $CDTG`
    tar cvf vobs${DATE}.tar vobs${DATE}??
    gzip -f vobs${DATE}.tar
-   mv vobs${DATE}.tar.gz ../.
+   mv vobs${DATE}.tar.gz $EXTRARCH/.
    rm -f vobs${DATE}*
    CDTG=`mandtg $CDTG + 24`
 done

@@ -38,7 +38,7 @@ $nprocy=8;
 $nproc = $nprocx * $nprocy ;
 $maxtasks=8 ;
 $ntasks=8 ;
-if ( $nproc lt $maxtasks ) { $ntasks=$nproc ; } ;
+if ( $nproc < $maxtasks ) { $ntasks=$nproc ; } ;
 $nnode =( $nprocx * $nprocy ) / $ntasks ;
 
 $npools= $nprocx * $nprocy ;
