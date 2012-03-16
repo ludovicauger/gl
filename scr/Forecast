@@ -85,11 +85,11 @@ fi
 
 # Frequency of AROME radiation call in time steps (15 min)
 if [ "$TSTEP" = 30 ]; then
-   ZNRAFFR=30
+   ZNRADFR=30
 elif [ "$TSTEP" = 45 ]; then
-   ZNRAFFR=20
+   ZNRADFR=20
 else
-   ZNRAFFR=15
+   ZNRADFR=15
 fi
 
 # Domain dependent settings for transition zones in AROME spectral nudging
