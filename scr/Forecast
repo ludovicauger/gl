@@ -83,6 +83,31 @@ if [ $SURFACE == "surfex" -a $SURFEXOUTPUT != "none" ] ; then
  done
 fi
 
+# Frequency of AROME radiation call in time steps (15 min)
+if [ "$TSTEP" = 30 ]; then
+   ZNRAFFR=30
+elif [ "$TSTEP" = 45 ]; then
+   ZNRAFFR=20
+else
+   ZNRAFFR=15
+fi
+
+# Domain dependent settings for transition zones in AROME spectral nudging
+# horizontally it is approximately 50 and 100 km in wavelength
+# vertically a height correspnding to around 50 and 100 hpa
+
+gs=`echo $GSIZE | cut -f 1 -d .`
+ZNEK0=`expr \( $NLON \* $gs \) / 100000 `
+ZNEK1=`expr \( $NLON \* $gs \) / 50000 `
+
+if [ "$VLEV" = MF_60 ]; then
+   ZNEN1=6
+   ZNEN2=9
+else
+   ZNEN1=3
+   ZNEN2=6
+fi
+
 #  Get namelist name
 NAMELIST=$HM_LIB/nam/namelist_forecast
 
@@ -90,6 +115,11 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/$LLINC/" \
     -e "s/WRITESLIST/$WRITESLIST/" \
     -e "s/WRITELIST/$WRITELIST/" \
+    -e "s/ZNEN1/$ZNEN1/g" \
+    -e "s/ZNEN2/$ZNEN2/g" \
+    -e "s/ZNEK0/$ZNEK0/g" \
+    -e "s/ZNEK1/$ZNEK1/g" \
+    -e "s/ZNRADFR/$ZNRADFR/g" \
     -e "s/NBPROC/$NPROC/g" \
     -e "s/NPROCX/$NPROCX/g" \
     -e "s/NPROCY/$NPROCY/g" \
