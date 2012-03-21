@@ -2555,7 +2555,7 @@ sub Srunning{
       $aborting = 0;
    }
 # continue if monitored
-   return 1 if ($xmon or $nowtime-$wconntime < 60);
+   return 1 if ($xmon or $nowtime-$wconntime < 1800 );
 # continue if just started, to give monitor time to connect
    return 1 if ($nowtime - $starttime < 30);
 # continue if in aborting state
