@@ -1,11 +1,11 @@
-  1001                 70933 351333  JAN MAYEN 
+  1001                 70939 351332  JAN MAYEN 
   1004                 78916  11933  NY-ALESUND II 
-  1028                 74516  19016  BJORNOYA 
-  1152                 67250  14400  BODO 
-  1241                 63700   9599  ORLAND III 
+  1028                 74503  19001  BJORNOYA 
+  1152                 67285  14454  BODO 
+  1241                 63705   9611  ORLAND III 
   1384                 60200  11100  OSLO/GARDERMOEN     
-  1400                 56500   3200  EKOFISK 
-  1415                 58866   5666  STAVANGER/SOLA 
+  1400                 56546   3211  EKOFISK 
+  1415                 58874   5665  STAVANGER/SOLA 
   1492                 59950  10716  OSLO-BLINDERN 
   2185                 65543  22114  LULEA-KALLAX 
   2365                 62531  17436  SUNDSVALL HARNOSAND 
@@ -33,9 +33,9 @@
   3743                 51201 358194  LARKHILL 
   3774                 51080 359790  Crawley             
   3808                 50218 354672  CAMBORNE 
-  3882                 50890    316  HERSTMONCEUX, WEST END 
+  3882                 50899    316  HERSTMONCEUX, WEST END 
   3920                 54480 353910  HILLSBOROUGH        
-  3953                 51933 349750  VALENTIA OBSERVATORY 
+  3953                 51938 349756  VALENTIA OBSERVATORY 
   4018                 63980 337405  KEFLAVIKURFLUGVOLLUR 
   4202                 76533 291250  PITUFFIK (THULE AIR BASE)
   4220                 68708 307148  AASIAAT (EGEDESMINDE) 
@@ -43,6 +43,7 @@
   4320                 76769 341331  DANMARKSHAVN 
   4339                 70484 338048  ITTOQQORTOORMIIT (SCORESBYSUND) 
   4360                 65611 322363  TASIILAQ (AMMASSALIK) 
+  4417                 72580 321541  GEOSUMMIT 
   6011                 62023 353235  TORSHAVN 
   6060                 56293   9113  FLYVESTATION KARUP 
   6181                 55770  12530  JAEGERSBORG         
@@ -56,12 +57,12 @@
   6845                 47434   7879  RUENENBERG MIL 
   6849                 47233   9493  SALEZ 
   7110                 48444 355588  BREST-GUIPAVAS 
-  7145                 48773   2009  TRAPPES 
+  7145                 48774   2009  TRAPPES 
   7180                 48687   6221  NANCY-ESSEY 
   7481                 45726   5077  LYON-ST EXUPERY 
   7510                 44830 359308  BORDEAUX MERIGNAC 
   7645                 43856   4406  NIMES-COURBESSAC 
-  7761                 41930   8792  AJACCIO 
+  7761                 41918   8792  AJACCIO 
   8001                 43367 351580  LA CORUNA 
   8023                 43491 356200  SANTANDER 
   8160                 41661 358991  ZARAGOZA/AEROPUERTO 
@@ -121,6 +122,7 @@
  16245                 41669  12450  PRATICA DI MARE RDS 
  16320                 40660  17956  BRINDISI RDS 
  16429                 37914  12491  TRAPANI BIRGI RDS 
+ 16546                 39346   8967  DECIMOMANNU RDS 
  16560                 39243   9060  CAGLIARI ELMAS RDS 
  16622                 40516  22966  THESSALONIKI (AIRPORT) 
  16716                 37733  23733  ATHINAI AP HELLINIKON 
@@ -202,12 +204,13 @@
  28445                 56733  61066  EKATERINBURG (VERHNEE DUBROVO) 
  28661                 55456  65401  KURGAN 
  28698                 54933  73400  OMSK 
- 28722                 54710  54815  UFA-DIOMA 
+ 28722                 54710  55815  UFA-DIOMA 
+ 28951                 53233  63616  KOSTANAI 
  28952                 53216  63616  KOSTANAY 
  29231                 58316  82950  KOLPASEVO 
  29263                 58452  92202  ENISEJSK 
  29282                 58383  97450  BOGUCANY 
- 29572                 56183  92616  EMEL'JANOVO 
+ 29572                 56180  92605  EMEL' YANOVO 
  29612                 55354  78308  BARABINSK 
  29634                 54970  82953  NOVOSIBIRSK 
  29698                 54883  99033  NIZHNEUDINSK 
@@ -270,13 +273,14 @@
  35700                 47116  51916  ATYRAU 
  36003                 52300  76933  PAVLODAR 
  36096                 51710  94491  KYZYL 
- 36870                 43233  76933  ALMATY 
+ 36872                 43363  77004  ALMATY 
  37018                 44100  39033  TUAPSE 
  37054                 44216  43100  MINERAL'NYE VODY 
  37259                 43016  47483  MAHACHKALA 
  37789                 40216  44501  YEREVAN AERO 
  37860                 40533  50000  MASHTAGA 
  37985                 38733  48833  LANKARAN 
+ 38064                 44766  65516  KYZYLORDA 
  38341                 42850  71383  TARAZ 
  38353                 42850  74533  BISHKEK 
  38457                 41333  69300  TASHKENT 
@@ -380,7 +384,7 @@
  44259                 48083 114550  CHOIBALSAN 
  44277                 46400  96250  ALTAI 
  44288                 46266 102783  ARVAIHEER 
- 44292                 47916 106866  ULAANBAATAR 
+ 44292                 47916 106866  ULAANBAATAR (CTBT) 
  44373                 43583 104416  DALANZADGAD 
  45004                 22311 114172  KOWLOON 
  47041                 39933 127550  HAMHEUNG 
@@ -391,21 +395,21 @@
  47158                 35116 126800  GWANGJU AB 
  47169                 34687 125451  HEUKSANDO 
  47185                 33293 126162  GOSAN 
- 47401                 45416 141683  WAKKANAI 
- 47412                 43066 141333  SAPPORO 
+ 47401                 45415 141678  WAKKANAI 
+ 47412                 43059 141328  SAPPORO 
  47418                 42953 144437  KUSHIRO 
  47420                 43333 145583  NEMURO              
  47580                 40700 141366  MISAWA AB 
- 47582                 39716 140098  AKITA 
+ 47582                 39717 140099  AKITA 
  47590                 38266 140899  SENDAI              
- 47600                 37400 136900  WAJIMA 
- 47646                 36050 140133  TATENO 
- 47678                 33116 139783  HACHIJOJIMA 
+ 47600                 37391 136895  WAJIMA 
+ 47646                 36058 140125  TATENO 
+ 47678                 33122 139779  HACHIJOJIMA 
  47681                 34750 137703  HAMAMATSU AB 
  47741                 35450 133066  MATSUE 
  47744                 35433 133333  YONAGO              
  47778                 33450 135757  SHIONOMISAKI 
- 47807                 33583 130383  FUKUOKA 
+ 47807                 33582 130376  FUKUOKA 
  47827                 31550 130550  KAGOSHIMA 
  47881                 34132 134609  TOKUSHIMA AB 
  47909                 28394 129552  NAZE/FUNCHATOGE 
@@ -582,7 +586,7 @@
  64650                  4400  18516  BANGUI 
  64750                  9150  18383  SARH 
  64910                  4016   9700  DOUALA R.S. 
- 65046                 12050   8200  KANO 
+ 65046                 12050   8533  KANO 
  65082                 11850  13083  MAIDUGURI 
  65125                  9250   7000  ABUJA 
  65167                  9233  12466  YOLA 
@@ -691,7 +695,7 @@
  72261                 29374 259081  DEL RIO/INT., TX. 
  72265                 31942 257810  MIDLAND/MIDLAND REG. AIR TERM., TX. 
  72269                 32383 253516  WHITE SANDS, NM. 
- 72274                 32227 249044  TUCSON/INT., AZ. 
+ 72274                 32227 249044  TUCSON, AZ. 
  72281                 32816 244316  EL CENTRO NAF, CA. 
  72291                 33250 240550  SAN NICOLAS IS./NF,  CA. 
  72293                 32833 242883  SAN DIEGO/MIRAMAR,  NAS, CA. 
@@ -920,7 +924,7 @@
  89002                -70666 351750  NEUMAYER 
  89022                -75583 333300  HALLEY 
  89055                -64233 303283  BASE MARAMBIO (CENTRO MET. ANTARTICO) 
- 89062                -67566 291866  ROTHERA 
+ 89062                -67566 291870  ROTHERA 
  89512                -70767  11831  NOVOLAZAREVSKAJA 
  89532                -69005  39581  SYOWA 
  89564                -67601  62875  MAWSON 
@@ -987,7 +991,7 @@
  94346                -23437 144276  LONGREACH AERO 
  94367                -21117 149216  MACKAY M.O 
  94374                -23375 150477  ROCKHAMPTON AERO 
- 94403                -28795 114697  GERALDTON AIRPORT 
+ 94403                -28804 114698  GERALDTON AIRPORT 
  94430                -26613 118537  MEEKATHARRA AIRPORT 
  94461                -25034 128301  GILES METEOROLOGICAL OFFICE 
  94510                -26413 146255  CHARLEVILLE AERO 
