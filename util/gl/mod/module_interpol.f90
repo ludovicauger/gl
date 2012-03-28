@@ -316,6 +316,10 @@ MODULE interpol
     ! Lambert Conformal, secant or tangent, 
     ! conical or bipolar (normal or oblique) Projection Grid 
 
+    ! To avoid singularities around the pole shift the position sligthly
+    WHERE ( ABS( lat - 90.0_jprb ) < 1.e-9_jprb ) lat = lat - 1.e-9_jprb
+    WHERE ( ABS( lat + 90.0_jprb ) < 1.e-9_jprb ) lat = lat + 1.e-9_jprb
+
     CALL reglambert2(ingeo%west,ingeo%south,             &
                      x0,y0,1,1,                          &
                      ingeo%projlon,ingeo%projlat,        &
