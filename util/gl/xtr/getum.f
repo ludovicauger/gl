@@ -10,9 +10,9 @@ c RCS introduced in hirvda.
 c 
 
 C<A NAME="header"> 
-      SUBROUTINE GETUM(nx,ny,key,pmsl,ps,
-     x                 t2m,r2m,u10m,v10m,accprl,accprc,
-     x                 ntotal,lunarc)
+      SUBROUTINE GETUM(nx,ny,key,
+     x                 pmsl,fis,ps,t2m,r2m,u10m,v10m,accprl,accprc,
+     x                 ntotal,lunarc,um_fclen)
 C
 
       USE glkind, ONLY: jpim,jprb
@@ -27,12 +27,12 @@ C    0.1  INPUT AND OUTPUT PARAMETERS
 C
       INTEGER(KIND=jpim) ntyp
       PARAMETER(ntyp=5)
-      INTEGER(KIND=jpim) NX,NY
+      INTEGER(KIND=jpim) NX,NY,um_fclen
       REAL(KIND=jprb) ps(NX*NY),        pmsl(nx*ny),
      x     t2m(nx*ny),        r2m(nx*ny),
      x    u10m(nx*ny),       v10m(nx*ny),
      x  accprl(nx*ny),     accprc(nx*ny),
-     x  ntotal(nx*ny)
+     x  ntotal(nx*ny),        fis(nx*ny)
 
       INTEGER(KIND=jpim) LUNARC
 
@@ -120,6 +120,16 @@ C     Total cloud cover
       key%ppp = 071
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,NTOTAL)
+
+C
+C     Orography
+C 
+      key%ttt = 105
+      key%ppp = 006
+      key%lll = 000
+      key%ff  = 0
+      CALL GREAD(LUNARC,NX,NY,KEY,FIS)
+      key%ff = um_fclen
 
 C
 C
