@@ -554,8 +554,8 @@ c
       CASE(2)
 
          call getum(modgeo%nlon,modgeo%nlat,key,
-     x              pmsl,ps,t2m,rh2m,u10m,v10m,accprl,accprc,
-     x              ntotal,lunarc)
+     x              pmsl,fis,ps,t2m,rh2m,u10m,v10m,accprl,accprc,
+     x              ntotal,lunarc,um_fclen)
 
       CASE(4)
  
@@ -841,7 +841,7 @@ c     T2M_corr=10+(400-500)*(-0.0065)=10+0.6=10.6
       ENDIF
 
       do_temp = .true.
-      if ( search_radius .gt. 0 ) then
+      if (( search_radius .gt. 0 ) .or. ( model == 2 ))  then
          do_temp = .false.
       end if
       IF ( do_temp ) then
