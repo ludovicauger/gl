@@ -317,8 +317,12 @@ MODULE interpol
     ! conical or bipolar (normal or oblique) Projection Grid 
 
     ! To avoid singularities around the pole shift the position sligthly
-    WHERE ( ABS( lat - 90.0_jprb ) < 1.e-9_jprb ) lat = lat - 1.e-9_jprb
-    WHERE ( ABS( lat + 90.0_jprb ) < 1.e-9_jprb ) lat = lat + 1.e-9_jprb
+    ! Since lambert is really not defined at the pole it only makes
+    ! a difference when we try to find the geographical North/South pole
+    ! position in the model grid
+
+    WHERE ( ABS( lat - 90.0_jprb ) < 1.e-3_jprb ) lat = lat - 1.e-3_jprb
+    WHERE ( ABS( lat + 90.0_jprb ) < 1.e-3_jprb ) lat = lat + 1.e-3_jprb
 
     CALL reglambert2(ingeo%west,ingeo%south,             &
                      x0,y0,1,1,                          &
