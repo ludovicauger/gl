@@ -160,7 +160,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 # Bacjground jobs on c1a
 @backg_c1a_list= ('Listen','Wait4file','Boundary_strategy','Prepare_cycle',
                   'Fetch_assim_data','Archive_fc','Archive_c1a','Cleancycle', 
-                  'Makeup_sync','Makeup_configure',
+                  'Makeup_sync','Makeup_configure','Wrapup',
                   'ExtractBDclim','Finalize_test_case',
                   'Build_gmkpack');
 
