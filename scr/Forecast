@@ -97,8 +97,8 @@ fi
 # vertically a height correspnding to around 50 and 100 hpa
 
 gs=`echo $GSIZE | cut -f 1 -d .`
-ZNEK0=`expr \( $NLON \* $gs \) / 100000  || echo 0`
-ZNEK1=`expr \( $NLON \* $gs \) / 50000 || echo 0`
+ZNEK0=`expr \( $NLON \* $gs \) / 100000  || echo ""`
+ZNEK1=`expr \( $NLON \* $gs \) / 50000 || echo ""`
 
 if [ "$VLEV" = MF_60 ]; then
    ZNEN1=6
