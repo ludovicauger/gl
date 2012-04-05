@@ -30,6 +30,9 @@ sleeptime=5
 # To which file the listener should listen to
 signalfile=$WRK/fc_signals
  abortfile=$WRK/fc_aborted
+# File types to handle
+FILETYPES="his"
+[ $SURFACE == "surfex" ] && FILETYPES="$FILETYPES sfx"
 #########################################################
 #########################################################
 
@@ -96,7 +99,7 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
     echo "SMSMETER: Forecast $hourtext $FC_STEP" 
 
     # Archive and write signal files for historic files from upper air and surface
-    for TYPE in "his" "sfx"; do
+    for TYPE in $FILETYPES ; do
       case $TYPE in
         "his")
           LIST=`perl -S Output_freq.pl OUTLIST`
