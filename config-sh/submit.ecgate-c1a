@@ -148,20 +148,21 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 # Batch jobs on ecgate
 @serial_ecgate_list= ('mSMS','Make_gl_ecgate','Make_monitor',
                 'Archive_log','Archive_ecgate',
-                'CollectLogs','Finalize_test_case_ecgate',
+                'CollectLogs','Finalize_test_case',
                 'obs_usage_timeseries','sabimon',
                 'Verify_harmonie',
                 'plotstat','Follow_exp');
 
 # Background jobs on ecgate
 @backg_ecgate_list  = ('InitRun','LogProgress','Create_exp',
-                       'SaniDisk_ecgate');
+                       'SaniDisk');
 
 # Bacjground jobs on c1a
 @backg_c1a_list= ('Listen','Wait4file','Boundary_strategy','Prepare_cycle',
                   'Fetch_assim_data','Archive_fc','Archive_c1a','Cleancycle', 
                   'Makeup_sync','Makeup_configure','Wrapup',
-                  'ExtractBDclim','Finalize_test_case',
+                  'ExtractBDclim','Finalize_test_case_host1',
+                  'SaniDisk_host1',
                   'Build_gmkpack');
 
 # Serial batch jobs on c1a

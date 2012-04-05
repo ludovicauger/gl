@@ -46,8 +46,8 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
            trigger ( Create_exp == complete )
         task Finalize_test_case
            trigger ( Follow_exp == complete )
-        if ( $ENV{COMPCENTRE} eq 'ECMWF' )
-        task Finalize_test_case_ecgate
+        if ( $ENV{HOST1} )
+        task Finalize_test_case_host1
            trigger ( Follow_exp == complete )
         endif
       endfamily 

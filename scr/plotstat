@@ -22,9 +22,9 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-if [ $COMPCENTRE = ECMWF ] ; then
-   # Copy data from HPCE to ecgate
-   rsh $HOST1 ${RSYNC-rsync} -vau $HM_DATA1/archive/extract $HOST0:$HM_DATA0/archive
+if [ "$HOST1" ] ; then
+   # Copy data from HOST1 to HOST0 from HOST0
+   ${RSYNC-rsync} -vau $HOST1:$HM_DATA1/archive/extract $HM_DATA0/archive
 fi
 
 # Define WebgraF interface

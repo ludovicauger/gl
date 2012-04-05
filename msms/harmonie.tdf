@@ -472,9 +472,8 @@ endif
                        Fldver_family == complete and \
                           obsmonitor == complete )
             task SaniDisk
-            task SaniDisk_ecgate
-if( $ENV{COMPCENTRE} ne 'ECMWF' )
-            complete 1
+if( $ENV{HOST1} )
+            task SaniDisk_host1
 endif
          endfamily # Disk_cleaning
          task CollectLogs

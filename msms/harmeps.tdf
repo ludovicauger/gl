@@ -434,11 +434,16 @@ endif
     endif # ENSMSELX
   endloop # ENSMBR
          endfamily # Cycle
-         task SaniDisk 
-            trigger ( Cycle == complete )
+         family Disk_cleaning
+            trigger ( Cycle == complete ) 
+            task SaniDisk
+if( $ENV{HOST1} )
+            task SaniDisk_host1
+endif
+         endfamily # Disk_cleaning
          task CollectLogs
             edit SMSTRIES 2
-            trigger ( SaniDisk == complete )
+            trigger ( Disk_cleaning == complete )
             edit ENVT 'FROM=../Postprocessing noABTonABT=1' 
          task Archive_ecgate
       if( $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' )

@@ -13,7 +13,7 @@ if ( $ENV{MAKEUP} eq 'yes' )
       task Makeup
          trigger ( Makeup_configure == complete )
       family Utilities
-         if ( $ENV{COMPCENTRE} eq 'ECMWF' )
+         if ( $ENV{HOST1} )
          task Make_monitor
          endif
          task Make_gl_grib_api
