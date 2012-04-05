@@ -7,7 +7,7 @@
 use Storable qw(dclone);
 
 
-my @mars_commands=('RETRIEVE,') ;
+my @mars_commands=('RETRIEVE,','STAGE,') ;
 
 my $i=0 ;
 my %ret = () ;
