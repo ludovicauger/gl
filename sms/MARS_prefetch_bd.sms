@@ -1,0 +1,16 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+
+Call MARS to prefetch boundary data for the current date
+
+%end
+
+MARS_prepare PREFETCH || exit
+
+%include <end.h>
+
+%comment
+$Id$
+%end

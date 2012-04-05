@@ -1,5 +1,7 @@
 #!/usr/bin/perl 
 
+require($ENV{'HM_LIB'}."/scr/bd_settings.pm");
+
 # Find best fitted boundaries in BDPATH
 #
 # Ulf Andrae, SMHI 2008
@@ -9,11 +11,10 @@
 # available    : Search for available files in BDDIR, try to keep forecast consistency
 #                This is ment to be used operationally
 # same_forecast: Use all boundaries from the same forecast, start from analysis
-# jb_ensemble  : Same as same_forecast but used for JB-statistics generation
 # enda         : Same as same_forecast but for ECMWF ENDA data 
 #                06 and 18 UTC: same cycle
 #                00 and 12 UTC: 6h earlier ENDA data 
-# eps_ec       : Like jb_ensemble, but from ECMWF operational EPS runs
+# eps_ec       : Like enda but from ECMWF operational EPS runs
 # analysis_only: Use only analysises as boundaries
 # latest       : Use the latest possible boundary with the shortest forecast length
 # RCR_operational : Mimic the behaviour of the RCR runs, ie
@@ -83,8 +84,7 @@ $rules{'aro'} = $rules{'ald'} ;
 
 # Copy environment information
 
-$dtg        = $ENV{DTG};
-$starthour  = $ENV{StartHour};
+$dtg        = $ENV{DTG} or die "DTG not set, unable to continue \n";;
 $hh         = $dtg % 100 ;
 
 if ( $ENV{LLMAIN} ) { 
@@ -95,14 +95,12 @@ if ( $ENV{LLMAIN} ) {
   $ll=$ENV{LL} ; 
 } ; 
  
-$strategy = $ENV{BDSTRATEGY};
-$bdint    = $ENV{BDINT};
+$strategy   = $ENV{BDSTRATEGY};
+$bdint      = $ENV{BDINT};
 $host_model = $ENV{HOST_MODEL};
+$bdcycle    = &get_bdcycle ;
 
-if ( $strategy eq 'RCR_operational') { $bdcycle  = $ENV{BDCYCLE} or $bdcycle=12;
-                              } else { $bdcycle  = $ENV{BDCYCLE} or $bdcycle=06; } ;
-
-if ( ($strategy eq 'jb_ensemble' or $strategy eq 'eps_ec'  or $strategy eq 'enda' ) && $host_model ne 'ifs') { die "$strategy only meaningful for HOST_MODEL=ifs\n"; } ;
+if ( ( $strategy eq 'eps_ec'  or $strategy eq 'enda' ) && $host_model ne 'ifs') { die "$strategy only meaningful for HOST_MODEL=ifs\n"; } ;
 
 $do_search=0;
 
@@ -142,6 +140,28 @@ if ( $ENV{EXT_ACCESS} ) {
     print "EXT_ACCESS: $rules{$host_model}{EXT_ACCESS}\n";
  } ;
 
+# Create a list of expected boundaries
+
+$write_surf_ini = 1 ;
+$first_dtg = 0;
+if ( ( $strategy eq 'enda' )
+     && $dtg >= 2010010100 ) { 
+   if ( $hh == 0 || $hh == 12 ) { 
+     $hh_offset = 6;
+   } else { 
+     $hh_offset = 0;
+   } ;
+} elsif ( $strategy eq 'eps_ec' ) { 
+   if ( $hh == 0 || $hh == 12 ) { 
+      $hh_offset = 0;
+   } else { 
+      $hh_offset = 6;
+   } ;
+} else {
+   $hh_offset = $hh % $bdcycle;
+}
+
+print " HH_OFFSET: $hh_offset\n";
 
 print "\n# The output bdstrategy file has the format of \n";
 print "# NNN|YYYYMMDDHH INT_BDFILE BDFILE BDFILE_REQUEST_METHOD \n";
@@ -151,38 +171,9 @@ print "# YYYYMMDDHH is the valid hour for this boundary\n";
 print "# INT_BDFILE is the final boundary file\n";
 print "# BDFILE                is the input boundary file\n";
 print "# BDFILE_REQUEST_METHOD is the method to the request BDFILE from e.g. MARS, ECFS or via scp\n\n";
-#
 
-# Create a list of expected boundaries
 
-$write_surf_ini = 1 ;
-$first_dtg = 0;
-$hh_offset = substr($dtg,8,2) % $bdcycle ;
-if ( $strategy eq 'jb_ensemble' && $dtg >= 2010010100 ) { 
-   if ( $starthour == 0 || $starthour == 12 ) { 
-     $hh_offset = 6;
-   } else { 
-     $hh_offset = 0;
-   } ;
-}
-if ( $strategy eq 'enda' && $dtg >= 2010010100 ) { 
-   $hh_offset = 6;
-   if ( $hh == 0 || $hh == 12 ) { 
-     $hh_offset = 6;
-   } else { 
-     $hh_offset = 0;
-   } ;
-}
-if ( $strategy eq 'eps_ec' ) { 
-   if ( $starthour == 0 || $starthour == 12 ) { 
-      $hh_offset = 0;
-   } else { 
-      $hh_offset = 6;
-   } ;
-}
-print "# hh_offset is $hh_offset ; DTG is $dtg, hh is $hh \n";
-
-$i         = 0;
+$i = 0;
 
 for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
 
@@ -221,8 +212,7 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
        last SWITCH;
     }
 
-    if ( $strategy eq 'same_forecast' || $strategy eq 'jb_ensemble' ||
-	 $strategy eq 'enda' || $strategy eq 'eps_ec' ) { 
+    if ( $strategy eq 'same_forecast' || $strategy eq 'enda' || $strategy eq 'eps_ec' ) { 
        $ii=$i + $hh_offset;
        if ( $first_dtg == 0 ) { $mdtg=`mandtg $dtg + -$hh_offset`; chop $mdtg; $first_dtg=$mdtg} ;
        $mdtg=$first_dtg;

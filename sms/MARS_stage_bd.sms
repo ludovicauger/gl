@@ -5,99 +5,12 @@
 
 Call MARS to stage boundary data for the current date
 
-1. Call Boundary_strategy.pl to generate boundary strategy files for the period
-
-2. Call Get_bdtimes.pl to generate requests for the missing files
-
-3. Call MARS to stage the missing files.
-
 %end
 
 export WRK=$HM_DATA
+export DTG=%YMD%00
 
-#
-# Step to the current DTG
-#
-
-DTG=%YMD%00
-while [ $DTG -lt $DTGBEG ] ; do
- DTG=$( mandtg $DTG + $FCINT ) 
-done
-
-
-#
-# Create boundary strategy files for the coming day.
-#
-HH=$( mandtg -hour $DTG ) 
-MAXDIFF=$( expr 24 - $HH )
-
-SDTG=$DTG
-DIFF=0
-
-LWRK=$WRK
-LBDDIR=$BDDIR
-LINT_BDFILE=$INT_BDFILE
-LINT_SINI_FILE=${INT_SINI_FILE}
-
-rm -f $WRK/bdstratall $WRK/marsstage $WRK/marsprefetch
-
-# Loop over all dates and all ensemble members
-
-while [ $DTG -le $DTGEND -a $DIFF -lt $MAXDIFF ] ; do
- if [ "$ENSMSEL" == "" ] ; then
-   Boundary_strategy.pl >> $WRK/bdstratall
- else
-   for ENSMBR in $( echo $ENSMSELX | sed 's/:/ /g' ) ; do
-
-      WRK=$LWRK/mbr$ENSMBR
-      BDDIR=${LBDDIR}mbr$ENSMBR
-      INT_BDFILE=${LINT_BDFILE}mbr$ENSMBR
-      INT_SINI_FILE=${LINT_SINI_FILE}mbr$ENSMBR
-
-      Boundary_strategy.pl >> $LWRK/bdstratall
-
-   done
- fi
- DTG=$( mandtg $DTG + $FCINT ) 
- DIFF=$( mandtg $DTG - $SDTG ) 
-done
-
-WRK=$LWRK
-BDDIR=$LBDDIR
-INT_BDFILE=$LINT_BDFILE
-INT_SINI_FILE=$LINT_SINI_FILE
-
-#
-# Create a list of fields we need to stage
-# and call mars if any field is missing
-#
-
-[[ -s $WRK/bdstratall ]] && Get_bdtimes.pl $WRK/bdstratall $WRK/marsstage
-
-sleep 1
-
-if [ -s $WRK/marsstage ] ; then
-
-  #
-  # MARS fails sometimes simply because hpss is busy
-  # Second try most often work...
-  #
-
-  mars_failed=1
-  i=1
-  while [ $mars_failed -eq 1 -a $i -le 2 ] ; do
-     mars_failed=0
-     mars $WRK/marsstage || { mars_failed=1 ; }
-     i=$( expr $i + 1 )
-  done
-
-  [[ $mars_failed -eq 1 ]] && { echo "MARS failed with stage" ; exit 1 ; }
-
-else
- echo "All MARS files available, no stage launched"
-fi
-
-rm -f $WRK/bdstratall $WRK/marsstage $WRK/marsprefetch
+MARS_prepare STAGE || exit
 
 %include <end.h>
 

@@ -158,3 +158,6 @@ export PERM=/perm/ms/$GROUP/$USER
 
 # ECFS
 export ECFS_SYS_PATH=/usr/local/ecfs/prodn
+
+# MARS
+export MARS_MULTITARGET_STRICT_FORMAT=1

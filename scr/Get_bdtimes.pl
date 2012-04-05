@@ -14,6 +14,7 @@
 # Input/output files
 $ifile = $ARGV[0] or die "Please give an input  file\n";
 $ofile = $ARGV[1] or die "Please give an output file\n";
+$mcmd  = $ARGV[2] or die "Please give the MARS command\n";
 
 open FILE, "< $ifile" or die "Could not open $ifile\n";
 
@@ -26,7 +27,7 @@ open FILE, "< $ifile" or die "Could not open $ifile\n";
 @ensmbr = ();
 $ensctrl = -1;
 
-@non_scda_strategies = ('jb_ensemble','enda','eps_ec');
+@non_scda_strategies = ('enda','eps_ec');
 $do_scda = 1;
 $is_ensemble = 0;
 
@@ -82,7 +83,7 @@ while ( <FILE> ) {
     $hh   = sprintf("%.2i",$TMP[-4]);
     $ll   = sprintf("%.3i",$TMP[-2]);
 
-    # Treat forcecast length = 00 differently
+    # Treat forcecast length = 00 differently if not ensemble
     if ( $ll == 0 && ! $is_ensemble) {
       unless ( grep /$ll/,@{ $dates_00{$date} }) { push @{ $dates_00{$date} }, $ll; }
     } else {
@@ -106,49 +107,71 @@ while ( <FILE> ) {
 # first for LL > 0
 #
 
-@ensmbr = sort @ensmbr ;
-if (scalar(@ensmbr) > 0 ) { $ensmbr = join("/", @ensmbr ); } ;
+$number="";
+$ensmbr="";
+if ( $is_ensemble ) { 
+   if (scalar(@ensmbr) > 0 ) { 
+     @ensmbr = sort @ensmbr ;
+     $ensmbr = join("/", @ensmbr ); 
+     $ensmbr = " -m $ensmbr" ;
+   } ;
+   $number = ".[number]"; 
+} ;
 
 for $date ( sort keys %{dates} ) {
-   $ll = join("/", @{ $dates{$date} });
 
-   if ( exists ( $oper_hours{$date} ) ) {
-      $hh = join("/", @{ $oper_hours{$date} } );
-      $syscall="MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s OPER -f $ofile -m $ensmbr";
-      system($syscall);
-      print "$syscall \n";
-      if ( $ensctrl == 0 ) { 
-	 $hh = join("/", @{ $oper_hours{$date} } );
-	 $syscall="MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s OPER -f $ofile -m $ensctrl";
-	 system($syscall);
-	 print "$syscall \n";
-      }
-   }
-   if ( exists ( $scda_hours{$date} ) ) {
-      $hh = join("/", @{ $scda_hours{$date} } );
-      $syscall="MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s SCDA -f $ofile \n";
-      system($syscall);
-      print "$syscall \n";
-   }
-}
+  $ll = join("/", @{ $dates{$date} });
+
+  $basecall="MARS_get_bd -c $mcmd -d $date -l $ll -f $ofile";
+  $basefile="$ENV{WRK}/mars_prefetch_[date]_[time]+[step]" ;
+
+  if ( exists ( $oper_hours{$date} ) ) {
+
+     $hh = join("/", @{ $oper_hours{$date} } );
+     $syscall = "$basecall -h $hh $ensmbr -s OPER -t ${basefile}${number}" ;
+     print "$syscall \n";
+     system("$syscall");
+
+     if ( $ensctrl == 0 ) { 
+       if ( $is_ensemble ) { $number = ".0"; } ;
+	   $hh = join("/", @{ $oper_hours{$date} } );
+       $syscall = "$basecall -h $hh -m $ensctrl -s OPER -t ${basefile}${number}" ;
+       print "$syscall \n";
+       system("$syscall");
+     }
+
+  } ;
+
+  if ( exists ( $scda_hours{$date} ) ) {
+    $hh = join("/", @{ $scda_hours{$date} } );
+    $syscall = "$basecall -h $hh -s SCDA -t ${basefile}" ;
+    print "$syscall \n";
+    system("$syscall");
+  } ;
+
+} ;
 
 #
 # and second for LL=0
 #
 
 for $date ( sort keys %{dates_00} ) {
+
    $ll = join("/", @{ $dates_00{$date} } );
-   
+
+   $basecall="MARS_get_bd -c $mcmd -d $date -l $ll -f $ofile";
+   $basefile="$ENV{WRK}/mars_prefetch_[date]_[time]+[step]" ;
+
    if ( exists ( $oper_hours{$date} ) ) {
       $hh = join("/", @{ $oper_hours{$date} } );
-      $syscall="MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s OPER -f $ofile \n";
-      system($syscall);
+      $syscall = "$basecall -h $hh -s OPER -t ${basefile}" ;
       print "$syscall \n";
+      system("$syscall");
    }
    if ( exists ( $scda_hours{$date} ) ) {
       $hh = join("/", @{ $scda_hours{$date} } );
-      $syscall="MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s SCDA -f $ofile \n";
-      system($syscall);
+      $syscall = "$basecall -h $hh -s SCDA -t ${basefile}" ;
       print "$syscall \n";
+      system("$syscall");
    }
 }

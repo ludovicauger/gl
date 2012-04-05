@@ -166,7 +166,12 @@ if [ "$COMMAND" == RETRIEVE ] ; then
 
 else
 
-  PARAM_UPPER_AIR="T/VO/D/LNSP"
+  if [ $BDSTRATEGY == "eps_ec" ] ; then
+    PARAM_UPPER_AIR="T/U/V/LNSP"
+  else
+    PARAM_UPPER_AIR="T/VO/D/LNSP"
+  fi
+
   if [ "$COMMAND" == PREFETCH ] ; then
    MARS_COMMAND=RETRIEVE
   else
@@ -175,7 +180,7 @@ else
 
 fi
 
-if [ $BDSTRATEGY == "jb_ensemble" -o  $BDSTRATEGY == "enda" ] ; then
+if [ $BDSTRATEGY == "enda" ] ; then
    #
    # Ensemble case
    # ENS_MEMBER=some_number has to be set and exported from config_exp.h
@@ -208,7 +213,7 @@ else
     TYPE=$TYPE
 fi
 
-if [ $BDSTRATEGY == "jb_ensemble" -o $BDSTRATEGY == "enda" ]; then
+if [ $BDSTRATEGY == "enda" ]; then
    if [ $DTG -gt 2006110100 ] ; then
 
        ENS_MEMBER=${ENS_MEMBER-1}
@@ -267,9 +272,12 @@ cat >> $FILE <<EOF
     PROCESS    = LOCAL,
 EOF
 
-# Use the prefetched file if it is available
+   # Use the prefetched file if it is available
+   # Make sure we have the 0 hour file ( for e.g. Z )
 
    if [ "$SOURCE" -a -s "$SOURCE" ] ; then
+   SOURCE0=$( echo $SOURCE | perl -pe 's/(.*)(\+\d{1,}(.*)$)/${1}+0${3}/' )
+   [[ -s "$SOURCE0" ]] || { echo "Missing file $SOURCE0, cannot continue" ; exit 1 ; }
 cat >> $FILE <<EOF         
    SOURCE     = "$SOURCE",
 EOF
@@ -291,11 +299,18 @@ SURFPARAM="31/34/43"
 cat >> $FILE <<EOF         
 $MARS_COMMAND,
     TYPE       = ${SFCTYPE-AN},
-    STEP       = 0,
+    STEP       = 000,
+EOF
+   if [ "$SOURCE" -a -s "$SOURCE" ] ; then
+cat >> $FILE <<EOF         
+    SOURCE     = "$SOURCE0",
+EOF
+   fi
+cat >> $FILE <<EOF         
     PARAM      = $SURFPARAM
 EOF
 
-if [ $BDSTRATEGY == "jb_ensemble" -o $BDSTRATEGY == "enda" ] ; then
+if [ $BDSTRATEGY == "enda" ] ; then
    #
    # Ensemble case
    # ENS_MEMBER=some_number has to be set and exported in config_exp.h
@@ -317,10 +332,8 @@ if [ $BDSTRATEGY == "jb_ensemble" -o $BDSTRATEGY == "enda" ] ; then
       TYPE=$TYPE
    fi
 elif [ $BDSTRATEGY == "eps_ec" ] ; then
-##    EXPVER=1
     EXPVER=fj4s
     STREAM=ENFO
-##    CLASS=OD
     CLASS=RD
     TYPE=CF
     [ $ENSCTRL -gt 0 ] && TYPE=PF
@@ -331,7 +344,7 @@ else
       TYPE=$TYPE
 fi
 
-if [ $BDSTRATEGY == "jb_ensemble" -o $BDSTRATEGY == "enda" ] ; then
+if [ $BDSTRATEGY == "enda" ] ; then
 
    ENS_MEMBER=${ENS_MEMBER-1}
 
@@ -350,6 +363,11 @@ $MARS_COMMAND,
 EOF
 
 fi
+   if [ "$SOURCE" -a -s "$SOURCE" ] ; then
+cat >> $FILE <<EOF         
+   SOURCE     = "$SOURCE",
+EOF
+   fi
 
 #
 # Model level fields
@@ -378,9 +396,7 @@ EOF
 
 # Get orography
 LEVCMD="LEVELIST  = 1,"
-if [ $BDSTRATEGY == "jb_ensemble" -a "$DTG" -lt 2009010100 ]; then
-    TYPE=PF
-elif [ $BDSTRATEGY == "enda" -a "$DTG" -lt 2009010100 ]; then
+if [ $BDSTRATEGY == "enda" -a "$DTG" -lt 2009010100 ]; then
     TYPE=PF
 elif [ $BDSTRATEGY == "eps_ec" ]; then
     TYPE=$TYPE
@@ -393,11 +409,18 @@ $MARS_COMMAND,
     $LEVCMD
     REPRES     = ${REPRES-SH},
     TYPE       = $TYPE,
-    STEP       = 0,
+    STEP       = 000,
+EOF
+   if [ "$SOURCE" -a -s "$SOURCE" ] ; then
+cat >> $FILE <<EOF         
+   SOURCE     = "$SOURCE0",
+EOF
+   fi
+cat >> $FILE <<EOF         
     PARAM      = Z 
 EOF
 
-if [ "$COMMAND" == RETRIEVE -o "$COMMAND" == PREFETCH ] ; then
+if [ "$COMMAND" == RETRIEVE ] ; then
  
    # Run the MARS request
    mars $FILE || exit 

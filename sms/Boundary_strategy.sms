@@ -5,8 +5,6 @@
 default.sms:  the default SMS container
 %end
 
- set -x
- export StartHour=%StartHour%
  Boundary_strategy.pl > $ARCHIVE/bdstrategy || exit
 
  ln -sf $ARCHIVE/bdstrategy $WRK/bdstrategy

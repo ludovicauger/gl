@@ -41,18 +41,18 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
       trigger ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 3 ))
 
       family MARS
-if( $ENV{BDSTRATEGY} eq 'jb_ensemble' ||  $ENV{BDSTRATEGY} eq 'enda' || $ENV{RUNNING_MODE} eq 'operational' )
+if( $ENV{RUNNING_MODE} eq 'operational' )
          complete 1
 endif
          trigger ( ../InitRun == complete )
          task MARS_stage_obs
             edit SMSTRIES 2
-if( ( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' ) || $ENV{COMPCENTRE} ne 'ECMWF' || $ENV{BDSTRATEGY} eq 'jb_ensemble' || $ENV{BDSTRATEGY} eq 'enda' )
+if( ( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' ) || $ENV{COMPCENTRE} ne 'ECMWF' )
             complete 1
 endif
          task MARS_stage_bd
             edit SMSTRIES 2
-if( $ENV{COMPCENTRE} ne 'ECMWF' || $ENV{HOST_MODEL} =~ /a/ || $ENV{HOST_MODEL} eq 'hir' || $ENV{BDSTRATEGY} eq 'jb_ensemble' || $ENV{BDSTRATEGY} eq 'enda' )
+if( $ENV{COMPCENTRE} ne 'ECMWF' || $ENV{HOST_MODEL} =~ /a/ || $ENV{HOST_MODEL} eq 'hir' )
             complete 1
 endif
       endfamily # MARS
@@ -94,12 +94,16 @@ ifeq($ENV{ANAATMO},4DVAR)
 endif
          endfamily # Climate
 
-         family Boundaries
-            trigger ( Climate               == complete and \
-                      ../MARS/MARS_stage_bd == complete and \
+         task MARS_prefetch_bd
+            trigger ( ../MARS/MARS_stage_bd == complete and \
                       Prepare_cycle == complete )
+if( $ENV{COMPCENTRE} ne 'ECMWF' || $ENV{HOST_MODEL} =~ /a/ || $ENV{HOST_MODEL} eq 'hir' )
+            complete 1
+endif
+         family Boundaries
+            trigger ( Climate          == complete and \
+                      MARS_prefetch_bd == complete )
                task Boundary_strategy
-                  edit StartHour $ENV{StartHour}
 loop(N,0,$ENV{BDLLMAX},$ENV{BDINT})
             family LBC@N@
                trigger ( Boundary_strategy == complete )

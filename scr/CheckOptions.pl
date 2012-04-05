@@ -1,5 +1,6 @@
 use POSIX ;
 require($ENV{'HM_LIB'}."/scr/Harmonie_domains.pm");
+require($ENV{'HM_LIB'}."/scr/bd_settings.pm");
 
 #
 # Check consistency of choices in config_exp.h
@@ -156,7 +157,7 @@ if (( $TFLAG eq "min" ) && ( $OUTINT > 0 ) && ( ( $OUTINT * 60 ) % $TSTEP  != 0 
 # Check upper air assimilation options
 #
 
-$bdcycle = $ENV{BDCYCLE} or $bdcycle = 6 ; 
+$bdcycle = &get_bdcycle ;
 
 if ( $ANAATMO =~ /VAR/ ) {
    if  ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {

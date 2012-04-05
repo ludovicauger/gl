@@ -84,7 +84,7 @@ CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options
 ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
 ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|none)
                                         # CANARI            : Old style CANARI
-                                        # CANARI_OI_MAIN    : CANARI + SURFEX OI  ( experimental )
+                                        # CANARI_OI_MAIN    : CANARI + SURFEX OI
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
                                         # none              : No surface assimilation
 ANASURF_MODE="before"                   # When ANASURF should be done
@@ -153,19 +153,12 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 # RCR_operational      : Mimic the behaviour of the RCR runs, ie
                                 #                        12h old boundaries at 00 and 12 and
                                 #                        06h old boundaries at 06 and 18
-                                # jb_ensemble          : Same as same_forecast but used for JB-statistics generation
-                                #                        with this you should export ENS_MEMBER=some_number
                                 # enda                 : use ECMWF ENDA data for running ensemble data assimilation
-                                #                        note only LL up to 9h is supported
+                                #                        or generation of background statistic.
+                                #                        Note that only LL up to 9h is supported
                                 #                        with this you should export ENS_MEMBER=some_number
                                 # eps_ec               : ECMWF EPS members (on reduced gaussian grid)
                                 #                      : Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
-
-if [ "$BDSTRATEGY" = jb_ensemble -a $DTG -ge 2010010100 ]; then
-   export BDCYCLE=12
-elif [ "$BDSTRATEGY" = jb_ensemble ]; then
-   export BDCYCLE=24
-fi
 
 
 # *** Ensemble mode settings ***

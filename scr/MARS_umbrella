@@ -40,18 +40,15 @@ while getopts c:f:d:h:l:s:t: opt; do
    esac
 done
 
-if [ $BDSTRATEGY == eps_ec ]; then
+HH=`perl -e "printf('%2.2i', '$HH')"`
+H4=${HH}00
 
-  # Local interpolation doesn't work with the GG data, do it in one go
-  MARS_get_bd -d $DATE -h $HH -l $LL -t $TARGET || exit
-
+if [ ${ENSMBR--1} -ge 0 ] ; then
+  E=$( echo $ENSMBR | perl -pe  's/(^0{1,})(\d{1,})/$2/' )
+  FILE_PREFETCH=$WRK/../mars_prefetch_${DATE}_${H4}+${LL}.$E
 else
-
-  FILE_PREFETCH=$WRK/mars_${DATE}${HH}+${LL}.prefetch
-  # Prefetch the global file
-  MARS_get_bd -c PREFETCH -d $DATE -h $HH -l $LL -t $FILE_PREFETCH || exit
-
-  # Make a local interpolation to the requested grid
-  MARS_get_bd -d $DATE -h $HH -l $LL -t $TARGET -i $FILE_PREFETCH || exit
-
+  FILE_PREFETCH=$WRK/mars_prefetch_${DATE}_${H4}+$LL
 fi
+
+MARS_get_bd -d $DATE -h $HH -l $LL -t $TARGET -i $FILE_PREFETCH || exit
+

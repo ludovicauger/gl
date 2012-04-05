@@ -1,0 +1,117 @@
+#!/bin/sh
+#
+# Call MARS to prefetch/stage boundary data for the current date
+#
+# 1. Call Boundary_strategy.pl to generate boundary strategy files for the period
+# 2. Call Get_bdtimes.pl to generate requests for the missing files
+# 3. Call MARS to retrieve/stage the missing files.
+#
+
+# Mode is STAGE or PREFETCH
+
+MODE=$1
+
+[ $MODE == "STAGE" -o $MODE == "PREFETCH" ] || { exit "Unknown MODE $MODE for MARS_prefetch" ; exit 1 ; }
+
+if [ $MODE == "STAGE" ] ; then
+
+  #
+  # Step to the current DTG
+  #
+
+  while [ $DTG -lt $DTGBEG ] ; do
+    DTG=$( mandtg $DTG + $FCINT ) 
+  done
+
+fi
+
+HH=$( mandtg -hour $DTG ) 
+MAXDIFF=$( expr 24 - $HH )
+SDTG=$DTG
+DIFF=0
+LWRK=$WRK
+LBDDIR=$BDDIR
+LINT_BDFILE=$INT_BDFILE
+LINT_SINI_FILE=${INT_SINI_FILE}
+
+rm -f $WRK/bdstrat_$MODE $WRK/mars_${MODE}*
+
+# Loop over all dates and all ensemble members
+# And create boundary strategy files for the 
+# current cycle or coming day.
+#
+
+LOOP=0
+while [ $LOOP -eq 0 ] ; do
+
+ if [ "$ENSMSEL" == "" ] ; then
+    Boundary_strategy.pl >> $WRK/bdstrat_$MODE
+ else
+   for ENSMBR in $( echo $ENSMSELX | sed 's/:/ /g' ) ; do
+
+      WRK=$LWRK/mbr$ENSMBR
+      BDDIR=${LBDDIR}mbr$ENSMBR
+      INT_BDFILE=${LINT_BDFILE}mbr$ENSMBR
+      INT_SINI_FILE=${LINT_SINI_FILE}mbr$ENSMBR
+
+      Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+
+   done
+ fi
+
+ if [ MODE == "STAGE" ] ; then
+   DTG=$( mandtg $DTG + $FCINT ) 
+   DIFF=$( mandtg $DTG - $SDTG ) 
+   [ $DTG -le $DTGEND -a $DIFF -lt $MAXDIFF ] || LOOP=1
+ else
+   LOOP=1
+ fi
+
+done
+
+WRK=$LWRK
+BDDIR=$LBDDIR
+INT_BDFILE=$LINT_BDFILE
+INT_SINI_FILE=$LINT_SINI_FILE
+
+#
+# Create a list of fields we need to stage
+# and call mars if any field is missing
+#
+
+[[ -s $WRK/bdstrat_$MODE ]] && { Get_bdtimes.pl $WRK/bdstrat_$MODE $WRK/mars_$MODE $MODE || exit 1 ; }
+
+sleep 1
+
+if [ -s $WRK/mars_$MODE ] ; then
+
+  #
+  # Sort the requests and make sure we do not call MARS more than
+  # ones for every unique request
+  #
+
+  pp_marsreq.pl < $WRK/mars_$MODE > $WRK/mars_${MODE}_sorted
+
+  #
+  # MARS fails sometimes simply because hpss is busy
+  # Second try most often work...
+  #
+
+  mars_failed=1
+  i=1
+  while [ $mars_failed -eq 1 -a $i -le 2 ] ; do
+     mars_failed=0
+     mars $WRK/mars_${MODE}_sorted || { mars_failed=1 ; }
+     i=$( expr $i + 1 )
+  done
+
+  [[ $mars_failed -eq 1 ]] && { echo "MARS failed in MODE $MODE" ; exit 1 ; }
+
+else
+
+ echo "All MARS files available, no $MDOE launched"
+
+fi
+
+# Clean
+rm -f $WRK/bdstrat_${MODE} $WRK/mars_${MODE}*

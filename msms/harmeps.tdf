@@ -43,9 +43,6 @@ include build.inc
                 ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 )))
 
       family MARS
-if( $ENV{BDSTRATEGY} eq 'jb_ensemble' )
-         complete 1
-endif
          trigger ( ../InitRun == complete )
          task MARS_stage_obs
 if( ( $ENV{ANAATMO} eq 'none' and $ENV{ANASURF} eq 'none' ) or $ENV{COMPCENTRE} ne 'ECMWF' )
@@ -110,12 +107,13 @@ endif
             trigger ( Climate               == complete and \
                       ../MARS/MARS_stage_bd == complete and \
                       Prepare_cycle == complete )
+            task MARS_prefetch_bd
   loop(ENSMBR,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( $ENV{ENSMSELX} =~ /\b@ENSMBR@\b/ )
             family Mbr@ENSMBR@
                edit ENSMBR @ENSMBR@
                task Boundary_strategy
-                  edit StartHour $ENV{StartHour}
+                  trigger ( ../MARS_prefetch_bd == complete )
       loop(N,0,$ENV{BDLLMAX},$ENV{BDINT})
                family LBC@N@
                   trigger ( Boundary_strategy == complete )
