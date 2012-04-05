@@ -12,6 +12,16 @@ sub Harmonie_domains{
   my $domain=shift;
 
   my %domains = (
+   'HMS_ALD_8'=>{
+      'TSTEP'  => '300',                                 # Time step
+      'NLON'   => '360',                                  # Number of points (x)
+      'NLAT'   => '320',                                  # Number of points (y)
+      'LONC'   => '16.9952715802594',
+      'LATC'   => '46.1050864465158',
+      'LON0'   => '17.0000000000000',
+      'LAT0'   => '46.2447006400000',
+      'GSIZE'  => '7963.36065555735',
+   },
    'MUSC'=>{
       'TSTEP'  => '60',                                 # Time step
       'NLON'   => '4',                                  # Number of points (x)

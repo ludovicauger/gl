@@ -1,0 +1,115 @@
+ARCH=wfma
+
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+DEBUGFLAGS := -check all -O0 -ftrapuv -align all -g
+
+# C
+CC      := gcc
+CCFLAGS :=  -O0 -g $(MACHINECPP) 
+ # -xT
+
+# Fortran
+FC := ifort
+MYFCFLAGS := -O0 -traceback -g -DLITTLE_ENDIAN $(DEBUGFLAGS)
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     := -O2 -traceback -g 
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := -DALADIN
+
+ifeq ($(ALADINFLAG),-DALADIN)
+
+ifeq ($(MAKEUP),yes)
+
+FAINC_PATH ?= /vol2/roger/hm_home/test1_mkp/lib/wfma/src
+FALIB_PATH ?= /vol2/roger/hm_home/test1_mkp/lib/wfma/src
+EMOSLIB :=
+
+FAMOD   :=                      -I$(FAINC_PATH)/tal/module \
+                                -I$(FAINC_PATH)/arp/module \
+                                -I$(FAINC_PATH)/tfl/module \
+                                -I$(FAINC_PATH)/xrd/module \
+                                -I$(FAINC_PATH)/xrd/fa
+
+FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
+                                -I$(FAINC_PATH)/tfl/interface \
+                                -I$(FAINC_PATH)/bip/interface \
+                                -I$(FAINC_PATH)/arp/namelist \
+                                -I$(FAINC_PATH)/odb/interface \
+                                -I$(FAINC_PATH)/.intfb/arp
+
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -lxrd -ltal -ltfl -lxla -larp -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+
+else
+
+# EMOSLIB
+EMOSLIB := -L$(AUXLIBS) -lgribexR64 -lbufrR64 /home/roger/auxlibs/dummies_002/libmpidummy.a $(NETCDF_LIB)
+
+FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+FAINC_PATH ?= $(FAPATH)
+FALIB_PATH ?= $(FAPATH)/lib
+
+FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
+                                -I$(FAINC_PATH)/src/local/arp/module \
+                                -I$(FAINC_PATH)/src/local/tfl/module \
+                                -I$(FAINC_PATH)/src/local/xrd/module \
+                                -I$(FAINC_PATH)/src/local/xrd/fa \
+                                -I$(FAINC_PATH)/src/main/tal/module \
+                                -I$(FAINC_PATH)/src/main/arp/module \
+                                -I$(FAINC_PATH)/src/main/tfl/module \
+                                -I$(FAINC_PATH)/src/main/xrd/fa \
+                                -I$(FAINC_PATH)/src/main/xrd/module
+
+FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
+                                -I$(FAINC_PATH)/src/local/tfl/interface \
+                                -I$(FAINC_PATH)/src/local/bip/interface \
+                                -I$(FAINC_PATH)/src/local/arp/namelist \
+                                -I$(FAINC_PATH)/src/local/odb/interface \
+                                -I$(FAINC_PATH)/src/local/.intfb/arp \
+                                -I$(FAINC_PATH)/src/main/tal/interface \
+                                -I$(FAINC_PATH)/src/main/tfl/interface \
+                                -I$(FAINC_PATH)/src/main/bip/interface \
+                                -I$(FAINC_PATH)/src/main/arp/namelist \
+                                -I$(FAINC_PATH)/src/main/odb/interface \
+                                -I$(FAINC_PATH)/src/main/.intfb/arp
+
+
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lmse.local -lmpa.local -Xlinker -\)
+
+endif
+
+endif
+
+# GRIBLIB
+GRIB_API_LIB ?= /home/roger/grib_api/grib_api-1.9.9/lib/lib -lgrib_api.a  -lgrib_api_f90.a
+GRIB_API_INCLUDE ?= /home/roger/grib_api/grib_api-1.9.9/lib/include
+GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
+
+# Flags
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(GRIB_API_INCLUDE)
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90

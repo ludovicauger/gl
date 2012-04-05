@@ -123,6 +123,12 @@ my $DECOMPOSITION = '2D';
    'ARCHIVE_ECMWF'  => 'no',
   },
 
+  'blade12.met.hu' => {
+   'BDDIR'          => '/vol2/roger/HARMONIE/testbed_data/ECMWF',
+   'OBDIR'          => '/vol2/roger/HARMONIE/testbed_data/observations',
+   'CLIMDIR'        => '/vol2/roger/HARMONIE/testbed_data/climate/$DOMAIN/$PHYSICS',
+  },
+
   'pc2640' => {
    'BDDIR'      => '/disk1/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
    'OBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/obs/',
@@ -734,6 +740,29 @@ sub submission_host_defs{
          '2D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '1',
+         },
+       },
+    },
+    'blade12.met.hu' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '8',
+         },
+         '2D' => {
+           'nprocx' =>  '2',
+           'nprocy' =>  '4',
+         },
+       },
+       'BIG' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '64',
+         },
+         '2D' => {
+           'nprocx' =>  '8',
+           'nprocy' =>  '8',
          },
        },
     },
