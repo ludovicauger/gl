@@ -491,7 +491,7 @@ sub Harmonie_domains{
       'NLAT'   => '900',                               # Number of points (y)
       'LONC'   => '15.7',                              # Longitude of domain centre (degrees)
       'LATC'   => '64.0',                              # Latitude of domain center (degrees)
-      'LON0'   => '15.0',                              # Reference longitude of the projection (degrees)
+      'LON0'   => '-15.0',                             # Reference longitude of the projection (degrees)
       'LAT0'   => '64.0',                              # Reference latitude of the projection (degrees)
       'GSIZE'  => '2500.',                             # Grid size in meters (x,y)
    },
