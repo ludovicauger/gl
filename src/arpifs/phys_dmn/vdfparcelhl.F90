@@ -174,11 +174,12 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUPGENN(KLON,KLEV,KDRAFT)
 LOGICAL ::            LLDOIT(KLON), LLCLOUD(KLON), LLPREC
 
 ! ZBUOYRED = buoyancy reduction factor (Simpson & Wiggert 1969)
-REAL(KIND=JPRB) ::    ZRG   , ZDZ   , ZTVUF , ZQUF    , ZQCUF   , ZMU, ZB, &
-                    & ZQLUF , ZQIUF , ZQTUF , ZTUF  , ZSLGUF  , ZBUOYRED,  &
-                    & ZMIX  (KLON,0:KLEV), ZMIXW (KLON,0:KLEV) !,ZBUOF(KLON,KLEV)
+REAL(KIND=JPRB) ::    ZRG   , ZDZ   , ZTVUF , ZQUF  , ZQCUF, &
+                    & ZQLUF , ZQIUF , ZQTUF , ZTUF  , ZSLGUF, &
+                    & ZMIX  (KLON,0:KLEV), ZMIXW (KLON,0:KLEV)
 
-REAL(KIND=JPRB) ::    ZWUH  (KLON,0:KLEV)   ,  ZPH  (KLON), &
+REAL(KIND=JPRB) ::    ZWUH(KLON,0:KLEV)   ,  ZPH(KLON), &
+                    & ZMU(KLON), ZB(KLON), ZBUOYRED(KLON), &                    
                     & ZTTEMP(KLON,KLEV)     , ZQTEMP(KLON,KLEV)      
                     
 REAL(KIND=JPRB) ::    ZALFAW  , ZTEMP , ZCOR , ZEPS_LCL, &
@@ -350,7 +351,7 @@ DO IITER=1,NITER
       &              -PGEOH(JL,KLEV))))
 	    ZEPS_LCL = min(0.05_JPRB,ZEPS_LCL)
 	    
-            if (JK+1 .gt. KPLCL(JL,IPARCEL) ) then  
+            IF (JK+1 > KPLCL(JL,IPARCEL) ) THEN  
 
 	     ! below LCL; take quad. profile  	       
 	       ZCOR =  0.2_JPRB * (ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
@@ -361,18 +362,18 @@ DO IITER=1,NITER
 
 !  values are set to sub cloud values for safety
 !
-             ZMU=0.15_JPRB
-             ZB=0.5_JPRB
-             ZBUOYRED=1._JPRB
-            else
+                  ZMU(JL)=0.15_JPRB
+                   ZB(JL)=0.5_JPRB
+             ZBUOYRED(JL)=1._JPRB
+            ELSE
 		  
              ! above LCL; Use 1/z form but now starting at zeps_lcl at cloud base (roughly according to LES)
              PEPS(JL,JK+1,KD) =  1._JPRB/((MAX(ZRG*PGEOH(JL,JK+1)-ZRG*PGEOH(JL,KPLCL(JL,IPARCEL)),0._JPRB))+1._JPRB/ZEPS_LCL )
 !=====================================now set values vertical velocity eq, for cloudlayer=====================
-             ZMU=0._JPRB
-             ZB=1._JPRB
-             ZBUOYRED=0.67_JPRB
-            endif
+                  ZMU(JL)=0._JPRB
+                   ZB(JL)=1._JPRB
+             ZBUOYRED(JL)=0.67_JPRB
+            ENDIF
 
  	       
          ENDIF
@@ -558,9 +559,12 @@ DO IITER=1,NITER
  
 ! including buoyancy reduction (Simpson & Wiggert) for cloudy layer
 
-        ZTEMP         = (ZBUOYRED * PBUOF(JL,JK+1,KD)) / (ZB*PEPS(JL,JK+1,KD))
-        ZMIXW(JL,JK+1) = EXP( - ZDZ * (ZB*PEPS(JL,JK+1,KD)) / (1._JPRB - 2._JPRB*ZMU) )
-        PWU2H(JL,JK,KD)  = ( PWU2H(JL,JK+1,KD) - ZTEMP ) * ZMIXW(JL,JK+1)**2 + ZTEMP
+        ZTEMP           = (ZBUOYRED(JL) * PBUOF(JL,JK+1,KD)) / &
+                        & (ZB(JL)*PEPS(JL,JK+1,KD))
+        ZMIXW(JL,JK+1)  = EXP( - ZDZ * (ZB(JL)*PEPS(JL,JK+1,KD)) / &
+                        & (1._JPRB - 2._JPRB*ZMU(JL)) )
+        PWU2H(JL,JK,KD) = ( PWU2H(JL,JK+1,KD) - ZTEMP ) * &
+                        & ZMIXW(JL,JK+1)**2 + ZTEMP
    
 
 !*         3.8  Inversion height at w=0  (lin. interpolation in w^2)
