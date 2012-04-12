@@ -52,8 +52,8 @@ FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
                                 -I$(FAINC_PATH)/src/local/tfl/module \
                                 -I$(FAINC_PATH)/src/local/xrd/module \
                                 -I$(FAINC_PATH)/src/local/surfex/surf_atm/module \
-                                -I$(FAINC_PATH)/src/local/surfex/offlin/module \
                                 -I$(FAINC_PATH)/src/local/surfex/offlin/io \
+                                -I$(FAINC_PATH)/src/local/surfex/offlin/module \
                                 -I$(FAINC_PATH)/src/local/surfex/isba/module \
                                 -I$(FAINC_PATH)/src/local/surfex/isba/phys \
                                 -I$(FAINC_PATH)/src/local/surfex/aux \
