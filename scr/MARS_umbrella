@@ -21,25 +21,28 @@ set -x
 #
 #-------------------------------
 
-unset TARGET
-unset DATE
-HH=ALL
-COMMAND=RETRIEVE
-LL=0
-STREAM=""
-FILE=marsreq$$
+TARGET=UNDEFINED
+DATE=UNDEFINED
+HH=UNDEFINED
+LL=UNDEFINED
 
-while getopts c:f:d:h:l:s:t: opt; do
+while getopts d:h:l:t: opt; do
    case $opt in
-      f)    FILE=$OPTARG ;;
       d)    DATE=$OPTARG ;;
       h)      HH=$OPTARG ;;
       l)     LL=$OPTARG ;;
-      s)  STREAM=$OPTARG ;;
       t)  TARGET=$OPTARG ;;
    esac
 done
 
+if [ $TARGET == UNDEFINED -o $DATE == UNDEFINED -o $HH == UNDEFINED -o $LL == UNDEFINED ]; then
+  echo "Usage: $0 d DATE -h HOUR -l LL  -t TARGET"
+  echo "If you don't have any MARS client set up this script is called as the last"
+  echo "possibility but the arguments are not set properly. "
+  echo
+  echo "Make sure you have your boundaries in the right place!"
+  exit
+fi
 HH=`perl -e "printf('%2.2i', '$HH')"`
 H4=${HH}00
 

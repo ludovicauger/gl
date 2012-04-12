@@ -4,7 +4,7 @@
 #-------------------------------
 # Extract ECMWF data from MARS
 #
-# Usage: MARS_get_bd -c COMMAND -d DATE -h HOUR -l LL [ -o FILE ] [ -s STREAM ]
+# Usage: MARS_get_bd -c COMMAND -d DATE -h HOUR -l LL [ -s STREAM ]
 #
 # -c COMMAND       RETRIEVE|STAGE|PREFETCH
 #
@@ -27,13 +27,12 @@
 #
 #-------------------------------
 
-unset DATE
-unset TARGET
 unset SOURCE
-
-      HH=ALL
+  TARGET=UNDEFINED
+    DATE=UNDEFINED
+      HH=UNDEFINED
+      LL=UNDEFINED
  COMMAND=RETRIEVE
-      LL=0
   STREAM=""
     FILE=marsreq$$
 LEVELIST=ALL
@@ -52,6 +51,11 @@ while getopts c:f:d:h:i:l:m:s:t: opt; do
       t)  TARGET=$OPTARG ;;
    esac
 done
+
+if [ $TARGET == UNDEFINED -o $DATE == UNDEFINED -o $HH == UNDEFINED -o $LL == UNDEFINED ]; then
+  echo "Usage: $0 -c COMMAND -d DATE -h HOUR -l LL [ -o FILE ] [ -s STREAM ]"
+  exit
+fi
 
 #
 # LL might be of the form 06/12/18 if called with -c STAGE
