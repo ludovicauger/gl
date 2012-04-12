@@ -7,7 +7,7 @@
 
 MOD=mod
 
-FOPT=-pc 64 -O3 -ip -no-prec-div -xHost -mp1 -cpp -w -noauto -convert big_endian -assume byterecl -ftz -fpe0
+FOPT=-pc 64 -O2 -ip -no-prec-div -xHost -fp-model strict -fpe0 -ftz -cpp -w -convert big_endian -assume byterecl
 COPT=-O2
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
@@ -24,8 +24,8 @@ FCFREE=-free
 FCFIXED=-nofree
 AUTODBL=-r8
 
-LD=ifort -g -traceback -mp1 -fpe0
-LDFLAGS=-fp-stack-check
+LD=ifort -g -traceback -fp-model strict -fpe0 -ftz
+LDFLAGS=-pc 64 -fp-stack-check
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 LD_SYS01 = -lpthread

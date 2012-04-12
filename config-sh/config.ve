@@ -16,6 +16,8 @@ module load cmkl/12.0.5.220
 module load mpt/2.04
 module load intelcomp/12.0.5.220
 
+export ECACCESS_HOME=/prod/forecast/bin/
+
 # Define hosts and the location of this file on each host
 # lvfs: large volatile file system, should be fast
 HOST0=`hostname` export HOST0
@@ -38,7 +40,7 @@ export HM_CMODS=	                # user modifications to all experiments, in FPF
 
 # Add HARMONIE to the path
 
-export PATH=:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
+export PATH=:/prod/forecast/opt/bin:/prod/forecast/bin:/prod/forecast/bin/client/tools:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 
 
 # For the main linux platform

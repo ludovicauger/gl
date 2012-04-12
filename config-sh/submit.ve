@@ -115,8 +115,9 @@ $par_job{'ZNPROCY'}  = 'export NPROCY='.$nprocy;
 @backg_list  = ('InitRun','Makeup_sync','Makeup_configure','Create_exp','Follow_exp','Make_gl','Make_oulan','Make_monitor',
                 'Prepare_cycle','ExtractBD','FirstGuess','Wait4file','Listen','Archive_fc','CollectLogs','Fetch_assim_data',
                 'LogProgress','Gather_extract','Verify_harmonie','Cleancycle','Wrapup','Make_gl_grib_api',
-                'plot_bias_stat','plot_usage_maps','plot_stat_maps','plot_bias_timeseries','obs_usage_timeseries');
-@scalar_list = ('default','RunBatodb','Run_fldver','FetchOBS'); # Run fldver and FetchObs should be on job node?
+                'plot_bias_stat','plot_usage_maps','plot_stat_maps','plot_bias_timeseries','obs_usage_timeseries','MARS_stage_obs',
+                'MARS_stage_obs','MARS_prefetch_bd','RunInit');
+@scalar_list = ('RunBatodb','Run_fldver','FetchOBS','odb2ascii','default'); # Run fldver and FetchObs should be on job node?
 @par_list    = ('Makeup','Dfi','Forecast','Postpp','RunScreening','RunMinim','Build_rootpack','4DVscreen','4DVminim','4DVtraj','RunCanari','Prep_ini_surfex');
 
 # Define and fill the job list.

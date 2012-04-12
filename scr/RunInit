@@ -41,7 +41,7 @@ elif [ $OFORMAT = "BUFR" ]; then
 
   if [ ! -s $BUFRFILE ] ; then
 
-    [[ "$COMPCENTRE" = ECMWF ]] || { echo "Could not find $BUFRFILE" ; exit ; }
+    [ "$COMPCENTRE" == ECMWF -o "$COMPCENTRE" == METNO ] || { echo "Could not find $BUFRFILE" ; exit ; }
     #--- Get BUFR file from MARS
 
     # Get the domain to extract and an extended domain for
@@ -85,51 +85,59 @@ elif [ $OFORMAT = "BUFR" ]; then
     OBSLIST=""
     OBSLIST_SAT=""
 
-	if [ $BUOY_OBS -eq 1 ];then
-        OBSLIST="$OBSLIST/SSD"
-	fi
+    if [ $BUOY_OBS -eq 1 ];then
+      OBSLIST="$OBSLIST/SSD"
+    fi
 
-	if [ $AIRCRAFT_OBS -eq 1 ];then
-        OBSLIST="$OBSLIST/SLNS"
-	fi
+    if [ $AIRCRAFT_OBS -eq 1 ];then
+      OBSLIST="$OBSLIST/SLNS"
+    fi
 
-	if [ $AMV_OBS -eq 1 ];then
-        OBSLIST_SAT="$OBSLIST_SAT/SLS"
-	fi
+    if [ $AMV_OBS -eq 1 ];then
+      OBSLIST_SAT="$OBSLIST_SAT/SLS"
+    fi
 
-	if [ $AMSUA_OBS -eq 1 ] || [ $AMSUB_OBS -eq 1 ] ;then
-        OBSLIST_SAT="$OBSLIST_SAT/ATOV"
-	fi
+    if [ $AMSUA_OBS -eq 1 ] || [ $AMSUB_OBS -eq 1 ] ;then
+      OBSLIST_SAT="$OBSLIST_SAT/ATOV"
+    fi
 
-	if [ $PILOT_OBS -eq 1 ];then
-        OBSLIST="$OBSLIST/P/PS/WP/EWP/EWTP"
-	fi
+    if [ $PILOT_OBS -eq 1 ];then
+      OBSLIST="$OBSLIST/P/PS/WP/EWP/EWTP"
+    fi
 
-	if [ $SYNOP_OBS -eq 1 ];then
-        OBSLIST="$OBSLIST/LSD"
-	fi
+    if [ $SYNOP_OBS -eq 1 ];then
+      OBSLIST="$OBSLIST/LSD"
+    fi
 
-	if [ $TEMP_OBS -eq 1 ];then
-        OBSLIST="$OBSLIST/T/TS/TD/TM"
-	fi
+    if [ $TEMP_OBS -eq 1 ];then
+      OBSLIST="$OBSLIST/T/TS/TD/TM"
+    fi
 
     OBSLIST=$( echo $OBSLIST | sed 's/\///' )
     OBSLIST_SAT=$( echo $OBSLIST_SAT | sed 's/\///' )
     [[ -s ./retrin ]] && rm -f retrin
+
     # Write request for Conventional data
-    WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST     -m ./retrin -z $BUFRFILE -g $GEOL
-    # Write request for ATOVS and AMV over and extended area    
-    WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST_SAT -m ./retrin -z $BUFRFILE -g $GEOL_SAT
+    if [ "$OBSLIST" != "" ]; then
+      WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST     -m ./retrin -z $BUFRFILE -g $GEOL
+    fi
 
-	if [ $IASI_OBS -eq 1 ];then
-        # Write request for IASI
-        WriteMARSreq -d $DATE -t $TIME -r $RANGE -o IASI -m ./retrin -z $BUFRFILE -g $GEOL
-	fi
+    # Write request for ATOVS and AMV over and extended area
+    if [ "$OBSLIST_SAT" != "" ]; then
+      WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST_SAT -m ./retrin -z $BUFRFILE -g $GEOL_SAT
+    fi
 
-	#--- MARS queue
-     
-    mars retrin || { echo "MARS failed" ; exit 1 ; }
+    if [ $IASI_OBS -eq 1 ];then
+      # Write request for IASI
+      WriteMARSreq -d $DATE -t $TIME -r $RANGE -o IASI -m ./retrin -z $BUFRFILE -g $GEOL
+    fi
 
+    #--- MARS queue
+    if [ -f retrin ]; then
+      mars retrin || { echo "MARS failed" ; exit 1 ; }
+    else
+      echo "No MARS request exists. Please select some observation types!"
+    fi
   fi 
 
   # Check bufrtables

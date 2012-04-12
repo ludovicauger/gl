@@ -350,7 +350,7 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
        if ( $rules{$host_model}{EXT_ACCESS} || $rules{$host_model}{EXT_BDDIR} ) {
 
           if ( ( $host_model eq 'ifs' ) && ( ! $ext_access_changed ) &&
-               ( $ENV{COMPCENTRE} eq 'ECMWF' || $ENV{COMPCENTRE} eq 'SMHI' )
+               ( $ENV{COMPCENTRE} eq 'ECMWF' || $ENV{COMPCENTRE} eq 'SMHI' || $ENV{COMPCENTRE} eq 'METNO' )
              ) {
 
              # Build boundary strategy rule for ECMWF data
