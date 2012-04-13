@@ -31,7 +31,7 @@ LIBFRT = echo $LIBFRT
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -g -traceback -c -pc 64 -O2 -ip -no-prec-div -xHost -fp-model strict -fpe0 -ftz -cpp -w -convert big_endian -assume byterecl
+FRTFLAGS = -g -traceback -c -pc 64 -noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 -fp-model strict -ftz
 VCCFLAGS = -O3 -c -I local/odb/include
 # Option -C in order to create files without compiling inside odb98
 # Option -O3 because without it just crashes !
@@ -108,7 +108,7 @@ LNK_CC = icc
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS = -g -traceback -fp-model strict -fpe0 -ftz -fp-stack-check -convert big_endian -assume byterecl
+LNK_FLAGS = -g -traceback -fp-stack-check -pc 64 -noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 -fp-model strict -ftz
 
 
 # Fortran Flag for start/end group libraries

@@ -7,7 +7,7 @@
 
 MOD=mod
 
-FOPT=-pc 64 -O2 -ip -no-prec-div -xHost -fp-model strict -fpe0 -ftz -cpp -w -convert big_endian -assume byterecl
+FOPT=-noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 -fp-model strict -ftz
 COPT=-O2
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
