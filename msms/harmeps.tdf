@@ -108,6 +108,10 @@ endif
                       ../MARS/MARS_stage_bd == complete and \
                       Prepare_cycle == complete )
             task MARS_prefetch_bd
+            if( $ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' || $ENV{COMPCENTRE} ne 'ECMWF' )
+               complete 1
+            endif
+
   loop(ENSMBR,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( $ENV{ENSMSELX} =~ /\b@ENSMBR@\b/ )
             family Mbr@ENSMBR@
