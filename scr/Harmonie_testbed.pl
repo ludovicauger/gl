@@ -149,8 +149,8 @@ my $DECOMPOSITION = '2D';
    'OBSMONITOR' => 'no',
   },
   've' => {
-   'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
-   'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
+   'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
+   'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/obs/',
    'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
   }
 
