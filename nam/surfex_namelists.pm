@@ -87,13 +87,19 @@
 %alaro_pgd=(
  NAM_PGD_ARRANGE_COVER=>{
    LTOWN_TO_ROCK=>'.TRUE.',
- }
+ },
+ NAM_PGD_SCHEMES=>{
+    CTOWN   => '"NONE  ",',
+ },
 );
 
 # ALADIN SPECIFICS
 %aladin_pgd=(
  NAM_PGD_ARRANGE_COVER=>{
    LTOWN_TO_ROCK=>'.TRUE.',
+ },
+ NAM_PGD_SCHEMES=>{
+    CTOWN   => '"NONE  ",',
  },
 );
 
