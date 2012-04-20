@@ -111,7 +111,7 @@ else
    f_JBBAL=stabfiltn_denmark_20060920_168.bal
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
  elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
-   JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
+   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
    if [ "$VLEV" = HIRLAM_60 ]; then
       f_JBCV=stabfiltn_SCANDINAVIA_5.5_20060920_168.cv
       f_JBBAL=stabfiltn_SCANDINAVIA_5.5_20060920_168.bal
