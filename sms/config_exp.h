@@ -278,4 +278,7 @@ export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
                      ALADIN_3DVAR_SURFEX \
                      ALADIN_TLAD"
 
+# Let the testbed continue when a child fails
+export CONT_ON_FAILURE=1
+
 export MITRAILLETTE=no
