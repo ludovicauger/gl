@@ -58,7 +58,7 @@ SUBROUTINE fla(infile,klun,framework)
  ! Decode the body
  !
  
- IF ( ( geo%nlon_e /= 0 .OR. geo%nlat_e /= 0 ) .AND.  do_spectral ) CALL setup_spectral(geo)
+ IF ( do_spectral ) CALL setup_spectral(geo)
 
  IF (.NOT.ALLOCATED(wrk))    ALLOCATE(wrk(nspec))
  IF (.NOT.ALLOCATED(wrk0))   ALLOCATE(wrk0(nspec))
