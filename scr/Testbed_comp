@@ -33,12 +33,17 @@ FAIL_CROSS=0
 FAIL_INTERNAL=0
 
 LOGFILE=$HM_DATA/testbed_comp.log
-
+if [ "$MAKEUP" == "yes" ]; then
+  METHOD="makeup"
+else
+  METHOD="gmkpack"
+fi
 
 echo "HARMONIE testbed results from $SMSHOST" > $LOGFILE
 date >> $LOGFILE
 echo >> $LOGFILE
 echo "Configuration: $HARMONIE_CONFIG" >> $LOGFILE
+echo " Build method: $METHOD" >> $LOGFILE
 echo >> $LOGFILE
 
 #
@@ -149,7 +154,7 @@ done
  # Send the logfile to hirlam.org
  echo "Testbed comparison complete" >> $LOGFILE
 
- mail -s "Testbed $SMSHOST:$HARMONIE_CONFIG" testbed@hirlam.org < $HM_DATA/testbed_comp.log
+ mail -s "Testbed $SMSHOST:$HARMONIE_CONFIG (Built with $METHOD)" testbed@hirlam.org < $LOGFILE
 
  # Fail if any of the internal tests failed
  #[[ $FAIL_INTERNAL -eq 0 ]] || exit 1 
