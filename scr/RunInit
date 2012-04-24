@@ -154,8 +154,6 @@ elif [ $OFORMAT = "BUFR" ]; then
       -e "s/HHOUR/$SHOUR/"    \
       namelist_oulan >NAMELIST || \
       { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
-  cp -f ${HM_LIB}/nam/Hongrie_meteo.lst . || \
-  { echo "No SYNOP list to run OULAN!" ; exit 1 ; }
 
   # Create the OBSOUL file to be given to BATOR
   $BINDIR/oulan || { echo "OULANBUFR failed" ; exit 1 ; }
