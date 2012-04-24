@@ -246,24 +246,13 @@ if( "$ENV{SURFACE}" eq "surfex" )
                     endloop
                   endfamily # EKF_SURFEX_perturbations
                   task EKF_SURFEX
-                    trigger ( OFFLINE_SURFEX_forcing == complete && EKF_SURFEX_ref == complete && EKF_SURFEX_perturbations == complete ) 
+                    trigger ( OFFLINE_SURFEX_forcing == complete and \
+                                      EKF_SURFEX_ref == complete and \
+                            EKF_SURFEX_perturbations == complete ) 
   endif
   if( "$ENV{ANASURF}" eq "CANARI_OI_MAIN" )
                   trigger ( RunCanari == complete )
                   task OI_main
-  endif
-  if( "$ENV{ANASURF}" eq "CANARI_EKF_SURFEX" or "$ENV{ANASURF}" eq "CANARI_OI_MAIN" )
-    if ( "$ENV{LSMIXBC}" eq "yes" and "$ENV{PHYSICS}" eq "arome" )
-                  task Addsurf
-      if( "$ENV{ANASURF}" eq "CANARI_EKF_SURFEX" )
-                    trigger ( EKF_SURFEX == complete )
-      endif
-      if( "$ENV{ANASURF}" eq "CANARI_OI_MAIN" )
-                    trigger ( OI_main == complete )
-      endif
-                  task RunBlend
-                    trigger ( Addsurf == complete )
-    endif
   endif
                endfamily # Assim_SURFEX
 endif
