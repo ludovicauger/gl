@@ -154,7 +154,15 @@ done
  # Send the logfile to hirlam.org
  echo "Testbed comparison complete" >> $LOGFILE
 
- mail -s "Testbed $SMSHOST:$HARMONIE_CONFIG (Built with $METHOD)" testbed@hirlam.org < $LOGFILE
+ STATUS="[ Status: OK ]"
+ [ $FAIL_INTERNAL -eq 1 ] && STATUS="[ Status: FAILED ]"
+ [ $FAIL_CROSS    -eq 1 ] && STATUS="[ Status: DIFFER ]"
+ [ $FAIL_INTERNAL -eq 1 ] && [ $FAIL_CROSS -eq 1 ] && STATUS="[ Status: FAILED and DIFFER ]"
+
+ # Revision assumed to be *_rev-number of EXP name
+ REVISION=`echo $EXP | awk 'BEGIN { FS = "_" } ; { print $NF }'`
+ REVISION="Rev. $REVISION"
+ mail -s "Testbed $SMSHOST:$HARMONIE_CONFIG ($REVISION built with $METHOD) $STATUS" testbed@hirlam.org < $LOGFILE
 
  # Fail if any of the internal tests failed
  #[[ $FAIL_INTERNAL -eq 0 ]] || exit 1 
