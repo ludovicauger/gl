@@ -40,7 +40,7 @@ SUBROUTINE output_2_gp(allfld,nreadkey,outfile)
     IF ( readkey(i)%lwrite ) nwrite = nwrite + 1
  ENDDO
  WRITE(form(2:4),'(I3.3)')nwrite
- nreclgth=MAX(nwrite*15,3*15)
+ nreclgth=MAX(nwrite*15,5*15)
 
  ALLOCATE(tmp(outgeo%nlon,nwrite))
 
