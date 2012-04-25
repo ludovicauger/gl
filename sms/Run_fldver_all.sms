@@ -8,7 +8,12 @@ Run_fldver_all.sms:
 N=0
 while [ $N -le $LL ]; do
 
-  Run_fldver $N
+  if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" -a ] ; then
+    echo $( date +"%Y-%m-%d %T" ) >> $HM_DATA/severe_warnings.txt
+    echo "Not enough observations for assimilation. No files produced for OI_main!" >>  $HM_DATA/severe_warnings.txt
+  else
+    Run_fldver $N
+  fi
 
   N=$(( $N + 1 ))
 

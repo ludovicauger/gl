@@ -5,6 +5,8 @@
 default.sms:  the default SMS container
 %end
 
+ RUNTHIS=1
+
  if [ "$SMSPARENT" == "Assim_SURFEX" ]; then
  
     FILE2=$WRK/very_first_guess
@@ -25,6 +27,12 @@ default.sms:  the default SMS container
 
  elif [ $ANAATMO = "3DVAR" -o $ANAATMO = "4DVAR" ] ; then
 
+    if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" ] ; then
+       echo $( date +"%Y-%m-%d %T" ) >> $HM_DATA/severe_warnings.txt
+       echo "Not enough observations for assimilation. No files produced for RunBlend!" >>  $HM_DATA/severe_warnings.txt
+       RUNTHIS=0
+    fi
+
     FILE1=$ARCHIVE/MXMIN1999+0000
     FILE2=$WRK/very_first_guess
     FILE3=$ARCHIVE/ANAB1999+0000
@@ -38,12 +46,13 @@ default.sms:  the default SMS container
 
  fi
 
- RunBlend $FILE1 $FILE2 $FILE3
+ if [ $RUNTHIS -eq 1 ] ; then
+   RunBlend $FILE1 $FILE2 $FILE3
 
- # Change pointers
- ln -sf $FG_POINTER $WRK/first_guess
- ln -sf $FC_POINTER $WRK/fc_start
-
+   # Change pointers
+   ln -sf $FG_POINTER $WRK/first_guess
+   ln -sf $FC_POINTER $WRK/fc_start
+ fi
 
 %include <end.h>
 

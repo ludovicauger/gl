@@ -5,7 +5,13 @@
 Create observation usage timeseries 
 %end
 
+if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" ] ; then
+  echo $( date +"%Y-%m-%d %T" ) >> $HM_DATA/severe_warnings.txt
+  echo "Not enough observations for assimilation. No files produced for obs_usage_timeseries!" >>  $HM_DATA/severe_warnings.txt
+else
+
 . header.sh
+
 #
 # Create working directory
 #
@@ -53,6 +59,8 @@ $WEBCALL -e obs_usage -f fig.tar
 cd ..
 rm -rf $WDIR
 trap 0
+
+fi
 
 %include <end.h>
 

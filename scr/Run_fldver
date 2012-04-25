@@ -55,6 +55,11 @@ if [ $ANAATMO != "none" -o $ANASURF != "none" ] ; then
   if [ $DTG -eq $DTGBEG -a $N -eq 0 ] ; then
     SHOULD_DO=0
   fi
+  if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" -a $N -eq 0 ] ; then
+    echo $( date +"%Y-%m-%d %T" ) >> $HM_DATA/severe_warnings.txt
+    echo "Not enough observations for assimilation. No file produced for Run_fldver!" >>  $HM_DATA/severe_warnings.txt
+    SHOULD_DO=0
+  fi
 fi
 
 # Determine experiment name, may be different in case of an ensemble run
