@@ -138,6 +138,8 @@ my $DECOMPOSITION = '2D';
   'armoin' => {
    'BDDIR'      => '/users/library/data/harmonie_testbed/ECMWF',
    'OBDIR'      => '/users/library/data/harmonie_testbed/observations',
+   'JBDIR'      => '/users/library/data/harmonie_testbed/jb_data',
+   'CLIMDIR'    => '/users/library/data/harmonie_testbed/climate/$DOMAIN/$PHYSICS',
    'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
   },
