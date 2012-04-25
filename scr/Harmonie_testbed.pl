@@ -136,8 +136,8 @@ my $DECOMPOSITION = '2D';
   },
 
   'armoin' => {
-   'BDDIR'      => '/users/library/data/harmonie_testbed',
-   'OBDIR'      => '/users/library/data/harmonie_testbed',
+   'BDDIR'      => '/users/library/data/harmonie_testbed/ECMWF',
+   'OBDIR'      => '/users/library/data/harmonie_testbed/observations',
    'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
   },

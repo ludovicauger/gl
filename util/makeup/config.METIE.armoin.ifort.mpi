@@ -17,7 +17,7 @@ DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI6
 CC=icc -g -traceback
 CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64
 
-FC=ifort -g -traceback
+FC=ifort -g -traceback -i_dynamic
 FCFLAGS=$(FOPT) $(DEFS)
 
 FCFREE=-free
@@ -25,7 +25,7 @@ FCFIXED=-nofree
 AUTODBL=-r8
 
 
-LD=mpif90 -g -traceback
+LD=/users/library/package/mpich2/1.1.1p1/intel/bin/mpif90 -g -traceback
 LDFLAGS=-Wl,-M -v -fp-stack-check
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
@@ -34,13 +34,8 @@ AUXSOURCES=sources.linux
 # comma-separated list of external module references 
 EXTMODS=grib_api,netcdf 
 
-LD_SYS01 = -lguide
-LD_SYS02 = -lpthread
+LD_SYS01 = -L/opt/intel/Compiler/11.1/072/lib/intel64 -lguide
 
-# "Bufr decoding":
-LD_USR02 = 
-# "Gribex (or emos)":
-LD_USR04 = 
 # Lapack: 
 LD_LANG01 = -L/opt/intel/Compiler/11.1/072/mkl/lib/em64t -lmkl_lapack
 # Blas:
@@ -48,7 +43,7 @@ LD_LANG02 = -L/opt/intel/Compiler/11.1/072/mkl/lib/em64t -lmkl_intel_lp64 -lmkl_
 # MPI:
 LD_MPI01 =
 
-SYSLIBS=$(GRIB_API_LIB) -L/users/library/package/netcdf/4.0.1/intel/lib -lnetcdf $(LD_SYS01) $(LD_SYS02) $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
+SYSLIBS=$(GRIB_API_LIB) -L/users/library/package/netcdf/4.0.1/intel/lib -lnetcdf $(LD_SYS01) $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
 
 INCLDIRS=$(GRIB_API_INCLUDE) -I/users/library/package/netcdf/4.0.1/intel/include
 
@@ -61,7 +56,7 @@ MPIDIR=/users/library/package/mpich2/1.1.1p1/intel
 
 YACCLEX_LIBS=-lm
 
-LDCC=icc -O2 -DLINUX -w -lifcore -lifport
+LDCC=icc -O2 -DLINUX -w
 
 NPES=8
 

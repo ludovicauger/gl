@@ -52,7 +52,7 @@ $npools= $nprocx * $nprocy ;
 # Scalar jobs
 @scalar_list = ('Build_rootpack','Makeup',
                 'ClimateInter','Climate',
-                'RunInit','RunBatodb',
+                'RunInit','RunBatodb','Forecast_musc',
                 'ifs2ald','hir2ald','Prep_ini_surfex','FirstGuess',
                 'Makegrib','Run_fldver');
 
