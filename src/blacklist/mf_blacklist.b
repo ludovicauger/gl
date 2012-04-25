@@ -627,7 +627,7 @@ if (OBSTYP = satem) then
 
         if FOV in (1,2,3,28,29,30) then fail(CONSTANT); endif;
 
-        if PRESS in (1,2,3,4,14,15) then fail(CONSTANT); endif;
+        if PRESS in (1,2,3,4,5,11,12,13,14,15) then fail(CONSTANT); endif; 
 
         if (RLSMASK >= 0.1) then    ! terre
             if (MODORO >  500) and (PRESS = 5) then fail(CONSTANT); endif;
