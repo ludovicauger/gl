@@ -278,11 +278,11 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
           readkey(nreadkey+j)%nobits = pppkey(i)%nobits
           readkey(nreadkey+j)%nnn    = pppkey(i)%nnn
 
-          IF ( pppkey(i)%name /= '#' ) THEN
-             readkey(nreadkey+j)%name   = pppkey(i)%name
-             WRITE(readkey(nreadkey+j)%name(2:4),'(I3.3)') k
+          IF ( pppkey(i)%name /= '#' .AND. nloop > 1 ) THEN
+            readkey(nreadkey+j)%name = pppkey(i)%name
+            WRITE(readkey(nreadkey+j)%name(2:4),'(I3.3)') k
           ELSE
-             readkey(nreadkey+j)%name   = '#'
+            readkey(nreadkey+j)%name = pppkey(i)%name
           ENDIF
 
           IF (printlev > 1 ) CALL print_gribkey('NEW KEY:',readkey(nreadkey+j))

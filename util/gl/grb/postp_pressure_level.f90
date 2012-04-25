@@ -113,21 +113,21 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     ENDIF
 
     SELECT CASE(readkey(i)%ppp)
-    CASE(001)
+    CASE(001,152)
        IF ( readkey(i)%ttt == 125 .OR. &
             readkey(i)%ttt == 109 ) do_p  = .TRUE.
-    CASE(006)
+    CASE(6,8,129)
        do_fif= .TRUE.
        do_fi = .TRUE.
        do_t  = .TRUE.
        do_q  = .TRUE.
-    CASE(011)
+    CASE(011,130)
        do_t  = .TRUE.
     CASE(017)
        do_td  = .TRUE.
        do_t   = .TRUE.
        do_q   = .TRUE.
-    CASE(051)
+    CASE(051,133)
        do_q  = .TRUE.
     CASE(052)
        do_rh  = .TRUE.
@@ -202,6 +202,10 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     key%lll = 000
     key%ttt = 001
     CALL soft_check_key(key,readkey,nreadkey)
+    IF ( key%pos == -1 ) THEN
+       key%ppp = 235
+       CALL soft_check_key(key,readkey,nreadkey)
+    ENDIF 
  ELSE
     key%ppp = 011
     key%lll = 002
@@ -268,7 +272,6 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
        key%ppp = parind(ii)
        CALL soft_check_key(key,readkey,nreadkey)
        IF ( key%pos == -1 ) THEN
-          CALL print_gribkey('Missing:',key)
           xx(:,:,i,parpos(key%ppp)) = misval
        ELSE
           xx(:,:,i,parpos(key%ppp)) = allfld(:,:,key%pos)
@@ -482,6 +485,13 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
           IF (readkey(i)%pos == -1 ) THEN
              DO ii=1,geo%nlev
                 IF ( ii == readkey(i)%lll ) allfld(:,:,i) = fif(:,:,ii)
+             ENDDO
+          ENDIF
+       CASE(008)
+          IF (readkey(i)%pos == -1 ) THEN
+             DO ii=1,geo%nlev
+                IF ( ii == readkey(i)%lll ) allfld(:,:,i) = &
+                (fif(:,:,ii) - fis(:,:)) / gravit
              ENDDO
           ENDIF
        CASE(017)
