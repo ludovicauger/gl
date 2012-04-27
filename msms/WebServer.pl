@@ -55,7 +55,7 @@ sub Winit {
    print WS "$wURL\n";
    close(WS);
    chmod(0600,$wsfile);   # Only readable by user
-   $weblog = "$webHome/.weblog";
+   $weblog = "$webHome/http.log";
    open(WEBLOG,">$weblog");
    WEBLOG->autoflush(1);
 ##??   chmod(0600,$weblog);
@@ -161,6 +161,9 @@ sub Wprocess {
    } elsif ( $uri =~ m{/_(log|job)\?t\=(.+)$} ) {
       return if ( Wfork() );
       &WsendFile($req,$resp,$1,$2);
+   } elsif ( $uri =~ m{/_kill\?t\=(.+)$} ) {
+      return unless ( &WcheckAuth($req,$resp) );
+      &WkillJob($req,$resp,$1);
    } elsif ( $uri =~ m{/_tail\?t\=([^&]+)&p\=(\d+)$} ) {
       &WtailFile($req,$resp,$1,$2);   ## JS only
    } elsif ( $uri =~ m{/_ctrl/set\?t\=([^&]+)&s\=([-\d]+)$} ) {
@@ -232,6 +235,22 @@ sub WevalPL {
       } else {
          print WEBLOG "ERROR: Illegal eval request '$line'\n";
       }
+   }
+   $resp->header('Content-Type','text/plain');
+   $resp->content($content);
+}
+# -----------------------------------------------------------------------------
+
+sub WkillJob {
+# Kill a job if possible
+# synopsis: WsendFile(request,response,path)
+   my($req,$resp,$task) = @_;
+   my $content = "1;";
+   if ( exists $KILL_CMD{$task} ) {
+      system $KILL_CMD{$task};
+      print WEBLOG "$curlog: " . $KILL_CMD{$task} . "\n";
+   } else {
+       $content = "alert('No method to kill $task implemented, supply in Env_submit!');\n";
    }
    $resp->header('Content-Type','text/plain');
    $resp->content($content);

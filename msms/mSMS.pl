@@ -1376,6 +1376,7 @@ sub MSMS{
    local (%VAR_V);              # values of the variables found in the definition file
    local (%VAR_T);              # types of the variables found in the definition file
    local (%SKIP);               # tasks to be skipped
+   local (%KILL_CMD)=();        # kill command for the job, possibly given to smsinit()
    local $wLocalPort=0;         # port to listen to for web connections
    local $wchild=0;             # is the web server a forked child?
    local $wsfile;               # File that indicates a running server
@@ -2637,6 +2638,13 @@ sub Stask{
 # process the cdp file, if there, when complete or aborted
             if ( $test eq "aborted" || $test eq "complete" ) {
                SCDPfile( "$wait.cdp" ) if -r "$wait.cdp";
+	       delete $KILL_CMD{$Path};
+            } elsif ( $test eq "active" and -s $waitfor > 5) {
+	       chomp( my $killcmd = qx(cat $waitfor) );
+	       if ( $killcmd !~ /^\s*$/ ) {
+		 $KILL_CMD{$Path} = $killcmd;
+		 print DBFILE "$Path kill_cmd: " . $KILL_CMD{$Path} . "\n" if ($DEBUG > 2);
+	       }
             }
 
 # reduce task counter if task status was active, or if in dry run mode

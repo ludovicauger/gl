@@ -2102,17 +2102,24 @@ sub Xpopup1 {
 
       $xmpop->add('cascade',-label=>"HELP", -menu => $xmpopDoc);
 
-# (re)q button if this is a family
+# (re)q option if this is a family
       if ( $VAR_T{$p} eq 'S' ) {
 	 my $url = '_ctrl/set?t=' . $p . '&s=9';
          $xmpop->add('command',-label=>"(re-)queue all",
                                -state => $state,
                                -command=> [ \&WsendRequest, $url, \&WevalPL ] );
-# (re)submit button if there is a smscmd
+# kill or (re)submit option if there is a smscmd
       } elsif ( $VAR_T{$p} eq 'T' ) {
-         $xmpop->add('command',-label=>"submit job",
-                               -state => $state,
-                               -command=> [ \&XSubmit,"$p",0 ] );
+	 if ( $VAR_V{$p} == $STSGNF{active} ) {
+	    my $url = '_kill?t=' . $p;
+	    $xmpop->add('command',-label=>"kill job",
+			-state => $state,
+			-command=> [ \&WsendRequest, $url, \&WevalPL ] );
+	 } elsif ( $VAR_V{$p} != $STSGNF{submitted} ) {
+	    $xmpop->add('command',-label=>"submit job",
+			-state => $state,
+			-command=> [ \&XSubmit,"$p",0 ] );
+	 }
       }
 # the cascading menu to change statusses
       $xmpopStC = $xmpop -> Menu(-tearoff => 0);
@@ -2836,6 +2843,7 @@ sub Xquit {
                          -bitmap => 'warning',
                          -buttons => \@buttons)->Show
            ) eq 'OK' ) {
+	 &WaskKillActive();
          print STDERR "$curlog: mini-SMS to be ended on user request.\n";
 	 &WsendRequest('_ctrl/exit',\&WevalPL);
 	 unless ($wrunning) {
@@ -2859,6 +2867,7 @@ sub Xquit {
 	            );
       return if ( $pressed eq 'Cancel');
       if ( $pressed eq 'Stop also mini-SMS' ) {
+	 &WaskKillActive();
          print STDERR "$curlog: mini-SMS to be ended on user request.\n";
 	 $xSelectedNode = "Telling mini-SMS scheduler to die ...";
 	 &XfastUpdate();
@@ -2870,6 +2879,29 @@ sub Xquit {
       $XMW->destroy;
       undef $XMW;
    }
+}
+# ------------------------------------------------------------------------------
+sub WaskKillActive {
+## Ask user whether to kill active jobs before scheduler exits
+## If yes, ask scheduler to kill them, one by one
+  %KILL_CMD = ();
+  my $content = "\%KILL_CMD\n";
+  &WsendRequest('_eval',\&WevalPL,$content);
+  my @active = keys %KILL_CMD;
+  if ( @active ) {
+    if ( ($XMW->Dialog(-title => "Clean up?",
+		       -text  => "Ask scheduler to kill active tasks?",
+		       -bitmap => 'question',
+		       -buttons => [ 'Yes','No' ])->Show) eq 'Yes' ) {
+      for my $task ( @active ) {
+	my $url = '_kill?t=' . $task;
+	&WsendRequest($url,\&WevalPL);
+      }
+      ## Should we check whether it worked?
+      sleep(5);
+      &WsendRequest('_state',\&WevalPL);
+    }
+  }
 }
 # ------------------------------------------------------------------------------
 sub XstartmSMS {

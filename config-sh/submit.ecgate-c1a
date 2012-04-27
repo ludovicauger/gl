@@ -18,6 +18,7 @@ $submit_type ='# @ ' ;
 'ZEMPTY'     => '',
 'SMSHOST'    => $ENV{HOST0},
 'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
+'KILL'       => 'KillPid $$',
 'HOST'       => '0',
 ) ;
 
@@ -32,6 +33,7 @@ $submit_type ='# @ ' ;
 'ZEMPTY'     => '',
 'SMSHOST'    => $ENV{HOST1},
 'SUBMIT'     => "$RSH $backg_host /ws$jobfile-q > $jobout 2>&1 &",
+'KILL'       => "$RSH \${HOSTNAME-`uname -n`} $HM_LIB1/scr/KillPid \$\$",
 'HOST'       => '1',
 ) ;
 
@@ -58,6 +60,7 @@ $backg_c1a_job{'SUBMIT'} =~ s/gpfs\///g ;
 'ERROR'         => $submit_type.'error            = '.$jobout,
 'ACCOUNT'       => '',
 'SUBMIT'        => "$RSH $ENV{HOST1} '/usr/lpp/LoadL/full/bin/llsubmit -' < $jobfile-q",
+'KILL'          => "$RSH $ENV{HOST1} /usr/lpp/LoadL/full/bin/llcancel \$LOADL_STEP_ID",
 'ZA_QUEUE'      => $submit_type.'queue',
 'ZNPROC'        => 'export NPROC=1' ,
 'ZNPROCX'       => 'export NPROCX=1' ,
@@ -73,6 +76,7 @@ $backg_c1a_job{'SUBMIT'} =~ s/gpfs\///g ;
 
 %serial_ecgate_job = (
 'SUBMIT'        => "/usr/lpp/LoadL/full/bin/llsubmit $jobfile-q",
+'KILL'          => "/usr/lpp/LoadL/full/bin/llcancel \$LOADL_STEP_ID",
 'HOST'          => '0',
 'CLASS'         => $submit_type.'class            = express',
 'NOTIFICATION'  => $submit_type.'notification     = never',
@@ -317,15 +321,16 @@ sub return_job
     $submit  = $job_list{$family}{'SUBMIT'};
     $host    = $job_list{$family}{'HOST'};
     $smshost = $job_list{$family}{'SMSHOST'};
+    $kill    = $job_list{$family}{'KILL'};
 
     for $role ( sort keys %{ $job_list{$family} } ) {
-         
-         unless ( $role =~ HOST || $role eq BACKGROUND || $role eq SUBMIT ) {
-         $tmp.= "$job_list{$family}{$role} \n";
-         } ;
-    } ;
+       unless ( $role =~ /HOST/ || $role eq 'BACKGROUND'
+		|| $role eq 'SUBMIT' || $role eq 'KILL' ) {
+          $tmp .= "$job_list{$family}{$role} \n";
+       }
+    }
 
-    return ($tmp,$submit,$host,$smshost);
+    return ($tmp,$submit,$host,$smshost,$kill);
 };
 ########################################
 ########################################

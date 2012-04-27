@@ -11,6 +11,7 @@ $job_name= substr $job_name,0,15;
 
 $submit_type ='#PBS' ;
 $submit="qsub.orig $jobfile-q";
+$kill = "qdel \$PBS_JOBID";
 
 #
 # SETTINGS
@@ -61,6 +62,7 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
   'ZEMPTY'     => '',
   'BACKGROUND' => '1',
   'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
+  'KILL'       => 'KillPid $$',
   'SMSHOST'    => $ENV{HOST0},
   'HOST'       => '0',
 );
@@ -72,6 +74,7 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
 %scalar_job = (
   'BACKGROUND'=> '0',
   'SUBMIT'    => $submit,
+  'KILL'      => $kill,
   'SMSHOST'   => $ENV{HOST0},
   'HOST'      => '0',
   'NODES'     => $submit_type.' -l select=1:ncpus='.$ncpus,
@@ -125,7 +128,7 @@ $par_job{'ZNPROCY'}  = 'export NPROCY='.$nprocy;
 &build_list(('backg','scalar','par')) ;
 
 #
-# Make task specific changes. 
+# Make task specific changes.
 
 $job_list{'Makeup'}{'ZNPROC'}    = 'export NPROC=16';
 $job_list{'Makeup'}{'WALLTIME'}  = $submit_type.' -l walltime=02:00:00';
@@ -142,7 +145,7 @@ $job_list{'RunCanari'}{'ZMPPEXEC'} = 'export MPPEXEC="/opt/sgi/mpt/mpt-2.04/bin/
 
 $job_list{'Prep_ini_surfex'}{'NODES'}    = $submit_type.' -l select=1:ncpus='.$ncpus.':mpiprocs=1';
 $job_list{'Prep_ini_surfex'}{'ZNPROC'}   = 'export NPROC=1';
-$job_list{'Prep_ini_surfex'}{'ZNPROCX'}  = 'export NPROCX=1' ;
+$job_list{'Prep_ini_surfex'}{'ZNPROCX'}  = 'export NPROCX=1';
 $job_list{'Prep_ini_surfex'}{'ZNPROCY'}  = 'export NPROCY=1';
 $job_list{'Prep_ini_surfex'}{'ZMPPEXEC'} = 'export MPPEXEC="/opt/sgi/mpt/mpt-2.04/bin/mpiexec_mpt -np 1"' ;
 #$job_list{'Prep_ini_surfex'}{'ZBUFP'}    = 'export MPI_BUFS_PER_PROC=1028';
@@ -197,8 +200,7 @@ $job_list{'4DVtraj'}{'ZNPOOLS'}   = 'export NPOOLS='.$minnpools;
 
  return &return_job($job) ;
 
-} ;
-1;
+}
 ########################################
 ########################################
 ########################################
@@ -206,9 +208,9 @@ sub print_job
 {
     $family = shift ;
     for $role ( sort keys %{ $job_list{$family} } ) {
-         print "$job_list{$family}{$role} \n";
-    } ;
-};
+         print "$job_list{$family}{$role}\n";
+    }
+}
 ########################################
 ########################################
 ########################################
@@ -222,34 +224,34 @@ sub return_job
     $submit  = $job_list{$family}{'SUBMIT'};
     $host    = $job_list{$family}{'HOST'};
     $smshost = $job_list{$family}{'SMSHOST'};
+    $kill    = $job_list{$family}{'KILL'};
 
     for $role ( sort keys %{ $job_list{$family} } ) {
-         
-         unless ( $role =~ HOST || $role eq BACKGROUND || $role eq SUBMIT ) {
-         $tmp.= "$job_list{$family}{$role} \n";
-         } ;
-    } ;
-   
-    return ($tmp,$submit,$host,$smshost);
-};
+      unless ( $role =~ HOST || $role eq BACKGROUND
+	       || $role eq SUBMIT || $role eq KILL ) {
+	$tmp.= "$job_list{$family}{$role}\n";
+      }
+    }
+    return ($tmp,$submit,$host,$smshost,$kill);
+}
 ########################################
 ########################################
 ########################################
-sub build_list
-{
+sub build_list {
 
  foreach $f ( @_) {
 
-    $my_list = $f."_list";
-    $my_job  = $f."_job";
+   $my_list = $f."_list";
+   $my_job  = $f."_job";
 
-    foreach $job ( @${my_list} ) {
-      for my $key ( keys %${my_job} ) {
-        $job_list{$job}{$key} = ${${my_job}}{$key} ;
-      } ;
-    } ;
+   foreach $job ( @${my_list} ) {
+     for my $key ( keys %${my_job} ) {
+       $job_list{$job}{$key} = ${${my_job}}{$key} ;
+     }
+   }
 
- } ;
+ }
 
-} ;
+}
+1;
 

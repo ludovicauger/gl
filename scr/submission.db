@@ -95,7 +95,7 @@ unless ( defined $jobout ) {
 # 
 # Fetch the host dependent settings in Env_submit
 # 
-($submit_commands,$submit,$host,$SMSHOST) = &get_job($SMSNAME) ;
+($submit_commands,$submit,$host,$SMSHOST,$kill_cmd) = &get_job($SMSNAME) ;
 
 
 # Some jobs MUST be run on the local host, in the background
@@ -127,7 +127,7 @@ $SETENV = ${"HM_LIB$host"} . "/config-sh/PseudoEnvironment";
 
 # Create headers
 
-$headers	= &Headers ( $SMSNAME,$submit_commands );
+$headers	= &Headers ( $SMSNAME,$submit_commands,$kill_cmd );
 
 # Handle different forecast lengths 
 # a sample algorithm (how to vary LL with time of day: long forecast at main hours only) 
@@ -141,7 +141,7 @@ if ( $ENV{LLMAIN} ) {
   $LL=$ENV{LL}; 
 }
  
-$headers.= "LL=$LL" if ($LL ne '');
+$headers.= "LL=$LL\n" if ($LL ne '');
 
 # create trailers
 
@@ -156,13 +156,15 @@ sub Headers{
 # author: Gerard Cats, 15 April 2004
    my $job = shift;
    my $submit_command = shift;
+   my $kill_command = shift;
    my $HH=sprintf "%2.2d", $HH;
    my $lines = "";
    $lines .= <<EOH;
 #!/bin/sh
 EOH
 
-   $lines.= $submit_command ;
+   $lines .= $submit_command;
+   $lines .= "killcmd=\"$kill_command\"\n";
 
 # include the mini-SMS headers
    if ( $__mSMS__ ) {
@@ -171,7 +173,7 @@ EOH
       if ( $smshost eq $smsnode ) {	# runs on the local node
          $lines .= <<EOH;
 smsinit()
-{ echo > $SMSHOME/$smsname.active; }
+{ echo \$\* > $SMSHOME/$smsname.active; }
 smsabort()
 { echo > $SMSHOME/$smsname.aborted;  echo 'SMS-> aborted';  }
 smscomplete()
@@ -180,7 +182,7 @@ EOH
       } else {				# on a remote host: rcp to SMSNODE:SMSHOME
       $lines .= <<EOH;
 smsinit()
-{ echo > $smsname.active;   $RCP $smsname.active   $SMSNODE:$SMSHOME; rm -f $smsname.active;   }
+{ echo \$\* > $smsname.active;   $RCP $smsname.active   $SMSNODE:$SMSHOME; rm -f $smsname.active;   }
 smsabort()
 { echo > $smsname.aborted;  $RCP $smsname.aborted  $SMSNODE:$SMSHOME; rm -f $smsname.aborted
   echo 'SMS-> aborted'; }
