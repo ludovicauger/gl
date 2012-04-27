@@ -699,7 +699,7 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
    $starter .= "DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
    $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
  }
- $starter .= "AUTOEXIT=1 mSMS_WEBPORT=2 ";
+ $starter .= "AUTOEXIT=1 AUTOABORT=1 mSMS_WEBPORT=2 ";
 
 
  print"\nStarting new experiment with:\n  $starter\n";

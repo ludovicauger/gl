@@ -69,8 +69,10 @@ SWEEP:
              $error = $error . "ERROR WAS: $VAR_V{$path}\n";
 
              # Fail gracefully if that is requested
+             # Wait for a while to let mSMS complete and cleanup
              if ( $CONT_ON_FAILURE eq 1 ) {
                 print FOL scalar(localtime())." $error";
+                sleep $bedtime;
                 exit 0 ;
              } ;
 
