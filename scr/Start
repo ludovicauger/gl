@@ -168,6 +168,7 @@ HM_CLA="$HM_CLA PLAYFILE=$PLAYFILE "
 [ "$LEAD" ] && SMSOPTS="$SMSOPTS --lead"
 [ "$PROD" ] && SMSOPTS="$SMSOPTS --autoexit"
 [ "$AUTOEXIT" ] && SMSOPTS="$SMSOPTS --autoexit $AUTOEXIT"
+[ "$AUTOABORT" ] && SMSOPTS="$SMSOPTS --autoabort $AUTOABORT"
 [ "$SMSTASKMAX" ] && SMSOPTS="$SMSOPTS --taskmax $SMSTASKMAX"
 
 

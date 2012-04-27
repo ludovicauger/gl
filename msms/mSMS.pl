@@ -25,15 +25,19 @@ while ( $#ARGV >=0 )  {
    $_ = $ARGV[0];
    if ( s/^--// ) {
       if    ( /^al/     ) { ( $TouchCKPint = $ARGV[1], shift ) if
-                                 ( defined($ARGV[1]) && $ARGV[1] =~ /[0-9]+/ );
+                                 ( defined($ARGV[1]) && $ARGV[1] =~ /\d+/ );
                           }
-      elsif ( /^au/     ) { $Exitafter = 20;
+      elsif ( /^autoa/  ) { $Abortafter = 20;
+                            ( $Abortafter = $ARGV[1], shift ) if
+                                 ( defined($ARGV[1]) && $ARGV[1] =~ /\d+/ );
+                          }
+      elsif ( /^autoe/  ) { $Exitafter = 20;
                             ( $Exitafter = $ARGV[1], shift ) if
-                                 ( defined($ARGV[1]) && $ARGV[1] =~ /[0-9]+/ );
+                                 ( defined($ARGV[1]) && $ARGV[1] =~ /\d+/ );
                           }
       elsif ( /^de?b/   ) { $DEBUG = 2;
                             ( $DEBUG = $ARGV[1], shift ) if
-                                 ( defined($ARGV[1]) && $ARGV[1] =~ /[0-9]+/ );
+                                 ( defined($ARGV[1]) && $ARGV[1] =~ /\d+/ );
                           }
       elsif ( /^di/     ) { $Die = $ARGV[1]; shift; }
       elsif ( /^clocksp/) { $clockspeed = $ARGV[1]; shift; }
@@ -43,13 +47,13 @@ while ( $#ARGV >=0 )  {
       elsif ( /^fo/     ) { $folo  = 1; $lead  = 0; $play   = 1;}
       elsif ( /^le/     ) { $lead  = 1; $folo  = 0;
                             ( $SendCKPint = $ARGV[1], shift ) if
-                                 ( defined($ARGV[1]) && $ARGV[1] =~ /[0-9]+/ );
+                                 ( defined($ARGV[1]) && $ARGV[1] =~ /\d+/ );
                           }
       elsif ( /^pl/     ) { $play  = 1; }
       elsif ( /^pr/     ) { $prep  = 1; }
       elsif ( /^sl/     ) { $SLEEP = $ARGV[1]; shift; }
       elsif ( /^taskmax/) { ( $Taskmax = $ARGV[1], shift ) if ( defined($ARGV[1]));
-                            unless ( $Taskmax =~ /^[0-9]+$/ ) {
+                            unless ( $Taskmax =~ /^\d+$/ ) {
                               die "ERROR, non-numeric argument to option --taskmax (probably wrong SMSTASKMASK setting)\n";
                             }
                           }
@@ -61,16 +65,18 @@ while ( $#ARGV >=0 )  {
 }
 
 # 1.3 check format
-$DEBUG          =~ /^[0-9]+$/ || (&DefaultCLA, $help = 1);
-$Die            =~ /^[0-9]+$/ || (&DefaultCLA, $help = 1);
-$SLEEP          =~ /^[0-9]+$/ || (&DefaultCLA, $help = 1);
-$Exitafter      && ( $Exitafter         =~ /^[0-9]+$/ || (&DefaultCLA, $help = 1));
-$TouchCKPint    && ( $TouchCKPint       =~ /^[0-9]+$/ || (&DefaultCLA, $help = 1));
-$SendCKPint     && ( $SendCKPint        =~ /^[0-9]+$/ || (&DefaultCLA, $help = 1));
+$DEBUG          =~ /^\d+$/ || (&DefaultCLA, $help = 1);
+$Die            =~ /^\d+$/ || (&DefaultCLA, $help = 1);
+$SLEEP          =~ /^\d+$/ || (&DefaultCLA, $help = 1);
+$Abortafter     && ( $Abortafter        =~ /^\d+$/ || (&DefaultCLA, $help = 1));
+$Exitafter      && ( $Exitafter         =~ /^\d+$/ || (&DefaultCLA, $help = 1));
+$TouchCKPint    && ( $TouchCKPint       =~ /^\d+$/ || (&DefaultCLA, $help = 1));
+$SendCKPint     && ( $SendCKPint        =~ /^\d+$/ || (&DefaultCLA, $help = 1));
 ( $clockspeed =~ /^\d*\.?\d*$/ && $clockspeed =~ /\d/ ) || (&DefaultCLA, $help = 1);
 if ( $clockspeed && $help != 1 ) {
    $Die         *= $clockspeed if $Die;
    $SLEEP       *= $clockspeed if $SLEEP;
+   $Abortafter  *= $clockspeed if $Abortafter;
    $Exitafter   *= $clockspeed if $Exitafter;
    $TouchCKPint *= $clockspeed if $TouchCKPint;
    $SendCKPint  *= $clockspeed if $SendCKPint;
@@ -405,7 +411,7 @@ sub Gcondition{
       $var = $&;
       if ( ! $VAR_T{$var} ) { ErrMsg(3, "undefined variable $var"); return undef;}
       if ($VAR_T{$var} eq D ) {
-         s!($var)\s*([+-])\s*([0-9]*)!newdate($1,$2$3)!g;}
+         s!($var)\s*([+-])\s*(\d*)!newdate($1,$2$3)!g;}
    }
 # add to lists of triggers and completes (for debugging purposes)
    my @vars = ( m/(\/[\/\w:]+)/g );
@@ -1133,7 +1139,7 @@ sub Ldate{
    my $Line=shift(@_);
    $_ = $Line;
 # check format: dd.mm.yyyy where each field may be replaced by a single *
-   unless ( s/^\s*([0-9]{1,2}|\*)\.([0-9]{1,2}|\*)\.([0-9]{1,4}|\*)\s*$/$3$2$1/ ) {
+   unless ( s/^\s*(\d{1,2}|\*)\.(\d{1,2}|\*)\.(\d{1,4}|\*)\s*$/$3$2$1/ ) {
       ErrMsg(3,"format error in line nr $., must be dd.mm.yyyy (* for wildcard)\n");
       return undef;
    }
@@ -1248,7 +1254,7 @@ sub Lmeter{
    unless ( defined($end) ) { ErrMsg(3,"Line $.: incorrect meter line, must be 'meter name start end threshold'");return}
    $threshold = $end unless defined($threshold);
    foreach ( $start, $end, $threshold ) {
-      unless ( /[+-]?[0-9]+/ ) {
+      unless ( /[+-]?\d+/ ) {
          ErrMsg(3,"Line $.: $_ is not an integer");
          $err ++;
       }
@@ -1271,7 +1277,7 @@ sub Lrepeat{
    local ($type, $rvar, $rstart, $rend, $rint);
    $_=$Line;
    if ( $REPEAT{$path} ) {ErrMsg(3,"Line $.: more than 1 repeat for node $path");return}
-   if ( ! /^(date|integer)\s+(\w+)\s+([-+]?[0-9]+)\s+([-+]?[0-9]+)(\s+[-+]?[0-9])*/ )
+   if ( ! /^(date|integer)\s+(\w+)\s+([-+]?\d+)\s+([-+]?\d+)(\s+[-+]?\d)*/ )
        {ErrMsg(3,"Line $.: repeat line not understood: repeat $_"); return; }
 # extract 4 or 5 words
    ($type,$rvar,$rstart,$rend,$rint)=split;
@@ -1283,7 +1289,7 @@ sub Lrepeat{
    $VAR_V{"$path:$rvar"} = $rstart;
    if ( $type eq "date" )    {
       $VAR_T{"$path:$rvar"}="D";
-      if ("$rstart-$rend" !~ /^[0-9]{8}-[0-9]{8}$/)
+      if ("$rstart-$rend" !~ /^\d{8}-\d{8}$/)
         {ErrMsg(3,"Line $.: illegal start or end date: repeat $_"); return; }
    }
    if ( $type eq "integer" ) { $VAR_T{"$path:$rvar"}="I";}
@@ -1303,7 +1309,7 @@ sub Ltime{
 # callback to check time format hh:mm, and convert to seconds since midnight
    my $timecheck = sub {
                       my $t = shift (@_);
-                      if ( $t =~ /([0-9]{1,2}):([0-9]{2})/ ) {
+                      if ( $t =~ /(\d{1,2}):(\d{2})/ ) {
                          return undef if ( $1 > 23 || $2 >59 );
                          return $1 * 3600 +  $2 * 60;
                       } else {
@@ -1935,9 +1941,9 @@ sub PrepDef{
          # check whether current loop body is processed
          while ($inloop > 0 and $#{$LineBuf[$inloop]} < 0) {
             # increment the loop index, and repeat the loop body, if appropriate
-            $activeloop = ( $istart[$inloop][$count] =~ /^\-?[0-9]+$/ &&
-                            $istop[$inloop][$count] =~ /^\-?[0-9]+$/ &&
-                            $istep[$inloop][$count] =~ /^\-?[0-9]+$/
+            $activeloop = ( $istart[$inloop][$count] =~ /^\-?\d+$/ &&
+                            $istop[$inloop][$count] =~ /^\-?\d+$/ &&
+                            $istep[$inloop][$count] =~ /^\-?\d+$/
                           );
             $ii[$inloop] += $istep[$inloop][$count] if $activeloop;
             if ($activeloop && $ii[$inloop] <= $istop[$inloop][$count]) {
@@ -2554,10 +2560,16 @@ sub Srunning{
    } else {
       $aborting = 0;
    }
+# continue if just started, to give monitor time to connect
+   my $startup_patience = ( defined($Abortafter) ? $Abortafter : 30 );
+   return 1 if ($nowtime - $starttime < $startup_patience);
+
+# abort if $Abortafter is exceeded, regardless of monitoring
+   return 0 if ( defined($Abortafter) and $nowtime - $last_activity > $Abortafter );
+
 # continue if monitored
    return 1 if ($xmon or $nowtime-$wconntime < 1800 );
-# continue if just started, to give monitor time to connect
-   return 1 if ($nowtime - $starttime < 30);
+
 # continue if in aborting state
    return $aborting;    # keep on submitting jobs as long as there are changes
 }
