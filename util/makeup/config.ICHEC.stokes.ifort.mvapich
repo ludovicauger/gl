@@ -3,10 +3,10 @@
 # Inherited from FMI altix using ifort 
 #  &  config.SMHI.byvind.ifort.mpi
 # Tested by EW with the follwong modules loaded:
-#  1) intel-cc/2011.5.220
-#  2) intel-fc/2011.5.220
-#  3) intel-mkl/10.3.5.220
-#  4) mvapich2-intel/1.5.1p1
+#  1) intel-cc/2011.7.256
+#  2) intel-fc/2011.7.2.0
+#  3) intel-mkl/10.3.7.256
+#  4) mvapich2-intel/1.7
 #  7) grib-api-intel/1.9.9-no-jpeg2000
 #  8) netcdf-intel/4.1.1
 
@@ -14,9 +14,8 @@
 
 MOD=mod
 
-FOPT=-pc 64 -noauto -convert big_endian -assume byterecl -O2 -axsse4.2
-
-COPT=-O2 -pc 64 -axsse4.2
+FOPT=-noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 -fp-model strict -ftz
+COPT=-O2
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
      -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
@@ -32,26 +31,27 @@ FCFREE=-free
 FCFIXED=-nofree
 AUTODBL=-r8
 
-
-LD=mpif90 -g -traceback
-LDFLAGS=-Wl,-M -v -fp-stack-check
+LD=mpif90 -g -traceback -fp-model strict -fpe0 -ftz
+LDFLAGS=-pc 64 -fp-stack-check
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
-AUXSOURCES=sources.linux
+LD_SYS01 = -lpthread
 
-# comma-separated list of external module references 
-EXTMODS=grib_api,netcdf 
-
-# Lapack: 
+# INTEL Math Kernel Library
 LD_LANG01 = -lmkl_lapack95_lp64
-# Blas:
-LD_LANG02 = -lmkl_intel_lp64 -lmkl_sequential -lmkl_core
+LD_LANG02 = -lmkl_intel_lp64
+LD_LANG03 = -lmkl_sequential
+LD_LANG04 = -lmkl_core
+
 # MPI:
 LD_MPI01 =
 
-SYSLIBS=$(GRIB_API_LIB) -L/ichec/packages/netcdf/4.1.1-intel/lib -lnetcdf -lnetcdff $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
+SYSLIBS= $(LD_SYS01) \
+         $(LD_LANG01) $(LD_LANG02) $(LD_LANG03) $(LD_LANG04) $(LD_MPI01) \
+         $(GRIB_API_LIB) \
+         $(NETCDF_LIB)
 
-INCLDIRS=$(GRIB_API_INCLUDE) -I/ichec/packages/netcdf/4.1.1-intel/include
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC)
 
 RANLIB=ls -l
 
@@ -62,18 +62,14 @@ MPIDIR=/ichec/packages/mvapich/1.5.1p1-intel
 
 YACCLEX_LIBS=-lm
 
-LDCC=icc -O2 -DLINUX
+LDCC=icc -O2 -DLINUX  -w -lifcore -lifport
 
 NPES=8
 
-ifeq ($(PROJ),mse)
-prep_isba_%.o:	FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
-prep_isba_%.o:	HOOK_PROJS := 
-prep_isba_%.o:
-	touch $@
+AUXSOURCES=sources.linux
 
-prep_teb_%.o:	FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
-endif
+# comma-separated list of external module references 
+EXTMODS=grib_api,netcdf
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))

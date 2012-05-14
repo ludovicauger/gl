@@ -2,7 +2,8 @@
 # Harmonie config file for stokes at ICHEC, Met Eireann
 #
 
-# 1.  Identify and describe your system
+
+# Identify and describe your system
 
 export HARMONIE_TOP=$HOME/harmonie
 export HARMONIE_ROOT=$HARMONIE_TOP/metie36h1.3
@@ -42,18 +43,14 @@ home=$HOME		# home of experiments runs, in FPFS
 
 # 2.1 HARMONIE system location
 
-export HM_REF_FS HL_SDOC HL_DOC HL_HTML
+export HM_REF_FS 
 export HARMONIE_CONFIG
 export HM_CLDATA HM_CLDATA_MODE
 
 HARMONIE_CONFIG=ICHEC.stokes 		# GNU-make (FFLAGS, etc)
 HM_REF_FS=$SCRATCH			# location of climate files directories
-HL_SDOC=				# directory with (support) information
-HL_DOC=https://hirlam.org/UG/HM_Documentation # HIRLAM documentation
 HM_CLDATA=/ichec/work/hirlam/ewhelan/data/harmonie_climate	# climate data directory
 HM_CLDATA_MODE=a+rx			# mode of the that directory
-
-##HL_HTML=$hm_home/hirlam-doc	# directory for html documentation
 
 # 2.3 Experiment identifier and directories
 
@@ -96,19 +93,6 @@ CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export PERL_TK		# Perl with Tk
 PERL_TK=perl
 
-# 5.  Preparative actions
-
-# 6.  Operating system dependants
-
-# 6.1 To run scripts
-
-
-# 6.2 System libraries
-
-export ECLIB SCILIB
-ECLIB= # ${EMOSLIB-~emos/lib/libemos.R32.D64.I32.a} # probably never used!
-SCILIB= # /usr/lib/libveclib.a  # libs with BLAS/EISPACK, white space separated
-				# only used if relevant cpp define options are set
 
 # 6.5 mini-SMS
 
@@ -116,11 +100,6 @@ export PERLTKDIR		# the directory of the Perl-Tk toolkit
 PERLTKDIR=
 export JOBOUTDIR		# directory of job stdout/stderr files
 JOBOUTDIR=$HM_DATA
-
-# 6.6 Asynchronous I/O (HARMONIE Gribfile Server)
-
-export HGS_TYPE
-HGS_TYPE=NONE		# NONE,IPC,MPI
 
 # 6.7 GMKPACK
 
@@ -142,14 +121,7 @@ PATH=$PATH:$GMKROOT/util
 export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
 
-export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/  # directory with BUFR tables
-export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/  # directory with BUFR tables
-
 export JBDIR=/ichec/work/hirlam/ewhelan/data/harmonie_jbdata
-
-export GRIB_API=/ichec/packages/grib-api/1.9.9-intel-no-jpeg2000
-export GRIB_API_INCLUDE=-I${GRIB_API}/include
-export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api"
 
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
@@ -158,11 +130,37 @@ export RSYNC_EXCLUDE='--exclude=.svn'
 # 10. Miscellaneous
 
 export RCP
-
 RCP=scp
 export MAKEUP=yes
-# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
-# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
-# built on top of PRECOMPILED's compiled binaries.
-export MAKE_OWN_PRECOMPILED=no
+# Derived environment variables depending on build options
+if [ "$MAKEUP" = "yes" ]; then
+  export AUXLIBS=$HM_LIB/util/auxlibs/                                              # Where makeup compiles AUXLIBS
+  #export PRECOMPILED="not_used"
+  #export MAKE_OWN_PRECOMPILED=no
+  # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+  # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+  # built on top of PRECOMPILED's compiled binaries.
+  export GRIB_API=/ichec/packages/grib-api/1.9.9-intel-no-jpeg2000/                    # directory for grib_api libraries
+  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/                      # directory with BUFR tables
+  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/                      # directory with BUFR
+  export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
+  export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
+  export HDF_LIB="libhdf.a"                                                            # HDF library
+else
+  export AUXLIBS=$HM_LIB/util/auxlibs/                                     # Pre-installed auxlibs
+  export GRIB_API=/ichec/packages/grib-api/1.9.9-intel-no-jpeg2000/        # directory for grib_api libraries
+  export BUFR_TABLES=$AUXLIBS/bufrtables/                                  # directory with BUFR tables
+  export BUFRTAB_DIR=$AUXLIBS/bufrtables/                                  # directory with BUFR
+  export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                # Grib tables
+  export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                       # Grib definitions
+  export HDF_LIB="libhdf.a"                                                # HDF library
+fi
 
+# NETCDF
+export NETCDF_PREFIX=/ichec/packages/netcdf/4.1.1-intel         # NETCDF root dir
+export NETCDF_INC="-I$NETCDF_PREFIX/include"                 # NETCDF incl dir
+export NETCDF_LIB="-L$NETCDF_PREFIX/lib -lnetcdf -lnetcdff"  # Netcdf libraries
+
+# GRIB API
+export GRIB_API_INCLUDE="-I$GRIB_API/include"
+export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
