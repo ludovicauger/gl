@@ -54,7 +54,7 @@ ifeq ($(DOMAIN),MUSC)
  EXTRA_FORECAST_OPTIONS := $(EXTRA_FORECAST_OPTIONS) musc
 endif
 
-default : forecast e927 postpp canari minimization screening screening_coldstart climate e927_surfex dfi minim4d screen4d traj4d e401 e501 oulan sfx_pgd sfx_prep sfx_dfi sfx_forecast sfx_oi_main sfx_ekf_main
+default : forecast e927 postpp canari minimization screening climate e927_surfex dfi minim4d screen4d traj4d e401 e501 oulan sfx_pgd sfx_prep sfx_dfi sfx_forecast sfx_oi_main sfx_ekf_main
 
 
 # Task rules
@@ -67,7 +67,6 @@ oulan            : namelist_oulan
 canari           : namelist_canari
 minimization     : namelist_minimization
 screening        : namelist_screening
-screening_coldstart   : namelist_screening_coldstart
 climate          : namelist_climate
 e927_surfex      : namelist_e927_surfex
 minim4d          : namelist_minim4d 
@@ -115,9 +114,6 @@ namelist_canari : empty.pm harmonie_namelists.pm
 namelist_screening : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file screening varbc $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) > $@
 
-namelist_screening_coldstart : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file screening varbc_coldstart  $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) > $@ 
-
 namelist_minimization : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl -n empty.pm -n harmonie_namelists.pm global host_specific mpp file varbc minimization $(PHYSICS)_minimization $(EXTRA_FORECAST_OPTIONS) > $@
 
@@ -162,7 +158,6 @@ clean :
 	-rm -f namelist_canari
 	-rm -f namelist_oulan
 	-rm -f namelist_screening
-	-rm -f namelist_screening_coldstart
 	-rm -f namelist_minimization
 	-rm -f namelist_climate
 	-rm -f namelist_screen4d 

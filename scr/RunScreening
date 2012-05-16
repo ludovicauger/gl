@@ -180,19 +180,13 @@ export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
                 export DR_HOOK=1
         fi
 
-        if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -le 30 ]; then
-           NAMEL=namelist_screening_coldstart
-        else
-           NAMEL=namelist_screening
-        fi
-
         #--- prepare namelist
         sed -e "s/NBPROC/${NPROC}/g"   \
             -e "s/NPROCX/${NPROCX}/g"  \
             -e "s/NPROCY/${NPROCY}/g"  \
             -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
             -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g"  \
-            ${HM_LIB}/nam/$NAMEL > fort.4 || \
+            ${HM_LIB}/nam/namelist_screening > fort.4 || \
             { echo "Sorry, no namelist!" ; exit 1 ; }
 
         #--- running the master

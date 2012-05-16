@@ -440,6 +440,10 @@ if (OBSTYP = satem) then
 
     if (SENSOR = amsub) or (SENSOR = mhs) then
 
+        if (STATID = "     206") and (PRESS in (3,4,5))  then fail(CONSTANT); endif;
+        if (STATID = "     207") and (PRESS in (3,4,5))  then fail(CONSTANT); endif;
+        if (STATID = "     223") and (PRESS in (3,4,5))  then fail(CONSTANT); endif;
+
         if FOV in (1,2,3,4,5,6,7,8,9,82,83,84,85,86,87,88,89,90)
           then fail(CONSTANT); endif;
 
@@ -627,7 +631,7 @@ if (OBSTYP = satem) then
 
         if FOV in (1,2,3,28,29,30) then fail(CONSTANT); endif;
 
-        if PRESS in (1,2,3,4,5,11,12,13,14,15) then fail(CONSTANT); endif; 
+        if PRESS in (1,2,3,4,5,11,12.13,14,15) then fail(CONSTANT); endif;
 
         if (RLSMASK >= 0.1) then    ! terre
             if (MODORO >  500) and (PRESS = 5) then fail(CONSTANT); endif;

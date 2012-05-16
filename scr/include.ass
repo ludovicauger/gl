@@ -350,9 +350,13 @@ if  [[  $IASI_OBS -eq 1  ]]; then
     # adding iasi
     types_BASE="$types_BASE iasi"
 fi
-if [[  $AMSUA_OBS -eq 1 || $AMSUB_OBS -eq 1  ]]; then
-    # adding ATOVS
-    types_BASE="$types_BASE amsu"
+if [[  $AMSUA_OBS -eq 1 ]]; then
+    # adding ATOVS amsua
+    types_BASE="$types_BASE amsua"
+fi
+if [[  $AMSUB_OBS -eq 1  ]]; then
+    # adding ATOVS amsub/mhs
+    types_BASE="$types_BASE amsub"
 fi
 if [[ ( $SCATT_OBS -eq 1 ) ]]; then
     # adding ascat/qscat

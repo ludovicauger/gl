@@ -68,7 +68,6 @@
 # Canari
 # Arome canari
 # Varbc_rad
-# Varbc_coldstart
 # Screening
 # Arome screening
 # Alaro screening
@@ -2057,20 +2056,6 @@ NAMPHY2=>{
  },
 );
 
-# Varbc_coldstart
-%varbc_coldstart=(
- NAMVARBC=>{
- },
- NAMVARBC_RAD=>{
-'yconfig(3,:)%ncstart' => '1,',
-'yconfig(4,:)%ncstart' => '1,',
-'yconfig(15,:)%ncstart' => '1,',
-'yconfig(16,:)%ncstart' => '1,',
-'yconfig(11,:)%ncstart' => '1,',
-'LBC_RAD' => '.TRUE.,',
- },
-);
- 
 # Screening
 %screening=(
  NAMCT0=>{

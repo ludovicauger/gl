@@ -239,6 +239,9 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
       echo "OBSOUL DATE: $d1 $d2" 
   
       [[ ! -s refdata ]] || \rm -f refdata
+
+      #--- Get the BUFR mapping file
+      cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
   
       # Conventional observations
       if [ $base = "conv" ] ; then
@@ -270,18 +273,20 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           ln -sf $WRK/oulan/ascat ./BUFR.ascat
         fi
  
-      # AMSU observations
-      elif [ $base = "amsu" ] ; then
+      # AMSU-A observations
+      elif [ $base = "amsua" ] ; then
         # AMSU-A
         if [ $AMSUA_OBS -eq 1 ]; then
           echo "amsua    BUFR     amsua            ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/amsua ./BUFR.amsua
+          cp ${HM_LIB}/nam/param_bator.cfg.amsua ./param.cfg
         fi
-
+      elif [ $base = "amsub" ] ; then
         # AMSU-B
         if [ $AMSUB_OBS -eq 1 ]; then
           echo "amsub    BUFR     amsub            ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/amsub ./BUFR.amsub
+          cp ${HM_LIB}/nam/param_bator.cfg.amsub ./param.cfg
         fi
   
       # IASI
@@ -329,9 +334,6 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
 
     #--- get Namelist
     lamflag_namelist VAR
-
-    #--- Get the BUFR mapping file
-    cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
 
     if [ $ODB_VERBOSE_OUT -eq 1 ];then
       export ODB_TRACE_PROC=-1

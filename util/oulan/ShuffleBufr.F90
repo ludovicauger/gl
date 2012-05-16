@@ -611,12 +611,21 @@
             	        SKIPTHISMES=.TRUE.
 		END IF
 
-		IF ((ISATID .ne.209) .and. & ! NOAA-18
-                & (ISATID .ne.206) .and. &        ! NOAA-15
-                & (ISATID .ne.207) .and. &        ! NOAA-16
-                & (ISATID .ne.208) .and. &        ! NOAA-17
-                &       (ISATID .ne.223)) then        ! NOAA-19
-
+		IF ( 	(ISATID .ne. 3 ) .and. &	! METOP-A
+		& 	(ISATID .ne. 4 ) .and. &	! METOP-B
+		& 	(ISATID .ne. 5 ) .and. &	! METOP-C
+		& 	(ISATID .ne.200) .and. &	! NOAA-8
+		& 	(ISATID .ne.201) .and. &        ! NOAA-9
+		& 	(ISATID .ne.202) .and. &        ! NOAA-10
+		& 	(ISATID .ne.203) .and. &        ! NOAA-11
+		& 	(ISATID .ne.204) .and. &        ! NOAA-12
+		& 	(ISATID .ne.205) .and. &        ! NOAA-14
+		& 	(ISATID .ne.206) .and. &        ! NOAA-15
+		& 	(ISATID .ne.207) .and. &        ! NOAA-16
+		& 	(ISATID .ne.208) .and. &        ! NOAA-17
+		& 	(ISATID .ne.209) .and. &        ! NOAA-18
+                &       (ISATID .ne.223) .and. &        ! NOAA-19
+                &       (ISATID .ne.224) ) then         ! NOAA-20 (NPP)
 	   		INAQUA = INAQUA + 1
 			SKIPTHISMES=.TRUE.
 		ELSE
