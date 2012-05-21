@@ -17,7 +17,7 @@ SUBROUTINE fill_vlev(gid)
  INTEGER(KIND=jpim),INTENT(IN)  :: gid
 
  ! Local
- INTEGER(KIND=jpim) :: pvpresent,npv,j,igr
+ INTEGER(KIND=jpim) :: pvpresent,npv,j,igr,ierr
 
  REAL(KIND=jprb), ALLOCATABLE :: pv(:)
   
@@ -26,7 +26,9 @@ SUBROUTINE fill_vlev(gid)
  
  VLEV_LOOP : DO 
 
-   CALL grib_new_from_file(glist(gid)%unit,igr)
+   CALL grib_new_from_file(glist(gid)%unit,igr,ierr)
+
+   IF ( ierr /= 0 ) EXIT VLEV_LOOP
 
    ! Set pvpresent as an integer 
    CALL grib_get(igr,'PVPresent',pvpresent)
