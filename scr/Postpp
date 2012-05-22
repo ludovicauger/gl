@@ -39,7 +39,8 @@ CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 
 #  Get namelist name
-NAMELIST=$HM_LIB/nam/namelist_pp
+NAMELIST=$WRK/$WDIR/namelist_pp
+Get_namelist pp $NAMELIST
 
 # Postprocessing levels
 

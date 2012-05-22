@@ -219,10 +219,12 @@ cat << EOF > grid6
 EOF
 
 # Copy and manipulate the fixed namelist
+NAMELIST=$WRK/$WDIR/namelist_climate
+Get_namelist climate $NAMELIST
 sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/NPROCX/${NPROCX}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
-    ${HM_LIB}/nam/namelist_climate > nam923_fixe
+    $NAMELIST > nam923_fixe
 
 # Create all the needed namelists
 

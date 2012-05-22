@@ -40,7 +40,7 @@ export DR_HOOK=1
 #
 if [ $SURFACE = "surfex" ] ; then
   # Copy namelist
-  cp $HM_LIB/nam/namelist_sfx_dfi EXSEG1.nam
+  Get_namelist sfx_dfi $WRK/$WDIR/EXSEG1.nam
 
   # Link surfex file
   ln -sf $WRK/fc_start_sfx TEST.lfi
@@ -64,7 +64,8 @@ LBDINT=$( expr $BDINT \* 3600)
 WRITESLIST="0"
 
 #  Get namelist name
-NAMELIST=$HM_LIB/nam/namelist_dfi
+NAMELIST=$WRK/$WDIR/namelist_dfi
+Get_namelist dfi $NAMELIST
 
 if [ $DFI == "idfi" ] ; then
 

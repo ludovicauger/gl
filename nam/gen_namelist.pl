@@ -12,6 +12,8 @@
 $default = "empty";
 $mode    = "add";
 
+if ( $ENV{HM_LIB} ) { push @INC,"$ENV{HM_LIB}/nam"; }
+
 ( @ARGV ) or die "Usage gen_namelist.pl -n namelist-module [-a] config(s) [-r namelists(s)] \n";
 
 LOOP : foreach ( @ARGV ) {

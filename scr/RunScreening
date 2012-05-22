@@ -180,14 +180,19 @@ export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
                 export DR_HOOK=1
         fi
 
+        NAMELIST=$WRK/$WDIR/namelist_screening
+        Get_namelist $NAMEL $NAMELIST
+
         #--- prepare namelist
         sed -e "s/NBPROC/${NPROC}/g"   \
             -e "s/NPROCX/${NPROCX}/g"  \
             -e "s/NPROCY/${NPROCY}/g"  \
             -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
             -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g"  \
-            ${HM_LIB}/nam/namelist_screening > fort.4 || \
+            $NAMELIST > fort.4 || \
             { echo "Sorry, no namelist!" ; exit 1 ; }
+
+        Cat_logs fort.4
 
         #--- running the master
         $MPPEXEC $BINDIR/$MODEL -c002 -maladin -vmeteo -eMIN1 -t001 -ft0 \

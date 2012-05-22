@@ -26,7 +26,7 @@ case $MAKEUP in
       exit
    ;;
 esac
-BINDIR=${BINDIR-$HM_DATA/bin}           # Binary directory
+BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
 PROGRAM=masterodb                       # Main MODEL Program to compile gmkpack
 OTHER_PROGRAMS="oi_main ekf_main pgd blend odbtools bator ioassign odbsql blendsur addsurf surfex mandalay" # Other things to compile with gmkpack
@@ -163,12 +163,11 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
 
 # *** Ensemble mode settings ***
 ENSMSEL=                                # Ensemble member selection, comma separated list, and/or range(s):
-                                        # m1,m2,m3-m4,m5(step)m6    mb-me == mb(1)me == mb,mb+1,mb+2,...,me
+                                        # m1,m2,m3-m4,m5-m6:step    mb-me == mb-me:1 == mb,mb+1,mb+2,...,me
                                         # 0=control. ENSMFIRST, ENSMLAST, ENSSIZE derived automatically from ENSMSEL.
-ENSMDA=                                 # List as for ENSMSEL, members having own data assimilation.
-                                        # But not implemented yet.
-ENSMFAIL=                               # Failure tolerance for all members. Not implemented.
-ENSMDAFAIL=                             # Failure tolerance for members doing own DA. Not implemented.
+ENSINIPERT=bnd                          # Ensemble perturbation method (bnd). Not yet implemented: etkf, hmsv, slaf.
+ENSMFAIL=                               # Failure tolerance for all members. Not yet implemented.
+ENSMDAFAIL=                             # Failure tolerance for members doing own DA. Not yet implemented.
 
 
 # **** Climate files **** 
@@ -267,7 +266,7 @@ export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST
 export ECOCLIMAP_VERSION
 
-export ENSMSEL ENSMDA ENSMFAIL ENSMDAFAIL
+export ENSMSEL ENSINIPERT ENSMFAIL ENSMDAFAIL
 
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl

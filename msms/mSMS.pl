@@ -154,7 +154,15 @@ EOH
 $SIG{CHLD} = 'IGNORE'; # ignore signals from child processes
 
 push ( @INC, split(/:/,$ENV{PATH}) ); #  unless grep m(^./scripts$/), @INC; # search for libs in PATH
-push ( @INC, "./scripts" )    unless grep m(^./scripts$/), @INC; # or in ./scripts
+
+# look for suite specific configuration file
+eval { require "$msms.pm" };
+if ( $@ ) {
+   print STDERR "$@\n";
+   print STDERR "No suite specific definitions ($msms.pm) loaded.\n";
+} else {
+   print STDERR "Loaded suite configuration $msms.pm.\n";
+}
 
 # 3.1 parse template file
 PrepDef($msms)  if $prep;
@@ -1125,9 +1133,15 @@ sub Lcomplete{
 # Lcomplete: treat a `complete' line in the suite definition file
 # synopsis: Lcomplete($Line)
 # author: Gerard Cats, 13 June 2000
+# modified: Ole Vignes, May 2012: allow for function calls in condition
 # for later reference, the line number is prepended
    my $Line=shift(@_);
    if ( $COMPLETE{$path} ) {ErrMsg(3,"Line $.: more than 1 complete for node $path");return}
+   while ( $Line =~ /^(.+)(\&[\w_]\([^\)]+\))(.+)$/ ) {
+      my $result = eval $2;
+      if ($@) { ErrMsg(3,$@); return; }
+      $Line = $1 . $result . $3;
+   }
    $COMPLETE{$path}="$. $Line";
 }
 # ------------------------------------------------------------------------------
@@ -1201,8 +1215,8 @@ sub Ldefstatus{
    ErrMsg(3,"suite ($path) cannot start $_; line nr $.\n")
           if $path =~ m(^\s*/[^/]*\s*$);
 # suspended? need the monitor to resume!
-   ErrMsg(3,"$path cannot start suspended without the monitor; line nr $.\n")
-          if ( /suspended/ && ! ($xmon or $monitored) );
+##   ErrMsg(3,"$path cannot start suspended without the monitor; line nr $.\n")
+##          if ( /suspended/ && ! ($xmon or $monitored) );
 # families: only suspended is allowed:
    ErrMsg(3,"family $path cannot start $_; line nr $.\n")
           if ! /suspended/ && $VAR_T{$path} eq "S";

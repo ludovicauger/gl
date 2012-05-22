@@ -162,13 +162,15 @@ else
 fi
 
 #--- prepare namelist
+NAMELIST=$WRK/$WDIR/namelist_screen4d
+Get_namelist screen4d $NAMELIST
 sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/NPROCX/$NPROCX/g" \
     -e "s/NPROCY/$NPROCY/g" \
     -e "s/LLINC/$LLINC/" \
     -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g" \
     -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
-    ${HM_LIB}/nam/namelist_screen4d > fort.4 || \
+    $NAMELIST > fort.4 || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
 

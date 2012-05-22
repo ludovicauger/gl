@@ -136,6 +136,8 @@ else
   LLINC=".TRUE."
 fi
 
+NAMELIST=$WRK/$WDIR/namelist_minim4d
+Get_namelist minim4d $NAMELIST
 #--- prepare namelist
 sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/NPROCX/${NPROCX}/g"  \
@@ -145,7 +147,7 @@ sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
     -e "s/NBUPTRA/${IUPTRA}/g" \
     -e "s/LLINC/$LLINC/" \
-    ${HM_LIB}/nam/namelist_minim4d > fort.4 || \
+    $NAMELIST > fort.4 || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
 if [ $loop -gt 1 ]; then

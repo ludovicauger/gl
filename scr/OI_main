@@ -51,10 +51,12 @@ fi
 # Snow analysis from CANARI updated in OI_MAIN 
 LAESNM=.TRUE.
 
+NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
+Get_namelist sfx_oi_main $NAMELIST
 sed -e "s/=LAROME/=$LAROME/" \
     -e "s/=LECSST/=$LECSST/" \
     -e "s/=LAESNM/=$LAESNM/" \
-    $HM_LIB/nam/namelist_sfx_oi_main > OPTIONS.nam
+    $NAMELIST > OPTIONS.nam
 
 #
 # Run OI_MAIN

@@ -31,17 +31,16 @@ ADVEC=sli		# Advection
 LBDINT=$( expr $BDINT \* 3600)
 
 #  Get namelist name
-NAMELIST=$HM_LIB/nam/namelist_e$NCONF
-if [ ! -f $NAMELIST ]; then
-  echo "ERROR: $NAMELIST does not exist!"
-  exit
-fi
+NAMELIST=$WRDIR/namelist_e$NCONF
+Get_namelist e$NCONF $NAMELIST
 
 sed -e "s/BDINT/$LBDINT/" \
     -e "s/NBPROC/$NPROC/g" \
     -e "s/NPROCX/$NPROCX/g" \
     -e "s/NPROCY/$NPROCY/g" \
     $NAMELIST > fort.4
+
+Cat_logs fort.4
 
 #
 #

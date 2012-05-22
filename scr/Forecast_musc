@@ -41,7 +41,8 @@ else
 fi
 
 #  Get namelist name
-NAMELIST=$HM_LIB/nam/namelist_forecast
+NAMELIST=$WRK/$WDIR/namelist_forecast
+Get_namelist forecast $NAMELIST
 
 sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/.TRUE./" \

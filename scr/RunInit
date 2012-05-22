@@ -147,12 +147,14 @@ elif [ $OFORMAT = "BUFR" ]; then
   $BINDIR/ShuffleBufr -i ${BUFRFILE} -s3 -a || { echo "SHUFFLEBUFR failed" ; exit 1 ; }
                 
   #--- Namelist
+  NAMELIST=$WRK/$WDIR/namelist_oulan
+  Get_namelist oulan $NAMELIST
+
   SDATE=`echo ${DTG} | cut -c 1-8`
   SHOUR=`echo ${DTG} | cut -c 9-10`
-  cp ${HM_LIB}/nam/namelist_oulan .
   sed -e "s/DDATE/$SDATE/"    \
       -e "s/HHOUR/$SHOUR/"    \
-      namelist_oulan >NAMELIST || \
+      $NAMELIST > NAMELIST || \
       { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
 
   # Create the OBSOUL file to be given to BATOR

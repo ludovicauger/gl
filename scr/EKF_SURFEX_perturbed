@@ -91,6 +91,8 @@ export DR_HOOK_NOT_MPI=1
 cp -f $WRK/PREP_REF.lfi PREP.lfi
 
 # Get and modify the namelist
+NAMELIST=$WRK/$WDIR/namelist_sfx_ekf_main
+Get_namelist sfx_ekf_main $NAMELIST
 sed -e "s/IVAR=VV/IVAR=$EKF_PERT/" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
     -e "s/LSIM=LSIM/LSIM=.FALSE./" \
@@ -99,7 +101,7 @@ sed -e "s/IVAR=VV/IVAR=$EKF_PERT/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
-$HM_LIB/nam/namelist_sfx_ekf_main > OPTIONS.nam
+$NAMELIST > OPTIONS.nam
 
 echo 'define perturbation' $EKF_PERT
 $BINDIR/EKF_MAIN || exit
@@ -117,6 +119,7 @@ mv SURFOUT.lfi PREP.lfi
 # VARASSIM - storage of perturbed simulated observations
 #
 # Get and modify the namelist
+Get_namelist sfx_ekf_main $NAMELIST
 sed -e "s/IVAR=VV/IVAR=$EKF_PERT/" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
     -e "s/LSIM=LSIM/LSIM=.TRUE./" \
@@ -125,7 +128,7 @@ sed -e "s/IVAR=VV/IVAR=$EKF_PERT/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
-$HM_LIB/nam/namelist_sfx_ekf_main > OPTIONS.nam
+$NAMELIST > OPTIONS.nam
 
 echo 'store perturbed run' $EKF_PERT
 $BINDIR/EKF_MAIN || exit

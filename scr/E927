@@ -58,7 +58,8 @@ if [ $DYNAMICS == "nh" ] ; then
 fi
 
 #  Get namelist name
-NAMELIST=$HM_LIB/nam/namelist_e927
+NAMELIST=$WRK/$WDIR/namelist_e927
+Get_namelist e927 $NAMELIST
 
 # Check if Q input is in gridpoint or spectral space
 if [ $( $BINDIR/domain_prop -f -QCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then

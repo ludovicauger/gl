@@ -114,6 +114,8 @@ else
 fi
 
 #--- prepare namelist
+NAMELIST=$WRK/$WDIR/namelist_traj4d
+Get_namelist traj4d $NAMELIST
 sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/NPROCX/${NPROCX}/g"  \
     -e "s/NPROCY/${NPROCY}/g"  \
@@ -122,7 +124,7 @@ sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/NBUPTRA/${IUPTRA}/g" \
     -e "s/LLINC/$LLINC/" \
     -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g" \
-   ${HM_LIB}/nam/namelist_traj4d > fort.4 || \
+   $NAMELIST > fort.4 || \
    { echo "Sorry, no namelist!" ; exit 1 ; }
 
 $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -eTRAJ -c002 -asli -t$TSTEP -fh6

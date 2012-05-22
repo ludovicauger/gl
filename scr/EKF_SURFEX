@@ -90,6 +90,8 @@ cp -f $WRK/MDSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT MDSIMU_REFR_$YY2D$MM${DD}H${FC
 #
 
 # Get and modify the namelist
+NAMELIST=WDIR/namelist_sfx_ekf_main
+Get_namelist sfx_ekf_main $NAMELIST
 sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
     -e "s/LSIM=LSIM/LSIM=.FALSE./" \
@@ -98,7 +100,7 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/LBEV=LBEV/LBEV=.TRUE./" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
-$HM_LIB/nam/namelist_sfx_ekf_main > OPTIONS.nam
+$NAMELIST > OPTIONS.nam
 
 
 $BINDIR/EKF_MAIN || exit
@@ -114,6 +116,7 @@ done
 #
 
 # Get and modify the namelist
+Get_namelist sfx_ekf_main $NAMELIST
 sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
     -e "s/LSIM=LSIM/LSIM=.FALSE./" \
@@ -122,7 +125,7 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
-$HM_LIB/nam/namelist_sfx_ekf_main > OPTIONS.nam
+$NAMELIST > OPTIONS.nam
 
 # Copy the perturbed and reference observations needed for H 
 pert=1

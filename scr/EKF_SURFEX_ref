@@ -85,6 +85,8 @@ export DR_HOOK_NOT_MPI=1
 cp -f $WRK/PREP_REF.lfi PREP.lfi
 
 # Get and modify the namelist. This is a normal offline reference SURFEX run.
+NAMELIST=$WRK/$WDIR/namelist_sfx_ekf_main
+Get_namelist sfx_ekf_main $NAMELIST
 sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
     -e "s/LSIM=LSIM/LSIM=.FALSE./" \
@@ -93,7 +95,7 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
-$HM_LIB/nam/namelist_sfx_ekf_main > OPTIONS.nam
+$NAMELIST > OPTIONS.nam
 
 echo 'SURFEX run with reference vars...'
 $BINDIR/SURFEX || exit
@@ -104,6 +106,7 @@ cp SURFOUT.lfi PREP.lfi
 #
 
 # Get and modify the namelist
+Get_namelist sfx_ekf_main $NAMELIST
 sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
     -e "s/LSIM=LSIM/LSIM=.TRUE./" \
@@ -112,9 +115,8 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
-$HM_LIB/nam/namelist_sfx_ekf_main > OPTIONS.nam
+$NAMELIST > OPTIONS.nam
 
-echo 'Store references vars'
 $BINDIR/EKF_MAIN || exit
 
 YY2D=`echo $FGYY | cut -c3-4`

@@ -159,8 +159,6 @@ export HM_REV
   rsync -au $RSYNC_EXCLUDE $HM_REV/sms/ sms || exit 1
   $MKDIR msms
   rsync -au $RSYNC_EXCLUDE $HM_REV/msms/ msms || exit 1
-  $MKDIR nam
-  rsync -au $RSYNC_EXCLUDE $HM_REV/nam/ nam || exit 1
 
   fi
 
@@ -187,9 +185,6 @@ export HM_REV
   if [ -d "$hm_CMODS/msms" ]; then
      rsync -a $RSYNC_EXCLUDE $hm_CMODS/msms/ msms || exit
   fi
-  if [ -d "$hm_CMODS/nam" ]; then
-     rsync -a $RSYNC_EXCLUDE $hm_CMODS/nam/ nam || exit
-  fi
 
 
   # HM_WD
@@ -201,9 +196,6 @@ export HM_REV
   fi
   if [ -d "$HM_WD/msms" ]; then
      rsync -a $RSYNC_EXCLUDE $HM_WD/msms/ msms || exit
-  fi
-  if [ -d "$HM_WD/nam" ]; then
-     rsync -a $RSYNC_EXCLUDE $HM_WD/nam/ nam || exit
   fi
   rsync -a $RSYNC_EXCLUDE $HM_WD/config-sh/ config-sh || exit
   rsync -a                $HM_WD/Env_submit Env_submit || exit

@@ -30,7 +30,6 @@ fi
 
 # Update possible common modifications
 if ls $hm_CMODS/scr; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/scr/ scr; fi
-if ls $hm_CMODS/nam; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/nam/ nam; fi
 if ls $hm_CMODS/sms; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/sms/ sms; fi
 if ls $hm_CMODS/msms; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/msms/ msms; fi
 if ls $hm_CMODS/config-sh; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh; fi
@@ -44,22 +43,8 @@ if ls $HM_WD/sms; then rsync -vau $RSYNC_EXCLUDE $HM_WD/sms/ sms; fi
 . include.ass
 perl -S CheckOptions.pl
 
-
 # Get the updated environment variables
 . sms/config_updated.h
-
-#
-# Namelist handling
-#
-
-# We need to update possible changes in the namelists first
-cd $HM_LIB
-if ls $HM_WD/nam; then rsync -vau $RSYNC_EXCLUDE $HM_WD/nam/ nam; fi
-
-# Always recreate the namelists
-cd nam
-$MAKE clean
-$MAKE 
 
 # Treatment of the hosts is done by:
 cd $HM_LIB

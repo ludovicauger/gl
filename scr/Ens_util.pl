@@ -9,7 +9,7 @@ use strict;
 my $var = shift || die "Usage: $0 ENSVAR [value]\n";
 my $value = shift;   #empty allowed
 
-if ($var eq 'ENSMSEL' or $var eq 'ENSMDA') {
+if ($var eq 'ENSMSEL') {
 
    # sort, remove duplicates, and convert to 3-digit colon separated list 
    my %Mbrs = ();
@@ -18,8 +18,8 @@ if ($var eq 'ENSMSEL' or $var eq 'ENSMDA') {
 	 for my $mbr ( $1 .. $2 ) {
 	    $Mbrs{$mbr} = 1;
 	 }
-      } elsif ( $item =~ /^(\d+)\((\d+)\)(\d+)$/ ) {
-	 for (my $mbr=$1; $mbr<=$3; $mbr+=$2) {
+      } elsif ( $item =~ /^(\d+)\-(\d+)\:(\d+)$/ ) {
+	 for (my $mbr=$1; $mbr<=$2; $mbr+=$3) {
 	    $Mbrs{$mbr} = 1;
 	 }
       } elsif ( $item =~ /^(\d+)$/ ) {
@@ -32,13 +32,13 @@ if ($var eq 'ENSMSEL' or $var eq 'ENSMDA') {
    for my $item ( sort { $a <=> $b } keys %Mbrs ) {
       push @list, sprintf("%03d",$item);
    }
-   print ':' . join(':',@list) . ':';
+   print join(':',@list);
    exit 0;
 }
 
 my $ENSMSEL = $value || $ENV{ENSMSELX} || '';
 my $emslen = length($ENSMSEL);
-my $ENSSIZE = int( ($emslen - 1)/4 );
+my $ENSSIZE = int( ($emslen + 1)/4 );
 
 if ($var eq 'ENSSIZE') {
 
@@ -47,12 +47,12 @@ if ($var eq 'ENSSIZE') {
 
 } elsif ($var eq 'ENSMFIRST') {
 
-   print ( $ENSSIZE > 0 ? substr($ENSMSEL,1,3) : '-1' );
+   print ( $ENSSIZE > 0 ? substr($ENSMSEL,0,3) : '-1' );
    exit 0;
 
 } elsif ($var eq 'ENSMLAST') {
 
-   print ( $ENSSIZE > 0 ? substr($ENSMSEL,$emslen-4,3) : '-1' );
+   print ( $ENSSIZE > 0 ? substr($ENSMSEL,$emslen-3,3) : '-1' );
    exit 0;
 
 } else {

@@ -109,7 +109,8 @@ else
 fi
 
 #  Get namelist name
-NAMELIST=$HM_LIB/nam/namelist_forecast
+NAMELIST=$WRK/$WDIR/namelist_forecast
+Get_namelist forecast $NAMELIST
 
 sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/$LLINC/" \
@@ -136,7 +137,7 @@ sed -e "s/BDINT/$LBDINT/" \
 #
 if [ $SURFACE = "surfex" ] ; then
    # Copy namelist
-   cp $HM_LIB/nam/namelist_sfx_forecast EXSEG1.nam
+   Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
 
    # Copy the surfex file
    cp $WRK/fc_start_sfx TEST.lfi

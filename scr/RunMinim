@@ -124,14 +124,18 @@ d_MINIM=$WRK/$WDIR
         fi
 
 	#--- namelist
+        NAMELIST=$WRK/$WDIR/namelist
+        Get_namelist minimization $NAMELIST
 	sed -e "s/NBPROC/${NPROC}/g"   \
 	    -e "s/NPROCX/${NPROCX}/g"  \
 	    -e "s/NPROCY/${NPROCY}/g"  \
         -e "s/NREDNMC/${REDNMC}/"  \
         -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
         -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/"  \
-	    ${HM_LIB}/nam/namelist_minimization > fort.4 || \
+	    $NAMELIST > fort.4 || \
         { echo "Sorry, no namelist!" ; exit 1 ; }
+
+    Cat_logs fort.4
 
     $MPPEXEC $BINDIR/$MODEL -c131 -maladin -vmeteo -eMIN1 -t001 \
                             -ft0 -asli -procs ${NPROC} || exit

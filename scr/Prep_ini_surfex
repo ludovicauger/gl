@@ -110,10 +110,11 @@ ln -sf  $CLIMDIR/m$CM const.clim.000
 ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
 
 # SURFEX namelist
-cp $HM_LIB/nam/namelist_sfx_prep PRE_REAL1.nam
+Get_namelist sfx_prep $WRK/$WDIR/PRE_REAL1.nam
 
 #  Get the fullpos namelist
-NAMELIST=$HM_LIB/nam/namelist_e927_surfex
+NAMELIST=$WRK/$WDIR/namelist_e927_surfex
+Get_namelist e927_surfex $NAMELIST
 
 # Check if Q input is in gridpoint or spectral space
 if [ $( $BINDIR/domain_prop -f -QCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then

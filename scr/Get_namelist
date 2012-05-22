@@ -1,0 +1,203 @@
+#!/bin/sh
+#
+# Namelist generator for Harmonie namelists
+# 
+# Note that some variables in the namelists are still
+# added/changed/removed in the scripts themselves
+#
+# By giving no arguments to the script all namelist will be generated
+#
+
+set -a 
+
+# Arguments
+NAMELIST=${1:-ALL}
+  TARGET=$2
+
+# Check
+
+if [ $NAMELIST == ALL ] ; then
+ NAMELISTS="forecast dfi traj4d \
+ e927 e927_surfex \
+ e401 e501 \
+ pp \
+ oulan \
+ canari \
+ screening screening_coldstart \
+ minimization \
+ minim4d \
+ screen4d screen4d_coldstart \
+ climate \
+ sfx_forecast sfx_dfi \
+ sfx_pgd \
+ sfx_prep \
+ sfx_oi_main \
+ sfx_ekf_main"
+
+ TARGET=""
+
+ # Set some default values
+ DYNAMICS=${DYNAMICS-nh}
+ SURFACE=${SURFACE-surfex}
+ PHYSICS=${PHYSICS-arome}
+ MASS_FLUX_SCHEME=${MASS_FLUX_SCHEME-edmfm}
+ SURFEXOUTPUT=${SURFEXOUTPUT-large}
+ CISBA=${CISBA-3-L}
+ LNOEXTZ=${LNOEXTZ-.FALSE.}
+ DOMAIN=${DOMAIN-TEST}
+ LATC=${LATC-LATC}
+ LONC=${LONC-LONC}
+ LAT0=${LAT0-LAT0}
+ LON0=${LON0-LON0}
+ GSIZE=${GSIZE-GSIZE}
+ NDGUXG=${NDGUXG-NDGUXG}
+ NDLUXG=${NLUXG-NDLUXG}
+ SINLAT0=${SINLAT0-SINLAT0}
+ BDINT=${BDINT-3}
+ LMPOFF=${LMPOFF-.FALSE.}
+
+else
+
+ NAMELISTS=$NAMELIST
+
+fi
+
+# Set flags depending on environment variables
+
+
+E927_DYNAMICS=""
+PP_DYNAMICS=""
+if [ $DYNAMICS == nh ] ; then
+ E927_DYNAMICS=e927_nh
+ PP_DYNAMICS=pp_nh
+fi
+
+PP_SURFACE=""
+if [ $SURFACE == surfex ] ; then
+ PP_SURFACE=pp_surfex
+fi
+
+PHYSICS_OPTIONS="$PHYSICS"
+if [ $PHYSICS == arome ] ; then
+ PHYSICS_OPTIONS="$PHYSICS_OPTIONS $MASS_FLUX_SCHEME"
+fi
+
+
+# Misc
+EXTRA_FORECAST_OPTIONS=""
+if [ $PHYSICS == aladin -a $DYNAMICS == h ] ; then
+ EXTRA_FORECAST_OPTIONS=vfe
+fi
+
+EXTRA_SFX_OPTIONS=""
+if [ $SURFEXOUTPUT == small ] ; then
+ EXTRA_SFX_OPTIONS=sfx_output_small
+fi
+
+CISBAL=$( echo $CISBA | sed "s/\-//" )
+
+
+# MUSC
+if [ $DOMAIN == MUSC ] ; then
+ EXTRA_FORECAST_OPTIONS="$EXTRA_FORECAST_OPTIONS musc"
+fi
+
+
+# Namelist rules
+# The order of aruments is important!
+
+DEFAULT="-n empty.pm -n harmonie_namelists.pm global host_specific mpp file"
+DEFAULT_PP="-n empty.pm -n harmonie_namelists.pm global host_specific mpp"
+
+for NAMELIST in $NAMELISTS ; do
+
+ case $NAMELIST in
+
+ forecast|dfi|traj4d)
+    NAMELIST_CONFIG="$DEFAULT dynamics $DYNAMICS $PHYSICS_OPTIONS $SURFACE $EXTRA_FORECAST_OPTIONS"
+    [[ $NAMELIST == dfi ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG dfi"
+    [[ $NAMELIST == traj4d ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc traj4d"
+    ;;
+
+ e927|e927_surfex)
+    NAMELIST_CONFIG="$DEFAULT fullpos e927 $E927_DYNAMICS"
+    [[ $NAMELIST == e927 ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG e927_${PHYSICS}"
+    [[ $NAMELIST == e927_surfex ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG e927_surfex"
+    ;;
+
+ e401|e501)
+    NAMELIST_CONFIG="$DEFAULT TLAD_tests"
+    [[ $NAMELIST == e401 ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG e401"
+    ;;
+
+ pp)
+    NAMELIST_CONFIG="$DEFAULT_PP fullpos pp_default $PP_DYNAMICS $PP_SURFACE pp_$PHYSICS -r NAMFPC"
+    ;;
+
+ oulan)
+    NAMELIST_CONFIG="-n harmonie_namelists.pm oulan"
+    ;;
+
+ canari)
+    NAMELIST_CONFIG="$DEFAULT canari ${PHYSICS}_canari $EXTRA_FORECAST_OPTIONS"
+    ;;
+
+ screening|screening_coldstart)
+    NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening ${EXTRA_FORECAST_OPTIONS}"
+    [[ $NAMELIST == screening ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc"
+    [[ $NAMELIST == screening_coldstart ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc_coldstart"
+    ;;
+
+ minimization)
+    NAMELIST_CONFIG="$DEFAULT varbc minimization ${PHYSICS}_minimization ${EXTRA_FORECAST_OPTIONS}"
+    ;;
+
+ minim4d)
+    NAMELIST_CONFIG="$DEFAULT minimization dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_minimization ${SURFACE} ${EXTRA_FORECAST_OPTIONS} varbc minim4d"
+    ;;
+
+ screen4d|screen4d_coldstart)
+    NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d"
+    [[ $NAMELIST == screen4d ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc"
+    [[ $NAMELIST == screen4d_coldstart ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc_coldstart"
+    ;;
+
+ climate)
+    NAMELIST_CONFIG="-n empty.pm -n harmonie_namelists.pm global host_specific mpp climate"
+    ;;
+
+  sfx_forecast|sfx_dfi)
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_forecast forecast ${PHYSICS}_forecast ${EXTRA_SFX_OPTIONS}"
+    ;;
+
+  sfx_pgd)
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd"
+    ;;
+
+  sfx_prep)
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_prep prep ${PHYSICS}_prep"
+    ;;
+
+  sfx_oi_main)
+    NAMELIST_CONFIG="-n surfex_namelists.pm oi_main"
+    ;;
+
+  sfx_ekf_main)
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast ekf_main"
+    ;;
+
+  *)
+    echo "No such namelist to generate $NAMELIST"
+    exit 1
+    ;;
+
+ esac
+
+ # Generate the namelist
+ TARGET=${TARGET:-namelist_$NAMELIST}
+ echo "Generate namelist for $NAMELIST"
+ $HM_LIB/nam/gen_namelist.pl $NAMELIST_CONFIG > $TARGET || { echo "Could not create $TARGET" ; exit 1 ; } 
+
+ TARGET=""
+
+done

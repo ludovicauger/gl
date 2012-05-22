@@ -14,7 +14,7 @@ $DOMAIN=$ENV{'DOMAIN'} || die "\nERROR: DOMAIN is not set!\n";
 my %domain_props=&Harmonie_domains($DOMAIN);
 for my $var ( sort keys %domain_props ) {
   $$var=$domain_props{$var};
-};
+}
 
 
 # Get the required environment variables
@@ -29,7 +29,7 @@ foreach $var ( qw/ HM_LIB
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
                    COMPCENTRE VLEV LSMIXBC
-                   ENSMSEL ENSMDA
+                   ENSMSEL
                    TESTBED_LIST
                    / ) {
    if ( exists $ENV{$var} ) {
@@ -50,10 +50,11 @@ if ( @lackenv ) {
 
 # Scan the arguments
 $dry = 0 ;
+$ensmbr = -1;
 
 while ( <@ARGV> ) {
 
-  if ( /-d/) { $dry = 1 ; } ;
+   if (/^-d/) { $dry = 1; }
 
 }
 
@@ -61,9 +62,9 @@ while ( <@ARGV> ) {
 # Define config file to append to
 #
 
-if ( $dry == 0 ) {
-  $config_updated=$HM_LIB.'/sms/config_updated.h' ;
-  open CU, "> $config_updated" or die "cannot open $config_updated \n";
+if ( not $dry ) {
+   $config_updated="$HM_LIB/sms/config_updated.h";
+   open CU, ">$config_updated" or die "cannot open $config_updated\n";
 }
 
 
@@ -160,12 +161,12 @@ if (( $TFLAG eq "min" ) && ( $OUTINT > 0 ) && ( ( $OUTINT * 60 ) % $TSTEP  != 0 
 $bdcycle = &get_bdcycle ;
 
 if ( $ANAATMO =~ /VAR/ ) {
-   if  ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
-      $error .= " No JB statistis for this DOMAIN=$DOMAIN \n";
+   if ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
+      $error .= " No JB statistics for this DOMAIN=$DOMAIN\n";
    }
 
-   if  ( $FCINT < $BDINT && $FCINT < $bdcycle ) {
-      $error .= " FCINT=$FCINT < BDINT=$BDINT and BDCYCLE=$bdcycle . Assimilation cycle cannot be shorter than available boundary data frequency \n"; 
+   if ( $FCINT < $BDINT && $FCINT < $bdcycle ) {
+      $error .= " FCINT=$FCINT < BDINT=$BDINT and BDCYCLE=$bdcycle\n Assimilation cycle cannot be shorter than available boundary data frequency!\n";
    }
 } else {
    if ( $LSMIXBC eq 'yes' ) {
@@ -175,7 +176,7 @@ if ( $ANAATMO =~ /VAR/ ) {
 
 if ( $ANAATMO eq '4DVAR' ) {
    if ( $FCINT != 6 ) {
-      $error .= " 4D-Var only works for 6-hourly assimilation cycle (FCINT=6) at the moment \n";
+      $error .= " 4D-Var only works for 6-hourly assimilation cycle (FCINT=6) at the moment\n";
    }
 }
 
@@ -225,21 +226,21 @@ if ( $VERIFY eq yes ) {
 
  if ( $OBSEXTR eq none ) { 
       $error .= " OBSEXTR should not be none when VERIFY is $VERIFY \n";
- } ;
+ }
 
  if ( $OBSEXTR eq vobs and $VOBSDIR eq none) { 
       $error .= " VOBSDIR should not be none when OBSEXTR is $OBSEXTR \n";
- } ;
+ }
 
-};
+}
 
 
 # Check the vertical level definition
 
- $msg =`Vertical_levels.pl $VLEV TEST `;
- if ($? != 0) { $error .= $msg ; } ; 
- $NLEV =`Vertical_levels.pl $VLEV NLEV `;
- chomp $NLEV ;
+$msg =`Vertical_levels.pl $VLEV TEST `;
+if ($? != 0) { $error .= $msg ; } ; 
+$NLEV =`Vertical_levels.pl $VLEV NLEV `;
+chomp $NLEV ;
 
 # Check grid truncation if it is a linear grid (needed for spectrally smoothed orography)
 my $nfac=qx(factor $NLON);
@@ -299,7 +300,7 @@ if ( $ANAATMO eq "4DVAR" ){
 # Host specific checks
 #
 
-&ECMWF if ( $COMPCENTRE eq "ECMWF" ) ;
+&ECMWF if ( $COMPCENTRE eq "ECMWF" and not $dry) ;
 
 
 #
@@ -309,7 +310,7 @@ if ( $ANAATMO eq "4DVAR" ){
 die "\n$error\n Check hirlam.org for further information. \n\n" if $error;
 
 
-if ( $dry eq 0 ) {
+if ( not $dry and $ensmbr < 0 ) {
 
   # Put levels together with domain information
   $domain_props{'NLEV'}=$NLEV;
@@ -320,28 +321,18 @@ if ( $dry eq 0 ) {
   print CU "\n\n# Domain definitions for domain ".$DOMAIN."\n";
   for my $var ( sort keys %domain_props ) {
     print CU "export $var=".$domain_props{$var}."\n";
-  };
+  }
 
   print CU "\n\n# Other definitions for domain ".$DOMAIN."\n";
 
   # Check LMPOFF
-  unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; } ;
+  unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; }
 
 
   # Expand and set EPS variables
   $ENSMSELX = `Ens_util.pl ENSMSEL $ENSMSEL` ;
-  $ENSMDAX  = `Ens_util.pl ENSMDA $ENSMDA` ;
  
   print CU "export ENSMSELX=$ENSMSELX\n";
-  print CU "export ENSMDAX=$ENSMDAX\n";
-
-  print CU "if \[ \$\{ENSMBR--1\} -ge 0 \]; then\n"; 
-  print CU "   ARCHIVE=\$\{ARCHIVE\}mbr\$ENSMBR/\n";
-  print CU "   BDDIR=\$BDDIR/mbr\$ENSMBR\n";
-  print CU "   INT_BDFILE=\$\{INT_BDFILE\}mbr\$ENSMBR\n";
-  print CU "   INT_SINI_FILE=\$\{INT_SINI_FILE\}mbr\$ENSMBR\n";
-  print CU "   export VFLDEXP=\$\{EXP\}mbr\$ENSMBR\n";
-  print CU "fi\n";
 
   #
   # Manipulate LL if we are within the warmup period
@@ -354,7 +345,7 @@ if ( $dry eq 0 ) {
     print CU "if [ \$DTG -lt $dew ] ; then\n";   
     print CU "   LL=\$FCINT\n";
     print CU "fi\n";
-  } ;
+  }
 
   # Set number of testbed cases
   $TESTBED_LIST =~ s/( ){1,}/ /g ;
@@ -362,9 +353,16 @@ if ( $dry eq 0 ) {
   $testbed_cases = scalar(@tmp) ;	
   print CU "export TESTBED_CASES=$testbed_cases\n";
 
+  # For ensemble members, source member specific settings
+  print CU "if \[ \$\{ENSMBR--1\} -ge 0 \]; then\n"; 
+  print CU "  if \[ -s \$HM_LIB/sms/config_mbr\$ENSMBR.h \]; then\n";
+  print CU ". \$HM_LIB/sms/config_mbr\$ENSMBR.h\n";
+  print CU "  fi\n";
+  print CU "fi\n";
+
   close CU;
 
-} ;
+}
 
 
 #
@@ -373,18 +371,18 @@ sub ECMWF {
  # Check the quota on perm
  my $limit = 0.8;
  print " Checking disk quota ...\n";
- $quota = `rsh c1a /usr/local/bin/quota | grep s1a_perm `;
+ $quota = `rsh c1a /usr/local/bin/quota | grep s1a_perm`;
  @tmp = split(' ',$quota)  ;
 
  if ( $tmp[4] > 0 ) {
    $q = $tmp[3]/$tmp[4] ;
- }else{
+ } else {
    $q=0;
  }
 
  if ( $q > $limit ) {
    $quotf = ` rsh c1a /usr/local/bin/quota `;
    $error .= " Clean logfiles from $ENV{JOBOUTDIR}: ($q/$limit) \n $quotf \n";
- } ;
+ }
 
 }

@@ -44,9 +44,6 @@ else
    LOPEZ=T
 fi
 
-# AROME cloud variables
-
-
 cat > fort.4 <<EOF
 &NAMBLEND
    Z_NSIGN=0.,
