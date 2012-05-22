@@ -60,11 +60,11 @@ cat > fort.4 <<EOF
    CLFNAME(1)='FILE1',
    CLFNAME(2)='FILE2', 
    CLFNAME(3)='FILE3',
-   L_HYDRO=.FALSE., 
+   L_HYDRO=.TRUE., 
    L_LOPEZ=$LOPEZ,
    L_AROME=$LAROME,
    L_TKE=$L_TKE,
-   L_Q=.FALSE.,
+   L_Q=.TRUE.,
    L_NH=$L_SPEC_NH,
 /
 &NAMDYNCORE
@@ -92,11 +92,11 @@ cat > fort.4 <<EOF
    CLFNAME(1)='FILE1',
    CLFNAME(2)='FILE2',
    CLFNAME(3)='FILE3',
-   L_HYDRO=.FALSE.,
+   L_HYDRO=.TRUE.,
    L_LOPEZ=$LOPEZ,
    L_AROME=$LAROME,
    L_TKE=$L_TKE,
-   L_Q=.FALSE.,
+   L_Q=.TRUE.,
    L_NH=$L_SPEC_NH,
 /
 &NAMDYNCORE
