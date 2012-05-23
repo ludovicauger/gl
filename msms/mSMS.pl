@@ -1137,7 +1137,7 @@ sub Lcomplete{
 # for later reference, the line number is prepended
    my $Line=shift(@_);
    if ( $COMPLETE{$path} ) {ErrMsg(3,"Line $.: more than 1 complete for node $path");return}
-   while ( $Line =~ /^(.+)(\&[\w_]\([^\)]+\))(.+)$/ ) {
+   while ( $Line =~ /^(.+)(\&[\w_]+\([^\)]+\))(.+)$/ ) {
       my $result = eval $2;
       if ($@) { ErrMsg(3,$@); return; }
       $Line = $1 . $result . $3;
