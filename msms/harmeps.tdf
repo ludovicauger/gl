@@ -172,7 +172,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
             edit ENSMBR @EEE@
 if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' )
-            complete 1
+            edit _mSMS_skip 1
 endif
             trigger ( ../Climate                == complete and \
                       ../../MARS/MARS_stage_obs == complete and \
