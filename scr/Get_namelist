@@ -23,10 +23,10 @@ if [ $NAMELIST == ALL ] ; then
  pp \
  oulan \
  canari \
- screening screening_coldstart \
+ screening \
  minimization \
  minim4d \
- screen4d screen4d_coldstart \
+ screen4d \
  climate \
  sfx_forecast sfx_dfi \
  sfx_pgd \
@@ -142,10 +142,8 @@ for NAMELIST in $NAMELISTS ; do
     NAMELIST_CONFIG="$DEFAULT canari ${PHYSICS}_canari $EXTRA_FORECAST_OPTIONS"
     ;;
 
- screening|screening_coldstart)
-    NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening ${EXTRA_FORECAST_OPTIONS}"
-    [[ $NAMELIST == screening ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc"
-    [[ $NAMELIST == screening_coldstart ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc_coldstart"
+ screening)
+    NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening ${EXTRA_FORECAST_OPTIONS} varbc"
     ;;
 
  minimization)
@@ -156,10 +154,8 @@ for NAMELIST in $NAMELISTS ; do
     NAMELIST_CONFIG="$DEFAULT minimization dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_minimization ${SURFACE} ${EXTRA_FORECAST_OPTIONS} varbc minim4d"
     ;;
 
- screen4d|screen4d_coldstart)
-    NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d"
-    [[ $NAMELIST == screen4d ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc"
-    [[ $NAMELIST == screen4d_coldstart ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc_coldstart"
+ screen4d)
+    NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d varbc"
     ;;
 
  climate)

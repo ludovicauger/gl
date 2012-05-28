@@ -181,7 +181,7 @@ export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
         fi
 
         NAMELIST=$WRK/$WDIR/namelist_screening
-        Get_namelist $NAMEL $NAMELIST
+        Get_namelist screening $NAMELIST
 
         #--- prepare namelist
         sed -e "s/NBPROC/${NPROC}/g"   \
