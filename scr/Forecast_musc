@@ -62,7 +62,7 @@ sed -e "s/BDINT/$LBDINT/" \
 # Setup SURFEX files if applicable
 #
 # Copy namelist
-cp $HM_LIB/nam/namelist_sfx_forecast EXSEG1.nam
+Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
 
 Cat_logs fort.4 EXSEG1.nam
 
