@@ -90,7 +90,7 @@ cp -f $WRK/MDSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT MDSIMU_REFR_$YY2D$MM${DD}H${FC
 #
 
 # Get and modify the namelist
-NAMELIST=WDIR/namelist_sfx_ekf_main
+NAMELIST=$WRK/$WDIR/namelist_sfx_ekf_main
 Get_namelist sfx_ekf_main $NAMELIST
 sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
@@ -102,6 +102,7 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
 $NAMELIST > OPTIONS.nam
 
+Cat_logs OPTIONS.nam
 
 $BINDIR/EKF_MAIN || exit
 
@@ -126,6 +127,8 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
 $NAMELIST > OPTIONS.nam
+
+Cat_logs OPTIONS.nam
 
 # Copy the perturbed and reference observations needed for H 
 pert=1

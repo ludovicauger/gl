@@ -3,6 +3,8 @@
 . header.sh
 . functions.ksh
 
+set -x 
+
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
@@ -27,8 +29,12 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 ## Step 1: Compute perturbations
 
-ln -s $WRK/ELSCF${CNMEXP}ALBC000 FILE1
-ln -s $WRK/../mbr000/ELSCF${CNMEXP}ALBC000 FILE2
+FILE1=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+FILE2=$( grep "000|" $WRK/../mbr000/bdstrategy | awk '{print substr($2,1)}' )
+
+ln -s $FILE1 FILE1
+ln -s $FILE2 FILE2
+
 cp FILE1 FILE3
 
 # TKE settings
@@ -64,7 +70,7 @@ cat > fort.4 <<EOF
    L_LOPEZ=$LOPEZ,
    L_AROME=$LAROME,
    L_TKE=$L_TKE,
-   L_Q=.TRUE.,
+   L_Q=.FALSE.
    L_NH=$L_SPEC_NH,
 /
 &NAMDYNCORE
@@ -82,21 +88,21 @@ rm FILE1 FILE2   #symbolic links
 
 ## Step 2: add perturbations to control analysis
 
-mv FILE3 FILE2
-ln -s $WRK/../mbr000/fc_start FILE1
+mv FILE3 FILE1
+ln -s $WRK/../mbr000/fc_start FILE2
 cp FILE1 FILE3
 
 cat > fort.4 <<EOF
 &NAMBLEND
    Z_NSIGN=+1.,
    CLFNAME(1)='FILE1',
-   CLFNAME(2)='FILE2',
+  CLFNAME(2)='FILE2',
    CLFNAME(3)='FILE3',
    L_HYDRO=.TRUE.,
    L_LOPEZ=$LOPEZ,
    L_AROME=$LAROME,
    L_TKE=$L_TKE,
-   L_Q=.TRUE.,
+   L_Q=.FALSE.,
    L_NH=$L_SPEC_NH,
 /
 &NAMDYNCORE

@@ -20,8 +20,9 @@
 	'PHYSICS' => [ 'arome','alaro','arome' ],
 	'ARCHIVE' => '${ARCHIVE}mbr@EEE@/',
 	'BDDIR' => '$BDDIR/mbr@EEE@',
-##	'INT_BDFILE' => '${INT_BDFILE}mbr@EEE@',
-##	'INT_SINI_FILE' => '${INT_SINI_FILE}mbr@EEE@',
+	'INT_BDFILE' => '${INT_BDFILE}mbr@EEE@',
+	'INT_SINI_FILE' => '${INT_SINI_FILE}mbr@EEE@',
+	'VFLDEXP' => '${EXP}mbr@EEE@',
 	);
 
 
@@ -36,8 +37,8 @@ sub Env {
    my $var = shift;
    my $mbr = shift;
    my $test = shift;
-   die "Nonexistent environment variable '$var' in &Env\n"
-       unless (exists $ENV{$var});
+#  die "Nonexistent environment variable '$var' in &Env\n"
+#      unless (exists $ENV{$var});
    die "Illegal second argument '$mbr' in &Env\n"
        unless ($mbr =~ /^\d+$/ or $mbr eq 'all' or $mbr eq 'any');
    my $dbg = ($DEBUG > 2);
