@@ -31,7 +31,7 @@ ADVEC=sli		# Advection
 LBDINT=$( expr $BDINT \* 3600)
 
 #  Get namelist name
-NAMELIST=$WRDIR/namelist_e$NCONF
+NAMELIST=$WRK/$WDIR/namelist_e$NCONF
 Get_namelist e$NCONF $NAMELIST
 
 sed -e "s/BDINT/$LBDINT/" \
