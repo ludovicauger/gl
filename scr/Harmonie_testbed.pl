@@ -64,6 +64,8 @@ chomp $host;
 if ( ($host eq "f02n07l") || ($host eq "f05n07l") ) { $host="njord"; }
 # Login nodes on stokes are ....
 if ( $host =~ /stokes/ ) { $host="stokes"; }
+# Login nodes on stoney are ....
+if ( $host =~ /stoney/ ) { $host="stoney"; }
 # Force ecgaNN hostname to ecgate
 if ( $host =~ /ecga/ ) { $host="ecgate"; }
 # Force svcs1 and svcs2 hostname to ve
@@ -145,11 +147,23 @@ my $DECOMPOSITION = '2D';
   },
 
   'stokes' => {
-   'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed',
-   'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed',
+   'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/ECMWF',
+   'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
+   'JBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/jb_data',
+   'CLIMDIR'    => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/climate/$DOMAIN/$PHYSICS',
    'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
   },
+
+  'stoney' => {
+   'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/ECMWF',
+   'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
+   'JBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/jb_data',
+   'CLIMDIR'    => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/climate/$DOMAIN/$PHYSICS',
+   'PPTYPE'     => "\'pp md zz\'",
+   'OBSMONITOR' => 'no',
+  },
+
   've' => {
    'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
    'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/obs/',
@@ -869,6 +883,29 @@ sub submission_host_defs{
            'nprocy' =>  '2',
          },
        },
+    },
+    'stoney' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '4',
+         },  
+         '2D' => {
+           'nprocx' =>  '2',
+           'nprocy' =>  '2',
+         },  
+       },  
+       'BIG' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '96',
+         },  
+         '2D' => {
+           'nprocx' =>  '8',
+           'nprocy' =>  '12',
+         },  
+       },  
     },
     'stokes' => {
        # Set PEs depending on domain
