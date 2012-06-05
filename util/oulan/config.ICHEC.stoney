@@ -1,0 +1,13 @@
+# Config file for ICHEC.stokes
+#
+#
+ LIBS= /ichec/packages/auxlibs/1.3-intel/lib64/libbufrR64.a
+#
+# Compiler (F90)
+ COMPILER90 = ifort
+# Compiler (F77)
+ COMPILER77 = ifort
+# Compilation flags 
+ OPTIONS90 = -g -O3 -g -traceback -r8 -i4
+ OPTIONS77 = -g -O3 -g -traceback -r8 -i4
+#
