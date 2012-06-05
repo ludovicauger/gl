@@ -168,11 +168,14 @@
   'YFAR%NBITS' => '16,',
   'YFAS%NBITS' => '16,',
   'YFATKE%NBITS' => '16,',
+  'YFACLF' => '\'CLOUD_FRACTI\',',
   'YFAG' => '\'GRAUPEL\',',
   'YFAI' => '\'SOLID_WATER\',',
   'YFAL' => '\'LIQUID_WATER\',',
   'YFAR' => '\'RAIN\',',
   'YFAS' => '\'SNOW\',',
+  'YFAG' => '\'GRAUPEL\',',
+  'YFATKE' => '\'TKE\',',
  },
  NAMGFL=>{
   'YG_NL%CNAME' => '\'GRAUPEL\',',
@@ -633,15 +636,6 @@ NAMPHY2=>{
   'NPDVAR' => '2,',
   'NVDVAR' => '4,',
   'SLHDEPSH' => '0.0025,',
- },
- NAMFA=>{
-  'YFACLF' => '\'CLOUD_FRACTION\',',
-  'YFAG' => '\'GRAUPEL\',',
-  'YFAI' => '\'SOLID_WATER\',',
-  'YFAL' => '\'LIQUID_WATER\',',
-  'YFAR' => '\'RAIN\',',
-  'YFAS' => '\'SNOW\',',
-  'YFATKE' => '\'TKE\',',
  },
  NAMGFL=>{
   'NGFL_EZDIAG' => '2,',
@@ -1479,14 +1473,6 @@ NAMPHY2=>{
   'LAROME' => '.TRUE.,',
   'LFPSPEC' => '.TRUE.',
  },
- NAMFA=>{
-  'YFAG' => '\'GRAUPEL\',',
-  'YFAI' => '\'SOLID_WATER\',',
-  'YFAL' => '\'LIQUID_WATER\',',
-  'YFAR' => '\'RAIN\',',
-  'YFAS' => '\'SNOW\',',
-  'YFATKE' => '\'TKE\',',
- },
  NAMFPC=>{
   'CFP2DF(1)' => '\'SURFPRESSION\',',
   'CFP2DF(2)' => '\'SPECSURFGEOPOTENTIEL\',',
@@ -1568,15 +1554,6 @@ NAMPHY2=>{
 },
  NAMCT0=>{
   'LSPRT' => '.FALSE.,',
- },
- NAMFA=>{
-  'YFACLF' => '\'CLOUD_FRACTION\',',
-  'YFAG' => '\'GRAUPEL\',',
-  'YFAI' => '\'SOLID_WATER\',',
-  'YFAL' => '\'LIQUID_WATER\',',
-  'YFAR' => '\'RAIN\',',
-  'YFAS' => '\'SNOW\',',
-  'YFATKE' => '\'TKE\',',
  },
  NAMPAR0=>{
   'MBX_SIZE' => '640000000,',
