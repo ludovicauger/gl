@@ -49,7 +49,7 @@ MODULE griblist
     IF (glist%allocated) DEALLOCATE(glist%key)
     ALLOCATE(glist%key(maxkey))
 
-    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,-1, &
+    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,-1,-1, &
          0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
 
     glist%nkey       = 0
@@ -475,6 +475,7 @@ MODULE griblist
        k%TTT == g(i)%TTT .AND.  &
        k%PPP == g(i)%PPP .AND.  &
        k%LLL == g(i)%LLL .AND.  &
+       k%TRI == g(i)%TRI .AND.  &
        k%YY  == g(i)%YY  .AND.  &
        k%MM  == g(i)%MM  .AND.  &
        k%DD  == g(i)%DD  .AND.  &
@@ -623,6 +624,7 @@ MODULE griblist
        k%TTT == g(i)%TTT .AND.  &
        k%PPP == g(i)%PPP .AND.  &
        k%LLL == g(i)%LLL .AND.  &
+       k%TRI == g(i)%TRI .AND.  &
        k%YY  == g(i)%YY  .AND.  &
        k%MM  == g(i)%MM  .AND.  &
        k%DD  == g(i)%DD  .AND.  &
@@ -736,7 +738,7 @@ MODULE griblist
   ! Set staggering depending on Centre
   SELECT CASE(isec1(2))
 
-    CASE(82,94,86,96,196,233,214)
+    CASE(82,94,86,96,196,233,214,253)
 
        IF (isec1(22) == 99 ) THEN
 
@@ -845,12 +847,12 @@ MODULE griblist
 
     CHARACTER(LEN=*), INTENT(IN) :: prefix
 
-    CHARACTER(LEN=100) :: txt = ' ',tmp = ' '
+    CHARACTER(LEN=100) :: txt = ' ',tmp = ' ', unit = ' '
     CHARACTER(LEN=200) :: wrk = ' '
 
     TYPE(gribkey) :: key
 
-    CALL grib_text(key,txt)
+    CALL grib_text(key,txt,unit)
 
     ! Write the basic information
     WRITE(wrk,'(1X,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,I2.2,3(I2.2,A),I4.4)')     &
@@ -858,11 +860,11 @@ MODULE griblist
     key%PPP,'-', &
     key%LLL,'-', &
     key%TTT,'@', &
-    key%yy,  &
-    key%mm,  &
-    key%dd,'_', &
-    key%hh,':', &
-    key%mn,'+', &
+    key%yy,      &
+    key%mm,      &
+    key%dd,'_',  &
+    key%hh,':',  &
+    key%mn,'+',  &
     key%ff
 
     ! Add prefix
@@ -877,6 +879,11 @@ MODULE griblist
        wrk = TRIM(wrk)//TRIM(tmp)
     ENDIF
 
+    ! Add Time range indicator
+    tmp = ''
+    WRITE(tmp,'(I3.3)')key%tri
+    wrk = TRIM(wrk)//' tri:'//TRIM(tmp)//' '
+
     ! Spectral information if this looks like an FA file.....
     IF ( TRIM(prefix) /= '' ) THEN
        tmp = ''
@@ -884,7 +891,7 @@ MODULE griblist
        wrk = TRIM(wrk)//' '//TRIM(tmp)
     ENDIF
 
-    wrk = TRIM(wrk)//' '//txt(1:30)
+    wrk = TRIM(wrk)//' '//txt(1:30)//' '//TRIM(unit)
 
     ! Add min/mean/max information
     IF ( lmakemean ) THEN

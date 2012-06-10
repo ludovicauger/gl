@@ -65,7 +65,7 @@ PROGRAM xtool
  CHARACTER(LEN=4) :: cyear
  CHARACTER(LEN=8) :: framework(mid)='ALD',&
                      iform(mid)
- CHARACTER(LEN=150) :: arg,               &
+ CHARACTER(LEN=150) :: arg,unit,          &
                        outfile='test.grb',&
                        path(mid),         &
                        accu_input_file ='#'
@@ -1048,7 +1048,7 @@ PROGRAM xtool
              mindiff = MINVAL(allfld(:,:,i))
              maxdiff = MAXVAL(allfld(:,:,i))
 
-             CALL grib_text(readkey(i),arg)
+             CALL grib_text(readkey(i),arg,unit)
              WRITE(6,'(A2,3(I4.3),A40,4en14.3e3)')'| ',&
              readkey(i)%ppp,                           &
              readkey(i)%lll,                           &
@@ -1230,7 +1230,7 @@ PROGRAM xtool
 
              ENDIF
 
-             CALL grib_text(readkey(i),arg)
+             CALL grib_text(readkey(i),arg,unit)
              WRITE(6,'(A2,3(I4.3),A40,4en14.3e3)')'| ',&
              readkey(i)%ppp,                           &
              readkey(i)%lll,                           &

@@ -87,7 +87,12 @@ SUBROUTINE fl(infile,klun)
     key%ggg = t%tab
     key%ppp = t%par
     key%ttt = t%typ
-    key%lll = t%lev
+    if ( t%typ == 117 ) then
+      key%lll = 100*t%lev
+    else
+      key%lll = t%lev
+    endif
+    key%tri = t%tri
     key%nnn = 0
 
     CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,lexists,lspectral, &

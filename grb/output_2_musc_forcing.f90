@@ -107,7 +107,7 @@ SUBROUTINE output_2_musc_forcing( &
  ENDDO
  WRITE(ounit,*)'ATMOSPHERE'
 
- key%ggg=1
+ key%ggg=253
  key%ppp=6
  key%lll=0
  key%ttt=105

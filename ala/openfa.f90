@@ -89,7 +89,7 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
  CALL get_cadre(geo,key)
  CALL lfifer(iret,klun,' ')
 
- key%ggg = 1
+ key%ggg = 253
 
  IF ( do_clear_cadre ) CALL clear_cadre
 

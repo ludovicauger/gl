@@ -5,9 +5,37 @@ MODULE fa_and_grib
  USE namelist_control, ONLY : user_trans,maxekey
 
  IMPLICIT NONE
+ 
+ CHARACTER(LEN=clen), PARAMETER :: &
+                       dbz     = '(dBz)', &
+                       sec     = '(s)', &
+                       rad     = '(rad)', &
+                       n_m_2   = '(N m-2)', &
+                       m2_s_1  = '(m2 s-1)', &
+                       m2_m_2  = '(m2 m-2)', &
+                       pa_s_1  = '(Pa s-1)', &
+                       m_s     = '(m s-1)', &
+                       s_m     = '(s m-1)', &
+                       temp    = '(K)'  , &
+                       geop    = '(m2 s-2)', &
+                       frac    = '(%)', &
+                       water   = '(kg m-2)', &
+                       pvu     = '(K m2 kg-1 s-1)', &
+                       kg_kg_s_1 = '(kg kg-1 s-1)', &
+                       kg_m_1_s_1 = '(kg m-1 s-1)', &
+                       kg_kg_1 = '(kg kg-1)', &
+                       j_kg_1  = '(J kg-1)', &
+                       pers    = '(s-1)', &
+                       dens    = '(kg m-3)', &
+                       pres    = '(Pa)', &
+                       pdep    = '(Pa)', &
+                       hgt     = '(m)', &
+                       effect  = '(W m-2)', &
+                       energy  = '(J m-2)'
 
- INTEGER(KIND=jpim), PARAMETER :: maxtrans = 1000
+ INTEGER(KIND=jpim), PARAMETER :: maxtrans = 2000
  INTEGER(KIND=jpim)            :: numtrans = 0
+
 
  TYPE(trans), SAVE :: trans_tab(maxtrans)
 
@@ -36,7 +64,7 @@ MODULE fa_and_grib
   !
  
   i = 1
-  trans_tab( i ) = trans('','','',0,0,0,0,0,'Unknown') 
+  trans_tab( i ) = trans('','','',0,0,0,0,0,0,'Unknown','') 
 
 
   !
@@ -74,7 +102,7 @@ MODULE fa_and_grib
     DO i=k+1,numtrans
        IF ( TRIM(user_trans(j)%full_name) ==  &
             TRIM( trans_tab(i)%full_name) ) THEN
-          trans_tab(i)=  trans('','','',0,0,0,0,0,'Unknown')
+          trans_tab(i)=  trans('','','',0,0,0,0,0,0,'Unknown')
           WRITE(6,*)'REMOVE',i,j,TRIM(user_trans(j)%full_name)
        ENDIF
     ENDDO
@@ -114,7 +142,7 @@ MODULE fa_and_grib
   IF (set_trans_tab) CALL init_trans
   
   ! Set defaults
-  t = trans('#','#','#',0,-1,-1,-1,-1,'#')
+  t = trans('#','#','#',0,-1,-1,-1,-1,-1,'#')
 
   ! Search
   trans_i_loc = -1
@@ -184,7 +212,7 @@ MODULE fa_and_grib
      DO WHILE ( j>8 .OR. full_name(j:j) == ' ' )
         j = j - 1
      ENDDO
-     t = trans(TRIM(full_name),full_name(1:j-1),full_name(j:i),0,0,00,00,000,'Unknown')
+     t = trans(TRIM(full_name),full_name(1:j-1),full_name(j:i),0,0,00,00,000,0,'Unknown')
 
   ENDIF
 
@@ -243,6 +271,7 @@ MODULE fa_and_grib
      DO i=istart,iend,order
         IF (trans_tab(i)%tab == k%ggg .AND. &
             trans_tab(i)%par == k%ppp .AND. &
+            trans_tab(i)%tri == k%tri .AND. &
             trans_tab(i)%typ == k%ttt ) THEN
             t = trans_tab(i)
             t%flev = k%lll
@@ -256,6 +285,7 @@ MODULE fa_and_grib
         IF (trans_tab(i)%tab == k%ggg .AND. &
             trans_tab(i)%par == k%ppp .AND. &
             trans_tab(i)%lev == k%lll .AND. &
+            trans_tab(i)%tri == k%tri .AND. &
             trans_tab(i)%typ == k%ttt) THEN
             ii = i
             EXIT 
@@ -281,12 +311,12 @@ MODULE fa_and_grib
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------
 
- SUBROUTINE grib_text(k,txt)
+ SUBROUTINE grib_text(k,txt,unit)
 
   IMPLICIT NONE
 
   TYPE(gribkey)    :: k
-  CHARACTER(LEN=*) :: txt
+  CHARACTER(LEN=*) :: txt,unit
 
   TYPE(trans)    :: t
 
@@ -299,7 +329,8 @@ MODULE fa_and_grib
 
   IF ( t%par == -1 ) RETURN
 
-  txt = t%txt
+   txt = t%txt
+  unit = t%unit
 
  END SUBROUTINE grib_text
 
@@ -315,27 +346,17 @@ MODULE fa_and_grib
 
   IF (set_trans_tab) CALL init_trans
 
-  IF (.FALSE.) THEN
-  DO i=1,numtrans
-    WRITE(6,'(3A,4(I3.3,A),A)') '#',TRIM(trans_tab(i)%full_name),  &
-           '#',trans_tab(i)%tab,        &
-           '#',trans_tab(i)%par,        &
-           '#',trans_tab(i)%lev,        &
-           '#',trans_tab(i)%typ,        &
-           '#',TRIM(trans_tab(i)%txt)
-  ENDDO
-
-  RETURN
-  ENDIF
-
-  DO i=1,numtrans
-    WRITE(6,'(I4,1X,A,4(I5),1X,A)')i,     &
+  DO i=2,numtrans
+    
+    WRITE(6,'(I4,1X,A,5(I5),1X,A,2X,A)')i,  &
                trans_tab(i)%full_name,  &
                trans_tab(i)%tab,        &
                trans_tab(i)%par,        &
                trans_tab(i)%lev,        &
                trans_tab(i)%typ,        &
-          TRIM(trans_tab(i)%txt)
+               trans_tab(i)%tri,        &
+          TRIM(trans_tab(i)%txt),       &
+          TRIM(trans_tab(i)%unit)
   ENDDO
 
   RETURN
@@ -349,53 +370,71 @@ MODULE fa_and_grib
   
   IMPLICIT NONE
   
-
   INTEGER, PARAMETER :: param_id_max = 254
-  INTEGER(KIND=jpim) :: i,j,ii,iis
+  INTEGER(KIND=jpim) :: i,j,k,ii,iis,tables(0:param_id_max)
   CHARACTER(LEN=10)  :: cmodel
-  LOGICAL            :: lfirst
-
- 
+  LOGICAL            :: lfirst,lfirst_tab
 
   IF (set_trans_tab) CALL init_trans
 
   iis = -1
+  tables = -1
   DO i=1,numtrans
    IF ( TRIM(trans_tab(i)%full_name) == 'COVER001' ) iis = i
+   tables(trans_tab(i)%tab) = 1
   ENDDO
 
-  DO j=1,1000
+  TABLES_LOOP : DO k=1,param_id_max
 
-   IF ( j <= param_id_max ) &
-   WRITE(6,'(A,1X,I3.3)')'Parameter:',j
- 
-   ii=0
-   cmodel = ' HARMONIE '
-   lfirst = .TRUE.
-   DO i=1,numtrans
-    IF ( trans_tab(i)%par /= j ) CYCLE
-    ii = ii + 1
+   lfirst_tab = .TRUE.
+   IF ( tables(k) == -1 ) CYCLE
 
-    IF ( lfirst ) THEN
-      IF ( j > param_id_max ) THEN
-        WRITE(6,'(A,1X,I3.3)')'Parameter:',j
-        WRITE(6,*)'ERROR: FORBIDDEN GRIB PARAMETER'
+   DO j=1,1000
+
+     ii=0
+     cmodel = ' HARMONIE '
+     lfirst = .TRUE.
+     DO i=1,numtrans
+      IF ( trans_tab(i)%par /= j ) CYCLE
+      IF ( trans_tab(i)%tab /= k ) CYCLE
+      ii = ii + 1
+
+      IF ( lfirst ) THEN
+        IF ( j <= param_id_max ) THEN
+
+           IF ( lfirst_tab ) THEN
+              WRITE(6,*)
+              WRITE(6,*)
+              WRITE(6,'(A,1X,I3.3)')'Table 2 version:',k
+           ENDIF
+
+           WRITE(6,*)
+           WRITE(6,'(A,1X,I3.3)')'Parameter:',j
+           WRITE(6,'(15X,A)')'FA/lfi name    Level   Type  Description'
+
+           lfirst_tab = .FALSE.
+
+        ENDIF
+        IF ( j > param_id_max ) THEN
+          WRITE(6,'(A,1X,I3.3)')'Parameter:',j
+          WRITE(6,*)'ERROR: FORBIDDEN GRIB PARAMETER'
+        ENDIF
+        lfirst = .FALSE.
       ENDIF
-      lfirst = .FALSE.
-    ENDIF
 
-    IF ( i >= iis ) cmodel = ' SURFEX'
-    WRITE(6,'(I4,A10,1X,A,4(I5),1X,A)') &
-               ii,cmodel,               &
-               trans_tab(i)%full_name,  &
-               trans_tab(i)%tab,        &
-               trans_tab(i)%par,        &
-               trans_tab(i)%lev,        &
-               trans_tab(i)%typ,        &
-          TRIM(trans_tab(i)%txt)
+      IF ( i >= iis ) cmodel = ' SURFEX'
+      WRITE(6,'(I4,A10,1X,A20,3X,I5,3X,I3,3X,A,2X,A)') &
+                 ii,cmodel,               &
+                 trans_tab(i)%full_name,  &
+                 trans_tab(i)%lev,        &
+                 trans_tab(i)%typ,        &
+            TRIM(trans_tab(i)%txt),       &
+            TRIM(trans_tab(i)%unit)
+     ENDDO
+
    ENDDO
 
-  ENDDO
+ ENDDO TABLES_LOOP
 
   RETURN
  END SUBROUTINE print_param_list

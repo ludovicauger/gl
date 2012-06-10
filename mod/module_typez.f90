@@ -101,6 +101,7 @@ MODULE typez
     INTEGER(KIND=jpim) :: NACC   ! 14 Number of accumulated fields
     INTEGER(KIND=jpim) :: NMISS  ! 15 Number of missing fields
     INTEGER(KIND=jpim) :: NOBITS ! 16 Number of bits in GRIB
+    INTEGER(KIND=jpim) :: TRI    ! 17 Time range indicator
 
 
     REAL(KIND=jprb)    :: fmin,fmen,fmax,fstd
@@ -145,15 +146,17 @@ MODULE typez
  INTEGER(KIND=jpim), PARAMETER :: clen          = 16
 
  TYPE trans 
-         CHARACTER(LEN=clen) :: full_name =' '
+         CHARACTER(LEN=clen) :: full_name =' '       ! Full FA name
          CHARACTER(LEN=clen) :: cpar =' '
          CHARACTER(LEN=clen) :: ctyp =' '
-         INTEGER(KIND=jpim)             :: flev = 1
-         INTEGER(KIND=jpim)             :: tab = 0
-         INTEGER(KIND=jpim)             :: par = 0
-         INTEGER(KIND=jpim)             :: lev = 0
-         INTEGER(KIND=jpim)             :: typ = 0
-         CHARACTER(LEN=full_name_len) :: txt =' '
+         INTEGER(KIND=jpim)             :: flev = 1  ! FA level indicator
+         INTEGER(KIND=jpim)             :: tab = 0   ! Table
+         INTEGER(KIND=jpim)             :: par = 0   ! Parameter
+         INTEGER(KIND=jpim)             :: lev = 0   ! Level
+         INTEGER(KIND=jpim)             :: typ = 0   ! Level type
+         INTEGER(KIND=jpim)             :: tri = 0   ! Time range indicator
+         CHARACTER(LEN=full_name_len)   :: txt =' '
+         CHARACTER(LEN=clen)            :: unit =' '
 
  END TYPE trans 
  

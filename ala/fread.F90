@@ -9,12 +9,13 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  !   inkey%ppp : parameter
  !   inkey%lll : level
  !   inkey%ttt : type
+ !   inkey%tri : time range indicator
  !
- ! - Set inkey%name = 'SOME_ALADIN_NAME' to use the aladin name
+ ! - Set inkey%name = 'SOME_FA_NAME' to use the aladin name
  ! 
  ! inkey%pos returns -1 if the fields was not found
  !
- ! Ulf Andrae, SMHI, 2005,2006
+ ! Ulf Andrae, SMHI, 2005,2006,2012
  !
 
  USE glkind, ONLY: jpim,jprb
@@ -65,7 +66,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
     CALL abort
  ENDIF
 
- inkey%ggg = 1
+ inkey%ggg = 253
 
  CALL find_fa(inkey%name,t)
 

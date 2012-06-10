@@ -75,12 +75,13 @@ SUBROUTINE output_2_grib(inkey,         &
     inkey%ppp  = readkey(j)%ppp
     inkey%ttt  = readkey(j)%ttt
     inkey%lll  = readkey(j)%lll
+    inkey%tri  = readkey(j)%tri
     inkey%nobits  = readkey(j)%nobits
 
     IF ( do_set_ksec ) THEN
        CALL set_ksec(inkey,outgeo,lffmin,ffmin,lbitmap,imisval,rmisval)
        CALL set_zsec2(outgeo)
-       do_set_ksec = .FALSE.
+!       do_set_ksec = .FALSE.
     ENDIF
 
     CALL gwrite(ounit,outgeo,inkey,allfld(:,:,j))
