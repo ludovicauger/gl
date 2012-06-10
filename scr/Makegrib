@@ -15,7 +15,7 @@ set -x
 if [ "$#" -eq "2" ]; then
   MG=$1
   GTYPE=$2
-  if [ "$MG" -lt "0" ] || [ "$MG" -gt "$LL" ]; then
+  if [ "$MG" -lt "0" ] ; then
     echo "ERROR: The argument $MG to be used for making grib files is outside the forecast range"
     exit 1
   fi
