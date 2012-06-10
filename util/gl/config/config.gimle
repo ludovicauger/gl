@@ -60,8 +60,7 @@ FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
                                 -I$(FAINC_PATH)/src/main/surfex/offlin/module \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/phys \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/main/surfex/aux \
-                                -I$(NETCDF_DIR)/include
+                                -I$(FAINC_PATH)/src/main/surfex/aux
 
 FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/local/tfl/interface \
@@ -82,15 +81,11 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/main/surfex/offlin/io \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/phys \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/main/surfex/aux \
-                                -I$(NETCDF_DIR)/include 
+                                -I$(FAINC_PATH)/src/main/surfex/aux
 
-FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lsurfex.local -lmse.local -lmpa.local -Xlinker -\)
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lsurfex.local -lmse.local -Xlinker -\)  
 
 endif
-# NETCDF
-NETCDF_LIB=-L$(NETCDF_DIR)/lib -lnetcdf -lnetcdff -Wl,-rpath=$(NETCDF_DIR)/lib
-
 
 # Flags
 FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
@@ -101,4 +96,4 @@ MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
 AUXLIBS ?= /home/harmonie/auxlibs/auxlibs_installer.1.5/INTEL/lib/
-EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpidummy $(NETCDF_LIB)
+EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpidummy

@@ -232,14 +232,15 @@ C
 
        IF ( any ( abs (accprl(:,:) - err_ind) < 1.e-6_jprb)) THEN
 
-         ACCPRC = 0.
+         accprc = 0.0_jprb
 C
-C*              5.8.1 accumulated rainfall, SURFACCPLUIE
+C*       5.8.1 accumulated rainfall, SURFACCPLUIE
 C
          key%name = '#'
          key%ttt = 105
-         key%ppp = 061
-         key%lll = 457
+         key%ppp = 181
+         key%lll = 000
+         key%tri = 4
          CALL print_gribkey('Try',key)
          CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          IF ( key%pos == -1 ) THEN
@@ -252,28 +253,32 @@ C*             5.8.2 accumulated snow, SURFACCNEIGE
 C
             key%name = '#'
             key%ttt = 105
-            key%ppp = 062
-            key%lll = 457
+            key%ppp = 184
+            key%lll = 000
+            key%tri = 4
             CALL print_gribkey('Try',key)
             CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
             IF ( key%pos == -1 ) THEN
                CALL print_gribkey('Not found',key)
+            ELSE
+               ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
             ENDIF
-            ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
    
 C
 C*             5.8.3 accumulated graupel, SURFACCGRAUPEL
 C
             key%name = '#'
             key%ttt = 105
-            key%ppp = 063
-            key%lll = 457
+            key%ppp = 201
+            key%lll = 000
+            key%tri = 4
             CALL print_gribkey('Try',key)
             CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
             IF ( key%pos == -1 ) THEN
                CALL print_gribkey('Not found',key)
+            ELSE
+              ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
             ENDIF
-            ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
    
          ENDIF
 
@@ -281,14 +286,16 @@ C
 
       ELSE
 C
-C*             5.8.1 large scale precipitation
+C*       5.8.1 large scale precipitation
 C
          IF ( any ( abs (accprl(:,:) - err_ind) < 1.e-6_jprb)) THEN
 
+C          SURFPREC.EAU.GEC
            key%name = '#'
            key%ttt = 105
-           key%ppp = 062
+           key%ppp = 182
            key%lll = 000
+           key%tri = 4
            CALL print_gribkey('Try',key)
            CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
 
@@ -298,12 +305,14 @@ C
            ELSE
              ACCPRL = fldwrk(1:nx,1:ny)
 C
-C*             5.8.2  large scale snow
+C*           5.8.2  large scale snow
+C            SURFPREC.NEI.GEC
 C
              key%name = '#'
              key%ttt = 105
              key%ppp = 079
              key%lll = 000
+             key%tri = 004
              CALL print_gribkey('Try',key)
              CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
              IF ( key%pos == -1 ) THEN
@@ -315,13 +324,15 @@ C
            ENDIF
          ENDIF
 C 
-C*             5.9.1  convective precipitation
+C*       5.9.1  convective precipitation
+C        SURFPREC.EAU.CON
 C
          IF ( any ( abs (accprc(:,:) - err_ind) < 1.e-6_jprb)) THEN
            key%name = '#'
            key%ttt = 105
-           key%ppp = 063
+           key%ppp = 183
            key%lll = 000
+           key%tri = 004
            CALL print_gribkey('Try',key)
            CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
            IF ( key%pos == -1 ) THEN
@@ -330,12 +341,14 @@ C
            ELSE
              ACCPRC = fldwrk(1:nx,1:ny)
 C
-C*        5.9.2 Convective snow
+C*           5.9.2 Convective snow
+C            SURFPREC.NEI.CON
 C
              key%name = '#'
              key%ttt = 105
              key%ppp = 078
              key%lll = 000
+             key%tri = 4
              CALL print_gribkey('Try',key)
              CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
              IF ( key%pos == -1 ) THEN
@@ -353,6 +366,8 @@ C
 C
 C*             5.x LSM
 C
+      key%tri = 000
+
       IF ( .NOT. found_lsm ) THEN
          key%name = '#'
          key%ttt = 105
@@ -412,6 +427,7 @@ c       CLSU.RAF.MOD.XFU
         key%ttt = 105
         key%ppp = 162
         key%lll = 010
+        key%tri = 002
         CALL print_gribkey('Try',key)
         CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
         IF ( key%pos == -1 ) THEN
@@ -422,6 +438,7 @@ c         CLSV.RAF.MOD.XFU
           key%ttt = 105
           key%ppp = 163
           key%lll = 010
+          key%tri = 002
           CALL print_gribkey('Try',key)
           CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk1)
           IF ( key%pos == -1 ) THEN

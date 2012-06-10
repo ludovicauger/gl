@@ -233,7 +233,7 @@ PROGRAM create_forcing
 #endif
    CALL clear_gribhead(glist)
    ! Clear the readkey otherwise setup_readkey will mess things up
-   readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
+   readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1,-1, &
              0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
 
  enddo

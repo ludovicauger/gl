@@ -46,6 +46,7 @@
         readkey(i)%TTT == readkey(j)%TTT .AND.  &
         readkey(i)%PPP == readkey(j)%PPP .AND.  &
         readkey(i)%LLL == readkey(j)%LLL .AND.  &
+        readkey(i)%TRI == readkey(j)%TRI .AND.  &
         readkey(i)%YY  == readkey(j)%YY  .AND.  &
         readkey(i)%MM  == readkey(j)%MM  .AND.  &
         readkey(i)%DD  == readkey(j)%DD  .AND.  &

@@ -36,7 +36,7 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
 
     CALL set_ksec(key,geo,lffmin,ffmin,lmisval,imisval,rmisval)
     CALL set_zsec2(geo)
-    do_set_ksec = .FALSE.
+!    do_set_ksec = .FALSE.
 
  ELSE
 
@@ -44,6 +44,7 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
     oisec1(06) = key%ppp
     oisec1(07) = key%ttt
     oisec1(08) = key%lll
+    oisec1(18) = key%tri
 
  ENDIF
 

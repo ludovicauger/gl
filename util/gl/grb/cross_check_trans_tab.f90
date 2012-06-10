@@ -46,6 +46,7 @@
 
         IF (trans_tab(i)%tab == trans_tab(j)%tab .AND. &
             trans_tab(i)%par == trans_tab(j)%par .AND. &
+            trans_tab(i)%tri == trans_tab(j)%tri .AND. &
             trans_tab(i)%lev == trans_tab(j)%lev .AND. &
             trans_tab(i)%typ == trans_tab(j)%typ) THEN
 
@@ -55,12 +56,13 @@
                     
                nfound = nfound + 1
             
-               WRITE(6,'(I4,2(X,A),X,4(X,I3.3),X,A)')j,'is',  &
+               WRITE(6,'(I4,2(X,A),X,5(X,I3.3),X,A)')j,'is',  &
                trans_tab(j)%full_name,                    &
                trans_tab(j)%tab,                          &
                trans_tab(j)%par,                          &
                trans_tab(j)%lev,                          &
                trans_tab(j)%typ,                          &
+               trans_tab(j)%tri,                          &
                TRIM(trans_tab(j)%txt)
    
                itrans(j) = .TRUE.
@@ -96,7 +98,8 @@
         IF ( itrans(j) ) CYCLE
 
         IF (TRIM(trans_tab(i)%full_name) == TRIM(trans_tab(j)%full_name) .AND.   &
-           trans_tab(i)%tab == trans_tab(j)%tab ) THEN
+            TRIM(trans_tab(i)%full_name) /= '#'                          .AND.   &
+            trans_tab(i)%tab == trans_tab(j)%tab) THEN
 
             IF ( i == j .AND. nfound == 0 ) THEN
 
@@ -104,12 +107,13 @@
                     
                nfound = nfound + 1
             
-               WRITE(6,'(I4,2(X,A),X,4(X,I3.3),X,A)')j,'is',  &
+               WRITE(6,'(I4,2(X,A),X,5(X,I3.3),X,A)')j,'is',  &
                trans_tab(j)%full_name,                    &
                trans_tab(j)%tab,                          &
                trans_tab(j)%par,                          &
                trans_tab(j)%lev,                          &
                trans_tab(j)%typ,                          &
+               trans_tab(j)%tri,                          &
                TRIM(trans_tab(j)%txt)
    
                itrans(j) = .TRUE.

@@ -313,7 +313,7 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! Fill the FA names
  !
 
- readkey%ggg = 001
+ readkey%ggg = 253
  DO i=1,nreadkey
 
    readkey(i)%yy = glist%key(2)%yy

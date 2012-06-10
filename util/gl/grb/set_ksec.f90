@@ -28,9 +28,9 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
   !
   ! Section 1
   !
-  IF (ingeo%center    == -1) ingeo%center    = 96
-  IF (ingeo%subcenter == -1) ingeo%subcenter = 99
-  IF (ingeo%process   == -1) ingeo%process   = 99
+  IF (ingeo%center    == -1) ingeo%center    = 233
+  IF (ingeo%subcenter == -1) ingeo%subcenter = 255 
+  IF (ingeo%process   == -1) ingeo%process   = 37
 
   oisec1 = 0
 
@@ -75,21 +75,30 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
    oisec1(15) = 1
   ENDIF
 
-  !  KSEC1(16) : period of time
-  IF( lffmin ) THEN
-   oisec1(16) = ffmin 
+  !  KSEC1(16) : P1 period of time
+  !  KSEC1(17) : P2 period of time
+  IF( inkey%tri == 4 .or. inkey%tri == 2 ) THEN
+    oisec1(16) = 0
+    IF( lffmin ) THEN
+     oisec1(17) = ffmin 
+    ELSE
+     oisec1(17) = inkey%ff
+    ENDIF
   ELSE
-   oisec1(16) = inkey%ff
+    IF( lffmin ) THEN
+     oisec1(16) = ffmin 
+    ELSE
+     oisec1(16) = inkey%ff
+    ENDIF
+    oisec1(17) = 0
   ENDIF
 
-  !  KSEC1(17) : period of time
-  oisec1(17) = 0
-  !  KSEC1(18) : time range indicator
 
+  !  KSEC1(18) : time range indicator
   IF( lffmin ) THEN
    oisec1(18) = 10
   ELSE
-   oisec1(18) = 0
+   oisec1(18) = inkey%tri
   ENDIF
 
   !  KSEC1(19) : number included in average
