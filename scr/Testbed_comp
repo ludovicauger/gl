@@ -31,8 +31,8 @@ function check_internal {
 # Set flags
 FAIL_CROSS=0
 FAIL_INTERNAL=0
-
-LOGFILE=$HM_DATA/testbed_comp.log
+REV=`echo $EXP | awk 'BEGIN { FS = "_" } ; { print $NF }'`
+LOGFILE=$HM_DATA/testbed_comp_$REV.log
 if [ "$MAKEUP" == "yes" ]; then
   METHOD="makeup"
 else
@@ -78,11 +78,20 @@ for CONF in $TESTBED_LIST ; do
   echo "Check:$CONF" >> $LOGFILE
 
   case $CONF in
+    AROME_EPS_COMP)
+      IMAX=1
+      ;;
     AROME_MUSC|ALARO_MUSC)
       CNMEXP=MUSC
+      IMAX=2
+      ;;	
+    ALADIN_TLAD)
+      CNMEXP=HARM
+      IMAX=0
       ;;	
     *)
       CNMEXP=HARM
+      IMAX=2
       ;;	
   esac
 
@@ -107,8 +116,11 @@ for CONF in $TESTBED_LIST ; do
     fi
     rm -f ./F1 ./F2
   done
-  [[ $I -eq 0 ]] && echo "  No comparison done for:$CONF " >> $LOGFILE
-  echo >> $LOGFILE
+  if [ $I -lt $IMAX ] ; then
+    FAIL_INTERNAL=1 
+    echo "  No comparison done for:$CONF " >> $LOGFILE
+    echo >> $LOGFILE
+  fi
 done
 
 
@@ -159,10 +171,11 @@ done
  [ $FAIL_CROSS    -eq 1 ] && STATUS="[ Status: DIFFER ]"
  [ $FAIL_INTERNAL -eq 1 ] && [ $FAIL_CROSS -eq 1 ] && STATUS="[ Status: FAILED and DIFFER ]"
 
+ echo >> $LOGFILE
+ echo $STATUS >> $LOGFILE
+
  # Revision assumed to be *_rev-number of EXP name
- REVISION=`echo $EXP | awk 'BEGIN { FS = "_" } ; { print $NF }'`
- REVISION="Rev. $REVISION"
- mail -s "Testbed $SMSHOST:$HARMONIE_CONFIG ($REVISION built with $METHOD) $STATUS" testbed@hirlam.org < $LOGFILE
+ mail -s "Testbed $SMSHOST:$HARMONIE_CONFIG (Rev. $REV built with $METHOD) $STATUS" testbed@hirlam.org < $LOGFILE
 
  # Fail if any of the internal tests failed
  #[[ $FAIL_INTERNAL -eq 0 ]] || exit 1 
