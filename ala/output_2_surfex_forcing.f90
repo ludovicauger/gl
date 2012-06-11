@@ -11,7 +11,8 @@ SUBROUTINE output_2_surfex_forcing( nreadkey,      &
 
  USE glkind,           ONLY : jpim,jprb
  USE namelist_control, ONLY : readkey,printlev,lffmin,   &
-                              forc_interv,forc_tstep,outgeo
+                              forc_interv,forc_tstep,pppkey,&
+                              outgeo
  USE griblist,         ONLY : glist
  USE surfex_forcing 
 
@@ -27,21 +28,23 @@ SUBROUTINE output_2_surfex_forcing( nreadkey,      &
   lfound = .FALSE.
   do j=1,nreadkey
    if (readkey(j)%lwrite ) then
-     if ((readkey(j)%ppp == sfxkey(i,1) ) .and. &
-         (readkey(j)%ttt == sfxkey(i,2) ) .and. &
-         (readkey(j)%tri == sfxkey(i,4) )) then
-         if ( sfxkey(i,3) == -1 ) then
-              sfxkey(i,3) = outgeo%nlev
+     if ((readkey(j)%ppp == pppkey(i)%ppp ) .and. &
+         (readkey(j)%ttt == pppkey(i)%ttt ) .and. &
+         (readkey(j)%tri == pppkey(i)%tri )) then
+         if ( pppkey(i)%lll == -1 ) then
+           pppkey(i)%lll = outgeo%nlev
          endif
-         if (readkey(j)%lll == sfxkey(i,3) ) then
-           if (printlev > 0 ) write(*,*) 'Found: ',trim(sfxvar(i)),sfxkey(i,:),i,j
+         if (readkey(j)%lll == pppkey(i)%lll ) then
+           if (printlev > 0 ) write(*,*) 'Found: ',trim(sfxvar(i)), &
+             pppkey(i)%ppp,pppkey(i)%ttt,pppkey(i)%lll,pppkey(i)%tri
            call make_surfex_compatible(i,outgeo%nlon,outgeo%nlat,allfld(:,:,j))
            lfound = .TRUE.
          endif
      endif
    endif
   enddo
-  if (.not.lfound) write(*,*) 'Missing: ',trim(sfxvar(i)),sfxkey(i,:),i,j
+  if (.not.lfound) write(*,*) 'Missing: ',trim(sfxvar(i)), &
+    pppkey(i)%ppp,pppkey(i)%ttt,pppkey(i)%lll,pppkey(i)%tri
  enddo
 
  ! Z0 is sfxdim+1
@@ -50,22 +53,23 @@ SUBROUTINE output_2_surfex_forcing( nreadkey,      &
   lfound = .FALSE.
   do j=1,nreadkey
    if (readkey(j)%lwrite ) then
-     if (( readkey(j)%ppp == sfxkey(i,1) ) .and. &
-         ( readkey(j)%ttt == sfxkey(i,2) ) .and. &
-         ( readkey(j)%lll == sfxkey(i,3) ) .and. &
-         ( readkey(j)%tri == sfxkey(i,4) )) then
-         if (printlev > 0 ) write(*,*) 'Found: PSZ ',sfxkey(i,:),i,j
+     if (( readkey(j)%ppp == pppkey(i)%ppp ) .and. &
+         ( readkey(j)%ttt == pppkey(i)%ttt ) .and. &
+         ( readkey(j)%lll == pppkey(i)%lll ) .and. &
+         ( readkey(j)%tri == pppkey(i)%tri )) then
+         if (printlev > 0 ) write(*,*) 'Found: PSZ ', &
+           pppkey(i)%ppp,pppkey(i)%ttt,pppkey(i)%lll,pppkey(i)%tri
          lfound = .TRUE.
          call set_surfex_forc_z0(outgeo%nlon,outgeo%nlat,allfld(:,:,j))
      endif
    endif
   enddo
-  if (.not.lfound) write(*,*) 'Missing: PSZ ',sfxkey(i,:),i,j
+  if (.not.lfound) write(*,*) 'Missing: PSZ ', &
+    pppkey(i)%ppp,pppkey(i)%ttt,pppkey(i)%lll,pppkey(i)%tri
 
   ! Set the not time dependent forcing not found directly in the input file
   call set_surfex_const_forc(outgeo%nlon,outgeo%nlat)
 
  endif
-
 
 end subroutine output_2_surfex_forcing

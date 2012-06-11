@@ -273,6 +273,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
           readkey(nreadkey+j)%ggg    = pppkey(i)%ggg
           readkey(nreadkey+j)%ppp    = pppkey(i)%ppp
           readkey(nreadkey+j)%ttt    = pppkey(i)%ttt
+          readkey(nreadkey+j)%tri    = pppkey(i)%tri
           readkey(nreadkey+j)%pos    = -1
           readkey(nreadkey+j)%lwrite = pppkey(i)%lwrite
           readkey(nreadkey+j)%nobits = pppkey(i)%nobits
