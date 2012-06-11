@@ -86,6 +86,7 @@ SUBROUTINE fla(infile,klun,framework)
     key%ppp = t%par
     key%ttt = t%typ
     key%lll = t%lev
+    key%tri = t%tri
     key%nnn = 0
 
     CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,lexists,lspectral, &

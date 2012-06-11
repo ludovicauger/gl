@@ -75,6 +75,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
     inkey%ppp = t%par
     inkey%lll = t%lev
     inkey%ttt = t%typ
+    inkey%tri = t%tri
  ENDIF
 
  CALL fanion(iret,lunit,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
