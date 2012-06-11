@@ -454,11 +454,28 @@ endif
 if( $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' )
             complete 1
 endif
+
+
+
+
+         family Field_monitor
+ifeq($ENV{FIELDMONITOR},no)
+            complete 1
+endif
+            task Field_monitor
+               trigger ( ../Archive_c1a == complete )
+         endfamily # Field_monitor
+
+
+
+
+
             edit SMSTRIES 2
          family Disk_cleaning
             trigger (    Archive_c1a == complete and \
                          Extract4ver == complete and \
                        Fldver_family == complete and \
+                       Field_monitor == complete and \
                           obsmonitor == complete )
             task SaniDisk
 if( $ENV{HOST1} )

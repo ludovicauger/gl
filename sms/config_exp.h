@@ -246,6 +246,14 @@ OBSMONITOR=obtime:obstat                # Create Observation statistics plots
                                         #
                                         # Only active if ANAATMO != none
 
+#  *** Monitoring maps for hirlam.org. ***
+#      Note that at ECMWF this is run on ecgate (grdas is only there)
+#      In  this version You must check out manually contrib/mapbin to the 
+#      directory referred as MAPBIN 
+FIELDMONITOR=no
+MAPBIN=$HOME/mapbin
+
+
 # Exporting variables for the system
 export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD
@@ -255,6 +263,7 @@ export VERITIMES OBSEXTR FLDEXTR VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL
+export FIELDMONITOR MAPBIN
 
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST
