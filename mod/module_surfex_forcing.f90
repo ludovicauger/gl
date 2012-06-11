@@ -7,7 +7,7 @@ implicit none
 
 INTEGER(KIND=jpim),PARAMETER                 :: sfxdim=11
 INTEGER(KIND=jpim),PARAMETER                 :: sfxdim_const=4
-INTEGER(KIND=jpim),DIMENSION(sfxdim+1,3)     :: sfxkey
+INTEGER(KIND=jpim),DIMENSION(sfxdim+1,4)     :: sfxkey
 INTEGER(KIND=jpim)                           :: sfx_t_ind
 CHARACTER(LEN=20),DIMENSION(sfxdim)          :: sfxvar
 CHARACTER(LEN=20),DIMENSION(sfxdim_const)    :: sfxvar_const
@@ -65,6 +65,9 @@ subroutine setup_model()
   sfxvar_const(3)='PLON'
   sfxvar_const(4)='PLAT'
 
+  ! Set default time rang indicator
+  SFXKEY(:,4) = 0
+
   do i=1,sfxdim
     ! Order is important!!!
     select case(trim(sfxvar(i)))
@@ -89,6 +92,7 @@ subroutine setup_model()
             SFXKEY(i:i,1) = 117
             SFXKEY(i:i,2) = 105
             SFXKEY(i:i,3) =   0
+            SFXKEY(i:i,4) =   4
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i))
             call abort
@@ -110,6 +114,7 @@ subroutine setup_model()
             SFXKEY(i:i,1) = 115
             SFXKEY(i:i,2) = 105
             SFXKEY(i:i,3) =   0
+            SFXKEY(i:i,4) =   4
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i))
             call abort
@@ -137,9 +142,10 @@ subroutine setup_model()
       case('PRAIN')
         select case(trim(model))
           case("ALARO","AROME")
-            SFXKEY(i:i,1) =  61 
+            SFXKEY(i:i,1) = 181 
             SFXKEY(i:i,2) = 105
             SFXKEY(i:i,3) =   0
+            SFXKEY(i:i,4) =   4
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i)) 
             call abort
@@ -147,9 +153,10 @@ subroutine setup_model()
       case('PSNOW')
         select case(trim(model))
           case("ALARO","AROME")
-            SFXKEY(i:i,1) =  79  
+            SFXKEY(i:i,1) = 184  
             SFXKEY(i:i,2) = 105
             SFXKEY(i:i,3) =   0
+            SFXKEY(i:i,4) =   4
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i))
             call abort
@@ -467,6 +474,16 @@ subroutine allocate_forcing_arrays()
   allocate(PLON(NPOINTS))
   allocate(PLAT(NPOINTS))
   allocate(LASTACC(NPOINTS,sfxdim))
+
+  PDIR_SW    = 0.0_jprb
+  PWINDSPEED = 0.0_jprb
+  PSCA_SW    = 0.0_jprb
+  PLW        = 0.0_jprb
+  PRAIN      = 0.0_jprb
+  PSNOW      = 0.0_jprb
+  PWINDDIR   = 0.0_jprb
+  PCO2       = 0.0_jprb
+
   lastacc=0._jprb
   initialized=.true.
 end subroutine allocate_forcing_arrays
