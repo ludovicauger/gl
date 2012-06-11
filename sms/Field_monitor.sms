@@ -1,0 +1,14 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+Monitoring_maps
+
+%include <end.h>
+
+%comment
+$Id$
+%end

@@ -4,35 +4,14 @@
 
 set -x 
 
-#Workdir $WRK
-#trap "Trapbody $WRK ; exit 1" 0
-#cd $WRK
-
 Workdir $HM_DATA/Charts
 trap "Trapbody $HM_DATA/Charts ; exit 1" 0
 cd $HM_DATA/Charts
-
-#echo ====================================================================
-#cd $MAPBIN
-#echo NYT OLAAN `pwd` 
-#ls -l
-#echo ===================================================================== 
-
-## export PATH=${PATH}:$MAPBIN:
-
-#export home_map=`pwd`
-#cd $home_map
 
 export wrkd=$HM_DATA/Charts
 export INT_ACT="INTERACTIVE"
 exp=${EXP-not-set}
 
-##### .  ./Env_platform
-
-
-
-###### part of Env_platform here ********************************************
-#==============================================================
 #==============================================================
 
 #  1. Computer system related settings
@@ -121,15 +100,12 @@ export ssh2hirlam="ssh    -i $HOME/.ssh/kalle kalle@hirlam.org"
 
 export ENV_MAPBIN=$MAPBIN/Env_mapbin_$EXP
 w=${wrkd-$SCRATCH}
-export MAP_WRK=$w/Charts
+export MAP_WRK=$w
 test -d $MAP_WRK || mkdir -p  $MAP_WRK
 
 
-#==============================================================
-#==============================================================
 
-##### ***********************************************************************
-
+#==============================================================
 
 cat << 'EOF' > $ENV_MAPBIN
 
@@ -177,7 +153,7 @@ par_anHA="snow_depth snow_depth_meter sst_ice snow_thickness"
 #-------------------------------------------------------------------
 
 # Default
-#export AREAS="1_RCR_area 2_North_area 3_South_area 4_West_area 5_Greenland 6_Cent_Europe 2_Denmark 1_Finland 2_Denmark 3_Netherlands"
+export AREAS="1_Finland 2_Denmark 3_Netherlands"
 
 # DMI Harmonie area
 if [ $exp = F03 ]; then
@@ -287,7 +263,7 @@ env_H36h14="   HARMONIE 1hr  ecp INTER   HARMONIE  ectmp:/fne/harmonie/H36h14/%Y
 env_H37beta2=" HARMONIE 1hr  ecp INTER   HARMONIE  ectmp:/fne/harmonie/H37beta2/%YYYY/%MM/%DD/%HH"
 
 env_default=" HARMONIE 1hr  ecp INTER   HARMONIE  ectmp:/fne/harmonie/$exp/%YYYY/%MM/%DD/%HH"
-env_TRJUN7=" HARMONIE 1hr  ecp INTER   HARMONIE  ectmp:/fne/harmonie/TRJUN7/%YYYY/%MM/%DD/%HH"
+####env_TRJUN7=" HARMONIE 1hr  ecp INTER   HARMONIE  ectmp:/fne/harmonie/TRJUN7/%YYYY/%MM/%DD/%HH"
 #----------------------------------------------------------------
 # Define the default dates
 
@@ -307,15 +283,14 @@ export dstep=6                      # step
 echo EXP $exp
 eval thisexp=$env_$exp
 echo THISEXP: $thisexp
-#if [ "$thisexp" = "$exp" ]; then
-#  env_$exp=$env_default
-#  eval thisexp=$env_$exp
-#  echo THISEXP from default: $thisexp
-#fi
+if [ "$thisexp" = "$exp" ]; then
+  thisexp="$env_default"
+  echo THISEXP from default: $thisexp
+fi
+
 env_nwp=`echo $thisexp | awk '{print $1}'`
 
 # First set the default for Hirlam
-
 
 if  [ $env_nwp = HIRL -o  $env_nwp = ECMWF ]; then
     export NLON=582        # areasize

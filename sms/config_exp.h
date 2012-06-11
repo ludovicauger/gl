@@ -251,7 +251,7 @@ OBSMONITOR=obtime:obstat                # Create Observation statistics plots
 #      In  this version You must check out manually contrib/mapbin to the 
 #      directory referred as MAPBIN 
 FIELDMONITOR=no
-MAPBIN=$HOME/mapbin
+MAPBIN=MAPBIN=$HM_DATA/lib/util/mapbin
 
 
 # Exporting variables for the system
