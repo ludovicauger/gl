@@ -1,13 +1,12 @@
 module surfex_forcing
 
 use glkind, only: jpim,jprb
-USE namelist_control, ONLY : lwrite_pponly,yforcing_filetype
+USE namelist_control, ONLY : pppkey,lwrite_pponly,yforcing_filetype
 
 implicit none
 
 INTEGER(KIND=jpim),PARAMETER                 :: sfxdim=11
 INTEGER(KIND=jpim),PARAMETER                 :: sfxdim_const=4
-INTEGER(KIND=jpim),DIMENSION(sfxdim+1,4)     :: sfxkey
 INTEGER(KIND=jpim)                           :: sfx_t_ind
 CHARACTER(LEN=20),DIMENSION(sfxdim)          :: sfxvar
 CHARACTER(LEN=20),DIMENSION(sfxdim_const)    :: sfxvar_const
@@ -65,23 +64,22 @@ subroutine setup_model()
   sfxvar_const(3)='PLON'
   sfxvar_const(4)='PLAT'
 
-  ! Set default time rang indicator
-  SFXKEY(:,4) = 0
-
   do i=1,sfxdim
     ! Order is important!!!
     select case(trim(sfxvar(i)))
       case('PCO2')
         select case(trim(model))
           case("ALARO")
-            SFXKEY(i:i,1) = -99
-            SFXKEY(i:i,2) = -99
-            SFXKEY(i:i,3) = -99
+            PPPKEY(i:i)%ppp = -99
+            PPPKEY(i:i)%ttt = -99
+            PPPKEY(i:i)%lll = -99
+            PPPKEY(i:i)%tri = -99
           case("AROME")
             !!!!!! Should have a parameter?
-            SFXKEY(i:i,1) = -99
-            SFXKEY(i:i,2) = -99
-            SFXKEY(i:i,3) = -99
+            PPPKEY(i:i)%ppp = -99
+            PPPKEY(i:i)%ttt = -99
+            PPPKEY(i:i)%lll = -99
+            PPPKEY(i:i)%tri = -99
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i)) 
             call abort
@@ -89,10 +87,10 @@ subroutine setup_model()
       case('PDIR_SW')
         select case(trim(model))
           case("ALARO","AROME")
-            SFXKEY(i:i,1) = 117
-            SFXKEY(i:i,2) = 105
-            SFXKEY(i:i,3) =   0
-            SFXKEY(i:i,4) =   4
+            PPPKEY(i:i)%ppp = 117
+            PPPKEY(i:i)%ttt = 105
+            PPPKEY(i:i)%lll =   0
+            PPPKEY(i:i)%tri =   4
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i))
             call abort
@@ -101,9 +99,10 @@ subroutine setup_model()
         select case(trim(model))
           case("ALARO","AROME")
             !!! Should be possible to find from files?
-            SFXKEY(i:i,1) = -99
-            SFXKEY(i:i,2) = -99
-            SFXKEY(i:i,3) = -99
+            PPPKEY(i:i)%ppp = -99
+            PPPKEY(i:i)%ttt = -99
+            PPPKEY(i:i)%lll = -99
+            PPPKEY(i:i)%tri = -99
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i))
             call abort
@@ -111,10 +110,10 @@ subroutine setup_model()
       case('PLW')
         select case(trim(model))
           case("ALARO","AROME")
-            SFXKEY(i:i,1) = 115
-            SFXKEY(i:i,2) = 105
-            SFXKEY(i:i,3) =   0
-            SFXKEY(i:i,4) =   4
+            PPPKEY(i:i)%ppp = 115
+            PPPKEY(i:i)%ttt = 105
+            PPPKEY(i:i)%lll =   0
+            PPPKEY(i:i)%tri =   4
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i))
             call abort
@@ -122,9 +121,10 @@ subroutine setup_model()
       case('PWINDSPEED')
         select case(trim(model))
           case("ALARO","AROME")
-            SFXKEY(i:i,1) =  32
-            SFXKEY(i:i,2) = 109
-            SFXKEY(i:i,3) =  -1
+            PPPKEY(i:i)%ppp =  32
+            PPPKEY(i:i)%ttt = 109
+            PPPKEY(i:i)%lll =  -1
+            PPPKEY(i:i)%tri =   0
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i))
             call abort
@@ -132,9 +132,10 @@ subroutine setup_model()
       case('PWINDDIR')
         select case(trim(model))
           case("ALARO","AROME")
-            SFXKEY(i:i,1) =  31
-            SFXKEY(i:i,2) = 109
-            SFXKEY(i:i,3) =  -1
+            PPPKEY(i:i)%ppp =  31
+            PPPKEY(i:i)%ttt = 109
+            PPPKEY(i:i)%lll =  -1
+            PPPKEY(i:i)%tri =   0
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i))
             call abort
@@ -142,10 +143,10 @@ subroutine setup_model()
       case('PRAIN')
         select case(trim(model))
           case("ALARO","AROME")
-            SFXKEY(i:i,1) = 181 
-            SFXKEY(i:i,2) = 105
-            SFXKEY(i:i,3) =   0
-            SFXKEY(i:i,4) =   4
+            PPPKEY(i:i)%ppp = 181
+            PPPKEY(i:i)%ttt = 105
+            PPPKEY(i:i)%lll =   0
+            PPPKEY(i:i)%tri =   4
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i)) 
             call abort
@@ -153,10 +154,10 @@ subroutine setup_model()
       case('PSNOW')
         select case(trim(model))
           case("ALARO","AROME")
-            SFXKEY(i:i,1) = 184  
-            SFXKEY(i:i,2) = 105
-            SFXKEY(i:i,3) =   0
-            SFXKEY(i:i,4) =   4
+            PPPKEY(i:i)%ppp = 184  
+            PPPKEY(i:i)%ttt = 105
+            PPPKEY(i:i)%lll =   0
+            PPPKEY(i:i)%tri =   4
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i))
             call abort
@@ -164,9 +165,10 @@ subroutine setup_model()
       case('PTA')
         select case(trim(model))
           case("ALARO","AROME")
-            SFXKEY(i:i,1) =  11
-            SFXKEY(i:i,2) = 109
-            SFXKEY(i:i,3) =  -1
+            PPPKEY(i:i)%ppp =  11
+            PPPKEY(i:i)%ttt = 109
+            PPPKEY(i:i)%lll =  -1
+            PPPKEY(i:i)%tri =   0
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i)) 
             call abort
@@ -174,9 +176,10 @@ subroutine setup_model()
       case('PQA')
         select case(trim(model))
           case("ALARO","AROME")
-            SFXKEY(i:i,1) =  51
-            SFXKEY(i:i,2) = 109
-            SFXKEY(i:i,3) =  -1
+            PPPKEY(i:i)%ppp =  51
+            PPPKEY(i:i)%ttt = 109
+            PPPKEY(i:i)%lll =  -1
+            PPPKEY(i:i)%tri =   0
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i))
             call abort
@@ -184,9 +187,10 @@ subroutine setup_model()
       case('PPS')
         select case(trim(model))
           case("ALARO","AROME")
-            SFXKEY(i:i,1) =   1
-            SFXKEY(i:i,2) = 105
-            SFXKEY(i:i,3) =   0
+            PPPKEY(i:i)%ppp =   1
+            PPPKEY(i:i)%ttt = 105
+            PPPKEY(i:i)%lll =   0
+            PPPKEY(i:i)%tri =   0
           case default
             write(*,*) 'ERROR: Model ',trim(model),' is not defined for ',trim(sfxvar(i))
             call abort
@@ -200,9 +204,9 @@ subroutine setup_model()
   ! Z0 is sfxdim+1
   select case(trim(model))
     case("ALARO","AROME")
-      SFXKEY(sfxdim+1:sfxdim+1,1) =   6
-      SFXKEY(sfxdim+1:sfxdim+1,2) = 105 
-      SFXKEY(sfxdim+1:sfxdim+1,3) =   0 
+      PPPKEY(sfxdim+1:sfxdim+1)%ppp =   6
+      PPPKEY(sfxdim+1:sfxdim+1)%ttt = 105 
+      PPPKEY(sfxdim+1:sfxdim+1)%lll =   0 
   end select 
 end subroutine setup_model
 
@@ -313,7 +317,7 @@ end subroutine set_surfex_const_forc
 subroutine make_surfex_compatible(i,nx,ny,field_in)
   use griblist, only : glist
   use interpol, only : setup_interpol,lon,lat
-  use namelist_control, only : printlev,lffmin,outgeo
+  use namelist_control, only : printlev,lffmin,outgeo,pppkey
 
   implicit none
   integer(KIND=jpim),INTENT(IN)                :: i,nx,ny
@@ -362,7 +366,7 @@ subroutine make_surfex_compatible(i,nx,ny,field_in)
   if ( printlev > 2 ) write(*,*) 'Setting ',sfxvar(i),field_in(1,1)
 
   ! Convert from 2D to 1D
-  if ( sfxkey(i,1) > 0 ) then
+  if ( pppkey(i)%ppp > 0 ) then
     call convert2dto1d(nx,ny,field_in,field)
   else
     field=0._jprb
@@ -439,7 +443,7 @@ subroutine surfex_forcing_init()
   use namelist_control, only : printlev
   implicit none
 
-  lwrite_pponly=.false.
+  lwrite_pponly=.true.
   select case(trim(model))
     case("alaro")
       model="ALARO"

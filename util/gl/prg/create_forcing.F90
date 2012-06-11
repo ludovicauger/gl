@@ -64,6 +64,8 @@ PROGRAM create_forcing
  !
  CALL init_naminterp
 
+ ntry = 0
+
 #ifdef ALADIN
  ! Make sure Dr Hook does not call MPI init
  CALL C_DRHOOK_NOT_MPI()
