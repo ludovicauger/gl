@@ -44,139 +44,6 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
      SELECT CASE(readkey(j)%ppp)
 
-     CASE(61)
-
-        !
-        ! Total precipitation
-        !
-
-        IF ( readkey(j)%lll /= 0 ) THEN
-           inkey = readkey(j)
-           CALL soft_check_key(inkey,readkey,nreadkey)
-           IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
-              allfld(:,:,j) = allfld(:,:,inkey%pos)
-           ENDIF
-           CYCLE
-        ENDIF
-
-        ! Set time range indicator 
-        readkey(j)%tri = 4
-
-        inkey%ppp = 061
-        inkey%lll = 000
-        inkey%ttt = 105
-        inkey%tri = 004 
-        CALL soft_check_key(inkey,readkey,nreadkey)
-        ikey = inkey%pos
-        allfld(:,:,ikey)=0._jprb
-
-        ! Accumulated rain
-        inkey%ppp = 181
-        inkey%lll = 000
-        inkey%ttt = 105
-        inkey%tri = 004 
-        CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
-
-        IF ( inkey%pos /= -1 ) THEN
-
-           !
-           ! AROME 
-           ! Calculate total precipitation from
-           ! rain + snow + graupel + hail
-           !
-
-           IF ( printlev > 1 ) WRITE(6,*) ' Calculate total precip. from rain+snow+graupel+hail for AROME '
-
-           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
-           IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-           ENDIF
-
-           ! Accumulated snow
-           inkey%ppp = 184
-           inkey%lll = 000
-           inkey%ttt = 105
-           inkey%tri = 004 
-           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
-           IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-           ENDIF
-
-           ! Accumulated graupel
-           inkey%ppp = 201
-           inkey%lll = 000
-           inkey%ttt = 105
-           inkey%tri = 004 
-           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
-           IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-           ENDIF
-
-           ! Accumulated hail
-           inkey%ppp = 204
-           inkey%lll = 000
-           inkey%ttt = 105
-           inkey%tri = 004 
-           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
-           IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-           ENDIF
-
-
-        ELSE
-
-           !
-           ! ALARO or ALADIN
-           ! Calculate total precipitation from
-           ! 
-           ! SURFPREC.EAU.CON:183 Accumulated convective rain
-           ! SURFPREC.NEI.CON:078 Accumulated convective snow
-           ! SURFPREC.EAU.GEC:182 Accumulated stratiform rain
-           ! SURFPREC.NEI.GEC:079 Stratiform Snow
-           !
-
-           ! Accumulated stratiform rain
-           inkey%ppp = 182
-           inkey%lll = 000
-           inkey%ttt = 105
-           inkey%tri = 004 
-           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
-           IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-           ENDIF
-
-           ! Accumulated convective rain
-           inkey%ppp = 183
-           inkey%lll = 000
-           inkey%ttt = 105
-           inkey%tri = 004 
-           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
-           IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-           ENDIF
-
-           ! Accumulated convective snow
-           inkey%ppp = 078
-           inkey%lll = 000
-           inkey%ttt = 105
-           inkey%tri = 004 
-           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
-           IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-           ENDIF
-
-           ! Accumulated convective snow
-           inkey%ppp = 079
-           inkey%lll = 000
-           inkey%ttt = 105
-           inkey%tri = 004 
-           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
-           IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-           ENDIF
-
-        ENDIF
-
      CASE(65)
 
         !
@@ -188,8 +55,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
         inkey = readkey(j)
         CALL soft_check_key(inkey,readkey,nreadkey)
         IF ( inkey%pos /= -1 ) THEN
-           allfld(:,:,inkey%pos)  = allfld(:,:,inkey%pos) / gconv
-           allfld(:,:,j) = allfld(:,:,inkey%pos)
+           allfld(:,:,j)  = allfld(:,:,inkey%pos) / gconv
            IF (printlev > 1 ) CALL print_gribkey('Rescale:',inkey)
         ENDIF
 
@@ -210,8 +76,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            !
            CALL soft_check_key(inkey,readkey,nreadkey)
            IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,inkey%pos)  = allfld(:,:,inkey%pos) /(rd1 * gconv)
-              allfld(:,:,j) = allfld(:,:,inkey%pos)
+              allfld(:,:,j)  = allfld(:,:,inkey%pos) /(rd1 * gconv)
               IF (printlev > 1 ) CALL print_gribkey('Rescale:',inkey)
            ENDIF
 
@@ -229,8 +94,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            IF ( climkey%pos /= -1 ) THEN
              CALL soft_check_key(inkey,readkey,nreadkey)
              IF ( inkey%pos /= -1 ) THEN
-                allfld(:,:,inkey%pos)  = allfld(:,:,inkey%pos) /( allfld(:,:,climkey%pos) * gconv)
-                allfld(:,:,j) = allfld(:,:,inkey%pos)
+                allfld(:,:,j)  = allfld(:,:,inkey%pos) /( allfld(:,:,climkey%pos) * gconv)
                 IF (printlev > 1 ) CALL print_gribkey('Rescale:',inkey)
              ENDIF
            ELSE
@@ -261,6 +125,162 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
         !
 
         CALL cloud_base_top(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE(61,185)
+
+        !
+        ! Total liquid or solid precipitation
+        !
+
+        IF ( readkey(j)%lll /= 0 ) THEN
+           inkey = readkey(j)
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
+              allfld(:,:,j) = allfld(:,:,inkey%pos)
+           ENDIF
+           CYCLE
+        ENDIF
+
+        ! Set time range indicator 
+        readkey(j)%tri = 4
+
+        IF ( readkey(j)%ppp == 061 ) THEN
+          inkey%ppp = 61
+        ELSE
+          inkey%ppp = 185
+        ENDIF
+
+        inkey%lll = 000
+        inkey%ttt = 105
+        inkey%tri = 004 
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        ikey = inkey%pos
+        allfld(:,:,ikey)=0._jprb
+
+        ! Accumulated snow
+        inkey%ppp = 184
+        inkey%lll = 000
+        inkey%ttt = 105
+        inkey%tri = 004 
+        CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+
+        IF ( inkey%pos /= -1 ) THEN
+
+           !
+           ! AROME 
+           ! Calculate total precipitation 
+           !
+
+           IF ( printlev > 1 ) THEN
+             IF ( readkey(j)%ppp == 061 ) THEN
+               WRITE(6,*) ' Calculate total precip. from rain+snow+graupel+hail for AROME '
+             ELSE
+               WRITE(6,*) ' Calculate total solid precip. from snow+graupel+hail for AROME '
+             ENDIF
+           ENDIF
+
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Accumulated graupel
+           inkey%ppp = 201
+           inkey%lll = 000
+           inkey%ttt = 105
+           inkey%tri = 004 
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Accumulated hail
+           inkey%ppp = 204
+           inkey%lll = 000
+           inkey%ttt = 105
+           inkey%tri = 004 
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           IF ( readkey(j)%ppp == 061 ) THEN
+             ! Accumulated rain
+             inkey%ppp = 181
+             inkey%lll = 000
+             inkey%ttt = 105
+             inkey%tri = 004 
+             CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+             IF ( inkey%pos /= -1 ) THEN
+               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+             ENDIF
+           ENDIF
+
+        ELSE
+
+           !
+           ! ALARO or ALADIN?
+           ! Calculate total precipitation from
+           ! 
+           ! SURFPREC.NEI.CON:078 Accumulated convective snow
+           ! SURFPREC.NEI.GEC:079 Accumulated stratiform Snow
+           ! SURFPREC.EAU.GEC:182 Accumulated stratiform rain
+           ! SURFPREC.EAU.CON:183 Accumulated convective rain
+           !
+
+           IF ( printlev > 1 ) THEN
+             IF ( readkey(j)%ppp == 061 ) THEN
+               WRITE(6,*) ' Calculate total precip. for ALARO'
+             ELSE
+               WRITE(6,*) ' Calculate total solid precip. for ALARO'
+             ENDIF
+           ENDIF
+
+           ! Accumulated convective snow
+           inkey%ppp = 078
+           inkey%lll = 000
+           inkey%ttt = 105
+           inkey%tri = 004 
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Accumulated convective snow
+           inkey%ppp = 079
+           inkey%lll = 000
+           inkey%ttt = 105
+           inkey%tri = 004 
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           IF ( readkey(j)%ppp == 061 ) THEN
+
+             ! Accumulated stratiform rain
+             inkey%ppp = 182
+             inkey%lll = 000
+             inkey%ttt = 105
+             inkey%tri = 004 
+             CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+             IF ( inkey%pos /= -1 ) THEN
+                allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+             ENDIF
+  
+             ! Accumulated convective rain
+             inkey%ppp = 183
+             inkey%lll = 000
+             inkey%ttt = 105
+             inkey%tri = 004 
+             CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+             IF ( inkey%pos /= -1 ) THEN
+                allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+             ENDIF
+
+           ENDIF
+
+        ENDIF
 
      CASE DEFAULT
 

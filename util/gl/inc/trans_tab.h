@@ -522,6 +522,16 @@ i = i + 1
 trans_tab( i ) = trans('TNNNDIVERGENCE','T','DIVERGENCE',1,253,44,1,113,0,'Divergence',pers) 
 
 !
+! Derived quantities names
+!
+
+i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,61,0,105,4,'Total precipitation',water)
+i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,185,0,105,4,'Total solid precipitation',water)
+
+
+!
 ! Pure HIRLAM names
 !
 
@@ -541,10 +551,6 @@ i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,1,117,0,8,0,'TOA total radiation','')
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,1,199,0,105,0,'Vegetation type','')
-i = i + 1
-trans_tab( i ) = trans('#',' ',' ',1,1,061,0,105,4,'Total Precipitation','')
-i = i + 1
-trans_tab( i ) = trans('#',' ',' ',1,1,065,0,105,4,'Accumlated Snow Precipitation','')
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,1,076,1,100,0,'Cloud water',water)
 i = i + 1
