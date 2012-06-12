@@ -79,6 +79,7 @@ for CONF in $TESTBED_LIST ; do
 
   case $CONF in
     AROME_EPS_COMP)
+      CNMEXP=HARM
       IMAX=1
       ;;
     AROME_MUSC|ALARO_MUSC)
