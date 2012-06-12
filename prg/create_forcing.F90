@@ -247,6 +247,9 @@ PROGRAM create_forcing
 
  nrealtimes=sfx_t_ind-1
 
+ ! Rain is liquid + solid as defined in grb/postprocess.f90, remove solid
+ PRAIN = PRAIN - PSNOW
+
  ! Write the forcing from buffer variables
  write(*,*) 'Writing forcing to files in format ',trim(yforcing_filetype)
  CALL write_forcing(YFORCING_FILETYPE,YEAR,MONTH,DAY,TIME,NPOINTS,NREALTIMES,ZTSTEPFRC,&

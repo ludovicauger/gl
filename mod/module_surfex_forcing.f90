@@ -143,7 +143,7 @@ subroutine setup_model()
       case('PRAIN')
         select case(trim(model))
           case("ALARO","AROME")
-            PPPKEY(i:i)%ppp = 181
+            PPPKEY(i:i)%ppp = 061
             PPPKEY(i:i)%ttt = 105
             PPPKEY(i:i)%lll =   0
             PPPKEY(i:i)%tri =   4
@@ -154,7 +154,7 @@ subroutine setup_model()
       case('PSNOW')
         select case(trim(model))
           case("ALARO","AROME")
-            PPPKEY(i:i)%ppp = 184  
+            PPPKEY(i:i)%ppp = 185  
             PPPKEY(i:i)%ttt = 105
             PPPKEY(i:i)%lll =   0
             PPPKEY(i:i)%tri =   4
