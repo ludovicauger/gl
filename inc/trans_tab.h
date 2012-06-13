@@ -458,13 +458,13 @@ trans_tab( i ) = trans('SNNNSIM_REFLECTI','S','SIM_REFLECTI',1,253,210,1,109,0,'
 !
 
 i = i + 1
-trans_tab( i ) = trans('SNNNRAYT SOL CL' ,'S','RAYT SOL CL' ,1,001,129,0,105,0,'Surface SW net clear sky rad',effect)
+trans_tab( i ) = trans('SNNNRAYT SOL CL' ,'S','RAYT SOL CL' ,1,253,130,0,105,4,'Surface SW net clear sky rad',energy)
 i = i + 1
-trans_tab( i ) = trans('SNNNRAYT THER CL','S','RAYT THER CL',1,001,130,0,105,0,'Surface LW net clear sky rad',effect)
+trans_tab( i ) = trans('SNNNRAYT THER CL','S','RAYT THER CL',1,253,131,0,105,4,'Surface LW net clear sky rad',energy)
 i = i + 1
-trans_tab( i ) = trans('S001RAYT SOL CL' ,'S001','RAYT SOL CL' ,1,001,129,0,008,0,'TOA SW net clear sky rad',effect)
+trans_tab( i ) = trans('S001RAYT SOL CL' ,'S001','RAYT SOL CL' ,1,253,130,0,008,4,'TOA SW net clear sky rad',energy)
 i = i + 1
-trans_tab( i ) = trans('S001RAYT THER CL','S001','RAYT THER CL',1,001,130,0,008,0,'TOA LW net clear sky rad',effect)
+trans_tab( i ) = trans('S001RAYT THER CL','S001','RAYT THER CL',1,253,131,0,008,4,'TOA LW net clear sky rad',energy)
 
 !
 ! ICAO
