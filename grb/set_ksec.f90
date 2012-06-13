@@ -95,11 +95,7 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
 
 
   !  KSEC1(18) : time range indicator
-  IF( lffmin ) THEN
-   oisec1(18) = 10
-  ELSE
-   oisec1(18) = inkey%tri
-  ENDIF
+  oisec1(18) = inkey%tri
 
   !  KSEC1(19) : number included in average
   oisec1(19) = inkey%nacc
