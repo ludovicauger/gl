@@ -1486,6 +1486,7 @@ NAMPHY2=>{
   'CFPPHY(7)' => '\'SURFAEROS.SOOT  \',',
   'CFPPHY(8)' => '\'SURFAEROS.DESERT\',',
   'CFPPHY(9)' => '\'SURFIND.TERREMER\',',
+  'CFPPHY(10)'=> '\'SURFRESERV.NEIGE\',',
   'LFPQ' => '.FALSE.,',
   'NFPCLI' => '1,',
   'NFPSURFEX' => '0',
