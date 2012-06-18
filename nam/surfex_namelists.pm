@@ -113,10 +113,26 @@
  },
 );
 
-%prep=(
-NAM_FILE_NAMES=>{
+%fullpos_prep=(
+ NAM_FILE_NAMES=>{
    HPGDFILE      =>'"PGDFILE",',
    CINIFILE      =>'"SURFXINI",',
+ },
+);
+
+%offline_prep=(
+ NAM_IO_OFFLINE=>{
+   CSURF_FILETYPE       => '"LFI   ",',
+   CPREPFILE            => '"SURFXINI",',
+   CPGDFILE             => '"PGD",',
+ },
+ NAM_PREP_SURF_ATM=>{
+   CFILE      =>'"INFILE",',
+   CFILETYPE  =>'CFILETYPE,',
+   NYEAR      =>'NYEAR,',
+   NMONTH     =>'NMONTH,',
+   NDAY       =>'NDAY,',
+   XTIME      =>'XTIME,',
  },
 );
 

@@ -42,6 +42,12 @@ else
  EXTRA_SFX_OPTIONS := 
 endif
 
+ifeq ($(SURFEX_PREP),yes)
+ PREP_SFX := offline_prep
+else
+ PREP_SFX := fullpos_prep
+endif
+
 ifeq ($(CISBA),2-L)
  ISBA_TYPE := 2L
 endif
@@ -133,7 +139,7 @@ namelist_sfx_pgd : surfex_namelists.pm
 	./gen_namelist.pl -n surfex_namelists.pm isba_$(ISBA_TYPE) isba_pgd pgd $(PHYSICS)_pgd > $@
 
 namelist_sfx_prep : surfex_namelists.pm
-	./gen_namelist.pl -n surfex_namelists.pm isba_prep prep $(PHYSICS)_prep > $@
+	./gen_namelist.pl -n surfex_namelists.pm isba_prep $(PREP_SFX) $(PHYSICS)_prep > $@
 
 namelist_sfx_dfi : surfex_namelists.pm
 	./gen_namelist.pl -n surfex_namelists.pm isba_forecast forecast $(PHYSICS)_forecast $(EXTRA_SFX_OPTIONS) > $@

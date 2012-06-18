@@ -125,6 +125,8 @@ HOST_MODEL="ifs"                        # Host model (ifs|hir|ald|ala|aro)
                                         # ala : Output from alaro physics
                                         # aro : Output from arome physics
 
+HOST_SURFEX="no"                        # yes if the host model is run with SURFEX
+
 BD_METHOD=gl_only                       # How to interpolate for a NH or/and a SURFEX run (gl_only|old)
                                         # only meaningful if HOST_MODEL=hir|ifs
 
@@ -160,6 +162,7 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 # eps_ec               : ECMWF EPS members (on reduced gaussian grid)
                                 #                      : Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
 
+SURFEX_PREP="no"                # Use offline surfex prep facility (Alt. gl + Fullpos + prep )
 
 # *** Ensemble mode settings ***
 ENSMSEL=                                # Ensemble member selection, comma separated list, and/or range(s):
@@ -195,7 +198,7 @@ TFLAG="h"                               # Time flag for model output. (h|min)
 # history files (space separated list)
 WRITUPTIMES="00 03 06 09 12 15 18 21 24 30 36 42 48 54 60"
 # surface fields (space separated list)
-SWRITUPTIMES="03 06"
+SWRITUPTIMES="00 03 06"
 
 OUTINT="-1"                             # Regular output interval if > 0 .
                                         # not used if OUTINT <= 0.
@@ -261,7 +264,7 @@ export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO 
 export VERITIMES OBSEXTR FLDEXTR VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
-export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER
+export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL
 export FIELDMONITOR MAPBIN
 

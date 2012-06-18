@@ -23,7 +23,8 @@ foreach $var ( qw/ HM_LIB
                    DOMAIN
                    PHYSICS DYNAMICS SURFACE DFI
                    ANAATMO ANASURF 
-                   FCINT BDINT
+                   FCINT BDINT 
+                   HOST_MODEL HOST_SURFEX
                    NOUTERLOOP ILRES DOMAIN
                    TFLAG OUTINT
                    f_JBCV f_JBBAL
@@ -124,6 +125,16 @@ unless ( exists( ${trgt_model}{$PHYSICS}{$DYNAMICS}) ) {
 unless ( exists( ${trgt_model}{$PHYSICS}{$SURFACE}) ) {
   $error .= " Cannot handle dynamics option SURFACE=$SURFACE for PHYSICS=$PHYSICS \n";
 } ;
+
+# Some host models are not defined with SURFEX
+if ( $HOST_SURFEX eq "yes"  && ( $HOST_MODEL eq "ifs"  ||  $HOST_MODEL eq "hir" )) {
+  $error .= " HOST_MODEL=$HOST_MODEL does not have SURFEX as surface model!\n";
+};
+
+# Some host models must have SURFEX as surface
+if ( $HOST_SURFEX ne "yes"  && $HOST_MODEL eq "aro" ) {
+  $error .= " HOST_MODEL=$HOST_MODEL does not have meaning without having SURFEX as surface model!\n";
+};
 
 
 #

@@ -57,6 +57,7 @@ if [ $NAMELIST == ALL ] ; then
  LMPOFF=${LMPOFF-.FALSE.}
 
 else
+ LMPOFF=${LMPOFF-.FALSE.}
 
  NAMELISTS=$NAMELIST
 
@@ -92,6 +93,12 @@ fi
 EXTRA_SFX_OPTIONS=""
 if [ $SURFEXOUTPUT == small ] ; then
  EXTRA_SFX_OPTIONS=sfx_output_small
+fi
+
+if [ $SURFEX_PREP == "yes" ]; then
+ PREP_SFX=offline_prep
+else
+ PREP_SFX=fullpos_prep
 fi
 
 CISBAL=$( echo $CISBA | sed "s/\-//" )
@@ -170,7 +177,7 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_prep)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_prep prep ${PHYSICS}_prep"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_prep $PREP_SFX ${PHYSICS}_prep"
     ;;
 
   sfx_oi_main)

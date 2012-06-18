@@ -57,6 +57,8 @@ require($ENV{'HM_LIB'}."/scr/bd_settings.pm");
       AN => 'an@YYYY@@MM@@DD@_@HH@+@LLL@',
       EXT_ACCESS => 'Access_lpfs -from',
       EXT_BDDIR =>'ec:/hirlam/'.$ENV{BDLIB}.'/@YYYY@/@MM@/@DD@/@HH@',
+      FC_SFX    => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
+      AN_SFX    => 'an@YYYY@@MM@@DD@_@HH@+@LLL@',
    },
    'ifs' => {
       INT_SINI_FILE =>$ENV{WRK}.'/SURFXINI.lfi',
@@ -65,6 +67,8 @@ require($ENV{'HM_LIB'}."/scr/bd_settings.pm");
       AN => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       EXT_ACCESS => 'MARS_umbrella',
       EXT_BDDIR =>'',
+      FC_SFX    =>  'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
+      AN_SFX    => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
    },
    'ald' => {
       INT_SINI_FILE =>$ENV{WRK}.'/SURFXINI.lfi',
@@ -76,6 +80,14 @@ require($ENV{'HM_LIB'}."/scr/bd_settings.pm");
    },
  ) ;
 
+# Set if the initial value input file for surfex should come from surfex or not
+if ( $ENV{HOST_SURFEX} eq "yes" ) {
+  $rules{'ald'}{'FC_SFX'}='AROMOUT_.0@LLL@.lfi';
+  $rules{'ald'}{'AN_SFX'}='PREP.lfi';
+}else{
+  $rules{'ald'}{'FC_SFX'}=$rules{'ald'}{'FC'};
+  $rules{'ald'}{'AN_SFX'}=$rules{'ald'}{'AN'};
+}
 # Let the rules for alaro and arome be the same as for aladin
 $rules{'ala'} = $rules{'ald'} ;
 $rules{'aro'} = $rules{'ald'} ;
@@ -142,7 +154,11 @@ if ( $ENV{EXT_ACCESS} ) {
 
 # Create a list of expected boundaries
 
-$write_surf_ini = 1 ;
+if ( $ENV{'SURFACE'} eq "surfex" ) {
+  $write_surf_ini = 1 ;
+}else{
+  $write_surf_ini = 0 ;
+}
 $first_dtg = 0;
 if ( ( $strategy eq 'enda' )
      && $dtg >= 2010010100 ) { 
@@ -178,14 +194,19 @@ $i = 0;
 for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
 
      $nsearch = 0;
-  $found_file = 0;
+  $found_file_bd = 0;
+  $found_file_sfx = 0;
 
-  SEARCH : while ( $found_file eq 0 ) { 
+  SEARCH : while ( $found_file == 0 && $found_file_sfx == 0 ) { 
 
     $int_bdfile = $rules{$host_model}{INT_BDFILE} ;
     $bdpath     = $rules{$host_model}{BDDIR} ;
     $ext_bdpath = $rules{$host_model}{EXT_BDDIR} ;
-
+    if ( $write_surf_ini ) {
+      $int_sini_file  = $rules{$host_model}{INT_SINI_FILE} ;
+      $bdpath_sfx     = $rules{$host_model}{BDDIR} ;
+      $ext_bdpath_sfx = $rules{$host_model}{EXT_BDDIR} ;
+    }
     SWITCH: {
 
     if ( $strategy eq 'available' ) { 
@@ -277,15 +298,6 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
       '@NNN@'  => $i / $bdint,
     );
 
-    # Parse the surfex path in the first round
-    if ( $i == 0 && $ENV{SURFACE} eq surfex && $write_surf_ini == 1) {
-      if ( $ENV{INT_SINI_FILE}  ) { $rules{$host_model}{INT_SINI_FILE}  = $ENV{INT_SINI_FILE}  ; } ;
-      $int_sini_file = $rules{$host_model}{INT_SINI_FILE} ;
-      for $key ( keys %keywords ) { $int_sini_file = change_key($key,$org_keywords{$key},$int_sini_file); } ;
-      print "SURFEX_INI| $int_sini_file \n";
-      $write_surf_ini = 0 ;
-    }
-
     # Add file name to bdpath 
     if ( exists ( $rules{$host_model}{BDFILE} ) ) {
          $bdpath    = $bdpath.'/'.$rules{$host_model}{BDFILE}; 
@@ -300,6 +312,22 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
       } ;
      } ;
     };
+
+    if ( $write_surf_ini ) {
+      if ( exists ( $rules{$host_model}{BDFILE} ) ) {
+        $bdpath_sfx    = $bdpath_sfx.'/'.$rules{$host_model}{BDFILE};
+        $bdpath_an_sfx = $bdpath_sfx.'/'.$rules{$host_model}{BDFILE};
+      } else {
+        unless ( $bdpath_sfx =~ /\+/ ) {
+          if ( $ii == 0 ) {
+            $bdpath_sfx    = $bdpath_sfx.'/'.$rules{$host_model}{FC_SFX};
+            $bdpath_an_sfx = $bdpath_sfx.'/'.$rules{$host_model}{AN_SFX};
+          } else {
+            $bdpath_sfx    = $bdpath_sfx.'/'.$rules{$host_model}{FC_SFX};
+          } ;
+        } ;
+      };
+    }
 
     # Add file name to ext_bdpath
     if ( $ext_bdpath ) {
@@ -324,15 +352,42 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
      } ;
     } ;
 
+    if ( $write_surf_ini ) {
+      if ( $ext_bdpath_sfx ) {
+        if ( exists ( $rules{$host_model}{EXT_BDFILE_SFX} ) ) {
+          if ( $ii == 0 ) {
+            $ext_bdpath_sfx = $ext_bdpath_sfx.'/'.$rules{$host_model}{EXT_BDFILE};
+          } else {
+            $ext_bdpath_sfx = $ext_bdpath_sfx.'/'.$rules{$host_model}{EXT_BDFILE};
+          } ;
+        } else {
+          unless ( $ext_bdpath_sfx =~ /\+/ ) {
+            if ( $ii == 0 ) {
+              $ext_bdpath_sfx = $ext_bdpath_sfx.'/'.$rules{$host_model}{AN_SFX};
+            } else {
+              $ext_bdpath_sfx = $ext_bdpath_sfx.'/'.$rules{$host_model}{FC_SFX};
+            } ;
+          } ;
+        } ;
+      } ;
+    }
     # Build file path
     for $key ( keys %keywords ) { $bdpath     = change_key($key,$keywords{$key},$bdpath   ); } ;
     for $key ( keys %keywords ) { $bdpath_an  = change_key($key,$keywords{$key},$bdpath_an); } ;
     for $key ( keys %keywords ) { $int_bdfile = change_key($key,$org_keywords{$key},$int_bdfile); } ;
-
+    if ( $write_surf_ini ) {
+      for $key ( keys %keywords ) { $bdpath_sfx     = change_key($key,$keywords{$key},$bdpath_sfx   ); } ;
+      for $key ( keys %keywords ) { $bdpath_an_sfx  = change_key($key,$keywords{$key},$bdpath_an_sfx); } ;
+      for $key ( keys %keywords ) { $int_sini_file  = change_key($key,$org_keywords{$key},$int_sini_file); } ;
+    }
     if ( $ext_bdpath ) {
       for $key ( keys %keywords ) { $ext_bdpath = change_key($key,$keywords{$key},$ext_bdpath); } ;
     } ; 
-
+    if ( $write_surf_ini ) {
+      if ( $ext_bdpath_sfx ) {
+        for $key ( keys %keywords ) { $ext_bdpath_sfx = change_key($key,$keywords{$key},$ext_bdpath_sfx); } ;
+      } ;
+    }
     if ( $nsearch > 10 ) { die "Could not find boundary data for $dtg+$i \nLast search:$bdpath\n" ; } ;
 
     $nsearch++ ;
@@ -342,8 +397,24 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
     if ( $strategy eq 'available' &&  $ii == 0 ) { 
       $bdpath_an = $bdpath if ( -s $bdpath_an ) ;
     }
- 
-    if ( -s $bdpath || $do_search eq 0 ) {
+
+    $write_bd=0;
+    $write_sfx_in=0;
+    if ( $do_search == 0 ) {
+      $write_bd=1;
+      if ( $write_surf_ini ) {
+        $write_sfx_in=1;
+      }
+    }else {
+      if (( $write_surf_ini == 1 ) && ( -s $bdpath_sfx )) {
+        $write_sfx_in=1;
+      }
+      if ( -s $bdpath ) {
+        $write_bd=1;
+      }
+    }
+
+    if ( $write_bd || $write_sfx_in ) {
        $vdtg=`mandtg $dtg + $i`; chop $vdtg;
        $pi=sprintf("%3.3i",$i);
 
@@ -356,13 +427,29 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
              # Build boundary strategy rule for ECMWF data
              $mdate= substr($mdtg,0,8) ;
              $mhour= substr($mdtg,8,2) ;
-             print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} -d $mdate -h $mhour -l $ii -t\n"; 
+             if ( $write_sfx_in ) {
+               print "SURFEX_INI| $int_sini_file $bdpath_sfx $rules{$host_model}{EXT_ACCESS} -d $mdate -h $mhour -l $ii -t\n";
+               $write_surf_ini = 0;
+             }
+             if ( $write_bd ) { print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} -d $mdate -h $mhour -l $ii -t\n";} 
           } else {
+             if ( $write_sfx_in ) {
+               print "SURFEX_INI| $int_sini_file $bdpath_sfx $rules{$host_model}{EXT_ACCESS} $ext_bdpath_sfx \n";
+               $write_surf_ini = 0;
+             }
              # Build boundary strategy rule for other data
-             print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} $ext_bdpath \n"; 
+             if ( $write_bd ) { print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} $ext_bdpath \n";} 
           } ;
-       } else { print "$pi|$vdtg $bdpath\n"; } ;
-       $found_file = 1;
+       } else {
+         if ( $write_sfx_in ) {
+           print "SURFEX_INI| $int_sini_file $bdpath_sfx\n";
+           $write_surf_ini = 0;
+         }
+          if ( $write_bd ) { print "$pi|$vdtg $bdpath\n";} 
+       } ;
+       
+       if ( $write_bd ) { $found_file_bd = 1;}
+       if ( $write_surf_ini == 0 ) {$found_file_sfx = 1;}
     } ;
 
    } ;

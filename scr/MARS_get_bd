@@ -251,7 +251,7 @@ cat >> $FILE <<EOF
     TYPE       = $TYPE,
     STREAM     = $STREAM,
     EXPVER     = $EXPVER,
-    PARAM      = 32/33/39/40/41/42/139/141/170/183/198/235/236,
+    PARAM      = 32/33/39/40/41/42/139/141/170/172/183/198/235/236,
     DATE       = $DATE,
     TIME       = $HH,
     STEP       = $LL,
