@@ -300,8 +300,9 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_BD_ARO'}{'BDLIB'}      = 'AROME' ;
  $test_defs{'AROME_BD_ARO'}{'HOST_MODEL'} = 'aro' ;
  $test_defs{'AROME_BD_ARO'}{'HOST_SURFEX'}= 'yes' ;
- $test_defs{'AROME_BD_ARO'}{'BDINT'}      = '1' ;
- $test_defs{'AROME_BD_ARO'}{'BDSTRATEGY'} = 'available' ;
+ $test_defs{'AROME_BD_ARO'}{'SURFEX_PREP'}= 'yes' ;
+ $test_defs{'AROME_BD_ARO'}{'BDINT'}      = '3' ;
+ $test_defs{'AROME_BD_ARO'}{'BDSTRATEGY'} = 'same_forecast' ;
  $test_defs{'AROME_BD_ARO'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY ;
  $test_defs{'AROME_BD_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME/@YYYY@/@MM@/@DD@/@HH@/';
 
