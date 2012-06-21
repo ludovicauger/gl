@@ -258,12 +258,24 @@ SAVE
 
 ! LAROME  : .T. = AROME limited area model
 
+!========== ECMWF Single Column Model =========================================
+! LSCMEC  : .T. = ECMWF Single Column Model
+! LSFCFLX : .T. = forcing with surface fluxes (latent and sensible).
+! REXTSHF : externally supplied sensible heat flux [W/m^2]
+! REXTLHF : externally supplied latent   heat flux [W/m^2]
+! LROUGH  : .T. = surface roughness length is externally specified 
+! REXTZ0M : externally supplied roughness length for momentum [m]
+! REXTZ0H : externally supplied roughness length for heat [m]
+
 !========== DISTRIBUTED MEMORY SWITCHES =======================================
 
 ! LMPOFF  : .T. = switch off the message passing library initialisation
 !                 requested for special cases LMESSP=.T. and NPROC=1
 !         : .F. = (default) full message passing features
 ! NPROC   : Total number of processors requested for this run
+! N_REGIONS_NS : Number of regions (LEQ_REGIONS=T) or NPRGPNS (LEQ_REGIONS=F)
+! N_REGIONS_EW : Maximum number of partitions for all regions
+! N_REGIONS : Number of partitions in each region
 ! NPRGPNS : Number of processors used during grid-point phase in North-South
 !           direction (previously known as NPROCA)
 ! NPRGPEW : Number of processors used during grid-point phase in East-West
@@ -418,9 +430,21 @@ REAL(KIND=JPRB) :: RTENC
 ! * AROME:
 LOGICAL :: LAROME
 
+! * ECMWF Single Column Model:
+LOGICAL :: LSCMEC
+LOGICAL :: LSFCFLX
+REAL(KIND=JPRB) :: REXTSHF
+REAL(KIND=JPRB) :: REXTLHF
+LOGICAL :: LROUGH
+REAL(KIND=JPRB) :: REXTZ0M
+REAL(KIND=JPRB) :: REXTZ0H
+
 ! * Distributed memory:
 LOGICAL :: LMPOFF
 INTEGER(KIND=JPIM) :: NPROC
+INTEGER(KIND=JPIM) :: N_REGIONS_NS
+INTEGER(KIND=JPIM) :: N_REGIONS_EW
+INTEGER(KIND=JPIM),ALLOCATABLE :: N_REGIONS(:)
 INTEGER(KIND=JPIM) :: NPRGPNS
 INTEGER(KIND=JPIM) :: NPRGPEW
 INTEGER(KIND=JPIM) :: NPRTRNS

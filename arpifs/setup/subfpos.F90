@@ -89,52 +89,58 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suwfpds.intfb.h"
 #include "surfpbuf.intfb.h"
 #include "suwfpbuf.intfb.h"
+#include "fpiniphy.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUBFPOS',0,ZHOOK_HANDLE)
 IF (LFPOS) THEN
 
-!*       1. MISCELLANEOUS ALLOCATIONS
+!*       1. CONTROL REQUEST VS SETUP OF THE PHYSICS IN THE MODEL
+!           ----------------------------------------------------
+
+  CALL FPINIPHY
+
+!*       2. MISCELLANEOUS ALLOCATIONS
 !           -------------------------
 
   CALL SUALFPOS
 
-!*       1. INITIALIZE MODULE YOMFPG
+!*       3. INITIALIZE MODULE YOMFPG
 !           ------------------------
 
   CALL SUFPG
 
-!*       1. INITIALIZE MODULE YOMWFDS
+!*       4. INITIALIZE MODULE YOMWFDS
 !           -------------------------
 
   CALL SUWFPDS
 
-!*       1. INITIALIZE MODULE YOMSC2
+!*       5. INITIALIZE MODULE YOMSC2
 !           ------------------------
 
   CALL SUFPWIDE
 
-!*       2. INITIALIZE MODULE YOMFPF
+!*       6. INITIALIZE MODULE YOMFPF
 !           ------------------------
 
   CALL SUFPF
 
-!*       3. INITIALIZE MODULE YOMFPOP
+!*       7. INITIALIZE MODULE YOMFPOP
 !           -------------------------
 
   CALL SUFPOPH
 
-!*       4. INITIALIZE MODULE YOMFPSC2
+!*       8. INITIALIZE MODULE YOMFPSC2
 !           --------------------------
 
   CALL SUFPSC2
 
-!*       5. INITIALIZE MODULES YOMRFPDS, YOMWFDS, YOMFPTR2
+!*       9. INITIALIZE MODULES YOMRFPDS, YOMWFDS, YOMFPTR2
 !           ----------------------------------------------
 
   CALL SURFPDS
   CALL SUFPTR2
 
-!*       6. INITIALIZE MODULE YOMFPIOS & BUFFER CONTROL ARRAYS
+!*      10. INITIALIZE MODULE YOMFPIOS & BUFFER CONTROL ARRAYS
 !           --------------------------------------------------
 
   CALL SUFPIOS

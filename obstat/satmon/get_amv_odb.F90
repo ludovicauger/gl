@@ -23,15 +23,13 @@ PROGRAM get_amv_odb
 !===============================================================================
 
 USE odb_module
+USE mpl_module
 
 IMPLICIT NONE
 
 !===============================================================================
 ! External functions
 !-------------------------------------------------------------------------------
-
-  INTEGER iargc
-  EXTERNAL getarg
 
 ! Parameters:
 !-----------------
@@ -130,7 +128,7 @@ IMPLICIT NONE
 
 !  Get satellite IDs to output
 !--------------------------------------------------------------
-narg=IARGC()
+narg=MPL_IARGC()
 
 IF(narg == 0)THEN
   PRINT*, 'WARNING: No satellites requested.'
@@ -139,7 +137,7 @@ ENDIF
 
 jsat=0
 DO j=1,narg
-  CALL getarg(j,carg)
+  CALL MPL_getarg(j,carg)
   READ(carg,'(i4)') dumsat
   IF(ANY(satellite == dumsat))CYCLE
   jsat=jsat+1

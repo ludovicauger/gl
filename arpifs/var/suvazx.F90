@@ -63,24 +63,29 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPSP
 USE YOMIOMI  , ONLY : LREADSP
 USE YOMTVRAD , ONLY : TOVSCVX
-USE MODEL_ERROR, ONLY: NDIM_MODERR, SPMODERR, GPFGMODERR
+USE MODEL_ERROR, ONLY: NDIM_MODERR, SPCTLMODERR, SPFGMODERR, GPFGMODERR, &
+                     & SPGPMODERR, LFGMODERR
+USE YOMJQ    , ONLY : LQEQB, LJQBAL
 USE SPECTRAL_FIELDS
 USE GRIDPOINT_FIELDS
 USE CONTROL_VECTORS
 USE YOMTS    , ONLY : TSCVX
 
 IMPLICIT NONE
+INTEGER(KIND=JPIM) :: ii,jj,il
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE(control_vector) :: YLCV
+!REAL(KIND=JPRB),ALLOCATABLE :: YVAZX_PARAMS_TMP(:)
 
 #include "abor1.intfb.h"
 #include "chavar.intfb.h"
 #include "chavarin.intfb.h"
 #include "getmini.intfb.h"
 #include "grid2spec.intfb.h"
-#include "sqrtq.intfb.h"
+#include "cvar3.intfb.h"
 #include "suinif.intfb.h"
-INTEGER(KIND=JPIM) :: ii,jj,il
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!REAL(KIND=JPRB),ALLOCATABLE :: YVAZX_PARAMS_TMP(:)
+#include "spec_concat.intfb.h"
+
 !      ----------------------------------------------------------------
 
 !*       1.    Preinitializations.
@@ -102,16 +107,17 @@ IF (LTSCV) TSCVX(:)=0.0_JPRB
 ! The control variable is preset to zero. (constant VARBC keeps YVAZX%PARAMS)
 YVAZX=0.0_JPRB
 
-
-! The non-analysed fields are read as in suinif, from ICMGGVAxxIMIN/IMIUA files.
-! They usually contain the background, but they could be an analysis.
-WRITE(NULOUT,*) 'MODEL FIELDS ARE INITIALIZED BY SUVAZX'
-CALL SUINIF(1)
 !      ----------------------------------------------------------------
 
 !*       2.    Setup of non-minimization jobs.
 
 IF (NCONF /= 131) THEN
+
+! The non-analysed fields are read as in suinif, from ICMGGVAxxIMIN/IMIUA files.
+! They usually contain the background, but they could be an analysis.
+  WRITE(NULOUT,*) 'MODEL FIELDS ARE INITIALIZED BY SUVAZX'
+  CALL SUINIF(1)
+
   WRITE(NULOUT,*) 'SUVAZX: call CHAVAR to fill YVAZX using spa3'
   CALL CHAVAR (YVAZX)
 
@@ -124,17 +130,36 @@ ELSE
 
   IF(NUPTRA == 0) THEN
     IF (LMODERR) THEN
-      WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC from FG'
-      ii=0
-      il=SPMODERR%nspsizel
-      DO jj=1,NDIM_MODERR
-        CALL GRID2SPEC(GPFGMODERR(jj),SPMODERR)
-        CALL SQRTQ(SPMODERR)
-        YVAZX%MODERR(ii+1:ii+il)=SPMODERR
-        ii=ii+il
-      ENDDO
-      IF (ii/=SIZE(YVAZX%MODERR)) CALL ABOR1('SUVAZX: Error size model error')
+      IF (LFGMODERR) THEN
+        WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC from FG'
+        IF (LQEQB) THEN
+          ii=0
+          il=SPCTLMODERR%nspsizel
+          CALL ALLOCATE_CTLVEC(YLCV,LDINIT=.true.,KMERR=0)
+          IF (SIZE(YLCV%INITCV)/=il) CALL ABOR1('SUVAZX: Error LQEQB 1')
+          DO jj=1,NDIM_MODERR
+            CALL GRID2SPEC(GPFGMODERR(jj),SPGPMODERR)
+            CALL SPEC_CONCAT(SPFGMODERR(jj),SPGPMODERR,SPCTLMODERR)
+            CALL SPECTRAL_NORM(SPCTLMODERR,'SUVAZX FGMODERR')
+            CALL CVAR3(SPCTLMODERR,YLCV,0)
+            YVAZX%MODERR(ii+1:ii+il)=YLCV%INITCV(:)
+            ii=ii+il
+          ENDDO
+          IF (SIZE(YVAZX%MODERR)/=ii) CALL ABOR1('SUVAZX: Error LQEQB 2')
+          CALL DEALLOCATE_CTLVEC(YLCV)
+        ELSE
+          DO jj=1,NDIM_MODERR
+            CALL GRID2SPEC(GPFGMODERR(jj),SPGPMODERR)
+            CALL SPEC_CONCAT(SPFGMODERR(jj),SPGPMODERR,SPCTLMODERR)
+            CALL SPECTRAL_NORM(SPCTLMODERR,'SUVAZX FGMODERR')
+            CALL CVAR3(SPCTLMODERR,YVAZX,jj,LJQBAL)
+          ENDDO
+        ENDIF
+      ELSE
+        WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC to ZERO'
+      ENDIF
     ENDIF
+    CALL FLUSH(NULOUT)
 
 !      ----------------------------------------------------------------
 

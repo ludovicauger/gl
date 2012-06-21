@@ -8,7 +8,7 @@ if [[ $# -le 0 ]] ; then
   exit 1
 fi
 
-cmd=$(which $0)
+cmd=$(basename $0)
 dir=$(\cd $(dirname $cmd) >/dev/null 2>&1; pwd)
 
 export VPATH=.

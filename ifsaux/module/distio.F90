@@ -5,10 +5,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE MPL_MODULE
 
-#ifdef NAG
-use f90_unix_env, only: getenv
-#endif
-
 IMPLICIT NONE
 
 PRIVATE
@@ -701,7 +697,7 @@ INTEGER(KIND=JPIM), intent(in)          , optional :: kout
 character(len=*), intent(out), optional :: cdout
 INTEGER(KIND=JPIM) :: i
 if (MRFSDIR == notdef) then
-  call GETENV('DIST_MRFSPATH', MRFSDIR)
+  call EC_GETENV('DIST_MRFSPATH', MRFSDIR)
   MRFSDIR = adjustl(MRFSDIR)
   i = len_trim(MRFSDIR)
   LOOP: do while (i > 0)
@@ -737,7 +733,7 @@ SUBROUTINE GET_DIST_MAXFILESIZE(kout, kmaxsize)
 INTEGER(KIND=JPIM), intent(in) , optional :: kout
 INTEGER(KIND=JPIM), intent(out), optional :: kmaxsize
 if (DIST_MAXFILESIZE == notdef) then
-  call GETENV('DIST_MAXFILESIZE', DIST_MAXFILESIZE)
+  call EC_GETENV('DIST_MAXFILESIZE', DIST_MAXFILESIZE)
   if (DIST_MAXFILESIZE /= ' ') then
     DIST_MAXFILESIZE = trim(adjustl(DIST_MAXFILESIZE))
     read(DIST_MAXFILESIZE,'(i12)',err=9999) maxfilesize

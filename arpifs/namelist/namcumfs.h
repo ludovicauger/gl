@@ -2,14 +2,14 @@
 !**** NAMCUMFS : Namelist for the simplified convection scheme
 !**** 
 !****  Author   : P. Lopez  ECMWF 01/2002 
+!****
+!****  Modifications:
+!**** 
+!****  P. Lopez   06-oct-2005   Removed microphysics parameters
+!****
 !****--------------------------------------------------------------------
 #ifdef DOC
 !***
-!***  RENTRS   : COEFFICIENT FOR SIMPLIFIED ENTRAINMENT RATE (EPS=RENTRS/Z)
-!***  RDETRS   : FRACTIONAL DETRAINMENT RATE (IN M-1) 
-!***  RAUTCV   : AUTOCONVERSION COEFFICIENT FOR CONVECTIVE CLOUD WATER
-!***  RDZAUT   : HEIGHT (W.R.T. CLOUD BASE) ABOVE WHICH AUTOCONVERSION  
-!***             BECOMES ACTIVE.
 !***  LECUMFS  : SWITCH ON SIMPLIFIED CONVECTIVE MASS-FLUX SCHEME IN TRAJECTORY
 !***  LECUMFS2 : SWITCH ON SIMPLIFIED CONVECTIVE MASS-FLUX SCHEME IN TL AND AD
 !***  LREGCV   : SWITCH ON REGULARIZATIONS OF SIMPLIFIED CONVECTION SCHEME 
@@ -17,6 +17,6 @@
 !***
 !***---------------------------------------------------------------------
 #endif
-NAMELIST / NAMCUMFS / RAUTCV,  RDZAUT,  RENTRS, RDETRS, LECUMFS, LECUMFS2, LREGCV
+NAMELIST / NAMCUMFS / LECUMFS, LECUMFS2, LREGCV
 
 

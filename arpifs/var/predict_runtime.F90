@@ -99,9 +99,15 @@ IF (L_GUESS_RUNTIME .AND. (NPROC==1 .OR. MYPROC==1)) THEN
 !---- Update the averages in the regresion formula
 
     ZX (IOLDEST) = REAL(KITER,JPRB)
-    ZY (IOLDEST) = LOG(PREDUC)
-    ZXX(IOLDEST) = REAL(KITER*KITER,JPRB)
-    ZXY(IOLDEST) = REAL(KITER,JPRB)*LOG(PREDUC)
+
+    IF (PREDUC<0.0_JPRB .OR. PREDUC>1.0_JPRB) THEN
+      ZY(IOLDEST) = 0.0_JPRB
+    ELSE
+      ZY(IOLDEST) = LOG(PREDUC)
+    ENDIF
+
+    ZXX(IOLDEST) = ZX(IOLDEST)*ZX(IOLDEST)
+    ZXY(IOLDEST) = REAL(KITER,JPRB)*ZY(IOLDEST)
 
     INMEM=MIN(INMEM+1,NMEM_GUESS_RUNTIME)
     IOLDEST=1+MOD(IOLDEST,NMEM_GUESS_RUNTIME)
@@ -118,7 +124,11 @@ IF (L_GUESS_RUNTIME .AND. (NPROC==1 .OR. MYPROC==1)) THEN
 
 !---- Estimate how many iterations will be required to reduce the gradient norm by PREQD.
 
-    I_GUESS_NITERS    = NINT( (LOG(PREQD)-ZINTERCEPT)/ZSLOPE )
+    IF (ZSLOPE>=0.0) THEN
+      I_GUESS_NITERS    = KMAXIT
+    ELSE
+      I_GUESS_NITERS    = NINT( (LOG(PREQD)-ZINTERCEPT)/ZSLOPE )
+    ENDIF
 
     IF (I_GUESS_NITERS<1)      I_GUESS_NITERS = KMAXIT  ! Gradient norm is increasing.
     IF (I_GUESS_NITERS<=KITER) I_GUESS_NITERS = KITER+1 ! Predict at least one more iteration.

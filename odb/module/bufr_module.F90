@@ -1,4 +1,4 @@
- MODULE bufr_module
+MODULE bufr_module
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
        implicit none
@@ -44,6 +44,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                   :: kapp
     INTEGER(KIND=JPIM)                   :: klen
     INTEGER(KIND=JPIM), dimension(kvals) :: kboxr
+    INTEGER(KIND=JPIM), dimension(kelem) :: krq
+    INTEGER(KIND=JPIM), dimension(kelem) :: kreq
+    INTEGER(KIND=JPIM)                   :: krql
+    REAL(KIND=JPRB),    dimension(kelem) :: rqv
 
 
     character(len= 64), dimension(kelem) :: cnames, cname
@@ -115,4 +119,4 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       return
  end function my_nint
 
- END MODULE bufr_module
+END MODULE bufr_module

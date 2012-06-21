@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
-USE YOMDPHY  , ONLY : NCSS
+USE SURFACE_FIELDS  , ONLY : YSP_SBD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LSOLV
 USE YOMCT0   , ONLY : NQUAD
@@ -99,7 +99,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !       D. Giard  16/04/1997 : relaxation fields, sea-ice, ...
 !       M. Deque   8/07/1997 : 2 fields for temperature (land and sea)
 !       D. Giard  22/10/1997 : call to INTER6 (one argument suppressed)
-!       D. Giard  21/11/1997 : NCSS=1 for ISBA
+!       D. Giard  21/11/1997 : YSP_SBD%NLEVS=1 for ISBA
 !       Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
 !       - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' (assumed to be F)
 !       - The climatology read is still assumed to have poles.
@@ -143,7 +143,7 @@ REAL(KIND=JPRB) ,ALLOCATABLE :: ZFLD(:,:,:)
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZALB(:), ZEMI(:), ZGZ0(:), &
  & ZGEO(:), ZLSM(:), ZITP(:)  
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZCMP(:,:), ZRES(:,:)
-REAL(KIND=JPRB) :: ZTSHT(NCSS+1),ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON)&
+REAL(KIND=JPRB) :: ZTSHT(YSP_SBD%NLEVS+1),ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON)&
  & ,ZSLA(NDGLG*NPINT),ZSLO(NDLON*NPINT,NDGLG),ZCLO(NDLON*NPINT,NDGLG)  
 REAL(KIND=JPRB) :: PHUARG, PTDARG, PXARG, PYARG, ZEPS, ZGST,&
  & ZHU, ZNEI1, ZNEI2, ZNEI3, ZNEI4, ZNEI5, ZTD, ZTS, ZWR, ZWSHT, ZXSN, ZYSN  
@@ -153,10 +153,10 @@ REAL(KIND=JPRB) :: FOSN
 REAL(KIND=JPRB) :: FOWR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER :: CLPREF(NCSS+JPNC)*8,CLSUFF(NCSS+JPNC)*12 &
+CHARACTER :: CLPREF(YSP_SBD%NLEVS+JPNC)*8,CLSUFF(YSP_SBD%NLEVS+JPNC)*12 &
  & ,CLNOMC*16,CLNOMF*16,CLSHELL*64,CLFORM*12  
 
-INTEGER(KIND=JPIM) :: IDATEF(11),INIVL(0:NCSS+JPNC)
+INTEGER(KIND=JPIM) :: IDATEF(11),INIVL(0:YSP_SBD%NLEVS+JPNC)
 INTEGER(KIND=JPIM) :: IARI, IARP, IBIT, ICO, ICS, IDATX, IDATY,&
  & IFL, IFLD, IGRB, IINF, ILAP, ILEN2, ILENE, &
  & ILENT, IMD, IMES, IMF, INFL, INIQ, INIV, &
@@ -165,7 +165,7 @@ INTEGER(KIND=JPIM) :: IARI, IARP, IBIT, ICO, ICS, IDATX, IDATY,&
 INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 
 LOGICAL :: LLCOSP, LLIMST, LLNEW, LLPOLE, LLTYP
-LOGICAL :: LLPACK(NCSS+JPNC)
+LOGICAL :: LLPACK(YSP_SBD%NLEVS+JPNC)
 
 #include "fcttrm.h"
 
@@ -199,25 +199,25 @@ IF (LHOOK) CALL DR_HOOK('INCLI3',0,ZHOOK_HANDLE)
 !  ICS = Number of soil layers for temperature
 !  IWR = Position of moisture fields
 !  ISN = Position of snow fields
-LLNEW= NCSS > 1.OR. LSOLV
-IPNF=JPNC+NCSS
+LLNEW= YSP_SBD%NLEVS > 1.OR. LSOLV
+IPNF=JPNC+YSP_SBD%NLEVS
 IF (LLNEW) THEN
 !  ISBA or several layers in soil
 !  Relaxation fields are usually useless -> copy of the first layer in soil
-!  Standard version of ISBA : NCSS=1
+!  Standard version of ISBA : YSP_SBD%NLEVS=1
 !   1 -> ICS     : surface and deep soil temperature
 !   ICS+1, ICS+2 : surface and deep soil moisture
 !   ICS+3        : snow
 !   ICS+4, ICS+5 : relaxation temperature and moisture (usually unused)
-! ICS=NCSS+1 IWR=ICS+1 ISN=IWR+2
-  ICS=NCSS+1
+! ICS=YSP_SBD%NLEVS+1 IWR=ICS+1 ISN=IWR+2
+  ICS=YSP_SBD%NLEVS+1
   IWR=ICS+1
   ISN=ICS+3
   DO J=1,ICS-1
     ZTSHT(J)=(SODELX(J-1)+SODELX(J))/(2.0_JPRB*SQRT(365._JPRB))
   ENDDO
 ELSE
-!  Old surface scheme : NCSS=1
+!  Old surface scheme : YSP_SBD%NLEVS=1
 !   1 -> 3 : surface, deep, relaxation soil temperature
 !   4 -> 7 : surface, deep, relaxation soil moisture, snow
 !  ICS=2  IWR=4=ICS+2  ISN=7=IWR+3
@@ -431,7 +431,7 @@ DEALLOCATE ( ZFLD )
 
 !     4.1 Allocate array for final fields (C+I zone)
 
-ALLOCATE ( ZRES(ILENT,(NCSS+JPNC)*12) )
+ALLOCATE ( ZRES(ILENT,(YSP_SBD%NLEVS+JPNC)*12) )
 
 !     4.2 Surface fields
 

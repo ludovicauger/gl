@@ -255,7 +255,7 @@ Module rtlimb_const
   Real(Kind=jprb), Parameter :: clwmax = 1.0_jprb         ! kg/kg  
   Real(Kind=jprb), Parameter :: clwmin = 0.0_jprb         ! kg/kg
   ! Surface Pressure
-  Real(Kind=jprb), Parameter :: pmax   = 1100.0_jprb      ! surface pressure hPa
+  Real(Kind=jprb), Parameter :: pmax   = 1200.0_jprb      ! surface pressure hPa
   Real(Kind=jprb), Parameter :: pmin   = 400.0_jprb       ! hPa
   ! Surface Wind
   Real(Kind=jprb), Parameter :: wmax   =  100.0_jprb      ! surface wind speed (m/s)

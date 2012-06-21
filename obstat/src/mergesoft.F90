@@ -13,7 +13,8 @@ implicit none
 logical, intent(in) :: ldmerge    ! .f. does only consistency check & return
 integer js,jj,js2,is2,inumextra
 integer, allocatable :: ipointer_extra2(:)
-real zzz
+real zzz, zscale
+real zmeanscaling
 logical, allocatable :: linboth(:)
 
 if (myproc > 1) return
@@ -127,15 +128,32 @@ do js=1,insdef
   if (is2 /= -999) then
     if ((sta(js)%kind==1).or.(sta(js)%kind==2).or.(sta(js)%kind==3).or. &
         (sta(js)%kind==5).or.(sta(js)%kind==6)) then
-      sta(js)%pop(:,:,:,:)=sta(js)%pop(:,:,:,:)+sta2(is2)%pop(:,:,:,:)
       sta(js)%stat(:,:,:,:,idxmin)=min(sta(js)%stat(:,:,:,:,idxmin), &
                                    sta2(is2)%stat(:,:,:,:,idxmin))
       sta(js)%stat(:,:,:,:,idxmax)=max(sta(js)%stat(:,:,:,:,idxmax), &
                                    sta2(is2)%stat(:,:,:,:,idxmax))
-      sta(js)%stat(:,:,:,:,idxavg)=sta(js)%stat(:,:,:,:,idxavg) &
-                               +sta2(is2)%stat(:,:,:,:,idxavg)
-      sta(js)%stat(:,:,:,:,idxrms)=sta(js)%stat(:,:,:,:,idxrms) &
-                               +sta2(is2)%stat(:,:,:,:,idxrms)
+      if (lrunningmean) then
+        zscale=float(nstar)/float(nstar+1)
+        ! Multiply by scaling factor, but remember to correct for rounding errors
+        ! introduced by integer representation of pop
+        where (sta(js)%pop(:,:,:,:)+sta2(is2)%pop(:,:,:,:) /= 0 )
+        sta(js)%stat(:,:,:,:,idxavg)= &
+            (sta(js)%stat(:,:,:,:,idxavg)+sta2(is2)%stat(:,:,:,:,idxavg))* &
+            nint((sta(js)%pop(:,:,:,:)+sta2(is2)%pop(:,:,:,:))*zscale)/ &
+            (sta(js)%pop(:,:,:,:)+sta2(is2)%pop(:,:,:,:))
+        sta(js)%stat(:,:,:,:,idxrms)= &
+            (sta(js)%stat(:,:,:,:,idxrms)+sta2(is2)%stat(:,:,:,:,idxrms))* &
+            nint((sta(js)%pop(:,:,:,:)+sta2(is2)%pop(:,:,:,:))*zscale)/ &
+            (sta(js)%pop(:,:,:,:)+sta2(is2)%pop(:,:,:,:))
+        sta(js)%pop(:,:,:,:)= nint((sta(js)%pop(:,:,:,:)+sta2(is2)%pop(:,:,:,:))*zscale)
+        end where
+      else
+        sta(js)%pop(:,:,:,:)=sta(js)%pop(:,:,:,:)+sta2(is2)%pop(:,:,:,:)
+        sta(js)%stat(:,:,:,:,idxavg)=sta(js)%stat(:,:,:,:,idxavg) &
+                                  +sta2(is2)%stat(:,:,:,:,idxavg)
+        sta(js)%stat(:,:,:,:,idxrms)=sta(js)%stat(:,:,:,:,idxrms) &
+                                  +sta2(is2)%stat(:,:,:,:,idxrms)
+      endif
 
       ! Reset auxiliary soft stats (for security)
       sta2(is2)%pop(:,:,:,:)=0

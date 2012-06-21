@@ -90,7 +90,9 @@ extern void
 codb_cardinality_(const int *ncols, const int *nrows, const int *lda,
 		  const double a[], /* A Fortran matrix A(LDA,1:NCOLS), LDA >= NROWS */
 		  int *rc,          /* cardinality i.e. number of distinct values <= NROWS */
-		  int unique_idx[], /* if not NULL, then Fortran-indices to unique rows of A */
+		  int unique_idx[], /* if not NULL, then Fortran-indices to unique rows of A upon output */
+		  const int *nunique_idx, /* Number of elements allocated for unique_idx[] */
+		  const int *bailout, /* Bailout from cardinality study after this many distinct entries found */
 		  void (*hash_setlock)(void),
 		  void (*hash_unsetlock)(void)
 		  );

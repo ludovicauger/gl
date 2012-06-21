@@ -24,11 +24,7 @@
 
 #else
 
-#if defined(NAG) || defined(NEC)
- ERROR No datatype given
-#else
-#error No datatype given
-#endif
+  ERROR in programming : No datatype given (should never have ended up here)
 
 #endif
 

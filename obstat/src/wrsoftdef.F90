@@ -153,8 +153,9 @@ if (lhuman) then
   if (sta(idx)%flagsel==6) write(iout,*) 'flagfilter=6 (varqc-rejected data)'
   if (sta(idx)%flagsel==7) write(iout,*) 'flagfilter=7 (blacklisted data)'
   if (sta(idx)%flagsel==8) write(iout,*) 'flagfilter=8 (failed data only)'
-  if (sta(idx)%flagsel==9) write(iout,*) 'flagfilter=9 (not fg-rejected data)'
+  if (sta(idx)%flagsel==9) write(iout,*) 'flagfilter=9 (data passed fg check)'
   if (sta(idx)%flagsel==10) write(iout,*) 'flagfilter=10 (not rejected data)'
+  if (sta(idx)%flagsel==11) write(iout,*) 'flagfilter=11 (active and passive)'
 else
   write(iout,'(''flagfilter='',i3)') sta(idx)%flagsel
 endif
@@ -202,6 +203,7 @@ if (sta(idx)%sizebin3/=0 .and. sta(idx)%nbbin3/=0) &
 if (lhuman) then
   if (sta(idx)%odswrite=='y') write(iout,*) 'odswrite=y (create ODS input file)'
   if (sta(idx)%odswrite=='n') write(iout,*) 'odswrite=n (do not create ODS input file)'
+  if (sta(idx)%odswrite=='o') write(iout,*) 'odswrite=o (make obstatplot for ODS region, but do not create ODS input file)'
 else
   write(iout,'(''odswrite= '',a1)') sta(idx)%odswrite
 endif

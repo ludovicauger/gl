@@ -1,0 +1,218 @@
+SUBROUTINE COMBI_PERT
+!
+!**** *COMBI_PERT*   COMBI tool
+!
+!     Purpose.
+!     --------
+!          This subroutine builds the perturbed initial states from 
+!          the unperturbed analysis, the different perturbations and
+!          low (SV) resolution analysis shifted to the high (forecast resolution)
+!
+!**   Interface.
+!     ----------
+!        *CALL* *COMBI_PERT
+
+!        Explicit arguments :
+!        --------------------
+!        None
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+!        None
+
+!     Reference.
+!     ----------
+!        PEACE documentation.
+!
+!     Author.
+!     -------
+!        J. NICOLAU (METEO FRANCE/DPREVI/COMPAS/P)
+
+!     Modifications.
+!     --------------
+!        Original : DECEMBER 2004.
+!  ------------------------------------------------------------------
+! declarations
+!
+ INTEGER,PARAMETER::NMAX=200000,NVAR=5
+ CHARACTER (LEN=12),DIMENSION(NVAR) :: CVAR=(/'PRESSION    ','FONC.COURANT'&
+                                       &,'POT.VITESSE ','HUMI.SPECIFI','TEMPERATURE '/)
+ REAL ZPER(NMAX),ZBAS(NMAX),ZOUT(NMAX),ZANA(NMAX)
+ INTEGER INUM,NBPERT,NBVECT
+ CHARACTER CFI*16,CNOM*12,CNUM*3,CPREF*4,CNAME*20,CPER*3
+ INTEGER IDATEF(11)
+ INTEGER ,DIMENSION(NVAR) :: NBLEV,NBLEVL
+ CHARACTER(LEN=*),PARAMETER :: CADRE1='CADRE1.OUT      '
+ CHARACTER(LEN=*),PARAMETER :: CADRE2='CADRE2.OUT      '
+!
+! --------------------------------------------------------------------
+! declarations parametres FACIES et CHIEN
+!
+! copies dans parkind1.f90, essayer d utiliser USE PARKIND1
+  INTEGER, PARAMETER :: JPRB = SELECTED_REAL_KIND(13,300)
+  INTEGER, PARAMETER :: JPIM = SELECTED_INT_KIND(9)
+!
+  INTEGER(KIND=JPIM), ALLOCATABLE :: IINLOPA(:),IINOZPA(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: ZZVALH(:),ZZVBH(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: ZZSINLA(:)
+!
+  LOGICAL :: LLLGARD
+  LOGICAL :: LDFICP
+! 
+  INTEGER(KIND=JPIM) :: KQUAD,KULOUT,KINF,KHTYP,KDGEN,KDGSA
+  INTEGER(KIND=JPIM) :: IINIVER,IINLATI,IINXLON,IITRONC,IITYPTR,&
+  & IIMAXLEV,IIMAXGL,IIMAXLON,IIMAXTRUNC 
+!  
+  REAL(KIND=JPRB) :: ZZCLOPO,ZZCODIL,ZEPS,ZZREF,ZZSLAPO,ZZSLOPO
+  REAL(KIND=JPRB) :: PLOCEN
+!
+! --------------------------------------------------------------------
+NAMELIST/NAMENS/NBPERT,NBVECT,NBLEV,NBLEVL
+!
+OPEN(4,FILE='namcombi')
+REWIND (4)
+READ(4,NAMENS)
+CLOSE (4)
+!
+!
+!     1.    OUVERTURE DES FICHIERS FA
+!
+DO IPERT=1, NBPERT
+!
+  ZPER(:)=0.
+  ZBAS(:)=0.
+  ZOUT(:)=0.
+  WRITE(CPER,FMT='(I3.3)') 0
+  CNAME='ICHR_'//TRIM(ADJUSTL(CPER))
+  print*,'cname=',cname
+  NUMFIC=20
+  CALL FAITOU(IREP,NUMFIC,.TRUE.,CNAME,'OLD',.TRUE.,&
+  &              .TRUE.,2,1,1,CADRE1)
+  CALL LFIMST(IREP,NUMFIC,.FALSE.)
+  CALL FADIES(IREP,NUMFIC,IDATEF)
+!
+! VERIFICATION MEMOIRE
+!
+  CALL LFINFO(IREP,20,'SURFPRESSION',ILENSP,IPOS)
+  IF(ILENSP.GT.NMAX)THEN
+    PRINT*,'ERREUR 1.4 : DIMENSION MEMOIRE INSUFFISANTE, ILEN=',ILENSP
+    STOP
+  ENDIF
+!
+  WRITE(CPER,FMT='(I3.3)') IPERT
+  CNAME='ICHR_'//TRIM(ADJUSTL(CPER))
+  print*,'cname=',cname
+  NUMFIC=21
+  CALL FAITOU(IREP,NUMFIC,.TRUE.,CNAME,'OLD',.TRUE.,&
+  &              .TRUE.,2,1,1,CADRE1)
+  CALL LFIMST(IREP,NUMFIC,.FALSE.)
+  CALL FADIES(IREP,NUMFIC,IDATEF)
+!
+! enregistrement des parametres de cadre1.out
+!
+!*       0.    Get software limits
+!              -------------------
+!
+  CALL FALIMU(IIMAXLEV,IIMAXTRUNC,IIMAXGL,IIMAXLON)
+  ALLOCATE(IINLOPA(IIMAXGL))
+  ALLOCATE(IINOZPA(IIMAXGL))
+  ALLOCATE(ZZSINLA(IIMAXGL))
+  ALLOCATE(ZZVALH(0:IIMAXLEV))
+  ALLOCATE(ZZVBH(0:IIMAXLEV))
+  
+!*       1.    Read file characteristics
+!              -------------------------
+! 
+  CALL FACIES(CADRE1,IITYPTR,ZZSLAPO,ZZCLOPO,ZZSLOPO,ZZCODIL,&
+   & IITRONC,IINLATI,IINXLON,IINLOPA,IINOZPA,ZZSINLA,IINIVER,ZZREF,&
+   & ZZVALH,ZZVBH,LLLGARD)  
+!
+  IPLUS=2*IPERT-1
+  WRITE(CPER,FMT='(I3.3)') IPLUS
+  CNAME='ICFC_'//TRIM(ADJUSTL(CPER))
+  print*,'cname=',cname
+  NUMFIC=22
+  CALL FAITOU(IREP,NUMFIC,.TRUE.,CNAME,'OLD',.TRUE.,&
+  &              .TRUE.,2,1,1,CADRE2)
+  CALL LFIMST(IREP,NUMFIC,.FALSE.)
+  CALL FADIES(IREP,NUMFIC,IDATEF)
+!
+  IMOINS=2*IPERT
+  WRITE(CPER,FMT='(I3.3)') IMOINS
+  CNAME='ICFC_'//TRIM(ADJUSTL(CPER))
+  print*,'cname=',cname
+  NUMFIC=23
+  CALL FAITOU(IREP,NUMFIC,.TRUE.,CNAME,'OLD',.TRUE.,&
+ &              .TRUE.,2,1,1,CADRE2)
+  CALL LFIMST(IREP,NUMFIC,.FALSE.)
+  CALL FADIES(IREP,NUMFIC,IDATEF)
+!
+!
+! EVALUATION ET COMPARAISON DES CADRES (CADRE1 ET CADRE2) AVEC TOLERANCE ZEPS
+!
+   KQUAD=1 ! 
+   LDFICP=.FALSE. ! parametre change dans chien
+   KULOUT=6 ! valeur par defaut en general
+   KINF=0 ! cle pour le type de test
+   KHTYP=2 ! grille reguliere du CEP
+   ZEPS=EPSILON(1.0_JPRB)*10000.0_JPRB
+   PLOCEN = SIGN(1.0_JPRB,ZZSLOPO)*ACOS(ZZCLOPO)
+   KDGSA=1
+   KDGEN=IINLATI
+!
+  CALL CHIEN(CADRE2,IITYPTR,ZZSLAPO,PLOCEN,&
+  &           ZZCODIL,IITRONC,IINLATI,IINXLON,IINLOPA,IINOZPA,ZZSINLA,&
+  &           KHTYP,IINIVER,ZZREF,ZZVALH,ZZVBH,KQUAD,KINF,&
+  &           KDGSA,KDGEN,ZEPS,LDFICP,KULOUT)
+!
+!            2. CALCUL DES ETATS INITIAUX PERTURBES
+!
+  DO JVAR=1,NVAR
+    PRINT*,'JVAR=',JVAR
+    CNOM=CVAR(JVAR)
+    PRINT*,CNOM
+    DO JLEV=1,NBLEV(JVAR)
+      PRINT*,'JLEV=',JLEV
+      IF (JVAR==1) THEN
+        CPREF='SURF'
+      ELSE
+        WRITE(CNUM,'(I3.3)') JLEV
+        CPREF='S'//CNUM
+      ENDIF
+      CFI=CPREF//TRIM(ADJUSTL(CNOM))
+      CALL LFINFO(IREP,20,CFI,IBAS,IPOS)
+      CALL FACILE(IREP,20,CPREF,JLEV,CNOM,ZPER   ,.TRUE.)
+      CALL LFINFO(IREP,21,CFI,IBAS,IPOS)
+      CALL FACILE(IREP,21,CPREF,JLEV,CNOM,ZANA   ,.TRUE.)
+      CALL LFINFO(IREP,22,CFI,IBAS,IPOS)
+      CALL FACILE(IREP,22,CPREF,JLEV,CNOM,ZBAS   ,.TRUE.)
+      ZOUT=ZBAS+(ZPER-ZANA)
+      CALL FAIENC(IREP,22,CPREF,JLEV,CNOM,ZOUT,.TRUE.)
+      ZOUT=ZBAS-(ZPER-ZANA)
+      CALL FAIENC(IREP,23,CPREF,JLEV,CNOM,ZOUT,.TRUE.)
+      ZOUT=0.
+      ZPER=0.
+      ZBAS=0.
+    ENDDO
+  ENDDO
+!
+!        3. FERMETURE DES FICHIERS
+!
+  DO INUM=1, 4
+    NUMFIC=19+INUM
+    CALL FAIRME(IREP,NUMFIC,'UNKNOWN')
+    CLOSE(NUMFIC)
+  ENDDO
+  DEALLOCATE(IINLOPA)
+  DEALLOCATE(IINOZPA)
+  DEALLOCATE(ZZSINLA)
+  DEALLOCATE(ZZVALH)
+  DEALLOCATE(ZZVBH)
+ENDDO
+!
+!STOP'FIN CREATION DES ETATS INITIAUX PERTURBES'
+END

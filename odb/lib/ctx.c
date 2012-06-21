@@ -25,9 +25,6 @@
 #define CTX_HASHSIZE 223U
 #endif
 
-PRIVATE o_lock_t CTX_mylock = 0; /* A specific OMP-lock; initialized only once in
-				    odb/lib/codb.c, routine codb_init_omp_locks_() */
-
 PRIVATE uint CTX_hashsize = 0;
 
 typedef struct _CTX_Hash_Table {
@@ -61,8 +58,8 @@ Hash(const uint u, const char *s1, const char *s2)
 PRIVATE void
 HashInit()
 {
-  coml_set_lockid_(&CTX_mylock);
   if (!CTX_hashtable) {
+    CTX_Hash_Table **tmp_CTX_hashtable = NULL;
     char *p = getenv("ODB_CTX_HASHSIZE");
     if (p) {
       CTX_hashsize = atoi(p);
@@ -70,9 +67,9 @@ HashInit()
     }
     else
       CTX_hashsize = CTX_HASHSIZE;
-    CALLOC(CTX_hashtable, CTX_hashsize);
+    CALLOC(tmp_CTX_hashtable, CTX_hashsize);
+    CTX_hashtable = tmp_CTX_hashtable;
   }
-  coml_unset_lockid_(&CTX_mylock);
 }
 
 
@@ -92,7 +89,7 @@ NewEntry(void)
 PUBLIC void
 init_CTX_lock()
 {
-  coml_init_lockid_(&CTX_mylock);
+  HashInit();
 }
 
 /*---
@@ -117,14 +114,10 @@ ctxreg_(const char *dbname,
   DECL_FTN_CHAR(dbname);
   DECL_FTN_CHAR(retr);
 
-  if (!CTX_hashtable) HashInit();
-
   ALLOC_FTN_CHAR(dbname);
   ALLOC_FTN_CHAR(retr);
 
   rc = index = Hash(Version, p_retr, p_dbname);
-
-  /* coml_set_lockid_(&CTX_mylock); Already locked by the callers [getdb/putdb] */
 
   CTX_hashmin = MIN(CTX_hashmin, index);
   CTX_hashmax = MAX(CTX_hashmax, index);
@@ -148,12 +141,8 @@ ctxreg_(const char *dbname,
       }
       goto finish; /* Already in list (whether bad or good, doesn't matter) */
     }
-    if (p->collision) 
-      p = p->collision;
-    else {
-      p->collision = NewEntry();
-      p = p->collision;
-    }
+    if (!p->collision) p->collision = NewEntry();
+    p = p->collision;
   } /* while (p->dbname && p->retr) */
 
   p->version  = Version;
@@ -162,8 +151,6 @@ ctxreg_(const char *dbname,
   p->ctxid  = Ctxid;
 
  finish:
-  /* coml_unset_lockid_(&CTX_mylock); Already locked by the callers [getdb/putdb] */
-
   FREE_FTN_CHAR(dbname);
   FREE_FTN_CHAR(retr);
 
@@ -195,12 +182,8 @@ ctxid_(const char *dbname,
   DECL_FTN_CHAR(dbname);
   DECL_FTN_CHAR(retr);
 
-  if (!CTX_hashtable) HashInit();
-
   ALLOC_FTN_CHAR(dbname);
   ALLOC_FTN_CHAR(retr);
-
-  /* coml_set_lockid_(&CTX_mylock); Already locked by the callers [getdb/putdb] */
 
   rc = index = Hash(Version, p_retr, p_dbname);
   p = CTX_hashtable[index];
@@ -235,8 +218,6 @@ ctxid_(const char *dbname,
   Ctxid = p->ctxid;
 
  finish:
-  /* coml_unset_lockid_(&CTX_mylock); Already locked by the callers [getdb/putdb] */
-
   FREE_FTN_CHAR(dbname);
   FREE_FTN_CHAR(retr);
 
@@ -274,7 +255,12 @@ ctxdebug_(const int *enforce,
 
   if (!print_it) return;
 
-  ctxprint_(&print_it, msg, msg_len, &blank, 1); /* A genuine Fortran-routine */
+  {
+    extern void ctxprint_(const int *print_it, const char *msg, const char *dbname
+			  /* Hidden arguments */
+			  , int msg_len, int dbname_len);
+    ctxprint_(&print_it, msg, &blank, msg_len, 1); /* A genuine Fortran-routine */
+  }
 
   ALLOC_FTN_CHAR(msg);
 

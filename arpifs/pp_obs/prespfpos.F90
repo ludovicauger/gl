@@ -41,11 +41,8 @@ SUBROUTINE PRESPFPOS(CDCONF,LDVPP,LDHFP,LDRESP)
 !        RDSPEC   - read in spectral arrays
 !        SPACONVERT - convert model fields spectral array into file fields
 !                     spectral arrays and reverse
-!        PKGRIDA  - pack gridpoint arrays/workfile - Arpege
-!        PKGRIDG  - pack gridpoint arrays/workfile - Ifs
-!        CPGRIDF  - copy gridpoint arrays/workfile
+!        PKSURFA  - pack gridpoint arrays/workfile - Arpege
 !        PKSPECA  - pack spectral arrays/workfile - Arpege
-!        PKSPECG  - pack spectral arrays/workfile - Ifs
 !        Called by STEPO
 
 !     Reference.
@@ -66,6 +63,7 @@ SUBROUTINE PRESPFPOS(CDCONF,LDVPP,LDHFP,LDRESP)
 !     K.Yessad (Dec 2003): cleaning in horizontal diffusion.
 !     R. El Khatib : 04-12-08 remove broken backup of upper-air gp fields
 !     R. El Khatib  25-Apr-2005 SPA* not saved if 1st part 927 (Only 1 scan)
+!        M.Hamrud      01-Jul-2006  Revised surface fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,13 +72,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LFPOS    ,NSTOP
 USE YOMSP    , ONLY : SPA2     ,SPA3
 USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NS2D     ,NS3D
-USE YOMGPSK  , ONLY : GPSSUBUF
-USE YOMDPHY  , ONLY : NGP
-USE YOMGPPB  , ONLY : GPPBUF
-USE PTRGP0   , ONLY : MTRENU0
-USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
- & ALLOCATE_GRIDPOINT_BUFFER,  &
- & DEALLOCATE_GRIDPOINT_BUFFER  
+USE SURFACE_FIELDS  , ONLY : SURF_STORE, SURF_RESTORE, YSP_RRD  ,SP_RR
 USE YOMFPC   , ONLY : NFPINCR
 USE YOMFA    , ONLY : NVGRIB
 USE YOMFPCT0 , ONLY : NFPCT0
@@ -96,18 +88,14 @@ LOGICAL           ,INTENT(INOUT) :: LDRESP
 LOGICAL,SAVE  :: LLFSCAN=.TRUE. ! LLFSCAN: .TRUE. if first scan of post-proc.
 
 REAL(KIND=JPRB) :: ZSPEC(NSPEC2,NFLEVL*NS3D+NS2D)
-INTEGER(KIND=JPIM) ::  ITRENU0(NGP)
 
 INTEGER(KIND=JPIM) :: IFLD, JF, JLEV, JS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "cpgridf.intfb.h"
-#include "pkgrida.intfb.h"
-#include "pkgridg.intfb.h"
+#include "pksurfa.intfb.h"
 #include "pkspeca.intfb.h"
-#include "pkspecg.intfb.h"
 #include "rdspec.intfb.h"
 #include "spaconvert.intfb.h"
 #include "sualspa.intfb.h"
@@ -139,10 +127,8 @@ IF (LFPOS.OR.LDVPP) THEN
   IF (CDCONF == 'A'.AND.LDRESP) THEN
     CALL RDSPEC(LFPOS)
     IF (NSTOP > 0.AND.(.NOT.LFPART2).AND.LARPEGEF.AND.NVGRIB /=0) THEN
-      IF (MTRENU0 > 0) THEN
-        CALL CPGRIDF(GPSSUBUF,GPPBUF)
-        IF (ALLOCATED_GRIDPOINT_BUFFER(GPSSUBUF) ) &
-         & CALL DEALLOCATE_GRIDPOINT_BUFFER(GPSSUBUF)  
+      IF (YSP_RRD%NUMFLDS > 0) THEN
+        CALL SURF_RESTORE
       ENDIF
     ENDIF
   ENDIF
@@ -173,8 +159,6 @@ IF (LFPOS.OR.LDVPP) THEN
       ENDDO
       IF (LARPEGEF) THEN
         CALL PKSPECA(ZSPEC,IFLD)
-      ELSE
-        CALL PKSPECG(ZSPEC,IFLD)
       ENDIF
       IFLD=0
       DO JF=1,NS3D
@@ -196,17 +180,10 @@ IF (LFPOS.OR.LDVPP) THEN
       ENDDO
 !           Reset model fields
       CALL SPACONVERT(.FALSE.)
-      IF (MTRENU0 > 0) THEN
-        IF (.NOT. ALLOCATED_GRIDPOINT_BUFFER(GPSSUBUF)) THEN
-          CALL ALLOCATE_GRIDPOINT_BUFFER ('GPSSUBUF',GPSSUBUF, &
-           & GPPBUF%IFIELDS, GPPBUF%IPACK)  
-        ENDIF
-        CALL CPGRIDF(GPPBUF,GPSSUBUF)
-        ITRENU0(1)=MTRENU0
+      IF (YSP_RRD%NUMFLDS > 0) THEN
+        CALL SURF_STORE
         IF (LARPEGEF) THEN
-          CALL PKGRIDA(1,GPPBUF,ITRENU0)
-        ELSE
-          CALL PKGRIDG(1,GPPBUF,ITRENU0)
+          CALL PKSURFA(KN=YSP_RRD%NUMFLDS,P2=SP_RR)
         ENDIF
       ENDIF
     ENDIF

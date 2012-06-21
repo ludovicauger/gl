@@ -79,8 +79,8 @@ if [[ $OBSFORMAT = ODB ]] ; then
   else
     #list of ODB databases to process
     datalist="conv satob"
-    datalist="conv satob scatt ssmi msu ssu amsua amsub hirs geos reo3 airs"
-    datalist="conv satob scatt ssmi msu ssu amsua amsub hirs geos reo3"
+    datalist="conv satob scatt ssmi msu ssu amsua amsub mhs hirs geos reo3 airs"
+    datalist="conv satob scatt ssmi msu ssu amsua amsub mhs hirs geos reo3"
   fi
 
 

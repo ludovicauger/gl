@@ -1,7 +1,9 @@
 SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO &
                     &, KIDIA,KFDIA,KLON,KTILES,KSW &
                     &, LDNH &
-                    &, PALBF,PASN,PMU0,PTS,PWND,PWS1,PFRTI &
+                    &, PALBF &
+                    &, PALUVP,PALUVD,PALNIP,PALNID &
+                    &, PASN,PMU0,PTS,PWND,PWS1,PFRTI &
                     &, PALBD,PALBP,PALB,PEMIR,PEMIW,PEMIT &
                     &, PALBTI,PCCNL,PCCNO)
 
@@ -22,6 +24,10 @@ SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO &
 ! KSECO  : Number of seconds since 00 UTC on the initial day of the forecast
 ! LDNH   : LOGICAL  : .TRUE. FOR Northern Hemisphere
 ! PALBF  : REAL     : FIXED BACKGROUND SURFACE SHORTWAVE ALBEDO
+! PALUVP : REAL     : MODIS UV-VIS PARALLEL (DIRECT) ALBEDO
+! PALUVD : REAL     : MODIS UV-VIS DIFFUSE ALBEDO
+! PALNIP : REAL     : MODIS N-IR PARALLEL (DIFFUSE) ALBEDO
+! PALNID : REAL     : MODIS N-IR DIFFUSE ALBEDO
 ! PASN   : REAL     : ALBEDO OF EXPOSED SNOW (TYPE 5)
 ! PMU0   : REAL     : COSINE OF SOLAR ZENITH ANGLE
 ! PTS    : REAL     : SURFACE TEMPERATURE
@@ -76,6 +82,7 @@ SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO &
 !     PViterbo         ECMWF 99/03/03  Albedo for tile fractions
 !     J.-J. Morcrette ECMWF 00/10/24 Spectral albedo for all surfaces
 !     JJMorcrette     01-10-08  CCNs concentration over ocean
+!     JJMorcrette     06-05-15 MODIS albedo
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -96,6 +103,8 @@ INTEGER(KIND=JPIM)          , INTENT(IN)  :: KLON
 INTEGER(KIND=JPIM)          , INTENT(IN)  :: KTILES
 
 REAL(KIND=JPRB),    INTENT(IN)  :: PALBF(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PALUVP(:),PALUVD(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PALNIP(:),PALNID(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PASN(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PMU0(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PTS(:)

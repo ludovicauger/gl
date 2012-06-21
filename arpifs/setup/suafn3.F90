@@ -55,21 +55,33 @@ SUBROUTINE SUAFN3
 !      F. Taillefer : 04-05-26 Add ozone and aerosols fields
 !      Y. Bouteloup : 04-03-26 Introduction of MTS radiance
 !        A. Tompkins : 11-02-04 TCLW, TCLW
+!      R. Engelen   : 05-03-15 Greenhouse gases (ECMWF)
 !      A. Untch     : 05-03-15 Aerosols (ECMWF)
+!      J. Flemming  : 05-04-11 Aerosols replaced with GRG-GEMS (ECMWF)
 !      Y. Bouteloup : 05-01-20 Introduction of atmospheric rain
 !      G. Hello     : 05-01-25 Adding snow, rain,graupel, tke
-!      R. El Ouaraini: 05-07-28 Adding fields for the monitoring of update frequency of the coupling files for Aladin
 !      R. El Khatib 10-May-2005 IMASK instead of LLLSM
+!      R. El Ouaraini: 05-07-28 Adding fields for the monitoring of update frequency of the coupling files for Aladin
+!      A. Dethof    : 12-Dec-05 Add total column GRG fields   
 !      A. Alias     : 05-12-21 Add sulfate and volcano aerosols fields
+!      M. Bellus    : 28-Sep-2006 Add prognostic convection fields (ALARO-0)
+!      JJMorcrette  : 10-05-2006 Dust climatol.surf.fields + MODIS albedo
+!        S. Serrar    : 05-06-23 CO2 surface fluxes added
+!        S. Serrar    : 05-09-26 Add CO2 and SF6 total column
+!        R. Engelen   : 02-Jun-06  CO2  replaced by generic GHG
+!      JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
+!      JJMorcrette 20060807 PP of vertically integerated mass divergence VIMD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU  ,JPOSAERO
+USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU  ,&
+ & JPOSAERO  ,JPOSGHG   ,JPOSGRG , JPOSTRAC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LARPEGEF ,NPRINTLEV,LFPOS
 USE YOMAFN
+USE YOMCOSJO , ONLY : CVAR_GHG, CVAR_GRG, CVAR_TRAC
 USE FULLPOS_TYPES, ONLY : FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 
@@ -78,6 +90,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM) :: J,JVAR, IERR, ISIZE, ILIMIT
 
 CHARACTER(LEN=25) :: CLTEXT
+CHARACTER(LEN=34) :: CLGHG, CLGRG, CLTRAC
 CHARACTER(LEN=12) :: CLVARN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -134,13 +147,50 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Montgomery potential.....','TFP_MG  ',TFP_MG  )
   CALL PRINT_TFP('Pseudo Vertic. Divergence','TFP_VD  ',TFP_VD  )
   CALL PRINT_TFP('True Vertical NH Velocity','TFP_VW  ',TFP_VW  )
+! Prognostic convection
+  CALL PRINT_TFP('DD Mesh Fraction.........','TFP_DAL ',TFP_DAL )
+  CALL PRINT_TFP('DD Vertical Velocity.....','TFP_DOM ',TFP_DOM )
+  CALL PRINT_TFP('UD Mesh Fraction.........','TFP_UAL ',TFP_UAL )
+  CALL PRINT_TFP('UD Vertical Velocity.....','TFP_UOM ',TFP_UOM )
+  CALL PRINT_TFP('UD pseudohist entrainment','TFP_UEN ',TFP_UEN )
+  CALL PRINT_TFP('Cnv pseudohist cloud frac','TFP_UNEBH ',TFP_UNEBH )
+  DO JVAR=1,JPOSGHG
+    WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'GHG nr ',JVAR,'.....'
+    WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_GHG(',JVAR,')'
+    CALL PRINT_TFP(CLTEXT,CLVARN,TFP_GHG(JVAR))
+    IF (JVAR > ILIMIT) THEN
+      WRITE(UNIT=NULOUT, &
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSGHG  
+      EXIT
+    ENDIF    
+  ENDDO
+  DO JVAR=1,JPOSTRAC
+    WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'TRAC nr ',JVAR,'.....'
+    WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_TRAC(',JVAR,')'
+    CALL PRINT_TFP(CLTEXT,CLVARN,TFP_TRAC(JVAR))
+    IF (JVAR > ILIMIT) THEN
+      WRITE(UNIT=NULOUT, &
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSTRAC
+      EXIT
+    ENDIF
+  ENDDO
   DO JVAR=1,JPOSAERO
     WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'Aerosol nr ',JVAR,'.....'
     WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_AERO(',JVAR,')'
     CALL PRINT_TFP(CLTEXT,CLVARN,TFP_AERO(JVAR))
     IF (JVAR > ILIMIT) THEN
       WRITE(UNIT=NULOUT, &
-       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSAERO  
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSAERO
+      EXIT
+    ENDIF
+  ENDDO
+  DO JVAR=1,JPOSGRG
+    WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'GRG var nr ',JVAR,'.....'
+    WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_GRG(',JVAR,')'
+    CALL PRINT_TFP(CLTEXT,CLVARN,TFP_GRG(JVAR))
+    IF (JVAR > ILIMIT) THEN
+      WRITE(UNIT=NULOUT, &
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSGRG  
       EXIT
     ENDIF    
   ENDDO
@@ -224,6 +274,11 @@ IF (NPRINTLEV >=1) THEN
 
   CALL PRINT_GFP
 
+  CALL PRINT_GFP('SD FILTERED OROG .................','GFP_SDFOR',GFP_SDFOR)
+  CALL PRINT_GFP('CO2 .bios. flux...................','GFP_CO2NBF',GFP_CO2NBF )
+  CALL PRINT_GFP('CO2 .ocea. flux...................','GFP_CO2OF ',GFP_CO2OF )
+  CALL PRINT_GFP('CO2 .anth. emis...................','GFP_CO2APF ',GFP_CO2APF )
+  CALL PRINT_GFP('SF6 .anth. emis...................','GFP_SF6    ',GFP_SF6)
   CALL PRINT_GFP('Land/sea mask.....................','GFP_LSM  ',GFP_LSM  )
   CALL PRINT_GFP('OUTPUT gp orography (*g)..........','GFP_GFIS ',GFP_GFIS )
   CALL PRINT_GFP('INTERPOLATED gp orography (*g)....','GFP_SFIS ',GFP_SFIS )
@@ -281,6 +336,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('First ozone profile (A)...........','GFP_O3A  ',GFP_O3A  )
   CALL PRINT_GFP('Second ozone profile (B)..........','GFP_O3B  ',GFP_O3B  )
   CALL PRINT_GFP('Third ozone profile (C)...........','GFP_O3C  ',GFP_O3C  )
+  CALL PRINT_GFP('Vertically-integr. mass divergence','GFP_VIMD ',GFP_VIMD )
 
   DO JVAR=1,JPOSVX2
     WRITE(CLTEXT,FMT='(A14,I2.2,A9)') 'Extra field n ',JVAR,'.........'
@@ -309,6 +365,10 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('2M.DEWPOINT     ..................','GFP_2D   ',GFP_2D   )
   CALL PRINT_GFP('2M.TEMPERATURE  ..................','GFP_2T   ',GFP_2T   )
   CALL PRINT_GFP('ALBEDO          ..................','GFP_ALB  ',GFP_ALB  )
+  CALL PRINT_GFP('MODIS Albedo UVis parallel rad....','GFP_ALUVP',GFP_ALUVP)
+  CALL PRINT_GFP('MODIS Albedo UVis diffuse rad.....','GFP_ALUVD',GFP_ALUVD)
+  CALL PRINT_GFP('MODIS Albedo N-IR parallel rad....','GFP_ALNIP',GFP_ALNIP)
+  CALL PRINT_GFP('MODIS Albedo N-IR diffuse rad.....','GFP_ALNID',GFP_ALNID)
   CALL PRINT_GFP('ANGLE.SUB.SOROG ..................','GFP_ANOR ',GFP_ANOR )
   CALL PRINT_GFP('SNOW ALBEDO     ..................','GFP_ASN  ',GFP_ASN  )
   CALL PRINT_GFP('PBL.DISSIP.     ..................','GFP_BLD  ',GFP_BLD  )
@@ -364,16 +424,12 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('S.S.HEAT.FLUX.  ..................','GFP_SSHF ',GFP_SSHF )
   CALL PRINT_GFP('SURF SOLAR CLEAR..................','GFP_SSRC ',GFP_SSRC )
   CALL PRINT_GFP('S.SOLAR.RAD.DOWN..................','GFP_SSRD ',GFP_SSRD )
-  CALL PRINT_GFP('SURF SOLAR CLEAR..................','GFP_SSRC ',GFP_SSRC )
-  CALL PRINT_GFP('S.SOLAR.RAD.DOWN..................','GFP_SSRD ',GFP_SSRD )
   CALL PRINT_GFP('SEA SURF. TEMP. ..................','GFP_SST  ',GFP_SST  )
   CALL PRINT_GFP('LEV1TEMPERATURE ..................','GFP_STL1 ',GFP_STL1 )
   CALL PRINT_GFP('LEV2TEMPERATURE ..................','GFP_STL2 ',GFP_STL2 )
   CALL PRINT_GFP('LEV3TEMPERATURE ..................','GFP_STL3 ',GFP_STL3 )
   CALL PRINT_GFP('LEV4TEMPERATURE ..................','GFP_STL4 ',GFP_STL4 )
   CALL PRINT_GFP('S.THERMAL.RAD.  ..................','GFP_STR  ',GFP_STR  )
-  CALL PRINT_GFP('SURF THERM CLEAR..................','GFP_STRC ',GFP_STRC )
-  CALL PRINT_GFP('S.THERM.RAD.DOWN..................','GFP_STRD ',GFP_STRD )
   CALL PRINT_GFP('SURF THERM CLEAR..................','GFP_STRC ',GFP_STRC )
   CALL PRINT_GFP('S.THERM.RAD.DOWN..................','GFP_STRD ',GFP_STRD )
   CALL PRINT_GFP('SUNSHI. DURATION..................','GFP_SUND ',GFP_SUND )
@@ -383,6 +439,18 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('LEV4RESERV.EAU  ..................','GFP_SWL4 ',GFP_SWL4 )
   CALL PRINT_GFP('TOTAL.CC        ..................','GFP_TCC  ',GFP_TCC  )
   CALL PRINT_GFP('TOT.COL.OZON    ..................','GFP_TCO3 ',GFP_TCO3 )
+  DO JVAR=1,JPOSGHG
+    CLGHG='TOT.COL.GHG  '//CVAR_GHG(JVAR)//'..................'
+    CALL PRINT_GFP(CLGHG,'GFP_TCGHG',GFP_TCGHG(JVAR) )
+  ENDDO
+  DO JVAR=1,JPOSTRAC
+    CLTRAC='TOT.COL.TRAC  '//CVAR_TRAC(JVAR)//'..................'
+    CALL PRINT_GFP(CLTRAC,'GFP_TCTRAC',GFP_TCTRAC(JVAR) )
+  ENDDO
+  DO JVAR=1,JPOSGRG
+    CLGRG='TOT.COL.GRG  '//CVAR_GRG(JVAR)//'..................'
+    CALL PRINT_GFP(CLGRG,'GFP_TCGRG',GFP_TCGRG(JVAR) )
+  ENDDO
   CALL PRINT_GFP('TOT.COL.WATER   ..................','GFP_TCW  ',GFP_TCW  )
   CALL PRINT_GFP('TOT.COL.WATVAPOU..................','GFP_TCWV ',GFP_TCWV )
   CALL PRINT_GFP('TOT.COL.LIQ.WAT ..................','GFP_TCLW ',GFP_TCLW )
@@ -390,15 +458,11 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('TEMP.SNOWLAYER  ..................','GFP_TSN  ',GFP_TSN  )
   CALL PRINT_GFP('T.SOLAR.RAD.    ..................','GFP_TSR  ',GFP_TSR  )
   CALL PRINT_GFP('TOP SOLAR  CLEAR..................','GFP_TSRC ',GFP_TSRC )
-  CALL PRINT_GFP('TOP SOLAR  CLEAR..................','GFP_TSRC ',GFP_TSRC )
   CALL PRINT_GFP('T.THERMAL.RAD.  ..................','GFP_TTR  ',GFP_TTR  )
-  CALL PRINT_GFP('TOP THERMALCLEAR..................','GFP_TTRC ',GFP_TTRC )
   CALL PRINT_GFP('TOP THERMALCLEAR..................','GFP_TTRC ',GFP_TTRC )
   CALL PRINT_GFP('HIG VEG. TYPE   ..................','GFP_TVH  ',GFP_TVH  )
   CALL PRINT_GFP('LOW VEG. TYPE   ..................','GFP_TVL  ',GFP_TVL  )
   CALL PRINT_GFP('SURF.ROUGHNESS  ..................','GFP_Z0F  ',GFP_Z0F  )
-  CALL PRINT_GFP('Surface PARadiation...............','GFP_SPAR ',GFP_SPAR )
-  CALL PRINT_GFP('Surface UV-B radiation............','GFP_SUVB ',GFP_SUVB )
   CALL PRINT_GFP('Conv.avail.potential energy.......','GFP_CAPE ',GFP_CAPE )
 
   WRITE(UNIT=NULOUT,FMT='(/,'' CUMULATED FLUXES :'')')
@@ -459,6 +523,10 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Top clear sky shortwave radiation.','GFP_CTSOC',GFP_CTSOC)
   CALL PRINT_GFP('Top clear sky longwave radiation..','GFP_CTTHC',GFP_CTTHC)
   CALL PRINT_GFP('Duration of total precipitations..','GFP_CDUTP',GFP_CDUTP)
+  CALL PRINT_GFP('Surface PARadiation...............','GFP_SPAR ',GFP_SPAR )
+  CALL PRINT_GFP('Surface UV-B radiation............','GFP_SUVB ',GFP_SUVB )
+  CALL PRINT_GFP('Surface clear-sky PARadiation.....','GFP_SPARC',GFP_SPARC)
+  CALL PRINT_GFP('TOA incident solar radiation......','GFP_STINC',GFP_STINC)
 
   WRITE(UNIT=NULOUT,FMT='(/,'' INSTANTANEOUS DIAGNOSTICS :'')')
 

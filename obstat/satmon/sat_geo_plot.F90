@@ -25,7 +25,9 @@ PROGRAM sat_geo_plot
 !            20040319   Gerald van der Grijn: METEOSAT-8 added
 !            200502     Gerald van der Grijn: added extra dimension (usage flag)
 !            200504     Gerald van der Grijn: added mode DMSPRAINY and TCWV
-!
+!            200511     Gerald van der Grijn: MTSAT added
+!            20060926   Rossana Dragani: add o3msg mode
+! 
 !===============================================================================
 !
 ! Declarations:
@@ -415,14 +417,6 @@ USE  mod_sat_plot                           ! for autoranging plots
      end if 
      print *,'DEBUG IT*******', i, ichan, chan_index, ' for ', mode
      print *, 'ind ', ind_chan
-     write(clev,'(I2.2)') ichan
-     pres_tt=pres_t(i)/100.
-     pres_bb=pres_b(i)/100.
-     WRITE(ctop,'(F7.2)') pres_tt
-     WRITE(cbot,'(F7.2)') pres_bb
-     cpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
-
-     print*,'cpres ',cpres
 
      DO f=1,nflag
        iflag=isel_flag(f)
@@ -490,42 +484,43 @@ USE  mod_sat_plot                           ! for autoranging plots
          ENDIF
          SELECT CASE(TRIM(mode))
          CASE('geos')
-         write(cdummy,'(I2.2)') ichan
-         cdummy2=""
-         IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
-         IF (satellite >= 50 .and. satellite < 55) THEN
-           IF(ichan == 1) write(cdummy,'(a)')' ,  Channel = WV'
-           IF(ichan == 2) write(cdummy,'(a)')' ,  Channel = IR'
-         ELSEIF ((satellite >= 71 .and. satellite <= 74) .OR. &
-           (satellite >= 55 .and. satellite <= 58))  THEN
-           IF(ichan == 1) write(cdummy,'(a)')' ,  Channel = IR3.9'
-           IF(ichan == 2) write(cdummy,'(a)')' ,  Channel = WV6.2'
-           IF(ichan == 3) write(cdummy,'(a)')' ,  Channel = WV7.3'
-           IF(ichan == 4) write(cdummy,'(a)')' ,  Channel = IR8.7'
-           IF(ichan == 5) write(cdummy,'(a)')' ,  Channel = IR9.7'
-           IF(ichan == 6) write(cdummy,'(a)')' ,  Channel = IR10.8'
-           IF(ichan == 7) write(cdummy,'(a)')' ,  Channel = IR12.0'
-           IF(ichan == 8) write(cdummy,'(a)')' ,  Channel = IR13.4'
-         ELSEIF (satellite == 171) THEN ! MTSAT
-           IF(ichan == 1) write(cdummy,'(a)')' ,  Channel = 10.8'
-           IF(ichan == 2) write(cdummy,'(a)')' ,  Channel = 12.0'
-           IF(ichan == 3) write(cdummy,'(a)')' ,  Channel = 6.8'
-           IF(ichan == 4) write(cdummy,'(a)')' ,  Channel = 3.8'
-         ELSEIF (satellite >= 250 .and. satellite <= 255) THEN
-           IF(ichan == 1) write(cdummy,'(a)')' , Channel = IR3.9'
-           IF(ichan == 2) write(cdummy,'(a)')' , Channel = WV6.7'
-           IF(ichan == 3) write(cdummy,'(a)')' , Channel = IR10.7'
-           IF(ichan == 4) write(cdummy,'(a)')' , Channel = IR12.0'
-         ELSEIF (satellite >= 256 .and. satellite <= 260) THEN
-           IF(ichan == 1) write(cdummy,'(a)')' , Channel = IR3.9'
-           IF(ichan == 2) write(cdummy,'(a)')' , Channel = WV6.7'
-           IF(ichan == 3) write(cdummy,'(a)')' , Channel = IR10.7'
-           IF(ichan == 4) write(cdummy,'(a)')' , Channel = IR13.3'
-         ENDIF
-         ctitle1=TRIM(ctitle1)//TRIM(cdummy)
-         IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
-         ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
-         CASE('noaa','ears','dmsp','dmsprainy','tcwv')
+           write(cdummy,'(I2.2)') ichan
+           cdummy2=""
+           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
+           IF (satellite >= 50 .and. satellite < 55) THEN
+             IF(ichan == 1) write(cdummy,'(a)')' ,  Channel = WV'
+             IF(ichan == 2) write(cdummy,'(a)')' ,  Channel = IR'
+           ELSEIF ((satellite >= 71 .and. satellite <= 74) .OR. &
+             (satellite >= 55 .and. satellite <= 58))  THEN
+             IF(ichan == 1) write(cdummy,'(a)')' ,  Channel = IR3.9'
+             IF(ichan == 2) write(cdummy,'(a)')' ,  Channel = WV6.2'
+             IF(ichan == 3) write(cdummy,'(a)')' ,  Channel = WV7.3'
+             IF(ichan == 4) write(cdummy,'(a)')' ,  Channel = IR8.7'
+             IF(ichan == 5) write(cdummy,'(a)')' ,  Channel = IR9.7'
+             IF(ichan == 6) write(cdummy,'(a)')' ,  Channel = IR10.8'
+             IF(ichan == 7) write(cdummy,'(a)')' ,  Channel = IR12.0'
+             IF(ichan == 8) write(cdummy,'(a)')' ,  Channel = IR13.4'
+	   ELSEIF (satellite == 171) THEN ! MTSAT
+             IF(ichan == 1) write(cdummy,'(a)')' ,  Channel = 10.8'
+             IF(ichan == 2) write(cdummy,'(a)')' ,  Channel = 12.0'
+             IF(ichan == 3) write(cdummy,'(a)')' ,  Channel = 6.8'
+             IF(ichan == 4) write(cdummy,'(a)')' ,  Channel = 3.8'
+           ELSEIF (satellite >= 250 .and. satellite <= 255) THEN
+             IF(ichan == 1) write(cdummy,'(a)')' , Channel = IR3.9'
+             IF(ichan == 2) write(cdummy,'(a)')' , Channel = WV6.7'
+             IF(ichan == 3) write(cdummy,'(a)')' , Channel = IR10.7'
+             IF(ichan == 4) write(cdummy,'(a)')' , Channel = IR12.0'
+           ELSEIF (satellite >= 256 .and. satellite <= 260) THEN
+             IF(ichan == 1) write(cdummy,'(a)')' , Channel = IR3.9'
+             IF(ichan == 2) write(cdummy,'(a)')' , Channel = WV6.7'
+             IF(ichan == 3) write(cdummy,'(a)')' , Channel = IR10.7'
+             IF(ichan == 4) write(cdummy,'(a)')' , Channel = IR13.3'
+           ENDIF
+           ctitle1=TRIM(ctitle1)//TRIM(cdummy)
+           IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
+           ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
+         CASE('noaa','ears','dmsp','dmsprainy','tcwv',&
+          &   'amsre','tmi','ssmis')
            write(cdummy,'(a3,I2.2)')' - ',ichan
 	   ctitle1=TRIM(ctitle1)//TRIM(cdummy)
            cdummy2=""
@@ -539,32 +534,41 @@ USE  mod_sat_plot                           ! for autoranging plots
            IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
            IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
            ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
-         CASE('o3','o3knmi','pwc')
+         CASE('o3','o3msg','o3knmi','pwc','temp')
            cdummy2=""
-           IF (TRIM(cflag(f)) /= "(basic QC)") cdummy2=TRIM(cflag(f))
+           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
            IF (cfieldname_in(jf) == 'number') THEN
              ctitle2=TRIM(cfieldname(jf))//' '//cdummy2
            ELSE
              ctitle2=TRIM(cfieldname(jf))//' '//TRIM(unit)//' '//cdummy2
            ENDIF
            ctitle1=TRIM(ctitle1)//TRIM(cdummy)
-           ctext_h='EXP = '//cexp//', Layer = '//clev//', '//TRIM(cpres)
-         CASE('temp')
+           write(clev,'(I2.2)') ichan
+           pres_tt=pres_t(chan_index)/100.
+           pres_bb=pres_b(chan_index)/100.
+           WRITE(ctop,'(F7.2)') pres_tt
+           WRITE(cbot,'(F7.2)') pres_bb
+           cpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
+           ctext_h=TRIM(ctext)//', Level = '//clev//', '//TRIM(cpres)
+         CASE('gpsro')
+           write(clev,'(I2.2)') ichan
+           cdummy='Level = '//clev//' km'
+           ctext_h=TRIM(ctext_h)//', '//TRIM(cdummy)
            cdummy2=""
-           IF (TRIM(cflag(f)) /= "(basic QC)") cdummy2=TRIM(cflag(f))
-           IF (cfieldname_in(jf) == 'number') THEN
-             ctitle2=TRIM(cfieldname(jf))//' '//cdummy2
-           ELSE
-             ctitle2=TRIM(cfieldname(jf))//' '//TRIM(unit)//' '//cdummy2
-           ENDIF
-           ctitle1=TRIM(ctitle1)//TRIM(cdummy)
-           ctext_h='EXP = '//cexp//', Level = '//clev//', '//TRIM(ADJUSTL(ctop))//' hPa'
+           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
          CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
+	   pres_tt=pres_t(chan_index)/100.
+           pres_bb=pres_b(chan_index)/100.
+           WRITE(ctop,'(F7.2)') pres_tt
+           WRITE(cbot,'(F7.2)') pres_bb
+           cpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
            cdummy='Level = '//TRIM(cpres)
            ctext_h=TRIM(ctext_h)//', '//TRIM(cdummy)
            cdummy2=""
            IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
-           ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
+           cdummy='Level = '//TRIM(cpres)
+           ctext_h=TRIM(ctext_h)//', '//TRIM(cdummy)
+	   ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
          END SELECT
 
 ! do the plotting for one channel and field

@@ -1,4 +1,7 @@
 #!/bin/ksh
+subpid=0
+#trap 'echo "odbdup: Received signal, aborting ..."; [[ $subpid -eq 0 ]] || kill -TERM $subpid ; wait; exit 1' 1 2 3 15
+trap 'echo "odbdup: Received signal, aborting ..."; wait; exit 1' 1 2 3 15
 #begin
 #
 # Usage: odbdup [-c] [-F] -i input_db_dir -o output_db_dir [-l output_dbname] [-D] [-L] [-r]
@@ -23,6 +26,9 @@
 #           the input (originating) database directory
 #
 # -i input_db_dir  : Input database directory ; name derived from its .dd-file prefix
+#                    Can be supplied multiple times to enable composite database
+#                    Caveat: Multiple -i's disable existing cache/ dirs and dca/ dirs
+#                            Multiple -i's also imply creation of dca/ dir regardless if -D option was used or not
 # -o output_db_dir : Database to be created either copying or symbolically linking the data
 # -c : Copy existing database from input_db_dir to output_db_dir
 #      By default only metadata from the existing database is copied (and renamed), and
@@ -35,18 +41,25 @@
 #      (this option has not been implemented yet due to problems with different symbol names)
 # -r : Retains metadata, but removes data (-links) from output_db_dir. This option
 #      will ignore -c options and symbolic links for data
+# -m : Allow mismatch in database names
+#
+#end
 #
 # Author: Sami Saarinen, ECMWF, 15-Mar-2005 : Initial version
 #                               27-May-2005 : Added doc about options
 #                               27-May-2005 : -D option prevents running the dcagen
 #                               27-May-2005 : -r option retains metadata, but removes data
 #                               27-May-2005 : -L options copies & renames the lib$input_db.a (N/W)
+#                               22-Feb-2006 : Bring over the possible cache/ directory, too
+#                               13-Mar-2006 : Allow multiple -i options to enable composite databases
+#                               03-Apr-2006 : Option -m added
 #
-#end
 #-----------------------------------------------------------------------
 
 set +xv
 set -eu
+
+thisdir=$(pwd)
 
 cmd=$0
 thiscmd=$(basename $0)
@@ -60,16 +73,18 @@ echo "$ARGS"
 
 #-----------------------------------------------------------------------
 
-FLAGS=cDFi:l:L:o:r
+FLAGS=cDFi:l:L:mo:r
 
 copy=0
 dcagen=1
 enforce=0
-input=
+indb=""
+inputdirs=""
 libtoo=0
-output=
-outdb=
+output=""
+outdb=""
 remdata=0
+mismatch=0
 
 abort=no
 while getopts ${FLAGS} i
@@ -78,12 +93,13 @@ do
   c)    copy=1;;
   D)    dcagen=0;;
   F)    enforce=1;;
-  i)    input="$OPTARG";;
+  i)    inputdirs="$inputdirs $OPTARG";;
   l)    outdb="$OPTARG";;
   L)    libtoo=1;;
+  m)    mismatch=1;;
   o)    output="$OPTARG";;
   r)    remdata=1;;
-  \?)	abort=yes; break;;
+  *)	abort=yes; break;;
   esac
 done
 
@@ -94,50 +110,115 @@ if [[ $# -gt 0 ]] ; then
 fi
 
 #-----------------------------------------------------------------------
-
-echo "Copy option (on=1/off=0) : $copy"
-echo "Enforce-option           : $enforce"
-echo "dcagen-option            : $dcagen"
-echo "Library-option           : $libtoo"
-echo "Retain/remove-option     : $remdata"
-
+# Check obvious error(s)
 #-----------------------------------------------------------------------
-
-if [[ -d "$input" ]] ; then
-  ddfile=$(set +e ; \cd $input >/dev/null 2>&1 ; \ls -C1 *.dd 2>/dev/null | head -1)
-else
-  ddfile="$(basename "$input" |  perl -pe 's/\..*//; tr/[a-z]/[A-Z]/; s/_//g').dd"
-fi
-indb=$(basename "$ddfile" .dd)
-indb=$(echo "$indb" | perl -pe 's/\..*//; tr/[a-z]/[A-Z]/; s/_//g')
-ddfile="$indb.dd"
-
-if [[ "$input" = "" ]] ; then
-  echo "***Error: Input database directory must be defined given" >&2
-  abort=yes
-elif [[ ! -d $input ]] ; then
-  echo "***Error: Input database directory does not exist" >&2
-  abort=yes
-elif [[ ! -f $input/$ddfile ]] ; then
-  echo "***Error: Main metadata input file '$input/$ddfile' not found" >&2
-  abort=yes
-fi
 
 if [[ "$outdb" = "" ]] ; then
   outdb=$(basename "$output")
 fi
-outdb=$(echo "$outdb" | perl -pe 's/\..*//; tr/[a-z]/[A-Z]/; s/_//g')
+outdb=$(echo "$outdb" | perl -pe 's/\s+//g; s/\..*//; tr/[a-z]/[A-Z]/; s/[_-]//g')
 
 if [[ "$output" = "" ]] ; then
-  echo "***Error: Output database directory must be defined given" >&2
+  echo "***Error: Output database directory must be given" >&2
   abort=yes
 elif [[ -d $output && $enforce -eq 0 ]] ; then
   echo "***Error: Output database directory already exists. Use -F flag to enforce overwrite" >&2
   abort=yes
 fi
 
-if [[ "$input" = "$output" ]] ; then
-  echo "***Error: Input and output directories must differ" >&2
+if [[ $abort = no ]] ; then
+#- Output database dirs basename cannot contain '-' --> filter them out & reconstruct
+  apath=$(dirname $output)
+  adir=$(basename $output | perl -pe 's/-//g')
+  output="$apath/$adir"
+fi
+
+ninp=0  # Number of input dirs
+indb="" # Input database name
+glbnpools=0
+
+if [[ "$inputdirs" != "" ]] ; then
+  inputdirs=$(\ls -dC1 $inputdirs 2>/dev/null || :)
+  typeset tmp=""
+  typeset d
+  for d in $inputdirs
+  do
+    if [[ -d $d ]] ; then
+      tmp="$tmp $d"
+    fi
+  done
+  inputdirs=$tmp
+fi
+
+refset=0
+refdb=""
+refiom=0
+
+if [[ "$inputdirs" = "" ]] ; then
+  echo "***Error: Input database directory/-ies must be given" >&2
+  abort=yes
+else
+  typeset input
+  for input in $inputdirs
+  do
+    typeset ddfile
+    if [[ -d $input ]] ; then
+      ddfile=$(set +e ; \cd $input >/dev/null 2>&1 ; \ls -C1 *.dd 2>/dev/null | head -1)
+    else
+      ddfile="$(basename "$input" |  perl -pe 's/\s+//g; s/\..*//; tr/[a-z]/[A-Z]/; s/[_-]//g').dd"
+    fi
+    indb=$(basename "$ddfile" .dd)
+    indb=$(echo "$indb" | perl -pe 's/\s+//g; s/\..*//; tr/[a-z]/[A-Z]/; s/[_-]//g')
+    ddfile="$indb.dd"
+
+    typeset iom=0
+
+    if [[ ! -d $input ]] ; then
+     echo "***Error: Input database directory does not exist" >&2
+     abort=yes
+    elif [[ ! -f $input/$ddfile ]] ; then
+      echo "***Error: The main metadata input file '$input/$ddfile' not found" >&2
+      abort=yes
+    else
+      iom=$(head -1 $input/$ddfile | awk 'BEGIN {n=1;} {if (NF >= 3) n=$3;} END {print n;}')
+    fi
+
+    if [[ "$input" = "$output" ]] ; then
+      echo "***Error: Input and output directories must differ" >&2
+      abort=yes
+    fi
+
+    if [[ $abort = no ]] ; then
+      if [[ $refset -eq 0 ]] ; then # set reference database (based on the 1st database in list)
+        refdb=$indb
+	refiom=$iom
+        refset=1
+      fi
+      if [[ $iom -ne $refiom ]] ; then
+        echo "***Error: Reference database (at $input) mismatch in I/O-method: Was $iom, expecting $refiom"
+        abort=yes
+      fi
+
+      if [[ "$indb" != "$refdb" ]] ; then
+        if [[ $mismatch -eq 0 ]] ; then
+          echo "***Error: Reference database name mismatch (at $input): Was '$indb', expecting '$refdb'"
+          abort=yes
+        else
+          echo "***Warning: Reference database name mismatch (at $input): Was '$indb', expecting '$refdb'"
+        fi
+      fi
+    fi
+
+    if [[ $abort = no ]] ; then
+      typeset npools=$(head -5 $input/$ddfile | tail -1)
+      ((glbnpools+=npools))
+      ((ninp+=1))
+    fi
+  done
+fi
+
+if [[ $abort = no && $glbnpools -eq 0 ]] ; then
+  echo "***Error: Global number of input pools cannot be zero" >&2
   abort=yes
 fi
 
@@ -156,62 +237,137 @@ mkdir -p $output || {
 
 #-----------------------------------------------------------------------
 
-input=$(\cd $input >/dev/null 2>&1 ; echo $(pwd))
-output=$(\cd $output >/dev/null 2>&1 ; echo $(pwd))
+echo "Copy option (on=1/off=0) : $copy"
+echo "Enforce-option           : $enforce"
+echo "dcagen-option            : $dcagen"
+echo "Library-option           : $libtoo"
+echo "Retain/remove-option     : $remdata"
+echo "Allow DB-name mismatches : $mismatch"
 
 #-----------------------------------------------------------------------
 
-echo " Input database=$indb  at '$input'"
+output=$(\cd $output >/dev/null 2>&1 ; echo $(pwd))
 echo "Output database=$outdb at '$output'"
 
+echo "Number of input databases = $ninp"
+
 #-----------------------------------------------------------------------
 
-cd $input
-for sfx in dd sch flags iomap
+meta="dd sch flags iomap"
+
+if [[ $refiom -eq 4 ]] ; then
+  echo "2" > $output/$outdb.iomap # use I/O-map file format#2
+fi
+
+typeset nglb=1
+typeset input
+for input in $inputdirs
 do
-  filein=$indb.$sfx
-  fileout=$outdb.$sfx
-  if [[ -f $filein ]] ; then
-    cp $filein $output/$fileout
-    chmod u+w $output/$fileout
-  fi
-done
+  cd $thisdir
+  input=$(\cd $input >/dev/null 2>&1 ; echo $(pwd)) # becomes absolute path
 
-if [[ $remdata -eq 0 ]] ; then
+  typeset ddfile
   cd $input
-  if [[ $copy -eq 1 ]] ; then # copying
-    for d in [0-9]*
+  ddfile=$(\ls -C1 *.dd 2>/dev/null | head -1)
+  indb=$(basename "$ddfile" .dd)
+  indb=$(echo "$indb" | perl -pe 's/\s+//g; s/\..*//; tr/[a-z]/[A-Z]/; s/[_-]//g')
+
+  cd $thisdir
+
+  echo " Input database=$indb at '$input'"
+
+  if [[ "$meta" != "" ]] ; then
+    cd $thisdir
+    cd $input
+    for sfx in $meta
     do
-      if [[ -d $d ]] ; then
-        cp -r $d $output &
+      filein=$indb.$sfx
+      fileout=$outdb.$sfx
+      if [[ -f $filein ]] ; then
+        if [[ $sfx = iomap && $refiom -eq 4 ]] ; then
+          echo "$input/$filein" >> $output/$outdb.iomap
+        else
+          cp $filein $output/$fileout
+          chmod u+w $output/$fileout
+        fi
       fi
     done
-    wait
-    find $output -print | xargs chmod u+w
-  else # symbolic links (the default)
-    for d in [0-9]*
-    do
-      if [[ -d $d ]] ; then
-        ln -s $input/$d $output
+  fi # if [[ "$meta" != "" ]] ; then
+
+  if [[ $remdata -eq 0 ]] ; then
+    cd $thisdir
+    cd $input
+    typeset npools=$(head -5 $indb.dd | tail -1)
+    if [[ $copy -eq 1 ]] ; then # copying
+      if [[ $ninp -eq 1 && -d cache ]] ; then
+        cp -r cache $output &
       fi
-    done
+      typeset d=1
+      while [[ $d -le $npools ]]
+      do
+        if [[ -d $d ]] ; then
+          cp -r $d $output/$nglb &
+        fi
+        ((d+=1))
+        ((nglb+=1))
+      done
+      wait
+      find $output -print | xargs chmod u+w
+    else # symbolic links (the default)
+      if [[ $ninp -eq 1 && -d cache ]] ; then
+        thedir=$(\cd cache >/dev/null 2>&1; /bin/pwd 2>/dev/null || pwd)
+        ln -s $thedir $output
+      fi
+      typeset d=1
+      while [[ $d -le $npools ]]
+      do
+        if [[ -d $d ]] ; then
+          thedir=$(\cd $d >/dev/null 2>&1; /bin/pwd 2>/dev/null || pwd)
+          ln -s $thedir $output/$nglb
+        fi
+        ((d+=1))
+        ((nglb+=1))
+      done
+    fi
+  else
+    echo "***Warning: -r option given ==> only metadata will be available for output db, not the actual data"
+  fi # if [[ $remdata -eq 0 ]] ; then ... else
+
+  if [[ $refiom -eq 4 ]] ; then
+    meta="iomap"
+  else
+    meta=""
   fi
-else
-  echo "***Warning: -r option employed ==> no data will be available for output db (only metadata)"
-fi
+done # for input in $inputdirs
 
-cd $input
-if [[ -d dca ]] ; then
-  rm -rf $output/dca 2>/dev/null || :
-  cp -r dca $output
+if [[ $ninp -gt 1 ]] ; then
+# Fiddle with number of pools
+  cd $thisdir
   cd $output
-  find dca -print | xargs chmod u+w
-  dcafix
+  awk '{ if (NR == 5) { print '"$glbnpools"'; } else { print; }}' < $outdb.dd > $outdb.dd.tmp
+  \mv $outdb.dd.tmp $outdb.dd
+else
+# Copy existing dca/ dir to output dir
+  cd $thisdir
+  cd $input
+  if [[ -d dca ]] ; then
+    rm -rf $output/dca 2>/dev/null || :
+    cp -r dca $output
+    cd $thisdir
+    cd $output
+    find dca -print | xargs chmod u+w
+    dcafix
+  fi
 fi
 
+cd $thisdir
 cd $output
 if [[ $dcagen -eq 1 && ! -d dca ]] ; then
-  dcagen -F -n
+  echo "Generating direct column access -indices. This may take a while ..."
+  dcagen -F -n -z &
+  subpid=$!
+  wait
+  subpid=0
 fi
 create_ioassign -l $outdb
 

@@ -45,6 +45,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !---------------------------------------------------------------------------
 
  USE odb_module
+ USE mpl_module
  USE init_module
  USE bufr_module
  USE varindex_module
@@ -53,10 +54,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
                   & OML_INIT_LOCK, OML_SET_LOCK, OML_UNSET_LOCK
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
-#ifdef NAG
- use f90_unix_env,  only: iargc, getarg
- use f90_unix_proc, only: sleep
-#endif
     implicit none
 
 
@@ -74,9 +71,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     INTEGER(KIND=JPIM)                 :: i,j,jj
     INTEGER(KIND=JPIM)                 :: n
     INTEGER(KIND=JPIM)                 :: narg
-#ifndef NAG
-    INTEGER(KIND=JPIM)                 :: iargc
-#endif
     INTEGER(KIND=JPIM)                 :: iunit
     INTEGER(KIND=JPIM)                 :: idb_len
     INTEGER(KIND=JPIM)                 :: pool_size,pool_no
@@ -90,15 +84,18 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     INTEGER(KIND=JPIM)                 :: IDUMMY1, IDUMMY2, IDUMMY3, IDUMMY4
 
     character(len=256), dimension(300) :: carg
-    character(len=10)                 :: copen
-    character(len=256)                :: file
-    character(len=20)                 :: cdigit
+    character(len=10)                  :: copen
+    character(len=256)                 :: file
+    character(len=20)                  :: cdigit
+    character(len=3)                   :: feedback_input
    
+    character(len=3)                   :: update_no
+
     INTEGER(KIND=JPIM)                 :: no_messages
-    character(len=6)        :: no_mess
+    character(len=6)                   :: no_mess
 
     INTEGER(KIND=JPIM), parameter      :: nmax_stype = 255
-    logical                   :: lstype(nmax_stype), LL_error, LLrepack
+    logical                            :: lstype(nmax_stype), LL_error, LLrepack
     INTEGER(KIND=JPIM)                 :: istype, istype_prev
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE_OMP
@@ -106,6 +103,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     INTEGER(KIND=JPIM)                 :: INUMT, IT, number_of_pools_actual, izero
     INTEGER(KIND=JPIM), allocatable    :: pool_list(:)
     INTEGER(KIND=OML_LOCK_KIND), allocatable :: ilock(:)
+
+    IF (LHOOK) CALL DR_HOOK('BUFR2ODB',0,ZHOOK_HANDLE)
 
 !----------------------------------------------------------------------------------
 !   Initialize parallel processing
@@ -116,11 +115,44 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
     rc=ODB_init(myproc=myproc,nproc=nproc,pid=pid)
 
-    IF (LHOOK) CALL DR_HOOK('BUFR2ODB',0,ZHOOK_HANDLE)
-
 !----------------------------------------------------------------------------------
 
+!   type of input file ( feedback ?)
+
+    feedback=.false.
+
+    call codb_getenv("FEEDBACK_INPUT",feedback_input)
+    if(feedback_input=="yes" .or. feedback_input=="YES") feedback=.true.
+    print*,'feedback_input=',feedback_input
+
+
+    number_of_updates = 0
+
+    if (feedback) then
+      call codb_getenv("MXUP_TRAJ",update_no)
+      if (update_no /= ' ') read(update_no,*) number_of_updates
+      number_of_updates = max(0,number_of_updates)
+    endif    
+
+!   if(number_of_updates == 0) number_of_updates=2
+    print*,'number_of_updates=',number_of_updates
+
+!   type of input file ( feedback ?)
+
+    feedback=.false.
+
+    call getenv("FEEDBACK_INPUT",feedback_input)
+    if(feedback_input=="yes" .or. feedback_input=="YES") feedback=.true.
+    print*,'feedback_input=',feedback_input
+
+    call getenv("MXUP_TRAJ",update_no)
+    read(update_no,*) number_of_updates
+    
+!   if(number_of_updates == 0) number_of_updates=2
+    print*,'number_of_updates=',number_of_updates
+
 !   Get program arguments
+
 
     imodlev = 0 ! No. of model levels (sensed from $LEVELS)
     call codb_getenv("LEVELS",cdigit)
@@ -136,12 +168,12 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     file=' '
     input_file=' '
 
-    narg=iargc()
+    narg=MPL_iargc()
     LL_error = (narg < 2)
 
     narg = min(narg,size(carg))
     do  j=1,narg
-      call getarg(j,carg(j))
+      call MPL_getarg(j,carg(j))
     end do
 
     copen='UNKNOWN'
@@ -498,6 +530,37 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
            call bexit(2)
         end if
 
+      case ( 49 )
+
+!       SSMIS brightnes temperatures for 24  channels
+
+        call bufr2odb_ssmis(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_ssmis'
+           call bexit(2)
+        end if
+
+
+      case ( 59 )
+
+!       AMSRE brightness temperatures for 12 channels
+
+        call bufr2odb_amsre(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_amsre'
+           call bexit(2)
+        end if
+
+      case ( 129 )
+
+!       TMI brightness temperatures for 9 channels
+
+        call bufr2odb_tmi(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_tmi'
+           call bexit(2)
+        end if
+
       case ( 140 )
 
 !       Metar data
@@ -526,6 +589,30 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !       ---------
 
         call bufr2odb_paob(h,n,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_paob'
+           call bexit(2)
+        end if
+
+
+      case ( 250 )
+
+!       Radio occultation data
+!       ----------------------
+
+        call bufr2odb_radio(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_paob'
+           call bexit(2)
+        end if
+
+
+      case ( 240 ) 
+
+!        IASI data
+!       ----------------------
+
+        call bufr2odb_iasi(h,n,thinning,ierr)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_paob'
            call bexit(2)
@@ -607,7 +694,7 @@ if (myproc == 1) then
   write(0,*)'      -n          -- new db created, default=unknown'
   write(0,*)'      db          -- data base name, default=ECMA'
 else
-  call sleep(20)
+  call codb_sleep(20)
 endif
 END SUBROUTINE usage
 

@@ -1,4 +1,4 @@
-SUBROUTINE JBVCOR_WAVELETIN (KSCALE,YD_PCV,PSPA3JB,PSPA2JB)
+SUBROUTINE JBVCOR_WAVELETIN (KSCALE,YD_PCV,PSPA3,PSPA2)
 
 !**** *JBVCOR_WAVELETIN*    - "Wrapper" for wavelet Jb grid space computations
 
@@ -6,17 +6,17 @@ SUBROUTINE JBVCOR_WAVELETIN (KSCALE,YD_PCV,PSPA3JB,PSPA2JB)
 !     --------
 
 !        Multiple-resolution grid space computations for wavelet Jb.
-!        Adds to PSPA3JB and PSPA2JB the contribution from scale KSCALE.
+!        Adds to PSPA3 and PSPA2 the contribution from scale KSCALE.
 
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *JBVCOR_WAVELETIN* (KSCALE,PCV,PSPA3JB,PSPA2JB)
+!        *CALL* *JBVCOR_WAVELETIN* (KSCALE,PCV,PSPA3,PSPA2)
 
 !     KSCALE    :  Wavelet scale (or 0 to indicate full model resolution)
 !     PCV       :  Input control vector
-!     PSPA3JB   :  Contribution from scale KSACALE is added to PSPA3JB on return
-!     PSPA2JB   :  Contribution from scale KSACALE is added to PSPA2 on return
+!     PSPA3   :  Contribution from scale KSACALE is added to PSPA3 on return
+!     PSPA2   :  Contribution from scale KSACALE is added to PSPA2 on return
 
 !     METHOD.
 !     -------
@@ -57,12 +57,12 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PCV 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3JB(NFLSUR,NSPEC2,NVA3D) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2JB(NSPEC2,NVA2D) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NVA3D) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2(NSPEC2,NVA2D) 
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP3(:,:,:), ZGP2(:,:,:), &
                               & ZGT3(:,:), ZGT2(:,:), &
-                              & ZSPA3JB(:,:,:), ZSPA2JB(:,:)
+                              & ZSPA3(:,:,:), ZSPA2(:,:)
 
 INTEGER(KIND=JPIM) :: JKGLO, ICEND, IBL, IOFF, &
  & IGPTOT, INGPBLKS, ISTART, JFLD, IEND  
@@ -136,19 +136,19 @@ DEALLOCATE (ZGT2)
 DEALLOCATE (ZGT3)
 !$OMP END PARALLEL
 
-!    Transform to spectral space, perform the convolution and add in to PSPA3JB and PSPA2JB
+!    Transform to spectral space, perform the convolution and add in to PSPA3 and PSPA2
 
-ALLOCATE (ZSPA3JB(NFLSUR,NSPEC2,NVA3D))
-ALLOCATE (ZSPA2JB(NSPEC2,NVA2D))
+ALLOCATE (ZSPA3(NFLSUR,NSPEC2,NVA3D))
+ALLOCATE (ZSPA2(NSPEC2,NVA2D))
 
-CALL TRANSDIR_WAVELET (KSCALE, ZSPA3JB, ZSPA2JB, ZGP3, ZGP2)
-CALL WAVXFORM (KSCALE,ZSPA3JB,ZSPA2JB)
+CALL TRANSDIR_WAVELET (KSCALE, ZSPA3, ZSPA2, ZGP3, ZGP2)
+CALL WAVXFORM (KSCALE,ZSPA3,ZSPA2)
 
-PSPA3JB(:,:,:) = PSPA3JB(:,:,:) + ZSPA3JB(:,:,:)
-IF (NPSP == 1) PSPA2JB(:,:)   = PSPA2JB(:,:)   + ZSPA2JB(:,:)
+PSPA3(:,:,:) = PSPA3(:,:,:) + ZSPA3(:,:,:)
+IF (NPSP == 1) PSPA2(:,:)   = PSPA2(:,:)   + ZSPA2(:,:)
 
-DEALLOCATE (ZSPA3JB)
-DEALLOCATE (ZSPA2JB)
+DEALLOCATE (ZSPA3)
+DEALLOCATE (ZSPA2)
 
 DEALLOCATE (ZGP2)
 DEALLOCATE (ZGP3)

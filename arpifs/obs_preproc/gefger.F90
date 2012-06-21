@@ -56,6 +56,7 @@ SUBROUTINE GEFGER(KLEN)
 !     M Szyndel 15/8/03:  Use HIRS channels to estimate errors in MSG radiances
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     M Szyndel        23-Mar-2004 Add MTSAT and FY-2
+!     Antje Dethof     12-May-2005 Introduce GRG fields
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,7 +72,8 @@ USE YOMOBSET_THSAFE
 USE YOMTVRAD , ONLY : MSENSOR_METEOSAT   ,MSENSOR_CHANOFFL, &
  & MSENSOR_VTPR1,MSENSOR_VTPR2,MSENSOR_HIRS,MSENSOR_MSU   , &
  & MSENSOR_SSU  ,MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_GOESIMG, &
- & MSENSOR_SSMI, MSENSOR_MSG, MSENSOR_MTSATIMG, MSENSOR_VISSR
+ & MSENSOR_SSMI, MSENSOR_MSG, MSENSOR_MTSATIMG, MSENSOR_VISSR, &
+ & MSENSOR_SSMIS, MSENSOR_TMI, MSENSOR_AMSRE, MSENSOR_MHS
 USE YOMCOCTP , ONLY : NSATEM   ,NSSMI    ,NGTHRB   
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMVNMB  , ONLY : NVNUMB
@@ -79,14 +81,14 @@ USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMGEM   , ONLY : VBH      ,VAH
 USE YOMGRB   , ONLY : NGRBT    ,NGRBU    ,NGRBV    ,NGRBQ    ,&
  & NGRBLNSP ,NGRBGH   ,NGRBTBT  ,NGRBTCWV ,NGRBO3   ,&
- & NGRBTCO3,NGRBR  
+ & NGRBTCO3, NGRBR ,NGRBGRG                                
 USE YOMDB
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMFGER  , ONLY : JPMAXVAR ,MNROWS  ,MNVARS  ,MNFLDS  ,&
  & MNPTE   ,MNLEVMX  ,MLONE   ,MFIELDS ,MNLEVS  ,&
  & RZLATE  ,RZLON0E  ,RZDLONE ,RZA     ,RZB     ,RZEGRID  
 USE GOMS  , ONLY : YGOMUA,YGOMS
-
+USE YOM_YGFL , ONLY : JPGRG
 USE MPL_MODULE
 USE YOMOML
 
@@ -99,12 +101,18 @@ INTEGER(KIND=JPIM) :: ICDTYPE, ICH, ICMCH, ICMVCO,&
  & INLEVM,  INLV,  IOBTYP, &
  & ISENSOR, ITLEV, IVAR, IVGH, &
  & IVLNSP, IVO3, IVQ, IVR, IVT, IVTBT, IVTCO3, IVTCWV, &
+ & IVAERSM, &  
  & IVU, IVV, JLEV, JNLV, JOBS, JSET, JVAR, &
  & IDEVN1, IDEV17, IDSTAT, IDREJ, INSTA, IDSTA(4), &
- & IMAPOMM, ITID
+ & IMAPOMM, ITID, JGRG
+
+INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: IVGRG
 
 LOGICAL :: LLGH, LLLNSP, LLO3, LLQ, LLRAD1C, LLT, LLTBT,&
- & LLTCO3, LLTCWV, LLU, LLV, LLVINT, LLR  
+ & LLTCO3, LLTCWV, LLU, LLV, LLVINT, LLR, &
+ & LLAERSM, LLAERLG  
+
+LOGICAL, DIMENSION(JPGRG) :: LLGRG
 
 REAL(KIND=JPRB) :: Z, ZCMPPP(1,1), ZCMPRL, ZESOP, ZEXP, ZFGEMIN,&
  & ZFGER, ZMODPS, ZOBLAT(1), ZOBLON(1), ZQS, ZTTT(1,1), &
@@ -164,6 +172,12 @@ LLGH = .FALSE.
 LLTBT   = .FALSE.
 LLTCWV  = .FALSE.
 LLTCO3  = .FALSE.
+LLAERSM = .FALSE.
+LLAERLG = .FALSE.
+DO JGRG=1,JPGRG
+  LLGRG(JGRG) = .FALSE.
+ENDDO
+
 
 !           1.5   SETUP LOGICAL PARAMETERS AND INFORM
 
@@ -225,6 +239,31 @@ DO JVAR = 1, MNVARS
     IVTCO3  = JVAR
     WRITE(NULOUT,'(1X,I4,'' T.C. OZONE AT '',I2,'' LEVELS '')')&
      & MFIELDS(JVAR),MNLEVS(JVAR)  
+  ELSEIF(MFIELDS(JVAR) == NGRBGRG(1) ) THEN
+    LLGRG(1)  = .TRUE.
+    IVGRG(1)  = JVAR
+    WRITE(NULOUT,'(1X,I4,'' GRG1   AT '',I2,'' LEVELS '')')&
+     & MFIELDS(JVAR),MNLEVS(JVAR)
+  ELSEIF(MFIELDS(JVAR) == NGRBGRG(2) ) THEN
+    LLGRG(2)  = .TRUE.
+    IVGRG(2)  = JVAR
+    WRITE(NULOUT,'(1X,I4,'' GRG2   AT '',I2,'' LEVELS '')')&
+     & MFIELDS(JVAR),MNLEVS(JVAR)
+  ELSEIF(MFIELDS(JVAR) == NGRBGRG(3) ) THEN
+    LLGRG(3)  = .TRUE.
+    IVGRG(3)  = JVAR
+    WRITE(NULOUT,'(1X,I4,'' GRG3   AT '',I2,'' LEVELS '')')&
+     & MFIELDS(JVAR),MNLEVS(JVAR)
+  ELSEIF(MFIELDS(JVAR) == NGRBGRG(4) ) THEN
+    LLGRG(4)  = .TRUE.
+    IVGRG(4)  = JVAR
+    WRITE(NULOUT,'(1X,I4,'' GRG4   AT '',I2,'' LEVELS '')')&
+     & MFIELDS(JVAR),MNLEVS(JVAR)
+  ELSEIF(MFIELDS(JVAR) == NGRBGRG(5) ) THEN
+    LLGRG(5)  = .TRUE.
+    IVGRG(5)  = JVAR
+    WRITE(NULOUT,'(1X,I4,'' GRG5   AT '',I2,'' LEVELS '')')&
+     & MFIELDS(JVAR),MNLEVS(JVAR)
   ENDIF
 ENDDO
 
@@ -381,11 +420,66 @@ SET_LOOP: DO JSET = 1, OBSET(ITID)%NSETOT
             ELSEIF(ISENSOR == MSENSOR_VTPR1 .OR. ISENSOR == MSENSOR_VTPR2) THEN
               IF(ICMCH == 7) ICMCH=12                ! VTPR WV like HIRS-12
             ELSEIF(ISENSOR == MSENSOR_HIRS .OR. ISENSOR == MSENSOR_MSU &
-               & .OR.  ISENSOR == MSENSOR_SSU  .OR. ISENSOR == MSENSOR_AMSUA &
-               & .OR.  ISENSOR == MSENSOR_AMSUB) THEN  
+               & .OR.  ISENSOR == MSENSOR_SSU   .OR. ISENSOR == MSENSOR_AMSUA &
+               & .OR.  ISENSOR == MSENSOR_AMSUB .OR. ISENSOR == MSENSOR_MHS) THEN  
               ICMCH=ICMCH+MSENSOR_CHANOFFL(ISENSOR)  ! Add channel offset
             ELSEIF(ISENSOR == MSENSOR_SSMI) THEN
-              ICMCH=ICMCH+47                         ! Appended after AMSUB
+              ICMCH=ICMCH+47                         ! Appended after AMSUB/MHS
+            ELSEIF(ISENSOR == MSENSOR_SSMIS) THEN
+              SELECT CASE (ICMCH)
+               CASE(1,2,3,4)
+                 ICMCH=29+ICMCH                      ! AMSU-A 3-6
+               CASE(5,6,7)
+                 ICMCH=30+ICMCH                      ! AMSU-A 8-10
+               CASE(8)
+                 ICMCH=44                            ! AMSU-B 2
+               CASE(9)
+                 ICMCH=47                            ! AMSU-B 5
+               CASE(10)
+                 ICMCH=46                            ! AMSU-B 4
+               CASE(11)
+                 ICMCH=45                            ! AMSU-B 3
+               CASE(12)
+                 ICMCH=49                            ! SSMI 2
+               CASE(13)
+                 ICMCH=48                            ! SSMI 1
+               CASE(14)
+                 ICMCH=50                            ! SSMI 3
+               CASE(15)
+                 ICMCH=52                            ! SSMI 5
+               CASE(16)
+                 ICMCH=51                            ! SSMI 4
+               CASE(17)
+                 ICMCH=53                            ! SSMI 6
+               CASE(18)
+                 ICMCH=54                            ! SSMI 7
+               CASE(19,20,21)
+                 ICMCH=0                             ! WIll default to 3.0 K
+               CASE(22)
+                 ICMCH=41                            ! AMSU-A 14
+               CASE(23)
+                 ICMCH=40                            ! AMSU-A 13
+               CASE(24)
+                 ICMCH=39                            ! AMSU-A 12
+              END SELECT
+            ELSEIF(ISENSOR == MSENSOR_AMSRE) THEN
+              SELECT CASE (ICMCH)
+               CASE(1,2,3,4)
+                 ICMCH=0                             ! WIll default to 3.0 K
+               CASE(5,6,7)
+                 ICMCH=43+ICMCH                      ! SSMI 1-3
+               CASE(8)
+                 ICMCH=50                            ! SSMI 3
+               CASE(9,10,11,12)
+                 ICMCH=42+ICMCH                      ! SSMI 4-7
+              END SELECT
+            ELSEIF(ISENSOR == MSENSOR_TMI) THEN
+              SELECT CASE (ICMCH)
+               CASE(1,2)
+                 ICMCH=0                             ! WIll default to 3.0 K
+               CASE(3,4,5,6,7,8,9)
+                 ICMCH=45+ICMCH                      ! SSMI 1-7
+              END SELECT
             ELSE
               ICMCH=0                                ! WIll default to 10.0 K
             ENDIF
@@ -504,6 +598,13 @@ SET_LOOP: DO JSET = 1, OBSET(ITID)%NSETOT
         IVAR = IVTBT
         LLVINT = .FALSE.
         ZFGEMIN=0.01_JPRB
+
+!              2.14.11 AEROSOL OPTICAL DEPTH 
+      ELSEIF(ICMVNM == NVNUMB(78) .AND. LLAERSM) THEN
+        IVAR = IVAERSM
+        LLVINT = .FALSE.
+        ZFGEMIN=0.01_JPRB
+
       ENDIF
 
 !           2.15  ALLOCATE AND FILL ARRAYS
@@ -619,7 +720,11 @@ SET_LOOP: DO JSET = 1, OBSET(ITID)%NSETOT
         ELSEIF(ICMVNM == NVNUMB(68) .AND. LLTCO3) THEN
           ZVALM(1) = ZIGRID(1,1+IFLDOFF(IVAR))
 
-!              2.18.6 GROUND-BASED GPS
+!              2.18.6 AEROSOL OPTICAL DEPTH
+        ELSEIF(ICMVNM == NVNUMB(78)) THEN
+          ZVALM(1)=3._JPRB 
+
+!              2.18.7 GROUND-BASED GPS
         ELSEIF(ICMVNM == NVNUMB(75)) THEN
           ZVALM(1) = 0.0124_JPRB
 

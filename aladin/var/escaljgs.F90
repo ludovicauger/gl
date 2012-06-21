@@ -50,7 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NMSMAX
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NCNTVAR
-USE YOMSPJB  , ONLY : SPA3JB, SPA2JB
+USE YOMSPJB  , ONLY : SPJB
 USE YOMLAP   , ONLY :     NVALUE   
 USE YEMLAP   , ONLY : MVALUE
 USE YOMJG    , ONLY : FGSCNM3D, FGSCNM2D, N_SPJB_VARS ,SPJB_VARS_INFO
@@ -83,8 +83,8 @@ IF (NCNTVAR == 1) THEN
           IN=NVALUE(JSP)
           IM=MVALUE(JSP)
           IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-          SPA2JB(JSP,IPTJB) = &
-            & FGSCNM2D(IKSTAR,IPTJB)*SPA2JB(JSP,IPTJB)**2
+          SPJB%SP2D(JSP,IPTJB) = &
+            & FGSCNM2D(IKSTAR,IPTJB)*SPJB%SP2D(JSP,IPTJB)**2
         ENDDO
       ENDIF
     ELSE
@@ -94,8 +94,8 @@ IF (NCNTVAR == 1) THEN
         IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
         DO JLEV=1,NFLEVL
           ILEVO=MYLEVS(JLEV)
-          SPA3JB(JLEV,JSP,IPTJB) = &
-            & FGSCNM3D(ILEVO,IKSTAR,IPTJB)*SPA3JB(JLEV,JSP,IPTJB)**2
+          SPJB%SP3D(JLEV,JSP,IPTJB) = &
+            & FGSCNM3D(ILEVO,IKSTAR,IPTJB)*SPJB%SP3D(JLEV,JSP,IPTJB)**2
         ENDDO
       ENDDO
     ENDIF
@@ -109,11 +109,11 @@ ELSEIF (NCNTVAR == 2) THEN
 !              ----------------------------------------------------
 
   DO JSP=1,NSPEC2
-    SPA3JB(:,JSP,:) = 1.0_JPRB
+    SPJB%SP3D(:,JSP,:) = 1.0_JPRB
   ENDDO
 
   DO JSP=1,NSPEC2
-    SPA2JB(JSP,:) = 1.0_JPRB
+    SPJB%SP2D(JSP,:) = 1.0_JPRB
   ENDDO
 
 !    -------------------------------------------------------------

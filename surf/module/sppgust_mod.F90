@@ -1,11 +1,9 @@
 MODULE SPPGUST_MOD
 CONTAINS
 SUBROUTINE SPPGUST(KIDIA, KFDIA, KLON &
- & , PUMLEV, PVMLEV, PGEOMLEV &
- & , PZ0MM, PZDL &
- & , PBUOM, PUCURR, PVCURR &
+ & , PZ0MM, PBUOM, PUSTAR, PU10M, PV10M  &
  ! OUTPUTS
- & , PMEAN, PGUST, PZIDLWV)  
+ & , PGUST, PZIDLWV)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -31,7 +29,7 @@ USE YOS_EXC   , ONLY : RKAP     ,REPDU2
 !     S. Abdalla (ECMWF) 27.11.01: passing Zi/L (PZIDLWV) to wave model   
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     P. Viterbo  ECMWF  12/05/2005 Externalize SURF (based on vdfppgust)
-!     A. Beljaars / T. Stockdale  05/01/2006   Ocean surface currents
+!     A. Beljaars ECMWF  18/02/2006 Revised gust to accomodate stochastic physics
 
 !     PURPOSE
 !     -------
@@ -51,16 +49,14 @@ USE YOS_EXC   , ONLY : RKAP     ,REPDU2
 
 !     INPUT PARAMETERS (REAL):
 
-!     *PUMLEV*       U-COMPONENT WIND AT T-1
-!     *PVMLEV*       V-COMPONENT WIND AT T-1
-!     *PGEOMLEV*     GEOPOTENTIAL AT T-1
 !     *PZ0MM*        AERODYNAMIC ROUGHNESS LENGTH
-!     *PZDL*         ZNLEV+Z0M DEVIDED BY OBUKHOV LENGTH
 !     *PBUOM*        BUOYANCY FLUX
+!     *PUSTAR*       FRICTION VELOCITY
+!      PU10M         U-COMPONENT WIND AT 10 M                         m/s
+!      PV10M         V-COMPONENT WIND AT 10 M                         m/s
 
 !     OUTPUT PARAMETERS (REAL):
 
-!     *PMEAN*        AREA AVERAGED WIND SPEED AT 10 M INTERP. FROM KLEV
 !     *PGUST*        WIND GUST AT 10 M
 !     *PZIDLWV*      Zi/L used for gustiness in wave model
 !                    NOTE: Only negative values of Zi/L are passed through
@@ -78,15 +74,11 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ0MM(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PZDL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUOM(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMEAN(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUOM(:)  
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTAR(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PU10M(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV10M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGUST(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZIDLWV(:) 
 
@@ -99,10 +91,9 @@ INTEGER(KIND=JPIM) :: JL
 
 REAL(KIND=JPRB) ::  Z10M, Z10MP, &
  & ZDL, &
- & ZL, ZNLEV, ZCON2, ZCON11, ZUGN1,&
- & ZPRM0, ZPR1, ZPRM1, ZPRM10,&
- & ZUGN, ZCZI, ZUSTAR,ZWST2,&
- & Z1D3, ZIPBL, ZIDL, ZU10, ZV10, ZOROC, ZLN10, ZLNNLEV
+ & ZL, ZNLEV, &
+ & ZUGN, ZCZI, ZUSTAR,&
+ & Z1D3, ZIPBL, ZIDL, ZFF10, ZOROC  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcsvdfs.h"
@@ -150,19 +141,7 @@ ZUGN=7.71_JPRB
 ZCZI=0.5_JPRB/12._JPRB
 Z1D3=1._JPRB/3._JPRB
 ZIPBL=1000._JPRB
-ZCON2=2.0_JPRB/3._JPRB
-ZCON11=EXP(ZUGN*RKAP)
 
-DO JL=KIDIA,KFDIA
-  IF (PBUOM(JL)  <=  0.0_JPRB) THEN
-    ZWST2=0.0_JPRB
-  ELSE
-    ZWST2=(PBUOM(JL)*ZIPBL)**ZCON2
-  ENDIF
-  ZFKLEV(JL)=SQRT(MAX(REPDU2,(PUMLEV(JL)-PUCURR(JL))**2&
-   & +(PVMLEV(JL)-PVCURR(JL))**2+ZWST2))
-  PZIDLWV(JL)=0.0_JPRB
-ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -170,51 +149,18 @@ ENDDO
 !             ---------------------------------
 
 DO JL=KIDIA,KFDIA
-  ZNLEV=PGEOMLEV(JL)/RG+PZ0MM(JL)
-  ZDL=PZDL(JL)
-  ZL=ZNLEV/PZDL(JL)
-
-  IF (PZDL(JL)  >  RCHBHDL) THEN
-    ZNLEV=RCHBHDL*ZL+PZ0MM(JL)
-    ZDL=ZNLEV/ZL
-  ENDIF
-
-  Z10MP =Z10M+PZ0MM(JL)
-  IF (Z10MP/ZL  >  RCHBHDL) THEN
-    Z10MP=RCHBHDL*ZL+PZ0MM(JL)
-  ENDIF
-
-  IF (PZDL(JL)  >  0.0_JPRB) THEN
-    ZPRM10=PSIMS(ZDL*Z10MP/ZNLEV)
-    ZPRM1 =PSIMS(ZDL)
-    ZPRM0 =PSIMS(ZDL*PZ0MM(JL)/ZNLEV)
-  ELSE
-    ZPRM10=PSIMU(ZDL*Z10MP/ZNLEV)
-    ZPRM1 =PSIMU(ZDL)
-    ZPRM0 =PSIMU(ZDL*PZ0MM(JL)/ZNLEV)
-  ENDIF
 
 !     AREA AVERAGE OF ABSOLUTE 10 M (TO BE USED FOR GUSTS)
 
-  ZLNNLEV=(LOG(ZNLEV/PZ0MM(JL))-ZPRM1+ZPRM0)/RKAP
-  ZLN10=(LOG(Z10MP/PZ0MM(JL))-ZPRM10+ZPRM0)/RKAP
-  ZUSTAR=ZFKLEV(JL)/ZLNNLEV
-  ZU10=(PUMLEV(JL)-PUCURR(JL))*ZLN10/ZLNNLEV+PUCURR(JL)
-  ZV10=(PVMLEV(JL)-PVCURR(JL))*ZLN10/ZLNNLEV+PVCURR(JL)
-
+  ZUSTAR=PUSTAR(JL)
   ZIDL=-ZIPBL*RKAP*PBUOM(JL)/ZUSTAR**3
-  PMEAN(JL)=SQRT(ZU10**2+ZV10**2)
+  ZFF10=SQRT(PU10M(JL)**2+PV10M(JL)**2)
 
-! ZUGN1=ZUGN for small PZOMM; The logarithmic term is to correct for irrealistic 
-!          results over orography; based on idea that gust should 
-!          correpond to logarithmic wind at some height. Results are 
-!          not expected to have much value over orography. 
-
-  ZUGN1=LOG((ZOROC*ZCON11+PZ0MM(JL))/(ZOROC+PZ0MM(JL)))/RKAP
   IF (ZIDL >= 0.) THEN
-    PGUST(JL)=PMEAN(JL)+ZUSTAR*ZUGN1
+    PGUST(JL)=ZFF10+ZUSTAR*ZUGN
+    PZIDLWV(JL)=0.0_JPRB
   ELSE
-    PGUST(JL)=PMEAN(JL)+ZUSTAR*ZUGN1*(1.0_JPRB-ZCZI*ZIDL)**Z1D3
+    PGUST(JL)=ZFF10+ZUSTAR*ZUGN*(1.0_JPRB-ZCZI*ZIDL)**Z1D3
     PZIDLWV(JL)=ZIDL  ! NOTE: Only negative values of Zi/L are
                       !       passed to wave model through PZIDLWV 
   ENDIF

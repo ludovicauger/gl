@@ -13,6 +13,10 @@ static void omp_unset_lock(o_lock_t *lock) { }
 static int omp_get_max_threads(void) { return 1; }
 static int omp_get_thread_num(void) { return 0; }
 
+#if defined(xl__trbk_)
+#undef xl__trbk_
+#endif
+
 void
 xl__trbk_() 
 { 
@@ -64,6 +68,12 @@ coml_init_lockid_(o_lock_t *mylock)
 }
 
 void 
+coml_init_lockid_with_name_(o_lock_t *mylock, const char *name, int name_len)
+{ 
+  omp_init_lock(mylock);
+}
+
+void 
 coml_set_lockid_(o_lock_t *mylock)
 { 
   omp_set_lock(mylock);
@@ -89,6 +99,7 @@ int get_max_threads_()
   return omp_get_max_threads();
 }
 
+#if 1
 /* Linking with shareable libs can cause run-time relocation errors to occur 
    with come executable unless the following dummies are defined */
 
@@ -100,3 +111,31 @@ void pgf90_compiled() { /* printf("pgf90_compiled()\n"); */ }
    Happens due to extern stmts in setup_sort.c */
 void rsort32_ibm_()   { printf("rsort32_ibm_()\n"); }
 void rsort32_()       { printf("rsort32_()\n"); }
+
+/* cdrhook.h */
+
+int drhook_lhook = 0;
+
+void
+Dr_Hook(const char *name, int option, double *handle, 
+	const char *filename, int sizeinfo,
+	int name_len, int filename_len) { }
+
+
+/* problem from ifsaux/support/endian.c -> cmpl_binding.F90 */
+
+void
+cmpl_end_(int *ierr)
+{
+  if (ierr) *ierr = 0;
+}
+
+/* due to use of ALLOCA-macro from "alloc.h" : avoids using ifsaux/utilities/getstk.c */
+
+ll_t
+getstk_()
+{
+  return 0;
+}
+
+#endif

@@ -1,9 +1,5 @@
 PROGRAM odbtools
 
-#ifdef NAG
-use f90_unix_env, only: getarg
-#endif
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
@@ -19,7 +15,9 @@ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 !       (d) ECMA    -> ECMA update (after "bufr2odb" also known as "mergeodb"-step)
 !
 !
-USE odb,    only : ODB_init, ODB_end
+USE odb_module
+USE mpl_module
+
 USE YOMERRTRAP ! from ifsaux
 
 implicit none
@@ -53,7 +51,7 @@ CALL init_odbtools()
 !-- Sense from executable name the tool to be run
 !
 
-call getarg(0, clstr)
+call MPL_getarg(0, clstr)
 
 ipos = SCAN(clstr,'/',back=.TRUE.) ! Get the last '/' (if any)
 if (ipos == 0) ipos = 1

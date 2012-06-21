@@ -76,7 +76,7 @@ REAL(KIND=JPRB) ::   PCMDDR2(KDDRMXL)
 
 !-----------------------------------------------------------------------
 
-CHARACTER (LEN = 4) :: CL_4H = '    '
+CHARACTER (LEN = 4) :: CL_4H
 
 !     LOCAL INTEGER SCALARS
 INTEGER(KIND=JPIM) :: IBE, IBS, IEND, IST, JRES, JSIR, JPR
@@ -198,8 +198,9 @@ ENDDO
 
 IST = KCMDDR2(NCD2IL  )+KCMDDR2(NCD2LFS )+1
 IEND= KCMDDR2(NCD2IL  )+KCMDDR2(NCD2LFS )+KCMDDR2(NCD2LSS )
+CL_4H = ' '
 DO JRES = IST , IEND
-  read(CL_4H,'(i4)') KCMDDR2(JRES    )
+  KCMDDR2(JRES) = transfer(CL_4H, KCMDDR2(JRES))
 ENDDO
 !*
 !-----------------------------------------------------------------------

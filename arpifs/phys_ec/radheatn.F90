@@ -9,7 +9,7 @@ SUBROUTINE RADHEATN &
  & PFRSO  , PFRTH  , PFRSOD , PFRTHD,&
  & PEMTEC , PTRSOC , PFRSOC , PFRTHC , PINCSR,&
  & PSUDU  , PSDUR  , PDSRP,&
- & PUVDFI , PPARFI , PUVDF  , PPARF  &
+ & PUVDFI , PPARFI , PPARCFI, PTINCFI, PUVDF  , PPARF , PPARCF, PTINCF &
  & )  
 
 !**** *RADHEATN* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
@@ -69,6 +69,7 @@ SUBROUTINE RADHEATN &
 !     JJMorcrette      ECMWF      990714      clear-sky heating rates
 !     JJMorcrette      ECMWF      02-09-01    UV & PAR
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     JJMorcrette      20060721   PP clear-sky PAR and TOA incident solar radiation
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -120,9 +121,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSUDU(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDUR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSRP(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUVDFI(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPARFI(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPARFI(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPARCFI(KLON), PTINCFI(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARCF(KLON), PTINCF(KLON) 
 
 !-----------------------------------------------------------------------
 
@@ -176,6 +179,7 @@ DO JL=KIDIA,KFDIA
   ENDIF
   PINCSR(JL)=ZI0(JL)
 ENDDO
+
 !     ------------------------------------------------------------------
 
 !*         3.     TEMPERATURES AT LAYERS' BOUNDARIES.
@@ -263,6 +267,8 @@ DO JL=KIDIA,KFDIA
   PFRSOD(JL)=ZI0(JL)*PTRSOD(JL)
   PUVDF (JL)=ZI0(JL)*PUVDFI(JL)
   PPARF (JL)=ZI0(JL)*PPARFI(JL)
+  PPARCF(JL)=ZI0(JL)*PPARCFI(JL)
+  PTINCF(JL)=ZI0(JL)*PTINCFI(JL)
 
   PDSRP(JL)=ZI0(JL)*PSUDU(JL)
   IF (PDSRP(JL) >= RSUNDUR) THEN

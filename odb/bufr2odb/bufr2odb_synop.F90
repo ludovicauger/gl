@@ -66,6 +66,7 @@ REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: bufr_tables(:,:)
 REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
+REAL(KIND=JPRB), allocatable :: update(:,:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
@@ -73,12 +74,14 @@ INTEGER(KIND=JPIM) :: nrows_bufr_tables, ncols_bufr_tables
 INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
+INTEGER(KIND=JPIM), dimension(:), allocatable :: nrows_update
+INTEGER(KIND=JPIM), dimension(:), allocatable :: ncols_update
 
 !   Local variable
 
 
 REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
-INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,n,j,k,iy,jj,iz
+INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,n,j,k,iy,jj
 INTEGER(KIND=JPIM)                 :: narg
 INTEGER(KIND=JPIM)                 :: ic
 INTEGER(KIND=JPIM)                 :: ir
@@ -94,7 +97,9 @@ INTEGER(KIND=JPIM)                 :: nbytpw
 INTEGER(KIND=JPIM)                 :: iret
 INTEGER(KIND=JPIM)                 :: idate
 INTEGER(KIND=JPIM)                 :: itime
-
+INTEGER(KIND=JPIM)                 :: iqcv, iqc
+INTEGER(KIND=JPIM)                 :: izz, iz, last
+CHARACTER(LEN=4)                   :: c_up_no
 
 INTEGER(KIND=JPIM)                                :: i_001012, i_001013, i_002001
 INTEGER(KIND=JPIM)                                :: i_001011, i_001001, i_001002, i_001005
@@ -108,15 +113,60 @@ INTEGER(KIND=JPIM)                                :: i_007001, i_007004
 INTEGER(KIND=JPIM)                                :: i_013019, i_013020, i_013021
 INTEGER(KIND=JPIM)                                :: i_013022, i_013023, i_013013, i_010197
 
-INTEGER(KIND=JPIM)                                :: i_008024h
-INTEGER(KIND=JPIM)                                :: i_operator
 INTEGER(KIND=JPIM)                                :: i_bias
     
 INTEGER(KIND=JPIM)                                :: i_010063, i_020001, i_020003, i_020004, i_022042
 INTEGER(KIND=JPIM)                                :: i_020005, i_020010, i_020011, i_020012, i_020013
 INTEGER(KIND=JPIM)                                :: i_020012z
 
+!------------------------------------------------------------------------------------------------
+! used for analysis variables
 
+INTEGER(KIND=JPIM)                 :: i_operator
+INTEGER(KIND=JPIM)                 :: f_001032, f_012004, f_010195
+INTEGER(KIND=JPIM)                 :: f_007004, f_011192, f_011193, f_013192
+
+! used for departures
+
+INTEGER(KIND=JPIM)                 :: i_033211h, i_033210h, i_008024h, i_008023h
+INTEGER(KIND=JPIM)                 :: f_obs_fg
+INTEGER(KIND=JPIM)                 :: f_obs_an
+
+INTEGER(KIND=JPIM), dimension(:,:), allocatable    :: f_update
+
+! Used in errstat table
+
+INTEGER(KIND=JPIM)                 :: f_final_obs_error, f_obs_error
+INTEGER(KIND=JPIM)                 :: f_repres_error, f_pers_error, f_fg_error
+
+! Used in summary quality control
+
+INTEGER(KIND=JPIM)                 :: f_033220 ! report event1
+INTEGER(KIND=JPIM)                 :: f_033232 ! report blacklist event
+INTEGER(KIND=JPIM)                 :: f_033221 ! analysis synop event2
+INTEGER(KIND=JPIM)                 :: f_033224 ! analysis dribu event2
+INTEGER(KIND=JPIM)                 :: f_033233 ! analysis report status
+
+! Used in quality control
+
+INTEGER(KIND=JPIM)                 :: f_033209 ! variational analysis final flag
+INTEGER(KIND=JPIM)                 :: f_033208 ! variational analysis first guess check flag
+INTEGER(KIND=JPIM)                 :: f_033207 ! variational analysis departure flag
+INTEGER(KIND=JPIM)                 :: f_033206 ! variational analysis qc flag
+INTEGER(KIND=JPIM)                 :: f_033205 ! variational analysis blacklist flag
+INTEGER(KIND=JPIM)                 :: f_033236 ! variational analysis datum event1
+INTEGER(KIND=JPIM)                 :: f_033249 ! datum blacklist events
+INTEGER(KIND=JPIM)                 :: f_033237 ! variational analysis synop datum events(2)
+INTEGER(KIND=JPIM)                 :: f_033240 ! variational analysis dribu datum events(2)
+INTEGER(KIND=JPIM)                 :: f_033234 ! variational analysis datum status
+INTEGER(KIND=JPIM)                 :: f_033250 ! probability gross error
+INTEGER(KIND=JPIM)                 :: f_033251 ! range of possible values
+INTEGER(KIND=JPIM)                 :: f_001032h
+
+
+!----------------------------------------------------------------------------------------------
+
+       
 
 INTEGER(KIND=JPIM)                                :: val
 INTEGER(KIND=JPIM)                                :: number_of_variables
@@ -134,6 +184,8 @@ INTEGER(KIND=JPIM)                                :: br
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,ksec17
 INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length, errstat_offset
 
+INTEGER(KIND=JPIM), dimension(:), allocatable     :: update_offset
+
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
 INTEGER(KIND=JPIM)                                :: number_of_subsets
 INTEGER(KIND=JPIM)                                :: sequence_number, entry_number
@@ -141,6 +193,7 @@ INTEGER(KIND=JPIM)                                :: total_bufr_size
 INTEGER(KIND=JPIM)                                :: offset,start
 INTEGER(KIND=JPIM)                                :: ippcode
 INTEGER(KIND=JPIM)                                :: time_period
+LOGICAL                                           :: surfpressure
 
 character(len=256), dimension(:), allocatable :: csgn
 
@@ -169,6 +222,24 @@ iword=kbufl/nbytpw+1
 call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,ierr)
 if(ierr /= 0) then
   print*,'bus012 : ierr=',ierr
+  call bexit(2)
+ENDIF
+
+! Set partial expansion
+
+
+if(feedback) then
+   kreq(1)=0
+   kreq(2)=0
+else
+   kreq(1)=2
+   kreq(2)=0
+end if
+
+krql=0
+call busrq(kreq,krql,krq,rqv,ierr)
+if(ierr /= 0) then
+  print*,'busrq : ierr=',ierr
   call bexit(2)
 ENDIF
 
@@ -265,6 +336,27 @@ rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
 !   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
 !   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
 
+if(feedback) then
+
+  if(.not.allocated(nrows_update)) allocate(nrows_update(number_of_updates))
+  if(.not.allocated(ncols_update)) allocate(ncols_update(number_of_updates))
+  if(.not.allocated(update_offset)) allocate(update_offset(number_of_updates))
+  if(.not.allocated(f_update)) allocate(f_update(4,number_of_updates))
+
+  do i=1,number_of_updates
+  c_up_no=' '
+  write(c_up_no,'(i4)') i
+  rc = ODB_getsize(h, '@update_'//trim(adjustl(c_up_no)),  nrows_update(i),ncols_update(i),poolno=pool_number)
+!        write(0,*) 'No. of columns in ','@update_'//trim(adjustl(c_up_no)),'-table: ',ncols_update(i)
+!        write(0,*) 'No. of rows    in ','@update_'//trim(adjustl(c_up_no)),'-table: ',nrows_update(i)
+  end do
+
+  do i=1,number_of_updates
+   update_offset(i)=nrows_update(i)
+  end do
+
+end if
+
 body_offset=nrows_body
 bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
@@ -306,6 +398,19 @@ nrows_bufr=iword
 if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
 bufr=0
 
+if(feedback) then
+  do i=1,number_of_updates
+      c_up_no=' '
+      write(c_up_no,'(i4)') i
+      nrows_update(i)=number_of_variables*number_of_subsets
+      if(.not. allocated(update)) allocate(update(nrows_update(i),0:ncols_update(i),number_of_updates))
+!     write(0,*) 'No. of rows    in ','@update_'//trim(adjustl(c_up_no)),'-table: ',nrows_update(i)
+!     write(0,*) 'No. of cols    in ','@update_'//trim(adjustl(c_up_no)),'-table: ',ncols_update(i)
+   end do
+
+   if(allocated(update)) update=0
+end if
+
 
 !   Allocate memory for identifiers
 
@@ -329,6 +434,13 @@ do i=1,ksec3(3)   !  1 to number of subsets
     print*,'bubox error'
     call bexit(2)
   ENDIF
+
+! call bubox(i,ksup,kel,ktdexp,cnames,cunits,kvals,values, &
+!              kbox,kapp,klen,kboxr,vals,cboxn,cboxu,ierr)
+
+! call buprtbox(kbox,kapp,klen,kboxr,vals,cboxn,cboxu)
+
+
 
   iobs=iobs+1
   sequence_number=sequence_number+1
@@ -390,8 +502,60 @@ do i=1,ksec3(3)   !  1 to number of subsets
     i_020013=0
     i_022042=0
     
+    f_001032=0
+    f_007004=0
+    f_011192=0
+    f_011193=0
+    f_010195=0
+    f_012004=0
+    f_013192=0
+    i_008024h=0
+    i_008023h=0
+    i_033210h=0
+    i_033211h=0
 
-    do ix=1,kbox 
+    f_obs_fg=0
+    f_obs_an=0
+    if(allocated(f_update))  f_update=0 ! is array
+
+    f_final_obs_error=0
+    f_obs_error=0
+    f_repres_error=0
+    f_pers_error=0
+    f_fg_error=0
+
+    f_033220=0
+    f_033232=0
+    f_033221=0
+    f_033224=0
+    f_033233=0
+
+    f_033209=0
+    f_033208=0
+    f_033207=0
+    f_033206=0
+    f_033205=0
+    f_033236=0
+    f_033249=0
+    f_033237=0
+    f_033240=0
+    f_033234=0
+    f_033250=0
+    f_033251=0
+    f_001032h=0
+
+    ik=0
+    do ix=1,kbox
+      if(kboxr(ix) == 001032) then
+         ik=ix
+         exit
+      end if
+    ENDDO
+
+    last=kbox
+    if(feedback) last=ik
+
+    do ix=1,last
       if(kboxr(ix) == 002001) i_002001=ix
       if(kboxr(ix) == 001011) i_001011=ix
       if(kboxr(ix) == 001012) i_001012=ix
@@ -445,6 +609,119 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
     ENDDO
 
+    if(feedback) then
+
+!      find indices for summary quality control
+!      ----------------------------------------
+       do ix=ik,kbox
+         if(kboxr(ix) == 001032 .and. nint(vals(ix)) == 64) f_001032=ix
+         if(f_001032 /= 0) then
+            if(kboxr(ix) == 033220) f_033220=ix
+            if(kboxr(ix) == 033232) f_033232=ix
+            if(kboxr(ix) == 033221) f_033221=ix
+            if(kboxr(ix) == 033224) f_033224=ix
+            if(kboxr(ix) == 033233) f_033233=ix
+         end if
+       ENDDO
+
+
+!      find indices for feedback elements
+!      ----------------------------------
+
+       f_001032=0
+       do ix=ik,kbox
+         if(kboxr(ix) == 001032 .and. nint(vals(ix)) == 65) f_001032=ix
+         if(f_001032 /= 0) then
+            if(kboxr(ix) == 012004) f_012004=ix
+            if(kboxr(ix) == 010195) f_010195=ix
+            if(kboxr(ix) == 007004) f_007004=ix
+            if(kboxr(ix) == 011192) f_011192=ix
+            if(kboxr(ix) == 011193) f_011193=ix
+            if(kboxr(ix) == 013192) f_013192=ix
+         end if
+       ENDDO
+
+!      find quality control indices
+!      ----------------------------
+
+       do ix=2,kapp
+
+         i_operator=1+(ix-1)*klen
+         if(kboxr(i_operator) == 222000) then
+            k=(ix-1)*klen
+            f_001032h=3+k
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_012004+k) == 033209 ) f_033209=ix
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_012004+k) == 033208 ) f_033208=ix
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_012004+k) == 033207 ) f_033207=ix
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_012004+k) == 033206 ) f_033206=ix
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_012004+k) == 033205 ) f_033205=ix
+
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_012004+k) == 033236 ) f_033236=ix
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_012004+k) == 033249 ) f_033249=ix
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_012004+k) == 033237 ) f_033237=ix
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_012004+k) == 033240 ) f_033240=ix
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_012004+k) == 033234 ) f_033234=ix
+
+            if(nint(vals(f_001032h)) == 65 .and. kboxr(f_012004+k) == 033250 ) f_033250=ix
+            if(nint(vals(f_001032h)) == 65 .and. kboxr(f_012004+k) == 033251 ) f_033251=ix
+         endif
+
+       ENDDO
+
+!      find departures indices
+!      -----------------------
+
+       do ix=2,kapp
+
+         i_operator=1+(ix-1)*klen
+         if(kboxr(i_operator) == 225000) then
+            k=(ix-1)*klen
+            i_008024h=4+k
+            i_033210h=5+k                      ! IV analysis update number
+            i_033211h=6+k                      ! minimization simulation number
+
+            if(nint(vals(i_008024h)) == 32 ) f_obs_fg=ix
+
+            do iz=1,number_of_updates
+              if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == iz .and. &
+                 nint(vals(i_033211h)) == 0) f_update(1,iz)=ix
+              if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == iz .and. &
+                 nint(vals(i_033211h)) == 1001) f_update(2,iz)=ix
+              if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == iz .and. &
+                 nint(vals(i_033211h)) == 1002) f_update(3,iz)=ix
+              if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == iz .and. &
+                 nint(vals(i_033211h)) == 999) f_update(4,iz)=ix
+            end do
+
+            if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == 9 .and. &
+               nint(vals(i_033211h)) == 999) f_obs_an=ix
+         endif
+
+       ENDDO
+
+!      find first order statistics indices
+!      -----------------------------------
+
+       do ix=2,kapp
+         i_operator=1+(ix-1)*klen
+         if(kboxr(i_operator) == 224000) then
+            k=(ix-1)*klen
+            i_008023h=4+k
+            if(nint(vals(i_008023h)) == 32 ) f_fg_error=ix
+            if(nint(vals(i_008023h)) == 33 ) f_obs_error=ix
+            if(nint(vals(i_008023h)) == 34 ) f_pers_error=ix
+            if(nint(vals(i_008023h)) == 35 ) f_final_obs_error=ix
+            if(nint(vals(i_008023h)) == 36 ) f_repres_error=ix
+         endif
+       ENDDO
+
+
+
+    end if
+
+!   bias 
+!   ----
+
     do ix=2,kapp
       i_operator=1+(ix-1)*klen
       if(kboxr(i_operator) == 225000) then
@@ -453,6 +730,35 @@ do i=1,ksec3(3)   !  1 to number of subsets
          if(nint(vals(i_008024h)) == 40) i_bias=ix ! index to bias column
       end if
     ENDDO
+
+    if(ksec1(7) >=1 .and. ksec1(7) <=9) then
+!      Synop
+       if(i_010051 == 0) then
+          surfpressure=.true.
+       else
+          if(abs(vals(i_010004)-rvind) > eps .and. abs(vals(i_010051)-rvind) > eps) then
+             surfpressure=.true.
+          elseif(abs(vals(i_010004)-rvind) < eps .and. abs(vals(i_010051)-rvind) > eps) then
+             surfpressure=.false.
+          elseif(abs(vals(i_010004)-rvind) < eps .and. abs(vals(i_010051)-rvind) < eps) then
+             surfpressure=.true.
+          elseif(abs(vals(i_010004)-rvind) > eps .and. abs(vals(i_010051)-rvind) < eps) then
+             surfpressure=.true.
+          end if
+       end if
+    else
+!      Buoy
+       if(abs(vals(i_010004)-rvind) > eps .and. abs(vals(i_010051)-rvind) > eps) then
+          surfpressure=.false.
+       elseif(abs(vals(i_010004)-rvind) < eps .and. abs(vals(i_010051)-rvind) > eps) then
+          surfpressure=.false.
+       elseif(abs(vals(i_010004)-rvind) < eps .and. abs(vals(i_010051)-rvind) < eps) then
+          surfpressure=.false.
+       elseif(abs(vals(i_010004)-rvind) > eps .and. abs(vals(i_010051)-rvind) < eps) then
+          surfpressure=.true.
+       end if
+
+    end if
 
     B_index = 0
 
@@ -473,8 +779,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       deallocate(body)
       deallocate(hdr)
       deallocate(bufr)
-      IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SYNOP',1,ZHOOK_HANDLE)
-      return
+      go to 900
     elseif(vals(i_001001) > 99. .or. vals(i_001002) > 999.) then
       print*,'Block number greater than 99/999.'
       print*,'The observation is skipped.'
@@ -482,8 +787,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       deallocate(body)
       deallocate(hdr)
       deallocate(bufr)
-      IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SYNOP',1,ZHOOK_HANDLE)
-      return
+      go to 900
     ENDIF
 
     ibst=my_nint(vals(i_001001)*1000+vals(i_001002))
@@ -495,8 +799,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       deallocate(body)
       deallocate(hdr)
       deallocate(bufr)
-      IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SYNOP',1,ZHOOK_HANDLE)
-      return
+      go to 900
     ENDIF
   elseif(i_001011 /= 0) then
     ibst=my_nint(vals(i_001011))/1000
@@ -509,8 +812,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
        deallocate(body)
        deallocate(hdr)
        deallocate(bufr)
-       IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SYNOP',1,ZHOOK_HANDLE)
-       return
+       go to 900
     end if
     ibst=my_nint(vals(i_001005))
     write(csgn(i),'(i5.5)') ibst
@@ -521,6 +823,9 @@ do i=1,ksec3(3)   !  1 to number of subsets
     idate=my_nint(vals(i_004001))*10000+my_nint(vals(i_004002))*100+my_nint(vals(i_004003))
   else
     print*,'Date not complete.'
+    print*,'i_004001=',i_004001
+    print*,'i_004002=',i_004002
+    print*,'i_004003=',i_004003
     call bexit(2)
   ENDIF
 
@@ -653,6 +958,20 @@ do i=1,ksec3(3)   !  1 to number of subsets
   ENDIF
   hdr(iobs,i_station_type)= vals(i_002001) ! type of station
 
+  if(feedback) then
+!    Add summary quality control
+     hdr(iobs,i_event1)=ishft(nint(vals(f_033220)),-1)
+     hdr(iobs,i_blacklist)=ishft(nint(vals(f_033232)),-1)
+     if(ksec1(7) >= 21 .and. ksec1(7) <= 23) then
+!       Buoy event
+        hdr(iobs,i_event2)=ishft(nint(vals(f_033224)),-1)
+     else
+!       Synop event
+        hdr(iobs,i_event2)=ishft(nint(vals(f_033221)),-1)
+     end if
+     hdr(iobs,i_status)=ishft(nint(vals(f_033233)),-1)
+  end if
+
   ippcode=0
 
 
@@ -674,12 +993,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       val= g_vs
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
+      if(feedback) then
+         body(jobs,j_vertco_type) = g_pressure
+         br=0
       else
-        body(jobs,j_vertco_type) = g_gpheight
-        br=0
+         if(i_007001 /= 0 ) then
+           body(jobs,j_vertco_type) = g_gpheight
+           br=i_007001
+         else
+           body(jobs,j_vertco_type) = g_gpheight
+           br=0
+         ENDIF
       ENDIF
 
       irval=0
@@ -709,9 +1033,13 @@ do i=1,ksec3(3)   !  1 to number of subsets
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
       if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
+         body(jobs,j_press)=vals(i_007001)
       else
-        body(jobs,j_press)=0.0_JPRB
+         if(feedback) then
+            body(jobs,j_press)=vals(f_007004)
+         else
+            body(jobs,j_press)=0.0_JPRB
+         end if
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_001013)
@@ -738,12 +1066,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       val= g_ds
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
+      if(feedback) then
+         body(jobs,j_vertco_type) = g_pressure
+         br=0
       else
-        body(jobs,j_vertco_type) = g_gpheight
-        br=0
+         if(i_007001 /= 0 ) then
+            body(jobs,j_vertco_type) = g_gpheight
+            br=i_007001
+         else
+           body(jobs,j_vertco_type) = g_gpheight
+           br=0
+         end if
       ENDIF
 
       irval=0
@@ -775,7 +1108,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
       if(i_007001 /= 0) then
         body(jobs,j_press)=vals(i_007001)
       else
-        body(jobs,j_press)=0.0_JPRB
+        if(feedback) then
+           body(jobs,j_press)=vals(f_007004)
+        else
+           body(jobs,j_press)=0.0_JPRB
+        end if
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_001012)
@@ -793,7 +1130,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_fg_error       ) = -nvind
 
 
-
     case( 011011)
 
 !          Wind direction at 10 m
@@ -804,12 +1140,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       val= g_dd
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) =g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+           body(jobs,j_vertco_type) = g_gpheight
+           br=i_007001
+        else
+           body(jobs,j_vertco_type) = g_gpheight
+           br=0
+        ENDIF
       ENDIF
 
       irval=0
@@ -838,12 +1179,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0.0_JPRB
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0.0_JPRB
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_011011)
@@ -869,12 +1225,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_ff
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -904,12 +1265,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0.0_JPRB
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0.0_JPRB
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_011012)
@@ -935,12 +1311,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_u10m
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -959,12 +1340,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0.0_JPRB
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0.0_JPRB
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=-nvind
@@ -980,6 +1376,88 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
 
+
+      if(feedback) then
+
+!        departures
+!        ----------
+
+         body(jobs,j_obsvalue)=vals(f_011192)
+
+         body(jobs,j_an_depar)= vals(f_011192+(f_obs_an -1)*klen)
+         body(jobs,j_fg_depar)= vals(f_011192+(f_obs_fg -1)*klen)
+
+         do izz=1,number_of_updates
+            update(jobs, m_update(1,izz),izz)= vals(f_011192+(f_update(1,izz)-1)*klen)
+            update(jobs, m_update(2,izz),izz)= vals(f_011192+(f_update(2,izz)-1)*klen)
+            update(jobs, m_update(3,izz),izz)= vals(f_011192+(f_update(3,izz)-1)*klen)
+            update(jobs, m_update(4,izz),izz)= vals(f_011192+(f_update(4,izz)-1)*klen)
+         ENDDO
+
+
+!        quality control
+!        ---------------
+
+         iqcv=0
+         if(abs(vals(f_011192) - rvind) > eps) then
+           iqc=nint(vals(f_011192+(f_033209 -1)*klen))
+           call sbyte(iqcv,iqc,28,4)
+           iqc=nint(vals(f_011192+(f_033208 -1)*klen))
+           call sbyte(iqcv,iqc,24,4)
+           iqc=nint(vals(f_011192+(f_033207 -1)*klen))
+           call sbyte(iqcv,iqc,20,4)
+           iqc=nint(vals(f_011192+(f_033206 -1)*klen))
+           call sbyte(iqcv,iqc,16,4)
+           iqc=nint(vals(f_011192+(f_033205 -1)*klen))
+           call sbyte(iqcv,iqc,12,4)
+           body(jobs,j_anflag)    =iqcv
+           body(jobs,j_event1)    =ishft(nint(vals(f_011192+(f_033236 -1)*klen)),-1)
+           body(jobs,j_blacklist) =ishft(nint(vals(f_011192+(f_033249 -1)*klen)),-1)
+           if(ksec1(7) >= 21 .and. ksec1(7) <=23) then
+!             Buoy event
+              body(jobs,j_event2)    =ishft(nint(vals(f_011192+(f_033240 -1)*klen)),-1)
+           else
+!             Synop event
+              body(jobs,j_event2)    =ishft(nint(vals(f_011192+(f_033237 -1)*klen)),-1)
+           end if
+         else
+           body(jobs,j_anflag)    = 0
+           body(jobs,j_event1)    = 0
+           body(jobs,j_blacklist) = 0
+           body(jobs,j_event2)    = 0
+         end if
+
+         if(abs(vals(f_011192)-rvind) > eps ) then
+            iqcv=0
+            iqc=ishft(nint(vals(f_011192+(f_033234 -1)*klen)),-1)
+            call sbyte(iqcv,iqc,28,4)
+            body(jobs,j_status)    =iqcv
+         else
+            body(jobs,j_status)    = 0
+         end if
+
+         if(abs(vals(f_011192+(f_033250 -1)*klen)-rvind) > eps ) then
+            body(jobs,j_fg_check_1)=vals(f_011192+(f_033250 -1)*klen)
+         else
+            body(jobs,j_fg_check_1)= 0
+         end if
+         if(abs(vals(f_011192+(f_033251 -1)*klen)-rvind) > eps ) then
+            body(jobs,j_fg_check_2)=vals(f_011192+(f_033251 -1)*klen)
+         else
+            body(jobs,j_fg_check_2)= 0
+         end if
+
+
+!        first order statistics
+!        ----------------------
+
+         errstat(jobs, m_final_obs_error) = vals(f_011192+(f_final_obs_error -1)*klen)
+         errstat(jobs, m_obs_error      ) = vals(f_011192+(f_obs_error -1)*klen)
+         errstat(jobs, m_repres_error   ) = vals(f_011192+(f_repres_error -1)*klen)
+         errstat(jobs, m_pers_error     ) = vals(f_011192+(f_pers_error -1)*klen)
+         errstat(jobs, m_fg_error       ) = vals(f_011192+(f_fg_error -1)*klen)
+
+      end if
 
 !          v - wind component
 !          ------------------
@@ -990,12 +1468,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_v10m
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -1013,12 +1496,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0.0_JPRB
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0.0_JPRB
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=-nvind
@@ -1033,6 +1531,89 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_repres_error   ) = -nvind
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
+
+      if(feedback) then
+
+         body(jobs,j_obsvalue)=vals(f_011193)
+
+!        departures
+!        ----------
+
+         body(jobs,j_an_depar)= vals(f_011193+(f_obs_an-1)*klen)
+         body(jobs,j_fg_depar)= vals(f_011193+(f_obs_fg-1)*klen)
+
+         do izz=1,number_of_updates
+            update(jobs, m_update(1,izz),izz)= vals(f_011193+(f_update(1,izz)-1)*klen)
+            update(jobs, m_update(2,izz),izz)= vals(f_011193+(f_update(2,izz)-1)*klen)
+            update(jobs, m_update(3,izz),izz)= vals(f_011193+(f_update(3,izz)-1)*klen)
+            update(jobs, m_update(4,izz),izz)= vals(f_011193+(f_update(4,izz)-1)*klen)
+         end do
+
+
+
+!        quality control
+!        ---------------
+
+         iqcv=0
+         if(abs(vals(f_011193) - rvind) > eps) then
+           iqc=nint(vals(f_011193+(f_033209 -1)*klen))
+           call sbyte(iqcv,iqc,28,4)
+           iqc=nint(vals(f_011193+(f_033208 -1)*klen))
+           call sbyte(iqcv,iqc,24,4)
+           iqc=nint(vals(f_011193+(f_033207 -1)*klen))
+           call sbyte(iqcv,iqc,20,4)
+           iqc=nint(vals(f_011193+(f_033206 -1)*klen))
+           call sbyte(iqcv,iqc,16,4)
+           iqc=nint(vals(f_011193+(f_033205 -1)*klen))
+           call sbyte(iqcv,iqc,12,4)
+           body(jobs,j_anflag)    =iqcv
+           body(jobs,j_event1)    =ishft(nint(vals(f_011193+(f_033236 -1)*klen)),-1)
+           body(jobs,j_blacklist) =ishft(nint(vals(f_011193+(f_033249 -1)*klen)),-1)
+           if(ksec1(7) >= 21 .and. ksec1(7) <=23) then
+!             Buoy event
+              body(jobs,j_event2)    =ishft(nint(vals(f_011193+(f_033240 -1)*klen)),-1)
+           else
+!             Synop event
+              body(jobs,j_event2)    =ishft(nint(vals(f_011193+(f_033237 -1)*klen)),-1)
+           end if
+         else
+           body(jobs,j_anflag)    = 0
+           body(jobs,j_event1)    = 0
+           body(jobs,j_blacklist) = 0
+           body(jobs,j_event2)    = 0
+         end if
+
+
+         if(abs(vals(f_011193)-rvind) > eps) then
+            iqcv=0
+            iqc=ishft(nint(vals(f_011193+(f_033234 -1)*klen)),-1)
+            call sbyte(iqcv,iqc,28,4)
+            body(jobs,j_status)    =iqcv
+         else
+            body(jobs,j_status)    = 0
+         end if
+
+         if(abs(vals(f_011193+(f_033250 -1)*klen)-rvind) > eps ) then
+            body(jobs,j_fg_check_1)=vals(f_011193+(f_033250 -1)*klen)
+         else
+            body(jobs,j_fg_check_1)= 0
+         end if
+         if(abs(vals(f_011193+(f_033251 -1)*klen)-rvind) > eps ) then
+            body(jobs,j_fg_check_2)=vals(f_011193+(f_033251 -1)*klen)
+         else
+            body(jobs,j_fg_check_2)= 0
+         end if
+
+!        first order statistics
+!        ----------------------
+
+         errstat(jobs, m_final_obs_error  ) = vals(f_011193+(f_final_obs_error -1)*klen)
+         errstat(jobs, m_obs_error        ) = vals(f_011193+(f_obs_error -1)*klen)
+         errstat(jobs, m_repres_error     ) = vals(f_011193+(f_repres_error -1)*klen)
+         errstat(jobs, m_pers_error       ) = vals(f_011193+(f_pers_error -1)*klen)
+         errstat(jobs, m_fg_error         ) = vals(f_011193+(f_fg_error -1)*klen)
+
+      end if
 
     case( 012004)
 
@@ -1045,12 +1626,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_t2m
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -1080,12 +1666,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0.0_JPRB
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0.0_JPRB
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_012004)
@@ -1101,6 +1702,88 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
 
+      if(feedback) then
+
+!        departures
+!        ----------
+
+         body(jobs,j_an_depar)= vals(f_012004+(f_obs_an-1)*klen)
+         body(jobs,j_fg_depar)= vals(f_012004+(f_obs_fg-1)*klen)
+
+         do izz=1,number_of_updates
+            update(jobs, m_update(1,izz),izz)= vals(f_012004+(f_update(1,izz)-1)*klen)
+            update(jobs, m_update(2,izz),izz)= vals(f_012004+(f_update(2,izz)-1)*klen)
+            update(jobs, m_update(3,izz),izz)= vals(f_012004+(f_update(3,izz)-1)*klen)
+            update(jobs, m_update(4,izz),izz)= vals(f_012004+(f_update(4,izz)-1)*klen)
+         end do
+
+
+
+!        quality control
+!        ---------------
+
+         iqcv=0
+         if(abs(vals(f_012004) - rvind) > eps) then
+            iqc=nint(vals(f_012004+(f_033209 -1)*klen))
+            call sbyte(iqcv,iqc,28,4)
+            iqc=nint(vals(f_012004+(f_033208 -1)*klen))
+            call sbyte(iqcv,iqc,24,4)
+            iqc=nint(vals(f_012004+(f_033207 -1)*klen))
+            call sbyte(iqcv,iqc,20,4)
+            iqc=nint(vals(f_012004+(f_033206 -1)*klen))
+            call sbyte(iqcv,iqc,16,4)
+            iqc=nint(vals(f_012004+(f_033205 -1)*klen))
+            call sbyte(iqcv,iqc,12,4)
+            body(jobs,j_anflag)    =iqcv
+            body(jobs,j_event1)    =ishft(nint(vals(f_012004+(f_033236 -1)*klen)),-1)
+            body(jobs,j_blacklist) =ishft(nint(vals(f_012004+(f_033249 -1)*klen)),-1)
+            if(ksec1(7) >=21 .and.ksec1(7) <= 23) then
+!              Buoy event
+               body(jobs,j_event2)    =ishft(nint(vals(f_012004+(f_033240 -1)*klen)),-1)
+            else
+!              Synop event
+               body(jobs,j_event2)    =ishft(nint(vals(f_012004+(f_033237 -1)*klen)),-1)
+            end if
+         else
+            body(jobs,j_anflag)    = 0
+            body(jobs,j_event1)    = 0
+            body(jobs,j_blacklist) = 0
+            body(jobs,j_event2)    = 0
+         end if
+
+
+         if(abs(vals(f_012004+(f_033234 -1)*klen) - rvind) > eps) then
+            iqcv=0
+            iqc=ishft(nint(vals(f_012004+(f_033234 -1)*klen)),-1)
+            call sbyte(iqcv,iqc,28,4)
+            body(jobs,j_status)    =iqcv
+         else
+            body(jobs,j_status)    = 0
+         end if
+
+         if(abs(vals(f_012004+(f_033250 -1)*klen) - rvind) > eps) then
+            body(jobs,j_fg_check_1)=vals(f_012004+(f_033250 -1)*klen)
+         else
+            body(jobs,j_fg_check_1)= 0
+         end if
+
+         if(vals(f_012004+(f_033251 -1)*klen) /= rvind) then
+            body(jobs,j_fg_check_2)=vals(f_012004+(f_033251 -1)*klen)
+         else
+            body(jobs,j_fg_check_2)= 0
+         end if
+
+!        first order statistics
+!        ----------------------
+
+         errstat(jobs, m_final_obs_error)   = vals(f_012004+(f_final_obs_error -1)*klen)
+         errstat(jobs, m_obs_error        ) = vals(f_012004+(f_obs_error -1)*klen)
+         errstat(jobs, m_repres_error     ) = vals(f_012004+(f_repres_error -1)*klen)
+         errstat(jobs, m_pers_error       ) = vals(f_012004+(f_pers_error -1)*klen)
+         errstat(jobs, m_fg_error         ) = vals(f_012004+(f_fg_error -1)*klen)
+
+      end if
+
   
     case( 012006)
 
@@ -1113,12 +1796,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_td2m
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
+      if(feedback) then
+         body(jobs,j_vertco_type) = g_pressure
+         br=0
       else
-        body(jobs,j_vertco_type) = g_gpheight
-        br=0
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -1148,12 +1836,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0.0_JPRB
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0.0_JPRB
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_012006)
@@ -1169,6 +1872,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
 
+
 !          Relative humidity reserved
 !          --------------------------
 
@@ -1179,12 +1883,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_rh2m
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -1202,14 +1911,38 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0.0_JPRB
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1.0_JPRB
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1.0_JPRB
+           end if
+        end if
       else
-        body(jobs,j_press)=0.0_JPRB
-        ippcode=0.0_JPRB
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1.0_JPRB
+        else
+          body(jobs,j_press)=0.0_JPRB
+          ippcode=0.0_JPRB
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
+      if(feedback) then
+        if(abs(vals(f_013192)-rvind) > eps) then
+           body(jobs,j_obsvalue)=vals(f_013192)/100.
+        else
+           body(jobs,j_obsvalue)= -nvind
+        end if
+      else
+        body(jobs,j_obsvalue)=-nvind
+      end if
       body(jobs,j_obsvalue)=-nvind
       body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
@@ -1223,6 +1956,172 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
 
+      if(feedback) then
+
+         if(f_013192 /= 0) then
+
+!        departures
+!        ----------
+
+
+         if(abs(vals(f_013192+(f_obs_an-1)*klen)-rvind) > eps) then
+            body(jobs,j_an_depar)= vals(f_013192+(f_obs_an-1)*klen)/100.
+         else
+            body(jobs,j_an_depar)=-nvind
+         end if
+
+
+         do izz=1,number_of_updates
+            if(abs(vals(f_013192+(f_update(1,izz)-1)*klen)-rvind) > eps) then
+               update(jobs, m_update(1,izz),izz)= vals(f_013192+(f_update(1,izz)-1)*klen)/100.
+            else
+               update(jobs, m_update(1,izz),izz)= -nvind
+            end if
+            if(abs(vals(f_013192+(f_update(2,izz)-1)*klen)-rvind) > eps) then
+               update(jobs, m_update(2,izz),izz)= vals(f_013192+(f_update(2,izz)-1)*klen)/100.
+            else
+               update(jobs, m_update(2,izz),izz)= -nvind
+            end if
+            if(abs(vals(f_013192+(f_update(3,izz)-1)*klen)-rvind) > eps) then
+               update(jobs, m_update(3,izz),izz)= vals(f_013192+(f_update(3,izz)-1)*klen)/100.
+            else
+               update(jobs, m_update(3,izz),izz)=-nvind
+            end if
+            if(abs(vals(f_013192+(f_update(4,izz)-1)*klen)-rvind) > eps) then
+               update(jobs, m_update(4,izz),izz)= vals(f_013192+(f_update(4,izz)-1)*klen)/100.
+            else
+               update(jobs, m_update(4,izz),izz)= -nvind
+            end if
+         end do
+
+
+         if(abs(vals(f_013192+(f_obs_fg-1)*klen)-rvind) > eps) then
+            body(jobs,j_fg_depar)= vals(f_013192+(f_obs_fg-1)*klen)/100.
+         else
+            body(jobs,j_fg_depar)= -nvind
+         end if
+
+!        quality control
+!        ---------------
+
+         iqcv=0
+         if(abs(vals(f_013192) - rvind) > eps)  then
+            if(abs(vals(f_013192+(f_033209 -1)*klen) - rvind) < eps) then
+               iqc=0
+            else
+               iqc=nint(vals(f_013192+(f_033209 -1)*klen))
+            end if
+            call sbyte(iqcv,iqc,28,4)
+            if(abs(vals(f_013192+(f_033208 -1)*klen) - rvind) < eps) then
+               iqc=0
+            else
+               iqc=nint(vals(f_013192+(f_033208 -1)*klen))
+            end if
+            call sbyte(iqcv,iqc,24,4)
+            if(abs(vals(f_013192+(f_033207 -1)*klen) - rvind) < eps) then
+               iqc=0
+            else
+               iqc=nint(vals(f_013192+(f_033207 -1)*klen))
+            end if
+            call sbyte(iqcv,iqc,20,4)
+            if(abs(vals(f_013192+(f_033206 -1)*klen) - rvind) < eps) then
+               iqc=0
+            else
+               iqc=nint(vals(f_013192+(f_033206 -1)*klen))
+            end if
+            call sbyte(iqcv,iqc,16,4)
+            if(abs(vals(f_013192+(f_033205 -1)*klen) - rvind) < eps) then
+               iqc=0
+            else
+               iqc=nint(vals(f_013192+(f_033205 -1)*klen))
+            end if
+            call sbyte(iqcv,iqc,12,4)
+            body(jobs,j_anflag)    =iqcv
+            if(abs(vals(f_013192+(f_033236 -1)*klen) - rvind) > eps) then
+               body(jobs,j_event1)    =ishft(nint(vals(f_013192+(f_033236 -1)*klen)),-1)
+            else
+               body(jobs,j_event1)    = -nvind
+            end if
+            if(abs(vals(f_013192+(f_033249 -1)*klen) - rvind) > eps)then
+               body(jobs,j_blacklist) =ishft(nint(vals(f_013192+(f_033249 -1)*klen)),-1)
+            else
+               body(jobs,j_blacklist) = -nvind
+            end if
+            if(ksec1(7) >=21 .and. ksec1(7) <=23) then
+               if(abs(vals(f_013192+(f_033240 -1)*klen) - rvind)> eps) then
+                  body(jobs,j_event2)    =ishft(nint(vals(f_013192+(f_033240 -1)*klen)),-1)
+               else
+                  body(jobs,j_event2)    =0
+               end if
+            else
+               if(abs(vals(f_013192+(f_033237 -1)*klen) - rvind) > eps) then
+                  body(jobs,j_event2)    =ishft(nint(vals(f_013192+(f_033237 -1)*klen)),-1)
+               else
+                  body(jobs,j_event2)    =0
+               end if
+            end if
+         else
+            body(jobs,j_anflag)    = 0
+            body(jobs,j_event1)    = 0
+            body(jobs,j_blacklist) = 0
+            body(jobs,j_event2)    = 0
+         end if
+
+         if(abs(vals(f_013192)-rvind) > eps ) then
+            iqcv=0
+            if(abs(vals(f_013192+(f_033234 -1)*klen)-rvind) > eps) then
+               iqc=ishft(nint(vals(f_013192+(f_033234 -1)*klen)),-1)
+               call sbyte(iqcv,iqc,28,4)
+            end if
+            body(jobs,j_status)    =iqcv
+         else
+            body(jobs,j_status)    = 0
+         end if
+
+         if(abs(vals(f_013192+(f_033250 -1)*klen) - rvind) > eps) then
+            body(jobs,j_fg_check_1)=vals(f_013192+(f_033250 -1)*klen)
+         else
+            body(jobs,j_fg_check_1)=-nvind
+         end if
+         if(abs(vals(f_013192+(f_033251 -1)*klen) - rvind) > eps) then
+            body(jobs,j_fg_check_2)=vals(f_013192+(f_033251 -1)*klen)
+         else
+            body(jobs,j_fg_check_2)= 0
+         end if
+
+!        first order statistics
+!        ----------------------
+
+         if(abs(vals(f_013192+(f_final_obs_error -1)*klen)-rvind) > eps) then
+            errstat(jobs, m_final_obs_error  ) = vals(f_013192+(f_final_obs_error -1)*klen)/100.
+         else
+            errstat(jobs, m_final_obs_error  ) = -nvind
+         end if
+         if(abs(vals(f_013192+(f_obs_error -1)*klen)-rvind) > eps) then
+            errstat(jobs, m_obs_error        ) = vals(f_013192+(f_obs_error -1)*klen)/100.
+         else
+            errstat(jobs, m_obs_error        ) = -nvind
+         end if
+         if(abs(vals(f_013192+(f_repres_error -1)*klen)-rvind) > eps) then
+            errstat(jobs, m_repres_error     ) = vals(f_013192+(f_repres_error -1)*klen)/100.
+         else
+            errstat(jobs, m_repres_error     ) = -nvind
+         end if
+         if(abs(vals(f_013192+(f_pers_error -1)*klen)-rvind) > eps) then
+            errstat(jobs, m_pers_error       ) = vals(f_013192+(f_pers_error -1)*klen)/100.
+         else
+            errstat(jobs, m_pers_error       ) = -nvind
+         end if
+         if(abs(vals(f_013192+(f_fg_error -1)*klen)-rvind) > eps) then
+            errstat(jobs, m_fg_error         ) = vals(f_013192+(f_fg_error -1)*klen)/100.
+         else
+            errstat(jobs, m_fg_error         ) = -nvind
+         end if
+
+         end if
+      end if
+
+
     case( 013019:013023)
 
 !          Rain
@@ -1234,12 +2133,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_rr
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -1287,12 +2191,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0.0_JPRB
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0.0_JPRB
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(br)
@@ -1308,6 +2227,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
 
+
 !          Rain time period
 !          -----------------
 
@@ -1318,12 +2238,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_trtr
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -1341,12 +2266,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0.0_JPRB
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0.0_JPRB
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=time_period
@@ -1362,6 +2302,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
 
+
     case( 013013)
 
 !          Snow depth
@@ -1373,12 +2314,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_sdepth
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -1408,12 +2354,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0.0_JPRB
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0.0_JPRB
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_013013)
@@ -1429,6 +2390,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
 
+
 !          Snow fall reserved
 !          ------------------
 
@@ -1438,12 +2400,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_sfall
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -1461,12 +2428,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0.0_JPRB
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0.0_JPRB
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=-nvind
@@ -1481,6 +2463,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_repres_error   ) = -nvind
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
+
 
     case( 010004)
 
@@ -1528,22 +2511,52 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
+      if(feedback) then
+        if(i_007001 /= 0) then
+           if(abs(vals(i_007001)-rvind) > eps) then
+              body(jobs,j_press)=vals(i_007001)*9.80665_JPRB
+           else
+              body(jobs,j_press)=-nvind
+           end if
+        else
+           body(jobs,j_press)=0.0_JPRB
+        end if
         ippcode=1
       else
-        body(jobs,j_press)=0.0_JPRB
-        ippcode=1
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0.0_JPRB
+          ippcode=1
+        ENDIF
       ENDIF
+
       body(jobs,j_press_rl)=-nvind
-      body(jobs,j_obsvalue)=vals(i_010004)
+
+      if(feedback) then
+         if(i_bias /=0) then
+            if(abs(vals(i_010004+(i_bias-1)*klen) - rvind) > eps) then
+               if(abs(vals(i_010004)-rvind) > eps) then
+                  body(jobs,j_obsvalue)=vals(i_010004)-vals(i_010004+(i_bias-1)*klen)
+               else
+                  body(jobs,j_obsvalue)=vals(i_010004)
+               end if
+            else
+               body(jobs,j_obsvalue)=vals(i_010004)
+            end if
+         else
+            body(jobs,j_obsvalue)=vals(i_010004)
+         end if
+      else
+         body(jobs,j_obsvalue)=vals(i_010004)
+      end if
       body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
       body(jobs,j_fg_check_2)=-nvind
       if(i_bias /= 0) then
-!        body(jobs,j_biascorr)=vals(i_010004+(i_bias-1)*kel)  ! add biascorrection
          body(jobs,j_biascorr)=vals(i_010004+(i_bias-1)*klen)  ! add biascorrection
       else
          body(jobs,j_biascorr)=-nvind
@@ -1554,6 +2567,101 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_repres_error   ) = -nvind
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
+
+      if(feedback.and. surfpressure) then
+!        departures
+!        ----------
+
+         body(jobs,j_an_depar)= vals(f_007004+(f_obs_an-1)*klen)
+         body(jobs,j_fg_depar)= vals(f_007004+(f_obs_fg-1)*klen)
+
+         do izz=1,number_of_updates
+            update(jobs, m_update(1,izz),izz)= vals(f_007004+(f_update(1,izz)-1)*klen)
+            update(jobs, m_update(2,izz),izz)= vals(f_007004+(f_update(2,izz)-1)*klen)
+            update(jobs, m_update(3,izz),izz)= vals(f_007004+(f_update(3,izz)-1)*klen)
+            update(jobs, m_update(4,izz),izz)= vals(f_007004+(f_update(4,izz)-1)*klen)
+         end do
+
+
+!        quality control
+!        ---------------
+
+         iqcv=0
+         if(abs(vals(f_007004)- rvind) > eps) then
+            if(abs(vals(f_007004+(f_033209 -1)*klen)-rvind) > eps) then
+               iqc=nint(vals(f_007004+(f_033209 -1)*klen))
+            end if
+            call sbyte(iqcv,iqc,28,4)
+            if(abs(vals(f_007004+(f_033208 -1)*klen)-rvind) > eps) then
+               iqc=nint(vals(f_007004+(f_033208 -1)*klen))
+            end if
+            call sbyte(iqcv,iqc,24,4)
+            if(abs(vals(f_007004+(f_033207 -1)*klen)-rvind) > eps) then
+               iqc=nint(vals(f_007004+(f_033207 -1)*klen))
+            end if
+            call sbyte(iqcv,iqc,20,4)
+            if(abs(vals(f_007004+(f_033206 -1)*klen)-rvind) > eps) then
+               iqc=nint(vals(f_007004+(f_033206 -1)*klen))
+            end if
+            call sbyte(iqcv,iqc,16,4)
+            if(abs(vals(f_007004+(f_033205 -1)*klen)-rvind) > eps) then
+               iqc=nint(vals(f_007004+(f_033205 -1)*klen))
+            end if
+            call sbyte(iqcv,iqc,12,4)
+            body(jobs,j_anflag)    =iqcv
+            if(abs(vals(f_007004+(f_033236 -1)*klen)-rvind) > eps) then
+               body(jobs,j_event1)    =ishft(nint(vals(f_007004+(f_033236 -1)*klen)),-1)
+            else
+               body(jobs,j_event1)    = 0
+            end if
+            if(abs(vals(f_007004+(f_033249 -1)*klen)-rvind) > eps) then
+               body(jobs,j_blacklist) =ishft(nint(vals(f_007004+(f_033249 -1)*klen)),-1)
+            else
+               body(jobs,j_blacklist) = 0
+            end if
+            if(ksec1(7) >=21 .and. ksec1(7) <=23) then 
+               if(abs(vals(f_007004+(f_033240 -1)*klen)-rvind) > eps) then
+                  body(jobs,j_event2)    =ishft(nint(vals(f_007004+(f_033240 -1)*klen)),-1)
+               else
+                  body(jobs,j_event2)    = 0
+               end if
+            else
+               if(abs(vals(f_007004+(f_033237 -1)*klen)-rvind) > eps) then
+                  body(jobs,j_event2)    =ishft(nint(vals(f_007004+(f_033237 -1)*klen)),-1)
+               else
+                  body(jobs,j_event2)    = 0
+               end if
+            end if
+         else
+            body(jobs,j_anflag)    = 0
+            body(jobs,j_event1)    = 0
+            body(jobs,j_blacklist) = 0
+            body(jobs,j_event2)    = 0
+         end if
+
+         if(abs(vals(f_007004)-rvind) > eps ) then
+            iqcv=0
+            iqc=ishft(nint(vals(f_007004+(f_033234 -1)*klen)),-1)
+            call sbyte(iqcv,iqc,28,4)
+            body(jobs,j_status)    = iqcv
+         else
+            body(jobs,j_status)    = 0
+         end if
+
+         body(jobs,j_fg_check_1)=vals(f_007004+(f_033250 -1)*klen)
+         body(jobs,j_fg_check_2)=vals(f_007004+(f_033251 -1)*klen)
+
+!        first order statistics
+!        ----------------------
+
+         errstat(jobs, m_final_obs_error)   = vals(f_007004+(f_final_obs_error -1)*klen)
+         errstat(jobs, m_obs_error        ) = vals(f_007004+(f_obs_error -1)*klen)
+         errstat(jobs, m_repres_error     ) = vals(f_007004+(f_repres_error -1)*klen)
+         errstat(jobs, m_pers_error       ) = vals(f_007004+(f_pers_error -1)*klen)
+         errstat(jobs, m_fg_error         ) = vals(f_007004+(f_fg_error -1)*klen)
+      endif
+
+
 
       if(i_007004 /= 0) then
 
@@ -1568,12 +2676,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
         val= g_ps
 
         body(jobs,j_varno)  = val
-        if(i_007001 /= 0 ) then
-          body(jobs,j_vertco_type) = g_gpheight
-          br=i_007001
-        else
+        if(feedback) then
           body(jobs,j_vertco_type) = g_gpheight
           br=0
+        else
+          if(i_007001 /= 0 ) then
+            body(jobs,j_vertco_type) = g_gpheight
+            br=i_007001
+          else
+            body(jobs,j_vertco_type) = g_gpheight
+            br=0
+          ENDIF
         ENDIF
 
         ival=0
@@ -1606,17 +2719,35 @@ do i=1,ksec3(3)   !  1 to number of subsets
         if(i_007001 /= 0) then
           body(jobs,j_press)=vals(i_010003)
           ippcode=nvind
-          if(my_nint(vals(i_010003)) == my_nint( 500*9.8065_JPRB)) ippcode=4
-          if(my_nint(vals(i_010003)) == my_nint(1000*9.8065_JPRB)) ippcode=5
-          if(my_nint(vals(i_010003)) == my_nint(2000*9.8065_JPRB)) ippcode=6
-          if(my_nint(vals(i_010003)) == my_nint(3000*9.8065_JPRB)) ippcode=7
-          if(my_nint(vals(i_010003)) == my_nint(4000*9.8065_JPRB)) ippcode=8
+          if(my_nint(vals(i_010003)) == my_nint( 500*9.80665_JPRB)) ippcode=4
+          if(my_nint(vals(i_010003)) == my_nint(1000*9.80665_JPRB)) ippcode=5
+          if(my_nint(vals(i_010003)) == my_nint(2000*9.80665_JPRB)) ippcode=6
+          if(my_nint(vals(i_010003)) == my_nint(3000*9.80665_JPRB)) ippcode=7
+          if(my_nint(vals(i_010003)) == my_nint(4000*9.80665_JPRB)) ippcode=8
         else
           body(jobs,j_press)=0.0_JPRB
           ippcode=0
         ENDIF
         body(jobs,j_press_rl)=-nvind
-        body(jobs,j_obsvalue)=vals(i_007004)
+        if(feedback) then
+           if(i_bias /=0) then
+              if(abs(vals(i_007004+(i_bias-1)*klen) - rvind) > eps) then
+                 if(abs(vals(i_007004)-rvind) > eps) then
+                    body(jobs,j_obsvalue)=vals(i_007004)-vals(i_007004+(i_bias-1)*klen)
+                 else
+!                   FG pressure
+                    body(jobs,j_obsvalue)=vals(f_007004)
+                 end if
+              else
+                 body(jobs,j_obsvalue)=vals(i_007004)
+              end if
+           else
+              body(jobs,j_obsvalue)=vals(i_007004)
+           end if
+        else
+           body(jobs,j_obsvalue)=vals(i_007004)
+        end if
+
         body(jobs,j_ppcode)=ippcode
         body(jobs,j_an_depar)=-nvind
         body(jobs,j_fg_depar)=-nvind
@@ -1628,6 +2759,104 @@ do i=1,ksec3(3)   !  1 to number of subsets
         errstat(jobs, m_repres_error   ) = -nvind
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
+
+        if(feedback) then
+
+!          departures
+!          ----------
+  
+           body(jobs,j_an_depar)= vals(f_007004+(f_obs_an-1)*klen)
+           body(jobs,j_fg_depar)= vals(f_007004+(f_obs_fg-1)*klen)
+
+           do izz=1,number_of_updates
+              update(jobs, m_update(1,izz),izz)= vals(f_007004+(f_update(1,izz)-1)*klen)
+              update(jobs, m_update(2,izz),izz)= vals(f_007004+(f_update(2,izz)-1)*klen)
+              update(jobs, m_update(3,izz),izz)= vals(f_007004+(f_update(3,izz)-1)*klen)
+              update(jobs, m_update(4,izz),izz)= vals(f_007004+(f_update(4,izz)-1)*klen)
+           end do
+
+
+
+!          quality control
+!          ---------------
+
+           iqcv=0
+           if(vals(f_007004) /= rvind) then
+              if(abs(vals(f_007004+(f_033209 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_007004+(f_033209 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,28,4)
+              if(abs(vals(f_007004+(f_033208 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_007004+(f_033208 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,24,4)
+              if(abs(vals(f_007004+(f_033207 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_007004+(f_033207 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,20,4)
+              if(abs(vals(f_007004+(f_033206 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_007004+(f_033206 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,16,4)
+              if(abs(vals(f_007004+(f_033205 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_007004+(f_033205 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,12,4)
+              body(jobs,j_anflag)    =iqcv
+              if(abs(vals(f_007004+(f_033236 -1)*klen)-rvind) > eps) then
+                 body(jobs,j_event1)    =ishft(nint(vals(f_007004+(f_033236 -1)*klen)),-1)
+              else
+                 body(jobs,j_event1)    = 0
+              end if
+              if(abs(vals(f_007004+(f_033249 -1)*klen)-rvind) > eps) then    
+                body(jobs,j_blacklist) =ishft(nint(vals(f_007004+(f_033249 -1)*klen)),-1)
+              else
+                 body(jobs,j_blacklist) = 0
+              end if
+              if(ksec1(7) >=21 .and. ksec1(7) <= 23) then
+                 if(abs(vals(f_007004+(f_033240 -1)*klen)-rvind) > eps) then
+                    body(jobs,j_event2)    =ishft(nint(vals(f_007004+(f_033240 -1)*klen)),-1)
+                 else
+                    body(jobs,j_event2)= 0
+                 end if
+              else
+                 if(abs(vals(f_007004+(f_033237 -1)*klen)-rvind) > eps) then
+                    body(jobs,j_event2)    =ishft(nint(vals(f_007004+(f_033237 -1)*klen)),-1)
+                 else
+                    body(jobs,j_event2)= 0
+                 end if
+              end if
+           else
+              body(jobs,j_anflag)    = 0
+              body(jobs,j_event1)    = 0
+              body(jobs,j_blacklist) = 0
+              body(jobs,j_event2)    = 0
+           end if
+
+
+           if(vals(f_007004+(f_033250 -1)*klen) /= rvind) then
+              body(jobs,j_fg_check_1)=vals(f_007004+(f_033250 -1)*klen)
+           else
+              body(jobs,j_fg_check_1)=-nvind
+           end if
+
+           if(vals(f_007004+(f_033251 -1)*klen) /= rvind) then
+              body(jobs,j_fg_check_2)=vals(f_007004+(f_033251 -1)*klen)
+           else
+              body(jobs,j_fg_check_2)=-nvind
+           end if
+
+!          first order statistics
+!          ----------------------
+
+           errstat(jobs, m_final_obs_error)   = vals(f_007004+(f_final_obs_error -1)*klen)
+           errstat(jobs, m_obs_error        ) = vals(f_007004+(f_obs_error -1)*klen)
+           errstat(jobs, m_repres_error     ) = vals(f_007004+(f_repres_error -1)*klen)
+           errstat(jobs, m_pers_error       ) = vals(f_007004+(f_pers_error -1)*klen)
+           errstat(jobs, m_fg_error         ) = vals(f_007004+(f_fg_error -1)*klen)
+
+        end if
+
 
 !             Geopotential
 !             -----------
@@ -1711,6 +2940,157 @@ do i=1,ksec3(3)   !  1 to number of subsets
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
 
+        if(feedback) then
+
+!          departures
+!          ----------
+
+           if(abs(vals(f_010195+(f_obs_an-1)*klen)-rvind) > eps) then
+              body(jobs,j_an_depar)= vals(f_010195+(f_obs_an-1)*klen)*9.80665_JPRB
+           else
+              body(jobs,j_an_depar)=-nvind
+           end if
+
+           do izz=1,number_of_updates
+              if(abs(vals(f_010195+(f_update(1,izz)-1)*klen)-rvind) > eps) then
+                 update(jobs, m_update(1,izz),izz)= vals(f_010195+(f_update(1,izz)-1)*klen)*9.80665_JPRB
+              else
+                 update(jobs, m_update(1,izz),izz)= -nvind
+              end if
+              if(abs(vals(f_010195+(f_update(2,izz)-1)*klen) -rvind) > eps) then
+                 update(jobs, m_update(2,izz),izz)= vals(f_010195+(f_update(2,izz)-1)*klen)*9.80665_JPRB
+              else
+                 update(jobs, m_update(2,izz),izz)=-nvind
+              end if
+              if(abs(vals(f_010195+(f_update(3,izz)-1)*klen)-rvind) > eps) then
+                 update(jobs, m_update(3,izz),izz)= vals(f_010195+(f_update(3,izz)-1)*klen)*9.80665_JPRB
+              else
+                 update(jobs, m_update(3,izz),izz)=-nvind
+              end if
+              if(abs(vals(f_010195+(f_update(4,izz)-1)*klen) -rvind) > eps) then
+                 update(jobs, m_update(4,izz),izz)= vals(f_010195+(f_update(4,izz)-1)*klen)*9.80665_JPRB
+              else
+                 update(jobs, m_update(4,izz),izz)=-nvind
+              end if
+           end do
+
+           if(abs(vals(f_010195+(f_obs_fg-1)*klen)-rvind) > eps) then
+              body(jobs,j_fg_depar)= vals(f_010195+(f_obs_fg-1)*klen)*9.80665_JPRB
+           else
+              body(jobs,j_fg_depar)=-nvind
+           end if
+
+!          quality control
+!          ---------------
+
+           iqcv=0
+           if(abs(vals(f_010195)- rvind) > eps) then
+              if(abs(vals(f_010195+(f_033209 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_010195+(f_033209 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,28,4)
+              if(abs(vals(f_010195+(f_033208 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_010195+(f_033208 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,24,4)
+              if(abs(vals(f_010195+(f_033207 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_010195+(f_033207 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,20,4)
+              if(abs(vals(f_010195+(f_033206 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_010195+(f_033206 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,16,4)
+              if(abs(vals(f_010195+(f_033205 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_010195+(f_033205 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,12,4)
+              body(jobs,j_anflag)    =iqcv
+              if(abs(vals(f_010195+(f_033236 -1)*klen)-rvind) > eps) then
+                 body(jobs,j_event1)    =ishft(nint(vals(f_010195+(f_033236 -1)*klen)),-1)
+              else
+                 body(jobs,j_event1)= 0
+              end if
+              if(abs(vals(f_010195+(f_033249 -1)*klen)-rvind) > eps) then
+                 body(jobs,j_blacklist) =ishft(nint(vals(f_010195+(f_033249 -1)*klen)),-1)
+              else
+                 body(jobs,j_blacklist) = 0
+              end if
+              if(ksec1(7) >= 21 .and. ksec1(7) <= 23) then
+                 if(abs(vals(f_010195+(f_033240 -1)*klen)-rvind) > eps) then
+                    body(jobs,j_event2)    =ishft(nint(vals(f_010195+(f_033240 -1)*klen)),-1)
+                 else
+                     body(jobs,j_event2)= 0
+                 end if
+              else
+                 if(abs(vals(f_010195+(f_033237 -1)*klen)-rvind) > eps) then
+                    body(jobs,j_event2)    =ishft(nint(vals(f_010195+(f_033237 -1)*klen)),-1)
+                 else
+                     body(jobs,j_event2)= 0
+                 end if
+              end if
+           else
+              body(jobs,j_anflag)    = 0
+              body(jobs,j_event1)    = 0
+              body(jobs,j_blacklist) = 0
+              body(jobs,j_event2)    = 0
+           end if
+
+           if(abs(vals(f_010195)-rvind) > eps ) then
+              iqcv=0
+              iqc=ishft(nint(vals(f_010195+(f_033234 -1)*klen)),-1)
+              call sbyte(iqcv,iqc,28,4)
+              body(jobs,j_status)    =iqcv
+           else
+              body(jobs,j_status)    = 0
+           end if
+
+
+
+           if(abs(vals(f_010195+(f_033250 -1)*klen)-rvind) > eps) then
+              body(jobs,j_fg_check_1)=vals(f_010195+(f_033250 -1)*klen)
+           else
+              body(jobs,j_fg_check_1)=-nvind
+           end if
+
+           if(abs(vals(f_010195+(f_033251 -1)*klen)-rvind) > eps) then
+              body(jobs,j_fg_check_2)=vals(f_010195+(f_033251 -1)*klen)
+           else
+              body(jobs,j_fg_check_2)=-nvind
+           end if
+
+!          first order statistics
+!          ----------------------
+
+           if(abs(vals(f_010195+(f_final_obs_error -1)*klen)-rvind) > eps) then
+              errstat(jobs, m_final_obs_error)   = vals(f_010195+(f_final_obs_error -1)*klen)*9.80665_JPRB
+           else
+              errstat(jobs, m_final_obs_error)   = -nvind
+           end if
+           if(abs(vals(f_010195+(f_obs_error -1)*klen)-rvind) > eps) then
+              errstat(jobs, m_obs_error        ) = vals(f_010195+(f_obs_error -1)*klen)*9.80665_JPRB
+           else
+              errstat(jobs, m_obs_error        ) =-nvind
+           end if
+           if(abs(vals(f_010195+(f_repres_error -1)*klen)-rvind) > eps) then
+              errstat(jobs, m_repres_error     ) = vals(f_010195+(f_repres_error -1)*klen)*9.80665_JPRB
+           else
+              errstat(jobs, m_repres_error     ) =-nvind
+           end if
+           if(abs(vals(f_010195+(f_pers_error -1)*klen)-rvind) > eps) then
+              errstat(jobs, m_pers_error       ) = vals(f_010195+(f_pers_error -1)*klen)*9.80665_JPRB
+           else
+              errstat(jobs, m_pers_error       ) =-nvind
+           end if
+           if(abs(vals(f_010195+(f_fg_error -1)*klen)-rvind) > eps) then
+              errstat(jobs, m_fg_error         ) = vals(f_010195+(f_fg_error -1)*klen)*9.80665_JPRB
+           else
+              errstat(jobs, m_fg_error         ) =-nvind
+           end if
+
+        ENDIF
+
+
       ENDIF
 
       if(i_010051 /=0 ) then
@@ -1760,7 +3140,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         body(jobs,j_rdbflag)=irval
         body(jobs,j_entryno)=entry_number
         if(i_007001 /= 0) then
-          body(jobs,j_press)=0.0_JPRB   
+          body(jobs,j_press)=0.0_JPRB
           ippcode=0
         else
           body(jobs,j_press)=0.0_JPRB
@@ -1768,23 +3148,140 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
         body(jobs,j_press_rl)=-nvind
         body(jobs,j_obsvalue)=vals(i_010051)
+        if(feedback) then
+           if(i_bias /=0) then
+              if(abs(vals(i_010051+(i_bias-1)*klen) - rvind) > eps) then
+                 if(abs(vals(i_010051)-rvind) > eps) then
+                    body(jobs,j_obsvalue)=vals(i_010051)-vals(i_010051+(i_bias-1)*klen)
+                 else
+                    body(jobs,j_obsvalue)=vals(i_010051)
+                 end if
+              else
+                 body(jobs,j_obsvalue)=vals(i_010051)
+              end if
+           else
+              body(jobs,j_obsvalue)=vals(i_010051)
+           end if
+        else
+           body(jobs,j_obsvalue)=vals(i_010051)
+        end if
+
         body(jobs,j_ppcode)=ippcode
         body(jobs,j_an_depar)=-nvind
         body(jobs,j_fg_depar)=-nvind
         body(jobs,j_fg_check_1)=-nvind
         body(jobs,j_fg_check_2)=-nvind
         if(i_bias /= 0) then
-!          body(jobs,j_biascorr)=vals(i_010051+(i_bias-1)*kel)
-           body(jobs,j_biascorr)=vals(i_010051+(i_bias-1)*klen)
+           body(jobs,j_biascorr)=vals(i_010051+(i_bias-1)*klen)  ! add biascorrection
         else
            body(jobs,j_biascorr)=-nvind
         end if
+
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = -nvind
         errstat(jobs, m_repres_error   ) = -nvind
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
+
+        if(feedback.and. .not.surfpressure) then
+
+           if(abs(vals(i_010051)-rvind) > eps) then
+
+!          departures
+!          ----------
+
+           body(jobs,j_an_depar)= vals(f_007004+(f_obs_an-1)*klen)
+           body(jobs,j_fg_depar)= vals(f_007004+(f_obs_fg-1)*klen)
+
+           do izz=1,number_of_updates
+              update(jobs, m_update(1,izz),izz)= vals(f_007004+(f_update(1,izz)-1)*klen)
+              update(jobs, m_update(2,izz),izz)= vals(f_007004+(f_update(2,izz)-1)*klen)
+              update(jobs, m_update(3,izz),izz)= vals(f_007004+(f_update(3,izz)-1)*klen)
+              update(jobs, m_update(4,izz),izz)= vals(f_007004+(f_update(4,izz)-1)*klen)
+           end do
+
+
+!          quality control
+!          ---------------
+
+           iqcv=0
+           if(abs(vals(f_007004)- rvind) > eps) then
+              if(abs(vals(f_007004+(f_033209 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_007004+(f_033209 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,28,4)
+              if(abs(vals(f_007004+(f_033208 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_007004+(f_033208 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,24,4)
+              if(abs(vals(f_007004+(f_033207 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_007004+(f_033207 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,20,4)
+              if(abs(vals(f_007004+(f_033206 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_007004+(f_033206 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,16,4)
+              if(abs(vals(f_007004+(f_033205 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_007004+(f_033205 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,12,4)
+              body(jobs,j_anflag)    =iqcv
+              if(abs(vals(f_007004+(f_033236 -1)*klen)-rvind) > eps) then
+                 body(jobs,j_event1)    =ishft(nint(vals(f_007004+(f_033236 -1)*klen)),-1)
+              else
+                 body(jobs,j_event1)    =-nvind
+              end if
+              if(abs(vals(f_007004+(f_033249 -1)*klen)-rvind) > eps) then
+                 body(jobs,j_blacklist) =ishft(nint(vals(f_007004+(f_033249 -1)*klen)),-1)
+              else
+                 body(jobs,j_blacklist) =-nvind
+              end if
+              if(ksec1(7) >=21 .and. ksec1(7) <= 23) then
+                 if(abs(vals(f_007004+(f_033240 -1)*klen)-rvind) > eps) then
+                    body(jobs,j_event2)    =ishft(nint(vals(f_007004+(f_033240 -1)*klen)),-1)
+                 else
+                    body(jobs,j_event2)    = 0
+                 end if
+              end if
+              else
+                 if(abs(vals(f_007004+(f_033237 -1)*klen)-rvind) > eps) then
+                    body(jobs,j_event2)    =ishft(nint(vals(f_007004+(f_033237 -1)*klen)),-1)
+                 else
+                    body(jobs,j_event2)    = 0
+                 end if
+              end if
+           else
+              body(jobs,j_anflag)    = 0
+              body(jobs,j_event1)    = 0
+              body(jobs,j_blacklist) = 0
+              body(jobs,j_event2)    = 0
+           end if
+
+           if(abs(vals(f_007004)-rvind) > eps ) then
+              iqcv=0
+              iqc=ishft(nint(vals(f_007004+(f_033234 -1)*klen)),-1)
+              call sbyte(iqcv,iqc,28,4)
+              body(jobs,j_status)    = iqcv
+           else
+              body(jobs,j_status)    = 0
+           end if
+
+           body(jobs,j_fg_check_1)=vals(f_007004+(f_033250 -1)*klen)
+           body(jobs,j_fg_check_2)=vals(f_007004+(f_033251 -1)*klen)
+
+
+!          first order statistics
+!          ----------------------
+
+           errstat(jobs, m_final_obs_error)   = vals(f_007004+(f_final_obs_error -1)*klen)
+           errstat(jobs, m_obs_error        ) = vals(f_007004+(f_obs_error -1)*klen)
+           errstat(jobs, m_repres_error     ) = vals(f_007004+(f_repres_error -1)*klen)
+           errstat(jobs, m_pers_error       ) = vals(f_007004+(f_pers_error -1)*klen)
+           errstat(jobs, m_fg_error         ) = vals(f_007004+(f_fg_error -1)*klen)
+
+           end if
 
 
 !             Geopotential
@@ -1794,14 +3291,19 @@ do i=1,ksec3(3)   !  1 to number of subsets
         entry_number=entry_number+1
 
         val= g_z
-   
+
         body(jobs,j_varno)  = val
-        if(i_007001 /= 0 ) then
-          body(jobs,j_vertco_type) = g_gpheight
-          br=i_007001
-        else
-          body(jobs,j_vertco_type) = g_gpheight
+        if(feedback) then
+          body(jobs,j_vertco_type) = g_pressure
           br=0
+        else
+          if(i_007001 /= 0 ) then
+            body(jobs,j_vertco_type) = g_gpheight
+            br=i_007001
+          else
+            body(jobs,j_vertco_type) = g_gpheight
+            br=0
+          ENDIF
         ENDIF
 
         ival=0
@@ -1823,18 +3325,41 @@ do i=1,ksec3(3)   !  1 to number of subsets
         skip=12
         width=2
         call sbyte(irval,ival,skip,width)
-   
+
         body(jobs,j_rdbflag)=irval
         body(jobs,j_entryno)=entry_number
-        if(i_007001 /= 0) then
-          body(jobs,j_press)=vals(i_007001)
-          ippcode=1
+        if(feedback) then
+          if(abs(vals(i_010004) - rvind) > eps) then
+             body(jobs,j_press)=vals(i_010004)
+             ippcode=1
+          else
+             if(abs(vals(i_010051)-rvind) < eps) then
+                body(jobs,j_press)=vals(f_007004)
+                ippcode=0
+             else
+                body(jobs,j_press)=vals(i_010051)
+                ippcode=0
+             end if
+          end if
         else
-          body(jobs,j_press)=0.0_JPRB
-          ippcode=0
+          if(i_007001 /= 0) then
+            body(jobs,j_press)=vals(i_007001)
+            ippcode=1
+          else
+            body(jobs,j_press)=0.0_JPRB
+            ippcode=0
+          ENDIF
         ENDIF
         body(jobs,j_press_rl)=-nvind
-        body(jobs,j_obsvalue)=-nvind
+        if(feedback) then
+          if(abs(vals(i_007001)-rvind) > eps) then
+             body(jobs,j_obsvalue)=vals(i_007001)*9.80665_JPRB
+          else
+             body(jobs,j_obsvalue)=rvind
+          end if
+        else
+          body(jobs,j_obsvalue)=-nvind
+        end if
         body(jobs,j_ppcode)=ippcode
         body(jobs,j_an_depar)=-nvind
         body(jobs,j_fg_depar)=-nvind
@@ -1847,8 +3372,158 @@ do i=1,ksec3(3)   !  1 to number of subsets
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
 
-      ENDIF
+        if(feedback) then
 
+!          departures
+!          ----------
+
+           if(abs(vals(f_010195+(f_obs_an-1)*klen)-rvind) > eps) then
+              body(jobs,j_an_depar)= vals(f_010195+(f_obs_an-1)*klen)*9.80665_JPRB
+           else
+              body(jobs,j_an_depar)=-nvind
+           end if
+
+           do izz=1,number_of_updates
+              if(abs(vals(f_010195+(f_update(1,izz)-1)*klen)-rvind) > eps) then
+                 update(jobs, m_update(1,izz),izz)= vals(f_010195+(f_update(1,izz)-1)*klen)*9.80665_JPRB
+              else
+                 update(jobs, m_update(1,izz),izz)= -nvind
+              end if
+              if(abs(vals(f_010195+(f_update(2,izz)-1)*klen) -rvind) > eps) then
+                 update(jobs, m_update(2,izz),izz)= vals(f_010195+(f_update(2,izz)-1)*klen)*9.80665_JPRB
+              else
+                 update(jobs, m_update(2,izz),izz)=-nvind
+              end if
+              if(abs(vals(f_010195+(f_update(3,izz)-1)*klen)-rvind) > eps) then
+                 update(jobs, m_update(3,izz),izz)= vals(f_010195+(f_update(3,izz)-1)*klen)*9.80665_JPRB
+              else
+                 update(jobs, m_update(3,izz),izz)=-nvind
+              end if
+              if(abs(vals(f_010195+(f_update(4,izz)-1)*klen) -rvind) > eps) then
+                 update(jobs, m_update(4,izz),izz)= vals(f_010195+(f_update(4,izz)-1)*klen)*9.80665_JPRB
+              else
+                 update(jobs, m_update(4,izz),izz)=-nvind
+              end if
+           end do
+
+           if(abs(vals(f_010195+(f_obs_fg-1)*klen)-rvind) > eps) then
+              body(jobs,j_fg_depar)= vals(f_010195+(f_obs_fg-1)*klen)*9.80665_JPRB
+           else
+              body(jobs,j_fg_depar)=-nvind
+           end if
+
+
+!          quality control
+!          ---------------
+
+           iqcv=0
+           if(abs(vals(f_010195)- rvind) > eps) then
+              if(abs(vals(f_010195+(f_033209 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_010195+(f_033209 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,28,4)
+              if(abs(vals(f_010195+(f_033208 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_010195+(f_033208 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,24,4)
+              if(abs(vals(f_010195+(f_033207 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_010195+(f_033207 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,20,4)
+              if(abs(vals(f_010195+(f_033206 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_010195+(f_033206 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,16,4)
+              if(abs(vals(f_010195+(f_033205 -1)*klen)-rvind) > eps) then
+                 iqc=nint(vals(f_010195+(f_033205 -1)*klen))
+              end if
+              call sbyte(iqcv,iqc,12,4)
+              body(jobs,j_anflag)    =iqcv
+              if(abs(vals(f_010195+(f_033236 -1)*klen)-rvind) > eps) then
+                 body(jobs,j_event1)    =ishft(nint(vals(f_010195+(f_033236 -1)*klen)),-1)
+              else
+                 body(jobs,j_event1)= 0
+              end if
+              if(abs(vals(f_010195+(f_033249 -1)*klen)-rvind) > eps) then
+                 body(jobs,j_blacklist) =ishft(nint(vals(f_010195+(f_033249 -1)*klen)),-1)
+              else
+                 body(jobs,j_blacklist) = 0
+              end if
+              if(ksec1(7) >= 21 .and. ksec1(7) <= 23) then
+                 if(abs(vals(f_010195+(f_033240 -1)*klen)-rvind) > eps) then
+                    body(jobs,j_event2)    =ishft(nint(vals(f_010195+(f_033240 -1)*klen)),-1)
+                 else
+                     body(jobs,j_event2)= 0
+                 end if
+              else
+                 if(abs(vals(f_010195+(f_033237 -1)*klen)-rvind) > eps) then
+                    body(jobs,j_event2)    =ishft(nint(vals(f_010195+(f_033237 -1)*klen)),-1)
+                 else
+                     body(jobs,j_event2)= 0
+                 end if
+              end if
+           else
+              body(jobs,j_anflag)    = 0
+              body(jobs,j_event1)    = 0
+              body(jobs,j_blacklist) = 0
+              body(jobs,j_event2)    = 0
+           end if
+
+           if(abs(vals(f_010195)-rvind) > eps ) then
+              iqcv=0
+              iqc=ishft(nint(vals(f_010195+(f_033234 -1)*klen)),-1)
+              call sbyte(iqcv,iqc,28,4)
+              body(jobs,j_status)    =iqcv
+           else
+              body(jobs,j_status)    = 0
+           end if
+
+
+
+           if(abs(vals(f_010195+(f_033250 -1)*klen)-rvind) > eps) then
+              body(jobs,j_fg_check_1)=vals(f_010195+(f_033250 -1)*klen)
+           else
+              body(jobs,j_fg_check_1)=-nvind
+           end if
+
+           if(abs(vals(f_010195+(f_033251 -1)*klen)-rvind) > eps) then
+              body(jobs,j_fg_check_2)=vals(f_010195+(f_033251 -1)*klen)
+           else
+              body(jobs,j_fg_check_2)=-nvind
+           end if
+
+!          first order statistics
+!          ----------------------
+
+           if(abs(vals(f_010195+(f_final_obs_error -1)*klen)-rvind) > eps) then
+              errstat(jobs, m_final_obs_error)   = vals(f_010195+(f_final_obs_error -1)*klen)*9.80665_JPRB
+           else
+              errstat(jobs, m_final_obs_error)   = -nvind
+           end if
+           if(abs(vals(f_010195+(f_obs_error -1)*klen)-rvind) > eps) then
+              errstat(jobs, m_obs_error        ) = vals(f_010195+(f_obs_error -1)*klen)*9.80665_JPRB
+           else
+              errstat(jobs, m_obs_error        ) =-nvind
+           end if
+           if(abs(vals(f_010195+(f_repres_error -1)*klen)-rvind) > eps) then
+              errstat(jobs, m_repres_error     ) = vals(f_010195+(f_repres_error -1)*klen)*9.80665_JPRB
+           else
+              errstat(jobs, m_repres_error     ) =-nvind
+           end if
+           if(abs(vals(f_010195+(f_pers_error -1)*klen)-rvind) > eps) then
+              errstat(jobs, m_pers_error       ) = vals(f_010195+(f_pers_error -1)*klen)*9.80665_JPRB
+           else
+              errstat(jobs, m_pers_error       ) =-nvind
+           end if
+           if(abs(vals(f_010195+(f_fg_error -1)*klen)-rvind) > eps) then
+              errstat(jobs, m_fg_error         ) = vals(f_010195+(f_fg_error -1)*klen)*9.80665_JPRB
+           else
+              errstat(jobs, m_fg_error         ) =-nvind
+           end if
+
+        ENDIF
+
+     END IF
 
     case( 010061)
 
@@ -1861,12 +3536,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_ptend
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -1896,12 +3576,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_010061)
@@ -1918,7 +3613,9 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_fg_error       ) = -nvind
 
 
+
     case( 010063)
+
 !        Characteristics of pressure change
 !        ----------------------------------
 
@@ -1928,13 +3625,19 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_cpt
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
+
       ival=0
       irval=0
       skip=27
@@ -1962,12 +3665,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_010063)
@@ -1996,12 +3714,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_vv
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -2031,12 +3754,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_020001)
@@ -2053,6 +3791,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_fg_error       ) = -nvind
 
 
+
     case( 020003)
 !        Present weather
 !        ---------------
@@ -2062,12 +3801,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_ww
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -2097,12 +3841,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_020003)
@@ -2119,6 +3878,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_fg_error       ) = -nvind
 
 
+
     case( 020004)
 !        Past weather 1
 !        --------------
@@ -2128,12 +3888,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_w
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -2163,12 +3928,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_020004)
@@ -2185,6 +3965,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_fg_error       ) = -nvind
 
 
+
     case( 020005)
 !        Past weather 2
 !        --------------
@@ -2194,12 +3975,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_w2
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -2229,12 +4015,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_020005)
@@ -2251,6 +4052,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_fg_error       ) = -nvind
 
 
+
     case( 020010)
 !        Cloud cover total
 !        -----------------
@@ -2260,12 +4062,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_n
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -2295,12 +4102,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) <eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_020010)
@@ -2317,6 +4139,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_fg_error       ) = -nvind
 
 
+
     case( 020011)
 !        Cloud amount
 !        ------------
@@ -2326,12 +4149,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_nn
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -2361,12 +4189,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_020011)
@@ -2384,6 +4227,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
 
     case( 020013)
+
 !        Height of base of cloud
 !        -----------------------
       jobs=jobs+1
@@ -2392,12 +4236,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_nh
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -2427,12 +4276,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        end if
       else
-        body(jobs,j_press)=0
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_020013)
@@ -2449,80 +4313,105 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_fg_error       ) = -nvind
 
 
+
     case( 020012)
+
 !        Cloud type
 !        ----------
       i_020012z=i_020012-1
+
       do iz=1,3
-      i_020012z=i_020012z+1
-      jobs=jobs+1
-      entry_number=entry_number+1
 
-      val=0
-      if(iz == 1) val= g_cl
-      if(iz == 2) val= g_cm
-      if(iz == 3) val= g_ch
+        i_020012z=i_020012z+1
+        jobs=jobs+1
+        entry_number=entry_number+1
 
-      body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
-        br=0
-      ENDIF
+        val=0
+        if(iz == 1) val= g_cl
+        if(iz == 2) val= g_cm
+        if(iz == 3) val= g_ch
 
-      ival=0
-      irval=0
-      skip=27
-      width=2
-      if(br /=0) then
+        body(jobs,j_varno)  = val
+        if(feedback) then
+          body(jobs,j_vertco_type) = g_pressure
+          br=0
+        else
+          if(i_007001 /= 0 ) then
+            body(jobs,j_vertco_type) = g_gpheight
+            br=i_007001
+          else
+            body(jobs,j_vertco_type) = g_gpheight
+            br=0
+          ENDIF
+        ENDIF
+  
+        ival=0
+        irval=0
+        skip=27
+        width=2
+        if(br /=0) then
+          if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+          if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+          if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+          if(vals(br+klen) <= 23) ival= 3
+        ENDIF
+
+        call sbyte(irval,ival,skip,width)
+
+        br=i_020012z
+        ival=0
         if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
         if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
         if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
         if(vals(br+klen) <= 23) ival= 3
-      ENDIF
-
-      call sbyte(irval,ival,skip,width)
-
-      br=i_020012z
-      ival=0
-      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
-      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
-      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
-      if(vals(br+klen) <= 23) ival= 3
 
 
-      skip=12
-      width=2
-      call sbyte(irval,ival,skip,width)
+        skip=12
+        width=2
+        call sbyte(irval,ival,skip,width)
+  
+        body(jobs,j_rdbflag)=irval
+        body(jobs,j_entryno)=entry_number
+        if(feedback) then
+          if(surfpressure) then
+             body(jobs,j_press)=vals(i_010004)
+             ippcode=0
+          else
+             if(abs(vals(i_010051)-rvind) < eps) then
+                body(jobs,j_press)=vals(f_007004)
+                ippcode=1
+             else
+                body(jobs,j_press)=vals(i_010051)
+                ippcode=1
+             end if
+          end if
+        else
+          if(i_007001 /= 0) then
+            body(jobs,j_press)=vals(i_007001)
+            ippcode=1
+          else
+            body(jobs,j_press)=0
+            ippcode=0
+          ENDIF
+        ENDIF
+        body(jobs,j_press_rl)=-nvind
+        body(jobs,j_obsvalue)=vals(i_020012z)
+        body(jobs,j_ppcode)=ippcode
+        body(jobs,j_an_depar)=-nvind
+        body(jobs,j_fg_depar)=-nvind
+        body(jobs,j_fg_check_1)=-nvind
+        body(jobs,j_fg_check_2)=-nvind
 
-      body(jobs,j_rdbflag)=irval
-      body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
-      else
-        body(jobs,j_press)=0
-        ippcode=0
-      ENDIF
-      body(jobs,j_press_rl)=-nvind
-      body(jobs,j_obsvalue)=vals(i_020012z)
-      body(jobs,j_ppcode)=ippcode
-      body(jobs,j_an_depar)=-nvind
-      body(jobs,j_fg_depar)=-nvind
-      body(jobs,j_fg_check_1)=-nvind
-      body(jobs,j_fg_check_2)=-nvind
+        errstat(jobs, m_final_obs_error) = -nvind
+        errstat(jobs, m_obs_error      ) = -nvind
+        errstat(jobs, m_repres_error   ) = -nvind
+        errstat(jobs, m_pers_error     ) = -nvind
+        errstat(jobs, m_fg_error       ) = -nvind
 
-      errstat(jobs, m_final_obs_error) = -nvind
-      errstat(jobs, m_obs_error      ) = -nvind
-      errstat(jobs, m_repres_error   ) = -nvind
-      errstat(jobs, m_pers_error     ) = -nvind
-      errstat(jobs, m_fg_error       ) = -nvind
-
-      end do
+    END DO
 
     case( 022042)
+
 !        Sea water temperature
 !        ---------------------
 
@@ -2532,12 +4421,17 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_tsts
 
       body(jobs,j_varno)  = val
-      if(i_007001 /= 0 ) then
-        body(jobs,j_vertco_type) = g_gpheight
-        br=i_007001
-      else
-        body(jobs,j_vertco_type) = g_gpheight
+      if(feedback) then
+        body(jobs,j_vertco_type) = g_pressure
         br=0
+      else
+        if(i_007001 /= 0 ) then
+          body(jobs,j_vertco_type) = g_gpheight
+          br=i_007001
+        else
+          body(jobs,j_vertco_type) = g_gpheight
+          br=0
+        ENDIF
       ENDIF
 
       ival=0
@@ -2566,12 +4460,27 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-      if(i_007001 /= 0) then
-        body(jobs,j_press)=vals(i_007001)
-        ippcode=1
+      if(feedback) then
+        if(surfpressure) then
+           body(jobs,j_press)=vals(i_010004)
+           ippcode=0
+        else
+           if(abs(vals(i_010051)-rvind) < eps) then
+              body(jobs,j_press)=vals(f_007004)
+              ippcode=1
+           else
+              body(jobs,j_press)=vals(i_010051)
+              ippcode=1
+           end if
+        END IF
       else
-        body(jobs,j_press)=0
-        ippcode=0
+        if(i_007001 /= 0) then
+          body(jobs,j_press)=vals(i_007001)
+          ippcode=1
+        else
+          body(jobs,j_press)=0
+          ippcode=0
+        ENDIF
       ENDIF
       body(jobs,j_press_rl)=-nvind
       body(jobs,j_obsvalue)=vals(i_022042)
@@ -2603,6 +4512,13 @@ do i=1,ksec3(3)   !  1 to number of subsets
     bufr_offset=bufr_offset
     errstat_offset=errstat_offset
 
+    if(feedback) then
+       do izz=1,number_of_updates
+          update_offset(izz)=update_offset(izz)
+       end do
+    end if
+
+
     length=number_of_variables
 
     hdr(iobs,i_bufr  )=bufr_offset
@@ -2614,10 +4530,24 @@ do i=1,ksec3(3)   !  1 to number of subsets
     hdr(iobs,i_errstat  )=errstat_offset
     hdr(iobs,i_errstat+1)=length
 
+    if(feedback) then
+       do izz=1,number_of_updates
+          hdr(iobs,im_update(izz))=update_offset(izz)
+          hdr(iobs,im_update(izz)+1)=length
+       end do
+    end if
+
+
   else
     length=number_of_variables
     body_offset=body_offset+length
     errstat_offset=errstat_offset+length
+
+    if(feedback) then
+       do izz=1,number_of_updates
+         update_offset(izz)=update_offset(izz)+length
+       end do
+    end if
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
@@ -2627,6 +4557,13 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
     hdr(iobs,i_errstat  )=errstat_offset
     hdr(iobs,i_errstat+1)=length
+
+    if(feedback) then
+       do izz=1,number_of_updates
+          hdr(iobs,im_update(izz))=update_offset(izz)
+          hdr(iobs,im_update(izz)+1)=length
+       end do
+    end if
 
   ENDIF
 
@@ -2672,9 +4609,32 @@ deallocate(errstat)
 rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
 deallocate(bufr)
 
+if(feedback) then
+   do i=1,number_of_updates
+    where( update(1:nrows_update(i),0:ncols_update(i),i) == rvind)
+     update(1:nrows_update(i),0:ncols_update(i),i) = -nvind
+    ENDWHERE
+   end do
+
+   do i=1,number_of_updates
+    c_up_no=' '
+    write(c_up_no,'(i4)') i
+    rc = ODB_put(h, '@update_'//trim(adjustl(c_up_no)),update(1:,0:,i),nrows_update(i),poolno=pool_number)
+   end do
+
+end if
+
 !   rc = ODB_put(h, '@bufr_tables', bufr_tables, nrows_bufr_tables, poolno=pool_number)
 !    deallocate(bufr_tables)
 
+900 continue
+
+if(allocated(update)) deallocate(update)
+if(allocated(nrows_update)) deallocate(nrows_update)
+if(allocated(ncols_update)) deallocate(ncols_update)
+if(allocated(update_offset))deallocate(update_offset)
+if(allocated(f_update)) deallocate(f_update)
+if(allocated(csgn)) deallocate(csgn)
 
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SYNOP',1,ZHOOK_HANDLE)

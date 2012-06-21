@@ -27,9 +27,9 @@ SAVE
 ! NDGSUR    : number of additional rows at each pole for semi-lagrangian
 !           : interpolation
 ! MYFRSTACTLAT : first actual lat on this PE in grid-point space,
-!              : it is nfrstlat(myseta)
+!              : it is nfrstlat(my_region_ns)
 ! MYLSTACTLAT  : last actual lat on this PE in grid-point space,
-!              : it is nlstlat(myseta)
+!              : it is nlstlat(my_region_ns)
 ! NGPTOT    : number of local grid points
 ! NGPTOTG   : total number of grid points
 ! NRGRI     : number of grid points on a latitude row
@@ -104,7 +104,7 @@ INTEGER(KIND=JPIM),ALLOCATABLE :: MASK_RO2(:)
 
 ! LODBGRADI: DEBUGGING FLAG, EACH PROCESSOR WILL DUMP ABOVE INFO TO A
 !            PER PROCESSOR FILE CALLED 'debug_aaa_bbb' 
-!            where aaa=MYSETA and bbb=MYSETB
+!            where aaa=my_region_ns and bbb=my_region_ew
 ! LODBGRADL: DEBUGGING FLAG, EACH PROCESSOR WILL DUMP LOAD BALANCING
 !            ARRAYS as above
 

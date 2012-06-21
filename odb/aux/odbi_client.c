@@ -28,9 +28,7 @@
 #include "odbi.h"
 #include "pcma_extern.h"
 
-/*#include "drhook.h"*/
-#define DRHOOK_START(x)
-#define DRHOOK_END(x)
+#include "cdrhook.h"
 
 #include "odbi_struct.h"
 
@@ -734,21 +732,13 @@ void *ODBI_connect(const char *dbname,
 	{ strcat(params,"keep"); strcat(params,";"); }
       if (db->io_method > 0) { 
 	char s[19]; 
-#ifdef VPP5000
-	sprintf(s,"%d;",db->io_method);
-#else
 	snprintf(s,sizeof(s),"%d;",db->io_method);
-#endif
 	strcat(params,"io_method="); 
 	strcat(params,s); 
       }
       if (DBCLI->timeout > 0) { 
 	char s[19];
-#ifdef VPP5000
-	sprintf(s,"%d;",DBCLI->timeout);
-#else
 	snprintf(s,sizeof(s),"%d;",DBCLI->timeout);
-#endif
 	strcat(params,"timeout=");
 	strcat(params,s); 
       }
@@ -1227,5 +1217,5 @@ void ODBI_limits(void *vq,
 #else
 
 void dummy_ODBI_client() { }
-
+void Vparam() {}
 #endif

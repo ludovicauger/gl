@@ -9,7 +9,7 @@ USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NDGUXG   ,&
  & NGPBLKS  
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMCT0   , ONLY : NPRTRW   ,NPRTRV
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCST   , ONLY : RPI      
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YEMLAP   , ONLY : RLEPINN  ,RLEPDIN  ,NPNE
@@ -22,7 +22,6 @@ USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT, SPJB_VARS_INFO
 USE YOMGRB   , ONLY : NGRBO3
 USE MPL_MODULE
 
-#ifdef DOC
 !**** *SUEJBCOSU* - Enforce compactly supported correlations
 
 !     Purpose. Smooth out ghost increments and spectral sampling noise.
@@ -87,8 +86,9 @@ USE MPL_MODULE
 !     03-01-21 Original
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        G. Boloni 04-03-05 : correct nproma loop for masking
+!     K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive
+!       definite.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -99,7 +99,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVP(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
-!        Arguments
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZCORSP(0:NSMAX),ZDIF(0:NSMAX)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZCOV(:,:,:), ZMAT(:,:), ZVEC(:,:), ZVAL(:), ZVALSQRT(:)
@@ -116,9 +118,11 @@ REAL(KIND=JPRB) :: ZZSPEC(NSPEC2), ZWEIGHT(0:NSMAX)
 REAL(KIND=JPRB), ALLOCATABLE :: ZCORSP_3K(:,:), ZZSPEC_3K(:,:), ZZGP_3K(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZBUFS(:), ZBUFR(:)
 
-!    INTEGER FUNCTIONS
 INTEGER(KIND=JPIM) :: MYSENDSET
+LOGICAL :: LLEVI,LLEVN,LLEVZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "edir_trans.h"
@@ -134,7 +138,11 @@ END INTERFACE
 
 #include "fkstar.h"
 
-!     -----------------------------------------------------------------
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEJBCOSU',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 !     Note the links with the notations of Courtier et al 98, part I :
 !         zspec is the power spectrum = (2n+1)bn
 !              which becomes in Aladin: (2*pi*kstar)bn  after Berre (2000)
@@ -158,7 +166,6 @@ END INTERFACE
 
 !        0.1 Masking coefficients for grid point structure
 
-IF (LHOOK) CALL DR_HOOK('SUEJBCOSU',0,ZHOOK_HANDLE)
 ZDEL=SQRT(EDELX*EDELY)
 INIL1=NDLUNG+ENIL1/ZDEL
 INIL2=NDLUNG+ENIL2/ZDEL
@@ -268,12 +275,23 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
     DO JN=0,NSMAX
       ZMAT(:,:)=ZCOV(:,:,JN) 
       IF (KPRT>=2) WRITE(NULOUT,*) 'SUEJBCOSU - eigenvalues matrix',JN
-      CALL EIGENMD(ZMAT,ZVEC,ZVAL,I_KDIM)
+      CALL EIGENMD(ZMAT,ZVEC,ZVAL,I_KDIM,LLEVI,LLEVN,LLEVZ)
+      IF (LLEVI) THEN
+        WRITE(NULERR,*) ' SUEJBCOSU: ZMAT has at least one not real eigenvalue.'
+        WRITE(NULERR,*) ' for total wavenumber =',JN
+      ENDIF
+      IF (LLEVN) THEN
+        WRITE(NULERR,*) ' SUEJBCOSU: ZMAT has at least one real eigenvalue < 0.'
+        WRITE(NULERR,*) ' for total wavenumber =',JN
+      ENDIF
+      IF (LLEVI.OR.LLEVN) CALL FLUSH(NULERR)
       DO JL=1,I_KDIM
         IF ((ZVAL(JL)<=0.0_JPRB).AND.(ABS(ZVAL(JL))>=1.E-20_JPRB))&
          & CALL ABOR1(' SUEJBCOSU : Suspicious big negative eigenvalue ')  
       ENDDO
+      IF (LLEVI.OR.LLEVN) CALL ABOR1(' SUEJBCOSU: ABOR1 nr 1.1a')
       ZVALSQRT(:)=SQRT(ABS(ZVAL(:))/ZWEIGHT(JN))
+
       DO JJ=1,I_KDIM
         DO JK=1,I_KDIM
           ZCOV(JJ,JK,JN)=0.0_JPRB

@@ -270,8 +270,6 @@ ENDDO
          &  ZMFUU,    ZB,    ZDVDT,   ZR2 )
      
      ! Compute tendencies
-     ! If second iteration was used, the values below cloud base would be 
-     ! replaced by the explicit solution
      
       DO JK=KTOPM2,KLEV
          DO JL=KIDIA,KFDIA

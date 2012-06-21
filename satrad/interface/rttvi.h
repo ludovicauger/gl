@@ -3,14 +3,16 @@ Interface
 !
 Subroutine RTTVI(                                          &
      knproc,kmyproc,kerr, kppf, kpnsat, kplev, kpch, kpchus,        &
-     kpnsav, kpnssv, kpncv,                         &
+     kpnav, kpnsav, kpnssv, kpncv,                         &
      nrttovid, platform, satellite, instrument , numchans, &
      preslev, otmin, otmax, oqmin, oqmax, oozmin, oozmax,  &
-     oco2min,oco2max,ivch, niu1)
+     oco2min, oco2max,on2omin, on2omax,ocomin, ocomax,och4min, och4max,  &
+     ivch, niu1, lco2)
   Use MOD_CPARAM, Only : &
        ! Imported Paramters:
-  jpnsat ,&     ! Total max sats to be used
+       jpnsat ,&     ! Total max sats to be used
        jplev  ,&     ! No. of pressure levels
+       jpnav  ,&     ! No. of profile variables
        jpnsav ,&     ! No. of surface air variables
        jpnssv ,&     ! No. of skin variables
        jpncv  ,&     ! No. of cloud variables
@@ -25,13 +27,15 @@ Subroutine RTTVI(                                          &
        jmwcldtop ,&     ! Upper level for lwp calcs
        rcnv   ,&     ! kg/kg--> ppmv ozone
        rcnw   ,&     ! kg/kg--> ppmv water vapour
+       rcnvco2,&     ! kg/kg--> ppmv carbon dioxide
        nulout ,&       ! unit for error messages
        coef
 
   Use MOD_CPARAM, Only : &
        ! Imported Scalar Variables with intent (in):
-  njpnsat  ,&   ! Total max sats to be used
+       njpnsat  ,&   ! Total max sats to be used
        njplev   ,&   ! No. of pressure levels
+       njpnav   ,&   ! No. of profile variables
        njpnsav  ,&   ! No. of surface air variables
        njpnssv  ,&   ! No. of skin variables
        njpncv   ,&   ! No. of cloud variables
@@ -48,7 +52,10 @@ Subroutine RTTVI(                                          &
   Use rttov_const, Only :   &
        gas_id_watervapour  ,&
        gas_id_ozone   ,&
-       gas_id_co2 
+       gas_id_co2  ,        &
+       gas_id_n2o,        &
+       gas_id_co,         &
+       gas_id_ch4  
 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
@@ -70,6 +77,7 @@ Subroutine RTTVI(                                          &
   Integer(Kind=jpim), Intent(out) :: kplev  ! no of rt levels
   Integer(Kind=jpim), Intent(out) :: kpch   ! max no. of channels  
   Integer(Kind=jpim), Intent(out) :: kpchus ! max no. of channels used 
+  Integer(Kind=jpim), Intent(in)  :: kpnav  ! max no of profile variables 
   Integer(Kind=jpim), Intent(out) :: kpnsav ! max no of surface variables 
   Integer(Kind=jpim), Intent(out) :: kpnssv ! max no of skin variables 
   Integer(Kind=jpim), Intent(out) :: kpncv  ! max no of cloud variables 
@@ -83,6 +91,12 @@ Subroutine RTTVI(                                          &
   Real(Kind=jprb), Intent(out) ::    oozmax(jplev)      ! max ozone array   (kg/kg)
   Real(Kind=jprb), Intent(out) ::    oco2min(jplev)      ! min co2 array   (kg/kg)
   Real(Kind=jprb), Intent(out) ::    oco2max(jplev)      ! max co2 array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    on2omin(jplev)      ! min n2o array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    on2omax(jplev)      ! max n2o array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    ocomin(jplev)      ! min co array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    ocomax(jplev)      ! max co array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    och4min(jplev)      ! min ch4 array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    och4max(jplev)      ! max ch4 array   (kg/kg)
   Integer(Kind=jpim), Intent(inout) :: ivch(jpch,jpnsat)  ! array of valid channel numbers
 
 

@@ -234,7 +234,7 @@ REAL(KIND=JPRB) :: &
 REAL(KIND=JPRB) :: ZPRCGEN(KLON)
 
 !---for flux calculation
-REAL(KIND=JPRB) ::     ZDL(KLON),          ZDA(KLON)
+REAL(KIND=JPRB) ::     ZDL(KLON,KLEV),          ZDA(KLON)
 REAL(KIND=JPRB) ::     ZL(KLON,KLEV),           ZA(KLON,KLEV)
 REAL(KIND=JPRB) ::     ZLNEG(KLON,KLEV),        ZFOEEWMT(KLON,KLEV)
 REAL(KIND=JPRB) ::     ZAORIG(KLON,KLEV), ZLORIG(KLON,KLEV)
@@ -325,6 +325,7 @@ DO JK=1,KLEV
     ZLADJ(JL,JK)=0.0_JPRB
     PFPLSL(JL,JK)=0.0_JPRB
     PFPLSN(JL,JK)=0.0_JPRB
+    ZDL(JL,JK)=0.0_JPRB
 
     IF(.NOT.LDCUM(JL)) THEN
       PLUDE(JL,JK)=0.0_JPRB
@@ -424,7 +425,6 @@ DO JL=KIDIA,KFDIA
   ZSEDFLX(JL)=0.0_JPRB
   ZLNEWM1(JL)=0.0_JPRB
   ZANEWM1(JL)=0.0_JPRB
-  ZDL(JL)=0.0_JPRB
   ZDA(JL)=0.0_JPRB
   ZCOVPCLR(JL)=0.0_JPRB
   ZCOVPCLD(JL)=0.0_JPRB  
@@ -441,12 +441,8 @@ DO JK=1,ICLDTOP-1
     ZALFAW=FOEALFA(ZTP1(JL,JK))
     IF( LDSLPHY ) THEN
       PLINEW(JL,JK) = ZLORIG(JL,JK)
-      ZLNEW = ZALFAW*PLINEW(JL,JK)
-      ZINEW =(1.0_JPRB-ZALFAW) * PLINEW(JL,JK)
-      PTENL(JL,JK) = PTENL(JL,JK) + (ZLNEW-PL(JL,JK)) * ZQTMST
-      PTENI(JL,JK) = PTENI(JL,JK) + (ZINEW-PI(JL,JK)) * ZQTMST
     ELSE
-      ZLINEW = ZLORIG(JL,JK) + ZDL(JL)
+      ZLINEW = ZLORIG(JL,JK) + ZDL(JL,JK)
       ZLNEW  =       ZALFAW  * ZLINEW
       ZINEW  =(1.0_JPRB-ZALFAW) * ZLINEW
       PTENL(JL,JK) = (ZLNEW-PL(JL,JK)) * ZQTMST
@@ -524,7 +520,7 @@ DO JK=ICLDTOP,KLEV
     !----------------------------
     ! supersaturation adjustments
     !----------------------------
-    IF (ZTP1(JL,JK)>=RTICE) THEN
+    IF (ZTP1(JL,JK)>=RTICE .OR. NSSOPT==0) THEN
       ZFAC=1.0_JPRB
       ZFACI=PTSPHY
     ELSE
@@ -917,7 +913,7 @@ DO JK=ICLDTOP,KLEV
       ZDASEDFLX=ZSEDFLX(JL)*ZANEWM1(JL)     ! contribution to a
       ZSEDFLX(JL)=ZSEDFLX(JL)*ZLNEWM1(JL)   ! contribution to i
       ZSOLLS(JL)=ZSOLLS(JL)+ZSEDFLX(JL)*ZDTGDP(JL) 
-      ZSOLAC(JL)=ZSOLAC(JL)+ZDASEDFLX*ZDTGDP(JL)
+!      ZSOLAC(JL)=ZSOLAC(JL)+ZDASEDFLX*ZDTGDP(JL)
 
 ! must include latent heat when advection works in mixed phase
       ZALFA=FOEALFA(ZTP1(JL,JK-1))
@@ -960,7 +956,7 @@ DO JK=ICLDTOP,KLEV
     ZALFAW=1.0_JPRB-FOEALFA(ZTP1(JL,JK)+23.0_JPRB) !note 1- 
     ZSEDFLX(JL)=ZALFAW*ZVICE*ZRHO
     ZSOLLB(JL)=ZSOLLB(JL)+ZDTGDP(JL)*ZSEDFLX(JL)
-    ZSOLAB(JL)=ZSOLAB(JL)+ZDTGDP(JL)*ZSEDFLX(JL)
+!    ZSOLAB(JL)=ZSOLAB(JL)+ZDTGDP(JL)*ZSEDFLX(JL)
   ENDDO
 
 !----------------------------------------------------------------------
@@ -1047,7 +1043,7 @@ DO JK=ICLDTOP,KLEV
     ZPRCGEN(JL)=ZLNEW*(ZRAINAUT(JL)+ZSNOWAUT(JL))
 
     ! final delta functions
-    ZDL(JL)=ZLNEW-ZLORIG(JL,JK)
+    ZDL(JL,JK)=ZLNEW-ZLORIG(JL,JK)
     ZDA(JL)=ZANEW-ZAORIG(JL,JK)
   ENDDO
 
@@ -1146,7 +1142,7 @@ DO JK=ICLDTOP,KLEV
 !              7  *** UPDATE TENDANCIES ***
 !######################################################################
   DO JL=KIDIA,KFDIA
-    ZLNEW=ZLORIG(JL,JK)+ZDL(JL)
+    ZLNEW=ZLORIG(JL,JK)+ZDL(JL,JK)
     ZANEW=ZAORIG(JL,JK)+ZDA(JL)
 !-------------------------------------
 !   safety checks:
@@ -1158,7 +1154,7 @@ DO JK=ICLDTOP,KLEV
     IF(LLO1) THEN
       ZLNEG(JL,JK)=-ZLNEW
       ZDA(JL)=-ZAORIG(JL,JK)
-      ZDL(JL)=-ZLORIG(JL,JK)
+      ZDL(JL,JK)=-ZLORIG(JL,JK)
       ZLADJ(JL,JK)=ZLADJ(JL,JK)+ZLNEW
       ZLNEW=0.0_JPRB
     ENDIF
@@ -1198,31 +1194,36 @@ DO JK=ICLDTOP,KLEV
     IF( .NOT. LDSLPHY ) THEN
       ZQNEW=PQORIG(JL,JK)+PTSPHY*PTENQ(JL,JK)
       ZTNEW=PTORIG(JL,JK)+PTSPHY*PTENT(JL,JK)
+      ZANEW=ZAORIG(JL,JK)+PTSPHY*PTENA(JL,JK)
+      ZALFAW=FOEALFA(ZTNEW)
+      IF (ZTNEW>=RTICE .OR. NSSOPT==0) THEN
+        ZFAC=1.0_JPRB
+        ZFACI=PTSPHY
+      ELSE
+        ZFAC=ZANEW+FOKOOP(ZTNEW)*(1.0_JPRB-ZANEW)
+        ZFACI=RKOOPTAU
+      ENDIF
       ZQSAT=FOEEWM(ZTNEW)/PAP(JL,JK)
       ZQSAT=MIN(0.5_JPRB,ZQSAT)
       ZQSAT=ZQSAT/(1.0_JPRB-RETV*ZQSAT)
-      IF (ZQNEW>ZQSAT) THEN 
-        ZCOND=(ZQNEW-ZQSAT)/ZCORQS(JL)
+      IF (ZQNEW>ZFAC*ZQSAT) THEN 
+        ZCOND=(ZQNEW-ZFAC*ZQSAT)/ZCORQS(JL)
         ZCOND=ZCOND/PTSPHY
-!       PTENA(JL,JK)=(1.0_JPRB-PAORIG(JL,JK))/PTSPHY
+        PTENA(JL,JK)=(1.0_JPRB-PAORIG(JL,JK))/ZFACI
         PTENQ(JL,JK)=PTENQ(JL,JK)-ZCOND
         PTENT(JL,JK)=PTENT(JL,JK)+FOELDCPM(ZTP1(JL,JK))*ZCOND
-        ZDL(JL)=ZDL(JL)+ZCOND*PTSPHY
+        ZDL(JL,JK)=ZDL(JL,JK)+ZCOND*PTSPHY
       ENDIF
     ENDIF
 
-!-------------------------------------------------------
-! calculate tendancy for cloud (will be moved to SLTEND)
-!-------------------------------------------------------
+!-----------------------------------------------------------------
+! calculate tendancy for cloud or total amount of cloud water + ice 
+!-----------------------------------------------------------------
     ZALFAW=FOEALFA(ZTP1(JL,JK))
     IF( LDSLPHY ) THEN
-      PLINEW(JL,JK) = ZLORIG(JL,JK) + ZDL(JL)
-      ZLNEW =       ZALFAW  * PLINEW(JL,JK)
-      ZINEW =(1.0_JPRB-ZALFAW) * PLINEW(JL,JK)
-      PTENL(JL,JK) = PTENL(JL,JK) + (ZLNEW-PL(JL,JK)) * ZQTMST
-      PTENI(JL,JK) = PTENI(JL,JK) + (ZINEW-PI(JL,JK)) * ZQTMST
+      PLINEW(JL,JK) = ZLORIG(JL,JK) + ZDL(JL,JK)
     ELSE
-      ZLINEW = ZLORIG(JL,JK) + ZDL(JL)
+      ZLINEW = ZLORIG(JL,JK) + ZDL(JL,JK)
       ZLNEW  =       ZALFAW  * ZLINEW
       ZINEW  =(1.0_JPRB-ZALFAW) * ZLINEW
       PTENL(JL,JK) = (ZLNEW-PL(JL,JK)) * ZQTMST
@@ -1266,8 +1267,8 @@ DO JK=1,KLEV
 !   ZGDPH=-RG/(PAPH(JL,JK+1)-PAPH(JL,JK))*PTSPHY
     ZGDPH_R=-ZRG_R*(PAPH(JL,JK+1)-PAPH(JL,JK))*ZQTMST
     ZALFAW=FOEALFA(ZTP1(JL,JK))
-    PFSQLF(JL,JK+1)=ZALFAW*(ZDL(JL)-PLUDE(JL,JK))*ZGDPH_R+PFSQLF(JL,JK)
-    PFSQIF(JL,JK+1)=(1.0_JPRB-ZALFAW)*(ZDL(JL)-PLUDE(JL,JK))*ZGDPH_R+&
+    PFSQLF(JL,JK+1)=ZALFAW*(ZDL(JL,JK)-PLUDE(JL,JK))*ZGDPH_R+PFSQLF(JL,JK)
+    PFSQIF(JL,JK+1)=(1.0_JPRB-ZALFAW)*(ZDL(JL,JK)-PLUDE(JL,JK))*ZGDPH_R+&
      & PFSQIF(JL,JK)  
     PFCQLNG(JL,JK+1)=ZALFAW*ZLNEG(JL,JK)*ZGDPH_R+PFCQLNG(JL,JK)
     PFCQNNG(JL,JK+1)=(1.0_JPRB-ZALFAW)*ZLNEG(JL,JK)*ZGDPH_R+PFCQNNG(JL,JK)

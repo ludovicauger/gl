@@ -45,17 +45,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !---------------------------------------------------------------------------
 
  USE odb_module
+ USE mpl_module
  USE init_module
  USE odbaccess_module
  USE bufr_module
  USE odb2bufr_varindex_module
  USE getval_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
-
-#ifdef NAG
- use f90_unix_env,  only: getenv, iargc, getarg
- use f90_unix_proc, only: sleep
-#endif
 
     implicit none
 INTERFACE
@@ -65,12 +61,10 @@ END INTERFACE
 
 ! Local variables
 
+    INTEGER(KIND=JPIM)                 :: i
     INTEGER(KIND=JPIM)                 :: j
     INTEGER(KIND=JPIM)                 :: iret
     INTEGER(KIND=JPIM)                 :: narg
-#ifndef NAG
-    INTEGER(KIND=JPIM)                 :: iargc
-#endif
     INTEGER(KIND=JPIM),save            :: iunit1
     INTEGER(KIND=JPIM),save            :: iunit2
     INTEGER(KIND=JPIM),save            :: iunit3
@@ -85,6 +79,7 @@ END INTERFACE
     character(len=256)                :: output_file
     character(len=3)                  :: current_no_updates
     character(len=4)                  :: quality
+    character(len=4)                  :: c_up_no
     logical  :: summary, qc, fos, dep
 
     INTEGER(KIND=JPIM), parameter :: nsubtypes = 255
@@ -110,11 +105,11 @@ END INTERFACE
     REAL(KIND=JPRB) :: RAD2DEG, RDEGREE, RPI, ZARG
     RAD2DEG(ZARG) = RDEGREE * ZARG
 
+    IF (LHOOK) CALL DR_HOOK('ODB2BUFR',0,ZHOOK_HANDLE)
+ 
     RPI    =2.0_JPRB*ASIN(1.0_JPRB)
     RDEGREE=180.0_JPRB/RPI
 
-    IF (LHOOK) CALL DR_HOOK('ODB2BUFR',0,ZHOOK_HANDLE)
- 
 !----------------------------------------------------------------------------------------
 
 ! Initialize ODB
@@ -130,12 +125,12 @@ END INTERFACE
  output_file=' '
  current_no_updates=' '
 
- narg=iargc()
+ narg=MPL_iargc()
  LL_error = (narg < 2)
 
  narg = min(narg,size(carg))
  do  j=1,narg
-   call getarg(j,carg(j))
+   call MPL_getarg(j,carg(j))
  end do
 
  copen='UNKNOWN'
@@ -189,25 +184,25 @@ END INTERFACE
 
   if (myproc == 1) print*,'Number of updates =',number_of_updates
 
-  call getenv("SUMMARY",quality)
+  call codb_getenv("SUMMARY",quality)
   if(quality == 'true') then
      summary=.true.
   else
      summary=.false.
   end if
-  call getenv("QC",quality)
+  call codb_getenv("QC",quality)
   if(quality == 'true') then
      qc=.true.
   else
      qc=.false.
   end if
-  call getenv("FOS",quality)
+  call codb_getenv("FOS",quality)
   if(quality == 'true') then
      fos=.true.
   else
      fos=.false.
   end if
-  call getenv("DEP",quality)
+  call codb_getenv("DEP",quality)
   if(quality == 'true') then
      dep=.true.
   else
@@ -284,12 +279,20 @@ END INTERFACE
  fb_views( 5) = 'fb_geterrstat'
  fb_views( 6) = 'fb_getreo3'
  fb_views( 7) = 'fb_getatovs_pred'
- fb_views( 8) = 'fb_getupdate_1'
- fb_views( 9) = 'fb_getupdate_2'
- fb_views(10) = 'fb_getupdate_3'
- fb_views(11) = 'fb_getscatt'
- fb_views(12) = 'fb_getscatt_body'
- nfb_views = 12 ! Increase this as necessary, up to nfb_views_max
+ fb_views( 8) = 'fb_getscatt'
+ fb_views( 9) = 'fb_getscatt_body'
+ j=9
+ do i=1,number_of_updates
+   c_up_no=' '
+   write(c_up_no,'(i4)') i
+   j=j+1
+   fb_views(j)='fb_getupdate_'//trim(adjustl(c_up_no))
+ end do
+ if(j > nfb_views_max) then
+    print*,'Number of updates is bigger than nfb_views_max'
+    call bexit(2)
+ end if
+ nfb_views = j ! Increase this as necessary, up to nfb_views_max
 
 !! do j=1,nfb_views
 !!  rc = ODB_addview(h, fb_views(j))
@@ -556,64 +559,36 @@ END INTERFACE
       call bexit(2)
     endif
 
-!-- Get update_1
+!-- Get update
 !   ------------
 
-    if (number_of_updates >= 1) then
-    viewname = 'fb_getupdate_1'
-    rc = ODB_select(h, viewname, nrows_update_1,ncols_update_1, nra=nra, poolno=poolno, &
-                    setvars=cvar, values=z)
-    allocate(update_1(nra,0:ncols_update_1))
-    rc = ODB_get(h, viewname, update_1, nrows_update_1,  ncols_update_1,  poolno=poolno)
-    rc = ODB_cancel(h, viewname, poolno=poolno)
-! rc = ODB_swapout(h, '@update_1', poolno=poolno)
+    if(.not.allocated(nrows_update)) allocate(nrows_update(number_of_updates))
+    if(.not.allocated(ncols_update)) allocate(ncols_update(number_of_updates))
 
-    where( abs(update_1(1:nrows_update_1,3:ncols_update_1))  == nvind)
-        update_1(1:nrows_update_1,3:ncols_update_1) = rvind
-    end where
-    endif ! if (number_of_updates >= 1) then
+    do i=1,number_of_updates
+       viewname='fb_getupdate_'//char(i+48)
+       c_up_no=' '
+       write(c_up_no,'(i4)') i
+       viewname='fb_getupdate_'//trim(adjustl(c_up_no))
+       rc=ODB_select(h,viewname,nrows_update(i),ncols_update(i),nra=nra,poolno=poolno, &
+            setvars=cvar,values=z)
+       if(.not.allocated(update)) allocate(update(1:nrows_update(i),0:ncols_update(i),number_of_updates))
+       rc=ODB_get(h, viewname, update(1:,0:,i), nrows_update(i),ncols_update(i), poolno=poolno)
+       rc = ODB_cancel(h, viewname, poolno=poolno)
 
-!-- Get update_2
-!   ------------
+       where( abs( update(1:nrows_update(i),3:ncols_update(i),i ) )  == nvind)
+           update(1:nrows_update(i),3:ncols_update(i),i) = rvind
+       end where
+    end do
 
-    if (number_of_updates >= 2) then
-    viewname = 'fb_getupdate_2'
-    rc = ODB_select(h, viewname, nrows_update_2,ncols_update_2, nra=nra, poolno=poolno, &
-                    setvars=cvar, values=z)
-    allocate(update_2(nra,0:ncols_update_2))
-    rc = ODB_get(h, viewname, update_2, nrows_update_2,  ncols_update_2,  poolno=poolno)
-    rc = ODB_cancel(h, viewname, poolno=poolno)
-! rc = ODB_swapout(h, '@update_2', poolno=poolno)
-
-    where( abs(update_2(1:nrows_update_2,3:ncols_update_2))  == nvind)
-        update_2(1:nrows_update_2,3:ncols_update_2) = rvind
-    end where
-
-    endif ! if (number_of_updates >= 2) then
-
-!-- Get update_3
-!   ------------
-
-    if (number_of_updates >= 3) then
-    viewname = 'fb_getupdate_3'
-    rc = ODB_select(h, viewname, nrows_update_3,ncols_update_3, nra=nra, poolno=poolno, &
-                    setvars=cvar, values=z)
-    allocate(update_3(nra,0:ncols_update_3))
-    rc = ODB_get(h, viewname, update_3, nrows_update_3,  ncols_update_3,  poolno=poolno)
-    rc = ODB_cancel(h, viewname, poolno=poolno)
-! rc = ODB_swapout(h, '@update_3', poolno=poolno)
-
-    where( abs(update_3(1:nrows_update_3,3:ncols_update_3))  == nvind)
-        update_3(1:nrows_update_3,3:ncols_update_3) = rvind
-    end where
-    endif ! if (number_of_updates >= 3) then
-
+    print*,' done allocation for update-----'
 !-- Get reo3
 !   --------
 
     viewname = 'fb_getreo3'
     rc = ODB_select(h, viewname, nrows_reo3,ncols_reo3, nra=nra, poolno=poolno, &
                     setvars=cvar, values=z)
+
     allocate(reo3(nra,0:ncols_reo3))
     rc = ODB_get(h, viewname, reo3, nrows_reo3, ncols_reo3, poolno=poolno)
     rc = ODB_cancel(h, viewname, poolno=poolno)
@@ -893,6 +868,29 @@ END INTERFACE
                 call odb2bufr_dep_065(iunit4,ierr)
              end if
 
+           case ( 110 )
+
+!            PGPS
+!            -------
+
+             print*,'PGPS processing ------> ',subtype
+
+             if(summary) then
+                call odb2bufr_summary(iunit1,ierr)
+             end if
+
+             if(qc) then
+                call odb2bufr_qc_110(iunit2,ierr)
+             end if
+
+             if(fos) then
+                call odb2bufr_fos_110(iunit3,ierr)
+             end if
+
+             if(dep) then
+                call odb2bufr_dep_110(iunit4,ierr)
+             end if
+
            case ( 127 )
 
 !            SSMI BT
@@ -985,6 +983,29 @@ END INTERFACE
                 call odb2bufr_dep_189(iunit4,ierr)
              end if
 
+           case(   49 )
+
+!            SSMIS
+!            -----
+
+             print*,'SSMIS processing ------> ',subtype
+
+             if(summary) then
+                call odb2bufr_summary(iunit1,ierr)
+             end if
+
+             if(qc) then
+                call odb2bufr_qc_049(iunit2,ierr)
+             end if
+
+             if(fos) then
+                call odb2bufr_fos_049(iunit3,ierr)
+             end if
+
+             if(dep) then
+                call odb2bufr_dep_049(iunit4,ierr)
+             end if
+
            case(  54:55 )
 
 !            rad1C
@@ -1029,6 +1050,52 @@ END INTERFACE
 
              if(dep) then
                 call odb2bufr_dep_057(iunit4,ierr)
+             end if
+
+          case(  59 )
+
+!            AMSRE
+!            -----
+
+             print*,'AMSRE processing ------> ', subtype
+
+             if(summary) then
+                call odb2bufr_summary(iunit1,ierr)
+             end if
+
+             if(qc) then
+                call odb2bufr_qc_059(iunit2,ierr)
+             end if
+
+             if(fos) then
+                call odb2bufr_fos_059(iunit3,ierr)
+             end if
+
+             if(dep) then
+                call odb2bufr_dep_059(iunit4,ierr)
+             end if
+
+          case( 129 )
+
+!            TMI
+!            -----
+
+             print*,'AMSRE processing ------> ', subtype
+
+             if(summary) then
+                call odb2bufr_summary(iunit1,ierr)
+             end if
+
+             if(qc) then
+                call odb2bufr_qc_129(iunit2,ierr)
+             end if
+
+             if(fos) then
+                call odb2bufr_fos_129(iunit3,ierr)
+             end if
+
+             if(dep) then
+                call odb2bufr_dep_129(iunit4,ierr)
              end if
 
            case(  122 )
@@ -1078,6 +1145,30 @@ END INTERFACE
                 call odb2bufr_dep_137(iunit4,ierr)
              end if
 
+           case(  250 )
+
+!            radio occultation
+!            ------------------
+
+             print*,'RADIO processing ------> ', subtype
+
+             if(summary) then
+                call odb2bufr_summary(iunit1,ierr)
+             end if
+
+             if(qc) then
+                call odb2bufr_qc_250(iunit2,ierr)
+             end if
+
+             if(fos) then
+                call odb2bufr_fos_250(iunit3,ierr)
+             end if
+
+             if(dep) then
+                call odb2bufr_dep_250(iunit4,ierr)
+             end if
+
+
 
            case default
 
@@ -1101,9 +1192,7 @@ END INTERFACE
     if (allocated(tmpbufr)) deallocate(tmpbufr)
     if (allocated(bufrlen)) deallocate(bufrlen)
     if (allocated(bufroff)) deallocate(bufroff)
-    if (allocated(update_1)) deallocate(update_1)
-    if (allocated(update_2)) deallocate(update_2)
-    if (allocated(update_3)) deallocate(update_3)
+    if (allocated(update)) deallocate(update)
     if (allocated(reo3)) deallocate(reo3)
     if( subtype == 54 .or. subtype == 55 .or. subtype == 57 .or. &
         subtype == 89 .or. subtype == 189 ) then
@@ -1156,7 +1245,7 @@ if (myproc == 1) then
   write(0,*)'basetime           -- basetime for data extraction from ODB; in YYYYMMDDHH'
   write(0,*)'time_window_length -- time window length in hours (by default 6)'
 else
-  call sleep(20)
+  call codb_sleep(20)
 endif
 END SUBROUTINE usage
  

@@ -38,7 +38,7 @@
 USE MODE_POS_SURF
 !
 USE MODI_TEST_NAM_VAR_SURF
-USE MODI_GET_DEFAULT_NAM_n
+USE MODI_OPEN_NAMELIST
 USE MODI_GET_LUOUT
 !
 USE MODN_SEAFLUX_n
@@ -60,7 +60,7 @@ INTEGER           :: ILUDES         ! .des file logical unit
 !-------------------------------------------------------------------------------
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
-CALL GET_DEFAULT_NAM_n(HPROGRAM,'READ ',ILUDES)
+CALL OPEN_NAMELIST(HPROGRAM,'SEAFLX',ILUDES)
 !
 IF (ILUDES==0) RETURN
 !

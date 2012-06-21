@@ -9,28 +9,30 @@ SUBROUTINE SUCUMF(KSMAX)
 
 !          THIS ROUTINE IS CALLED FROM *INIPHY*
 
+!          MODIFICATIONS
+!          -------------
+!
+!          P. Lopez, ECMWF, (Aug 2006) Moved set-up of linearized 
+!                                      convection to SUCUMFS.
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG
 USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,ENTRMID  ,ENTRDD   ,&
  & RMFCTOP  ,RMFCMAX  ,RMFCMIN  ,RMFDEPS  ,RHCDD   ,RDEPTHS  ,&
  & RPRCON   ,RTAU     ,RCUCOV   ,RCPECONS ,RTAUMEL ,RHEBC    ,&
- & LMFPEN   ,LMFSCV   ,LMFMID   ,LMFSMOOTH,&
- & LMFDD    ,LMFDUDV  ,RMFSOLUV ,RMFSOLTQ ,RMFSOLCT,&
- & RMFCFL   ,RUVPER   ,&
+ & LMFPEN   ,LMFSCV   ,LMFMID   ,LMFSMOOTH,LMFWSTAR,&
+ & LMFDD    ,LMFIT    ,LMFDUDV  ,RMFSOLUV ,RMFSOLTQ ,RMFSOLCT,&
+ & RMFCFL   ,RMFLIC   ,RMFLIA   ,RUVPER   ,&
  & NJKT1    ,NJKT2   ,NJKT3  
 USE YOMCST  , ONLY : RG
 USE YOMSTA  , ONLY : STPRE
-USE YOMCUMFS , ONLY : RAUTCV, RDZAUT, RENTRS, RDETRS, LECUMFS,&
- & LECUMFS2, LREGCV  
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX
-
-#include "namcumfs.h"
 
 !-----------------------------------------------------------------------
 
@@ -42,8 +44,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX
 
 INTEGER(KIND=JPIM) :: JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "posnam.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUCUMF',0,ZHOOK_HANDLE)
 ENTRPEN=1.0E-4_JPRB
@@ -83,6 +83,7 @@ RMFCMIN=1.E-10_JPRB
 !     -------
 
 RMFDEPS=0.3_JPRB
+RMFDEPS=0.35_JPRB
 
 !     RDEPTHS:   MAXIMUM ALLOWED SHALLOW CLOUD DEPTH (Pa)
 !     -------
@@ -137,21 +138,26 @@ LMFPEN  =.TRUE.   ! deep convection
 LMFSCV  =.TRUE.   ! shallow convection
 LMFMID  =.TRUE.   ! mid-level convection
 LMFDD   =.TRUE.   ! use downdrafts
+LMFIT   =.TRUE.   ! updraught iteration or not
 LMFDUDV =.TRUE.   ! use convective momentum transport
 
 !     RMFCFL:     MASSFLUX MULTIPLE OF CFL STABILITY CRITERIUM
 !     -------
 
 RMFCFL=1._JPRB
+RMFLIC=1.0_JPRB   ! use CFL mass flux limit (1) or absolut limit (0)
+RMFLIA=0.0_JPRB   ! value of absolut mass flux limit
+
 
 !     MASSFLUX SOLVERs FOR MOMEMTUM AND TRACERS
 !     0: EXPLICIT 0-1 SEMI-IMPLICIT >=1: IMPLICIT
 !     -------------------------------------------
 
 RMFSOLUV=1.0_JPRB  ! mass flux solver for momentum
-RMFSOLTQ=0.0_JPRB  ! mass flux solver for T and q (not used yet)
-RMFSOLCT=1._JPRB  ! mass flux solver for chemical tracers
-LMFSMOOTH=.true.  ! Smoothing of mass fluxes top/bottom for Tracers
+RMFSOLTQ=1.0_JPRB  ! mass flux solver for T and q 
+RMFSOLCT=1.0_JPRB  ! mass flux solver for chemical tracers
+LMFSMOOTH=.false.  ! Smoothing of mass fluxes top/bottom for Tracers
+LMFWSTAR=.FALSE.   ! Grant w* closure for shallow convection
 
 !     UPDRAUGHT VELOCITY PERTURBATION FOR IMPLICIT (M/S)
 !     --------------------------------------------------
@@ -174,31 +180,6 @@ WRITE(UNIT=NULOUT,FMT='('' LMFMID = '',L5 &
  & ,'' LMFDD = '',L5,'' LMFDUDV = '',L5 &
  & ,'' RTAU = '',E12.5,'' s-1'')') &
  & LMFMID,LMFDD,LMFDUDV,RTAU  
-
-!   SIMPLIFIED CONVECTION SCHEME
-!   ----------------------------
-
-RAUTCV=1.2E-3_JPRB
-RDZAUT=1500._JPRB
-RENTRS=0.4_JPRB
-RDETRS=0.7_JPRB
-LECUMFS=.FALSE.
-LECUMFS2=.FALSE.
-LREGCV=.FALSE.
-
-CALL POSNAM(NULNAM,'NAMCUMFS')
-READ(NULNAM,NAMCUMFS)
-
-WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCUMFS '')')
-WRITE(UNIT=NULOUT,FMT='('' RAUTCV = '',E12.5,'' s-1'' &
- & ,'' RENTRS = '',E12.5,'' '' &
- & ,'' RDETRS = '',E12.5,'' '' &
- & ,'' RDZAUT = '',E12.5,'' m'' &
- & ,'' LECUMFS = '',L5 &
- & ,'' LECUMFS2 = '',L5 &
- & ,'' LREGCV = '',L5 &
- & )') &
- & RAUTCV,RENTRS,RDETRS,RDZAUT,LECUMFS,LECUMFS2,LREGCV  
 
 IF (LHOOK) CALL DR_HOOK('SUCUMF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCUMF

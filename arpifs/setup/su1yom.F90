@@ -74,7 +74,7 @@ USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,LHDEFD
 USE YOMVRTL  , ONLY : L801TL
 USE YOM_YGFL , ONLY : YGFL
 
-!      -----------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -83,11 +83,11 @@ INTEGER(KIND=JPIM) :: ICONF
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!      -----------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 #include "namct1.h"
 
-!      -----------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 #include "posnam.intfb.h"
 #include "sucos.intfb.h"
@@ -97,21 +97,21 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suspec.intfb.h"
 #include "suvazx.intfb.h"
 
-!      -----------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU1YOM',0,ZHOOK_HANDLE)
 
-!      -----------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 !*       1.    Initialize control variable (first step of the descent)
 !              -------------------------------------------------------
 
 ICONF=NCONF/100
-IF(ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
+IF (ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
 
-  IF(.NOT.LSIMOB)    THEN  ! REAL observations
+  IF (.NOT.LSIMOB) THEN  ! REAL observations
 
-    IF(NCONF /= 131) THEN
+    IF (NCONF/=131) THEN
       ! ky: for the time being LDRDGRIDSP is let to F in this call to SUINIF
       !     (not called in conf 1 or 131).
       CALL SUINIF(0)
@@ -119,16 +119,21 @@ IF(ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
         WRITE(NULOUT,*) ' SU1YOM: SUINIF(0) called '
         CALL FLUSH(NULOUT)
       ENDIF
-    ENDIF
-
-    CALL SUVAZX
-    IF (NPRINTLEV >=2) THEN
-      WRITE(NULOUT,*) ' SU1YOM: SUVAZX (case .NOT.LSIMOB) called '
-      CALL FLUSH(NULOUT)
+      CALL SUVAZX
+      IF (NPRINTLEV >=2) THEN
+        WRITE(NULOUT,*) ' SU1YOM: SUVAZX (case .NOT.LSIMOB) called '
+        CALL FLUSH(NULOUT)
+      ENDIF
+    ELSE
+      WRITE(NULOUT,*)'MODEL FIELDS ARE INITIALIZED BY SU1YOM'
+      CALL SUINIF(1,LDRDGRIDSP=LARPEGEF_RDGP_INIT)
+      IF (NPRINTLEV >=2) THEN
+        WRITE(NULOUT,*) ' SU1YOM: SUINIF(1) called '
+        CALL FLUSH(NULOUT)
+      ENDIF
     ENDIF
 
   ELSE
-
     CALL SUVAZX
     IF (NPRINTLEV >=2) THEN
       WRITE(NULOUT,*) ' SU1YOM: SUVAZX (case LSIMOB) called '

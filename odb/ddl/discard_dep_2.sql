@@ -13,6 +13,6 @@ CREATE VIEW discard_dep_2 AS
 	 lores,    // Updated
          initial,  // Updated
 	 final,    // Updated
-  FROM   index, hdr, update[2] 
+  FROM   index, hdr, update[min(2,$nmxupd)] 
   WHERE	 tslot = $tslot OR $tslot = -1
 ;

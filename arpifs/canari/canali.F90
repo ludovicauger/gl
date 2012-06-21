@@ -27,7 +27,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,          &
  & NTEMP    ,NPILOT   ,NSATEM  
 USE YOMCT0   , ONLY : LELAM
-USE YOMDPHY  , ONLY : NVCAN
+USE SURFACE_FIELDS  , ONLY : YSP_CID
 USE YEMGEO   , ONLY : ELON1    ,ELON2     ,ELAT1       ,ELAT2
 USE YOMANCS  , ONLY : RDEGREES
 USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS   ,LCORRF
@@ -240,9 +240,9 @@ WRITE (NULOUT,813) LANMASK,ALATNB,ALATSB,ALONWB,ALONEB
 !  - 4.6 -  verification de la taille du buffer des champs points de
 !        grille speciaux pour CANARI
 
-IF (NVCAN < 8) THEN
-  WRITE (NULOUT,*) ' --> probleme sur NVCAN = ',NVCAN
-  CALL ABOR1(' ** Pb dans CANALI : NVCAN trop petit ** ')
+IF (YSP_CID%NUMFLDS < 8) THEN
+  WRITE (NULOUT,*) ' --> probleme sur YSP_CID%NUMFLDS = ',YSP_CID%NUMFLDS
+  CALL ABOR1(' ** Pb dans CANALI : YSP_CID%NUMFLDS trop petit ** ')
 ENDIF
 
 !-----------------------------------------------------------------------

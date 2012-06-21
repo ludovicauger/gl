@@ -57,9 +57,15 @@ loopdata : do jj=1,nbdata
   iins=mfbk(jj,irins)
   zomb=rfbk(jj,ifgdp)
   zoma=rfbk(jj,iandp)
-  zl1=rfbk(jj,il1dp)
-  zh1=rfbk(jj,ih1dp)
-  zl2=rfbk(jj,il2dp)
+  if (.not.(lslimsql.or.lera40)) then
+    zl1=rfbk(jj,il1dp)
+    zh1=rfbk(jj,ih1dp)
+    zl2=rfbk(jj,il2dp)
+  else
+    zl1=rindef
+    zh1=rindef
+    zl2=rindef
+  endif
   llhr=((zomb/=rindef).and.(zoma/=rindef))
   lllr=llhr.and.((zl1/=rindef).and.(zh1/=rindef).and.(zl2/=rindef))
 

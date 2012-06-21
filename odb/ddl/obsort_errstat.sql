@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'obsort_errstat.sql'
 //
-//   Last updated:  18-May-2001
+//   Last updated:  20-Jul-2006
 //
 
 
@@ -11,7 +11,7 @@ SET $all = 1;
 SET $pe = 0;
 
 CREATE VIEW obsort_errstat AS
-  SELECT target, "*@errstat"
+  SELECT target, seqno, "*@errstat"
     FROM index, hdr, errstat, body
    WHERE (   ($all = 1)
 	  OR ($all = 0 AND status.active@hdr = 1 AND status.active@body = 1)

@@ -5,11 +5,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
 USE YOMCVA   , ONLY : YRSCALPSQRT,YVAZX, YVAZG
-USE YOMLCZ   , ONLY : NLANTYPE ,LANCZOS  ,LNEWNORMT0,LEVOLC, NSEC1STORE, &
+USE YOMLCZ   , ONLY : NLANTYPE ,LANCZOS  ,LNEWNORMT0,LEVOLC, &
                     & L_USE_CONGRAD, L_UNPREDICTABLE_COMPONENTS, &
                     & YV_SUBSPACE, L_SUBSPACE_SVS, N_DIM_SUBSPACE, &
-                    & LSPTRLC0
-USE YOMGRB   , ONLY : NSEC1
+                    & LSPTRLC0,NRITZREAD, NRITZNUMB, NRITZGBH1, NRITZGBH2 , RITZVALS
 USE YOMMP    , ONLY : MYPROC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT0   , ONLY : LELAM    ,NCNTVAR
@@ -20,6 +19,7 @@ USE YOMVCGL  , ONLY : YVCGLEV   ,RCGLEV   ,NVCGLEV
 USE YOMJG    , ONLY : LSUBBG
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
+USE IOSTREAM , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
 USE RANDOM_NUMBERS
 
 #ifdef DOC
@@ -66,6 +66,7 @@ USE RANDOM_NUMBERS
 !        Y.Tremolet     : 02-08-09 Use control_vectors.
 !        C. Fischer     : 03-04-02 echormtl -> echnorm (avec ctl_vec...)
 !        M. Leutbecher  : 04-05-07 apply OPK to initial random vector
+!        M.Hamrud      01-May-2006 Generalized IO scheme
 !     -----------------------------------------------------------------
 #endif
 
@@ -81,13 +82,14 @@ REAL(KIND=JPRB)                  :: PVATRA(KMTRA) ! UNDETERMINED INTENT
 !     -----------------------------------------------------------------
 TYPE(control_vector) :: YL_ZVEIG, YL_ZWRK, YL_ZLANCZOS
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM
+TYPE(TYPE_IOSTREAM)  ::  YL_IOSTR_SVIFS
 REAL(KIND=JPRB) :: ZRITZ(KWEIG), ZBND(KWEIG)
 REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:), ZVECT(:,:)
 CHARACTER (LEN = 9) ::  CLFNAME
 
 INTEGER(KIND=JPIM) :: IBND, IEIG, IEIGOK, IERR, IEV, IINSV, ILANSTEP,&
- & IMSGLVL, IOMASTER, IRET, IRITZ, IRITZREAD, &
- & ITYPE, JEIG, JN, JS, idum, INEVECS, JVEC
+ & IMSGLVL, IOMASTER, IRITZ, IRITZREAD, &
+ & ITYPE, JEIG, JN, JS, idum, INEVECS, JVEC, ITER_MIN
 
 REAL(KIND=JPRB) ::  ZCONDM, ZENDL, ZENDR, ZNORM, ZPREC, ZPS01, ZPS03, &
  & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, ZEPS, ZRNORM
@@ -206,9 +208,12 @@ IF (L_USE_CONGRAD) THEN
   YVAZG%data = 0.0_JPRB
 
   INEVECS=KWEIG
+  ITER_MIN = KITER
   CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,PKAPA,KITER,INEVECS, &
+   & ITER_MIN, &
    & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, &
-   & .TRUE., .FALSE., L_INFO_CONTENT)  
+   & LDEVECS=.TRUE., LDSOLVE=.FALSE., LD_LGOLUB=L_INFO_CONTENT, &
+   & LD_INFO_CONVERGENCE=.FALSE.)  
 
   CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
 
@@ -294,22 +299,15 @@ ENDIF
 
 IF (LECMWF) THEN
   IOMASTER=1
-  IF(MYPROC == IOMASTER) THEN
-    IRET=0
-    CALL PBOPEN(IINSV,'svifs','W',IRET)
-    IF(IRET /= 0) THEN
-      WRITE(NULOUT,'('' >> Sub NALAN1: PBOPEN FAILED on svifs'')')
-      WRITE(NULOUT,'(''                IRET='',I10)') IRET
-      CALL ABOR1('NALAN1: PBOPEN ERROR')
-    ENDIF
-  ENDIF
+  CALL SETUP_IOSTREAM(YL_IOSTR_SVIFS,'CIO','svifs',CDMODE='w',KIOMASTER=IOMASTER)
+
 
 !     Define the number of SVs computed and set sector parameter
 
 !     NSEC1(44) = number of SVs computed (to be set later in NALAN1
 !                 after call to LANCZOS code)
 
-  NSEC1(44)=IRITZREAD
+  NRITZREAD=IRITZREAD
 
 !     IRITZREAD: number of acceptable eigenvectors read from the NAG
 !                Lanczos working unit IEV
@@ -330,7 +328,7 @@ CALL ALLOCATE_CTLVEC(YL_ZWRK)
 
 !     Allocate memory to save vectors between nalan2 and cun2.
 
-ALLOCATE (NSEC1STORE(SIZE(NSEC1),IRITZREAD))
+ALLOCATE (RITZVALS(IRITZREAD))
 NVCGLEV = IRITZREAD
 
 IF (.NOT.L_USE_CONGRAD) THEN
@@ -440,9 +438,9 @@ DO JEIG =1,IRITZREAD
 !                    NSEC1(55)=NINT( RITZ/( EXP(LOG(10.)*NSEC1(54) )
 !                    Thus: RITZ=NSEC1(55)*EXP( LOG(10.)*NSEC1(54) )
 
-    NSEC1(42)=JEIG
-    NSEC1(54)=NINT( LOG10(ZRITZ(IEIG))-5 )
-    NSEC1(55)=NINT( ZRITZ(IEIG)/(EXP(LOG(10._JPRB)*NSEC1(54))) )
+    NRITZNUMB=JEIG
+    NRITZGBH1=NINT( LOG10(ZRITZ(IEIG))-5 )
+    NRITZGBH2=NINT( ZRITZ(IEIG)/(EXP(LOG(10._JPRB)*NRITZGBH1)) )
 
 !     For NLANTYPE 11, half-evolve the vector to get the X vectors
 
@@ -463,14 +461,14 @@ DO JEIG =1,IRITZREAD
       CALL ABOR1('Can LELAM be true if LECMWF is ?')
       call EWRTLLCZ(IINSV,YL_ZVEIG)
     else
-      call WRTLLCZ (IINSV,YL_ZVEIG)
+      call WRTLLCZ (YL_IOSTR_SVIFS,YL_ZVEIG)
     endif
 
 !--- save the eigenpair and grib header in memory for communication with the cun2
 
     YVCGLEV(JEIG) = YL_ZVEIG
     RCGLEV(JEIG) = ZRITZ(IEIG)
-    NSEC1STORE(:,JEIG) = NSEC1(:)
+    RITZVALS(JEIG) = ZRITZ(IEIG)
   ELSE
 
 ! ecriture du SV numero jeig en fichier FA a t=0
@@ -532,15 +530,7 @@ CALL DEALLOCATE_CTLVEC(YL_ZWRK)
 !     Close svifs file
 
 IF (LECMWF) THEN
-  IF(MYPROC == IOMASTER) THEN
-    IRET=0
-    CALL PBCLOSE(IINSV,IRET)
-    IF(IRET /= 0) THEN
-      WRITE(NULOUT,'('' >> Sub NALAN1:PBCLOSE FAILED on svifs'')')
-      WRITE(NULOUT,'(''                IRET='',I10)') IRET
-      CALL ABOR1('NALAN1: PBCLOSE ERROR')
-    ENDIF
-  ENDIF
+  CALL CLOSE_IOSTREAM(YL_IOSTR_SVIFS)
 ENDIF
 !     ------------------------------------------------------------------
 

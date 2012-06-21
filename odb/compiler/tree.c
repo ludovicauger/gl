@@ -3,17 +3,20 @@
 
 #include "defs.h"
 #include "magicwords.h"
+#include "pcma_extern.h"
+
+#define R2D(x) (57.295779513082323e0 * (x))
+#define D2R(x) (0.01745329251994329512e0 * (x))
 
 extern Boolean verbose;
-extern int reorder_tables;
-
-/* PRIVATE int GP_Counter = 0; */
-PRIVATE int GP_Counter = -1; /* Get & Put counter for def_get & def_put */
+extern int safeGuard;
 
 PUBLIC  Boolean ODB_tables_done = 0;
 
 PUBLIC  Boolean ODB_in_tabledef = 0;
 PUBLIC  Boolean has_USD_symbols = 0;
+
+PUBLIC  Boolean has_count_star = 0;
 
 PUBLIC int ODB_nsymbols = 0;
 PUBLIC int ODB_nUSDsymbols = 0;
@@ -24,6 +27,34 @@ PUBLIC int ODB_nviews = 0;
 PUBLIC int ODB_nnodes = 0;
 PUBLIC int ODB_hollerith_strings = 0;
 PUBLIC Boolean ODB_has_links = 0;
+
+
+/* Used in ODB_link_massage() */
+
+typedef struct cmptable_t {
+  double wt;
+  ODB_Table *p;
+} Cmptable_t;
+
+PRIVATE int cmptable(const Cmptable_t *a, const Cmptable_t *b) {
+  if      ( a->wt < b->wt ) return -1;
+  else if ( a->wt > b->wt ) return  1;
+  else			    return  0;
+}
+
+/* Used in ODB_reorder_tables() */
+
+typedef struct cmpfromtable_t {
+  double wt;
+  int rank;
+  int flag;
+} Cmpfromtable_t;
+
+PRIVATE int cmpfromtable(const Cmpfromtable_t *a, const Cmpfromtable_t *b) {
+  if      ( a->wt < b->wt ) return -1;
+  else if ( a->wt > b->wt ) return  1;
+  else			    return  0;
+}
 
 PRIVATE ODB_Symbol *first_symbol      = NULL;
 PRIVATE ODB_Symbol *last_symbol = NULL;
@@ -41,70 +72,400 @@ PRIVATE ODB_View *last_view = NULL;
 
 /* Registered functions */
 
-PRIVATE struct {
+static double ftrunc(double x) { return trunc(x); }
+
+static
+double fmaxval(int n, const double d[])
+{
+  double dmax = 0;
+  if (n > 0) { 
+    int j;
+    dmax = d[0];
+    for (j=1; j<n; j++) {
+      if (dmax < d[j]) dmax = d[j];
+    }
+  }
+  return dmax;
+}
+
+
+static
+double fminval(int n, const double d[])
+{
+  double dmin = 0;
+  if (n > 0) { 
+    int j;
+    dmin = d[0];
+    for (j=1; j<n; j++) {
+      if (dmin > d[j]) dmin = d[j];
+    }
+  }
+  return dmin;
+}
+
+
+static
+double degrees(double d)
+{
+  d = R2D(d);
+  return d;
+}
+
+static
+double lldegrees(double d)
+{
+  extern int latlon_rad;
+  if (latlon_rad != 0) d = R2D(d);
+  if (d > 180) d -= 360;
+  return d;
+}
+
+static
+double radians(double d)
+{
+  d = D2R(d);
+  return d;
+}
+
+static
+double llradians(double d)
+{
+  extern int latlon_rad;
+  if (latlon_rad != 1) d = D2R(d);
+  {
+    static double pi = 0;
+    if (pi == 0) pi = 4 * atan(1); /* evaluated once only */
+    if (d > pi) d -= 2*pi;
+  }
+  return d;
+}
+
+static 
+double dint(double d)
+{
+  d = ftrunc(d);
+  return d;
+}
+
+static 
+double dnint(double d)
+{
+  d = ceil(d);
+  return d;
+}
+
+static 
+double duint(double d)
+{
+  d = ftrunc(d);
+  if (d >= INT_MIN && d <= INT_MAX) {
+    /* see also : ../lib/codb.c, function codb_d2u_(d,u) */
+    int tmp = d;
+    unsigned int u = tmp;
+    d = u;
+  }
+  else if (d < 0) {
+    /* Not correct ? */
+    d = -d;
+  }
+  return d;
+}
+
+static 
+double dfloat(double d)
+{
+  float f = d;
+  d = f;
+  return d;
+}
+
+static 
+double dble(double d)
+{
+  return d;
+}
+
+static
+double k2c(double kelvin)
+{
+  double celsius = kelvin - ZERO_POINT;
+  return celsius;
+}
+
+static
+double c2k(double celsius)
+{
+  double kelvin = celsius + ZERO_POINT;
+  return kelvin;
+}
+
+static
+double c2f(double celsius)
+{
+  double fahrenheit = ((9*celsius)/5) + 32;
+  return fahrenheit;
+}
+
+static
+double f2c(double fahrenheit)
+{
+  double celsius = ((fahrenheit - 32)*5)/9;
+  return celsius;
+}
+
+static 
+double k2f(double kelvin)
+{
+  double fahrenheit = c2f(k2c(kelvin));
+  return fahrenheit;
+}
+
+static 
+double f2k(double fahrenheit)
+{
+  double kelvin = c2k(f2c(fahrenheit));
+  return kelvin;
+}
+
+static
+double timestamp(double indate, double intime)
+{ /* Merge "YYYYMMDD" and "HHMMSS" into "YYYYMMDDHHMMSS" */
+  double outstamp = RMDI; /* Missing data indicator : here indicates error */
+  if (indate >= 0 && indate <= INT_MAX &&
+      intime >= 0 && intime <= 240000) {
+    long long int lldate = (long long int)indate;
+    long long int lltime = (long long int)intime;
+    long long int tstamp = lldate * 1000000ll + lltime;
+    outstamp = tstamp;
+    outstamp = dint(outstamp);
+  }
+  return outstamp;
+}
+
+static double touch() { return 1; }
+
+static double sign(double x) { return x < 0 ? 1 : -1; }
+
+static double binlo(double x, double deltax)
+{
+  double rc = RMDI;
+  if (deltax != 0) {
+    if (deltax < 0) deltax = -deltax;
+    if (x >= 0) {
+      rc = ((int)(x/deltax)) * deltax;
+    }
+    else {
+      rc = ((int)(x/deltax)) * deltax - deltax;
+    }
+  }
+  return rc;
+}
+
+static double binhi(double x, double deltax)
+{
+  double rc = RMDI;
+  if (deltax != 0) {
+    if (deltax < 0) deltax = -deltax;
+    if (x >= 0) {
+      rc = ((int)(x/deltax)) * deltax + deltax;
+    }
+    else {
+      rc = ((int)(x/deltax)) * deltax;
+    }
+  }
+  return rc;
+}
+
+static 
+int boxid(double x, double deltax, double xmin, double xmax)
+{
+    int id = NMDI;
+    if (deltax > 0 && xmin < xmax) {
+	double xspan = xmax - xmin;
+	int n = (int)(xspan/deltax);
+	id = (int)((x - xmin)/deltax);
+	id = MAX(1,id);
+	id = MIN(id,n);
+    }
+    return id;
+}
+
+static 
+double box(double x, double deltax, double xmin, double xmax)
+{
+    double value = RMDI;
+    if (deltax > 0 && xmin < xmax) {
+	int id = boxid(x,deltax,xmin,xmax);
+	value = xmin + (id-1) * deltax + deltax/2;
+    }
+    return value;
+}
+
+static 
+double boxid_lat(double lat, double deltalat)
+{
+    const double latmax = 90;
+    return boxid(lat,deltalat,-latmax,+latmax);
+}
+
+static 
+double boxlat(double lat, double deltalat)
+{
+    const double latmax = 90;
+    return box(lat,deltalat,-latmax,+latmax);
+}
+
+static 
+double boxid_lon(double lon, double deltalon)
+{
+    const double lonmax = 180;
+    return boxid(lon,deltalon,-lonmax,+lonmax);
+}
+
+static 
+double boxlon(double lon, double deltalon)
+{
+    const double lonmax = 180;
+    return box(lon,deltalon,-lonmax,+lonmax);
+}
+
+static 
+double boxid_latlon(double lat, double lon, double deltalat, double deltalon)
+{
+    const double latmax = 90;
+    int nlat = boxid_lat(latmax,deltalat);
+    int idlat = boxid_lat(lat,deltalat);
+    int idlon = boxid_lon(lon,deltalon);
+    int id = (idlon - 1) * nlat + idlat;
+    return id;
+}
+
+typedef struct {
   char *name;
   int numargs;
-} funcs[] = {
-  "WildCard", 2,
-  "touch", 1,
-  "Unique", -1,
-  "InList", -1,
-  "NotInList", -1,
-  "InFile", 2,
-  "NotInFile", 2,
-  "maxcount", 1,
-  "maxrows", 0,
-  "twindow", 6,
-  "tdiff", 4,
-  "paral", 2,
-  "abs", 1,
-  "max", 2,
-  "min", 2,
-  "cos", 1,
-  "sin", 1,
-  "tan", 1,
-  "acos", 1,
-  "asin", 1,
-  "atan", 1,
-  "atan2", 2,
-  "cosh", 1,
-  "sinh", 1,
-  "tanh", 1,
-  "sqrt", 1,
-  "mod", 2,
-  "pow", 2,
-  "exp", 1,
-  "log", 1,
-  "ln", 1,
-  "lg", 1,
-  "log10", 1,
-  "floor", 1,
-  "trunc", 1,
-  "ceil", 1,
-  "ldexp", 2,
-  "rad", 5,
-  "dist", 5,
-  "distance", 4,
-  "km", 4,
-  "ibits", 3,
-  "degrees", 1,
-  "deg2rad", 1,
-  "rad2deg", 1,
-  "radians", 1,
-  "circle", 5,
-  "int", 1,
-  "nint", 1,
-  "uint", 1,
-  "float", 1,
-  "dble", 1,
-  "strequal", 2,
-  "user0", 0,
-  "user1", 1,
-  "user2", 2,
-  "user3", 3,
-  "user4", 4,
-  "user5", 5,
-  "debug_print", 1,
+  union {
+    void *has_func;
+    double (*zeroarg)();
+    double (*onearg)(double d1);
+    double (*twoarg)(double d1, double d2);
+    double (*vararg)(int n, const double d[]);
+  } u;
+  unsigned int deg2rad; /* 
+			   0=do nothing
+			   1=degrees argument(s) need to be converted into radians
+			   2=the result needs to be converted back to degrees
+			*/
+  int joffset; /* The count of extra args added in front of user supplied args */
+} funcs_t;
+
+PRIVATE const funcs_t
+ funcs[] = {
+  "WildCard", 2, NULL, 0, 0,
+  "touch", 1, (void *)touch, 0, 0,
+  "Unique", -1, NULL, 0, 0,
+  "InList", -1, NULL, 0, 0,
+  "NotInList", -1, NULL, 0, 0,
+  "InFile", 2, NULL, 0, 0,
+  "NotInFile", 2, NULL, 0, 0,
+  "maxcount", 1, NULL, 0, 0,
+  "maxrows", 0, NULL, 0, 0,
+  "twindow", 6, NULL, 0, 0,
+  "tdiff", 4, NULL, 0, 0,
+  "paral", 2, NULL, 0, 0,
+  "abs", 1, (void *)fabs, 0, 0,
+  "max", -1, (void *)fmaxval, 0, 1,
+  "maxval", -1, (void *)fmaxval, 0, 1,
+  "min", -1, (void *)fminval, 0, 1,
+  "minval", -1, (void *)fminval, 0, 1,
+  "cos", 1, (void *)cos, 1, 0,
+  "sin", 1, (void *)sin, 1, 0,
+  "tan", 1, (void *)tan, 1, 0,
+  "acos", 1, (void *)acos, 2, 0,
+  "asin", 1, (void *)asin, 2, 0,
+  "atan", 1, (void *)atan, 2, 0,
+  "atan2", 2, (void *)atan2, 2, 0,
+  "cosh", 1, (void *)cosh, 0, 0,
+  "sinh", 1, (void *)sinh, 0, 0,
+  "tanh", 1, (void *)tanh, 0, 0,
+  "sqrt", 1, (void *)sqrt, 0, 0,
+  "mod", 2, (void *)fmod, 0, 0,
+  "pow", 2, (void *)pow, 0, 0,
+  "exp", 1, (void *)exp, 0, 0,
+  "log", 1, (void *)log, 0, 0,
+  "ln", 1, (void *)log, 0, 0,
+  "lg", 1, (void *)log10, 0, 0,
+  "log10", 1, (void *)log10, 0, 0,
+  "floor", 1, (void *)floor, 0, 0,
+  "trunc", 1, (void *)ftrunc, 0, 0,
+  "ceil", 1, (void *)ceil, 0, 0,
+  "ldexp", 2, (void *)ldexp, 0, 0,
+  "rad", 5, NULL, 0, 0,
+  "dist", 5, NULL, 0, 0,
+  "distance", 4, NULL, 0, 0,
+  "km", 4, NULL, 0, 0,
+  "ibits", 3, NULL, 0, 0,
+  "degrees", 1, (void *)degrees, 0, 0,
+  "radians", 1, (void *)radians, 0, 0,
+  "LLdegrees", 1, (void *)lldegrees, 0, 0,
+  "LLradians", 1, (void *)llradians, 0, 0,
+  "circle", 5, NULL, 0, 0,
+  "int", 1, (void *)dint, 0, 0,
+  "nint", 1, (void *)dnint, 0, 0,
+  "uint", 1, (void *)duint, 0, 0,
+  "float", 1, (void *)dfloat, 0, 0,
+  "dble", 1, (void *)dble, 0, 0,
+  "celsius", 1, (void *)k2c, 0, 0, /* Kelvin to Celsius */
+  "k2c", 1, (void *)k2c, 0, 0, /* Kelvin to Celsius */
+  "c2k", 1, (void *)c2k, 0, 0, /* and vice versa */
+  "fahrenheit", 1, (void *)k2f, 0, 0, /*  Kelvin to Fahrenheit */
+  "k2f", 1, (void *)k2f, 0, 0, /* Kelvin to Fahrenheit */
+  "f2k", 1, (void *)f2k, 0, 0, /* and vice versa */
+  "c2f", 1, (void *)c2f, 0, 0, /* Celsius to Fahrenheit */
+  "f2c", 1, (void *)f2c, 0, 0, /* Fahrenheit to Celsius */
+  "tstamp", 2, (void *)timestamp, 0, 0, /* alias to timestamp */
+  "strequal", 2, NULL, 0, 0,
+  "user0", 0, NULL, 0, 0,
+  "user1", 1, NULL, 0, 0,
+  "user2", 2, NULL, 0, 0,
+  "user3", 3, NULL, 0, 0,
+  "user4", 4, NULL, 0, 0,
+  "user5", 5, NULL, 0, 0,
+  "debug_print", 1, NULL, 0, 0,
+  "thin", -1, NULL, 0, 2,
+  "count", 1, NULL, 0, 0,
+  "bcount", 1, NULL, 0, 0,
+  "sum", 1, NULL, 0, 0,
+  "avg", 1, NULL, 0, 0,
+  "stdev", 1, NULL, 0, 0,
+  "var", 1, NULL, 0, 0,
+  "rms", 1, NULL, 0, 0,
+  "dotp", 2, NULL, 0, 0,
+  "norm", 2, NULL, 0, 0,
+  "count_distinct", 1, NULL, 0, 0,
+  "bcount_distinct", 1, NULL, 0, 0,
+  "sum_distinct", 1, NULL, 0, 0,
+  "avg_distinct", 1, NULL, 0, 0,
+  "stdev_distinct", 1, NULL, 0, 0,
+  "var_distinct", 1, NULL, 0, 0,
+  "rms_distinct", 1, NULL, 0, 0,
+  "dotp_distinct", 2, NULL, 0, 0,
+  "norm_distinct", 2, NULL, 0, 0,
+  "covar", 2, NULL, 0, 0,
+  "corr", 2, NULL, 0, 0,
+  "linregr_a", 2, NULL, 0, 0,
+  "linregr_b", 2, NULL, 0, 0,
+  "autocovar", 2, NULL, 0, 0,
+  "autocorr", 2, NULL, 0, 0,
+  "minloc", 2, NULL, 0, 0,
+  "maxloc", 2, NULL, 0, 0,
+  "boxlat", 2, (void *)boxlat, 0, 0,
+  "boxlon", 2, (void *)boxlon, 0, 0,
+  "boxid_lat", 2, (void *)boxid_lat, 0, 0,
+  "boxid_lon", 2, (void *)boxid_lon, 0, 0,
+  "boxid_latlon", 4, (void *)boxid_latlon, 0, 0,
+  "sign", 1, (void *)sign, 0, 0,
+  "binlo", 2, (void *)binlo, 0, 0,
+  "binhi", 2, (void *)binhi, 0, 0,
   NULL
 };
 
@@ -139,20 +500,14 @@ PRIVATE struct {
   "tableref", ODB_TABLE,
   "viewref", ODB_VIEW,
   "function", ODB_FUNC,
+  "aggregate_function", ODB_FUNCAGGR,
   "where_symbol",ODB_WHERE_SYMBOL,
+  "?", ODB_QMARK,
+  ":", ODB_COLON,
+  "|", ODB_NORM,
   NULL
 };
 
-typedef struct cmptable_t { /* Idea borrowed from yacc.y */
-  double wt;
-  ODB_Table *p;
-} Cmptable_t;
-
-PRIVATE int cmptable(const Cmptable_t *a, const Cmptable_t *b) { /* Borrowed from yacc.y */
-  if      ( a->wt < b->wt ) return -1;
-  else if ( a->wt > b->wt ) return  1;
-  else			    return  0;
-}
 
 PUBLIC char *
 ODB_keymap(int what)
@@ -211,22 +566,53 @@ ODB_extract(const char *in, int left_delim, int right_delim)
 }
 
 
-PRIVATE void
-check_func(const char *name, int numargs)
+PRIVATE const funcs_t *
+get_func(const char *name)
+{
+  int i;
+  for (i=0; funcs[i].name != NULL; i++) {
+    if (strequ(funcs[i].name, name)) return &funcs[i];
+  }
+  SETMSG1("Unrecognized function '%s'",name);
+  YYerror(msg);
+  return NULL;
+}
+
+
+PRIVATE const funcs_t *
+check_func(const char *name, int numargs, 
+	   const int *min_numargs, const int *max_numargs)
 {
   int i;
   for (i=0; funcs[i].name != NULL; i++) {
     if (strequ(funcs[i].name, name)) {
-      if (funcs[i].numargs == -1) return; /* Variable no. of arguments */
-      if (funcs[i].numargs == numargs) return;
+      if (funcs[i].numargs == -1) { /* Variable no. of arguments */
+	Boolean will_abort = 0;
+	if (min_numargs && (numargs < *min_numargs)) {
+	  SETMSG3("Incorrect no. of args (%d) passed to the function '%s'. Expecting at least %d.",
+		  numargs,name,*min_numargs);
+	  YYwarn(1,msg); /* "1" to get "*** Error" message printed ; no abort yet */
+	  will_abort = 1;
+	}
+	if (max_numargs && (numargs > *max_numargs)) {
+	  SETMSG3("Incorrect no. of args (%d) passed to the function '%s'. Expecting no more than %d.",
+		  numargs,name,*max_numargs);
+	  YYwarn(1,msg); /* "1" to get "*** Error" message printed ; no abort yet */
+	  will_abort = 1;
+	}
+	if (will_abort) exit(1);
+	return &funcs[i];
+      }
+      if (funcs[i].numargs == numargs) return &funcs[i];
       SETMSG3("Incorrect no. of args (%d) passed to the function '%s'. Expecting %d.",
 	      numargs,name,funcs[i].numargs);
       YYerror(msg);
-      break;
+      break; /* Aborts before entering here */
     }
   }
   SETMSG1("Unrecognized function '%s'",name);
   YYerror(msg);
+  return NULL;
 }
 
 
@@ -672,6 +1058,7 @@ ODB_new_symbol(int kind, const char *s)
   if (!psym) {
     Boolean okay = 0;
     okay |= (kind == ODB_NAME);
+    okay |= (kind == ODB_NICKNAME);
     okay |= (kind == ODB_STRING);
     okay |= (kind == ODB_WC_STRING);
     okay |= (ODB_in_tabledef && (kind == ODB_TYPE));
@@ -875,7 +1262,7 @@ ODB_new_table(const char *s, Boolean reuse_okay)
     ptable->type = NULL;
     ptable->sym  = NULL;
     ptable->expname = NULL;
-    ptable->linktypemask = NULL;
+    ptable->linkslavemask = NULL;
     ptable->nlink = 0;
     ptable->link  = NULL;
     ptable->sharedlink = NULL;
@@ -888,9 +1275,21 @@ ODB_new_table(const char *s, Boolean reuse_okay)
   return ptable;
 }
 
+PUBLIC const char *
+NickName(int colnum)
+{
+  /* The default nickname for each SQL-column : 
+     un-addressable  "%<number>" */
+  static char s[20];
+  snprintf(s,sizeof(s),"%c%d",NICKCHAR,colnum);
+  return s;
+}
+
 PUBLIC ODB_View *
 ODB_new_view(const char *s, Boolean reuse_okay)
 {
+  extern int reorder_tables;
+  extern int insert_tables;
   ODB_View *pview = ODB_lookup_view(s, NULL);
 
   if (pview && !reuse_okay) {
@@ -914,12 +1313,26 @@ ODB_new_view(const char *s, Boolean reuse_okay)
     pview->nselect = 0;
     pview->nselect_all = 0;
     pview->select  = NULL;
-    pview->select_distinct = 0;
 
+    pview->sel = NULL;
+    pview->is_formula = NULL;
+    pview->has_formulas = 0;
+    pview->nselsym = 0;
+    pview->selsym = NULL;
+
+    pview->ncols_aux = 0;
+
+    pview->select_distinct = 0;
     pview->reorder_tables = reorder_tables;
+    pview->insert_tables = insert_tables;
+    pview->has_count_star = 0;
+    pview->safeGuard = 0;
+
+    pview->select_aggr_flag = ODB_AGGR_NONE;
 
     pview->nfrom   = 0;
     pview->from    = NULL;
+    pview->from_attr = NULL;
     pview->maxfrom = INT_MAX;
     pview->active  = NULL;
     pview->merged_with = NULL;
@@ -929,6 +1342,8 @@ ODB_new_view(const char *s, Boolean reuse_okay)
 
     pview->nuniqueby = 0;
     pview->uniqueby = NULL;
+
+    pview->has_thin = 0;
 
     pview->norderby = 0;
     pview->orderby = NULL;
@@ -982,6 +1397,7 @@ ODB_remove_duplicates(SymbolParam_t *in,
 	add_list(p);
 	in->sym[ndrem] = in->sym[j];
 	in->readonly[ndrem] = in->readonly[j];
+	if (in->sel) in->sel[ndrem] = in->sel[j];
 	if (table_index) table_index[ndrem] = table_index[j];
 	if (tag) tag[ndrem] = STRDUP(tag[j]);
 	if (call_arg) call_arg[ndrem] = STRDUP(call_arg[j]);
@@ -1072,7 +1488,7 @@ ODB_link_massage()
     for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
       int nlink = ptable->nlink;
 
-      CALLOC(ptable->linktypemask,ODB_ntables);
+      CALLOC(ptable->linkslavemask,ODB_ntables);
       
       if (nlink > 0) {
 	int j;
@@ -1111,7 +1527,7 @@ ODB_link_massage()
 	  } /* Shareable links (if any) */
 	} /* for (j=0; j<nlink; j++) */
       } /* if (nlink > 0) */
-    }
+    } /* for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) */
     
     if (on_error) YYerror("Table linking failed");
 
@@ -1120,7 +1536,7 @@ ODB_link_massage()
     { 
       /* 
 	 Assign weights for use by FROM-stmt based on how the links span 
-         Fill in the linktypemask, too 
+         Fill in the linkslavemask, too 
       */
 
       ODB_linklist *list = manage_linklist(FUNC_LINKLIST_START,NULL,NULL,0);
@@ -1135,7 +1551,7 @@ ODB_link_massage()
 	  int jtbl = ptable->tableno;
 	  for (j=0; j<nlink; j++) {
 	    ODB_Table *p = ptable->link[j];
-	    p->linktypemask[jtbl] = 4; /* Is behind a link */
+	    p->linkslavemask[jtbl] = 4; /* Is behind a link */
 	    p->wt += delta_link; /* Increase weight by delta for direct links (on slave-side only) */
 	  } /* for (j=0; j<nlink; j++) */
 	} /* if (nlink > 0) */
@@ -1185,13 +1601,13 @@ ODB_link_massage()
 		  for (j2=j1+1; j2<n; j2++) {
 		    ODB_Table *p = ptcache[j2];
 		    int jj = p->tableno;
-		    if ((ptable->linktypemask[jj] & list->type) != list->type) { /* "master" */
+		    if ((ptable->linkslavemask[jj] & list->type) != list->type) { /* "master" */
 		      ptable->wt += delta_align;
-		      ptable->linktypemask[jj] |= list->type; /* No more updates for this */
+		      ptable->linkslavemask[jj] |= list->type; /* No more updates for this */
 		    }
-		    if ((p->linktypemask[jtbl] & list->type) != list->type) { /* "slave" */
+		    if ((p->linkslavemask[jtbl] & list->type) != list->type) { /* "slave" */
 		      p->wt += delta_align;
-		      p->linktypemask[jtbl] |= list->type; /* No more updates for this */
+		      p->linkslavemask[jtbl] |= list->type; /* No more updates for this */
 		    }
 		  } /* for (j2=j1+1; j2<n; j2++) */
 		} /* for (j1=0; j1<n; j1++) */
@@ -1209,16 +1625,16 @@ ODB_link_massage()
 		  for (j2=j1+1; j2<n; j2++) {
 		    ODB_Table *p = ptcache[j2];
 		    int jj = p->tableno;
-		    if ((ptable->linktypemask[jj] & list->type) != list->type) {
-		      if ((ptable->linktypemask[jj] & 4) == 4) { /* I'm slave */
+		    if ((ptable->linkslavemask[jj] & list->type) != list->type) {
+		      if ((ptable->linkslavemask[jj] & 4) == 4) { /* I'm slave */
 			ptable->wt += delta_onelooper;
-			ptable->linktypemask[jj] |= list->type; /* No more updates for this */
+			ptable->linkslavemask[jj] |= list->type; /* No more updates for this */
 		      }
 		    }
-		    if ((p->linktypemask[jtbl] & list->type) != list->type) {
-		      if ((p->linktypemask[jtbl] & 4) == 4) { /* I'm slave */
+		    if ((p->linkslavemask[jtbl] & list->type) != list->type) {
+		      if ((p->linkslavemask[jtbl] & 4) == 4) { /* I'm slave */
 			p->wt += delta_onelooper;
-			p->linktypemask[jtbl] |= list->type; /* No more updates for this */
+			p->linkslavemask[jtbl] |= list->type; /* No more updates for this */
 		      }
 		    }
 		  } /* for (j2=j1+1; j2<n; j2++) */
@@ -1289,13 +1705,24 @@ ODB_link_massage()
       }
 
       if (verbose) {
+	int j = 0;
+	ODB_Table **all_tables = NULL;
+	CALLOC(all_tables, ODB_ntables);
+	for (ptable = ODB_start_table() ; ptable != NULL; ptable = ptable->next) {
+	  all_tables[j++] = ptable;
+	}
 	fprintf(stderr,"Intermediate weights :\n");
 	for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
 	  fprintf(stderr,"[%d] ptable->table->name = '%s' : intermed. weight = %.6f : mask=\n",
 		  ptable->tableno, ptable->table->name, ptable->wt);
-	  for (j=0; j<ODB_ntables; j++) fprintf(stderr," %d",(int)ptable->linktypemask[j]);
+	  for (j=0; j<ODB_ntables; j++) {
+	    fprintf(stderr," %s=%d",
+		    all_tables[j]->table->name,
+		    (int)ptable->linkslavemask[j]);
+	  }
 	  fprintf(stderr,"\n");
 	}
+	FREE(all_tables);
       }
 
       /* The semi-final order : a tie-breaker
@@ -1444,8 +1871,8 @@ add_alias(const char *true_type, const char *your_type)
   return already_there;
 }
 
-PUBLIC const char *
-ODB_getalias(const char *your_type)
+PRIVATE const char *
+getalias(const char *your_type)
 {
   const char *true_type = your_type;
   AliasType *p;
@@ -1474,6 +1901,17 @@ ODB_evaluate(ODB_Tree *pnode, double *dval)
     case ODB_NUMBER:
       *dval = pnode->dval;
       irc = 1;
+      break;
+
+    case ODB_USDNAME:
+      {
+	ODB_Symbol *psym = pnode->argv[0];
+	char *name = psym->name;
+	if (!IS_POOLNO(name)) { /* Applicable to non-$# only */
+	  *dval = psym->dval; /* current (compile-time) value of $-variable */
+	  irc = 1;
+	}
+      }
       break;
 
     case ODB_ADD: 
@@ -1529,6 +1967,51 @@ ODB_evaluate(ODB_Tree *pnode, double *dval)
 	  break;
 
 	} /* switch (pnode->what) [inner] */
+      }
+      break;
+
+    case ODB_FUNC:
+      {
+	ODB_Symbol *psym = pnode->argv[0];
+	char *fname = psym->name;
+	const funcs_t *f = get_func(fname);
+	if (f && f->u.has_func) {
+	  int joffset = (f->numargs < 0) ? f->joffset : 0;
+	  int i, numargs = pnode->argc - 1 - joffset;
+	  Boolean arg_to_radians = ((f->deg2rad & 0x1) == 0x1) ? 1 : 0;
+	  double *arg = NULL;
+	  ALLOC(arg, numargs);
+	  irc = 1;
+	  for (i=0; i<numargs; i++) {
+	    irc *= ODB_evaluate(pnode->argv[1+joffset+i], &arg[i]);
+	    if (irc && arg_to_radians) arg[i] = D2R(arg[i]);
+	  }
+	  if (irc) { /* Still ok --> now call the function itself */
+	    double res = 0;
+	    Boolean funcresult_to_degrees = ((f->deg2rad & 0x2) == 0x2) ? 1 : 0;
+	    if (joffset == 0) {
+	      switch (numargs) {
+	      case 0: res = f->u.zeroarg(); break;
+	      case 1: res = f->u.onearg(arg[0]); break;
+	      case 2: res = f->u.twoarg(arg[0], arg[1]); break;
+	      default: res = f->u.vararg(numargs, arg); break;
+	      }
+	    }
+	    else if (joffset == 1) { /* Usually min/max function */
+	      res = f->u.vararg(numargs, arg); /* Note: Here "numargs" could even be 1 !! */
+	    }
+	    else { /* After all the hassle, cannot evaluate, since unrecognized joffset */
+	      irc = 0;
+	    }
+
+	    if (irc && funcresult_to_degrees) res = R2D(res);
+	    if (irc) *dval = res;
+	  }
+	  FREE(arg);
+	}
+	else {
+	  irc = 0; /* not evaluable function */
+	}
       }
       break;
 
@@ -1620,7 +2103,8 @@ ODB_split(const char *s, char **type, char **var, char **member, char **table)
 PRIVATE char *
 join(int icase, const char *var, const char *member, 
      const ODB_Table *t, const ODB_Type *type,
-     Boolean is_where)
+     Boolean is_where, Boolean is_selectexpr, 
+     const ODB_Symbol *psym)
 {
   char *p = NULL;
   
@@ -1658,28 +2142,22 @@ join(int icase, const char *var, const char *member,
     switch (icase) {
     case -1: /* def_put */
       {
-	char *ptable = ODB_uppercase(table);
-	char *pvar = not_valid_char ? STRDUP(xvar) : ODB_capitalize(xvar);
-	char *pmember = member ? ODB_capitalize(member) : NULL;
-	
-	if (GP_Counter >= 0) {
-	  GP_Counter++;
-	  sprintf(p, "%s_%d_%s", ptable, GP_Counter,
-		  is_where ? "EXPR" : "PUT");
+	if (is_selectexpr) { /* Must be consistent with ODB_expand_sym */
+	  FREE(p);
+	  p = ODB_expand_sym(psym, "F", table);
 	}
 	else {
-	  /* Never executed code, if GP_Counter initially >= 0 */
-	  if (pmember) 
-	    sprintf(p, "%s_%s_%s_%s", ptable, pvar, pmember, 
-		    is_where ? "EXPR" : "PUT");
-	  else
-	    sprintf(p, "%s_%s_all_%s", ptable, pvar, 
-		    is_where ? "EXPR" : "PUT");
-	}
+	  char *ptable = ODB_uppercase(table);
+	  char *pvar = not_valid_char ? STRDUP(xvar) : ODB_capitalize(xvar);
+	  char *pmember = member ? ODB_capitalize(member) : STRDUP("all");
+
+	  sprintf(p, "%s_%s_%s_%s", ptable, pvar, pmember, 
+		  is_where ? "EXPR" : "PUT");
 	
-	FREE(pmember);
-	FREE(pvar);
-	FREE(ptable);
+	  FREE(pmember);
+	  FREE(pvar);
+	  FREE(ptable);
+	}
       }
       break;
       
@@ -1688,28 +2166,38 @@ join(int icase, const char *var, const char *member,
 	int index = -1;
 	Boolean member_present = ODB_in_type(member, type, &index);
 	
-	if (!is_where) {
+	if (is_where) {
+	  sprintf(p, "GET_BITS(T_%sX%s[i], %d, %d)", 
+		  table, xvar, type->pos[index], type->len[index]);
+	}
+	else if (is_selectexpr) {
+	  sprintf(p, "GET_BITS(T_%sX%s[P->Index_%s[i]], %d, %d)", 
+		  table, xvar, table, type->pos[index], type->len[index]);
+	}
+	else {
 	  sprintf(p, "PUT_BITS(T_%sX%s[i], d, %d, %d)", 
 		  table, xvar,
 		  type->pos[index], type->len[index]);
 	}
-	else {
-	  sprintf(p, "GET_BITS(T_%sX%s[i], %d, %d)", 
-		  table, xvar, type->pos[index], type->len[index]);
-	}
       }
       else {
-	if (!is_where) {
-	  if (member) 
-	    sprintf(p, "T_%sX%s[i].%s = d", table, xvar, member);
-	  else
-	    sprintf(p, "T_%sX%s[i] = d", table, xvar);
-	}
-	else {
+	if (is_where) {
 	  if (member) 
 	    sprintf(p, "T_%sX%s[i].%s", table, xvar, member);
 	  else
 	    sprintf(p, "T_%sX%s[i]", table, xvar);
+	}
+	else if (is_selectexpr) {
+	  if (member) 
+	    sprintf(p, "T_%sX%s[P->Index_%s[i]].%s", table, xvar, table, member);
+	  else
+	    sprintf(p, "T_%sX%s[P->Index_%s[i]]", table, xvar, table);
+	}
+	else {
+	  if (member) 
+	    sprintf(p, "T_%sX%s[i].%s = d", table, xvar, member);
+	  else
+	    sprintf(p, "T_%sX%s[i] = d", table, xvar);
 	}
       }
       break;
@@ -1717,8 +2205,10 @@ join(int icase, const char *var, const char *member,
     case 0: /* Tag */
       if (member)
 	sprintf(p, "%s:%s.%s@%s", typename, var, member, table);
-      else
-	sprintf(p, "%s:%s@%s", typename, var, table);
+      else {
+	const char *actual_type = getalias(typename);
+	sprintf(p, "%s:%s@%s", actual_type, var, table);
+      }
       break;
       
     case 1: /* def_get */
@@ -1727,17 +2217,10 @@ join(int icase, const char *var, const char *member,
 	char *pvar = not_valid_char ? STRDUP(xvar) : ODB_capitalize(xvar);
 	char *pmember = member ? ODB_capitalize(member) : NULL;
 	
-	if (GP_Counter >= 0) {
-	  GP_Counter++;
-	  sprintf(p, "%s_%d_GET", ptable, GP_Counter);
-	}
-	else {
-	  /* Never executed code, if GP_Counter initially >= 0 */
-	  if (pmember) 
-	    sprintf(p, "%s_%s_%s_GET", ptable, pvar, pmember);
-	  else
-	    sprintf(p, "%s_%s_all_GET", ptable, pvar);
-	}
+	if (pmember) 
+	  sprintf(p, "%s_%s_%s_GET", ptable, pvar, pmember);
+	else
+	  sprintf(p, "%s_%s_all_GET", ptable, pvar);
 	
 	FREE(pmember);
 	FREE(pvar);
@@ -1773,7 +2256,69 @@ join(int icase, const char *var, const char *member,
   return p;
 }
 
+
 /* === PUBLIC routines === */
+
+
+PUBLIC char *
+ODB_expand_sym(const ODB_Symbol *psym, const char *suffix, const char *table)
+{
+  char *s = NULL;
+  if (psym) { 
+    int slen = 40;
+    char *pvar = NULL;
+    char *pmember = NULL;
+    char *ptable = NULL;
+    (void) ODB_split(psym->name, NULL, &pvar, &pmember, &ptable);
+    if (!ptable && table) ptable = STRDUP(table);
+    if (ptable) {
+      char *p = ptable;
+      while (*p) { if (islower(*p)) *p = toupper(*p); p++; }
+    }
+    else {
+      ptable = STRDUP("no_table");
+    }
+    if (pvar) {
+      int in_bracket = 0;
+      char *p = pvar;
+      char *newpvar = STRDUP(pvar);
+      char *newp = newpvar;
+      while (*p) { 
+	if (!in_bracket && islower(*p)) *newp++ = toupper(*p);
+	else if (IS_VARCHAR(p)) *newp++ = *p;
+	else if (*p == '(') in_bracket++;
+	else if (*p == ')') in_bracket--;
+	p++;
+      }
+      *newp = '\0';
+      FREE(pvar);
+      pvar = STRDUP(newpvar);
+    }
+    else {
+      pvar = STRDUP("no_var");
+    }
+    if (pmember) {
+      char *p = pmember;
+      while (*p) { if (islower(*p)) *p = toupper(*p); p++; }
+    }
+    else {
+      pmember = STRDUP("all");
+    }
+    slen += STRLEN(ptable) + STRLEN(pvar) + STRLEN(pmember) + STRLEN(suffix);
+    ALLOC(s,slen);
+    if (suffix) {
+      snprintf(s,slen,"%s_%s_%s_%s",ptable,pvar,pmember,suffix);
+    }
+    else {
+      snprintf(s,slen,"%s_%s_%s",ptable,pvar,pmember);
+    }
+    FREE(pvar);
+    FREE(pmember);
+    FREE(ptable);
+  }
+  return s;
+}
+
 
 PRIVATE ODB_Stack *stack = NULL;
 
@@ -1875,6 +2420,40 @@ ODB_popFILE()
   }
 }
 
+PUBLIC ODB_Symbol *
+ODB_popSYMBOL()
+{
+  if (stack_first_time) check_stack_debug();
+  {
+    ODB_Symbol *psym = NULL;
+    unsigned int flag = 0;
+    const unsigned int flag_expected = 0x10;
+    POPSTACK(psym,flag);
+    if (stack_debug) {
+      fprintf(stderr,"<<< ODB_popSYMBOL() = 0x%x : flag=0x%x, flag_expected=0x%x\n",psym?psym:0,flag,flag_expected);
+    }
+    if (flag != flag_expected) stack_error("ODB_popSYMBOL(): flag != flag_expected");
+    return psym;
+  }
+}
+
+PUBLIC ODB_SelectExpr *
+ODB_popSELECTEXPR()
+{
+  if (stack_first_time) check_stack_debug();
+  {
+    ODB_SelectExpr *sel = NULL;
+    unsigned int flag = 0;
+    const unsigned int flag_expected = 0x20;
+    POPSTACK(sel,flag);
+    if (stack_debug) {
+      fprintf(stderr,"<<< ODB_popSELECTEXPR() = 0x%x : flag=0x%x, flag_expected=0x%x\n",sel?sel:0,flag,flag_expected);
+    }
+    if (flag != flag_expected) stack_error("ODB_popSELECTEXPR(): flag != flag_expected");
+    return sel;
+  }
+}
+
 #define PUSHSTACK(x,f) \
 { \
   ODB_Stack *prev = NULL; \
@@ -1938,16 +2517,294 @@ ODB_pushFILE(FILE *fp)
   PUSHSTACK(fp,flag);
 }
 
+PUBLIC void 
+ODB_pushSYMBOL(ODB_Symbol *psym)
+{
+  const unsigned int flag = 0x10;
+  if (stack_first_time) check_stack_debug();
+  if (stack_debug) {
+    fprintf(stderr,">>> ODB_pushSYMBOL(0x%x)\n",psym?psym:0);
+  }
+  PUSHSTACK(psym,flag);
+}
+
+PUBLIC void 
+ODB_pushSELECTEXPR(ODB_SelectExpr *sel)
+{
+  const unsigned int flag = 0x20;
+  if (stack_first_time) check_stack_debug();
+  if (stack_debug) {
+    fprintf(stderr,">>> ODB_pushSELECTEXPR(0x%x)\n",sel?sel:0);
+  }
+  PUSHSTACK(sel,flag);
+}
+
+
+#define VERBOSE_REORDER_PRINT() \
+	char *s = pview->from[j]->table->name; \
+	int flag = pview->from_attr[j]; \
+	int tblno = pview->from[j]->tableno; \
+	int rank = pview->from[j]->rank; \
+	int i, nlink = pview->from[j]->nlink; \
+	fprintf(stderr,"%s [0x%x:%d:%d] : # of links = %d ",s,flag,tblno,rank,nlink); \
+	for (i=0; i<nlink; i++) { \
+	  char *linktablename = pview->from[j]->link[i]->table->name; /* vow !! */ \
+	  int itstblno = pview->from[j]->link[i]->tableno; \
+	  int itsrank = pview->from[j]->link[i]->rank; \
+	  fprintf(stderr,"%s%s<%d:%d>",(i>0) ? "," : "\n(",linktablename,itstblno,itsrank); \
+	}  \
+	fprintf(stderr,"%s\n",(nlink > 0) ? ")" :"")
+
 
 PUBLIC int
-ODB_pick_tables()
+ODB_reorder_tables(ODB_View *pview)
 {
-  int count = 0;
-  ODB_Table *ptable = ODB_start_table();
+  int nfrom = pview ? pview->nfrom : 0;
+  if (pview && nfrom >= 1) {
+    int j;
+    const char *vname = pview->view->name;
 
-  for ( ; ptable != NULL; ptable = ptable->next) {
-    ODB_pushstr(ptable->table->name);
-    count++;
+    if (verbose) {
+      fprintf(stderr,
+	      "ODB_reorder_tables(): Reordering FROM-tables in view '%s'\n",vname);
+    }
+
+    if (verbose) {
+      fprintf(stderr,"ODB_reorder_tables(): ** Old sequence -->\n");
+      for (j=0; j<nfrom; j++) {
+	VERBOSE_REORDER_PRINT();
+      }
+    } /* if (verbose) */
+
+    if (nfrom > 1) { 	
+      int *newflag = NULL;
+      ODB_Table **newfrom = NULL;
+      Cmpfromtable_t *cmp = NULL;
+
+      ALLOC(cmp, nfrom);
+
+      for (j=0; j<nfrom; j++) {
+	char *s = pview->from[j]->table->name;
+	ODB_Table *ptable = ODB_lookup_table(s, NULL);
+	if (verbose) {
+	  fprintf(stderr,"ODB_reorder_tables(): [%d] table=%s : wt=%.0f\n",j,s,ptable->wt);
+	}
+	cmp[j].wt = ptable->wt;
+	cmp[j].rank = j;
+	cmp[j].flag = pview->from_attr[j];
+      }
+
+      qsort(cmp, nfrom, sizeof(*cmp), 
+	    (int (*)(const  void *, const void *))cmpfromtable);
+
+      ALLOC(newflag, nfrom);
+      ALLOC(newfrom, nfrom);
+      for (j=0; j<nfrom; j++) {
+	newflag[j] = cmp[j].flag;
+	newfrom[j] = pview->from[cmp[j].rank];
+      }
+
+      FREE(pview->from_attr);
+      pview->from_attr = newflag;
+      FREE(pview->from);
+      pview->from = newfrom;
+
+      FREE(cmp);
+    } /* if (nfrom > 1) */
+
+    if (verbose) {
+      fprintf(stderr,"ODB_reorder_tables(): ** New sequence -->\n");
+      for (j=0; j<nfrom; j++) {
+	VERBOSE_REORDER_PRINT();
+      }
+    } /* if (verbose) */
+
+  } /* if (pview && nfrom >= 1) */
+  return nfrom;
+}
+
+
+PRIVATE int
+Unroll_Links(ODB_Table **from, int nfrom, Boolean touched[])
+{
+  int j, rc = 0;
+  for (j=0; j<nfrom; j++) {
+    ODB_Table *ptable = from[j];
+    int tblno = ptable->tableno;
+    if (!touched[tblno]) { /* Avoids infinite loop when recursive links between tables */
+      touched[tblno] = 1;
+      rc++;
+      rc += Unroll_Links(ptable->link, ptable->nlink, touched);
+    }
+  }
+  return rc;
+}
+
+PUBLIC int
+ODB_insert_tables(ODB_View *pview)
+{
+  int nfrom = pview ? pview->nfrom : 0;
+  if (pview && nfrom > 1) {
+    int saved_nfrom = nfrom;
+    int n_touched, tblno, j;
+    ODB_Table **newfrom = NULL; /* new from-list */
+    int newlen = 0;
+    int lenstr = ODB_ntables;
+    int more, total_more = 0;
+    ODB_Table **all_tables = NULL; /* All tables; original order */
+    int *picked = NULL; /* 0 = if not picked, 1 = if already picked, 2 = if inserted */
+    Boolean *touched = NULL; /* True if table in unrolled "hierarchy-path" */
+    ODB_Table *ptable = NULL; 
+
+    CALLOC(all_tables, ODB_ntables);
+    j = 0;
+    for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
+      if (verbose) {
+	tblno = ptable->tableno;
+	fprintf(stderr,">>all_tables[%d] = '%s' : tableno = %d\n", 
+		j, ptable->table->name, tblno);
+      }
+      lenstr += STRLEN(ptable->table->name);
+      all_tables[j++] = ptable;
+    }
+
+    CALLOC(newfrom, ODB_ntables);
+    CALLOC(picked, ODB_ntables);
+    for (j=0; j<nfrom; j++) {
+      ptable = pview->from[j];
+      tblno = ptable->tableno;
+      picked[tblno] = 1;
+      newfrom[j] = ptable;
+    }
+    newlen = nfrom;
+    
+    CALLOC(touched, ODB_ntables);
+    n_touched = Unroll_Links(pview->from, nfrom, touched); /* Could this be an infinite loop ? */
+    if (verbose) {
+      fprintf(stderr,"n_touched = %d\n", n_touched);
+      for (j=0; j<ODB_ntables; j++) {
+	if (touched[j]) {
+	  ptable = all_tables[j];
+	  fprintf(stderr,"[%d] : '%s'\n", j, ptable->table->name);
+	}
+      }
+    }
+
+    do {
+      more = 0;
+      for (j=0; j<nfrom; j++) {
+	int i;
+        ptable = newfrom[j];
+	for (i=0; i<ODB_ntables; i++) {
+	  if (!picked[i] && touched[i] && ptable->linkslavemask[i]) {
+	    /* insert this table */
+	    picked[i] = 2;
+	    ODB_pushi(i);
+	    more++;
+	    total_more++;
+	  }
+	}
+      }
+      if (more > 0) {
+	for (j=more-1; j>=0; j--) {
+	  int i = ODB_popi();
+	  newfrom[newlen++] = all_tables[i];
+	}
+	nfrom = newlen;
+      }
+    } while (more > 0);
+
+    if (verbose) {
+      fprintf(stderr,"--> New picked-list\n");
+      for (j=0; j<ODB_ntables; j++) {
+	if (picked[j]) {
+	  ptable = all_tables[j];
+	  fprintf(stderr,"###[%d] : '%s' : picked=%d\n", j, ptable->table->name,picked[j]);
+	}
+      }
+    }
+
+    FREE(all_tables);
+    FREE(touched);
+    FREE(picked);
+
+    FREE(pview->from);
+    pview->from = newfrom;
+    pview->nfrom = nfrom;
+
+    if (total_more > 0) { /* Update from_attr -flags */
+      int *newflag = NULL;
+      ALLOC(newflag, nfrom);
+      for (j=0; j<saved_nfrom; j++) {
+	newflag[j] = pview->from_attr[j];
+      }
+      for (j=saved_nfrom; j<nfrom; j++) {
+	newflag[j] = ODB_FROM_ATTR_INSERT;
+      }
+      FREE(pview->from_attr);
+      pview->from_attr = newflag;
+    }
+
+    if (verbose && total_more > 0) { /* Report the change */
+      char *oldfromlist = NULL;
+      char *newfromlist = NULL;
+      ALLOC(oldfromlist, lenstr); *oldfromlist = '\0';
+      ALLOC(newfromlist, lenstr); *newfromlist = '\0';
+      more = 0;
+      for (j=0; j<saved_nfrom; j++) {
+	ptable = pview->from[j];
+	if (j > 0) strcat(oldfromlist,",");
+	strcat(oldfromlist,ptable->table->name);
+      }
+      more = 0;
+      for (j=0; j<nfrom; j++) {
+	ptable = pview->from[j];
+	if (more++ > 0) strcat(newfromlist,",");
+	strcat(newfromlist,ptable->table->name);
+      }
+      SETMSG2("Potentially missing tables inserted to FROM-statement\n"
+	      "  before '%s' and\n  after '%s'\n",
+	      oldfromlist, newfromlist);
+      PRTMSG(msg);
+      FREE(oldfromlist);
+      FREE(newfromlist);
+    } /* if (verbose && total_more > 0) */
+  } /* if (pview && nfrom > 1) */
+  return nfrom;
+}
+
+
+PUBLIC int
+ODB_pick_tables(int nfrom)
+{
+  int flag = ODB_FROM_ATTR_AUTO;
+  int count = 0;
+  if (nfrom <= 0) {
+    ODB_Table *ptable = ODB_start_table();
+    for ( ; ptable != NULL; ptable = ptable->next) {
+      ODB_pushstr(ptable->table->name);
+      ODB_pushi(flag);
+      count++;
+    }
+  }
+  else {
+    int j;
+    char **fromlist = NULL;
+    ALLOC(fromlist, nfrom);
+    /* Empty stack first */
+    for (j=nfrom-1; j>=0; j--) {
+      char *s = ODB_popstr(); /* a character string from the stack */
+      fromlist[j] = s;
+    }
+    /* Redo the stack + add the flag */
+    flag = ODB_FROM_ATTR_USER;
+    for (j=0; j<nfrom; j++) {
+      char *s = fromlist[j];
+      ODB_pushstr(s);
+      ODB_pushi(flag);
+      count++;
+    }
+    FREE(fromlist);
   }
   return count;
 }
@@ -2050,7 +2907,7 @@ check_string2(Boolean is_error, char **tag, const ODB_Tree *p1, const ODB_Tree *
 
 
 PUBLIC int
-ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t)
+ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t, Boolean is_selectexpr)
 {
   int rc = 0;
 
@@ -2142,7 +2999,28 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t)
       rc = 1;
       break;
 
+    case ODB_USDNAME:
+      if (is_selectexpr && !t) {
+	ODB_Symbol *psym = pnode->argv[0];
+	char *name = psym->name;
+	ODB_pushstr(name);
+	rc = 1;
+      }
+      else {
+	rc = 0;
+      }
+      break;
+
+    case ODB_COND:
+      {
+	int j, numargs = pnode->argc;
+	for (j=0; j<numargs; j++) 
+	  rc += ODB_trace_symbols(pnode->argv[j], t, is_selectexpr);
+      }
+      break;
+
     case ODB_FUNC:
+    case ODB_FUNCAGGR:
       {
 	int j, numargs = pnode->argc - 1;
 
@@ -2152,6 +3030,7 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t)
 	  if (t->flag == 0) {
 	    t->has_maxcount |= strequ(name,"maxcount");
 	    t->has_Unique |= strequ(name,"Unique");
+	    t->has_thin |= strequ(name,"thin");
 	  }
 	  else if (t->flag == 2) {
 	    t->has_maxcount |= strequ(name,"maxcount");
@@ -2161,7 +3040,7 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t)
 	}
 
 	for (j=1; j<=numargs; j++) 
-	  rc += ODB_trace_symbols(pnode->argv[j], t);
+	  rc += ODB_trace_symbols(pnode->argv[j], t, is_selectexpr);
       }
       break;
 
@@ -2179,7 +3058,7 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t)
 	  }
 	}
 
-	rc += ODB_trace_symbols(pnode->argv[2], t);
+	rc += ODB_trace_symbols(pnode->argv[2], t, is_selectexpr);
       }
       break;
 
@@ -2202,14 +3081,14 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t)
     case ODB_SUB:
     case ODB_STAR:
     case ODB_DIV:
-      rc += ODB_trace_symbols(pnode->argv[0], t);
-      rc += ODB_trace_symbols(pnode->argv[1], t);
+      rc += ODB_trace_symbols(pnode->argv[0], t, is_selectexpr);
+      rc += ODB_trace_symbols(pnode->argv[1], t, is_selectexpr);
       break;
 
     case ODB_UNARY_PLUS:
     case ODB_UNARY_MINUS:
     case ODB_NOT:
-      rc += ODB_trace_symbols(pnode->argv[0], t);
+      rc += ODB_trace_symbols(pnode->argv[0], t, is_selectexpr);
       break;
 
     default:
@@ -2222,10 +3101,10 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t)
 }
 
 
-#define PROCESS(SYMBOL, symbol, nsymbol, ifrom, in_flag, is_where) \
+#define PROCESS(SYMBOL, symbol, nsymbol, ifrom, in_flag, is_where, is_selectexpr) \
 for (j=0; j<nsymbol; j++) { \
   ODB_Symbol *psym = v->symbol[j]; \
-  char *s = STRDUP(psym->name); \
+  const char *s = psym->name; \
   Boolean found = 0; \
   char *pvar = NULL; \
   char *pmember = NULL; \
@@ -2251,12 +3130,12 @@ for (j=0; j<nsymbol; j++) { \
     if (found) { \
       ODB_Type *type = (index >= 0) ? t->type[index] : NULL; \
       v->table_index[k] = ifrom; \
-      v->tag[k] = join(0, pvar, pmember, t, type, is_where); \
-      v->call_arg[k] = join(3, pvar, pmember, t, type, is_where); \
-      v->def_put[k] = join(-1, pvar, pmember, t, type, is_where); \
-      v->alias_put[k] = join(-2, pvar, pmember, t, type, is_where); \
-      v->def_get[k] = join(1, pvar, pmember, t, type, is_where); \
-      v->alias_get[k] = join(2, pvar, pmember, t, type, is_where); \
+      v->tag[k] = join(0, pvar, pmember, t, type, is_where, is_selectexpr, psym); \
+      v->call_arg[k] = join(3, pvar, pmember, t, type, is_where, is_selectexpr, psym); \
+      v->def_put[k] = join(-1, pvar, pmember, t, type, is_where, is_selectexpr, psym); \
+      v->alias_put[k] = join(-2, pvar, pmember, t, type, is_where, is_selectexpr, psym); \
+      v->def_get[k] = join(1, pvar, pmember, t, type, is_where, is_selectexpr, psym); \
+      v->alias_get[k] = join(2, pvar, pmember, t, type, is_where, is_selectexpr, psym); \
     } \
   } \
   else { \
@@ -2265,14 +3144,11 @@ for (j=0; j<nsymbol; j++) { \
     PRTMSG(msg);  \
     error_count++; \
   } \
-  if (found) refsym[k]++; \
-  if (found) reftab[ifrom] = 1; \
-  FREE(s); \
+  if (found) { refsym[k]++; reftab[ifrom] = 1; } \
   FREE(pvar); \
   FREE(pmember); \
   FREE(ptable); \
-  in_flag[k] = 1; \
-  k++; \
+  in_flag[k++] = 1; \
 } /* for (j=0; j<nsymbol; j++) */
 
 
@@ -2320,6 +3196,174 @@ check_string(Boolean is_error, int what, const ODB_Tree *p1, const ODB_Tree *p2)
   return on_error;
 }
 
+
+PRIVATE int
+remap_expr_symbols(ODB_Tree *pnode, int nsym, ODB_Symbol **psym, 
+		   char **tag, ODB_Symbol **psym_updated)
+{
+  int rc = 0;
+  static int stklen = 0;
+  Boolean Master = 0;
+
+  if (tag && psym && nsym > 0) {
+    int j;
+    for (j=nsym-1; j>=0; j--) {
+      if (tag[j] && psym[j]) {
+	char *atag = tag[j];
+	char *name = psym[j]->name;
+	if (IS_HASH(name)) continue;
+	if (IS_DOLLAR(name)) continue;
+	/* fprintf(stderr,"remap_expr_symbols: pushing symbol[%d] = '%s' to stack\n",j,psym[j]->name); */
+	ODB_pushSYMBOL(psym[j]);
+	/* fprintf(stderr,"remap_expr_symbols: pushing tag[%d] = '%s' to stack\n",j,atag); */
+	ODB_pushstr(atag);
+	ODB_pushi(j);
+	stklen++;
+      }
+    }
+    Master = 1;
+  }
+
+  if (pnode && stklen > 0) {
+    int what = pnode->what;
+    
+    switch (what) {
+      
+    case ODB_LIKE:
+    case ODB_EQ:
+    case ODB_NE:
+    case ODB_GT:
+    case ODB_GE:
+    case ODB_LE:
+    case ODB_LT:
+    case ODB_AND:
+    case ODB_OR:
+    case ODB_ADD:
+    case ODB_SUB:
+    case ODB_STAR:
+    case ODB_DIV:
+      rc += remap_expr_symbols(pnode->argv[0], 0, NULL, NULL, psym_updated);
+      rc += remap_expr_symbols(pnode->argv[1], 0, NULL, NULL, psym_updated);
+      break;
+      
+    case ODB_UNARY_PLUS:
+    case ODB_UNARY_MINUS:
+    case ODB_NOT:
+      rc += remap_expr_symbols(pnode->argv[0], 0, NULL, NULL, psym_updated);
+      break;
+      
+    case ODB_NAME:
+      { /* Note the reverse order of these 'pops' */
+	int j = ODB_popi();
+	char *atag = ODB_popstr();
+	ODB_Symbol *psym = ODB_popSYMBOL();
+	ODB_Symbol *newsym = NULL;
+	char *pcolon = strchr(atag,':');
+	if (pcolon) {
+	  pcolon++;
+	  if (!strequ(psym->name,pcolon)) {
+	    newsym = ODB_new_symbol(ODB_NAME, pcolon);
+	    if (psym_updated) psym_updated[j] = newsym;
+	  }
+	}
+	pnode->argv[0] = newsym ? newsym : psym; /* Changed the symbol pointer !! */
+	rc++;
+	stklen--;
+      }
+      break;
+
+    case ODB_COND:
+      {
+	int j, numargs = pnode->argc;
+	for (j=0; j<numargs; j++) {
+	  rc += remap_expr_symbols(pnode->argv[j], 0, NULL, NULL, psym_updated);
+	}
+      }
+      break;
+      
+    case ODB_FUNC:
+    case ODB_FUNCAGGR:
+      {
+	int j, numargs = pnode->argc - 1;
+	if (numargs > 0) {
+	  for (j=1; j<=numargs; j++) {
+	    rc += remap_expr_symbols(pnode->argv[j], 0, NULL, NULL, psym_updated);
+	  }
+	}
+      }
+      break;
+      
+    default:
+      break;
+    } /* switch (what) */
+  } /* if (pnode && stklen > 0) */
+
+  if (Master && stklen != 0) {
+    SETMSG1("A serious programming error in remap_expr_symbols(): stklen != 0 (stklen=%d)",stklen);
+    YYerror(msg);
+  }
+
+  return rc;
+}
+
+PUBLIC int
+ODB_setup_selectexpr(ODB_View *pview, int k, int j)
+{
+  int rc = 0;
+  if (pview && pview->sel && k >= 0 && j >= 0) {
+    int nselect_all = pview->nselect_all;
+    int nwhere = pview->nwhere;
+    int norderby = pview->norderby;
+    int i = nselect_all+nwhere+norderby + k;
+    int n = remap_expr_symbols(pview->sel[j]->expr, 
+			       pview->sel[j]->nsym, pview->sel[j]->sym, &pview->tag[i],
+			       pview->sel[j]->sym);
+    rc = pview->sel[j]->nsym;
+  }
+  return rc;
+}
+
+PUBLIC uint
+ODB_which_aggr(const ODB_Tree *pnode, int *ncols_aux)
+{
+  int Ncols_aux = 0;
+  uint aggr_flag = ODB_AGGR_NONE;
+  if (pnode && pnode->what == ODB_FUNCAGGR) {
+    const ODB_Symbol *psym = pnode->argv[0];
+    const char *name = psym->name;
+    if (strequ(name,"Min")) aggr_flag = ODB_AGGR_MIN;
+    else if (strequ(name,"Max")) aggr_flag = ODB_AGGR_MAX;
+    else if (strequ(name,"sum")) aggr_flag = ODB_AGGR_SUM;
+    else if (strequ(name,"sum_distinct")) aggr_flag = ODB_AGGR_SUM_DISTINCT;
+    else if (strequ(name,"avg")) aggr_flag = ODB_AGGR_AVG;
+    else if (strequ(name,"avg_distinct")) aggr_flag = ODB_AGGR_AVG_DISTINCT;
+    else if (strequ(name,"stdev")) aggr_flag = ODB_AGGR_STDEV;
+    else if (strequ(name,"stdev_distinct")) aggr_flag = ODB_AGGR_STDEV_DISTINCT;
+    else if (strequ(name,"var")) aggr_flag = ODB_AGGR_VAR;
+    else if (strequ(name,"var_distinct")) aggr_flag = ODB_AGGR_VAR_DISTINCT;
+    else if (strequ(name,"rms")) aggr_flag = ODB_AGGR_RMS;
+    else if (strequ(name,"rms_distinct")) aggr_flag = ODB_AGGR_RMS_DISTINCT;
+    else if (strequ(name,"count")) aggr_flag = ODB_AGGR_COUNT;
+    else if (strequ(name,"count_distinct")) aggr_flag = ODB_AGGR_COUNT_DISTINCT;
+    else if (strequ(name,"bcount")) aggr_flag = ODB_AGGR_BCOUNT;
+    else if (strequ(name,"bcount_distinct")) aggr_flag = ODB_AGGR_BCOUNT_DISTINCT;
+    else if (strequ(name,"dotp")) aggr_flag = ODB_AGGR_DOTP;
+    else if (strequ(name,"dotp_distinct")) aggr_flag = ODB_AGGR_DOTP_DISTINCT;
+    else if (strequ(name,"norm")) aggr_flag = ODB_AGGR_NORM;
+    else if (strequ(name,"norm_distinct")) aggr_flag = ODB_AGGR_NORM_DISTINCT;
+    else if (strequ(name,"covar")) { aggr_flag = ODB_AGGR_COVAR; Ncols_aux = 1; }
+    else if (strequ(name,"corr")) { aggr_flag = ODB_AGGR_CORR; Ncols_aux = 1; }
+    else if (strequ(name,"linregr_a")) { aggr_flag = ODB_AGGR_LINREGR_A; Ncols_aux = 1; }
+    else if (strequ(name,"linregr_b")) { aggr_flag = ODB_AGGR_LINREGR_B; Ncols_aux = 1; }
+    else if (strequ(name,"autocovar")) { aggr_flag = ODB_AGGR_AUTOCOVAR; Ncols_aux = 1; }
+    else if (strequ(name,"autocorr")) { aggr_flag = ODB_AGGR_AUTOCORR; Ncols_aux = 1; }
+    else if (strequ(name,"minloc")) { aggr_flag = ODB_AGGR_MINLOC; Ncols_aux = 1; }
+    else if (strequ(name,"maxloc")) { aggr_flag = ODB_AGGR_MAXLOC; Ncols_aux = 1; }
+  }
+  if (ncols_aux) *ncols_aux = Ncols_aux;
+  return aggr_flag;
+}
+
 PUBLIC ODB_Tree *
 ODB_oper(int what, void *p1, void *p2, void *p3,
 	 const char *filename, int lineno)
@@ -2336,6 +3380,22 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
   switch (what) {
   case ODB_NUMBER:
     pnode->dval = dval_assign(p1);  /* "p1" used to be a ptr to yylval.dval */
+    break;
+
+  case ODB_ARRNAME:
+    {
+      int j, nsym = ival_assign(p1);  /* "p1" is the number of symbols */
+      what = pnode->what = ODB_NAME; /* Renamed */
+      pnode->argc = nsym;
+      ALLOC(pnode->argv,nsym);
+      /* fprintf(stderr,"ODB_ARRNAME: argc = %d\n",nsym); */
+      for (j=nsym-1; j>=0; j--) {
+	char *s = ODB_popstr();
+	ODB_Symbol *psym = ODB_new_symbol(what, s);
+	pnode->argv[j] = psym;
+	/* fprintf(stderr,"ODB_ARRNAME: argv[%d] -> '%s'\n",j,s); */
+      }
+    }
     break;
 
   case ODB_USDNAME:
@@ -2363,35 +3423,317 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
     break;
 
   case ODB_OFFSET: 
-    /* Usage : OFFSET(column_name,pure_const_expr) */
-    /*     or  OFFSET(column_name,$variable) */
+    /* Usage : OFFSET(column_name,const_expr) */
     {
       ODB_Symbol *psym = ODB_new_symbol(what, p1);
       int numargs = 2;
       pnode->argc = numargs;
       ALLOC(pnode->argv,numargs);
       pnode->argv[0] = psym;
-      if (!p2 && p3) { /* OFFSET(column_name,$variable) */
-	pnode->argv[1] = p3; /* an expression to get the $variable */
-      }
-      else { /* OFFSET(column_name,pure_const_expr) */
-	pnode->argv[1] = NULL; /* For now; In the future ? p2 could be the genuine expression */
-	pnode->dval = dval_assign(p2);  /* For now; And "p2" used to be a ptr to yylval.dval */
-      }
+      /* OFFSET(column_name,const_expr) */
+      pnode->argv[1] = NULL; /* For now; In the future ? p2 could be a genuine expression */
+      pnode->dval = dval_assign(p2);  /* For now; And "p2" used to be a ptr to yylval.dval */
+    }
+    break;
+
+  case ODB_COND:
+    /* x ? y : z */
+    {
+      int numargs = 3;
+      pnode->argc = numargs;
+      ALLOC(pnode->argv,numargs);
+      pnode->argv[0] = p1;
+      pnode->argv[1] = p2;
+      pnode->argv[2] = p3;
     }
     break;
 
   case ODB_FUNC:
     {
-      ODB_Symbol *pfunc = ODB_new_symbol(what, p1); /* function name */
+      char *fname = p1;
+      Boolean free_fname = 0;
       int j, numargs = p2 ? ival_assign(p2) : 0;
+      Boolean has_distinct = p3 ? ival_assign(p3) : 0;
+      Boolean distinct_allowed = 0;
+      int joffset = 0;
+      Boolean is_thin = 0;
+      Boolean is_varargs = 0;
+      int key = 0;
+      int keylen = 0;
+      const int onearg = 1;
+      const funcs_t *f = NULL;
 
-      check_func(pfunc->name, numargs);
+      /* check first if this is LINKOFFSET or LINKLEN -case 
+	 and numargs == 1 and the "onlys" arg-expression is ODB_NAME : if true then
+	 LINKOFFSET(xxx[@table]) will be changed to xxx.offset[@table]
+	 LINKLEN(xxx[@table]) will be changed to xxx.len[@table]
+	 the [@table] is optional and could be either blank or @table
+      */
 
-      pnode->argc = numargs + 1;
+      if (numargs == 1 && (strequ(fname,"linklen") || strequ(fname,"linkoffset"))) {
+	Boolean linklen = strequ(fname,"linklen") ? 1 : 0;
+	ODB_Tree *expr = ODB_popexpr();
+	if (expr && expr->what == ODB_NAME && expr->argv) { /* still cool !! */
+	  ODB_Symbol *psym = expr->argv[0];
+	  char *s = psym->name;
+	  char *pvar = NULL;
+	  char *pmember = NULL;
+	  char *ptable = NULL;
+	  (void) ODB_split(s, NULL, &pvar, &pmember, &ptable);
+	  if (pvar && !pmember) {
+	    char *snew;
+	    int slen = strlen(pvar) + STRLEN(ptable) + 20;
+	    ALLOC(snew, slen);
+	    snprintf(snew,slen,"%s.%s%s%s",
+		     pvar,
+		     linklen ? "len" : "offset",
+		     ptable ? "@" : "",
+		     ptable ? ptable : "");
+	    FREE(pvar);
+	    FREE(pmember);
+	    FREE(ptable);
+	    pnode = ODBOPER(ODB_NAME, snew, NULL, NULL);
+	    break; /* changed pnode !!!! */
+	  }
+	  FREE(pvar);
+	  FREE(pmember);
+	  FREE(ptable);
+	}
+	/* No success --> push the last expression back to stack */
+	ODB_pushexpr(expr);
+      }
+
+      /* check if count(expression), in which case turn it to bcount-function
+	 (boolean count), which is similar to Fortran90's count(logical_expression) function */
+
+      if (numargs == 1 && strequ(fname,"count")) {
+	ODB_Tree *expr = ODB_popexpr();
+	if (!ODB_IsSimpleExpr(expr,0)) fname = "bcount"; /* now a boolean counter */
+	ODB_pushexpr(expr); /* restore expression stack */
+      }
+
+      if (strequ(fname,"atan") && numargs == 2) {
+	/* Means atan2(arg1,arg2) */
+	fname = "atan2";
+      }
+      else if (strequ(fname,"degrees") || strequ(fname,"rad2deg")) {
+	fname = "degrees";
+      }
+      else if (strequ(fname,"radians") || strequ(fname,"deg2rad")) {
+	fname = "radians";
+      }
+      else if (strequ(fname,"lldegrees") || strequ(fname,"ll_degrees")) {
+	fname = "LLdegrees";
+      }
+      else if (strequ(fname,"latdegrees") || strequ(fname,"latrad2deg") ||
+	       strequ(fname,"lat_degrees") || strequ(fname,"lat_rad2deg")) {
+	fname = "LLdegrees";
+      }
+      else if (strequ(fname,"londegrees") || strequ(fname,"lonrad2deg") ||
+	       strequ(fname,"lon_degrees") || strequ(fname,"lon_rad2deg")) {
+	fname = "LLdegrees";
+      }
+      else if (strequ(fname,"llradians") || strequ(fname,"ll_radians")) {
+	fname = "LLradians";
+      }
+      else if (strequ(fname,"latradians") || strequ(fname,"latdeg2rad") ||
+	       strequ(fname,"lat_radians") || strequ(fname,"lat_deg2rad")) {
+	fname = "LLradians";
+      }
+      else if (strequ(fname,"lonradians") || strequ(fname,"londeg2rad") ||
+	       strequ(fname,"lon_radians") || strequ(fname,"lon_deg2rad")) {
+	fname = "LLradians";
+      }
+      else if (strequ(fname,"minval")) {
+	fname = "min";
+      }
+      else if (strequ(fname,"maxval")) {
+	fname = "max";
+      }
+      else if (strequ(fname,"cov") || strequ(fname,"covariance") ||
+	       strequ(fname,"covarians")) {
+	fname = "covar";
+      }
+      else if (strequ(fname,"autocov") || strequ(fname,"autocovariance") || 
+	       strequ(fname,"acov") || strequ(fname,"autocovarians")) {
+	fname = "autocovar";
+      }
+      else if (strequ(fname,"correlation") || strequ(fname,"correl")) {
+	fname = "corr";
+      }
+      else if (strequ(fname,"autocorrelation") || 
+	       strequ(fname,"acf") || strequ(fname,"autocorrel")) {
+	fname = "autocorr";
+      }
+      else if (strequ(fname,"lina") || strequ(fname,"linregra") || 
+	       strequ(fname,"linrega") || strequ(fname,"linreg_a")) {
+	fname = "linregr_a";
+      }
+      else if (strequ(fname,"linb") || strequ(fname,"linregrb") || 
+	       strequ(fname,"linregb") || strequ(fname,"linreg_b")) {
+	fname = "linregr_b";
+      }
+      else if (strequ(fname,"std") || strequ(fname,"stddev")) {
+	fname = "stdev";
+      }
+      else if (strequ(fname,"variance") || strequ(fname,"varians")) {
+	fname = "var";
+      }
+      else if (strequ(fname,"average") || strequ(fname,"mean")) {
+	fname = "avg";
+      }
+      else if (strequ(fname, "thinn") ||
+	       strequ(fname, "thinned") || strequ(fname, "thinning")) {
+	fname = "thin";
+      }
+      else if (strequ(fname, "celsius")) {
+	fname = "k2c";
+      }
+      else if (strequ(fname, "fahrenheit")) {
+	fname = "k2f";
+      }
+      else if (strequ(fname, "dotproduct") || 
+	       strequ(fname, "dot_product") ||
+	       strequ(fname, "dot_prod")) {
+	fname = "dotp";
+      }
+      else if (strequ(fname, "timestamp")) {
+	fname = "tstamp";
+      }
+
+      if (strequ(fname,"count")) {
+	if (numargs == 0 && !has_distinct) { /* count(*) or just count() */
+	  /* note: count(distinct *) not possible due to yacc.y grammar defs, however
+	     count(distinct) is possible and thus must not be accepted */
+	  double one = 1;
+	  ODB_Tree *expr = ODBOPER(ODB_NUMBER,&one,NULL,NULL);
+	  ODB_pushexpr(expr);
+	  numargs = 1;
+	  /* Need to flag presence of count(*) to trigger failure in case of "No active tables" */
+	  /* Happens with 'SELECT count(*) FROM hdr', which should have been either
+	     'SELECT count(#hdr) FROM hdr' or 'SELECT count(lat) FROM hdr' */
+	  has_count_star = 1; /* will be reset back to 0 (false) after ODBOPER(ODB_VIEW,...) in yacc.y */
+	}
+	if (numargs == 1) { 
+	  pnode->what = ODB_FUNCAGGR;
+	  distinct_allowed = has_distinct;
+	  f = NULL;
+	}
+	else {
+	  f = check_func(fname, numargs, NULL, NULL);
+	}
+      }
+      else if (strequ(fname,"sum")   || strequ(fname,"avg") || 
+	       strequ(fname,"stdev") || strequ(fname,"rms") || 
+	       strequ(fname,"var")   || strequ(fname,"bcount") ) {
+	if (numargs == 1) { 
+	  pnode->what = ODB_FUNCAGGR;
+	  distinct_allowed = has_distinct;
+	  f = NULL;
+	}
+	else {
+	  f = check_func(fname, numargs, NULL, NULL);
+	}
+      }
+      else if (strequ(fname,"dotp") || strequ(fname,"norm")) {
+	if (numargs == 2) { 
+	  pnode->what = ODB_FUNCAGGR;
+	  distinct_allowed = has_distinct;
+	  f = NULL;
+	}
+	else {
+	  f = check_func(fname, numargs, NULL, NULL);
+	}
+      }
+      else if (strequ(fname,"corr") || strequ(fname,"covar")  ||
+	       strequ(fname,"linregr_a") || strequ(fname,"linregr_b") ||
+	       strequ(fname,"autocorr")  || strequ(fname,"autocovar") ||
+	       strequ(fname,"minloc") || strequ(fname,"maxloc")) {
+	if (numargs == 2) { 
+	  pnode->what = ODB_FUNCAGGR;
+	  f = NULL;
+	}
+	else {
+	  f = check_func(fname, numargs, NULL, NULL);
+	}
+      }
+      else if (strequ(fname,"min") || strequ(fname,"max")) {
+	if (numargs == 1) { 
+	  pnode->what = ODB_FUNCAGGR;
+	  fname = strequ(fname,"min") ? "Min" : "Max";
+	  f = NULL;
+	}
+	else {
+	  /* Allocate more space for one hidden arg (which is no. of actual args) */
+	  f = check_func(fname, numargs, &onearg, NULL); /* Require at least 1 argument */
+	  is_varargs = 1;
+	}
+      }
+      else if (strequ(fname, "thin")) {
+	/* Allocate more space for the two first,hidden, args {key,n} */
+	/* The following separates multiple occurences of the same thin()-functions */
+	static int thincnt = 0; 
+	++thincnt;
+	is_thin = 1;
+	key = ODB_cksum32((const char *)&thincnt, sizeof(thincnt), key);
+	keylen += sizeof(thincnt);
+	f = check_func(fname, numargs, &onearg, NULL); /* Require at least 1 argument */
+      }
+      else {
+	f = check_func(fname, numargs, NULL, NULL);
+      }
+
+      if (f) joffset = f->joffset;
+
+      if (distinct_allowed) {
+	int plen = strlen(fname) + strlen("_distinct") + 1;
+	char *p;
+	ALLOC(p,plen);
+	snprintf(p,plen,"%s_distinct",fname);
+	fname = p;
+	free_fname = 1;
+	f = check_func(fname, numargs, NULL, NULL);
+      }
+
+      pnode->argc = 1 + joffset + numargs;
       ALLOC(pnode->argv,pnode->argc);
-      pnode->argv[0] = pfunc;
-      for (j=numargs; j>=1; j--) pnode->argv[j] = ODB_popexpr();
+      pnode->argv[0] = ODB_new_symbol(what, fname); /* function name */
+      if (free_fname) FREE(fname);
+
+      for (j=numargs; j>=1; j--) {
+	ODB_Tree *addr = ODB_popexpr();
+	pnode->argv[joffset+j] = addr;
+
+	if (is_thin) {
+	  union {
+	    unsigned long long int i;
+	    ODB_Tree *addr;
+	    struct {
+	      unsigned int lo;
+	      unsigned int hi;
+	    } s;
+	  } jack;
+	  unsigned int ripper;
+	  jack.i = 0; /* ... in case pointers were just 32-bit */
+	  jack.addr = addr;
+	  ripper = (jack.s.lo|jack.s.hi);
+	  key = ODB_cksum32((const char *)&ripper, sizeof(ripper), key);
+	  keylen += sizeof(ripper);
+	}
+      }
+
+      if (is_thin) { /* thinning function */
+	double d1, d2;
+	key = ODB_pp_cksum32(keylen, key);
+	d1 = key;
+	pnode->argv[1] = ODBOPER(ODB_NUMBER,&d1,NULL,NULL);
+	d2 = numargs - 1; /* The number of actual args/expressions after "every_nth" */
+	pnode->argv[2] = ODBOPER(ODB_NUMBER,&d2,NULL,NULL);
+      }
+      else if (is_varargs) { /* variable no. of args */
+	double nargs = numargs;
+	pnode->argv[1] = ODBOPER(ODB_NUMBER,&nargs,NULL,NULL);
+      }
     }
     break;
 
@@ -2400,7 +3742,7 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
       ODB_Symbol *pfunc = ODB_new_symbol(what, p1); /* function name */
       int numargs = 2;
 
-      check_func(pfunc->name, numargs);
+      (void) check_func(pfunc->name, numargs, NULL, NULL);
 
       pnode->argc = numargs + 1;
       ALLOC(pnode->argv,pnode->argc);
@@ -2612,20 +3954,27 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
       int nfrom   = v->nfrom;
       int nwhere  = v->nwhere;
       int norderby = v->norderby;
-      int nsym = nselect_all + nwhere + norderby;
+      int nselsym = v->nselsym;
+      int nsym = nselect_all + nwhere + norderby + nselsym;
       int *refsym;
       int i, j, k;
       int error_count = 0;
       Boolean redundant_tables = 1;
-      Boolean *in_select, *in_where, *in_orderby;
+      Boolean *in_select, *in_where, *in_orderby, *in_selsym;
       
+      v->has_count_star = has_count_star;
+      v->safeGuard = safeGuard;
+
       ODB_link_massage();
       
       CALLOC(in_select, nsym);
       CALLOC(in_where, nsym);
       CALLOC(in_orderby, nsym);
+      CALLOC(in_selsym, nsym);
 
       ALLOC(v->table_index, nsym);
+      for (k=0; k<nsym; k++) v->table_index[k] = RMDI;
+
       CALLOC(v->tag, nsym);
       CALLOC(v->call_arg, nsym);
       CALLOC(v->def_get, nsym);
@@ -2636,10 +3985,12 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
       while (redundant_tables) {
 	Boolean *reftab = NULL;
 	ODB_Table **from = NULL;
+	int *from_attr = NULL;
 	int new_nfrom = 0;
 
 	ALLOC(reftab, nfrom);
 	ALLOC(from, nfrom);
+	ALLOC(from_attr, nfrom);
 	
 	ALLOC(refsym, nsym);
 	for (k=0; k<nsym; k++) refsym[k] = 0;
@@ -2649,16 +4000,24 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
 	  char *tname = t->table->name;
 	  int nlink = t->nlink;
 	  
-	  reftab[i] = 0;
+	  /* We must accept traversal over all FROM-tables if count(*) was present ;
+	     However, do NOT accept those tables which were auto-inserted by the program (see INSERT; or ODB_INSERT_TABLES) */
+
+	  reftab[i] =
+	    (((v->from_attr[i] & ODB_FROM_ATTR_INSERT) == ODB_FROM_ATTR_INSERT) || 
+	     (!v->has_count_star)) ? 0 : 1;
 	  
 	  k = 0;
-	  PROCESS("SELECT", select, nselect, i, in_select, 0);
+	  PROCESS("SELECT", select, nselect, i, in_select, 0, 0);
 	  
 	  k = nselect_all;
-	  PROCESS("WHERE", where, nwhere, i, in_where, 1);
+	  PROCESS("WHERE", where, nwhere, i, in_where, 1, 0);
 
 	  k = nselect_all + nwhere;
-	  PROCESS("ORDERBY", orderby, norderby, i, in_orderby, 0);
+	  PROCESS("ORDERBY", orderby, norderby, i, in_orderby, 0, 0);
+
+	  k = nselect_all + nwhere + norderby;
+	  PROCESS("SELECTEXPR", selsym, nselsym, i, in_selsym, 0, 1);
 
 	  if (!reftab[i] && nlink > 0) {
 	    /* Check if LINKs to any tables that follow are found */
@@ -2679,33 +4038,48 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
 	new_nfrom = 0;
 
 	for (i=0; i<nfrom; i++) {
+	  int flag = v->from_attr[i];
 	  if (reftab[i]) {
 	    from[new_nfrom] = v->from[i];
+	    from_attr[new_nfrom] = v->from_attr[i];
 	    new_nfrom++;
 	  } 
 	  else {
 	    ODB_Table *t = v->from[i];
 	    char *tname = t->table->name;
-	    
-	    SETMSG2("*** Warning: Table '%s' is not referenced in view '%s'\n", 
-		    tname, vname);
-	    PRTMSG(msg);
-
+	    if ((flag & ODB_FROM_ATTR_INSERT) != ODB_FROM_ATTR_INSERT) {
+	      /* Report only those tables which compiler has *not* inserted itself */
+	      SETMSG3("Table '%s' is not referenced in view '%s' [0x%x]\n", tname, vname,flag);
+	      PRTMSG(msg);
+	    }
 	    redundant_tables = 1;
 	  }
 	}
 
 	if (nfrom == 0) {
-	  SETMSG1("No active tables in view '%s'",vname);
-	  YYerror(msg);
+#if 0
+	  if (v->has_count_star) {
+	    SETMSG1("A sole 'SELECT count(*)' or 'SELECT count(*) FROM table' not currently supported.\n\t%s",
+		    "Use instead 'SELECT count(#table) FROM table' or"
+		    "'SELECT count(colname@table) FROM table'");
+	    YYerror(msg);
+	  }
+	  else {
+#endif
+	    SETMSG1("No active tables in view '%s'",vname);
+	    PRTMSG(msg); /* Changed from error to warning */
+#if 0
+	  }
+#endif
+	  v->nfrom = 0;
+	  redundant_tables = 0;
 	}
-
-	if (redundant_tables) {
+	else if (redundant_tables) {
 	  for (i=0; i<new_nfrom; i++) {
 	    v->from[i] = from[i];
+	    v->from_attr[i] = from_attr[i];
 	  }
 	  nfrom = v->nfrom = new_nfrom;
-
 	  FREE(refsym);
 	}
 
@@ -2722,10 +4096,13 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
 	  char *name;
 	  Boolean is_error = 0;
 	  Boolean is_where = 0;
+	  Boolean is_selsym = 0;
+	  Boolean is_formula = 0;
 	  
 	  if (in_select[k]) {
 	    w = "SELECT";
 	    psym = v->select[k];
+	    is_formula = (v->is_formula[k]);
 	  }
 	  else if (in_where[k]) {
 	    w = "WHERE";
@@ -2735,6 +4112,12 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
 	  else if (in_orderby[k]) {
 	    w = "ORDERBY";
 	    psym = v->orderby[k-(nselect_all+nwhere)];
+	    is_formula = IS_FORMULA(psym->name);
+	  }
+	  else if (in_selsym[k]) {
+	    w = "SELECTEXPR";
+	    psym = v->selsym[k-(nselect_all+nwhere+norderby)];
+	    is_selsym = 1;
 	  }
 	  else {
 	    psym = NULL; /* Impossible */
@@ -2742,10 +4125,10 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
 
 	  name = psym->name;
 
-	  if (is_where && (IS_DOLLAR(name) || IS_HASH(name))) {
+	  if ((is_where || is_selsym)  && (IS_DOLLAR(name) || IS_HASH(name))) {
 	    is_error = 0;
 	  }
-	  else if (count < 1) {
+	  else if (count < 1 && !is_formula) {
 	    SETMSG3("No active table for %s-variable '%s' in view '%s'\n",
 		    w, name, vname);
 	    is_error = 1;
@@ -2770,9 +4153,11 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
 	  ODB_Symbol *psym = NULL;
 	  char *s;
 	  char *pvar = NULL;
+	  Boolean is_formula = 0;
 
 	  if (in_select[k]) {
 	    psym = v->select[k];
+	    is_formula = (v->is_formula[k]);
 	  }
 	  else if (in_where[k]) {
 	    psym = v->where[k-(nselect_all)];
@@ -2780,12 +4165,18 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
 	  else if (in_orderby[k]) {
 	    psym = v->orderby[k-(nselect_all+nwhere)];
 	  }
+	  else if (in_selsym[k]) {
+	    psym = v->selsym[k-(nselect_all+nwhere+norderby)];
+	  }
 
 	  s = psym->name;
 
 	  if (IS_HASH(s)) {
 	    pvar = STRDUP(s);
 	    psym = ODB_lookup(ODB_HASHNAME, pvar, NULL);
+	  }
+	  else if (is_formula) {
+	    psym = ODB_lookup(ODB_NAME, v->sel[k]->formula, NULL);
 	  }
 	  else {
 	    ODB_split(s, NULL, &pvar, NULL, NULL);
@@ -2806,6 +4197,9 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
 	  }
 	  else if (in_orderby[k]) {
 	    v->orderby[k-(nselect_all+nwhere)] = psym;
+	  }
+	  else if (in_selsym[k]) {
+	    v->selsym[k-(nselect_all+nwhere+norderby)] = psym;
 	  }
 
 	  FREE(pvar);
@@ -2830,7 +4224,16 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
 	  for (k=0; k<n; k++) {
 	    ODB_Symbol *psym;
 	    ALLOC(psym, 1);
+	    if (!v->tag[k] && v->is_formula[k]) {
+	      int taglen = strlen("Formula:") + strlen(v->sel[k]->formula) + 1 + strlen("Formula") + 1;
+	      ALLOC(v->tag[k], taglen);
+	      snprintf(v->tag[k], taglen, "Formula:%s@Formula", 
+		       /* In the next +1 since the first item is formula_char 
+			  (see yacc.y; search for first_char) */
+		       v->sel[k]->formula+1);
+	    }
 	    psym->name = v->tag[k];
+	    /* fprintf(stderr,"k=%d :  v->tag[k] = '%s'\n",k, v->tag[k]); */
 	    seltag[k] = psym;
 	  }
 
@@ -2856,6 +4259,7 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
 	    sp->nsym = n;
 	    sp->sym = v->select;
 	    sp->readonly = v->readonly;
+	    sp->sel = v->sel;
 
 	    SETMSG1("Duplicate SELECT-variables encountered in the view '%s' => removing\n", 
 		    vname);
@@ -2887,11 +4291,17 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
 	ALLOC(seltag, norderby);
 	for (k=0; k<norderby; k++) {
 	  int kk = k + (nselect_all + nwhere);
-	  ODB_Symbol *psym;
-
+	  ODB_Symbol *psym = v->orderby[k];
+	  if (!v->tag[kk] && IS_FORMULA(psym->name)) {
+	    int taglen = strlen("Formula:") + strlen(psym->name) + 1 + strlen("Formula") + 1;
+	    ALLOC(v->tag[kk], taglen);
+	    snprintf(v->tag[kk], taglen, "Formula:%s@Formula", 
+		     /* In the next +1 since the first item is formula_char 
+			(see yacc.y; search for first_char) */
+		     psym->name+1);
+	  }
 	  ALLOC(psym, 1);
 	  psym->name = v->tag[kk];
-
 	  seltag[k] = psym;
 	}
 
@@ -2917,6 +4327,7 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
       FREE(in_select);
       FREE(in_where);
       FREE(in_orderby);
+      FREE(in_selsym);
       
       if (error_count > 0) YYerror("Syntax error");
     }
@@ -2937,6 +4348,7 @@ ODB_resolve_relations(const char *label,
 		      SymbolParam_t *inout,
 		      const char *vname,
 		      ODB_Table **table, 
+		      const int *from_attr,
 		      int ntable,
 		      ODB_Symbol **sym, 
 		      int *sign,
@@ -2948,7 +4360,7 @@ ODB_resolve_relations(const char *label,
 {
   ODB_Symbol **newsym = NULL;
   Boolean has_symbol_param = (inout != NULL);
-  Boolean on_error = 0;
+  int on_error = 0;
   Boolean has_sign = (sign != NULL && sign_out != NULL);
   int linkmode_1 = 1;
   int linkmode_2 = 2;
@@ -2976,11 +4388,14 @@ ODB_resolve_relations(const char *label,
     Boolean is_hash = IS_HASH(s);
     Boolean linkoffset = 0;
     Boolean linklen = 0;
+    Boolean is_formula = (has_symbol_param && inout->sel[j] && inout->sel[j]->formula);
 
     /* fprintf(stderr,"ODB_resolve_relations(A): name[%d]='%s'\n",j,s); */
 
     refcount[j] = 0;
     linkmode[j] = 0;
+
+    if (is_formula) continue; /* skip formulas */
 
     if (!allow_hash && is_hash) {
       fprintf(stderr,
@@ -3019,6 +4434,10 @@ ODB_resolve_relations(const char *label,
       int index = -1;
       Boolean found = 0;
       Boolean retry = 0;
+
+      /* Ignore searches from automatically inserted tables, since they
+	 were not considered by the user in the first place */
+      if ((from_attr[i] & ODB_FROM_ATTR_INSERT) == ODB_FROM_ATTR_INSERT) continue;
 
     retry_again:
       index = -1;
@@ -3107,11 +4526,13 @@ ODB_resolve_relations(const char *label,
 
   more_than_one = 0;
   for (j=0; j<nsym; j++) {
+    Boolean is_formula = (has_symbol_param && inout->sel[j] && inout->sel[j]->formula);
+    if (is_formula) continue; /* skip formulas */
     more_than_one |= (refcount[j] > 1);
   }
 
   if (more_than_one) {
-    on_error = 1;
+    on_error++;
 
     for (j=0; j<nsym; j++) {
       if (refcount[j] > 1) {
@@ -3132,7 +4553,9 @@ ODB_resolve_relations(const char *label,
   less_than_one = 0;
   for (j=0; j<nsym; j++) {
     char *s = sym[j]->name;
-    if (allow_dollar && IS_DOLLAR(s)) continue; /* Disregard, if a dollar */
+    Boolean is_formula = (has_symbol_param && inout->sel[j] && inout->sel[j]->formula);
+    if (is_formula) continue; /* skip formulas */
+    if (allow_dollar && IS_DOLLAR(s)) continue; /* Disregard, if dollar */
     less_than_one |= (refcount[j] < 1);
   }
 
@@ -3144,11 +4567,27 @@ ODB_resolve_relations(const char *label,
 
       for (i=0; i<ntable; i++) {
 	ODB_Table *t = table[i];
+	/* Ignore searches from automatically inserted tables, since they
+	   were not considered by the user in the first place */
+	if ((from_attr[i] & ODB_FROM_ATTR_INSERT) == ODB_FROM_ATTR_INSERT) continue;
 	links_present |= (t->nlink > 0);
+	if (links_present) break;
       }
 
-      if (!links_present) 
-	on_error = 1; /* I.e. no reason to search for LINKLEN or so */
+      if (!links_present) {
+	on_error++; /* I.e. no reason to search for LINKLEN or so */
+	/* Display message(s) */
+	for (j=0; j<nsym; j++) {
+	  char *s = sym[j]->name;
+	  Boolean is_formula = (has_symbol_param && inout->sel[j] && inout->sel[j]->formula);
+	  if (is_formula) continue; /* skip formulas */
+	  if (allow_dollar && IS_DOLLAR(s)) continue; /* Disregard, if dollar */
+	  if (refcount[j] < 1) {
+	    SETMSG2("Table reference count < 1 for column#%d : '%s'",j+1,s);
+	    YYwarn(on_error,msg);
+	  }
+	}
+      }
     } /* if (less_than_one) */
   }
 
@@ -3165,8 +4604,28 @@ ODB_resolve_relations(const char *label,
       char *pmember = NULL;
       char *ptable = NULL;
       Boolean is_hash = IS_HASH(s);
+      Boolean is_formula = (has_symbol_param && inout->sel[j] && inout->sel[j]->formula);
+      ODB_SelectExpr *sel = has_symbol_param ? inout->sel[j] : NULL;
 
       ODB_pushi(has_sign ? sign[j] : zero);
+
+      if (is_formula) {
+	ODB_pushi(linkmode[j]);
+	ODB_pushstr(s);
+	ODB_pushi(ReadOnly);
+	ODB_pushSELECTEXPR(sel);
+	count++;
+	continue; /* next j */
+      }
+
+      if (IS_FORMULA(s)) {
+	ODB_pushi(linkmode[j]);
+	ODB_pushstr(s);
+	ODB_pushi(ReadOnly);
+	ODB_pushSELECTEXPR(sel);
+	count++;
+	continue; /* next j */
+      }
 
       if (refcount[j] == 1 || (allow_dollar && IS_DOLLAR(s))) {
 	char *st = s;
@@ -3185,7 +4644,11 @@ ODB_resolve_relations(const char *label,
 	    for (i=0; i<ntable; i++) {
 	      ODB_Table *t = table[i];
 	      char *tname = t->table->name;
-	      Boolean found = ODB_in_table(ODB_NAME, pvar, t, NULL);
+	      Boolean found = 0;
+	      /* Ignore searches from automatically inserted tables, since they
+		 were not considered by the user in the first place */
+	      if ((from_attr[i] & ODB_FROM_ATTR_INSERT) == ODB_FROM_ATTR_INSERT) continue;
+	      found = ODB_in_table(ODB_NAME, pvar, t, NULL);
 	      if (found) { /* The only occurence, since refcount[j] == 1 is checked */
 		if (pmember) {
 		  ALLOC(st, strlen(pvar) + strlen(pmember) + strlen(tname) + 10);
@@ -3207,6 +4670,7 @@ ODB_resolve_relations(const char *label,
 
 	ODB_pushstr(st);
 	ODB_pushi(is_readonly ? ReadOnly : zero);
+	ODB_pushSELECTEXPR(sel);
 	count++;
 	continue; /* next j */
       }
@@ -3231,7 +4695,11 @@ ODB_resolve_relations(const char *label,
 	for (i=0; i<ntable; i++) {
 	  ODB_Table *t = table[i];
 	  char *tname = t->table->name;
-	  Boolean found = ODB_in_table(ODB_NAME, xpvar, t, NULL);
+	  Boolean found = 0;
+	  /* Ignore searches from automatically inserted tables, since they
+	     were not considered by the user in the first place */
+	  if ((from_attr[i] & ODB_FROM_ATTR_INSERT) == ODB_FROM_ATTR_INSERT) continue;
+	  found = ODB_in_table(ODB_NAME, xpvar, t, NULL);
 	  if (found && ptable) found = strequ(tname, ptable);
 	  if (found) refcount[j]++;
 	  if (found && !xtable && refcount[j] == 1) xtable = STRDUP(tname);
@@ -3252,6 +4720,7 @@ ODB_resolve_relations(const char *label,
 	  }
 	  ODB_pushstr(soffset);
 	  ODB_pushi(is_readonly ? ReadOnly : zero);
+	  ODB_pushSELECTEXPR(sel);
 
 	  if (xtable) {
 	    ALLOC(slen, strlen(pvar) + strlen(xtable) + 20);
@@ -3266,6 +4735,7 @@ ODB_resolve_relations(const char *label,
 	  ODB_pushi(linkmode_2);
 	  ODB_pushstr(slen);
 	  ODB_pushi(is_readonly ? ReadOnly : zero);
+	  ODB_pushSELECTEXPR(sel); /* This is a bit wrong, since linkoffset already got this "sel" */
 
 	  count += 2;
 	}
@@ -3274,7 +4744,7 @@ ODB_resolve_relations(const char *label,
 	  fprintf(stderr,
 		  "Variable '%s' is not uniquely found from any FROM-tables; view '%s'\n",
 		  s, vname);
-	  on_error = 1;
+	  on_error++;
 	}
 
 	FREE(xpvar);
@@ -3284,7 +4754,7 @@ ODB_resolve_relations(const char *label,
 	fprintf(stderr,
 		"Error in variable '%s', view '%s'. No such table '%s' in FROM-list\n",
 		s, vname, ptable);
-	on_error = 1;
+	on_error++;
       }
       
       FREE(pvar);
@@ -3297,15 +4767,17 @@ ODB_resolve_relations(const char *label,
       ALLOC(newsym, count);
       if (has_sign) ALLOC(*sign_out, count);
       if (has_symbol_param) {
-	ALLOC(out, 1);
+	CALLOC(out, 1);
 	out->nsym = count;
-	ALLOC(out->sym, count);
-	ALLOC(out->readonly, count);
+	CALLOC(out->sym, count);
+	CALLOC(out->readonly, count);
+	CALLOC(out->sel, count);
       }
 
       *nsym_out = count;
 
       for (j=count-1; j>=0; j--) {
+	ODB_SelectExpr *sel = ODB_popSELECTEXPR();
 	int dummy = ODB_popi(); /* this is the readonly guy if applicable */
 	char *s = ODB_popstr();
 	Boolean is_hash = IS_HASH(s);
@@ -3342,6 +4814,7 @@ ODB_resolve_relations(const char *label,
 	if (has_symbol_param) {
 	  out->sym[j] = newsym[j];
 	  out->readonly[j] = dummy;
+	  out->sel[j] = sel;
 	}
       } /* for (j=count-1; j>=0; j--) */
 
@@ -3356,6 +4829,7 @@ ODB_resolve_relations(const char *label,
 	inout->nsym = out->nsym;
 	inout->sym = out->sym;
 	inout->readonly = out->readonly;
+	inout->sel = out->sel;
 	/*
 	fprintf(stderr,"<afterr> inout->nsym = %d\n",inout->nsym);
 	for (jj=0; jj<inout->nsym; jj++) {
@@ -3370,8 +4844,8 @@ ODB_resolve_relations(const char *label,
   /* Errors ? */
 
   if (on_error) {
-    SETMSG2("Error in building table-to-%s-symbol relations in view '%s'",
-	    label, vname);
+    SETMSG3("Error in building table-to-%s-symbol relations in view '%s' (err. count = %d)",
+	    label, vname, on_error);
     YYerror(msg);
   }
 
@@ -3461,6 +4935,7 @@ ODB_matchup_sym(Boolean report_error,
 int
 ODB_wildcard(const char *s,
 	     ODB_Table **from,
+	     const int *from_attr,
 	     int nfrom)
 {
   int j, count = 0;
@@ -3622,12 +5097,16 @@ ODB_setup_where(ODB_View *pview)
   t.tag = pview->tag;
   t.has_maxcount = 0;
   t.has_Unique = 0;
+  t.has_thin = 0;
   
-  (void) ODB_trace_symbols(pview->cond, &t);
+  (void) ODB_trace_symbols(pview->cond, &t, 0);
   
-  /* Check if the special maxcount() function has been referred */
+  /* Check if the special maxcount() function was referred to */
   if (t.has_maxcount) t.maxfrom = pview->nfrom - 1;
   pview->maxfrom = t.maxfrom;
+
+  /* Check if thin-function was referred to */
+  pview->has_thin = t.has_thin;
   
   /* fprintf(stderr,"ODB_VIEW(%s): maxfrom = %d\n",name,maxfrom); */
   
@@ -3641,16 +5120,27 @@ ODB_setup_where(ODB_View *pview)
   t.tag = pview->tag;
   t.has_maxcount = 0;
   t.has_Unique = 0;
+  t.has_thin = 0;
   
-  (void) ODB_trace_symbols(pview->cond, &t);
+  (void) ODB_trace_symbols(pview->cond, &t, 0);
 
   /* Active TABLEs */
 
   CALLOC(pview->active, pview->nfrom);
-
   for (j=0; j<pview->nselect; j++) {
     int tidx = pview->table_index[j];
-    pview->active[tidx] = 1;
+    if (tidx >= 0) pview->active[tidx] = 1;
+  }
+
+  if (pview->nselsym > 0) { /* Right place ? */
+    int nselect_all = pview->nselect_all;
+    int nwhere = pview->nwhere;
+    int norderby = pview->norderby;
+    int nselsym = pview->nselsym;
+    for (j=nselect_all+nwhere+norderby; j<nselect_all+nwhere+norderby+nselsym; j++) {
+      int tidx = pview->table_index[j];
+      if (tidx >= 0) pview->active[tidx] = 1;
+    }
   }
 
   /* Prepare for merged table indices */
@@ -3658,7 +5148,7 @@ ODB_setup_where(ODB_View *pview)
   CALLOC(pview->merged_with, pview->nfrom);
   for (j=0; j<pview->nselect; j++) {
     int tidx = pview->table_index[j];
-    pview->merged_with[tidx] = NULL;
+    if (tidx >= 0) pview->merged_with[tidx] = NULL;
   } /* for (j=0; j<pview->nselect; j++) */
 
   /* Form the AND-expression list */
@@ -3687,8 +5177,9 @@ ODB_setup_where(ODB_View *pview)
     t.tag = NULL;
     t.has_maxcount = 0;
     t.has_Unique = 0;
-
-    (void) ODB_trace_symbols(expr, &t);
+    t.has_thin = 0;
+  
+    (void) ODB_trace_symbols(expr, &t, 0);
 
     if (t.has_maxcount) t.maxfrom = pview->nfrom - 1;
     has_Unique[j] = t.has_Unique;

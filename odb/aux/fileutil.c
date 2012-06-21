@@ -4,7 +4,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 
-extern char *IOtruename(const char *name);
+extern char *IOtruename(const char *name, const int *len_str);
 
 int
 file_exist_(const char *s)
@@ -12,7 +12,8 @@ file_exist_(const char *s)
   int exist = 0;
   if (s) {
     struct stat buf;
-    char *file = IOtruename(s);
+    int len = strlen(s);
+    char *file = IOtruename(s,&len);
     exist = (stat(file, &buf) == -1) ? 0 : 1;
     FREE(file);
   } /* if (s) */
@@ -27,8 +28,10 @@ rename_file_(const char *in, const char *out)
     int exist_infile = file_exist_(in);
     if (exist_infile) {
       int exist_outfile = file_exist_(out);
-      char *in_resolved = IOtruename(in);
-      char *out_resolved = IOtruename(out);
+      int lenin = strlen(in);
+      char *in_resolved = IOtruename(in,&lenin);
+      int stalin = strlen(out);
+      char *out_resolved = IOtruename(out,&stalin);
       if (exist_outfile) {
 	if (remove(out_resolved) != 0) {
 	  /* perror(out_resolved); */
@@ -59,7 +62,8 @@ remove_file_(const char *filename)
 {
   int rc = 0;
   if (filename) {
-    char *p = IOtruename(filename); 
+    int len = strlen(filename);
+    char *p = IOtruename(filename,&len); 
     rc = remove(p);
     FREE(p);
   }

@@ -23,11 +23,12 @@ USE YOMLUN  , ONLY: NULOUT
 USE YOMCT0  , ONLY: NCONF, LOBSC1
 USE YOMVAR  , ONLY: NUPTRA
 USE YOMDYN  , ONLY: TSTEP
-USE YOMGRB  , ONLY: NGRBU, NGRBV, NGRBT, NGRBQ, NGRBLNSP, NGRBSP
+USE YOM_YGFL, ONLY: YGFLC, YGFL
+USE YOMCVA  , ONLY: NVA2D, NVA3D, NGRBVAR
+USE YOMGRB  , ONLY: NGRBVO, NGRBD, NGRBU, NGRBV, NGRBT, NGRBLNSP, NGRBSP
 USE TESTVAR , ONLY: lstep_testinc, interp_test, ygrb_testinc, ltestsppa
 USE YOMGMV  , ONLY: GMV, GMVS, YT0, GMV5S, YT5
 USE YOMGFL  , ONLY: GFL
-USE YOM_YGFL, ONLY: YQ
 USE GRIDPOINT_FIELDS
 
 IMPLICIT NONE
@@ -37,7 +38,8 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KSTEP
 TYPE(GRIDPOINT_FIELD) :: YLGRID
 REAL(KIND=JPRB), ALLOCATABLE :: ZLNSPREF(:,:)
 CHARACTER(LEN=26) :: clfile
-INTEGER(KIND=JPIM) :: igrib(5),jl,jb,ih,im,is,jj,ilen
+INTEGER(KIND=JPIM) :: jl,jb,ih,im,is,ilen,jg,ii,jf
+INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -71,17 +73,65 @@ IF (lstep_testinc(kstep)) THEN
   WRITE(clfile(23:24),'(I2.2)')im
   WRITE(clfile(25:26),'(I2.2)')is
 
-  igrib(1)=NGRBU
-  igrib(2)=NGRBV
-  igrib(3)=NGRBT
-  igrib(4)=NGRBQ
-  IF (ltestsppa) THEN
-    igrib(5)=NGRBSP
-  ELSE
-    igrib(5)=NGRBLNSP
-  ENDIF
+  ALLOCATE(igrib(NVA3D+NVA2D))
+  igrib(:)=NGRBVAR(:)
+  WHERE (igrib(:)==NGRBVO) igrib(:)=NGRBU
+  WHERE (igrib(:)==NGRBD ) igrib(:)=NGRBV
+  IF (ltestsppa) WHERE (igrib(:)==NGRBLNSP) igrib(:)=NGRBSP
+  write(nulout,*)'SAVE_TEST4DINC: igrib=',igrib
 
-  CALL ALLOCATE_GRID(YLGRID,4,1,igrib)
+  CALL ALLOCATE_GRID(YLGRID,NVA3D,NVA2D,igrib)
+  DEALLOCATE(igrib)
+
+  DO jf=1,YLGRID%NG3D
+    IF (YLGRID%NGRIB3(jf)==NGRBU.OR.YLGRID%NGRIB3(jf)==NGRBV.OR. &
+      & YLGRID%NGRIB3(jf)==NGRBT) THEN
+      IF (YLGRID%NGRIB3(jf)==NGRBU) THEN
+        jg=YT0%MU
+      ELSEIF (YLGRID%NGRIB3(jf)==NGRBV) THEN
+        jg=YT0%MV
+      ELSEIF (YLGRID%NGRIB3(jf)==NGRBT) THEN
+        jg=YT0%MT
+      ELSE
+        CALL ABOR1('SAVE_TEST4DINC: Error GMV')
+      ENDIF
+      write(nulout,*)'SAVE_TEST4DINC: GMV jf,jg=',jf,jg
+      DO jb=1,YLGRID%NGPBLKS
+        ilen=MIN(YLGRID%NPROMA, YLGRID%NGPTOT-(jb-1)*YLGRID%NPROMA)
+        DO jl=1,YLGRID%NFLEVG
+          YLGRID%GP3D(1:ilen,jl,jf,jb)=GMV(1:ilen,jl,jg,jb)
+        ENDDO
+      ENDDO
+    ELSE
+      jg=-999
+      ii=0
+      DO WHILE (ii<YGFL%NUMFLDS .AND. jg<0)
+        ii=ii+1
+        IF (YLGRID%NGRIB3(jf)==YGFLC(ii)%IGRBCODE) jg=YGFLC(ii)%MP
+      ENDDO
+      write(nulout,*)'SAVE_TEST4DINC: GFL jf,jg=',jf,jg
+      IF (jg<1.OR.jg>YGFL%NUMFLDS) CALL ABOR1('SAVE_TEST4DINC: Error GFL')
+      DO jb=1,YLGRID%NGPBLKS
+        ilen=MIN(YLGRID%NPROMA, YLGRID%NGPTOT-(jb-1)*YLGRID%NPROMA)
+        DO jl=1,YLGRID%NFLEVG
+          YLGRID%GP3D(1:ilen,jl,jf,jb)=GFL(1:ilen,jl,jg,jb)
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDDO
+  DO jf=1,YLGRID%NG2D
+    IF (YLGRID%NGRIB2(jf)==NGRBSP.OR.YLGRID%NGRIB2(jf)==NGRBLNSP) THEN
+      jg=YT0%MSP
+      write(nulout,*)'SAVE_TEST4DINC: GMVS jf,jg=',jf,jg
+      DO jb=1,YLGRID%NGPBLKS
+        ilen=MIN(YLGRID%NPROMA, YLGRID%NGPTOT-(jb-1)*YLGRID%NPROMA)
+        YLGRID%GP2D(1:ilen,jf,jb)=GMVS(1:ilen,jg,jb)
+      ENDDO
+    ELSE
+      CALL ABOR1('SAVE_TEST4DINC: 2D field not found.')
+    ENDIF
+  ENDDO
+  CALL HUGIFY_ENDGRID(YLGRID)
 
   ALLOCATE(ZLNSPREF(YLGRID%NPROMA,YLGRID%NGPBLKS))
   IF (NCONF==131) THEN
@@ -90,31 +140,19 @@ IF (lstep_testinc(kstep)) THEN
     ZLNSPREF(:,:)=GMVS(:,YT0%MSP,:)
   ENDIF
 
-  DO jb=1,YLGRID%NGPBLKS
-    ilen=MIN(YLGRID%NPROMA, YLGRID%NGPTOT-(jb-1)*YLGRID%NPROMA)
-    DO jl=1,YLGRID%NFLEVG
-      YLGRID%GP3D(:,jl,1,jb)=GMV(:,jl,YT0%MU,jb)
-      YLGRID%GP3D(:,jl,2,jb)=GMV(:,jl,YT0%MV,jb)
-      YLGRID%GP3D(:,jl,3,jb)=GMV(:,jl,YT0%MT,jb)
-      YLGRID%GP3D(:,jl,4,jb)=GFL(:,jl, YQ%MP,jb)
-    ENDDO
-    YLGRID%GP2D(:,1,jb)=GMVS(:,YT0%MSP,jb)
-  ENDDO
-  CALL HUGIFY_ENDGRID(YLGRID)
-
   IF (LTESTSPPA) THEN
     IF (NCONF==131) THEN
       DO jb=1,YLGRID%NGPBLKS
         ilen=MIN(YLGRID%NPROMA, YLGRID%NGPTOT-(jb-1)*YLGRID%NPROMA)
-        DO jj=1,ilen
-          YLGRID%GP2D(jj,1,jb)=YLGRID%GP2D(jj,1,jb)*EXP(ZLNSPREF(jj,jb))
+        DO jl=1,ilen
+          YLGRID%GP2D(jl,1,jb)=YLGRID%GP2D(jl,1,jb)*EXP(ZLNSPREF(jl,jb))
         ENDDO
       ENDDO
     ELSE
       DO jb=1,YLGRID%NGPBLKS
         ilen=MIN(YLGRID%NPROMA, YLGRID%NGPTOT-(jb-1)*YLGRID%NPROMA)
-        DO jj=1,ilen
-          YLGRID%GP2D(jj,1,jb)=EXP(YLGRID%GP2D(jj,1,jb))
+        DO jl=1,ilen
+          YLGRID%GP2D(jl,1,jb)=EXP(YLGRID%GP2D(jl,1,jb))
         ENDDO
       ENDDO
     ENDIF

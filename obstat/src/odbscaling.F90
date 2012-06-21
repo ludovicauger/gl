@@ -3,6 +3,7 @@ subroutine odbscaling(podb,kfbkdim,kcols,kindata,pindef)
 !     Rescale ODB variables to they agree with BUFR definitions
 
 use obsdata
+use globvar
 
 ! Convert relative humidity from fraction to percentage
 implicit none
@@ -35,9 +36,11 @@ do jj=1,kindata
     if (podb(jj,idval)>=zindef) podb(jj,idval)=podb(jj,idval)/zgravity
     if (podb(jj,iober)>=zindef) podb(jj,iober)=podb(jj,iober)/zgravity
     if (podb(jj,ifger)>=zindef) podb(jj,ifger)=podb(jj,ifger)/zgravity
-    if (podb(jj,il1dp)>=zindef) podb(jj,il1dp)=podb(jj,il1dp)/zgravity
-    if (podb(jj,ih1dp)>=zindef) podb(jj,ih1dp)=podb(jj,ih1dp)/zgravity
-    if (podb(jj,il2dp)>=zindef) podb(jj,il2dp)=podb(jj,il2dp)/zgravity
+    if (.not.(lslimsql.or.lera40)) then
+      if (podb(jj,il1dp)>=zindef) podb(jj,il1dp)=podb(jj,il1dp)/zgravity
+      if (podb(jj,ih1dp)>=zindef) podb(jj,ih1dp)=podb(jj,ih1dp)/zgravity
+      if (podb(jj,il2dp)>=zindef) podb(jj,il2dp)=podb(jj,il2dp)/zgravity
+    endif
     if (podb(jj,ibcor)>=zindef) podb(jj,ibcor)=podb(jj,ibcor)/zgravity
 
   elseif (podb(jj,idtyp)==29.or.podb(jj,idtyp)==58) then
@@ -50,12 +53,14 @@ do jj=1,kindata
     if (podb(jj,idval)>=zindef) podb(jj,idval)=podb(jj,idval)*zmult
     if (podb(jj,iober)>=zindef) podb(jj,iober)=podb(jj,iober)*zmult
     if (podb(jj,ifger)>=zindef) podb(jj,ifger)=podb(jj,ifger)*zmult
-    if (podb(jj,il1dp)>=zindef) podb(jj,il1dp)=podb(jj,il1dp)*zmult
-    if (podb(jj,ih1dp)>=zindef) podb(jj,ih1dp)=podb(jj,ih1dp)*zmult
-    if (podb(jj,il2dp)>=zindef) podb(jj,il2dp)=podb(jj,il2dp)*zmult
+    if (.not.(lslimsql.or.lera40)) then
+      if (podb(jj,il1dp)>=zindef) podb(jj,il1dp)=podb(jj,il1dp)*zmult
+      if (podb(jj,ih1dp)>=zindef) podb(jj,ih1dp)=podb(jj,ih1dp)*zmult
+      if (podb(jj,il2dp)>=zindef) podb(jj,il2dp)=podb(jj,il2dp)*zmult
+    endif
     if (podb(jj,ibcor)>=zindef) podb(jj,ibcor)=podb(jj,ibcor)*zmult
 
-  elseif (podb(jj,idtyp)==162) then
+  elseif (podb(jj,irtyp)==250) then
 
     ! GPS measurements multiplied by 1000000.
 
@@ -67,9 +72,11 @@ do jj=1,kindata
     if (podb(jj,idval)>=zindef) podb(jj,idval)=podb(jj,idval)*zmult
     if (podb(jj,iober)>=zindef) podb(jj,iober)=podb(jj,iober)*zmult
     if (podb(jj,ifger)>=zindef) podb(jj,ifger)=podb(jj,ifger)*zmult
-    if (podb(jj,il1dp)>=zindef) podb(jj,il1dp)=podb(jj,il1dp)*zmult
-    if (podb(jj,ih1dp)>=zindef) podb(jj,ih1dp)=podb(jj,ih1dp)*zmult
-    if (podb(jj,il2dp)>=zindef) podb(jj,il2dp)=podb(jj,il2dp)*zmult
+    if (.not.(lslimsql.or.lera40)) then
+      if (podb(jj,il1dp)>=zindef) podb(jj,il1dp)=podb(jj,il1dp)*zmult
+      if (podb(jj,ih1dp)>=zindef) podb(jj,ih1dp)=podb(jj,ih1dp)*zmult
+      if (podb(jj,il2dp)>=zindef) podb(jj,il2dp)=podb(jj,il2dp)*zmult
+    endif
     if (podb(jj,ibcor)>=zindef) podb(jj,ibcor)=podb(jj,ibcor)*zmult
 
   endif

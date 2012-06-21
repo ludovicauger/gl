@@ -12,6 +12,7 @@ character*100 ccodecfgFname ! [bufrcodes.cfg] config file defining fbk encoding
 character*8 ctovsornot     ! [not_tovs] to cater for studid Graeme fix
 logical lrecycle            ! [.f.] .t.->recycle old stats from input file
 logical lmerge              ! [.f.] .t.->merge secondary stats into main stats
+logical lwritestat
 logical lupdstat            ! [.t.] .t.->actually update the stats
 logical lprthard            ! [.t.] .t.->activate printout of hard stats
 logical lplot               ! [.t.] .t.->do plotting
@@ -28,9 +29,14 @@ logical lwrbufrtypes        ! [.t.] .f.->write odb types in output files
 logical lsavemem            ! [.t.] .t.->save memory
 logical lplotisol           ! [.t.] .f.->do not plot isolated levels (magics bug)
 logical lplotbias           ! [.t.] .f.->do not plot bias correction curves
+logical lplotobs            ! [.f.] .f.->do not plot curves with observations
 logical lplotairsbias       ! [.f.] .f.->do not plot airs bias correction curves
 logical lplothistbias       ! [.f.] .f.->do not plot bias correction histogram
 logical lplotempty          ! [.f.] .t.->plot dataless plots
+logical lrunningmean        ! [.f.] .t.->merge in new data values as a running mean
+integer nstar               ! [60]  number of cycles used for estimating running mean
+logical lslimsql            ! [.f.] .t.->use interrim-era reduced size sql
+logical lera40              ! [.f.] .t.->use era40 ECMA sql
 real humminlev              ! [70.] limit TEMP humidity from Surface to humminlev hPa
 character*3 clayout         ! [A4] plot layout option in (A4,A3,EPS)
 integer ndatabase           ! [1] 1 -> bufr codes used, 2 ->odb codes used
@@ -44,7 +50,7 @@ integer iverb               ! [1] verbosity level in printouts
 integer imaxread              ! [999999999] max number of reports processed
 integer idatecycle            ! yyyymmddhh of treated cycle
 character(len=10) :: cobsformat      ! [unknown] obs format in bufr,cma,odb
-character(len=4) :: odbfiletype   ! ECMA/CCMA selector for ODB
+character(len=6) :: odbfiletype   ! ECMA/CCMA/ODBCMP selector for ODB
 real odsnorth            !  Area for ODS input file
 real odssouth
 real odseast
@@ -56,6 +62,8 @@ logical lgeowrite             ! write out geodata-file if requested
 logical lhovwrite             ! write out hovdata-file if requested
 
 logical lwmobufr              ! Use WMO BUFR definitions and identify this as version 3
+logical laddglobal            ! If .T. also calculate global (called GLOBE) statistics when Nh.Tr.Sh is specified
+logical lplotglobal           ! If .T. also plot global statistics when GLOBE statistics is available
 
 integer odsflagfilter    ! Data flag for ODS input file
 
@@ -66,14 +74,15 @@ real    :: rindef            ! undefined value, real (see iniglob)
 integer :: nindef            ! undefined value, integer (see iniglob)
 integer :: iunit          ! fortran unit for generic i/o
 integer :: iunitairs      ! fortran unit for list of airs channels available
+integer :: igeoid         ! fortran unit for the geoplot ascii file
 !!!real    :: rindef=1.7E38     ! undefined value, real
 !!!integer :: nindef=2147483647 ! undefined value, integer
 integer :: igeop=62       ! fortran unit for geopoints
 integer :: iodsstyle=63     ! fortran unit for iodsstyle file
 integer :: iscatterid=64    ! fortran unit for scatterplot file
-integer :: igeoid=65        ! fortran unit for geo-plot file
-integer :: iundumpa=41       ! fortran unit for ascii dump
-integer :: iundumpb=42       ! fortran unit for binary dump
+integer :: iundumpa=41      ! fortran unit for ascii dump
+integer :: iundumpb=42      ! fortran unit for binary dump
+integer, allocatable :: loffset(:)   ! offset wrt 1st channel/layer/level for the geoplots case 
 real    :: ztiny            ! smallest real allowed as denominator
 real    :: zhuge            ! big real used for min,max and plot boundaries
 

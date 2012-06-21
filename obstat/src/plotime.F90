@@ -69,6 +69,7 @@ call psetc('TEXT_MODE','POSITIONAL')
 call psetc('TEXT_JUSTIFICATION','CENTRE')
 do jitm=1,min(2,sta(js)%nbitm)
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
+  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
   call psetr('TEXT_BOX_X_LENGTH',xdim/2.-xdim*zgap/4.-0.1 )
   if (jitm==1) call psetr('TEXT_BOX_X_POSITION',xdim*zgap/4. )
   if (jitm==2) call psetr('TEXT_BOX_X_POSITION',xdim/2.+xdim*zgap/4. )
@@ -116,6 +117,7 @@ ymin=0.
 ymax=0.
 do jitm=1,min(2,sta(js)%nbitm)
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
+  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
   do jbin=1,sta(js)%nbbin
     ipop=sta(js)%pop(jbin,1,1,jitm)
     write(cpop(jbin),'(i8)') ipop
@@ -154,6 +156,7 @@ call defaxis(ymin,ymax,yint,yunit)
 
 loopitems : do jitm=1,min(2,sta(js)%nbitm)
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
+  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
 
       !  Shrink X space by a bit more than xdim*zgap, Y space by 2*ydim*zgap .
 

@@ -30,7 +30,7 @@ logical loddbin   ! true if number of bins is odd
 logical llgps
 character (len=80) :: cbuf       ! buffer string for subtitles
 
-integer jitm,jbin,ibin,ipar
+integer jitm,jbin,ibin,ityp
 real zpop,zpop2,zlo,xsubdim,zzz,zylen
 real zavg,zstd,zavg2,zstd2
 real zx(14),zy(14),zx2(14),zy2(14),zxz(2),zyz(2)
@@ -45,8 +45,8 @@ real zmult
    !          !   histog omb       !  histog oma       !
    !          ------------------------------------------
 
-ipar=sta(js)%par(1)  ! parameter type (well, the first in the list, really)
-if  (ipar==162) then
+ityp=sta(js)%par(1)  ! report type (well, the first in the list, really)
+if  (ityp==250) then
   llgps=.true.
 else
   llgps=.false.
@@ -80,6 +80,7 @@ call psetc('TEXT_MODE','POSITIONAL')
 call psetc('TEXT_JUSTIFICATION','CENTRE')
 do jitm=1,min(2,sta(js)%nbitm)
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplothistbias) cycle
+  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
   call psetr('TEXT_BOX_X_LENGTH',xdim/2.-xdim*zgap/4.-0.1 )
   if (jitm==1) call psetr('TEXT_BOX_X_POSITION',xdim*zgap/4. )
   if (jitm==2) call psetr('TEXT_BOX_X_POSITION',xdim/2.+xdim*zgap/4. )
@@ -178,6 +179,7 @@ ymin=0.
 ymax=-99999999.
 do jitm=1,min(2,sta(js)%nbitm)
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplothistbias) cycle
+  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
   if (ymax<maxval(sta(js)%pop(:,:,:,jitm))) ymax=maxval(sta(js)%pop(:,:,:,jitm))
   if (loverlay .and. jitm<=sta2(js2)%nbitm) then
     if (ymax<maxval(sta2(js2)%pop(:,:,:,jitm))) ymax=maxval(sta2(js2)%pop(:,:,:,jitm))
@@ -189,6 +191,7 @@ call defaxis(ymin,ymax,yint,yunit)
 
 loopitems : do jitm=1,min(2,sta(js)%nbitm)
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplothistbias) cycle
+  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
 
           ! Histogram layout and axes
 
@@ -306,7 +309,7 @@ if(lwhiskers)then
 
   if (llgps) then
     call psetc('TEXT_BORDER','OFF')
-    call psetr('TEXT_BOX_X_POSITION',0.22*xdim)
+    call psetr('TEXT_BOX_X_POSITION',0.12*xdim)
     call psetr('TEXT_BOX_X_LENGTH',xdim*0.10)
     call psetr('TEXT_BOX_Y_POSITION',0.08 )
     call psetr('TEXT_BOX_Y_LENGTH',ydim*0.04 )
@@ -314,7 +317,7 @@ if(lwhiskers)then
     call psetc('TEXT_LINE_1','x 1.E6')
     call ptext
 
-    call psetr('TEXT_BOX_X_POSITION',0.72*xdim)
+    call psetr('TEXT_BOX_X_POSITION',0.62*xdim)
     call psetr('TEXT_BOX_X_LENGTH',xdim*0.10)
     call psetr('TEXT_BOX_Y_POSITION',0.08 )
     call psetr('TEXT_BOX_Y_LENGTH',ydim*0.04 )

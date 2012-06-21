@@ -30,6 +30,7 @@ SUBROUTINE ONEDVAR_RAINTB_HLP()
 !     --------------
 !        J. Hague      17-Feb-2005  Multiple Helpers for Load balancing
 !        J. Hague      22-Nov-2005  Clean Load balancing
+!        A. Geer        4-Apr-2006  Retrieve 10m wind
 !     ------------------------------------------------------------------
 
 USE PARKIND1 ,ONLY : JPIM     ,JPRB
@@ -42,11 +43,11 @@ USE YOMRAIN_LB, ONLY : ICOPROCS, CLPROC
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: J,IT,ISTJ,IENDJ,INC1,INC2
+INTEGER(KIND=JPIM) :: J,IT,ISTJ,IENDJ,INC1,INC2,II
 INTEGER(KIND=JPIM) :: IOFF1,IOFF2,IOFF3,IOFF4,IOFF5
 
 REAL(KIND=JPRB),    ALLOCATABLE  :: ZSBF(:), ZRBF(:) , ZDUM(:,:,:)
-INTEGER(KIND=JPIM), ALLOCATABLE  :: ISBF(:)
+INTEGER(KIND=JPIM), ALLOCATABLE  :: ISBF(:), IRBF(:)
 REAL(KIND=JPRB) :: ZBUF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -54,7 +55,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_HLP',0,ZHOOK_HANDLE)
 CALL GSTATS(1003,0)
-!$OMP PARALLEL PRIVATE(ZDUM,ZBUF,ZSBF,ISBF,ZRBF,IT,J,ISTJ,IENDJ,INC1,INC2,IOFF1,IOFF2,IOFF3,IOFF4,IOFF5)
+!$OMP PARALLEL PRIVATE(II,ZDUM,ZBUF,ZSBF,IRBF,ISBF,ZRBF,IT,J,ISTJ,IENDJ,INC1,INC2,IOFF1,IOFF2,IOFF3,IOFF4,IOFF5)
     IT=OML_MY_THREAD()
     IF(CLPROC == "M") THEN
 !     ------ MASTER: Send Done Signal --------------
@@ -71,8 +72,9 @@ CALL GSTATS(1003,0)
         &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_HLP:')
 !     ------ HELPER: Get and Do Work until Done --------------
       ALLOCATE(ZRBF(4+6*NPROMA*NFLEVG+19*NPROMA+NPROMA*M_SSMI_CHAN))
+      ALLOCATE(IRBF(2*NPROMA))
       ALLOCATE(ISBF(2*NPROMA))
-      ALLOCATE(ZSBF(4+8*NPROMA+5*NPROMA*M_SSMI_CHAN))
+      ALLOCATE(ZSBF(4+10*NPROMA+5*NPROMA*M_SSMI_CHAN))
       ALLOCATE(ZDUM(NPROMA,NFLEVG,13))
       CALL MPL_RECV(ZRBF,KTAG=IT,KSOURCE=ICOPROCS(1),CDSTRING='ONEDVAR_RAINTB_HLP:')
       DO WHILE (ZRBF(1) /= 999.0_JPRB)
@@ -84,7 +86,13 @@ CALL GSTATS(1003,0)
         IOFF2=IOFF1+6*INC1
         IOFF3=IOFF2+13*NPROMA+INC2
         IOFF4=4
-        IOFF5=IOFF4+8*NPROMA
+        IOFF5=IOFF4+10*NPROMA
+
+        DO II=ISTJ,IENDJ
+          IRBF(II)=ZRBF(IOFF3+3*NPROMA+II-1)
+          IRBF(II+NPROMA)=ZRBF(IOFF3+4*NPROMA+II-1) 
+        ENDDO
+
         CALL ONEDVAR_RAINTB( &
           & ISTJ,IENDJ, &
           & ZRBF(IOFF1)              ,& !TEMPERATURE
@@ -110,8 +118,8 @@ CALL GSTATS(1003,0)
           & ZRBF(IOFF3)              ,&  !SINE OF LATITUDE
           & ZRBF(IOFF3+1*NPROMA)       ,&  !COSINE OF LONGITUDE
           & ZRBF(IOFF3+2*NPROMA)       ,&  !SINE OF LONGITUDE
-          & ZRBF(IOFF3+3*NPROMA)       ,&  ! not done yet????
-          & ZRBF(IOFF3+4*NPROMA)       ,&  ! not done yet????
+          & IRBF(1)                    ,&  ! SATID
+          & IRBF(1+NPROMA)             ,&  ! FOV
           & ZRBF(IOFF3+5*NPROMA)       ,&  !ZENITH ANGLE
           ! OUTPUTS
           & ISBF(1)                   ,& ! IID
@@ -129,19 +137,22 @@ CALL GSTATS(1003,0)
           & ZDUM(1,1,11)               ,&
           & ZDUM(1,1,12)               ,&
           & ZDUM(1,1,13)               ,&
-          & ZSBF(IOFF4)                 ,& ! ZRAIN_1D(1,M_PS_FG)
-          & ZSBF(IOFF4+  NPROMA)        ,& ! ZRAIN_1D(1,M_PS_FG)
+          & ZSBF(IOFF4)                 ,& ! ZRAIN_1D(1,M_U10_AN)
+          & ZSBF(IOFF4+  NPROMA)        ,& ! ZRAIN_1D(1,M_V10_AN)
           & ZSBF(IOFF4+2*NPROMA)        ,& ! ZRAIN_1D(1,M_PS_FG)
-          & ZSBF(IOFF4+3*NPROMA)        ,& ! ZRAIN_1D(1,M_PC_AN)
-          & ZSBF(IOFF4+4*NPROMA)        ,& ! ZRAIN_1D(1,M_WV_FG)
-          & ZSBF(IOFF4+5*NPROMA)        ,& ! ZRAIN_1D(1,M_WV_AN)
-          & ZSBF(IOFF4+6*NPROMA)        ,& ! ZRAIN_1D(1,M_ER_FG)
-          & ZSBF(IOFF4+7*NPROMA)        ,& ! ZRAIN_1D(1,M_ER_AN)
+          & ZSBF(IOFF4+3*NPROMA)        ,& ! ZRAIN_1D(1,M_PC_FG)
+          & ZSBF(IOFF4+4*NPROMA)        ,& ! ZRAIN_1D(1,M_PS_AN)
+          & ZSBF(IOFF4+5*NPROMA)        ,& ! ZRAIN_1D(1,M_PC_AN)
+          & ZSBF(IOFF4+6*NPROMA)        ,& ! ZRAIN_1D(1,M_WV_FG)
+          & ZSBF(IOFF4+7*NPROMA)        ,& ! ZRAIN_1D(1,M_WV_AN)
+          & ZSBF(IOFF4+8*NPROMA)        ,& ! ZRAIN_1D(1,M_ER_FG)
+          & ZSBF(IOFF4+9*NPROMA)        ,& ! ZRAIN_1D(1,M_ER_AN)
           & ZSBF(IOFF5)               ,& ! ZRAIN_2DCHAN(1,1,M_TB_FG)
           & ZSBF(IOFF5+  INC2)        ,& ! ZRAIN_2DCHAN(1,1,M_TB_AN)
           & ZSBF(IOFF5+2*INC2)        ,& ! ZRAIN_2DCHAN(1,1,M_TB_ER)
           & ZSBF(IOFF5+3*INC2)        ,& ! ZRAIN_2DCHAN(1,1,M_TB_BI)
           & ZSBF(IOFF5+4*INC2)  )        ! ZRAIN_2DCHAN(1,1,M_TB_CO)
+          
         CALL MPL_SEND(ISBF,KTAG=IT+100,KDEST=ICOPROCS(1),&
           &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_HLP:')
         CALL MPL_SEND(ZSBF,KTAG=IT,KDEST=ICOPROCS(1),&
@@ -149,6 +160,7 @@ CALL GSTATS(1003,0)
         CALL MPL_RECV(ZRBF,KTAG=IT,KSOURCE=ICOPROCS(1),CDSTRING='ONEDVAR_RAINTB_HLP:')
       ENDDO
       DEALLOCATE(ZRBF)
+      DEALLOCATE(IRBF)
       DEALLOCATE(ISBF)
       DEALLOCATE(ZSBF)
       DEALLOCATE(ZDUM)

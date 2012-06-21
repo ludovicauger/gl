@@ -29,6 +29,7 @@ int (*unpack_func_list[MAXPACKFUNC])
   upcma_21to29_driver, 
   upcma_4_driver,  /* Method 4 : Delta packing (does not vectorize) */
   upcma_4_driver,  /* Method 94 : Just a filler/pseudo-method for use by pcma_9.c */
+  upcma_31to39_driver, /* Methods 31..39 : The same as 21..29, but preserves 32-bit ints */
 };
 
 
@@ -42,7 +43,7 @@ upcma_hdr(FILE *fp_in, int *swp,
   int rc = 0;
   int errflg = 0;
   unsigned int word4 = 0;
-  int undef =  0x8B8B8B8B;
+  unsigned int undef =  0x8B8B8B8B;
 
   *swp = 0;
   *nmdi = undef;
@@ -181,6 +182,7 @@ upcma(          int can_swp_data,
             double  cma[],
               int   lencma,
      unsigned int  *hdr_in,
+	  Packbuf  *pbuf,
               int  *bytes_in,
               int  *bytes_out
       )
@@ -232,6 +234,7 @@ upcma(          int can_swp_data,
       case 9:
       case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
       case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29:
+      case 31: case 32: case 33: case 34: case 35: case 36: case 37: case 38: case 39:
       case 4:  case 94:
 	if (sizeof(double)/sizeof(unsigned int) != 2) {
 	  fprintf(stderr,
@@ -285,6 +288,20 @@ upcma(          int can_swp_data,
 
       rc = upcma_data(fp_in, NULL, new_version, packed_data, count);
       if (rc != count) goto finish;
+
+      if (pbuf) { 
+	/* Return packed data to the caller */
+	pbuf->counter = 0;
+	pbuf->maxalloc = count;
+	pbuf->len = count;
+	ALLOC(pbuf->p,count); /* Beware of dangling pointers; 
+				 doesn't check whether pbuf->p was already allocated !! */
+	/* Note: packed_data did NOT contain the 'hdr' */
+	memcpy(pbuf->p, phdr, hdrlen * sizeof(*phdr));
+	/* And now the rest */
+	memcpy(&pbuf->p[hdrlen], &packed_data[hdrlen], (count-hdrlen) * sizeof(*packed_data));
+	pbuf->allocatable = 1;
+      }
       
       rc = unpack_func_list[look_up[method]](method,
 					     swp, can_swp_data,
@@ -377,6 +394,7 @@ upcmaTOcma(const          int *can_swp_data,
 	|| method == 1
 	|| (method >= 11 && method <= 19)
 	|| (method >= 21 && method <= 29)
+	|| (method >= 31 && method <= 39)
 	|| method == 4
 	|| method == 94
 	) {
@@ -527,6 +545,7 @@ pcma2cma_(const          int *can_swp_data,
 	  || method == 1
 	  || (method >= 11 && method <= 19)
 	  || (method >= 21 && method <= 29)
+	  || (method >= 31 && method <= 39)
 	  || method == 4
 	  || method == 94
 	  ) {

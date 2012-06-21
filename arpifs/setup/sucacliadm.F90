@@ -1,15 +1,14 @@
-SUBROUTINE SUCACLIADM(KDEB2,KFIN,KGP,KFIRST,PFIELD)
+SUBROUTINE SUCACLIADM(KDEB2,KFIN)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NDGLG    ,NDLON
+USE YOMDIM   , ONLY : NDGLG    ,NDLON, NPROMA
 USE YOMCST   , ONLY : RDAY
-USE YOMDPHY  , ONLY : NVCLIX
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG
 USE YOMCT0   , ONLY : CNMEXP
-USE YOMPHYDS , ONLY : CVCLIX   ,NFLDPTP
+USE SURFACE_FIELDS, ONLY : SD_VX, YSD_VXD, YSD_VX
 USE QACLIM   , ONLY : LCLIM
 USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD
 USE YOMMP    , ONLY : MYPROC
@@ -31,9 +30,6 @@ USE YOMRIP   , ONLY : NINDAT
 
 !        Explicit arguments : KDEB2 - first latitude to be read from filee
 !        ------------------   KFIN  - last latitude to be read from file
-!                             KGP   - dimension for PFIELD
-!                             KFIRST- first field to be filled in PFIELD
-!                             PFIELD - array for fields
 
 !        Implicit arguments :
 !        --------------------
@@ -62,26 +58,25 @@ USE YOMRIP   , ONLY : NINDAT
 !        Modified : B. Urban 97-02-20 (merging with CALCLI)
 !        Modified : R. El Khatib 97-12-02 (from SUGRCLIASM)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Jul-2006 Revised surface fields
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGP 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KDEB2 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KFIN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFIRST 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELD(NGPTOT,KGP) 
 REAL(KIND=JPRB) :: ZFIELDBUF(NGPTOTG)
 
 INTEGER(KIND=JPIM) :: IDATE(11,2),ILONMOI(12),IFILE(2), IDENT(2)
-REAL(KIND=JPRB) :: ZRREF(NDLON*(NDGLG+2),NVCLIX),ZRREF2(NDLON*(NDGLG+2),NVCLIX)
+REAL(KIND=JPRB) :: ZRREF(NDLON*(NDGLG+2),YSD_VXD%NUMFLDS),ZRREF2(NDLON*(NDGLG+2),YSD_VXD%NUMFLDS)
 LOGICAL :: LLEX(2)
 CHARACTER (LEN = 13) ::  CLCLIM(2)
 
-INTEGER(KIND=JPIM) :: IAN, ICL, ID, IDATEX, IFIELD, IFILEX, IINDEX,&
+INTEGER(KIND=JPIM) :: IAN, ICL, ID, IDATEX, IFILEX, IINDEX,&
  & IJOU, IL, IMIL, IMOI, IMOI2, INDEX, INUM, &
  & IREP, IROF, J, JF, JGL, JLON, JV  
+INTEGER(KIND=JPIM) :: JSTGLO,IEND,IBL,JL 
 
 REAL(KIND=JPRB) :: ZRSIL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -99,7 +94,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUCACLIADM',0,ZHOOK_HANDLE)
 INUM=0
-IFIELD=KFIRST-1
 
 !*      1.1   Noms et descripteurs de fichier des fichiers clim
 
@@ -225,19 +219,26 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
 
     IF (ICL == 1) THEN
 !              no interpolation
-      DO JV=1,NVCLIX
-        IFIELD=IFIELD+1
+      DO JV=1,YSD_VXD%NUMFLDS
         INDEX=IINDEX
-        IF(CVCLIX(JV) /= '                ') THEN
+        IF(YSD_VX%YVX(JV)%CNAME /= '                ') THEN
           INUM=INUM+1
           IF (INUM <= MAXFIELD) THEN
             IF (NAGDIO(1,INUM) == MYPROC) THEN
-              CALL RDGPFA(IFILE(1),CVCLIX(JV),KDEB2,KFIN,INDEX,&
-               & ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'CLIMATE',&
+              CALL RDGPFA(IFILE(1),YSD_VX%YVX(JV)%CNAME,KDEB2,KFIN,INDEX,&
+               & ZFIELDBUF,JV,0,0,'CLIMATE',&
                & 'VCLIX',.TRUE.)             
               CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            ELSE
+              CALL DISGRID(INUM,1,NGPTOT,ZFIELDBUF)
             ENDIF
+            DO JSTGLO=1,NGPTOT,NPROMA
+              IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+              IBL=(JSTGLO-1)/NPROMA+1
+              DO JL=1,IEND
+                SD_VX(JL,JV,IBL) = ZFIELDBUF(JSTGLO-1+JL)
+              ENDDO
+            ENDDO
           ELSE
             WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
             CALL ABOR1('SUCACLIADM : ABOR1 CALLED')
@@ -254,17 +255,16 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
       ENDIF
       ZRSIL=1.0_JPRB/REAL(IL,JPRB)
 
-      DO JV=1,NVCLIX
-        IFIELD=IFIELD+1
+      DO JV=1,YSD_VXD%NUMFLDS
         INDEX=IINDEX
-        IF(CVCLIX(JV) /= '                ') THEN
+        IF(YSD_VX%YVX(JV)%CNAME /= '                ') THEN
           INUM=INUM+1
           IF (INUM <= MAXFIELD) THEN
             IF (NAGDIO(1,INUM) == MYPROC) THEN
-              CALL FACILE(IREP,IFILE(1),CVCLIX(JV)(1:4),0,&
-               & CVCLIX(JV)(5:),ZRREF (1,JV),.FALSE.)  
-              CALL FACILE(IREP,IFILE(2),CVCLIX(JV)(1:4),0,&
-               & CVCLIX(JV)(5:),ZRREF2(1,JV),.FALSE.)  
+              CALL FACILE(IREP,IFILE(1),YSD_VX%YVX(JV)%CNAME(1:4),0,&
+               & YSD_VX%YVX(JV)%CNAME(5:),ZRREF (1,JV),.FALSE.)  
+              CALL FACILE(IREP,IFILE(2),YSD_VX%YVX(JV)%CNAME(1:4),0,&
+               & YSD_VX%YVX(JV)%CNAME(5:),ZRREF2(1,JV),.FALSE.)  
               IROF=1
               DO JGL=KDEB2,KFIN
                 DO JLON=1,NLOENG(JGL)
@@ -277,10 +277,18 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
               ENDDO
               WRITE(NULOUT,'(2X,A,'' READ FROM CLIMATE FILE'',&
                & '' INTO VCLIX '',I2.2,1X,I3.3)')&
-               & CVCLIX(JV),JV,NFLDPTP(IFIELD)  
+               & YSD_VX%YVX(JV)%CNAME,JV,0  
               CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            ELSE
+              CALL DISGRID(INUM,1,NGPTOT,ZFIELDBUF)
             ENDIF
+            DO JSTGLO=1,NGPTOT,NPROMA
+              IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+              IBL=(JSTGLO-1)/NPROMA+1
+              DO JL=1,IEND
+                SD_VX(JL,JV,IBL) = ZFIELDBUF(JSTGLO-1+JL)
+              ENDDO
+            ENDDO
           ELSE
             WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
             CALL ABOR1('SUCACLIADM : ABOR1 CALLED')
@@ -293,16 +301,23 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
 
 !           aucune clim ne correspond au mois courant => send null arrays
     WRITE(NULOUT,'(''   CLIM NON VALABLE --> PAS DE RAPPEL CLIM'',/)')
-    DO JV=1,NVCLIX
-      IFIELD=IFIELD+1
-      IF(CVCLIX(JV) /= '                ') THEN
+    DO JV=1,YSD_VXD%NUMFLDS
+      IF(YSD_VX%YVX(JV)%CNAME /= '                ') THEN
         INUM=INUM+1
         IF (INUM <= MAXFIELD) THEN
           IF (NAGDIO(1,INUM) == MYPROC) THEN
             ZFIELDBUF(:)=0.0_JPRB
             CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-            PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+          ELSE
+            CALL DISGRID(INUM,1,NGPTOT,ZFIELDBUF)
           ENDIF
+          DO JSTGLO=1,NGPTOT,NPROMA
+            IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+            IBL=(JSTGLO-1)/NPROMA+1
+            DO JL=1,IEND
+              SD_VX(JL,JV,IBL) = ZFIELDBUF(JSTGLO-1+JL)
+            ENDDO
+          ENDDO
         ELSE
           WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
           CALL ABOR1('SUCACLIADM : ABOR1 CALLED')
@@ -324,25 +339,6 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
   WRITE(NULOUT,'('' FIN LECTURE CLIMATOLOGIES DE SURFACE'',/)')
 
 !     ------------------------------------------------------------------
-!*      4.  RECEIVE FIELDS.
-!           --------------
-
-  INUM=0
-  IFIELD=KFIRST-1
-  DO JV=1,NVCLIX
-    IFIELD=IFIELD+1
-    IF(CVCLIX(JV) /= '                ') THEN
-      INUM=INUM+1
-      IF (INUM <= MAXFIELD) THEN
-        IF (NAGDIO(1,INUM) /= MYPROC) THEN
-          CALL DISGRID(INUM,1,NGPTOT,PFIELD(1,IFIELD))
-        ENDIF
-      ELSE
-        WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
-        CALL ABOR1('SUCACLIADM : ABOR1 CALLED')
-      ENDIF
-    ENDIF
-  ENDDO
 
 ELSE
 

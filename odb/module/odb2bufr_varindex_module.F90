@@ -1,4 +1,5 @@
 
+
  MODULE odb2bufr_varindex_module
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
@@ -48,32 +49,17 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                                  :: m_final_obs_error, m_obs_error, m_repres_error
     INTEGER(KIND=JPIM)                                  :: m_pers_error, m_fg_error
 
-!   update_1 table
-!   --------------
 
-    INTEGER(KIND=JPIM), parameter :: update_1len=4
 
-    character(len=64) , dimension(update_1len) :: update_1name
-    INTEGER(KIND=JPIM)           , dimension(update_1len) :: update_1idx
-    INTEGER(KIND=JPIM)                                    :: k_initial, k_hires, k_lores, k_final
+!   update table
 
-!   update_2 table
-!   --------------
+    INTEGER(KIND=JPIM), parameter :: updatelen=4
+    INTEGER(KIND=JPIM), parameter :: nxupd=99
+    character(len=64) , dimension(updatelen,nxupd) :: updatename
+    INTEGER(KIND=JPIM), dimension(updatelen,nxupd) :: updateidx
+    INTEGER(KIND=JPIM), dimension(updatelen,nxupd) :: m_update
+    INTEGER(KIND=JPIM), dimension(nxupd)           :: im_update
 
-    INTEGER(KIND=JPIM), parameter :: update_2len=4
-
-    character(len=64) , dimension(update_2len) :: update_2name
-    INTEGER(KIND=JPIM)           , dimension(update_2len) :: update_2idx
-    INTEGER(KIND=JPIM)                                    :: l_initial, l_hires, l_lores, l_final
-
-!   update_3 table
-!   --------------
-
-    INTEGER(KIND=JPIM), parameter :: update_3len=4
-
-    character(len=64) , dimension(update_3len) :: update_3name
-    INTEGER(KIND=JPIM)           , dimension(update_3len) :: update_3idx
-    INTEGER(KIND=JPIM)                                    :: n_initial, n_hires, n_lores, n_final
 
 
 !   satob table

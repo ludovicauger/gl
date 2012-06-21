@@ -4,11 +4,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW
+USE YOMCT0   , ONLY : N_REGIONS,N_REGIONS_NS,N_REGIONS_EW
 USE YOMDIM   , ONLY : NDGLG
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOTG
 USE YOMMP    , ONLY : NSTA     ,NONL     ,NFRSTLAT ,NLSTLAT  ,&
- & NPTRFRSTLAT, NPTRLSTLAT  
+ & NPTRFRSTLAT, NPTRLSTLAT ,NGPSET2PE
 
 IMPLICIT NONE
 
@@ -67,11 +67,10 @@ INTEGER(KIND=JPIM) :: IASET, IBSET, IEND, IFIRST, IFRSTGP, IGL1,&
 
 !     IGPTOTL : Number of model points in each processor
 
-INTEGER(KIND=JPIM) :: IGPTOTL(NPRGPNS,NPRGPEW)
+INTEGER(KIND=JPIM) :: IGPTOTL(N_REGIONS_NS,N_REGIONS_EW)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "set2pe.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -80,8 +79,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUPROCGP',0,ZHOOK_HANDLE)
 IGPTOTT = 0
-DO JA=1,NPRGPNS
-  DO JB=1,NPRGPEW
+DO JA=1,N_REGIONS_NS
+  DO JB=1,N_REGIONS(JA)
     IGPTOT=0
     DO JGL=NPTRFRSTLAT(JA),NPTRLSTLAT(JA)
       IGPTOT=IGPTOT+NONL(JGL,JB)
@@ -99,13 +98,13 @@ ENDIF
 !     2. Processor number each model point belongs
 !        -----------------------------------------
 
-IF (NPRGPEW == 1) THEN
+IF (N_REGIONS_EW == 1) THEN
 
 !       Optimised initialization of array KPROCGP :
   IFRSTGP=1
-  DO JA=1,NPRGPNS
-    DO JB=1,NPRGPEW
-      CALL SET2PE(IPROC,JA,JB,0,0)
+  DO JA=1,N_REGIONS_NS
+    DO JB=1,N_REGIONS(JA)
+      IPROC=NGPSET2PE(JA,JB)
       ILASTGP=IFRSTGP + IGPTOTL(JA,JB) - 1
       DO JGP=IFRSTGP,ILASTGP
         KPROCGP(JGP)=IPROC
@@ -114,16 +113,16 @@ IF (NPRGPEW == 1) THEN
     ENDDO
   ENDDO
 
-ELSE      ! NPRGPEW test
+ELSE      ! N_REGIONS_EW test
 
-!       General case when NPRGPEW > 1
+!       General case when N_REGIONS_EW > 1
   IROF = 1
   DO JGLG = 1,NDGLG
     DO JLONG = 1,NLOENG(JGLG)
 
 !           find first a-set
       IASET=1
-      DO JA=1,NPRGPNS
+      DO JA=1,N_REGIONS_NS
         IGLOFF=NPTRFRSTLAT(JA)
         IF (JA > 1) THEN
           IF (NLSTLAT(JA-1) == NFRSTLAT(JA)) THEN
@@ -131,7 +130,7 @@ ELSE      ! NPRGPEW test
             IF (JGLG > IFIRST) THEN
               IASET=JA
             ELSEIF (JGLG == IFIRST) THEN
-              DO JB=1,NPRGPEW
+              DO JB=1,N_REGIONS(JA)
                 IF (NONL(IGLOFF,JB) > 0.AND.NSTA(IGLOFF,JB) <= JLONG) THEN
                   IASET=JA
                 ENDIF
@@ -154,9 +153,10 @@ ELSE      ! NPRGPEW test
       DO JGLA=IGL1,IGL2
         IF (JGLA == JGLG) THEN
           IGLL=JGLA-IGL1+IGLOFF
-          DO JB=1,NPRGPEW
+          DO JB=1,N_REGIONS_EW
             IST=NSTA(IGLL,JB)
             IEND=NSTA(IGLL,JB)+NONL(IGLL,JB)-1
+            IF( IST == 0 .OR. IEND == 0 ) CYCLE
             IF (JLONG >= IST.AND.JLONG <= IEND) THEN
               IBSET=JB
             ENDIF
@@ -165,12 +165,12 @@ ELSE      ! NPRGPEW test
       ENDDO
 
 !           Test the validity and setup
-      IF (IASET <= 0.OR.IASET > NPRGPNS.OR.&
-         & IBSET <= 0.OR.IBSET > NPRGPEW) THEN  
+      IF (IASET <= 0.OR.IASET > N_REGIONS_NS.OR.&
+         & IBSET <= 0.OR.IBSET > N_REGIONS_EW) THEN  
         WRITE(NULOUT,*) 'ERROR COMPUTING KPROCGP'
         CALL ABOR1('SUPROCGP : ABOR1 CALLED')
       ELSE
-        CALL SET2PE(IPROC,IASET,IBSET,0,0)
+        IPROC=NGPSET2PE(IASET,IBSET)
         KPROCGP(IROF) = IPROC
         IROF = IROF+1
       ENDIF

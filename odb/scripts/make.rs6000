@@ -34,7 +34,7 @@ LDCC=xlc_r
 LDCCFLAGS=-bmaxdata:0x70000000 -qsmp=noauto
 
 LDFC=mpxlf90_r
-#LDFC=xlf90_r
+LDFC_SERIAL=xlf90_r
 LDFCFLAGS=-bmaxdata:0x70000000 -qsmp=noauto
 MPILIB=
 MPILIB_SERIAL=-L$(ROOTDIR) -lmpi_serial
@@ -42,15 +42,11 @@ MPILIB_SERIAL=-L$(ROOTDIR) -lmpi_serial
 LDMAG=$(CCPLUS)
 MAGLIB=\
 -L$(ROOTDIR) \
--L/usr/local/apps/Magics/current/lib -lmagics \
--lMvDevices -lgd -lpng -ljpeg -lz -lfreetype -lxlf90 \
--L/usr/local/lib -lemos -lxlf90
+-L/usr/local/apps/Magics/current/lib -lmagics_r8 \
+-lMvDevices_r8 -lgd -lpng -ljpeg -lz -lfreetype -lxlf90 \
+-L/usr/local/lib -lodbemos -lxlf90
 
 YACC=yacc -d
 LEX=lex -v
 
-#ECLIB=/usr/local/lib/eclib/libec.R32.D64.I32._.a
-ECLIB=-L$(ROOTDIR) -lec
-#EMOSLIB=/usr/local/lib/libemos.R64.D64.I32.a
-EMOSLIB=-L$(ROOTDIR) -lemos
-AUXLIBS=$(ECLIB) $(EMOSLIB) -lessl
+AUXLIBS=-L$(ROOTDIR) -lodbec -lodbemos -lessl

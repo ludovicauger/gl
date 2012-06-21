@@ -68,12 +68,12 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
+!        M.Hamrud      01-Jul-2006 Revised surface fields
 !        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDPHY  , ONLY : NGP
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,&
  & LFBDAP   ,LELAM    ,LNHDYN   ,NPRINTLEV
 USE YOMSP    , ONLY : SPOR     ,SPA3 ,SPA2, SPA1
@@ -159,7 +159,7 @@ ENDIF
 !              ----------------------------
 
 !*       2.1   SURFACE
-IF(LREASUR.AND.NGP>0) THEN
+IF(LREASUR) THEN
   CALL SUGRIDF(LLFIRST,KFILE,SPOR,LLINOR,LLSPOR)
 ENDIF
 

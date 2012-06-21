@@ -23,6 +23,8 @@ set -eu
 #                   npools    - number of pools (default: from $WDIR/$dbname/ECMA.dd)
 #                   task      - component database(s); like -t amsua for ECMA.amsua
 #
+# Note: Does NOTHING if ODB_CREATE_IOASSIGN=0
+#
 #=======================================================================
 
 thiscmd=$(basename $0)
@@ -32,7 +34,14 @@ if [[ $# -gt 0 ]] ; then
 else
   ARGS="${thiscmd}"
 fi
-echo "$ARGS"
+echo "$ARGS" >&2
+
+export ODB_CREATE_IOASSIGN=${ODB_CREATE_IOASSIGN:=1}
+
+if [[ "$ODB_CREATE_IOASSIGN" = 0 ]] ; then
+  echo "${thiscmd}: ODB_CREATE_IOASSIGN=0 --> IOASSIGN not produced/re-created" >&2
+  exit 0
+fi
 
 USAGE1="${thiscmd} -l dbname [-d dirname] [-n npools]"
 USAGE2="   [-x (to expand ioassign) -t task1 [-t task2] ...]"
@@ -56,7 +65,7 @@ do
     n) npools=$OPTARG;;
     t) alltasks="$alltasks $OPTARG";;
     x) expand=1;;
-   \?) errflg=1;;
+    *) errflg=1; break;;
   esac
 done
 
@@ -154,10 +163,11 @@ unset IOASSIGN  || :
 tmpfile=__ioassign__.$$
 cat /dev/null > $tmpfile
 
-ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.dd $dbname           >> $tmpfile
-ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.sch $dbname.sch      >> $tmpfile
-ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.flags $dbname.flags  >> $tmpfile
-ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap  >> $tmpfile
+ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.dd $dbname                   >> $tmpfile
+ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.sch $dbname.sch              >> $tmpfile
+ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.flags $dbname.flags          >> $tmpfile
+ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap          >> $tmpfile
+#ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap.idx $dbname.iomap.idx  >> $tmpfile
 
 #-- dca : direct column access -files (globally one file per table)
 #         only applicable for self-contained databases i.e. $expand == 0
@@ -170,7 +180,7 @@ if [[ $expand -eq 0 ]] ; then
   done
 fi
 
-#-- idx : row indices (potentially one per table)
+#-- idx : row indices (potentially one per table per pool) : not implemented yet
 idxdir=idx
 
 if [[ $expand -eq 0 ]] ; then # Retain percent-d's
@@ -189,10 +199,10 @@ if [[ $expand -eq 0 ]] ; then # Retain percent-d's
     ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/$tbl$cmd $dbname.$tbl.%d >> $tmpfile
   done
 
-  for tbl in $tables
-  do
-    ioassign -s $iodef -a \$ODB_SRCPATH_$dbname/$idxdir/$tbl.idx $dbname.$tbl.idx >> $tmpfile
-  done
+#  for tbl in $tables
+#  do
+#    ioassign -s -n $npools $iodef -a \$ODB_SRCPATH_$dbname/$idxdir/$tbl.idx.%d $dbname.$tbl.%d.idx >> $tmpfile
+#  done
 
 else # Expand
 
@@ -223,9 +233,9 @@ else # Expand
       ioassign -s -x -n $np -S $psta $iodef \
                -a \$ODB_DATAPATH_$dbname/../$dbname.$task/%d/$tbl$cmd \
                $dbname.$tbl.%d >> $template
-      ioassign -s -x $iodef \
-               -a \$ODB_SRCPATH_$dbname/$idxdir/$tbl.idx \
-               $dbname.$tbl.idx >> $template
+#      ioassign -s -x $iodef \
+#               -a \$ODB_SRCPATH_$dbname/$idxdir/$tbl.idx \
+#               $dbname.$tbl.idx >> $template
       p=$pend
     fi # if [[ -s $ddfile ]]
   done

@@ -50,16 +50,14 @@ LDFCFLAGS=-Wl,-export-dynamic
 #-- Magics
 LDMAG=env LD_LIBRARY_PATH=/usr/local/apps/newgnu/lib $(LDFC)
 MAGLIB=\
--L/usr/local/apps/Magics/current/lib -lmagics \
--lMvDevices -lmagics -lgd -lpng -ljpeg -lz -lfreetype \
+-L/usr/local/apps/Magics/current/lib -lmagics_r8 \
+-lMvDevices_r8 -lmagics_r8 -lgd -lpng -ljpeg -lz -lfreetype \
 -L/usr/local/apps/newgnu/lib -lstdc++ -lm \
--L$(ROOTDIR) -lemos
+-L$(ROOTDIR) -lodbemos
 
 #-- Magics switched off for the moment ...
 LDMAG=$(LDFC)
 MAGLIB=-L$(ROOTDIR) -lodbdummy
-
-#-L/usr/local/lib -lemos
 
 #-- Lex & Yacc
 YACC=bison --yacc -d
@@ -77,8 +75,3 @@ MPILIB=$(MPI_SERIAL_LIB) -ldl
 XWLIBS=
 
 SHELL=/bin/ksh -e
-
-#ECLIB=/usr/local/lib/libec_r8.a
-ECLIB=-L$(ROOTDIR) -lec
-#EMOSLIB=-L/usr/local/lib -lemos_r8
-EMOSLIB=-L$(ROOTDIR) -lemos

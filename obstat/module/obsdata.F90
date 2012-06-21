@@ -35,11 +35,13 @@ character(len=40), allocatable :: cobit(:)   ! array naming each obs item + virt
 ! the values of these indices and their comment strings are defined in routine iniglob
 integer, allocatable :: ifbkloc(:) ! ifbkloc links the item number 
   ! with the location in the rfbk and mfbk files
+integer, allocatable :: isqlloc(:) ! isqlloc links the item number 
+  ! with the location in the sql request
 integer idsta,irsta,irevt,irspe,idflg,idevt,irtyp,idtyp,irins   !  1..10
 integer irlat,irlon,idpre,irtim,idval,ifgdp,iandp,iober,ifger,il1dp   ! 11..20
 integer ih1dp,il2dp,ipbgr,ipval,ibcor,idate,istid,ibcctrl             ! 20..27
 integer iubfg,iwind,inccv,ibent,iafit,ihbhr,isoe,ibfit,iarfit,ibrfit  ! 28..37
-
+integer ifov, ian_sens                                                ! 38..47
 end module obsdata
 
 !-----------------------------------------------------------------------

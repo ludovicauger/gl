@@ -15,10 +15,13 @@ MODULE YOMJQ
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPRB, JPIM
-USE GRIDPOINT_FIELDS
+USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 SAVE
+
+LOGICAL :: LQEQB    ! Use B as model error covariance matrix
+LOGICAL :: LJQBAL   ! Use Jb balance operators in Jq
 
 LOGICAL :: LJQHCOR  ! Use horizontal correlations
 LOGICAL :: LJQVCOR  ! Use vertical   correlations
@@ -60,7 +63,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: NVALERR(:)
 LOGICAL :: LSTATMERR
 
 ! Store M(x_i) for computation of M(x_i)-x_{i+1} in Jq.
-TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPJQMODERR(:)
-TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPJQMODER5(:)
+TYPE(SPECTRAL_FIELD), ALLOCATABLE :: SPJQMODERR(:)
+TYPE(SPECTRAL_FIELD), ALLOCATABLE :: SPJQMODER5(:)
 
 END MODULE YOMJQ

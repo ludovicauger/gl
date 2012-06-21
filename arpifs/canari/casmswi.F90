@@ -5,16 +5,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM    ,NPROC
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA   ,NDGNH
-USE YOMDPHY  , ONLY : NCSS     ,NGP
 USE YOMPHY1  , ONLY : GCONV
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,RSTRET   ,NLOENG
-USE YOMGPPB  , ONLY : GPPBUF
 USE YOMLEG   , ONLY : RMU      ,RSQM2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYPROC
-USE PTRGP0   , ONLY : MFSNNU0  ,MQLINU0  ,MWRENU0
-USE PTRGPD   , ONLY : MVFITM   ,MVFVEG   ,MVVARG   ,MVVD2    ,MVVIVEG ,&
- & MVVSAB  
+USE SURFACE_FIELDS, ONLY : &
+ & SP_SB,  YSP_SB, &
+ & SP_SG,  YSP_SG, &
+ & SP_RR,  YSP_RR, &
+ & SD_VV,  YSD_VV, &
+ & SD_VF,  YSD_VF
+
 USE QACVEG   , ONLY : NR_SM_WP ,RA_SM_WP
 USE YOMGC    , ONLY : GM
 
@@ -25,7 +27,7 @@ USE YOMGC    , ONLY : GM
 !     Purpose.
 !     --------
 !           Spatial smoothing of SWI (Soil Wetness Index) then changing of Wp 
-!           (Total soil water content) in Canari OI and write Wp back to GPPBUF
+!           (Total soil water content) in Canari OI 
 
 !**   Interface.
 !     ----------
@@ -43,12 +45,10 @@ USE YOMGC    , ONLY : GM
 
 !     Externals.
 !     ----------
-!        SC2RDG
 !        ACSOLW
 !        DIWRGRID
 !        LISLAP &(OR) ELISLAP
 !        DISGRID_C
-!        SC2WRG
 
 !     Reference.
 !     ----------
@@ -63,6 +63,7 @@ USE YOMGC    , ONLY : GM
 !        Original : 27-09-02 S. Ivatek-Sahdan
 !        Modified :
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Jul-2006 Revised surface fields
 !        A. Trojakova : 30/05/2006 new argument for ELISLAP
 !               due to Bf for map factor addressing on multiproc
 
@@ -70,7 +71,6 @@ USE YOMGC    , ONLY : GM
 #endif
 
 IMPLICIT NONE
-REAL(KIND=JPRB) :: ZGPP(NPROMA,NGP)
 REAL(KIND=JPRB) :: ZBO(NDGLG)
 REAL(KIND=JPRB) :: ZD2(NGPTOT), ZDSW(NGPTOT), ZDSWN(NGPTOT)
 REAL(KIND=JPRB) :: ZOCE(NGPTOT), ZSSW(NGPTOT), ZSWI(NGPTOT)
@@ -80,7 +80,7 @@ REAL(KIND=JPRB) :: ZEPW, ZFDSW, ZLSM, ZSD
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGOCE(:), ZGSWI(:), ZGM(:)
 
-INTEGER(KIND=JPIM) :: I, IEND, IIEND, IIST, INDICE, INSIGN, IPCT, IST 
+INTEGER(KIND=JPIM) :: I, IEND, IIEND, IIST, INDICE, INSIGN, IBLK, IST 
 INTEGER(KIND=JPIM) :: JFLD, JJ, JKGLO, JROF
 
 LOGICAL :: LLHMT
@@ -88,8 +88,6 @@ LOGICAL :: LLHMT
 CHARACTER (LEN = 7) ::  CLLOCK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "sc2rdg.intfb.h"
-#include "sc2wrg.intfb.h"
 #include "acsolw.intfb.h"
 #include "diwrgrid.intfb.h"
 #include "disgrid_c.intfb.h"
@@ -106,26 +104,25 @@ ZEPW = 1.E-3_JPRB
 ZOCE(:)=1.0_JPRB
 LLHMT=.TRUE.
 CLLOCK='ACSOLW '
-IPCT=1
 IST=1
 DO JKGLO=1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-  CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
+  IBLK=(JKGLO-1)/NPROMA+1
   DO JROF=IST,IEND
 !   Land/sea mask
-    ZLSM=ZGPP(JROF,MVFITM)
+    ZLSM=SD_VF(JROF,YSD_VF%YITM%MP  ,IBLK)
 !   Snow water content
-    ZSD=ZGPP(JROF,MFSNNU0)
+    ZSD=SP_SG(JROF,YSP_SG%YF%MP0 ,IBLK)
 !   Total soil frozen water content
-    ZFDSW=ZGPP(JROF,MQLINU0+NCSS)
+    ZFDSW=SP_SB(JROF,2,YSP_SB%YQ%MP0,IBLK)
 !   Fraction of vegetation
-    ZVEG(JROF+JKGLO-1)=ZGPP(JROF,MVFVEG)
+    ZVEG(JROF+JKGLO-1)=SD_VF(JROF,YSD_VF%YVEG%MP,IBLK)
 !   Soil depth
-    ZD2(JROF+JKGLO-1)=ZGPP(JROF,MVVD2)
+    ZD2(JROF+JKGLO-1)=SD_VV(JROF,YSD_VV%YD2 %MP,IBLK)
 !   Superficial soil liquid water content
-    ZSSW(JROF+JKGLO-1)=ZGPP(JROF,MWRENU0)
+    ZSSW(JROF+JKGLO-1)=SP_RR(JROF,YSP_RR%YW%MP0 ,IBLK)
 !   Total soil liquid water content
-    ZDSW(JROF+JKGLO-1)=ZGPP(JROF,MQLINU0)
+    ZDSW(JROF+JKGLO-1)=SP_SB(JROF,1,YSP_SB%YQ%MP0,IBLK)
 !   New mask, if it is land, without snow and no frozen soil
 !   water content, input for (e)lislap is set to _ZERO_
     IF ((ZLSM == 1.0_JPRB) .AND. (ZSD == 0.0_JPRB) .AND. &
@@ -135,12 +132,13 @@ DO JKGLO=1,NGPTOT,NPROMA
 ! Calculation of soil water contents at wilting point and field capacity
   IIST=IST+JKGLO-1
   IIEND=IEND+JKGLO-1
-  CALL ACSOLW(IST,IEND,IEND,ZGPP(IST:IEND,MVVARG),ZGPP(IST:IEND,&
-   & MVVD2),ZGPP(IST:IEND,MVFITM),ZGPP(IST:IEND,MVVIVEG),ZGPP(&
-   & IST:IEND,MVVSAB),LLHMT,ZWFC(IIST:IIEND),ZWPMX(IIST:IIEND),&
+  CALL ACSOLW(IST,IEND,IEND,SD_VV(IST:IEND,YSD_VV%YARG%MP,IBLK),&
+   & SD_VV(IST:IEND,YSD_VV%YD2%MP,IBLK),SD_VF(IST:IEND,YSD_VF%YITM%MP,IBLK),&
+   & SD_VV(IST:IEND,YSD_VV%YIVEG%MP,IBLK),SD_VV(IST:IEND,YSD_VV%YSAB%MP,IBLK),&
+   & LLHMT,ZWFC(IIST:IIEND),ZWPMX(IIST:IIEND),&
    & ZWSAT(IIST:IIEND),ZWSMX(IIST:IIEND),ZWWILT(IIST:IIEND),CLLOCK)  
-  ZWFC(IIST:IIEND)=ZWFC(IIST:IIEND)*GCONV*ZGPP(IST:IEND,MVVD2)
-  ZWWILT(IIST:IIEND)=ZWWILT(IIST:IIEND)*GCONV*ZGPP(IST:IEND,MVVD2)
+  ZWFC(IIST:IIEND)=ZWFC(IIST:IIEND)*GCONV*SD_VV(IST:IEND,YSD_VV%YD2%MP,IBLK)
+  ZWWILT(IIST:IIEND)=ZWWILT(IIST:IIEND)*GCONV*SD_VV(IST:IEND,YSD_VV%YD2%MP,IBLK)
 ENDDO
 
 ! Calculation of soil wetness index (SWI)
@@ -255,15 +253,13 @@ DO I=1,NGPTOT
 ENDDO
 
 ! Put the changed field ZDSW in GPPBUF on each PE
-IPCT=1
 IST=1
 DO JKGLO=1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-  CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
+  IBLK=(JKGLO-1)/NPROMA+1
   DO JROF=IST,IEND
-    ZGPP(JROF,MQLINU0)=ZDSW(JROF+JKGLO-1)
+    SP_SB(JROF,1,YSP_SB%YQ%MP0,IBLK)=ZDSW(JROF+JKGLO-1)
   ENDDO
-  CALL SC2WRG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('CASMSWI',1,ZHOOK_HANDLE)

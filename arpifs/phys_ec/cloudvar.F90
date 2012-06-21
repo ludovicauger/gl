@@ -78,7 +78,7 @@ INTEGER(KIND=JPIM) :: IIIDX(KLON) ! iteration index
 
 !   variables required for zriddr iteration scheme:
 
-REAL(KIND=JPRB) :: ZEPS2=-1.0e30,                        &
+REAL(KIND=JPRB) ::                    &
  & ZFH(KLON),ZFL(KLON),ZFM(KLON),ZFNEW(KLON),            &
  & ZXH(KLON),ZXL(KLON),ZXM(KLON),ZXNEW(KLON),            &
  & ZTT,ZSQARG, ZWIDE,ZLIM  
@@ -91,7 +91,8 @@ LOGICAL :: LLITER(KLON)
 !   LITER is false because of convergence), due to vectorisation needs.
 
 INTEGER(KIND=JPIM), PARAMETER :: IITER=20              ! max loop number
-REAL(KIND=JPRB)   , PARAMETER :: ZITER_ACC=1.e-2_JPRB  ! iteration accuracy*(ql+qi)
+REAL(KIND=JPRB)   , PARAMETER :: ZITER_ACC=1.E-2_JPRB  ! iteration accuracy*(ql+qi)
+REAL(KIND=JPRB)   , PARAMETER :: ZEPS2=-1.0E30_JPRB
 
 REAL(KIND=JPRB) :: ZFUNCR, ZQTMIN, ZX, ZBETAP, ZBETAPP1, ZFAC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -124,11 +125,11 @@ DO JK=KTOP,KBOT
   DO JL=KIDIA,KFDIA
     LLITER(JL)=.FALSE.
     IF (ZL(JL)<=0.0_JPRB) THEN ! clear sky points
-      IIIDX(JL)=0.0_JPRB
+      IIIDX(JL)=0
     ELSEIF (PQ(JL,JK)>=PSAT(JL,JK)) THEN ! overcast points
-      IIIDX(JL)=1.0_JPRB
+      IIIDX(JL)=1
     ELSE ! partially cloudy points
-      IIIDX(JL)=2.0_JPRB
+      IIIDX(JL)=2
       LLITER(JL)=.TRUE.
     ENDIF
   ENDDO
@@ -138,7 +139,7 @@ DO JK=KTOP,KBOT
 !   Method: See Numerical Recipes
 
   DO JL=KIDIA,KFDIA
-    IF (IIIDX(JL) == 2.0_JPRB) THEN 
+    IF (IIIDX(JL) == 2) THEN 
       ZXL(JL)=-1.0_JPRB
       ZQTMIN=ZXL(JL)
 !---func---
@@ -253,17 +254,17 @@ DO JK=KTOP,KBOT
 
 ! set up min and max
   DO JL=KIDIA,KFDIA
-    IF (IIIDX(JL) == 0.0_JPRB) THEN 
+    IF (IIIDX(JL) == 0) THEN 
 !     clear sky
       ZWIDE=MIN(0.2_JPRB*PSAT(JL,JK),PSAT(JL,JK)-PQ(JL,JK))
       PQTMIN(JL,JK)=PQ(JL,JK)-ZWIDE
       PQTMAX(JL,JK)=PQ(JL,JK)+ZWIDE
-    ELSEIF (IIIDX(JL) == 1.0_JPRB) THEN 
+    ELSEIF (IIIDX(JL) == 1) THEN 
 !     overcast sky
       ZWIDE=MIN(0.05_JPRB*PSAT(JL,JK),ZL(JL))
       PQTMIN(JL,JK)=PSAT(JL,JK)+ZL(JL)-ZWIDE
       PQTMAX(JL,JK)=PSAT(JL,JK)+ZL(JL)+ZWIDE
-    ELSEIF (IIIDX(JL) == 2.0_JPRB) THEN 
+    ELSEIF (IIIDX(JL) == 2) THEN 
       PQTMIN(JL,JK)=ZXNEW(JL)
 !opt  PQTMAX(JL,JK)=(ZQT(JL)-PQTMIN(JL,JK))*(NSHAPEP+NSHAPEQ)/NSHAPEP+PQTMIN(JL,JK)
       PQTMAX(JL,JK)=(ZQT(JL)-PQTMIN(JL,JK))*ZTEMP3+PQTMIN(JL,JK)

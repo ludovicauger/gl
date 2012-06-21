@@ -131,7 +131,7 @@ main(int argc, char *argv[])
     Close(connfd);           /* parent closes connected socket */
   } /* for ( ; ; ) */
 
-  return 0;
+  return 0; /* Never reached */
 }
 
 #else

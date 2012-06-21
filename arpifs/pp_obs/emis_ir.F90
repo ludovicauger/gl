@@ -1,4 +1,5 @@
-SUBROUTINE EMIS_IR(K_ISATID,K_ISENSOR,PANGL,P_ZANGL,PU10,PV10,PLS,PTS,PSN,PWS,PEM)
+SUBROUTINE EMIS_IR(K_ISERIES,K_ISATID,K_ISENSOR,PANGL,P_ZANGL,PU10,PV10,PLS,PTS,PSN,&
+ &  PWS,PEM)
 
 !     PURPOSE.
 !     -------
@@ -11,8 +12,9 @@ SUBROUTINE EMIS_IR(K_ISATID,K_ISENSOR,PANGL,P_ZANGL,PU10,PV10,PLS,PTS,PSN,PWS,PE
 
 !     ARGUMENTS
 !     ---------
-!     ISATID  - satellite ID
-!     ISENSOR - input satellite sensor indicator
+!     K_ISERIES - series ID
+!     K_ISATID  - satellite ID
+!     K_ISENSOR - input satellite sensor indicator
 !     PANGL - input satellite nadir angle (deg)
 !     ZANGL - input satellite zenith angle (deg)
 !     PU10- input model 10m wind U component
@@ -44,12 +46,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 USE YOMTVRAD  , ONLY : MSENSOR_METEOSAT,MSENSOR_HIRS,MSENSOR_VTPR1,MSENSOR_VTPR2, &
- & MSENSOR_GOESIMG,MSENSOR_MSG,MSENSOR_MSG_HR, MSENSOR_MTSATIMG,MSENSOR_VISSR
+ & MSENSOR_GOESIMG,MSENSOR_MSG,MSENSOR_MSG_HR, MSENSOR_MTSATIMG,MSENSOR_VISSR,    &
+ & MSERIES_NOAA, MSERIES_METOP
 USE YOMDIMO   , ONLY : NMXTCH
 USE YOMLUN    , ONLY : NULERR
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_ISERIES ! series id
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_ISATID ! satellite id (1-18 for NOAA's, 1-7 for METEOSATs, 8-12 for GOES)
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_ISENSOR ! sensor identification, see yomtvrad.F90
 REAL(KIND=JPRB)                  :: PANGL ! Argument NOT used
@@ -444,13 +448,19 @@ IF(NINT(PLS) == 0.AND.PTS >= 265.0_JPRB) THEN
 ! check satid and sensor, set number of channels and msat, position of
 ! satellite in emcir
   IF (K_ISENSOR == MSENSOR_HIRS) THEN
-    IF (K_ISATID < 5 .or. K_ISATID > 18 .or. K_ISATID == 13) THEN
-      WRITE (NULERR,*) 'HIRS emissiviry requested for satellite ID ',K_ISATID
+    IF (K_ISERIES == MSERIES_NOAA &
+     &   .AND. (K_ISATID < 5 .or. K_ISATID > 18 .or. K_ISATID == 13) ) THEN
+      WRITE (NULERR,*) 'HIRS emissivity requested for NOAA- ',K_ISATID
       CALL ABOR1('emis_ir: HIRS only defined for NOAA-5 .. 16')
     ENDIF
+    IF (K_ISERIES == MSERIES_METOP .AND. K_ISATID > 3  ) THEN
+      WRITE (NULERR,*) 'HIRS emissivity requested for METOP- ',K_ISATID
+      CALL ABOR1('emis_ir: HIRS only defined for METOP-1..3')
+    ENDIF
     I_MSAT=K_ISATID
-    IF (K_ISATID == 17) I_MSAT = 16
-    IF (K_ISATID == 18) I_MSAT = 16
+    IF (K_ISERIES == MSERIES_NOAA .AND. K_ISATID == 17) I_MSAT = 16
+    IF (K_ISERIES == MSERIES_NOAA .AND. K_ISATID == 18) I_MSAT = 16
+    IF (K_ISERIES == MSERIES_METOP .AND. K_ISATID < 4) I_MSAT = 16
     I_NCHAN=19
   ELSEIF (K_ISENSOR == MSENSOR_VTPR1 .or. K_ISENSOR == MSENSOR_VTPR2) THEN
     IF (K_ISATID >= 5 ) CALL ABOR1('emis_ir: VTPR only defined up to NOAA-5')

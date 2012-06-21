@@ -26,7 +26,11 @@ do js=1,insdef
   insdefx=insdefx+1
   if (sta(js)%areatag=='NH.Tr.SH') then
     lneedxpand=.true.
-    insdefx=insdefx+2   ! assuming 3 areas per meta-area.
+    if (laddglobal) then
+      insdefx=insdefx+3   ! assuming 4 areas per meta-area (also global statistics)
+    else
+      insdefx=insdefx+2   ! assuming 3 areas per meta-area.
+    endif
   endif
 enddo
 if (.not.lneedxpand) return
@@ -41,8 +45,13 @@ do js=1,insdef
   stax(ix)=sta(js)  ! this copies everything, but not pointer arrays
   if (stax(ix)%areatag=='NH.Tr.SH') then
     ix1=ix
-    ix2=ix+2  ! loopbounds
-    ix=ix+2
+    if (laddglobal) then
+      ix2=ix+3  ! loopbounds. Include space for global statistics
+      ix=ix+3
+    else
+      ix2=ix+2  ! loopbounds
+      ix=ix+2
+    endif
     if (iverb>1) print*,'inisoftarea: expanding NH.Tr.SH at ',ix,' from ',js
   else
     ix1=ix
@@ -117,13 +126,12 @@ do js=1,insdef
          sta(js)%north,sta(js)%south,sta(js)%east,sta(js)%west,lfound)
     sta(js)%areatag='S.Hemis'
     if (.not.lfound) call abor1('inisoftarea error: unknown area name 3.')
+  elseif (iareax(js)==4) then
+    call matcharea('GLOBE', &
+         sta(js)%north,sta(js)%south,sta(js)%east,sta(js)%west,lfound)
+    sta(js)%areatag='GLOBE'
+    if (.not.lfound) call abor1('inisoftarea error: unknown area name 4.')
   endif
-! this is incorrect (should be as in inisoft.f90) and probably useless.
-!  if (iareax(js)>0) then
-!    if (iverb>3) print*,'inisoftarea: reset stats at index ',js
-!    sta(js)%stat(:,:,:,:,:)=0.
-!    sta(js)%pop(:,:,:,:)=0
-!  endif
 enddo
 
 ! Release space allocated for stax

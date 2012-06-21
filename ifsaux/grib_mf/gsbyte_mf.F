@@ -58,7 +58,7 @@ C
         IOFF=KOFF
       ENDIF
 C     Vector machines use preferably GSBITE_MF :
-#if  defined ( SX4 ) || defined ( VPP ) || defined ( CRAY )
+#if  defined ( NECSX ) || defined ( VPP ) || defined ( CRAY )
       IF (K.GT.JPSHOR.OR.K.LE.0) THEN
         CALL GSBITE_MF (KS,KD,KOFF,KSIZE,KSKBTW,K,KBPW,IMASKS,CDADIR)
       ELSEIF (CDADIR.EQ.'D') THEN

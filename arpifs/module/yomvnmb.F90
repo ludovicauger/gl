@@ -85,10 +85,16 @@ SAVE
 !     NVNUMB( 67)   I     VIRTUAL TEMPERATURE
 !     NVNUMB( 68)   I     LAYER OZONE
 !     NVNUMB( 69)   I     HEIGHT
-!     NVNUMB( 77)   I     HORIZONTAL LINE-OF-SIGHT WIND COMPONENT
-!     NVNUMB( 78)   I     AEROSOL OPTICAL DEPTH
 !     NVNUMB( 70)   I     CLW?? In hvnmtlt.F90?
 !     NVNUMB( 74)   I     RADAR REFLECTIVITY
+!     NVNUMB( 77)   I     HORIZONTAL LINE-OF-SIGHT WIND COMPONENT
+!     NVNUMB( 78)   I     AEROSOL OPTICAL DEPTH
+!     NVNUMB( 79)   I     Limb radiances
+!     NVNUMB( 80)   I     GRG1: Nitrogen Dioxide
+!     NVNUMB( 81)   I     GRG2: Sulphur Dioxide
+!     NVNUMB( 82)   I     GRG3: Carbon Monoxide
+!     NVNUMB( 83)   I     GRG4: Formaldehyde
+!     NVNUMB( 84)   I     GRG5: Ozone
 
 INTEGER(KIND=JPIM) :: NOVARIB  ,NVNUMAX
 INTEGER(KIND=JPIM) :: NVNUMB(JPMXVAR)

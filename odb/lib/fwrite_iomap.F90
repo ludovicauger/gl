@@ -3,7 +3,7 @@ SUBROUTINE fwrite_iomap(khandle, kret)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE odb_module
+USE odb_module , tmp_fwrite_iomap => fwrite_iomap
 
 implicit none
 
@@ -11,13 +11,13 @@ INTEGER(KIND=JPIM), intent(in)    :: khandle
 INTEGER(KIND=JPIM), intent(out)   :: kret
 
 INTEGER(KIND=JPIM), parameter :: fmt  = 1 ! Format/flavor of iomap-file(s)
-INTEGER(KIND=JPIM), parameter :: npad = 1 ! Always pad daya bytes to the next INTEGER*4 boundary
+INTEGER(KIND=JPIM), parameter :: npad = 1 ! Always pad data bytes to the next INTEGER*4 boundary
 INTEGER(KIND=JPIM), parameter :: lenmult = 1 ! Unit of offsets & lengths is 1 byte
 character(len=*), parameter :: NL  = char(10)  ! Newline-character
 character(len=*), parameter :: TAB = char( 9)  ! TAB-character
 INTEGER(KIND=JPIM), parameter :: EOR = -1 ! End of record -marker
 INTEGER(KIND=JPIM) :: jfblk, io, rc, ntables, npools, ilen, nfblk
-INTEGER(KIND=JPIM) :: jt, j, ipools, imax, imin, ngrpsize, io_method
+INTEGER(KIND=JPIM) :: jt, j, ipools, imax, imin, ngrpsize, io_method, naid
 INTEGER(KIND=JPIM) :: nrows, ncols
 !!logical LL_dormant
 character(len=80) ::  CLbuf
@@ -29,7 +29,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FWRITE_IOMAP',0,ZHOOK_HANDLE)
 kret = 0
 
-if (db(khandle)%naid > 0 .AND. ODBMP_myproc == 1) then ! Metadata written by PE#1 only
+naid = db(khandle)%naid
+ioaid => db(khandle)%ioaid
+
+if (naid > 0 .AND. ODBMP_myproc == 1) then ! Metadata written by PE#1 only
   ntables = ODB_getnames(khandle, '*', 'table')
   allocate(cltable(ntables))
   ntables = ODB_getnames(khandle, '*', 'table', cltable)
@@ -38,8 +41,6 @@ if (db(khandle)%naid > 0 .AND. ODBMP_myproc == 1) then ! Metadata written by PE#
 
   nfblk = db(khandle)%nfileblocks
   io_method = db(khandle)%io_method
-
-  ioaid => db(khandle)%ioaid
 
   IOMAP_BLOCK_LOOP: do jfblk=1,nfblk
     if (      COUNT(ioaid(:,:,IOAID_FBLOCK) == jfblk) > 0  ) then

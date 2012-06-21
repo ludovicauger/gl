@@ -12,8 +12,8 @@ subroutine onedvar_raintb ( &
  &      ptd_2m     , &   ! in:  2-d dew-point temperature @ 2m
  &      pu_star    , &   ! in:  2-d wind stress, u
  &      pv_star    , &   ! in:  2-d wind stress, v                             
- &      pu_10m     , &   ! in:  2-d wind speed, u @ 10m
- &      pv_10m     , &   ! in:  2-d wind speed, v @ 10m
+ &      pu_10m_fg  , &   ! in:  2-d wind speed, u @ 10m, FG
+ &      pv_10m_fg  , &   ! in:  2-d wind speed, v @ 10m, FG
  &      psh_sfc    , &   ! in:  2-d sensible heat flux @ sfc
  &      plh_sfc    , &   ! in:  2-d latent heat flux @ sfc
  &      psea_ice   , &   ! in:  2-d sea-ice matrix
@@ -25,11 +25,11 @@ subroutine onedvar_raintb ( &
  &      pslat_obs  , &   ! in:  2-d sin latitude
  &      pclon_obs  , &   ! in:  2-d cos longitude
  &      pslon_obs  , &   ! in:  2-d sin longitude
- &      psat_obs   , &   ! in:  2-d satellite ID !! not used,wrong type/MH
- &      pifov_obs  , &   ! in:  2-d IFOV number  !! not used,wrong type/MH
+ &      ksat_obs   , &   ! in:  2-d satellite ID
+ &      kfov_obs   , &   ! in:  2-d IFOV number  
  &      pzen_obs   , &   ! in:  2-d zenith angle
 ! Retrievals:
- &      kid_dv     , &   ! out: q/c indicator                         
+ &      kid_dv     , &   ! out: q/c indicator (0 = OK)                        
  &      kit_dv     , &   ! out: no. of iterations    
  &      p_fg       , &   ! out: 3-d pressure
  &      pt_an      , &   ! out: 3-d temperature
@@ -44,10 +44,12 @@ subroutine onedvar_raintb ( &
  &      prl_an     , &   ! out: 3-d cloud water, AN
  &      pri_an     , &   ! out: 3-d cloud ice, AN
  &      prc_an     , &   ! out: 3-d cloud cover, AN
- &      prst_fg    , &   ! out: 2-d strat. precip. @ sfc, FG
- &      prco_fg    , &   ! out: 2-d conv.  precip. @ sfc, FG
- &      prst_an    , &   ! out: 2-d strat. precip. @ sfc, AN
- &      prco_an    , &   ! out: 2-d conv.  precip. @ sfc, AN
+ &      pu_10m_an  , &   ! out: 2-d 10m u wind, AN 
+ &      pv_10m_an  , &   ! out: 2-d 10m v wind, AN 
+ &      prst_fg    , &   ! out: 2-d strat. precip. @ sfc, FG 
+ &      prco_fg    , &   ! out: 2-d conv.  precip. @ sfc, FG 
+ &      prst_an    , &   ! out: 2-d strat. precip. @ sfc, AN 
+ &      prco_an    , &   ! out: 2-d conv.  precip. @ sfc, AN 
  &      ptcwv_fg   , &   ! out: 2-d total column water vapor, FG
  &      ptcwv_an   , &   ! out: 2-d total column water vapor, AN
  &      ptcwv_fg_er, &   ! out: 2-d total column water vapor error
@@ -72,7 +74,36 @@ subroutine onedvar_raintb ( &
 
 !     ONEDVAR_RAINTB is called from EC_PHYS
 
+!     -- Summary of 1D-Var failure bitfield --
+!
+!     (correct as of 1-Apr-2006 A. Geer)
+!
+!     ifail = 0 => OK; Any bits set = failure
+!     ifail = -1 reserved as an initialisation value to indicate coding errors
+!
+!     Bit(2^n) Meaning
+!     0        Observation has no matching grid point (obs space only)
+!     1        Obs neither rainy nor cloudy
+!     2        Land, latitude, Tb bounds or Tsfc > 275K
+!     3        FG T or q profile outside bounds
+!     4        FG depar > 50K
+!     5        Minimisation increments too big
+!     6        Minimisation T profile outside bounds
+!     7        Minimisation Q profile outside bounds
+!     8        Minimisation wind increment too big
+!     9        No iterations on minimisation
+!     10       Cost function increased
+!     11       Analysed Tbs too far from observed
+!     12       Analysis Tb departures much worse than FG
+!     13       TCWV increment too big
+!     14       Excess frozen precip in column
+!     15+      Undefined; should be zero. !     ifail = 0 => OK; Any bits set = failure 
+!     ifail = -1 reserved as an initialisation value to indicate coding errors
+!
 !     Modifications:
+!
+!     A. Geer     4-Apr-2006   Add 10m wind to control vector; check Tb analysis
+!                              departures; new bitwise failure codes (ifail)
 !
 
 !**** MODULES
@@ -89,7 +120,8 @@ use yomcst       , only: rg
 !* 1D-VAR
 use paronedvar, only: n_max, nchan_obs, n_mode, rt_min, rt_max, rq_min, rq_max
 use yomonedvar, only: lerain_anerr, lerain_lintest, nobs_chan, &
-                    & robs_err, ran_err, rcor_t, rcor_q, rlimit_inc
+                    & robs_err, ran_err, rcor_t, rcor_q, rlimit_inc, rsig_uv10, &
+                    & rlimit_an_dep
 
 implicit none                         
 
@@ -108,8 +140,8 @@ real (kind=jprb), intent (in), dimension (nproma)           ::     pt_2m    , &
                                                                  & ptd_2m   , &
                                                                  & pu_star  , &
                                                                  & pv_star  , &
-                                                                 & pu_10m   , &
-                                                                 & pv_10m   , &
+                                                                 & pu_10m_fg , &
+                                                                 & pv_10m_fg , &
                                                                  & psh_sfc  , &
                                                                  & plh_sfc  , &
                                                                  & psea_ice , &
@@ -121,10 +153,9 @@ real (kind=jprb), intent (in), dimension (nproma,nchan_obs)  ::    ptb_obs
 real (kind=jprb), intent (in), dimension (nproma)            ::    pslat_obs , &
                                                                  & pslon_obs , & 
                                                                  & pclon_obs , & 
-                                                                 & psat_obs  , & 
-                                                                 & pifov_obs , & 
                                                                  & pzen_obs 
    
+
 real (kind=jprb), intent (out), dimension (nproma,nflevg)    ::    pt_an    , &   
                                                                  & pq_an    , &
                                                                  & p_fg     , &
@@ -139,7 +170,9 @@ real (kind=jprb), intent (out), dimension (nproma,nflevg)    ::    pt_an    , &
                                                                  & pri_an   , &   ! out: 3-d cloud ice, AN
                                                                  & prc_an         ! out: 3-d cloud cover, AN
 
-real (kind=jprb), intent (out), dimension (nproma)           ::    ptcwv_fg   , &    ! out: 2-d TCWV, FG
+real (kind=jprb), intent (out), dimension (nproma)           ::    pu_10m_an  , &    ! out: 2-d 10m wind u, AN
+                                                                 & pv_10m_an  , &    ! out: 2-d 10m wind v, AN
+                                                                 & ptcwv_fg   , &    ! out: 2-d TCWV, FG
                                                                  & ptcwv_an   , &    ! out: 2-d TCWV, AN
                                                                  & ptcwv_fg_er, &    ! out: 2-d TCWV, FG-Error
                                                                  & ptcwv_an_er, &    ! out: 2-d TCWV, FG-Error
@@ -155,26 +188,26 @@ real (kind=jprb), intent (out), dimension (nproma,nchan_obs) ::    ptb_fg     , 
 
 integer (kind=jpim), intent (out), dimension (nproma)      :: kid_dv
 integer (kind=jpim), intent (out), dimension (nproma)      :: kit_dv
+integer (kind=jpim), intent ( in), dimension (nproma)      :: ksat_obs  ,  kfov_obs 
                    
 !* OTHER
 real (kind=jprb), dimension (nflevg)    :: zsig_t, zsig_q, zdp
 real (kind=jprb), dimension (nproma,nflevg+1)  :: zph_fg
 real (kind=jprb), dimension (nproma,nflevg)    :: zt, zq
 
-real (kind=jprb) :: zlat_obs_rad, zlon_obs_rad, zeval_max, zeps
+real (kind=jprb) :: zlat_obs_rad, zlon_obs_rad, zeps, zan_dep_growth
 real (kind=jprb) :: zxj_s, zxj_e, zdxn_min, zeps_g, zdj_1, zdtb_norm, z1d_tcwv_a, z1d_tcwv_b
 real (kind=jprb), dimension (0:n_max) :: zxj_o, zxj_b
 
 real    (kind=jprb), allocatable :: zrz (:), zxn (:), zdj (:)
 integer (kind=jpim), allocatable :: iz (:)
 
-integer (kind=jpim) :: i_work, j_work, i_iter, i_simul, i1d_x, i1d_y, i1d_z, iprofiles, i_print
-integer (kind=jpim) :: i_prof, j_prof, j_chan, j_lev, i_lev, iy, jy, ix, jx, ieval_max, info
+integer (kind=jpim) :: i_work, j_work, i_iter, i_simul, i1d_x, i1d_y, i1d_z, i_print
+integer (kind=jpim) :: i_prof, j_prof, j_chan, j_lev, i_lev, iy, jy, ix, jx, ixx, info
 integer (kind=jpim) :: ichannels, inchan_act, inprof_act, ifail, inumb, iproma, istglo, iopt
 integer (kind=jpim) :: ichan_act (nchan_obs), iprof_act (nproma)
 
-logical :: ll_essl, ll_inc
-logical, allocatable :: ll_select (:)
+logical :: ll_essl, ll_depar
  
 !* 1D-VAR   
 real (kind=jprb), allocatable, dimension (:)   :: zwork                                      ! for Lapack subroutine
@@ -184,15 +217,13 @@ real (kind=jprb), allocatable, dimension (:)   :: z1d_b_eval, zz1d_b_eval       
 real (kind=jprb), allocatable, dimension (:,:) :: zz1d_b, z1d_b, z1d_b_evec, zz1d_b_evec     ! background covariance matrices (B) and (B^-1)
 
 real (kind=jprb), allocatable, dimension (:,:) :: z1d_ht, z1d_hbht, z1d_a_b, z1d_a_o, z1d_a
-
-complex (kind=jprb), allocatable, dimension (:,:) :: cl1d_evec                    
-complex (kind=jprb), allocatable, dimension (:)   :: cl1d_eval
+real (kind=jprb), allocatable, dimension (:)   :: z1d_b_packed                               ! Lower-triangular packed B                                          
 
 real (kind=jprb), allocatable, dimension (:,:) :: zz1d_x, zz1d_y, zz1d_x_xt           
 real (kind=jprb), allocatable, dimension (:,:) :: z1d_dj_o, z1d_dj_ox
 
 real (kind=jprb), allocatable, dimension (:,:) :: z1d_r, z1d_r_inv                           ! observation covariance matrices (R) and (R^-1)                                                    
-real (kind=jprb), allocatable, dimension (:)   :: z1d_y, z1d_y_fg, z1d_y_an, z1d_y_lin       ! observed radiances [K]
+real (kind=jprb), allocatable, dimension (:)   :: z1d_y, z1d_y_an, z1d_y_fg, z1d_y_lin       ! observed radiances [K]
 
 real (kind=jprb) :: zhook_handle
 
@@ -213,15 +244,15 @@ if (lhook) call dr_hook ('ONEDVAR_RAINTB',0,zhook_handle)
 !* START 
 ll_essl    = .true.
 kit_dv (:) = 0 
-kid_dv (:) = -1
+kid_dv (:) = 0
 i_print    = 0
 inumb      = 1
 info       = 0
 iproma     = nproma
    
 !* Set dimensions for x-arrays
-i1d_x  = 2 * nflevg
-i1d_z  = 7 * nflevg + 14    
+i1d_x  = 2 * nflevg + 2
+i1d_z  = 7 * nflevg + 12    
 
 ptcwv_an (:) = 0.0_JPRB
     
@@ -243,6 +274,8 @@ zq (1:iproma,1:nflevg) = pq (1:iproma,1:nflevg)
 
 call onedvar_screen (kstart, kend, inumb, iproma, &
  &      i1d_x, i1d_y, i1d_z, &
+ &      ksat_obs   , &   ! in:  2-d satellite ID
+ &      kfov_obs   , &   ! in:  2-d IFOV number
  &      zt         , &   ! in:  3-d temperature
  &      zq         , &   ! in:  3-d spec. humidity
  &      pten_t     , &   ! in:  3-d temperature tendency 
@@ -254,8 +287,8 @@ call onedvar_screen (kstart, kend, inumb, iproma, &
  &      ptd_2m     , &   ! in:  2-d dew-point temperature @ 2m
  &      pu_star    , &   ! in:  2-d wind stress, u
  &      pv_star    , &   ! in:  2-d wind stress, v                             
- &      pu_10m     , &   ! in:  2-d wind speed, u @ 10m
- &      pv_10m     , &   ! in:  2-d wind speed, v @ 10m
+ &      pu_10m_fg  , &   ! in:  2-d wind speed, u @ 10m
+ &      pv_10m_fg  , &   ! in:  2-d wind speed, v @ 10m
  &      psh_sfc    , &   ! in:  2-d sensible heat flux @ sfc
  &      plh_sfc    , &   ! in:  2-d latent heat flux @ sfc
  &      psea_ice   , &   ! in:  2-d sea-ice matrix
@@ -281,7 +314,6 @@ call onedvar_screen (kstart, kend, inumb, iproma, &
  &      iprof_act  , &
  &      kid_dv)
 
-iprofiles = inprof_act
 ichannels = inchan_act * inprof_act
 
 i_work = i1d_x * 64
@@ -289,9 +321,9 @@ j_work = i1d_x * 10
 
 !* active profiles
 if (ichannels > 0) then
+
 !* Allocate 1D-Var OBS arrays
    allocate (zwork      (i_work))
-   allocate (ll_select  (i1d_x))
    
    allocate (z1d_x_fg   (i1d_x))
    allocate (z1d_x_sigb (i1d_x))
@@ -299,13 +331,12 @@ if (ichannels > 0) then
    allocate (z1d_x_an   (i1d_x))
    allocate (z1d_x_xt   (i1d_z))
    
-   allocate (z1d_b       (i1d_x,i1d_x))
-   allocate (z1d_b_eval  (i1d_x))
-   allocate (z1d_b_evec  (i1d_x,i1d_x))
-   allocate (zz1d_b_eval (i1d_x))
-   allocate (zz1d_b_evec (i1d_x,i1d_x))
-   allocate (cl1d_eval   (i1d_x))
-   allocate (cl1d_evec   (i1d_x,i1d_x))
+   allocate (z1d_b        (i1d_x,i1d_x)) 
+   allocate (z1d_b_packed (i1d_x*(i1d_x+1)/2))
+   allocate (z1d_b_eval   (i1d_x))
+   allocate (z1d_b_evec   (i1d_x,i1d_x))
+   allocate (zz1d_b_eval  (i1d_x))
+   allocate (zz1d_b_evec  (i1d_x,i1d_x))
     
    allocate (z1d_y      (i1d_y))
    allocate (z1d_y_fg   (i1d_y))
@@ -333,28 +364,31 @@ if (ichannels > 0) then
    allocate (z1d_dj_o    (inumb,i1d_y))
    allocate (z1d_dj_ox   (inumb,i1d_x))
 
-   do j_prof = 1, iprofiles
+   do j_prof = 1, inprof_act
+
+      ifail = 0
+
       i_prof = iprof_act (j_prof)
-      istglo = iprof_act (j_prof)  
- 
+      istglo = iprof_act (j_prof)
+      
 !* set control variables + extra fields
       z1d_x_fg (         1:  nflevg) = zt        (i_prof,1:nflevg)
       z1d_x_fg (  nflevg+1:2*nflevg) = zq        (i_prof,1:nflevg)
-  
+      z1d_x_fg (2*nflevg+1         ) = pu_10m_fg (i_prof)
+      z1d_x_fg (2*nflevg+2         ) = pv_10m_fg (i_prof)
+        
       z1d_x_xt (         1:  nflevg) = pten_t    (i_prof,1:nflevg)
       z1d_x_xt (  nflevg+1:2*nflevg) = pten_q    (i_prof,1:nflevg)
       z1d_x_xt (7*nflevg+1         ) = pt_2m     (i_prof)
       z1d_x_xt (7*nflevg+2         ) = pq_2m     (i_prof)
       z1d_x_xt (7*nflevg+3         ) = ptd_2m    (i_prof)
-      z1d_x_xt (7*nflevg+4         ) = pu_10m    (i_prof)
-      z1d_x_xt (7*nflevg+5         ) = pv_10m    (i_prof)
-      z1d_x_xt (7*nflevg+6         ) = pu_star   (i_prof)
-      z1d_x_xt (7*nflevg+7         ) = pv_star   (i_prof)
-      z1d_x_xt (7*nflevg+8         ) = psh_sfc   (i_prof)
-      z1d_x_xt (7*nflevg+9         ) = plh_sfc   (i_prof)
-      z1d_x_xt (7*nflevg+10        ) = pland_sea (i_prof)
-      z1d_x_xt (7*nflevg+11        ) = p_sfc     (i_prof)
-      z1d_x_xt (7*nflevg+12        ) = pt_sfc    (i_prof)
+      z1d_x_xt (7*nflevg+4         ) = pu_star   (i_prof)
+      z1d_x_xt (7*nflevg+5         ) = pv_star   (i_prof)
+      z1d_x_xt (7*nflevg+6         ) = psh_sfc   (i_prof)
+      z1d_x_xt (7*nflevg+7         ) = plh_sfc   (i_prof)
+      z1d_x_xt (7*nflevg+8         ) = pland_sea (i_prof)
+      z1d_x_xt (7*nflevg+9         ) = p_sfc     (i_prof)
+      z1d_x_xt (7*nflevg+10        ) = pt_sfc    (i_prof)
              
 !* set observations, inverse of observation error covariance matrix (diagonal)
       z1d_r     (:,:) = 0.0_JPRB
@@ -363,6 +397,7 @@ if (ichannels > 0) then
       do jy = 1, i1d_y
          iy = ichan_act (jy)
          z1d_y (jy)    = ptb_obs (i_prof,iy) - ptb_bi (i_prof,iy)
+         z1d_y_fg (jy) = ptb_fg (i_prof,iy)
          z1d_r (jy,jy) = robs_err (iy) ** 2.0_JPRB
          z1d_r_inv (jy,jy) = 1.0_JPRB / z1d_r (jy,jy)
       enddo
@@ -384,32 +419,34 @@ if (ichannels > 0) then
          z1d_x_sigb (i_lev)        = zsig_t (i_lev)
          z1d_x_sigb (i_lev+nflevg) = zsig_q (i_lev)
       enddo
+
+      z1d_b (2*nflevg+1,2*nflevg+1) = rsig_uv10 * rsig_uv10 ! 10m wind BG errors
+      z1d_b (2*nflevg+2,2*nflevg+2) = rsig_uv10 * rsig_uv10
+      z1d_x_sigb (2*nflevg+1)       = rsig_uv10 
+      z1d_x_sigb (2*nflevg+2)       = rsig_uv10 
       
       zz1d_b_evec (:,:) = z1d_b (:,:)
       zz1d_b      (:,:) = z1d_b (:,:)
       
       if (ll_essl) then 
-         iopt = 1
-         call dgeev (iopt, z1d_b, i1d_x, cl1d_eval, cl1d_evec, i1d_x, ll_select, i1d_x, zwork, i_work)
 
-!* Sorting
-         ll_select (:) = .true.
-         do ix = 1, i1d_x
-            zz1d_b_eval (ix)   = max (real (cl1d_eval (ix  )), 1.0E-12_JPRB)
-            zz1d_b_evec (:,ix) =      real (cl1d_evec (:,ix))
-         enddo
-         do ix = 1, i1d_x
-            zeval_max = 0.0_JPRB
-            do jx = 1, i1d_x
-            if (ll_select (jx) .and. zz1d_b_eval (jx) > zeval_max) then
-              zeval_max = zz1d_b_eval (jx)
-              ieval_max = jx
-            endif
+         ! Convert B to lower-packed storage
+         ixx = 0
+         do jx = 1, i1d_x
+            do ix = jx, i1d_x
+               ixx=ixx+1
+               z1d_b_packed(ixx)=z1d_b(ix,jx)
             enddo
-            z1d_b_eval (ix)   = zz1d_b_eval (ieval_max)
-            z1d_b_evec (ix,:) = zz1d_b_evec (ieval_max,:)
-            ll_select (ieval_max) = .false.
          enddo
+
+         ! ESSL library: eigenvectors of a symmetric matrix 
+         iopt = 1
+         call dspev (iopt, z1d_b_packed, z1d_b_eval, z1d_b_evec, i1d_x, i1d_x, zwork, i_work)
+
+         do ix = 1, i1d_x
+            z1d_b_eval (ix) = max (z1d_b_eval (ix), 1.0E-12_JPRB)
+         enddo
+
       else      
 !* Eigenvectors/-values
 !$OMP CRITICAL
@@ -423,9 +460,10 @@ if (ichannels > 0) then
             if (z1d_b_eval (ix) < 1.0E-12_JPRB) z1d_b_eval (ix) = 1.0E-12_JPRB
          enddo
       endif
+
 !* 1D-Var
       z1d_x_an (1:i1d_x) = z1d_x_fg (1:i1d_x)
-              
+                               
 !* 1st dJ at FG, ie x=x_fg       
       zxn   (:) = 0.0_JPRB
       zdj   (:) = 0.0_JPRB
@@ -446,7 +484,7 @@ if (ichannels > 0) then
        &  zxj_o               , &
        &  zxj_b               , &
        &  zdj                 , &
-       &  ll_inc)
+       &  ifail)
                         
       zxj_s = zxj_b (0) + zxj_o (0)       
          
@@ -486,17 +524,12 @@ if (ichannels > 0) then
        &  iz                 , &
        &  zrz                , &
        &  j_work             , &
-       &  ll_inc)
+       &  ifail)
+
+      if (i_iter == 0) ifail = ibset (ifail, 9)       
                         
-      if (.not. ll_inc) then
-          ifail  = 0
-  
-!* total cost-function   
-          if (i_iter > 0) then     
-             zxj_s = zxj_b (         0) + zxj_o (         0)         
-             zxj_e = zxj_b (i_iter - 1) + zxj_o (i_iter - 1)         
-          endif    
-                   
+      if (ifail == 0) then     
+                                     
 !* zxn -> x
           z1d_x_an (:) = 0.0_JPRB
           do ix = 1, i1d_x
@@ -515,14 +548,34 @@ if (ichannels > 0) then
      
           z1d_x_xt_an (:) = zz1d_x_xt (inumb,:)
           z1d_y_an    (:) = zz1d_y    (inumb,:)
-    
+
+!* check that total cost-function decreased   
+          if (i_iter > 0) then     
+             zxj_s = zxj_b (         0) + zxj_o (         0)         
+             zxj_e = zxj_b (i_iter - 1) + zxj_o (i_iter - 1)         
+          endif    
+
+          if (zxj_e > zxj_s) ifail = ibset (ifail, 10)     
+     
 !* check convergence and departures
           zdtb_norm = 0.0
           do jy = 1, i1d_y
-            if (robs_err (jy) < 50.0_JPRB) &
-             & zdtb_norm = zdtb_norm + abs (z1d_y_an (jy) - z1d_y (jy)) / (3.0_JPRB * robs_err (jy))
+            if (robs_err (ichan_act (jy)) < 50.0_JPRB) &
+             & zdtb_norm = zdtb_norm + abs (z1d_y_an (jy) - z1d_y (jy)) / (3.0_JPRB * sqrt( z1d_r (jy,jy)))
           enddo
-        
+
+          if (zdtb_norm / i1d_y > 1.0_JPRB) ifail = ibset (ifail, 11) 
+          
+!* Check for AN departures that are significantly larger than FG departures
+          ll_depar = .false.
+          do jy = 1, i1d_y
+            zan_dep_growth = (abs (z1d_y_an (jy) - z1d_y (jy)) - &
+            & abs (z1d_y_fg (jy) - z1d_y (jy))) / sqrt( z1d_r (jy,jy))  
+            ll_depar = ll_depar .or. (zan_dep_growth > rlimit_an_dep)
+          enddo
+
+          if (ll_depar) ifail = ibset (ifail, 12)
+                  
 !* integrate TCWV in kg/m2, check increment
           ptcwv_fg_er (i_prof) = 0.0_JPRB
           do j_lev = 1, nflevg
@@ -530,32 +583,39 @@ if (ichannels > 0) then
             
             ptcwv_an (i_prof) = ptcwv_an (i_prof) + z1d_x_an (j_lev+nflevg) * zdp (j_lev)
           enddo
-      else
-          ifail = 10            
+          
+          if (abs (ptcwv_an (i_prof) - ptcwv_fg (i_prof)) / ptcwv_fg (i_prof) > rlimit_inc) &
+          &  ifail = ibset (ifail, 13)
+                                              
+      else   
+ 
+!* minimisation failed          
+        zz1d_x(:,:) = 0.0_JPRB
+        zz1d_x_xt(:,:) = 0.0_JPRB
+        z1d_y_an(:) = 0.0_JPRB
+        zxj_s = 0.0_JPRB       
+        zxj_e = 0.0_JPRB 
+                
       endif
-      
-!* Set failure flags      
-      if (abs (ptcwv_an (i_prof) - ptcwv_fg (i_prof)) / ptcwv_fg (i_prof) > rlimit_inc) ifail = 6
-      if (zdtb_norm / i1d_y > 1.0_JPRB)                                                 ifail = 7
-      if (zxj_e > zxj_s)                                                                ifail = 8
-      if (i_iter == 0)                                                                  ifail = 9 
-      
+     
 !* output
       pt_an  (i_prof,1:nflevg) = zz1d_x    (inumb,         1:  nflevg)
-      pq_an  (i_prof,1:nflevg) = zz1d_x    (inumb,  nflevg+1:2*nflevg)
-    
+      pq_an  (i_prof,1:nflevg) = zz1d_x    (inumb,  nflevg+1:2*nflevg)      
+      pu_10m_an (i_prof)       = zz1d_x (inumb, 2*nflevg+1) ! u10 Analysis
+      pv_10m_an (i_prof)       = zz1d_x (inumb, 2*nflevg+2) ! v10 Analysis
+          
       prr_an (i_prof,1:nflevg) = zz1d_x_xt (inumb,2*nflevg+1:3*nflevg)
       prs_an (i_prof,1:nflevg) = zz1d_x_xt (inumb,3*nflevg+1:4*nflevg) 
       prl_an (i_prof,1:nflevg) = zz1d_x_xt (inumb,4*nflevg+1:5*nflevg)
       pri_an (i_prof,1:nflevg) = zz1d_x_xt (inumb,5*nflevg+1:6*nflevg)
       prc_an (i_prof,1:nflevg) = zz1d_x_xt (inumb,6*nflevg+1:7*nflevg)
-    
-      prst_an (i_prof) = zz1d_x_xt (inumb,7*nflevg+13)
-      prco_an (i_prof) = zz1d_x_xt (inumb,7*nflevg+14)
-    
-      kit_dv (i_prof) = i_iter
-      kid_dv (i_prof) = ifail
-       
+   
+      prst_an (i_prof) = zz1d_x_xt (inumb,7*nflevg+11)  
+      prco_an (i_prof) = zz1d_x_xt (inumb,7*nflevg+12) 
+
+      kit_dv (i_prof) = i_iter       
+      kid_dv (i_prof) = ifail       
+                      
       do jy = 1, i1d_y
          iy = ichan_act (jy)
       
@@ -564,9 +624,9 @@ if (ichannels > 0) then
       enddo
 
       if (abs (zxj_e) > 1.0E-20_JPRB)  then
-          ptb_co (i_prof,i1d_y) = zxj_s / zxj_e
+          ptb_co (i_prof,:) = zxj_s / zxj_e
       else
-          ptb_co (i_prof,i1d_y) = 1.0E-20_JPRB
+          ptb_co (i_prof,:) = 1.0E-20_JPRB
       endif
       
 !* 1D-Var H-linearity test and linear 1D-Var Analysis Error calculation
@@ -583,8 +643,8 @@ if (ichannels > 0) then
                              &      ptd_2m    (i_prof)         , &   ! in:  2-d dew-point temperature @ 2m
                              &      pu_star   (i_prof)         , &   ! in:  2-d wind stress, u
                              &      pv_star   (i_prof)         , &   ! in:  2-d wind stress, v                             
-                             &      pu_10m    (i_prof)         , &   ! in:  2-d wind speed, u @ 10m
-                             &      pv_10m    (i_prof)         , &   ! in:  2-d wind speed, v @ 10m
+                             &      pu_10m_fg (i_prof)         , &   ! in:  2-d wind speed, u @ 10m
+                             &      pv_10m_fg (i_prof)         , &   ! in:  2-d wind speed, v @ 10m
                              &      psh_sfc   (i_prof)         , &   ! in:  2-d sensible heat flux @ sfc
                              &      plh_sfc   (i_prof)         , &   ! in:  2-d latent heat flux @ sfc
                              &      psea_ice  (i_prof)         , &   ! in:  2-d sea-ice matrix
@@ -661,11 +721,11 @@ if (ichannels > 0) then
   enddo
 
   deallocate (zxn, zdj, zrz, iz)
-  deallocate (z1d_y, z1d_y_fg, z1d_y_an, z1d_y_lin, z1d_r, z1d_r_inv, zwork)       
+  deallocate (z1d_y, z1d_y_an, z1d_y_fg, z1d_y_lin, z1d_r, z1d_r_inv, zwork)       
   deallocate (zz1d_x_fg, z1d_x_fg, z1d_x_sigb, z1d_x_an, z1d_x_xt)
   deallocate (zz1d_x, zz1d_y, zz1d_x_xt)
   deallocate (z1d_dj_o, z1d_dj_ox, z1d_ht, z1d_hbht, z1d_a_b, z1d_a_o, z1d_a, zz1d_b, z1d_x_xt_an)
-  deallocate (z1d_b, z1d_b_eval, z1d_b_evec, zz1d_b_eval, zz1d_b_evec, cl1d_eval, cl1d_evec)
+  deallocate (z1d_b, z1d_b_packed, z1d_b_eval, z1d_b_evec, zz1d_b_eval, zz1d_b_evec)
 endif
 
 if (lhook) call dr_hook('ONEDVAR_RAINTB',1,zhook_handle)

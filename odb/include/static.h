@@ -36,9 +36,9 @@ db##_print_flags_file() \
 
 #if !defined(STATIC_C)
 PUBLIC void
-codb_set_entrypoint_(const char *dbname,
+codb_set_entrypoint_(const char *dbname
 		     /* Hidden arguments */
-		     int dbname_len) 
+		     , int dbname_len) 
      /* Fortran callable */
 {
   DECL_FTN_CHAR(dbname);
@@ -80,11 +80,14 @@ codb_set_entrypoint_(const char *dbname,
   /* Please check that for given database ABC you also have the dummy
      file ABC_static_init.c -- contents similar to the ECMA_static_init.c */
 
+#if 0
+  /* No predefined libs as of 11-Apr-2006/SS i.e. all libs as important */
   Static_Init(ECMA);
   Static_Init(ECMASCR);
   Static_Init(CCMA);
   Static_Init(MTOCOMP);
   Static_Init(PREODB);
+#endif
 
   FREE_FTN_CHAR(dbname);
 }

@@ -110,6 +110,10 @@ SAVE
 !     EPSBALM: Relative weight given to Gravity mode terms compared to
 !              Rossby in Jg cost function. For Mass and for Wind.
 
+!-------------- GEMS specific variables ------------------------
+!     NAEROCV: Number of aerosol-related control variables
+!     JPAEROCV: Max number of aerosol-related control variables
+
 LOGICAL :: L3DBGERR
 LOGICAL :: LCFCE
 LOGICAL :: LSUBBG
@@ -208,6 +212,8 @@ INTEGER(KIND=JPIM), DIMENSION(100) :: M_GRIBCODES, M_GRIBCODES_FCE
 CHARACTER(LEN=40) , DIMENSION(100) :: C_COR_STRINGS
 TYPE(SPJB_VARS_INFO_STRUCT), ALLOCATABLE ::SPJB_VARS_INFO(:)
 
+INTEGER(KIND=JPIM) :: NAEROCV
+INTEGER(KIND=JPIM), PARAMETER :: JPAEROCV=1
 !     ------------------------------------------------------------------
 
 END MODULE YOMJG

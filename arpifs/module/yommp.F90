@@ -19,12 +19,15 @@ SAVE
 !  myproc      :  logical processor id (is in the range 1 to nproc)
 !  myseta      :  own processor set a (is in the range 1 to nprgpns)
 !  mysetb      :  own processor set b (is in the range 1 to nprgpew)
+!  my_region_ns:  own processor set a (is in the range 1 to n_regions_ns)
+!  my_region_ew:  own processor set b (is in the range 1 to n_regions_ew)
 !  mysetw      :  own processor set a in wave space (1..nprtrw)   
 !  mysetv      :  own processor set b in wave space (1..nprtrv)    
 !  mysetm      :  own processor set a in spectral space (1..nprtrm)    
 !  mysetn      :  own processor set b in spectral space (1..nprtrn)    
 !  mysetaf     :  own processor set a in Fourier space (is in the range
 !                   1 to nprocc)
+!  ngpset2pe   :  grid point space processor mapping array (n_regions_ns,n_regions_ew)
 !  nslpad      :  number of pad words initialised to a huge number at either
 !                 of side of the sl halo, used to trap halo problems.
 !                 The default is 0. 
@@ -54,6 +57,8 @@ SAVE
 
 !  lsplit      :  true - latitudes are shared between a-sets
 !                 false - a latitude belongs to only one a-set
+!  leq_regions :  true - use new eq_regions partitioning
+!                 false - use old NPRGPNS x NPRGPEW partitioning
 !  lsplitout   :  output data provided in sequential files (.true.) or
 !                 in directories (.false.)
 !  limp        :  true: immediate message passing in transposition routines
@@ -61,7 +66,9 @@ SAVE
 !                       packing of buffers
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: NPRCIDS(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NGPSET2PE(:,:)
 LOGICAL :: LSPLIT
+LOGICAL :: LEQ_REGIONS
 LOGICAL :: LSPLITOUT
 LOGICAL :: LOCKIO
 LOGICAL :: LIMP
@@ -76,6 +83,8 @@ INTEGER(KIND=JPIM) :: MYSETW
 INTEGER(KIND=JPIM) :: MYSETV
 INTEGER(KIND=JPIM) :: MYSETM
 INTEGER(KIND=JPIM) :: MYSETN
+INTEGER(KIND=JPIM) :: MY_REGION_NS
+INTEGER(KIND=JPIM) :: MY_REGION_EW
 INTEGER(KIND=JPIM) :: NSTRIN
 INTEGER(KIND=JPIM) :: NSTROUT
 INTEGER(KIND=JPIM) :: NFLDIN
@@ -99,39 +108,39 @@ INTEGER(KIND=JPIM) :: NBLKOUT
 !  numprocfp(nfprgpg) : gives process which is responsible for FULL-POS
 !             horizontal interpolation point. This is only used in
 !             FULL-POS.
-!  numpp(nprgpns) : the number of wave numbers each a-set is responsible
+!  numpp(n_regions_ns) : the number of wave numbers each a-set is responsible
 !             for. As aspecial case NUMP = NUMPP(MYSETA).
-!  numxpp(nprgpns) : Similar to NUMPP() but for NXMAX.
+!  numxpp(n_regions_ns) : Similar to NUMPP() but for NXMAX.
 !  nallms(0:max(nsmax,nmsmax)) :  wave numbers for all a-set concate-
 !             nated together to give all wave numbers in a-set order.
 !             Used when global spectral norms have to be gathered.
-!  nptrms(nprgpns)  :  pointer to the first wave number of a given a-set
+!  nptrms(n_regions_ns)  :  pointer to the first wave number of a given a-set
 !             in nallms array.
 !  mylats(1:ndgenl) if LMESSP else mylats(ndgsag:ndgeng) : mapping
 !             between physical latitude number and local latitude number
 !             in grid point space on this process. This is identical
 !             for all processes within an a-set
-!  nptrls(nprgpns) : pointer to first global latitude of each a-set
+!  nptrls(n_regions_ns) : pointer to first global latitude of each a-set
 !             for which it performs the Fourier calculations
-!  nptrlsf(nprgpns) : pointer to first global latitude of each a-set
+!  nptrlsf(n_regions_ns) : pointer to first global latitude of each a-set
 !             for which it performs the Fourier calculations
-!  nfrstlat(nprgpns) : first lat of each a-set in grid-point space
+!  nfrstlat(n_regions_ns) : first lat of each a-set in grid-point space
 !  nfrstloff: offset for first lat of own a-set in grid-point space,
-!             i.e. nfrstloff=nfrstlat(myseta)-1
-!  nlstlat(nprgpns) : last lat of each a-set in grid-point space
-!  nptrfrstlat(nprgpns) : pointer to the first latitude of each a-set in
+!             i.e. nfrstloff=nfrstlat(my_region_ns)-1
+!  nlstlat(n_regions_ns) : last lat of each a-set in grid-point space
+!  nptrfrstlat(n_regions_ns) : pointer to the first latitude of each a-set in
 !             NSTA and NONL arrays
-!  nptrlstlat(nprgpns) : pointer to the last latitude of each a-set in
+!  nptrlstlat(n_regions_ns) : pointer to the last latitude of each a-set in
 !             NSTA and NONL arrays
 !  nptrfloff    : offset for pointer to the first latitude of own a-set
-!               NSTA and NONL arrays, i.e. nptrfrstlatf(myseta)-1
+!               NSTA and NONL arrays, i.e. nptrfrstlatf(my_region_ns)-1
 !  nptrlat      : pointer to start of latitude in grid-point space
 !  lsplitlat(ndglg) : true if latitude is split in grid point space
 !              over two a-sets
 !  myfrstactlat : first actual lat on this PE in grid-point space,
-!                 it is nfrstlat(myseta)
+!                 it is nfrstlat(my_region_ns)
 !  mylstactlat  : last actual lat on this PE in grid-point space,
-!                 it is nlstlat(myseta)
+!                 it is nlstlat(my_region_ns)
 ! ------------------------------------------------------------------
 !  nptrsv(nprtrw+1) :  pointer to first spectral wave column to be
 !             handled by each b-set. Used for semi-implicit calculations
@@ -174,20 +183,20 @@ INTEGER(KIND=JPIM) :: NBLKOUT
 !  nspec2vf:  number of spectral columns treated by this process for
 !             semi-implicit calculations for the full m-column cases.
 !             See nptrsvf().
-!  nsta(ndgsag:ndgeng+nprgpns-1,nprgpew) :  Position of first grid column
+!  nsta(ndgsag:ndgeng+n_regions_ns-1,n_regions_ew) :  Position of first grid column
 !             for the latitudes on a processor. The information is
 !             available for all processors. The b-sets are distinguished
 !             by the last dimension of nsta(). The latitude band for
 !             each a-set is addressed by nptrfrstlat(jaset),
-!             nptrlstlat(jaset), and nptrfloff=nptrfrstlat(myseta) on
+!             nptrlstlat(jaset), and nptrfloff=nptrfrstlat(my_region_ns) on
 !             this processors a-set. Each split latitude has two entries
 !             in nsta(,:) which necessitates the rather complex
 !             addressing of nsta(,:) and the overdimensioning of nsta by
-!             nprgpns.
-!  nonl(ndgsag:ndgeng+nprgpns-1,nprgpew)  :  number of grid columns for
+!             n_regions_ns.
+!  nonl(ndgsag:ndgeng+n_regions_ns-1,n_regions_ew)  :  number of grid columns for
 !             the latitudes on a processor. Similar to nsta() in data
 !             structure.
-!             belong to it in fourier space. Available for all nprgpew
+!             belong to it in fourier space. Available for all n_regions_ew
 !             processors within this processors a-set.
 !  napsets :  number of apple sets at the poles. Default is zero.
 !  nglobalindex : mapping of local grid points to global grid points
@@ -237,11 +246,11 @@ INTEGER(KIND=JPIM) :: NBLKOUT
 !  nrecvptr  : pointer to the first point for each of the PE's that are sending
 !            semi-Lagrangian halo-data to this PE. 
 !            Used for addressing nslrecvpos().
-!  nsendnum(nprgpns*nprgpew+1) : Pointing at the first semi-Lagrangian
+!  nsendnum(nproc+1) : Pointing at the first semi-Lagrangian
 !            halo data entry this processor is sending to each of the
 !            other processors. The number of columns sent is equal to
 !            nsendnum(irecver+1)-nsendnum(irecver), and might be zero.
-!  nrecvnum(nprgpns*nprgpew+1) : Pointing at the first semi-Lagrangian
+!  nrecvnum(nproc+1) : Pointing at the first semi-Lagrangian
 !            halo data entry this processor is receiving from each of
 !            the other processors. The number of columns received is
 !            equal to nrecvnum(isender+1)-nrecvnum(isender), it might

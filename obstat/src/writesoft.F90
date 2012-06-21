@@ -14,34 +14,49 @@ implicit none
 
 logical, intent(in) :: lhuman
 
-integer iout,js,ji,jp,jp2,jp3,ipop,jbin,ibin,ityp,ipar,iins,iins_nf,itypbufr,iparbufr
-real zpop,zlo,zhi
+integer iout,js,ji,jp,jp2,jp3,jc,ipop,jbin,ibin,ityp,ipar,iins,iins_nf,itypbufr,iparbufr
+integer lastitm,lastipar,lastiins_nf,lastflagsel,lastityp,lastjc 
+real zpop,zlo,zhi,zlast,zave,zrms,zchan
 
 logical :: llbufr,llairs,lldata
 logical loddbin          ! true if the histogram has an odd number of bins
 
+character (len=40)   :: cfmt      ! format string for writing of data
 
 if (myproc > 1) return
 if (insdef==0) return
 print*,'-----------------------------------------------------------------'
 print*,'--------- OBS SOFT STATISTICS SUMMARY ---------------------------'
+
 if (lhuman) then
   iout=6           ! Fortran unit of stdout
 else
-  print*,' Writing to file : ',trim(cstatoutFname)
   iout=iunit
-  open(iout,file=cstatoutFname,form='formatted')
-  if (lwmobufr) then
-    write(iout,'(a)') '#obstat version 3'
-  else
-    write(iout,'(a)') '#obstat version 2'
+  if (lwritestat) then
+    open(iout,file=cstatoutFname,form='formatted')
+    print*,' Writing to file : ',trim(cstatoutFname)
+    if (lwmobufr) then
+      write(iout,'(a)') '#obstat version 3'
+    else
+      write(iout,'(a)') '#obstat version 2'
+    endif
+  endif
+  if (lgeowrite) then
+    open(igeoid,file='geo.list',form='formatted',status='unknown')
+    print*,' Writing to file : geo.list'
   endif
 endif
 
 llbufr= (cobsformat=='BUFR')
 
+lastitm=huge(lastitm)
+lastipar=huge(lastipar)
+lastiins_nf=huge(lastiins_nf)
+lastflagsel=huge(lastflagsel)
+lastityp=huge(lastityp)
+
 loopstat : do js=1,insdef
-  if (.not.lhuman) write(iout,'(''#####################################'')')
+  if (.not.lhuman .and. lwritestat) write(iout,'(''#####################################'')')
 
       ! Dump the soft stat definition
 
@@ -72,6 +87,13 @@ loopstat : do js=1,insdef
     llairs=.false.
   endif 
 
+  if (lgeowrite) then  
+    if (any(itypbufr==(/54,55,57/))) then ! For TOVS, ATOVS and AIRS
+      iins_nf=mod(iins,100)*1000+iins/100*1000000
+    else
+      iins_nf=iins
+    endif
+  endif
 
       ! Dump the soft stat contents, one per item.
 
@@ -80,8 +102,8 @@ loopstat : do js=1,insdef
   if (sta(js)%kind==1) then
     do ji=1,sta(js)%nbitm
       lldata=(sum(sta(js)%pop(:,:,:,ji))>0)
-      if (.not.lhuman) write(iout,'(''BEGIN STATITEM'',i3)') ji
-      if (lldata) write(iout,'(a)') '#item: ' // cobit(sta(js)%itm(ji))
+      if (.not.lhuman .and. lwritestat) write(iout,'(''BEGIN STATITEM'',i3)') ji
+      if (lldata .and. lwritestat) write(iout,'(a)') '#item: ' // cobit(sta(js)%itm(ji))
       ! Different prints are required depending on the vertical binning
       if (sta(js)%nbbin2==0) then
         if (sta(js)%nbbin==0) then
@@ -93,11 +115,11 @@ loopstat : do js=1,insdef
           do jp=1,inpress
             ipop=sta(js)%pop(jp,1,1,ji)
             if (ipop>0) then
+              zave=sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny)
+              zrms=max(abs(zave),sqrt(sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny)))
               write(iout,'(f7.1,i9,4(1x,g14.4))') &
-                zrmspress(jp),ipop, &
-                sta(js)%stat(jp,1,1,ji,idxmin),sta(js)%stat(jp,1,1,ji,idxmax),   &
-                sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny),      &
-                sqrt( sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny) )
+                zrmspress(jp),ipop,sta(js)%stat(jp,1,1,ji,idxmin), &
+                sta(js)%stat(jp,1,1,ji,idxmax),zave,zrms 
             endif
           enddo
         else
@@ -107,89 +129,110 @@ loopstat : do js=1,insdef
                              '            avg            rms'
           do jp=1,sta(js)%nbbin
             ipop=sta(js)%pop(jp,1,1,ji)
-            if (ipop>0 .and. .not. lhovwrite) then
+            if (ipop>0 .and. sta(js)%channel(jp) .and. .not. lhovwrite) then
+              zave=sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny)
+              zrms=max(abs(zave),sqrt(sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny)))
+
+              ! AIRS frequencies written instead of channel number.
+              ! observed values are printed with higher accuracy
               if (llairs) then
-                write(iout,'(f7.4,i9,4(1x,g14.4))') airsfreq(jp),ipop, &
-                 sta(js)%stat(jp,1,1,ji,idxmin),sta(js)%stat(jp,1,1,ji,idxmax),   &
-                 sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny),      &
-                 sqrt( sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny) )
-              else
-                ! observed values are printed with higher accuracy
+                zchan=airsfreq(jp)
                 if (trim(cobit(sta(js)%itm(ji)))=='datum observed value') then
-                  write(iout,'(f7.1,i9,4(1x,g14.6))') float(jp),ipop, &
-                   sta(js)%stat(jp,1,1,ji,idxmin),sta(js)%stat(jp,1,1,ji,idxmax),   &
-                   sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny),      &
-                   sqrt( sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny) )
+                  cfmt='(f7.4,i9,4(1x,g14.6))'
                 else
-                  write(iout,'(f7.1,i9,4(1x,g14.4))') float(jp),ipop, &
-                   sta(js)%stat(jp,1,1,ji,idxmin),sta(js)%stat(jp,1,1,ji,idxmax),   &
-                   sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny),      &
-                   sqrt( sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny) )
+                  cfmt='(f7.4,i9,4(1x,g14.4))'
+                endif
+              else
+                zchan=float(jp)
+                if (trim(cobit(sta(js)%itm(ji)))=='datum observed value') then
+                  cfmt='(f7.1,i9,4(1x,g14.6))'
+                else
+                  cfmt='(f7.1,i9,4(1x,g14.4))'
                 endif
               endif
+
+              write(iout,cfmt) zchan,ipop, sta(js)%stat(jp,1,1,ji,idxmin), &
+                 sta(js)%stat(jp,1,1,ji,idxmax),zave,zrms
             endif
             if (lhovwrite) then !to print out the bins even if there are no data
-              if (llairs) then
-                write(iout,'(f7.4,i9,4(1x,g14.4))') airsfreq(jp),ipop, &
-                 sta(js)%stat(jp,1,1,ji,idxmin),sta(js)%stat(jp,1,1,ji,idxmax),   &
-                 sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny),      &
-                 sqrt( sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny) )
+              ! observed values are printed with higher accuracy
+              zave=sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny)
+              zrms=max(abs(zave),sqrt(sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny)))
+
+              if (trim(cobit(sta(js)%itm(ji)))=='datum observed value') then
+                cfmt='(f7.1,i9,4(1x,g14.6))'
               else
-                ! observed values are printed with higher accuracy
-                if (trim(cobit(sta(js)%itm(ji)))=='datum observed value') then
-                  if(ipop /= 0) then
-                    write(iout,'(f7.1,i9,4(1x,g14.6))') float(jp),ipop, &
-                     sta(js)%stat(jp,1,1,ji,idxmin),sta(js)%stat(jp,1,1,ji,idxmax),   &
-                     sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny),      &
-                     sqrt( sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny) )
-                  else
-                    write(iout,'(f7.1,i9,4(5x,f6.0))') float(jp),-9999, &
-                     -9999.,-9999., -9999., -9999.
-                  endif
-                else
-                  if(ipop /= 0) then
-                    write(iout,'(f7.1,i9,4(1x,g14.4))') float(jp),ipop, &
-                     sta(js)%stat(jp,1,1,ji,idxmin),sta(js)%stat(jp,1,1,ji,idxmax),   &
-                     sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny),      &
-                     sqrt( sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny) )
-                  else
-                    write(iout,'(f7.1,i9,4(5x,f6.0))') float(jp),-9999, &
-                     -9999.,-9999., -9999., -9999.
-                  endif
-                endif
+                cfmt='(f7.1,i9,4(1x,g14.4))'
+              endif
+              if (ipop /= 0) then
+                write(iout,cfmt) float(jp),ipop,sta(js)%stat(jp,1,1,ji,idxmin), &
+                 sta(js)%stat(jp,1,1,ji,idxmax),zave,zrms
+              else
+                write(iout,'(f7.1,i9,4(9x,f6.0))') float(jp), ipop, &
+                 -9999.,-9999., -9999., -9999.
               endif
             endif
           enddo
         endif
       else
-        write(iout,'(a)') '#bin1 bin2 bin3   number       min         max' // &
-                             '            avg            rms'
-        do jp3=1,sta(js)%nbbin3
+        if (sta(js)%nbbin3 == 0) then
+          write(iout,'(a)') '#bin1  bin2     number       min            max' // &
+                            '            avg            rms'
+        else
+          write(iout,'(a)') '#bin1  bin2  chan     number       min            max' // &
+                            '            avg            rms'
+        endif
+        lastjc=huge(lastjc)
+        do jp3=1,max(1,sta(js)%nbbin3)
+          if (llairs) then
+            jc=mairschannel(jp3+loffset(js))
+          else
+            jc=jp3+loffset(js)
+          endif
           do jp=1,sta(js)%nbbin
             do jp2=1,sta(js)%nbbin2
               ipop=sta(js)%pop(jp,jp2,jp3,ji)
               if (ipop>0) then
-                 write(iout,'(3(1x,f4.0),1x,i9,4(1x,g14.6))') &
-                  real(jp),real(jp2),real(jp3),ipop, &
-                  sta(js)%stat(jp,jp2,jp3,ji,idxmin),sta(js)%stat(jp,jp2,jp3,ji,idxmax),   &
-                  sta(js)%stat(jp,jp2,jp3,ji,idxavg)/(float(ipop)+ztiny), &
-                  sqrt(sta(js)%stat(jp,jp2,jp3,ji,idxrms)/(float(ipop)+ztiny) )
-                if (lgeowrite) then
-                  if (any(itypbufr==(/54,55/))) then ! For TOVS and ATOVS
-                     iins_nf=mod(iins,100)*1000+iins/100*1000000
-                  else
-                     iins_nf=iins
+                zave=sta(js)%stat(jp,jp2,jp3,ji,idxavg)/(float(ipop)+ztiny)
+                zrms=max(abs(zave),sqrt(sta(js)%stat(jp,jp2,jp3,ji,idxrms)/(float(ipop)+ztiny)))
+                if (lgeowrite) then  
+                  if (sta(js)%itm(ji).ne.lastitm .or. ipar.ne.lastipar .or. &
+                    &  iins_nf.ne.lastiins_nf .or. jc.ne.lastjc .or. &
+                    &  sta(js)%flagsel.ne.lastflagsel .or. ityp.ne.lastityp) then
+                     write(igeoid,'(a,i2,1x,i5,1x,i10.10,1x,i10,1x,i2,1x,i3,2F6.2)') &
+                       ' Data follows for ', &
+                       sta(js)%itm(ji),ipar,iins_nf,jc,sta(js)%flagsel,ityp, &
+                       sta(js)%sizebin,sta(js)%sizebin2
+                     lastitm=sta(js)%itm(ji)
+                     lastipar=ipar
+                     lastiins_nf=iins_nf
+                     lastflagsel=sta(js)%flagsel
+                     lastityp=ityp
+                     lastjc=jc
                   endif
-                  write(igeoid,'(2(1x,i3),1x,i9,1x,g14.6,1x,i2,1x,i5,1x,i10.10,1x,i3,1x,i2,1x,i3)') jp2,jp, &
-                       ipop, sta(js)%stat(jp,jp2,jp3,ji,idxavg)/(float(ipop)+ztiny), &
-                       sta(js)%itm(ji),ipar,iins_nf,jp3,sta(js)%flagsel,ityp
+                  write(igeoid,'(2(1x,i3),1x,i9,1x,g14.6,1x,g14.6)') jp2,jp,ipop,zave,zrms
+
+                endif
+                if (lwritestat) then
+                   zave=sta(js)%stat(jp,jp2,jp3,ji,idxavg)/(float(ipop)+ztiny)
+                   if (sta(js)%nbbin3 == 0) then
+                     write(iout,'(2(1x,f5.0),1x,i9,4(1x,g14.6))') &
+                      real(jp),real(jp2),ipop, &
+                      sta(js)%stat(jp,jp2,jp3,ji,idxmin),sta(js)%stat(jp,jp2,jp3,ji,idxmax),   &
+                      zave, zrms
+                   else 
+                     write(iout,'(2(1x,f5.0),1x,f7.0,1x,i9,4(1x,g14.6))') &
+                      real(jp),real(jp2),real(jc),ipop, &
+                      sta(js)%stat(jp,jp2,jp3,ji,idxmin),sta(js)%stat(jp,jp2,jp3,ji,idxmax),   &
+                      zave, zrms
+                   endif
                 endif
               endif
             enddo
           enddo
         enddo
       endif
-      if (.not.lhuman) write(iout,'(''END STATITEM'',i3)') ji
+      if (.not.lhuman .and. lwritestat) write(iout,'(''END STATITEM'',i3)') ji
       if (lhuman) write(iout,'(1x)')
     enddo
 
@@ -204,12 +247,13 @@ loopstat : do js=1,insdef
       if (lldata) write(iout,'(a)') '#item: ' // cobit(sta(js)%itm(ji))
       zpop=float(sum(sta(js)%pop(:,:,:,ji)))
       zpop=max(zpop,ztiny)    ! security
+      zave=sta(js)%stat(1,1,1,ji,idxavg)/zpop
+      zrms=max(abs(zave),sqrt(sta(js)%stat(1,1,1,ji,idxrms)/zpop))
       if (lhuman) then
         write(iout,'(''total population='',i12)') int(zpop)
         write(iout,'('' min='',g14.3,''    max='',g14.3)')  &
           sta(js)%stat(1,1,1,ji,idxmin),sta(js)%stat(1,1,1,ji,idxmax)
-        write(iout,'(''mean='',g14.3,''    rms='',g14.3)')  &
-          sta(js)%stat(1,1,1,ji,idxavg)/zpop,sqrt(sta(js)%stat(1,1,1,ji,idxrms)/zpop)
+        write(iout,'(''mean='',g14.3,''    rms='',g14.3)')  zave,zrms
       else             ! machines don't like pretty printouts 
         if (lldata) then
           write(iout,'(a)') &
@@ -218,11 +262,11 @@ loopstat : do js=1,insdef
           if (trim(cobit(sta(js)%itm(ji)))=='datum observed value') then
             write(iout,'(i12,4(1x,g14.6))') int(zpop), &
              sta(js)%stat(1,1,1,ji,idxmin),sta(js)%stat(1,1,1,ji,idxmax),  &
-             sta(js)%stat(1,1,1,ji,idxavg)/zpop,sqrt(sta(js)%stat(1,1,1,ji,idxrms)/zpop)
+             zave,zrms
           else
             write(iout,'(i12,4(1x,g14.3))') int(zpop), &
              sta(js)%stat(1,1,1,ji,idxmin),sta(js)%stat(1,1,1,ji,idxmax),  &
-             sta(js)%stat(1,1,1,ji,idxavg)/zpop,sqrt(sta(js)%stat(1,1,1,ji,idxrms)/zpop)
+             zave,zrms
           endif
         endif
       endif
@@ -264,17 +308,18 @@ loopstat : do js=1,insdef
       ipop=sta(js)%pop(idxtot,1,1,ji)
       write(iout,'(a)') '#      min            max' // &
                         '           average         rms'
+      zave=sta(js)%stat(1,1,1,ji,idxavg)/(float(ipop)+ztiny)
+      zrms=max(abs(zave),sqrt(sta(js)%stat(1,1,1,ji,idxrms)/(float(ipop)+ztiny)))
       write(iout,'(4(1x,g14.3))') &
-         sta(js)%stat(1,1,1,ji,idxmin),sta(js)%stat(1,1,1,ji,idxmax), &
-         sta(js)%stat(1,1,1,ji,idxavg)/(float(ipop)+ztiny), &
-         sqrt( sta(js)%stat(1,1,1,ji,idxrms)/(float(ipop)+ztiny) )
+         sta(js)%stat(1,1,1,ji,idxmin),sta(js)%stat(1,1,1,ji,idxmax),zave,zrms 
       ipop=sta(js)%pop(idxuse,1,1,ji)
       write(iout,'(a)') '#used: min            max' // &
                         '           average         rms'
+
+      zave=sta(js)%stat(2,1,1,ji,idxavg)/(float(ipop)+ztiny)
+      zrms=max(abs(zave),sqrt(sta(js)%stat(2,1,1,ji,idxrms)/(float(ipop)+ztiny)))
       write(iout,'(4(1x,g14.3))') &
-         sta(js)%stat(2,1,1,ji,idxmin),sta(js)%stat(2,1,1,ji,idxmax), &
-         sta(js)%stat(2,1,1,ji,idxavg)/(float(ipop)+ztiny), &
-         sqrt( sta(js)%stat(2,1,1,ji,idxrms)/(float(ipop)+ztiny) )
+         sta(js)%stat(2,1,1,ji,idxmin),sta(js)%stat(2,1,1,ji,idxmax),zave,zrms
       if (.not.lhuman) write(iout,'(''END STATITEM'',i3)') ji
       if (lhuman) write(iout,'(1x)')
     enddo
@@ -293,11 +338,11 @@ loopstat : do js=1,insdef
                         '            avg            rms'
       do jp=1,sta(js)%nbbin
         ipop=sta(js)%pop(jp,1,1,ji)
+        zave=sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny)
+        zrms=max(abs(zave),sqrt(sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny)))
         write(iout,'(2i9,4(1x,g14.4))') &
             jp,ipop, &
-            sta(js)%stat(jp,1,1,ji,idxmin),sta(js)%stat(jp,1,1,ji,idxmax),   &
-            sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny),      &
-            sqrt( sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny) )
+            sta(js)%stat(jp,1,1,ji,idxmin),sta(js)%stat(jp,1,1,ji,idxmax),zave,zrms
       enddo
     if (.not.lhuman) write(iout,'(''END STATITEM'',i3)') ji
     if (lhuman) write(iout,'(1x)')
@@ -313,11 +358,11 @@ loopstat : do js=1,insdef
                         '            avg            rms'
       do jp=1,sta(js)%nbbin
         ipop=sta(js)%pop(jp,1,1,ji)
+        zave=sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny)
+        zrms=max(abs(zave),sqrt(sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny)))
         write(iout,'(2i9,4(1x,g14.4))') &
             jp,ipop, &
-            sta(js)%stat(jp,1,1,ji,idxmin),sta(js)%stat(jp,1,1,ji,idxmax),   &
-            sta(js)%stat(jp,1,1,ji,idxavg)/(float(ipop)+ztiny),      &
-            sqrt( sta(js)%stat(jp,1,1,ji,idxrms)/(float(ipop)+ztiny) )
+            sta(js)%stat(jp,1,1,ji,idxmin),sta(js)%stat(jp,1,1,ji,idxmax),zave,zrms
       enddo
     if (.not.lhuman) write(iout,'(''END STATITEM'',i3)') ji
     if (lhuman) write(iout,'(1x)')
@@ -329,7 +374,7 @@ loopstat : do js=1,insdef
 
 enddo loopstat
 if (.not.lhuman) close(iout)
-    
+if (.not.lhuman) close(igeoid)
   
 return
 end

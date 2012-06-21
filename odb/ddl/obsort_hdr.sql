@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'obsort_hdr.sql'
 //
-//   Last updated:  18-May-2001
+//   Last updated:  20-Jul-2006
 //
 
 READONLY;
@@ -10,7 +10,7 @@ SET $all = 1;
 SET $pe = 0;
 
 CREATE VIEW obsort_hdr AS
-  SELECT target, "*@hdr"
+  SELECT target, seqno, "*@hdr"
     FROM index, hdr
    WHERE (   ($all = 1)
 	  OR ($all = 0 AND status.active = 1)

@@ -29,7 +29,8 @@ REAL(KIND=JPRB), intent(inout) :: pddr(kddr)
 logical, intent(in)   :: LDddr_init
 INTEGER(KIND=JPIM) :: j, obs_type, max_obstype, code_type, t
 INTEGER(KIND=JPIM) :: max_report_len, report_len
-INTEGER(KIND=JPIM) :: SATEM_NONRAD, SATEM_RAD, SATEM_ARAD,SATEM_SSMI, SATEM_REO3
+INTEGER(KIND=JPIM) :: SATEM_NONRAD, SATEM_RAD, SATEM_ARAD, &
+ &                    SATEM_SSMI, SATEM_REO3
 INTEGER(KIND=JPIM) :: Creation_Time, Creation_Date
 INTEGER(KIND=JPIM) :: itime(8), ilev, cmalength, info(2), ireps, iversion
 INTEGER(KIND=JPIM) :: nobs(JPMXOTP), iret

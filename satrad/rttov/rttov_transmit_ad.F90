@@ -1,12 +1,12 @@
 Subroutine rttov_transmit_ad( &
-     & nfrequencies, &! in
-     & nchannels,    &! in
-     & nprofiles,    &! in
-     & nlevels,      &! in
-     & channels,     &! in
-     & polarisations, &! in
-     & lprofiles,    &! in
-     & predictors,   &! in
+     & nfrequencies,    &! in
+     & nchannels,       &! in
+     & nprofiles,       &! in
+     & nlevels,         &! in
+     & channels,        &! in
+     & polarisations,   &! in
+     & lprofiles,       &! in
+     & predictors,      &! in
      & predictors_ad,   &! inout
      & aux,             &! in
      & aux_ad,          &! inout
@@ -14,7 +14,7 @@ Subroutine rttov_transmit_ad( &
      & od_layer,        &! in
      & opdp_ref,        &! in
      & transmission,    &! in
-     & transmission_ad ) ! inout 
+     & transmission_ad ) ! inout
 
   ! Description:
   ! Adjoint of rttov_transmit_tl
@@ -29,10 +29,10 @@ Subroutine rttov_transmit_ad( &
   ! Only one profile per call
   !
   ! Adjoint variables
-  ! input transmission_ad % tau_surf and transmission_ad % tau_layer 
+  ! input transmission_ad % tau_surf and transmission_ad % tau_layer
   ! set inside integrate_ad
   !
-  ! input/output aux_ad 
+  ! input/output aux_ad
   !
   ! output predictors_ad initialised inside rttov_ad (need input
   !    intent for memory allocation in calling routine)
@@ -61,7 +61,7 @@ Subroutine rttov_transmit_ad( &
   !  1.2    04/12/2003  Optimisation (J Hague and D Salmond ECMWF)
   !  1.3    26/09/2003  Modified to allow for multiple polarisations (S English)
   !         06/09/2004  Mods. for Vectorisation (D Salmond ECMWF & B Carruthers, Cray)
-  !         30/08/2006  Loop fusion for optimisation (P. Poli Meteo-France)
+  !         28/02/2005  Improved vectorisation (D Dent)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -75,18 +75,19 @@ Subroutine rttov_transmit_ad( &
 
   Use rttov_const, Only: &
        & mwcldtop       ,&
-       & sensor_id_mw   
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+       & sensor_id_mw
 
 
   Use rttov_types, Only : &
        & rttov_coef     ,&
        & predictors_Type,&
        & transmission_Type  ,&
-       & profile_aux 
+       & profile_aux
 
   Use parkind1, Only : jpim     ,jprb
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Implicit None
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !subroutine arguments:
   Integer(Kind=jpim),   Intent(in)    :: nfrequencies
@@ -98,20 +99,20 @@ Subroutine rttov_transmit_ad( &
   Integer(Kind=jpim),   Intent(in)    :: lprofiles(nfrequencies)
   Type(predictors_Type), Intent(in)    :: predictors( nprofiles )
   Type(predictors_Type), Intent(inout) :: predictors_ad( nprofiles )
-  Type(rttov_coef)     , Intent(in)    :: coef
-  Type(profile_aux)   ,  Intent(in)    :: aux( nprofiles )
-  Type(profile_aux)   ,  Intent(inout) :: aux_ad( nprofiles )
-  Real(Kind=jprb),                  Intent(in)    :: od_layer(nlevels,nchannels)
-  Real(Kind=jprb),                  Intent(in)    :: opdp_ref(nlevels,nfrequencies)
-  Type(transmission_Type),Intent(in)   :: transmission    
-  Type(transmission_Type),Intent(inout):: transmission_ad  
+  Type(rttov_coef),      Intent(in)    :: coef
+  Type(profile_aux),     Intent(in)    :: aux( nprofiles )
+  Type(profile_aux),     Intent(inout) :: aux_ad( nprofiles )
+  Real(Kind=jprb),       Intent(in)    :: od_layer(nlevels,nchannels)
+  Real(Kind=jprb),       Intent(in)    :: opdp_ref(nlevels,nfrequencies)
+  Type(transmission_Type),Intent(in)   :: transmission
+  Type(transmission_Type),Intent(inout):: transmission_ad
 
   !local variables:
   Real(Kind=jprb) :: od_layer_ad(nlevels,nfrequencies)
   Real(Kind=jprb) :: opticaldepth_ad(nlevels,nfrequencies)
   Real(Kind=jprb) :: od_surf_ad(nfrequencies)
   Real(Kind=jprb) :: tau_layer_freq(nlevels,nfrequencies) ! sat to layer transmission at each frequency
-  Real(Kind=jprb) :: tau_surf_freq_ad(nfrequencies) ! sat to surface transmission at each frequency 
+  Real(Kind=jprb) :: tau_surf_freq_ad(nfrequencies) ! sat to surface transmission at each frequency
   Real(Kind=jprb) :: tau_layer_freq_ad(nlevels,nfrequencies) ! sat to layer transmission at each frequency
   Real(Kind=jprb) :: od_singlelayer_freq_ad(nlevels,nfrequencies)
   Real(Kind=jprb),  Pointer :: debye_prof(:,:)
@@ -130,59 +131,57 @@ Subroutine rttov_transmit_ad( &
   Real(Kind=jprb) :: zbstar_ad, zbstar_sq_ad, za2star_ad, za2star_sq_ad, zdiv_ad, zgstar_ad
   Real(Kind=jprb) :: z1f_sq_z1_sq_ad, z2f_sq_z2_sq_ad
   Integer(Kind=jpim) :: II
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_AD',0,ZHOOK_HANDLE)
+
   od_layer_ad(:,:)     = 0._JPRB
-  opticaldepth_ad(:,:) = 0._JPRB
 
   !-----------------------------------------------------
   !5. Store transmittances for other polarisations
   !-----------------------------------------------------
-  
+
   tau_layer_freq_ad(:, :)       = 0.0_JPRB
   od_singlelayer_freq_ad(:, :)  = 0.0_JPRB
   tau_surf_freq_ad(:)           = 0.0_JPRB
-  
+
+!dir$ concurrent
   Do j = 1, nchannels
      freq       = polarisations(j,2)               ! Frequency index
-     kpol       = 1 + j - polarisations(freq,1)    ! Polarisation index
-     prof       = lprofiles(freq)       ! Profile index
-     If (kpol <= 2) Then
-      tau_layer_freq(:,freq) = transmission % tau_layer(:,j)      
-       tau_layer_freq_ad(:,freq) = tau_layer_freq_ad(:,freq) + transmission_ad % tau_layer(:,j)
-      od_singlelayer_freq_ad(:,freq) = od_singlelayer_freq_ad(:,freq) + &
-                                                        & transmission_ad % od_singlelayer(:,j) 
-     tau_surf_freq_ad(freq) = tau_surf_freq_ad(freq) + transmission_ad % tau_surf(j) 
-     od_surf_ad(freq) =  transmission % tau_surf(j) * tau_surf_freq_ad(freq) 
-     End If
-  End Do  
-  
+     Do lev=1, nlevels
+       tau_layer_freq(lev,freq) = transmission % tau_layer(lev,j)
+       tau_layer_freq_ad(lev,freq) = tau_layer_freq_ad(lev,freq) + transmission_ad % tau_layer(lev,j)
+       od_singlelayer_freq_ad(lev,freq) = od_singlelayer_freq_ad(lev,freq) + &
+                                                        & transmission_ad % od_singlelayer(lev,j)
+     End Do
+     tau_surf_freq_ad(freq) = tau_surf_freq_ad(freq) + transmission_ad % tau_surf(j)
+     od_surf_ad(freq) =  transmission % tau_surf(j) * tau_surf_freq_ad(freq)
+  End Do
+
   !-----------------------------------------------------
   !4. Compute optical depth and transmittance at surface
   !-----------------------------------------------------
 
   Do j = 1, nfrequencies
      prof       = lprofiles(j)
-     chan       = polarisations(j,1) 
+     chan       = polarisations(j,1)
 
      od_layer_ad(aux(prof) % nearestlev_surf,j) = od_layer_ad(aux(prof) % nearestlev_surf,j) +&
-           & od_surf_ad(j) * (1._JPRB - aux(prof) % pfraction_surf ) 
+           & od_surf_ad(j) * (1._JPRB - aux(prof) % pfraction_surf )
      od_layer_ad(aux(prof) % nearestlev_surf-1,j) = od_layer_ad(aux(prof) % nearestlev_surf-1,j) +&
-           & od_surf_ad(j) * aux(prof) % pfraction_surf 
+           & od_surf_ad(j) * aux(prof) % pfraction_surf
      aux_ad(prof) % pfraction_surf = aux_ad(prof) % pfraction_surf + od_surf_ad(j) *&
            & (  od_layer(aux(prof) % nearestlev_surf-1,chan) -    &
-              & od_layer(aux(prof) % nearestlev_surf  ,chan) ) 
+              & od_layer(aux(prof) % nearestlev_surf  ,chan) )
      od_surf_ad(j) = 0._JPRB
   End Do
 
   !-------------------------------------------
   !3. Convert optical depths to transmittances
   !-------------------------------------------
-  od_layer_ad(:,:) = od_layer_ad(:,:) + tau_layer_freq_ad(:,:) * tau_layer_freq(:,:)
 
+  od_layer_ad(:,:) = od_layer_ad(:,:) + tau_layer_freq_ad(:,:) * tau_layer_freq(:,:)
   !transmission_ad % tau_layer(:,:) = 0.
 
   !----------------------------------------
@@ -191,37 +190,48 @@ Subroutine rttov_transmit_ad( &
   ! notes: apply gamma correction; check value is sensible and constrain
   ! if necessary.
 
-  Do lev = nlevels, 2, -1
-     od_layer_ad(lev-1,:)   = od_layer_ad(lev-1,:)    + od_layer_ad(lev,:)
-     opticaldepth_ad(lev,:) = opticaldepth_ad(lev,:)  + od_layer_ad(lev,:)
-     od_layer_ad(lev,:)     = 0._JPRB
+  Do j = 1, nfrequencies
+     opticaldepth_ad(1,j) = 0._JPRB
+     Do lev = nlevels, 2, -1
+        opticaldepth_ad(lev,j) = 0._JPRB
+        od_layer_ad(lev-1,j)   = od_layer_ad(lev-1,j)    + od_layer_ad(lev,j)
+        opticaldepth_ad(lev,j) = opticaldepth_ad(lev,j)  + od_layer_ad(lev,j)
+        od_layer_ad(lev,j)     = 0._JPRB
+     End Do
   End Do
 
-  opticaldepth_ad(1,:) = opticaldepth_ad(1,:) + od_layer_ad(1,:)
-  opticaldepth_ad(:,:) = opticaldepth_ad(:,:) - od_singlelayer_freq_ad(:,:)
 
   Do j = 1, nfrequencies
      chan = channels(j)
-     opticaldepth_ad(:,j) = coef%ff_gam(chan) * opticaldepth_ad(:,j)
+  ! note that optical depth in the calculations is negative
+     if(opdp_ref(1,j) > 0.0_JPRB) then
+       opticaldepth_ad(1,j) = 0.0_JPRB
+     else
+       opticaldepth_ad(1,j) = opticaldepth_ad(1,j) + od_layer_ad(1,j)
+     endif
+     Do lev=1, nlevels
+     if(opdp_ref(lev,j) > 0.0_JPRB) then
+       opticaldepth_ad(lev,j) = 0.0_JPRB
+     else
+       opticaldepth_ad(lev,j) = opticaldepth_ad(lev,j) - od_singlelayer_freq_ad(lev,j)
+       opticaldepth_ad(lev,j) = coef%ff_gam(chan) * opticaldepth_ad(lev,j)
+     endif
+     End Do
   End Do
 
 
-  ! note that optical depth in the calculations is negative
-  Where( opdp_ref(:,:) > 0.0_JPRB )
-     opticaldepth_ad = 0.0_JPRB
-  End Where
-
-  Do j =1, nfrequencies
-     chan = channels(j)
-     prof = lprofiles(j)
-
-     !--------------------
-     !1.6 add liquid water (MW only)
-     !--------------------
-     If ( coef % id_sensor == sensor_id_mw ) Then
+  !--------------------
+  !1.6 add liquid water (MW only)
+  !--------------------
+  If ( coef % id_sensor == sensor_id_mw ) Then
+!dir$ concurrent
+     Do j = 1, nfrequencies
+        chan = channels(j)
+        prof = lprofiles(j)
         debye_prof    => aux(prof) % debye_prof
         debye_prof_ad => aux_ad(prof) % debye_prof
         If( predictors(prof) % ncloud >= 1 ) Then
+!dir$ concurrent
            Do lev = mwcldtop, nlevels
 
               ! Repeat direct code
@@ -253,9 +263,9 @@ Subroutine rttov_transmit_ad( &
               ! Now compute Adjoint code
               !opticaldepth_ad(lev,j)= opticaldepth_ad(lev,j)
               zgstar_ad = opticaldepth_ad(lev,j) *&
-                    & (-1.5_JPRB * zf * predictors ( prof ) % clw(lev)) 
+                    & (-1.5_JPRB * zf * predictors ( prof ) % clw(lev))
               predictors_ad ( prof ) % clw(lev) = predictors_ad ( prof ) % clw(lev) +&
-                    & opticaldepth_ad(lev,j) * (-1.5_JPRB * zf * zgstar) 
+                    & opticaldepth_ad(lev,j) * (-1.5_JPRB * zf * zgstar)
 
               zbstar_ad = -3.0_JPRB * zgstar_ad / zdiv
               zdiv_ad   =  3.0_JPRB * zgstar_ad * zbstar / (zdiv*zdiv)
@@ -265,7 +275,7 @@ Subroutine rttov_transmit_ad( &
               zbstar_sq_ad  = zdiv_ad
               !zdiv_ad       = 0.
 
-              za2star_ad    = 2.0_JPRB * za2star * za2star_sq_ad 
+              za2star_ad    = 2.0_JPRB * za2star * za2star_sq_ad
               !za2star_sq_ad = 0.
 
               zastar_ad     = za2star_ad
@@ -295,8 +305,8 @@ Subroutine rttov_transmit_ad( &
               !z1_prod_ad           = 0.
 
               debye_prof_ad(3,lev) = debye_prof_ad(3,lev) + zastar_ad
-              z1_den_ad            =              -zf_sq  * zastar_ad 
-              z2_den_ad            =              -zf_sq  * zastar_ad 
+              z1_den_ad            =              -zf_sq  * zastar_ad
+              z2_den_ad            =              -zf_sq  * zastar_ad
               !zastar_ad            = 0.
 
               z2_div_ad     = z2_div_ad  + z45_dif * z2_den_ad
@@ -328,89 +338,224 @@ Subroutine rttov_transmit_ad( &
               !z34_dif_ad           = 0.
 
               debye_prof_ad(2,lev) = debye_prof_ad(2,lev) + z2_sq_ad *&
-                    & 2.0_JPRB * debye_prof(2,lev) 
+                    & 2.0_JPRB * debye_prof(2,lev)
               !z2_sq_ad             = 0.
 
               debye_prof_ad(1,lev) = debye_prof_ad(1,lev) + z1_sq_ad *&
-                    & 2.0_JPRB * debye_prof(1,lev) 
+                    & 2.0_JPRB * debye_prof(1,lev)
               !z1_sq_ad             = 0.
 
            End Do
         Endif
-     End If
+     End Do
+  End If
+  !-----------
+  !1.5 add CO2
+  !-----------
 
-     !-----------
-     !1.5 add CO2
-     !-----------
-
-     If ( coef%nco2 > 0 ) Then
+  If ( coef%nco2 > 0 ) Then
+     Do j = 1, nfrequencies
+        chan = channels(j)
+        prof = lprofiles(j)
         Do lev=nlevels, 1, -1
 
            predictors_ad( prof ) % co2(:,lev) =&
                     & predictors_ad( prof ) % co2(:,lev) +&
-                    & coef%co2(lev,chan,:) * opticaldepth_ad(lev,j) 
+                    & coef%co2(lev,chan,:) * opticaldepth_ad(lev,j)
 
         End Do
-     End If
+     End Do
+  End If
 
-     !------------------------------
-     !1.4 add Water Vapour Continuum
-     !------------------------------
+  !------------------------------
+  !1.4 add Water Vapour Continuum
+  !------------------------------
 
-     If ( coef%nwvcont > 0 ) Then
+  If ( coef%nwvcont > 0 ) Then
+     Do j = 1, nfrequencies
+        chan = channels(j)
+        prof = lprofiles(j)
         Do lev=nlevels, 1, -1
 
            predictors_ad( prof ) % wvcont(:,lev) =&
                     & predictors_ad( prof ) % wvcont(:,lev) +&
-                    & coef%wvcont(lev,chan,:) * opticaldepth_ad(lev,j) 
+                    & coef%wvcont(lev,chan,:) * opticaldepth_ad(lev,j)
 
         End Do
-     End If
+     End Do
+  End If
 
-     !-------------
-     !1.3 add ozone
-     !-------------
+  !-------------
+  !1.3 add ozone
+  !-------------
 
+  Do j = 1, nfrequencies
+     chan = channels(j)
+     prof = lprofiles(j)
      If ( coef%nozone > 0 ) Then
+        If ( coef%nozone == 11 ) Then
 !dir$ concurrent
-!cdir select(vector)
-        Do lev=nlevels, 1, -1
+             Do lev=nlevels, 1, -1
+                predictors_ad( prof ) % ozone(1,lev) =&
+                       & predictors_ad( prof ) % ozone(1,lev) +&
+                       & coef%ozone(lev,chan,1) * opticaldepth_ad(lev,j)
+                predictors_ad( prof ) % ozone(2,lev) =&
+                       & predictors_ad( prof ) % ozone(2,lev) +&
+                       & coef%ozone(lev,chan,2) * opticaldepth_ad(lev,j)
+                predictors_ad( prof ) % ozone(3,lev) =&
+                       & predictors_ad( prof ) % ozone(3,lev) +&
+                       & coef%ozone(lev,chan,3) * opticaldepth_ad(lev,j)
+                predictors_ad( prof ) % ozone(4,lev) =&
+                       & predictors_ad( prof ) % ozone(4,lev) +&
+                       & coef%ozone(lev,chan,4) * opticaldepth_ad(lev,j)
+                predictors_ad( prof ) % ozone(5,lev) =&
+                       & predictors_ad( prof ) % ozone(5,lev) +&
+                       & coef%ozone(lev,chan,5) * opticaldepth_ad(lev,j)
+                predictors_ad( prof ) % ozone(6,lev) =&
+                       & predictors_ad( prof ) % ozone(6,lev) +&
+                       & coef%ozone(lev,chan,6) * opticaldepth_ad(lev,j)
+                predictors_ad( prof ) % ozone(7,lev) =&
+                       & predictors_ad( prof ) % ozone(7,lev) +&
+                       & coef%ozone(lev,chan,7) * opticaldepth_ad(lev,j)
+                predictors_ad( prof ) % ozone(8,lev) =&
+                       & predictors_ad( prof ) % ozone(8,lev) +&
+                       & coef%ozone(lev,chan,8) * opticaldepth_ad(lev,j)
+                predictors_ad( prof ) % ozone(9,lev) =&
+                       & predictors_ad( prof ) % ozone(9,lev) +&
+                       & coef%ozone(lev,chan,9) * opticaldepth_ad(lev,j)
+                predictors_ad( prof ) % ozone(10,lev) =&
+                       & predictors_ad( prof ) % ozone(10,lev) +&
+                       & coef%ozone(lev,chan,10) * opticaldepth_ad(lev,j)
+                predictors_ad( prof ) % ozone(11,lev) =&
+                       & predictors_ad( prof ) % ozone(11,lev) +&
+                       & coef%ozone(lev,chan,11) * opticaldepth_ad(lev,j)
+              End Do
+        Else
            Do ii=1,coef%nozone
-             predictors_ad( prof ) % ozone(ii,lev) =&
-                    & predictors_ad( prof ) % ozone(ii,lev) +&
-                    & coef%ozone(lev,chan,ii) * opticaldepth_ad(lev,j) 
+!dir$ concurrent
+             Do lev=nlevels, 1, -1
+                predictors_ad( prof ) % ozone(ii,lev) =&
+                       & predictors_ad( prof ) % ozone(ii,lev) +&
+                       & coef%ozone(lev,chan,ii) * opticaldepth_ad(lev,j)
+              End Do
            End Do
-        End Do
+        End If
      End If
 
-     !--------------------
-     !1.2 add water vapour
-     !--------------------
+  !--------------------
+  !1.2 add water vapour
+  !--------------------
 
 !dir$ concurrent
-!cdir select(vector)
-     Do lev=nlevels, 1, -1
-       Do ii=1,coef%nwater
-        predictors_ad( prof ) % watervapour(ii,lev) =&
-                 & predictors_ad( prof ) % watervapour(ii,lev) +   &
-                 & coef%watervapour(lev,chan,ii) * opticaldepth_ad(lev,j) 
-       End Do
-     End Do
-
-     !--------------------------
-     !1.1 start with mixed gases
-     !--------------------------
-
+     If (coef%nwater == 15) then
+        Do lev=nlevels, 1, -1
+           predictors_ad( prof ) % watervapour(1,lev) =&
+                    & predictors_ad( prof ) % watervapour(1,lev) +   &
+                    & coef%watervapour(lev,chan,1) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(2,lev) =&
+                    & predictors_ad( prof ) % watervapour(2,lev) +   &
+                    & coef%watervapour(lev,chan,2) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(3,lev) =&
+                    & predictors_ad( prof ) % watervapour(3,lev) +   &
+                    & coef%watervapour(lev,chan,3) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(4,lev) =&
+                    & predictors_ad( prof ) % watervapour(4,lev) +   &
+                    & coef%watervapour(lev,chan,4) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(5,lev) =&
+                    & predictors_ad( prof ) % watervapour(5,lev) +   &
+                    & coef%watervapour(lev,chan,5) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(6,lev) =&
+                    & predictors_ad( prof ) % watervapour(6,lev) +   &
+                    & coef%watervapour(lev,chan,6) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(7,lev) =&
+                    & predictors_ad( prof ) % watervapour(7,lev) +   &
+                    & coef%watervapour(lev,chan,7) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(8,lev) =&
+                    & predictors_ad( prof ) % watervapour(8,lev) +   &
+                    & coef%watervapour(lev,chan,8) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(9,lev) =&
+                    & predictors_ad( prof ) % watervapour(9,lev) +   &
+                    & coef%watervapour(lev,chan,9) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(10,lev) =&
+                    & predictors_ad( prof ) % watervapour(10,lev) +   &
+                    & coef%watervapour(lev,chan,10) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(11,lev) =&
+                    & predictors_ad( prof ) % watervapour(11,lev) +   &
+                    & coef%watervapour(lev,chan,11) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(12,lev) =&
+                    & predictors_ad( prof ) % watervapour(12,lev) +   &
+                    & coef%watervapour(lev,chan,12) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(13,lev) =&
+                    & predictors_ad( prof ) % watervapour(13,lev) +   &
+                    & coef%watervapour(lev,chan,13) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(14,lev) =&
+                    & predictors_ad( prof ) % watervapour(14,lev) +   &
+                    & coef%watervapour(lev,chan,14) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % watervapour(15,lev) =&
+                    & predictors_ad( prof ) % watervapour(15,lev) +   &
+                    & coef%watervapour(lev,chan,15) * opticaldepth_ad(lev,j)
+        End Do
+     Else
+        Do ii=1,coef%nwater
 !dir$ concurrent
-!cdir select(vector)
-     Do lev=nlevels, 1, -1
+          Do lev=nlevels, 1, -1
+            predictors_ad( prof ) % watervapour(ii,lev) =&
+                     & predictors_ad( prof ) % watervapour(ii,lev) +   &
+                     & coef%watervapour(lev,chan,ii) * opticaldepth_ad(lev,j)
+          End Do
+        End Do
+     End if
+
+  !--------------------------
+  !1.1 start with mixed gases
+  !--------------------------
+
+     If (coef%nmixed == 10)then
+!dir$ concurrent
+        Do lev=nlevels, 1, -1
+           predictors_ad( prof ) % mixedgas(1,lev) =&
+                    & predictors_ad( prof ) % mixedgas(1,lev) +&
+                    & coef%mixedgas(lev,chan,1) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % mixedgas(2,lev) =&
+                    & predictors_ad( prof ) % mixedgas(2,lev) +&
+                    & coef%mixedgas(lev,chan,2) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % mixedgas(3,lev) =&
+                    & predictors_ad( prof ) % mixedgas(3,lev) +&
+                    & coef%mixedgas(lev,chan,3) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % mixedgas(4,lev) =&
+                    & predictors_ad( prof ) % mixedgas(4,lev) +&
+                    & coef%mixedgas(lev,chan,4) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % mixedgas(5,lev) =&
+                    & predictors_ad( prof ) % mixedgas(5,lev) +&
+                    & coef%mixedgas(lev,chan,5) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % mixedgas(6,lev) =&
+                    & predictors_ad( prof ) % mixedgas(6,lev) +&
+                    & coef%mixedgas(lev,chan,6) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % mixedgas(7,lev) =&
+                    & predictors_ad( prof ) % mixedgas(7,lev) +&
+                    & coef%mixedgas(lev,chan,7) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % mixedgas(8,lev) =&
+                    & predictors_ad( prof ) % mixedgas(8,lev) +&
+                    & coef%mixedgas(lev,chan,8) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % mixedgas(9,lev) =&
+                    & predictors_ad( prof ) % mixedgas(9,lev) +&
+                    & coef%mixedgas(lev,chan,9) * opticaldepth_ad(lev,j)
+           predictors_ad( prof ) % mixedgas(10,lev) =&
+                    & predictors_ad( prof ) % mixedgas(10,lev) +&
+                    & coef%mixedgas(lev,chan,10) * opticaldepth_ad(lev,j)
+        End Do
+     Else
        Do ii=1,coef%nmixed
-        predictors_ad( prof ) % mixedgas(ii,lev) =&
-                 & predictors_ad( prof ) % mixedgas(ii,lev) +&
-                 & coef%mixedgas(lev,chan,ii) * opticaldepth_ad(lev,j) 
+!dir$ concurrent
+         Do lev=nlevels, 1, -1
+          predictors_ad( prof ) % mixedgas(ii,lev) =&
+                   & predictors_ad( prof ) % mixedgas(ii,lev) +&
+                   & coef%mixedgas(lev,chan,ii) * opticaldepth_ad(lev,j)
+         End Do
        End Do
-     End Do
+     End if
   End Do
-  IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_AD',1,ZHOOK_HANDLE)
 
+
+IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_AD',1,ZHOOK_HANDLE)
 End Subroutine rttov_transmit_ad

@@ -1,5 +1,7 @@
 #-- VPP5000 (tested)
 
+ARCH=vpp5000
+
 FC=frt
 FCFLAGS=\
 -Sw -Wp,-DVPP,-DVPP50000,-DADDRESS64,-D_ABI64 -ADoQm -Karraystack1 \

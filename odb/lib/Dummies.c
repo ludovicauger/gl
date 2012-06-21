@@ -6,20 +6,13 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <signal.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 
 /* General do-nothing routine */
 
 void 
 Dummies() { }
-
-#ifdef NEED_ABOR1_DUMMY
-void abor1_(const char *s, int slen)
-{
-  fprintf(stderr,"***Error in abor1_: Calling abort ...\n");
-  raise(SIGABRT);
-  exit(1);
-}
-#endif /* NEED_ABOR1_DUMMY */
 
 #ifdef NEED_PB_ROUTINES
 /* In case PB-routines are still involved ... */
@@ -145,10 +138,72 @@ codb_pause_()
   (void) pause(); 
 }
 
+void 
+codb_raise_(const int *sig)
+{
+  raise(*sig);
+}
+
+void 
+codb_sleep_(const int *seconds)
+{
+  sleep(*seconds);
+}
+
 void
-codb_system_(const char *s, 
+codb_wait_(const int *pid, const int *nohang, int *rc)
+{
+  /* CALL CODB_WAIT(-1, 1, iret)   ! Wait any (child) process-id to finish, but do not hang/block */
+  /* CALL CODB_WAIT(ipid, 0, iret) ! Wait until process-id ipid to finished */
+  /* 
+   *rc contains the process-id that has finished, 
+   or -1 in error --> abort, 
+   or 0 if no-hang was used but process has not yet finished
+  */
+  int status;
+  if (*nohang) {
+    *rc = waitpid(*pid, &status, WNOHANG);
+  }
+  else {
+    *rc = waitpid(*pid, &status, 0);
+  }
+  if (*rc < 0) {
+    fprintf(stderr,
+	    "***Error in codb_wait_(pid=%d, nohang=%d) --> retcode = %d\n",
+	    *pid, *nohang, *rc);
+    raise(SIGABRT);
+  }
+}
+
+void 
+codb_subshell_(const char *cmd, int *pid
+	       /* Hidden argument */
+	       ,int cmdlen) 
+{
+  *pid = fork();
+  if (*pid == 0) { /* slave process */
+    char *s = malloc(cmdlen+1);
+    int rc;
+    memcpy(s,cmd,cmdlen);
+    s[cmdlen] = '\0';
+    rc = system(s);
+    fflush(stdout);
+    fflush(stderr);
+    free(s);
+    _exit(rc);
+  }
+  else if (*pid < 0) {
+    fprintf(stderr,
+	    "***Error in codb_subshell_('%*.*s'): Unable to fork --> retcode = %d\n",
+	    cmdlen,cmdlen,cmd,*pid);
+    raise(SIGABRT);
+  }
+}
+
+void
+codb_system_(const char *s
 	     /* Hidden argument */
-	     int slen) 
+	     ,int slen) 
 {
   char *p = malloc(slen+1);
   if (!p) {

@@ -27,6 +27,7 @@ Module rttov_const
   !  1.5   18/09/2003  Added coefficients for cloud absorption properties (P Francis)
   !  1.6   15/10/2003  Added new sections in parameter files for scatt   (F Chevallier)
   !  1.7   23/11/2003  Added new definitions of polarisations 2.1 (S English)
+  !        24/03/2006  Increased pmax to 1200.0 hPa to accomodate high pressures in low resolution runs (R Engelen)
   !
 
   !1.1 general
@@ -649,7 +650,7 @@ Module rttov_const
   Real(Kind=jprb), Parameter :: clwmax = 1.0_JPRB         ! kg/kg  
   Real(Kind=jprb), Parameter :: clwmin = 0.0_JPRB         ! kg/kg
   ! Surface Pressure
-  Real(Kind=jprb), Parameter :: pmax   = 1100.0_JPRB      ! surface pressure hPa
+  Real(Kind=jprb), Parameter :: pmax   = 1200.0_JPRB       ! surface pressure hPa
   Real(Kind=jprb), Parameter :: pmin   = 400.0_JPRB       ! hPa
   ! Surface Wind
   Real(Kind=jprb), Parameter :: wmax   =  100.0_JPRB      ! surface wind speed (m/s)

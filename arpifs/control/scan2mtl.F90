@@ -115,10 +115,10 @@ USE RANDOM_NUMBERS, ONLY : GAUSSIAN_DISTRIBUTION
 USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
  & YT0,YT1,YT5  
 USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
-USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YGFLC
+USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YGFLC,YGHG
 USE YOMHCP,  ONLY : LAVALOC
 USE RANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
-USE MODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR, GPFGMODERR
+USE MODEL_ERROR, ONLY: NTYPE_MODERR, LFGMODERR, GPMODERR, GPFGMODERR
 
 IMPLICIT NONE
 
@@ -144,9 +144,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slextpol1.intfb.h"
 #include "vec2gp.intfb.h"
 #include "save_test4dinc.intfb.h"
-#include "addmodbias.intfb.h"
-#include "addmoderr.intfb.h"
-#include "weak_constraint_tl.intfb.h"
+#include "add_modbias.intfb.h"
+#include "add_modbias_tl.intfb.h"
 
 !    -------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
@@ -211,9 +210,6 @@ IF (LSPRT) THEN
 !$OMP END PARALLEL DO
 ENDIF
 
-!*       3.3  Weak Constraints 4D-Var
-IF (LMODERR.AND.NTYPE_MODERR==1.AND.LLMODEL) CALL WEAK_CONSTRAINT_TL
-
 !*       3.4 Save linear fields for inner/outer loop tests
 IF (LTESTINC .AND. NSIM4D==NSIM4DL) THEN
   CALL SAVE_TEST4DINC(NSTEP)
@@ -267,8 +263,8 @@ IF (CDCONF(6:6) == 'V') THEN
            & GMV5(1,1,1,IBL),GMV5S(1,1,IBL),GFL5(1,1,1,IBL),&
            & ZOBBUF5,'COBS')  
 
-          IF (LMODERR.AND.NTYPE_MODERR==3) THEN
-            CALL ADDMODBIAS(ICEND,IBL,JKGLO,ZOBBUF5,GPFGMODERR)
+          IF (LMODERR.AND.LFGMODERR.AND.NTYPE_MODERR==3) THEN
+            CALL ADD_MODBIAS(ICEND,IBL,JKGLO,ZOBBUF5,GPFGMODERR(1))
           ENDIF
         ENDIF
 
@@ -280,7 +276,7 @@ IF (CDCONF(6:6) == 'V') THEN
          & ZOBBUF1,'COBSTL')  
 
         IF (LMODERR.AND.NTYPE_MODERR==3) THEN
-          CALL ADDMODBIAS(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR)
+          CALL ADD_MODBIAS_TL(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR(1))
         ENDIF
 
       ELSE
@@ -383,10 +379,12 @@ ELSEIF (CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B') THEN
     CALL VEC2GP (CDCONF(6:6),ICEND,JKGLO,&
      & GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL),&
      & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
-     & GMV(1,1,YT0%MVOR,IBL),GFL(1,1,YO3%MP,IBL),GMVS(1,YT0%MSP,IBL),&
+     & GMV(1,1,YT0%MVOR,IBL),GFL(1,1,YO3%MP,IBL),&
+     & GFL(1,1,1,IBL),GMVS(1,YT0%MSP,IBL),&
      & GMV5(1,1,YT5%MU,IBL),GMV5(1,1,YT5%MV,IBL),&
      & GMV5(1,1,YT5%MT,IBL),GFL5(1,1,YQ%MP5,IBL),&
      & GMV5(1,1,YT5%MVOR,IBL),GFL5(1,1,YO3%MP5,IBL),&
+     & GFL5(1,1,1,IBL),&
      & GMV5S(1,YT5%MSP,IBL),OROG(IOFF),ZPERTTS(IOFF))  
   ENDDO
 !$OMP END PARALLEL DO
@@ -400,13 +398,7 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (CDCONF(4:4) /= '0') THEN
-
-!*       5.1  Gridpoint Model
   CALL GP_MODEL_TL(CDCONF)
-
-!*       5.2  Model Error Forcing
-  IF (LMODERR.AND.NTYPE_MODERR==2.AND.LLMODEL) CALL ADDMODERR
-
 ENDIF
 
 !    -------------------------------------------------------------------

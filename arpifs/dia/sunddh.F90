@@ -66,6 +66,9 @@ SUBROUTINE SUNDDH
 !     05-06-25 F. Bouyssel: Lopez's prognostic scheme
 !     06-03-23 T.Kovacic : AROME physics and common dynamics-physics interface 
 !     06-01-25 F. Bouyssel: Change default of NHDQLNFP
+!     JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
+!     JJMorcrette 20060807 PP of VIMD
+!     05-09-26 S. Serrar: NDHVFS and NDHFFS incremented to include GHG + SF6 diagnostics
 !     --------------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -98,10 +101,11 @@ USE YOMSDDH  , ONLY : NHDQLNVA ,NHDQLNTD ,NHDQLNFD ,NHDQLNFP ,&
  & NHDPASTP ,LHDQLN   ,LHDADD   ,LHDPAS  
 USE YOEPHY   , ONLY : LAGPHY   ,LEPCLD
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMDPHY  , ONLY : NCSS    ,NCSI     ,NCSNEC   ,NTILES
+USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES
+USE SURFACE_FIELDS  , ONLY : YSP_SBD
 USE YOMPHY   , ONLY : LCONDWT ,LPROCLD  , LRAYFM, & 
  &  NPHY     ,JPHYARO
-USE YOM_YGFL , ONLY : NGFL_EXT
+USE YOM_YGFL , ONLY : NGFL_EXT, LGHGSFC, NGHG , YTRAC
 USE YOMARPHY , ONLY : LMPA, LMICRO, LTURB, LKFBCONV, LBUFLUX
 USE YOMARAR  , ONLY : LOWARM
 
@@ -392,12 +396,17 @@ IF (LECMWF) THEN
 
   NDHVS =  NDHVTLS*NTILES+&
    & (NDHVTSS+NDHVSSS)*NCSNEC+&
-   & (NDHVTTS+NDHVWLS)*NCSS+&
+   & (NDHVTTS+NDHVWLS)*YSP_SBD%NLEVS+&
    & NDHVTIS*NCSI+NDHVIIS  
   
 !      number of free-style variables
+! GHG fields included in DDH if present (if NGHG/=0)
 
-  NDHVFS = 17
+  NDHVFS = 17 + NGHG
+
+! SF6 included in DDH if present 
+
+  if(ANY(YTRAC(:)%IGRBCODE==210182)) NDHVFS=NDHVFS+1 
 
 ELSE
 
@@ -428,13 +437,24 @@ IF (LECMWF) THEN
 
   NDHFSP =  NDHFTLS*NTILES+&
    & (NDHFTSS+NDHFSSS)*NCSNEC+&
-   & (NDHFTTS+NDHFWLS)*NCSS+&
+   & (NDHFTTS+NDHFWLS)*YSP_SBD%NLEVS+&
    & NDHFTIS*NCSI+NDHFIIS  
   
 !      number of free-style fuxes
 
 !  NDHFFS = 18
-  NDHFFS = 21
+!  NDHFFS = 21
+! add PARCS and TINC
+!  NDHFFS = 23
+!-- add VIMD , TSRC and TTRC
+  NDHFFS = 26
+
+!    add 3 CO2 surface flux variables when LGHGSFC = .T
+  IF(LGHGSFC) NDHFFS = NDHFFS + 3_JPIM
+
+!    add SF6 surface flux if present
+  IF(ANY(YTRAC(:)%IGRBCODE==210182)) NDHFFS = NDHFFS + 1_JPIM
+
 
 ELSE
 

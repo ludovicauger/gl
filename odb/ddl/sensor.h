@@ -5,4 +5,7 @@ SET $msu       =  1;
 SET $ssu       =  2;
 SET $amsua     =  3;
 SET $amsub     =  4;
+SET $tmi       =  9;
+SET $ssmis     = 10;
+SET $amsre     = 17;
 SET $meteosat  = 20;

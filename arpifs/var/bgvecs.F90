@@ -67,8 +67,9 @@ USE YOMCT0   , ONLY : LFDBOP   ,LOBS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC ,&
- & LBGTRUNC ,LBGM     ,NSSBGV_COUNT, LANOBS  
+ & LBGTRUNC ,LBGM     ,NSSBGV_COUNT, LANOBS  , LMODERR
 USE YOMJG    , ONLY : LSUBBG    ,NOFCEF, N_SPJB_VARS, SPJB_VARS_INFO
+USE YOMSPJB  , ONLY : SPJB
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMFCEB  , ONLY : FCEBUF
 USE YOMANEB  , ONLY : NANEBQ   ,NANEBVO  ,ANEBUF
@@ -80,8 +81,10 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMGRB   , ONLY : NGRBVO, NGRBQ
 USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
 USE RANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
+USE MODEL_ERROR, ONLY: NTYPE_MODERR, MSTEPERR, SPMODERR, GPMODERR
 USE RANDOM_NUMBERS
 USE CONTROL_VECTORS
+USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 
@@ -93,7 +96,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
 type(control_vector) :: YL_ZCHI_DV
 
 INTEGER(KIND=JPIM) :: iendc, IOUTTYPE, ipct, istc, jk, jkglo, jlev, jn, &
-                    & ISEED, JFIELD, IOFF
+                    & ISEED, JFIELD, IOFF, iweak
 
 LOGICAL :: LL131TL, llfdbop, LLOBS, LLPPTSF
 
@@ -117,6 +120,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrmlpp.intfb.h"
 #include "sualldfi.intfb.h"
 #include "sudealldfi.intfb.h"
+#include "abor1.intfb.h"
+#include "weak_constraint_tl.intfb.h"
+#include "add_moderr_tl.intfb.h"
 !==============================================================
 #include "spnorm.intfb.h"
 !==============================================================
@@ -179,7 +185,7 @@ IF (NBGVECS > 0) THEN
 !--- generate random vector in control space (and update ISEED)
 
     CALL GSTATS(1958,0)
-    CALL RANDOM_CTLVEC (YL_ZCHI_DV,.TRUE.,.FALSE.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,ISEED)
+    CALL RANDOM_CTLVEC (YL_ZCHI_DV,.TRUE.,.true.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,ISEED)
     YL_ZCHI_DV%data = YL_ZCHI_DV%data * YRSCALPSQRT%data
     CALL GSTATS(1958,1)
 
@@ -188,9 +194,22 @@ IF (NBGVECS > 0) THEN
     LSUBBG = .false.
     call CHAVARIN (YL_ZCHI_DV)
     LSUBBG = .true.
+
+    IF (LMODERR) THEN
+      iweak=MSTEPERR(0)
+      IF (NTYPE_MODERR==1.AND.iweak>0) THEN
+        CALL ABOR1('BGVECS: not ready for weak constraint')
+        CALL WEAK_CONSTRAINT_TL
+      ENDIF
+      IF (NTYPE_MODERR==4.AND.iweak>0) THEN
+        CALL ADD_MODERR_TL(SPMODERR(iweak),GPMODERR(iweak))
+      ENDIF
+    ENDIF
+
+
 !===========================================================
 write (nulout,*) 'in bgvecs, after chavarin: jb norms are:'
-CALL SPNORM(1)
+CALL SPECTRAL_NORM(SPJB,'BGVECS Jb')
 write (nulout,*) 'in bgvecs, after chavarin: SPA norms are:'
 CALL SPNORM(0)
 !===========================================================

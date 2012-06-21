@@ -98,6 +98,7 @@ module rttov_types
   Real(Kind=jprb), Pointer :: p(:)      ! full-level model pressure (hPa)
   Real(Kind=jprb), Pointer :: ph(:)     ! half-level model pressure (hPa)
   Real(Kind=jprb), Pointer :: t(:)      ! temperature (K)
+  Real(Kind=jprb), Pointer :: q(:)      ! specific humidity (ppmv)
   Real(Kind=jprb), Pointer :: cc(:)     ! cloud cover
   Real(Kind=jprb), Pointer :: clw(:)    ! cloud liquid water (kg/kg)
   Real(Kind=jprb), Pointer :: ciw(:)    ! cloud ice water (kg/kg)

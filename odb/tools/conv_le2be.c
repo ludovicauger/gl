@@ -35,7 +35,7 @@ l2b_double(unsigned int d[], int n)
   }
 }
 
-main()
+int main()
 {
   for (;;) {
     double in, out;
@@ -45,5 +45,6 @@ main()
     l2b_double((unsigned int *)&out, sizeof(double)/sizeof(unsigned int));
     fwrite(&out, sizeof(out), 1, stdout);
   }
+  return 0;
 }
 

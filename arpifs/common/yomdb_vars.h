@@ -27,8 +27,10 @@ REAL(KIND=JPRB)   , pointer :: sathdr(:,:) ! sometimes TARGET
 REAL(KIND=JPRB)   , pointer :: robody(:,:)
 !***  for obs-setup retrievals obs_boxes, obatabs, mkglobstab, suobarea, ecset, smtov
 REAL(KIND=JPRB),    pointer :: robsu(:,:)
-!***  link between header & body
+!***  link between header & body (the length is normally NROWS_ROBHDR + 1)
 INTEGER(KIND=JPIM), pointer :: mlnkh2b(:)
+!***  The "JOBS" of the given "JBODY" (the length is normally NROWS_ROBODY)
+INTEGER(KIND=JPIM), pointer :: mbodyjobs(:)
 !***  ddrs
 REAL(KIND=JPRB), pointer :: robddr(:,:)
 !*** dynamic mdb-pointers
@@ -185,8 +187,8 @@ INTEGER(KIND=JPIM) :: mdb1bsts ! 'skintemp_1@ssmi' !c
 !%INTEGER(KIND=JPIM) :: mdb1b2qs ! 'q2m_1@ssmi_slev'
 !%INTEGER(KIND=JPIM) :: mdb1bpws ! 'pwc_1@ssmi_slev'
 !%INTEGER(KIND=JPIM) :: mdb1bcls ! 'clw_1@ssmi_slev'
-INTEGER(KIND=JPIM) :: mdb1bsus ! 'u10m_1@ssmi' !c
-INTEGER(KIND=JPIM) :: mdb1bsvs ! 'v10m_1@ssmi' !c
+INTEGER(KIND=JPIM) :: mdb1bsus(2) ! 'u10m[2]@ssmi' !n
+INTEGER(KIND=JPIM) :: mdb1bsvs(2) ! 'v10m[2]@ssmi' !n
 !%INTEGER(KIND=JPIM) :: mdb1a2qs ! 'q2m_2@ssmi_slev'
 !%INTEGER(KIND=JPIM) :: mdb1apws ! 'pwc_2@ssmi_slev'
 !%INTEGER(KIND=JPIM) :: mdb1acls ! 'clw_2@ssmi_slev'
@@ -295,6 +297,12 @@ INTEGER(KIND=JPIM) :: mdbro3clc ! 'cloud_cover@reo3'
 INTEGER(KIND=JPIM) :: mdbro3cp ! 'cloud_top_press@reo3'
 INTEGER(KIND=JPIM) :: mdbro3qr ! 'quality_retrieval@reo3'
 INTEGER(KIND=JPIM) :: mdbro3nl ! 'number_layers@reo3'
+INTEGER(KIND=JPIM) :: mdbaersoz ! 'solar_zenith@reo3'
+INTEGER(KIND=JPIM) :: mdbaersoa ! 'solar_azimuth@reo3'
+INTEGER(KIND=JPIM) :: mdbaerstz ! 'satellite_zenith@reo3'
+INTEGER(KIND=JPIM) :: mdbaersta ! 'satellite_azimuth@reo3'
+INTEGER(KIND=JPIM) :: mdbaersii ! 'snow_ice_indicator@reo3'
+INTEGER(KIND=JPIM) :: mdbaerstf ! 'surface_type_indicator@reo3'
 INTEGER(KIND=JPIM) :: mdb_source_at_desc    ! 'source@desc' 
 INTEGER(KIND=JPIM) :: mdb_version_at_desc   ! 'version@desc' 
 INTEGER(KIND=JPIM) :: mdb_acl_at_desc       ! 'acl@desc' 
@@ -419,7 +427,8 @@ INTEGER(KIND=JPIM) :: mdb_rad_bias_at_ssmi_body ! 'rad_bias@ssmi_body' !n
 INTEGER(KIND=JPIM) :: mdb_checksum_at_hdr ! 'checksum@hdr'
 !*** New item for radio occultation SBH [27/10/2004]
 INTEGER(KIND=JPIM) :: mdbradcurv            ! 'radcurv@hdr'
-INTEGER(KIND=JPIM) :: mdb_limb_azimuth      ! sbh 27-10-2004
+INTEGER(KIND=JPIM) :: mdb_limb_azimuth      ! limb_azimuth@hdr sbh 27-10-2004
+INTEGER(KIND=JPIM) :: mdb_undulation        ! undulation@hdr sbh 21-01-2006
 INTEGER(KIND=JPIM) :: mdb_anaprop_at_radar_body
 INTEGER(KIND=JPIM) :: mdb_antenht_at_radar_station
 INTEGER(KIND=JPIM) :: mdb_beamwidth_at_radar_station
@@ -448,6 +457,11 @@ INTEGER(KIND=JPIM) :: mdb_type_at_radar_station
 INTEGER(KIND=JPIM) :: mlnk_sat2radar_station(2)
 INTEGER(KIND=JPIM) :: mlnk_sat2radar(2)
 INTEGER(KIND=JPIM) :: mlnk_radar2radar_body(2)
+INTEGER(KIND=JPIM) :: mdbtbv   ! 'tbvalue@body'
+INTEGER(KIND=JPIM) :: mdbtbvtl ! 'tbvaluetl@body'
+INTEGER(KIND=JPIM) :: mdbtbvad ! 'tbvaluetl@body'
+INTEGER(KIND=JPIM) :: mdbtb_flag ! 'tbflag@hdr'
+INTEGER(KIND=JPIM) :: mdb_ifov_numb ! 'ifovnumb@hdr'
 !*** New item for radar
 INTEGER(KIND=JPIM) :: mdb_qmod_at_radar(jpmx_radar_niv)     ! 'qmod@radar'
 INTEGER(KIND=JPIM) :: mdb_zsimp_at_radar(jpmx_radar_niv)    ! 'zsimp@radar'
@@ -482,3 +496,8 @@ INTEGER(KIND=JPIM) :: mdb_enda_count_at_body  ! 'enda_count@body'
 
 !*** Dialing country code for the future speedup of SELECT ... WHERE inside(lat,lon,'country_name') [28/09/2005/SS]
 INTEGER(KIND=JPIM) :: mdbccode ! 'country_code@hdr'
+!*** New items added for new table reo3_body by Antje Dethof [20/02/2006]
+INTEGER(KIND=JPIM) :: mdb_nak_at_reo3_body ! 'nak@reo3_body'
+INTEGER(KIND=JPIM) :: mdb_pak_at_reo3_body(jpmx_ak) ! 'pak@reo3_body'
+INTEGER(KIND=JPIM) :: mdb_wak_at_reo3_body(jpmx_ak) ! 'wak@reo3_body'
+INTEGER(KIND=JPIM) :: mlnk_reo32reo3_body(2)

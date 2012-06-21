@@ -296,7 +296,7 @@ PRINT *,"Finished reading input"
 
   IF(l_hov) THEN
 
-    print*,'Calling template_hov, creating file :',file_nc_hov
+    print*,'Calling template_hov, creating file :',TRIM(file_nc_hov)
     CALL template_hov(file_nc_hov,satellite,sensor,codetype,expver,tslot_h,&
                       l_bcor_ext                                          ,&
                       nselect,isel_chan,midtime,dlat_h                    ,&
@@ -316,7 +316,7 @@ PRINT *,"Finished reading input"
   IF (l_geomean) THEN
 
       IF (lgeo_weekly) THEN
-         print*,'Calling template_geo, creating weekly file :',file_nc_geo_w
+         print*,'Calling template_geo, creating weekly file :',TRIM(file_nc_geo_w)
          CALL template_geo(file_nc_geo_w,satellite,sensor,codetype,expver    ,&
                            midtime,tslot_h,l_bcor_ext                        ,&
                            nselect,isel_chan,lgeo_tslot                      ,&
@@ -333,7 +333,7 @@ PRINT *,"Finished reading input"
          ENDIF
       ENDIF
       IF (lgeo_monthly) THEN
-         print*,'Calling template_geo, creating monthly file :',file_nc_geo_m
+         print*,'Calling template_geo, creating monthly file :',TRIM(file_nc_geo_m)
          CALL template_geo(file_nc_geo_m,satellite,sensor,codetype,expver    ,&
                            midtime,tslot_h,l_bcor_ext                        ,&
                            nselect,isel_chan,lgeo_tslot                      ,&
@@ -359,7 +359,7 @@ PRINT *,"Finished reading input"
   
   IF(l_history) THEN
 
-    print*,'Calling template_hist, creating file :',file_nc_hist
+    print*,'Calling template_hist, creating file :',TRIM(file_nc_hist)
     CALL template_hist(file_nc_hist,satellite,sensor,codetype,expver    ,&
                       tslot_h,midtime,l_bcor_ext                        ,&
                       nselect,isel_chan,narea,nsurf,isel_surf           ,&

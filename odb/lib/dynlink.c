@@ -1,4 +1,5 @@
 #include "odb.h"
+#include "cdrhook.h"
 
 extern char *IOresolve_env(const char *str); /* from libioassign.a */
 
@@ -24,7 +25,7 @@ fixenv(const char *name, const char *value)
 typedef struct _ODB_StatFunc {
   char *dbname;
   char *viewname;
-  ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables, int it);
+  ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables, int it, int add_vars);
   struct _ODB_StatFunc *next;
 } ODB_StatFunc;
 
@@ -39,9 +40,9 @@ typedef struct _Dyn_Handles {
   char *so_file;
   union {
     void *entry;
-    ODB_Funcs *(*func)(void *V, ODB_Pool *pool, int *ntables, int it);
+    ODB_Funcs *(*func)(void *V, ODB_Pool *pool, int *ntables, int it, int add_vars);
   } u;
-  ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables, int it);
+  ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables, int it, int add_vars);
   struct _Dyn_Handles *next;
 } Dyn_Handles;
 
@@ -105,8 +106,9 @@ PRIVATE char *dlerror(void) { return dl_errmsg; }
 PUBLIC void
 ODB_addstatfunc(const char *dbname,
 		const char *viewname,
-		ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables, int it))
+		ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables, int it, int add_vars))
 {
+  DRHOOK_START(ODB_addstatfunc);
   if (dbname && anchor) {
     ODB_StatFunc *pst;
     boolean found = 0;
@@ -117,7 +119,7 @@ ODB_addstatfunc(const char *dbname,
 	    strequ(pst->viewname, viewname) &&
 	    strequ(pst->dbname, dbname)) {
 	  found = 1;
-	break;
+	  break;
 	}
       }
     }
@@ -143,6 +145,7 @@ ODB_addstatfunc(const char *dbname,
       pst->next = NULL;
     }
   }
+  DRHOOK_END(0);
 }
 
 
@@ -158,6 +161,7 @@ ODB_linkview_static(const int *handle,
   ODB_StatFunc *st = NULL;
   ODB_Pool *p;
   DECL_FTN_CHAR(viewname);
+  DRHOOK_START(ODB_linkview_static);
 
   ALLOC_FTN_CHAR(viewname);
 
@@ -183,14 +187,16 @@ ODB_linkview_static(const int *handle,
 
   if (st) {
     /* Anchor the static view and register it to the pools it belongs to */
+    int inumt = get_max_threads_();
+    int add_vars = 1;
     FORPOOL {
       if (p->inuse && p->handle == Handle) {
-	int inumt = get_max_threads_();
 	int it;
 	for (it = 1; it <= inumt ; it++) {
-	  ODB_Funcs *pf = st->anchor(NULL, p, NULL, it);
+	  ODB_Funcs *pf = st->anchor(NULL, p, NULL, it, add_vars);
 	  ODB_add_funcs(p, pf, it);
 	} /* for (it = 1; it <= inumt ; it++) */
+	add_vars = 0;
       }
     } /* FORPOOL */
   }
@@ -199,6 +205,7 @@ ODB_linkview_static(const int *handle,
   FREE_FTN_CHAR(viewname);
   
   *retcode = rc;
+  DRHOOK_END(0);
 }
 
 
@@ -213,6 +220,8 @@ ODB_linkdb_static(const char *dbname,
   ODB_StatFunc *st = NULL;
   ODB_StatFunc *pst;
   DECL_FTN_CHAR(dbname);
+  DRHOOK_START(ODB_linkdb_static);
+
   ALLOC_FTN_CHAR(dbname);
 
   for (pst = first_st; pst != NULL; pst = pst->next) {
@@ -227,12 +236,13 @@ ODB_linkdb_static(const char *dbname,
 
   if (st) {
     /* Get no. of TABLEs (indepedent of pools) */
-    st->anchor(NULL, NULL, &rc, 0);
+    st->anchor(NULL, NULL, &rc, 0, 0);
   }
 
   /* finish: */
   FREE_FTN_CHAR(dbname);
   *retcode = rc;
+  DRHOOK_END(0);
 }
 
 
@@ -241,12 +251,14 @@ ODB_create_pool_static(int handle,
 		       const char *dbname, 
 		       int poolno, 
 		       int is_new,
-		       int io_method)
+		       int io_method,
+		       int add_vars)
 {
   ODB_Pool *p = NULL;
+  DRHOOK_START(ODB_create_pool_static);
 
   if (dbname) {
-    ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables, int it) = NULL;
+    ODB_Funcs *(*anchor)(void *V, ODB_Pool *pool, int *ntables, int it, int add_vars) = NULL;
     ODB_StatFunc *pst;
 
     for (pst = first_st; pst != NULL; pst = pst->next) {
@@ -273,7 +285,7 @@ ODB_create_pool_static(int handle,
       p->pm = ODB_get_poolmask_by_handle(handle);
 
       p->add_var = ODB_add_var;
-      anchor(&func, p, NULL, 0);
+      anchor(&func, p, NULL, 0, add_vars);
       
       p->load = func.load;
       p->store = func.store;
@@ -284,9 +296,12 @@ ODB_create_pool_static(int handle,
       
       p->next = NULL;
       p->inuse = 1;
+
+      put_poolreg(handle, poolno, p);
     }
   }
 
+  DRHOOK_END(0);
   return p;
 }
 
@@ -332,6 +347,7 @@ codb_makeview_(const int  *handle,
   DECL_FTN_CHAR(orderby);
   DECL_FTN_CHAR(set);
   DECL_FTN_CHAR(query);
+  DRHOOK_START(codb_makeview_);
 
   if (ODBstatic_mode) {
     rc = -1; /* N/A in static mode */
@@ -471,6 +487,7 @@ codb_makeview_(const int  *handle,
   FREE_FTN_CHAR(query);
 
   *retcode = rc;
+  DRHOOK_END(0);
 }
 
 
@@ -628,7 +645,7 @@ link_dynamically(const char *dbname,
 
   if (!viewname) {
     /* Get no. of TABLEs (indepedent of pools) */
-    dynlink->anchor(NULL, NULL, &rc, 0);
+    dynlink->anchor(NULL, NULL, &rc, 0, 0);
   }
 
  finish:
@@ -752,10 +769,11 @@ codb_linkview_(const int *handle,
   Dyn_Handles *dynlink = NULL;
   ODB_Pool *p;
   DECL_FTN_CHAR(viewname);
+  DRHOOK_START(codb_linkview_);
 
   if (ODBstatic_mode) {
-    ODB_linkview_static(handle, viewname, retcode, viewname_len);
-    return;
+    ODB_linkview_static(handle, viewname, &rc, viewname_len);
+    goto finish;
   }
 
   ALLOC_FTN_CHAR(viewname);
@@ -790,14 +808,16 @@ codb_linkview_(const int *handle,
 
   if (dynlink) {
     /* Anchor the dynamic view and register it to the pools it concerns */
+    int inumt = get_max_threads_();
+    int add_vars = 0;
     FORPOOL {
       if (p->inuse && p->handle == Handle) {
-	int inumt = get_max_threads_();
 	int it;
 	for (it = 1; it <= inumt ; it++) {
-	  ODB_Funcs *pf = dynlink->anchor(NULL, p, NULL, it);
+	  ODB_Funcs *pf = dynlink->anchor(NULL, p, NULL, it, add_vars);
 	  ODB_add_funcs(p, pf, it);
 	} /* for (it = 1; it <= inumt ; it++) */
+	add_vars = 0;
       }
     } /* FORPOOL */
   }
@@ -806,6 +826,7 @@ codb_linkview_(const int *handle,
   FREE_FTN_CHAR(viewname);
   
   *retcode = rc;
+  DRHOOK_END(0);
 }
 
 
@@ -818,10 +839,11 @@ codb_linkdb_(const char *dbname,
   int rc = 0;
   Dyn_Handles *dynlink = NULL;
   DECL_FTN_CHAR(dbname);
+  DRHOOK_START(codb_linkdb_);
 
   if (ODBstatic_mode) {
-    ODB_linkdb_static(dbname, retcode, dbname_len);
-    return;
+    ODB_linkdb_static(dbname, &rc, dbname_len);
+    goto finish;
   }
 
   ALLOC_FTN_CHAR(dbname);
@@ -878,6 +900,7 @@ codb_linkdb_(const char *dbname,
   FREE_FTN_CHAR(dbname);
   
   *retcode = rc;
+  DRHOOK_END(0);
 }
 
 
@@ -886,12 +909,15 @@ ODB_create_pool(int handle,
 		const char *dbname, 
 		int poolno, 
 		int is_new,
-		int io_method)
+		int io_method,
+		int add_vars)
 {
   ODB_Pool *p = NULL;
+  DRHOOK_START(ODB_create_pool);
 
   if (ODBstatic_mode) {
-    return ODB_create_pool_static(handle, dbname, poolno, is_new, io_method);
+    p = ODB_create_pool_static(handle, dbname, poolno, is_new, io_method, add_vars);
+    goto finish;
   }
 
   if (dbname) {
@@ -969,7 +995,7 @@ ODB_create_pool(int handle,
     p->pm = ODB_get_poolmask_by_handle(handle);
 
     p->add_var = ODB_add_var;
-    (void) dynlink->anchor(&func, p, NULL, 0);
+    (void) dynlink->anchor(&func, p, NULL, 0, add_vars);
 
     p->load = func.load;
     p->store = func.store;
@@ -981,10 +1007,13 @@ ODB_create_pool(int handle,
     p->next = NULL;
     p->inuse = 1;
 
+    put_poolreg(handle, poolno, p);
+
     FREE(dollar_path);
   }
 
  finish:
 
+  DRHOOK_END(0);
   return p;
 }

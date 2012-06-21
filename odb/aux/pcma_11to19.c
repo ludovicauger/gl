@@ -198,6 +198,7 @@ pcma_11to19_driver(int method,
   int noffset = 0;
   unsigned int *Offset = NULL;
   int prec = method - 10;
+  DRHOOK_START(pcma_11to19_driver);
 
   if (prec < 1) {
     prec = 1;
@@ -267,6 +268,7 @@ pcma_11to19_driver(int method,
   /* finish: */
   if (!pbuf) FREE(packed_data);
 
+  DRHOOK_END(0);
   return rc;
 }
 
@@ -424,6 +426,7 @@ upcma_11to19_driver(int method,
   int rc = 0;
   int nwrt = 0;
   int replen;
+  DRHOOK_START(upcma_11to19_driver);
 
   replen = lencma;
   if (fp_out) { /* backward compatibility */
@@ -500,5 +503,6 @@ upcma_11to19_driver(int method,
 
   if (fp_out) nwrt = fwrite(cma, sizeof(double), lencma, fp_out);
 
+  DRHOOK_END(0);
   return rc;
 }

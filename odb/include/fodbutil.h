@@ -36,11 +36,7 @@
 
 #else
 
-#if defined(NAG) || defined(NEC) 
- ERROR No datatype given
-#else
-#error No datatype given
-#endif
+  ERROR in programming : No datatype given (should never have ended up here)
 
 #endif
 
@@ -235,10 +231,10 @@ loc = 0
 if (present(cluster_start)) cluster_start = 0
 if (present(cluster_end)) cluster_end = 0
 
-if (n <= 0) return
-if (ksta > kend) return
-if (ksta < 1 .or. ksta > n) return
-if (kend < 1 .or. kend > n) return
+if (n <= 0) goto 9999
+if (ksta > kend) goto 9999
+if (ksta < 1 .or. ksta > n) goto 9999
+if (kend < 1 .or. kend > n) goto 9999
 
 low  = ksta
 high = kend
@@ -254,24 +250,28 @@ if (present(index)) then
     else ! Match found
       loc = k
       if (present(cluster_start)) then
-        cluster_start = loc
-        do k=loc-1,ksta,-1
-          if (refval > v(index(k))) then
-            cluster_start = k + 1
-            exit
-          endif
-        enddo
+        if (refval > v(index(ksta))) then
+          cluster_start = loc
+          do k=loc-1,ksta,-1
+            if (refval > v(index(k))) exit
+            cluster_start = k
+          enddo
+        else
+          cluster_start = ksta
+        endif
       endif
       if (present(cluster_end)) then
-        cluster_end = loc
-        do k=loc+1,kend
-          if (refval < v(index(k))) then
-            cluster_end = k - 1
-            exit
-          endif
-        enddo
+        if (refval < v(index(kend))) then
+          cluster_end = loc
+          do k=loc+1,kend
+            if (refval < v(index(k))) exit
+            cluster_end = k
+          enddo
+        else
+          cluster_end = kend
+        endif
       endif
-      return
+      goto 9999
     endif
   enddo ! do while (low <= high)
 else
@@ -285,29 +285,35 @@ else
     else ! Match found
       loc = k
       if (present(cluster_start)) then
-        cluster_start = loc
-        do k=loc-1,ksta,-1
-          if (refval > v(k)) then
-            cluster_start = k + 1
-            exit
-          endif
-        enddo
+        if (refval > v(ksta)) then
+          cluster_start = loc
+          do k=loc-1,ksta,-1
+            if (refval > v(k)) exit
+            cluster_start = k
+          enddo
+        else
+          cluster_start = ksta
+        endif
       endif
       if (present(cluster_end)) then
-        cluster_end = loc
-        do k=loc+1,kend
-          if (refval < v(k)) then
-            cluster_end = k - 1
-            exit
-          endif
-        enddo
+        if (refval < v(kend)) then
+          cluster_end = loc
+          do k=loc+1,kend
+            if (refval < v(k)) exit
+            cluster_end = k
+          enddo
+        else
+          cluster_end = kend
+        endif
       endif
-      return
+      goto 9999
     endif
   enddo ! do while (low <= high)
 endif
 
 loc = 0
+
+9999 continue
 
 END FUNCTION
 

@@ -5,6 +5,7 @@
 	fort2c.c
 */
 #include "fort2c.h"
+#include <stdio.h>
 
 char *fcd2char(fortchar)
 _fcd fortchar;

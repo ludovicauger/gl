@@ -6,7 +6,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,NTMAX
 USE YOMCT0   , ONLY : NPRTRW
 USE YOMLEG   , ONLY : RW       ,RMU
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,NPROCM   ,&
  & MYSETV  
@@ -15,7 +15,6 @@ USE MPL_MODULE
 USE YOMJG , ONLY : SPJB_VARS_INFO
 USE YOMGRB , ONLY : NGRBO3
 
-#ifdef DOC
 !**** *SUJBCOSU* - Enforce compactly supported correlations
 
 !     Purpose. Smooth out ghost increments and spectral sampling noise.
@@ -76,8 +75,9 @@ USE YOMGRB , ONLY : NGRBO3
 !     01-11-08 E.Holm     : Fix for compact support
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!     K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive
+!       definite.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -89,7 +89,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVP(KLEV,KLEV,0:KNUMB-1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVO3(KLEV,KLEV,0:KNUMB-1) 
-!        Arguments
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZPNM0(NDGNH,2*NTMAX),ZPNM0_TP(2*NTMAX,NDGNH)
 REAL(KIND=JPRB) :: ZCORSP(0:NSMAX),ZCORGP(NDGLG),ZDIF(0:NSMAX)
 
@@ -100,9 +102,12 @@ INTEGER(KIND=JPIM) :: IOF, JGL, JFIL, JLEV1, JLEV2, JJ, JK, JL, JN, IVARMAX, IDI
 INTEGER(KIND=JPIM) :: JROC,ISENDSETA,IBFLEN,IMSGLEN,IRECV,ISEND,ITAG
 REAL(KIND=JPRB) :: ZASY, ZD1, ZD2, ZFACT(NDGLG), ZMU1, ZMU2, ZSYM
 
-!    INTEGER FUNCTIONS
+LOGICAL :: LLEVI,LLEVN,LLEVZ
+
 INTEGER(KIND=JPIM) :: MYSENDSET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "trans_inq.h"
@@ -111,6 +116,10 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "eigenmd.intfb.h"
 #include "set2pe.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUJBCOSU',0,ZHOOK_HANDLE)
 
 !     -----------------------------------------------------------------
 !     Note the links with the notations of Courtier et al 97, part I :
@@ -126,7 +135,7 @@ END INTERFACE
 !        0. Initializations
 
 !        0.1 Masking coefficients for grid point structure
-IF (LHOOK) CALL DR_HOOK('SUJBCOSU',0,ZHOOK_HANDLE)
+
 ZD1=4000._JPRB
 ZD2=ZD1*1.5_JPRB
 IF ((ZD1<0.0_JPRB).OR.(ZD2>20000._JPRB).OR.(ZD2<0.0_JPRB).OR.(ZD2>20000._JPRB)&
@@ -218,7 +227,19 @@ VAR_LOOP : DO JFIL=4,IVARMAX
 
     ZMAT(:,:)=ZCOV(:,:,JN) 
     IF (KPRT>=2) WRITE(NULOUT,*) 'SUJBCOSU - eigenvalues matrix',JN
-    CALL EIGENMD(ZMAT,ZVEC,ZVAL,IDIM)
+    CALL EIGENMD(ZMAT,ZVEC,ZVAL,IDIM,LLEVI,LLEVN,LLEVZ)
+
+    IF (LLEVI) THEN
+      WRITE(NULERR,*) ' SUJBCOSU: ZMAT has at least one not real eigenvalue.'
+      WRITE(NULERR,*) ' for total wavenumber =',JN
+    ENDIF
+    IF (LLEVN) THEN
+      WRITE(NULERR,*) ' SUJBCOSU: ZMAT has at least one real eigenvalue < 0.'
+      WRITE(NULERR,*) ' for total wavenumber =',JN
+    ENDIF
+    IF (LLEVI.OR.LLEVN) CALL FLUSH(NULERR)
+    IF (LLEVI.OR.LLEVN) CALL ABOR1(' SUJBCOSU: ABOR1 nr 1a')
+
     ZVALSQRT(:)=SQRT(ZVAL(:))
     ZVEC_TP(:,:)=TRANSPOSE(ZVEC(:,:))
     DO JJ=1,IDIM
@@ -359,6 +380,8 @@ VAR_LOOP : DO JFIL=4,IVARMAX
 
 ENDDO VAR_LOOP
 CALL GSTATS(1991,1)
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJBCOSU',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBCOSU

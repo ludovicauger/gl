@@ -56,17 +56,14 @@ SUBROUTINE POST_THINNER(KLEN,CD_MODE,&
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Dethof      05-Aug-2004 CY28 introduce thinning for REO3 data
-
+!     14/07/2006  Niels Bormann   ECMWF   Move HIRS cloud detection to HRETR 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMANCS  , ONLY :      RDEGREES
 USE YOMNMEV  , ONLY : ND1EVENT 
-USE YOMVNMB  , ONLY : NVNUMB
-USE YOMTVRAD , ONLY : MSENSOR_HIRS, &
- & MXSENSOR,CHSENSOR  
+USE YOMTVRAD , ONLY : MXSENSOR,CHSENSOR  
 USE YOMCOCTP , ONLY : NGTHRB, NSTRO3
 USE YOMDB
 USE YOMOBS
@@ -80,11 +77,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYPE_RQ
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSENSOR_RQ 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVNM_RQ 
 !     LOCAL VARIABLES
-INTEGER(KIND=JPIM) ::  ISENSOR, ICHAN, IOBSTYPE, ILEN, ICOUNT, IDPTU, ICDTYPE
+INTEGER(KIND=JPIM) ::  ISENSOR, IOBSTYPE, ILEN, ICOUNT, IDPTU, ICDTYPE
 INTEGER(KIND=JPIM) :: IRSTA(KLEN,4),INADA,ICV(KLEN)
-INTEGER(KIND=JPIM) :: JBODY,JOBS,J,ICHANC,ICHC
-REAL(KIND=JPRB) ,DIMENSION(20)   :: ZVBGDEP             
-INTEGER(KIND=JPIM)  ,DIMENSION(20)   :: ICHLA               
+INTEGER(KIND=JPIM) :: JBODY,JOBS,J
+!REAL(KIND=JPRB) ,DIMENSION(20)   :: ZVBGDEP             
+!INTEGER(KIND=JPIM)  ,DIMENSION(20)   :: ICHLA               
 CHARACTER(LEN=8) :: CL_CDSENSOR
 
 LOGICAL, DIMENSION(KLEN) :: LL_ACTIVE,LL_TYPE
@@ -95,7 +92,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "gersta_v.intfb.h"
-#include "hirs_cld.intfb.h"
 #include "ngenada.intfb.h"
 
 #include "fcobs.h"
@@ -204,76 +200,10 @@ IF(ICOUNT == 0)  GO TO 8
 !        3.       LOOP OVER OBSERVATIONS
 !                 ----------------------
 
-IF(KVNM_RQ == -1 ) THEN
-  IF(KSENSOR_RQ == MSENSOR_HIRS) THEN
-
-!*          6.4.2.0 REJECT THE INDIVIDUAL HIRS CLOUDY DATUM
-
-    DO J = 1,ILEN
-      IF(LL_ACTIVE(J)) THEN
-        IF(LL_PRINT) THEN
-          WRITE(NULOUT,'('' '',I10,1X,I5,1X,2(F15.2,1X))') &
-           & ROBHDR(J,MDBONM),&
-           & J,&
-           & ROBHDR(J,MDBLAT)*RDEGREES,ROBHDR(J,MDBLON)*RDEGREES  
-          CALL FLUSH(NULOUT)
-        ENDIF
-        ICHANC=0
-        ICHLA(:)=0
-        DO JBODY=MLNKH2B(J),MLNKH2B(J+1)-1
-          IF(LL_PRINT) THEN
-            WRITE(NULOUT,'('' BEFORE HIRS_CLD'',2(I5,1X),2(F15.2,1x))') &
-             & ROBODY(JBODY,MDBVNM),NINT(ROBODY(JBODY,MDBPPP)),&
-             & ROBODY(JBODY,MDBVAR),ROBODY(JBODY,MDBOMF)  
-          ENDIF
-          IF(ROBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
-          ICHAN=NINT(ROBODY(JBODY,MDBPPP))
-          IF(ICHAN >= 1 .AND. ICHAN <= 15) THEN
-            ZVBGDEP(ICHAN)= ROBODY(JBODY,MDBOMF)
-            ICHANC=ICHANC+1
-          ENDIF
-
-!            if all channels there and chan 15
-
-          IF(ICHANC == 15 .AND. ICHAN == 15)THEN
-            CALL HIRS_CLD(ZVBGDEP,ICHC,ICHLA)
-            IF(LL_PRINT) THEN
-              WRITE(NULOUT,'('' CALL HIRS_CLD'',I5,1X,2(F15.2,1x))') &
-               & NINT(ROBODY(JBODY,MDBPPP)),&
-               & ROBODY(JBODY,MDBVAR),ROBODY(JBODY,MDBOMF)  
-              WRITE(NULOUT,'('' '',20(I2,1x))') ICHLA
-            ENDIF
-          ENDIF
-        ENDDO
-        DO JBODY = MLNKH2B(J),MLNKH2B(J+1)-1
-          IF(ROBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
-          ICHAN=NINT(ROBODY(JBODY,MDBPPP))
-          IF(ICHAN < 1 ) CYCLE
-          IF(ICHAN > 15 ) CYCLE
-
-!  reject cloudy data
-
-          IF(ICHLA(ICHAN) == 1 )THEN
-            IF(LL_PRINT) THEN
-              WRITE(NULOUT,'('' '',I10,1X,2(I5,1X),2(F15.2,1X),I5,1X,F15.2)') &
-               & ROBHDR(J,MDBONM),&
-               & J,j,&
-               & ROBHDR(J,MDBLAT)*RDEGREES,ROBHDR(J,MDBLON)*RDEGREES,&
-               & NINT(ROBODY(JBODY,MDBPPP)),&
-               & ROBODY(JBODY,MDBVAR)  
-              CALL FLUSH(NULOUT)
-            ENDIF
-            ROBODY(JBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(JBODY,MDBDSTA))
-            ROBODY(JBODY,MDBDEV1) = ZCHEV1        ( ROBODY(JBODY,MDBDEV1),ND1EVENT(13))
-          ENDIF
-        ENDDO 
-      ENDIF
-    ENDDO
-  ENDIF
+IF(KVNM_RQ /= -1 ) THEN
 
 !       6.4.2.1 Thinning of INDIVIDUAL DATUM, if KVNM_RQ set
 
-ELSE
   DO J = 1,ICOUNT
     IF(.NOT.LL_ACTIVE(J)) THEN
       DO JBODY = MLNKH2B(J),MLNKH2B(J+1)-1

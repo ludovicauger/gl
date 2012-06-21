@@ -16,7 +16,7 @@ integer handle
 
 !  Load the ODB data into a big array
 
-khandle = ODB_open(odbfiletype, 'READONLY', ntotchunk)
+khandle = ODB_open(trim(odbfiletype), 'READONLY', ntotchunk)
 print*,'iniodb: number of pools=',ntotchunk
 
 return

@@ -60,6 +60,7 @@ SUBROUTINE PPOBSACAD(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KSET,KOBSTYPE,KCOUNT,&
 !     P. Moll     99/10/15 : Put Apache and ACHMT in cy22 (for MF)
 !     W.Sadiki    00/11/10 : modif pour appels odb
 !     R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud      01-Jul-2006 Revised surface fields
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +73,7 @@ USE YOMCST   , ONLY : RG
 USE YOMPHY1  , ONLY : EWFC     ,GWFC
 USE YOMPHY2  , ONLY : HTCLS    ,HVCLS
 USE YOMPHY   , ONLY : LSOLV    ,LFGEL
-USE YOMDPHY  , ONLY : NVCLIV
+USE SURFACE_FIELDS, ONLY : YSD_VVD
 USE YOMCOCTP , ONLY : NSYNOP
 USE GOMS     , ONLY : YGOMEC
 
@@ -179,7 +180,7 @@ ENDIF
 
 LLDCLS=.FALSE.
 LLDHMT=.TRUE.
-LLDZ0H= LSOLV .AND. NVCLIV >= 8
+LLDZ0H= LSOLV .AND. YSD_VVD%NUMFLDS >= 8
 
 ! Calculs preliminaires pour le schema sol-vegetation (WFC,HV)
 IF ( LSOLV ) THEN

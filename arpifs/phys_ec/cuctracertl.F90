@@ -216,7 +216,7 @@ DO JN=1,KTRAC
 !                  ----------------------
 
     DO JK=KLEV-1,3,-1
-       IK=MIN(KLEV,JK+1)
+       IK=JK+1
        DO JL=KIDIA,KFDIA
         IF ( LLCUMASK(JL,JK) ) THEN
           ZERATE5=PMFU5(JL,JK)-PMFU5(JL,IK)+PUDRATE5(JL,JK)

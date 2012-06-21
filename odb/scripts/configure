@@ -8,17 +8,22 @@ alias cp='\cp'
 alias ln='\ln'
 alias ls='\ls'
 alias mv='\mv'
+alias cat='\cat'
 
-USAGE="Usage: $0 [-a ARCH]"
+USAGE="Usage: $0 [-t] [-j #ntasks] [-a arch] [ARCH=arch]"
 
 errflg=0
-
+timestamp=0
+ntasks=2 # Use at least 2 processes to compile ODB database (KNOWN_DBS) libs [if gmake]
+has_gmake=0
 arch=${ARCH:=none}
 
-while getopts a:  option
+while getopts a:j:t  option
 do
   case $option in
     a) arch=$OPTARG;;
+    j) ntasks=$OPTARG;;
+    t) timestamp=1;;
    \?) errflg=1;;
   esac
 done
@@ -28,16 +33,43 @@ if [[ $errflg -ne 0 ]] ; then
   exit 1
 fi
 
+shift $(expr $OPTIND - 1)
+
+if [[ $# -ge 1 ]]; then
+  for arg in $*
+  do
+    name=$(echo "$arg" | perl -pe 's/^(\S+)=.*/$1/')
+    value=$(echo "$arg" | perl -pe 's/^\S+=(.*)/$1/')
+    if [[ "$name" = "ARCH" ]] ; then
+      arch="$value"
+    #elif .. # add more whenever necessary
+    fi
+  done  
+fi
+ 
 export ARCH=$arch
 
 makearch=make.$ARCH
 makerootdir=make.rootdir
 
 rm -f $makearch
+
+if [[ ! -f odb/scripts/$makearch ]] ; then
+  echo "***Error: No architecture depended makefile 'odb/scripts/$makearch'. Check your \$ARCH."  >&2
+  if [[ -d odb/scripts ]] ; then
+    cd odb/scripts
+    echo ">>> You can choose from the following make.<arch> files (in $(pwd))" >&2
+    ls make.* >&2
+  fi
+  exit 2
+fi
+
 ln -s odb/scripts/$makearch .
 
 rm -f makefile make.dep.none make.extra make_depend make_install make_fclibs 
-rm -f make_lib make_shlib mygrep
+rm -f make_lib make_shlib mygrep create_odbglue test_arch make.all
+rm -f timestamp.c notimestamp.x parse_log.pl create_static_stubb
+
 ln -s odb/scripts/makefile .
 ln -s odb/scripts/make.dep.none .
 ln -s odb/scripts/make.extra .
@@ -47,15 +79,39 @@ ln -s odb/scripts/make_fclibs .
 ln -s odb/scripts/make_lib .
 ln -s odb/scripts/make_shlib .
 ln -s odb/scripts/mgrep mygrep
+ln -s odb/scripts/create_odbglue .
+ln -s odb/scripts/create_static_stubb .
+ln -s odb/scripts/test_arch .
+ln -s odb/scripts/make.all .
+ln -s odb/scripts/timestamp.c .
+ln -s odb/scripts/notimestamp.x .
+ln -s odb/scripts/parse_log.pl .
+
 chmod a+rx odb/scripts/make_depend
 chmod a+rx odb/scripts/make_install
 chmod a+rx odb/scripts/make_fclibs
 chmod a+rx odb/scripts/make_lib
 chmod a+rx odb/scripts/make_shlib
 chmod a+rx odb/scripts/mgrep
+chmod a+rx odb/scripts/create_odbglue
+chmod a+rx odb/scripts/create_static_stubb
+chmod a+rx odb/scripts/test_arch
+chmod a+rx odb/scripts/notimestamp.x
+chmod a+rx odb/scripts/parse_log.pl
 
 rm -f $makerootdir
-echo "ROOTDIR=." > $makerootdir
+echo "ROOTDIR=."       >  $makerootdir
+echo "TIMESTAMP_DIR=." >> $makerootdir
+
+if [[ $timestamp -eq 1 ]] ; then # turn timestamping ON (by default OFF)
+  echo 'TIMESTAMPER_OPTS='                                >> $makerootdir
+  echo 'TIMESTAMP_EXE=$(TIMESTAMP_DIR)/timestamp.x'       >> $makerootdir
+  echo 'TIMESTAMPER=$(TIMESTAMP_EXE) $(TIMESTAMPER_OPTS)' >> $makerootdir
+else
+  echo 'TIMESTAMPER_OPTS=__NO_TIMESTAMPS__'               >> $makerootdir
+  echo 'TIMESTAMP_EXE=$(TIMESTAMP_DIR)/notimestamp.x'     >> $makerootdir
+  echo 'TIMESTAMPER=$(TIMESTAMP_EXE) $(TIMESTAMPER_OPTS)' >> $makerootdir
+fi
 
 if [[ -f $makearch ]] ; then
   #-- Search for ARCH, if any
@@ -81,12 +137,14 @@ if [[ -f $makearch ]] ; then
   egrep '^(ifeq|MAKE=gmake)' $makearch >/dev/null 2>&1 || rc=$?
   if [[ $rc -eq 0 ]] ; then # GNU-make syntax found
     echo "MAKE=gmake" >>   $makerootdir
+    has_gmake=1
   else                      # Use regular 'make' unless 'whence gmake' finds the real McCoy
     mccoy=$(whence gmake || echo "")
     if [[ "$mccoy" = "" ]] || [[ ! -x "$mccoy" ]] ; then
       echo "MAKE=make"  >>   $makerootdir
     else
       echo "MAKE=$mccoy"  >>   $makerootdir
+      has_gmake=1
     fi
   fi
 fi
@@ -110,3 +168,21 @@ else
 fi
 
 $make ARCH=$ARCH depend
+
+if [[ -f ./ODB_FCLIBS ]] ; then
+  echo "ODB_FCLIBS=$(cat ./ODB_FCLIBS)" >> $makerootdir
+fi
+
+if [[ $timestamp -eq 1 ]] ; then # turn timestamping ON (by default OFF)
+  echo 'TIMESTAMPER_OPTS='                                >> $makerootdir
+  echo 'TIMESTAMP_EXE=$(TIMESTAMP_DIR)/timestamp.x'       >> $makerootdir
+  echo 'TIMESTAMPER=$(TIMESTAMP_EXE) $(TIMESTAMPER_OPTS)' >> $makerootdir
+else
+  echo 'TIMESTAMPER_OPTS=__NO_TIMESTAMPS__'               >> $makerootdir
+  echo 'TIMESTAMP_EXE=$(TIMESTAMP_DIR)/notimestamp.x'     >> $makerootdir
+  echo 'TIMESTAMPER=$(TIMESTAMP_EXE) $(TIMESTAMPER_OPTS)' >> $makerootdir
+fi
+
+if [[ $has_gmake -eq 1 && $ntasks -gt 1 ]] ; then
+  echo "PARALLEL_GMAKE=-j $ntasks" >> $makerootdir
+fi

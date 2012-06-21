@@ -129,7 +129,7 @@ pcma_alloc(Packbuf *pbuf, int count)
 #include <sys/fs/vfl.h>
 #endif
 
-#if (defined CRAY) || (defined SX4) || (defined NECSX)
+#if defined(CRAY) || (defined NECSX)
 #include <sys/statfs.h>
 #define STATVFS statfs
 #define STAT_FS(p,pb) statfs(p,pb,sizeof(struct statfs),0)

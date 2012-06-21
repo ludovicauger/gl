@@ -41,6 +41,7 @@ SUBROUTINE GP_MODEL_AD(CDCONF)
 !     C. Temperton 03-12-22: Fix for the case LSFLAG=F, LSPRT=T
 !   03-03-2006  R.Brozkova set T1 arrays to zero for security (extension zone problem)
 !   05-04-2006  M. Jidane  : CY31 Phasing
+!   01-08-2006  D. Salmond : 4D-Var rain assimilation
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -66,11 +67,17 @@ USE YOMSLREP , ONLY : LSLADREP  ,NGPTOTAD  ,NADCORE  ,&
  & GEMUAD   ,GESLOAD  ,GECLOAD  ,GMAD     ,GNORDLAD  ,&
  & GNORDMAD ,GSQM2AD  ,RCOLONAD ,RSILONAD ,RINDXAD   ,&
  & RINDYAD  
-USE YOEPHY   , ONLY : LEPHYS   
+USE YOEPHY   , ONLY : LEPHYS   ,LEMWAVE
 USE YOPHNC   , ONLY : LETRAJP
 USE YOMGMV   , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,YT1,YT0,YT9,YT5
+USE SURFACE_FIELDS , ONLY : SP_SB,SP_SG,SP_RR,&
+ & SD_VF,SD_VN,SD_VD
 USE YOMGFL   , ONLY : GFL,GFLT1
 USE YOM_YGFL , ONLY : YGFL,YGFLC
+USE PARMWAVE , ONLY : NCHAN_SSMI
+USE YOMMWAVE , ONLY : LEMWAVE_ACTIVE
+
+
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -94,6 +101,10 @@ INTEGER(KIND=JPIM) :: IBL, ICEND, ICENDE, IGPCOMP, &
 
 LOGICAL :: LL2D
 
+REAL(KIND=JPRB) :: ZMWAVE_TB_BUF_AD(NGPTOT,NCHAN_SSMI)
+INTEGER(KIND=JPIM):: IMWAVE_BUF(NGPTOT)
+
+
 REAL(KIND=JPRB) :: ZZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -109,6 +120,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ec_phys_ad.intfb.h"
 #include "ladad.intfb.h"
 #include "pre_sladrep.intfb.h"
+#include "mwave_get_ad.intfb.h"
 
 !    -------------------------------------------------------------------
 
@@ -271,6 +283,13 @@ ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1012,1)
 
+IF(CDCONF(6:6) == 'V' .AND. LEMWAVE)THEN
+  LEMWAVE_ACTIVE=.TRUE.
+  CALL MWAVE_GET_AD(ZMWAVE_TB_BUF_AD,IMWAVE_BUF)
+ELSE
+  LEMWAVE_ACTIVE=.FALSE.
+ENDIF
+
 !    -------------------------------------------------------------------
 !*       3.    ECMWF Physics (adjoint)
 !    -------------------------------------------------------------------
@@ -285,12 +304,15 @@ IF(LEPHYS .AND. LETRAJP)THEN
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
     IF(.NOT.LL2D) THEN
-      CALL EC_PHYS_AD(CDCONF(4:4),ICEND,&
+      CALL EC_PHYS_AD(CDCONF(4:4),IBL,ICEND,&
        & JKGLO,ICEND,NSMAX,NGPBLKS,ZSLBUF2(1,1,IBL),&
        & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
        & GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),GFLT1(1,1,1,IBL),&
+       & SP_SB(1,1,1,IBL),SP_SG(1,1,IBL),SP_RR(1,1,IBL),&
+       & SD_VF(1,1,IBL),SD_VN(1,1,IBL),SD_VD(1,1,IBL),&
        & GEMU(IOFF),GELAM(IOFF),GESLO(IOFF),&
-       & GECLO(IOFF),GM(IOFF),OROG(IOFF))  
+       & GECLO(IOFF),GM(IOFF),OROG(IOFF),&
+       & ZMWAVE_TB_BUF_AD,IMWAVE_BUF)  
     ENDIF
   ENDDO
 !$OMP END PARALLEL DO

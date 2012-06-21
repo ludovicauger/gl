@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'black_robhdr_8.sql'
 //
-//   Last updated:  02-Feb-2005
+//   Last updated:  06-April-2006
 //   Sean Healy: copied from robhdr_7
 //
 
@@ -26,6 +26,8 @@ CREATE VIEW black_robhdr_8 AS
          lat, lon,                     // r/o
          modoro,                       // r/o
          statid,                       // r/o
+	 retrtype,                     // r/o
+	 radcurv,                      // r/o
   FROM   timeslot_index, index, hdr
   WHERE	 (obstype = $limb)
     AND  (kset = $kset)

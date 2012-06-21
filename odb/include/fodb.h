@@ -14,18 +14,15 @@
 
 #else
 
-#if defined(NAG) || defined(NEC) 
- ERROR No datatype given
-#else
-#error No datatype given
-#endif
+  ERROR in programming : No datatype given (should never have ended up here)
 
 #endif
 
 #if defined(REAL_VERSION)
 
 FUNCTION GEN_GET(handle, dtname, d, nrows, ncols,&
-    &poolno, colget, colpack, index, sorted, offset)&
+    &poolno, colget, colpack, colfree, index, sorted, offset,&
+    &start, limit, process_select_distinct, inform_progress, using)&
     &RESULT(rc)
 
 INTEGER(KIND=JPIM), intent(in)           :: handle
@@ -33,54 +30,51 @@ character(len=*), intent(in)  :: dtname
 GEN_TYPE, intent(inout)       :: d(:,0:)
 INTEGER(KIND=JPIM), intent(inout)        :: nrows
 INTEGER(KIND=JPIM), intent(inout), optional :: ncols
-INTEGER(KIND=JPIM), intent(in), optional :: poolno, offset
-logical, intent(in), optional :: colget(:), colpack(:)
+INTEGER(KIND=JPIM), intent(in), optional :: poolno, offset, start, limit, using
+logical, intent(in), optional :: colget(:), colpack(:), colfree(:)
 INTEGER(KIND=JPIM), intent(out),optional :: index(:)
-logical, intent(in), optional :: sorted
+     logical, intent(in), optional :: sorted, process_select_distinct, inform_progress
 INTEGER(KIND=JPIM) :: rc, ipoolno
 INTEGER(KIND=JPIM) :: i, j, nra, jcol
-INTEGER(KIND=JPIM) :: nrows_in, ncols_out, ioffset, doffset, info(3)
+INTEGER(KIND=JPIM) :: nrows_in, ncols_out, doffset, info(4)
 INTEGER(KIND=JPIM) :: nrows_out, ireplicate_PE
 INTEGER(KIND=JPIM) :: ldimd, nlastrow, targetPE
 INTEGER(KIND=JPIM) :: ndupl
+INTEGER(KIND=JPIM) :: jj, ngrp, maxlen, iphase_id, using_it, ii
 INTEGER(KIND=JPIM), allocatable :: iflag(:)
 logical  , allocatable :: takethis(:)
-INTEGER(KIND=JPIM) :: npes, nrows_in_arr(1)
-INTEGER(KIND=JPIM) :: idummy, idummy_arr(0), inumabs
+INTEGER(KIND=JPIM) :: npes, nrows_in_arr(1), i_inform_progress
+INTEGER(KIND=JPIM) :: idummy, idummy_arr(0), inumabs, icnt
 logical is_table, has_index, has_index_abs, want_sorted, has_anyflp, is_replicated
 logical has_select_distinct, LLsync, LLmpex1debug
+logical has_aggrfuncs, LLall_aggr, LLchanged, LLinform_progress
 character(len=1) env
 INTEGER(KIND=JPIM) :: nkey, maxbits, vhandle, imaxcol, maxcols
 INTEGER(KIND=JPIM), allocatable :: mkeys(:)
 INTEGER(KIND=JPIM), allocatable :: index_abs(:), absmode(:)
 INTEGER(KIND=JPIM), allocatable :: nrowvec(:)
+INTEGER(KIND=JPIM), allocatable :: index_aggr(:), grpsta(:)
 GEN_TYPE, allocatable :: dtmp(:,:), dtmpabs(:,:), zbuf(:)
 GEN_TYPE, allocatable :: tol(:)
+GEN_TYPE, allocatable :: dres(:,:)
+GEN_TYPE, allocatable :: tmpval(:)
 INTEGER(KIND=JPIM), allocatable :: colidx(:), dupl_with(:), dupl_index(:), k(:)
+INTEGER(KIND=JPIM), allocatable :: iaggrfuncflag(:)
 INTEGER(KIND=JPIM) :: opponent(ODBMP_NPROC+1)
 INTEGER(KIND=JPIM) :: joppo, noppo, loopcnt, jloop, ndata
-INTEGER(KIND=JPIM) :: ikey, ndtypes
-logical, allocatable :: LLswap(:)
+INTEGER(KIND=JPIM) :: ikey, ndtypes, istart, ilimit, iaggrcols, icols_aux, i2nd, icols
+logical, allocatable :: LLswap(:), LLmask(:)
 character(len=maxvarlen), allocatable :: CLdtypes(:)
 INTEGER(KIND=JPIM) :: fast_physproc, xfast
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 IF (LHOOK) CALL DR_HOOK(GEN_GETNAME,0,ZHOOK_HANDLE)
 
+has_aggrfuncs = .FALSE.
+iaggrcols = 0
 has_select_distinct = .FALSE.
 has_index_abs = .FALSE.
 has_index = present(index)
-if (has_index) then
-  if (size(index) < nrows_out) then
-    CALL ODB_abort(&
-         &GEN_GETNAME,&
-         &'Index vector supplied is too short in VIEW="'//&
-         &trim(dtname)//'"',&
-         &size(index) - nrows_out)
-    rc = -4
-    goto 99999
-  endif
-endif
 
 is_table = .FALSE.
 if (len(dtname) >= 1) then
@@ -93,14 +87,30 @@ ncols_out = size(d, dim=2) - 1
 if (present(ncols)) then
   ncols_out = min(ncols,ncols_out)
 endif
+icols_aux = 0
+icols = 0
 nrows_in = nrows
 nrows_out = 0
 ireplicate_PE = 0
-ioffset = 0
 if (present(offset)) then
   doffset = offset ! No checking by the way
 else
   doffset = 0
+endif
+
+!-- starting row (from database query/table point of view)
+if (present(start)) then
+  istart = max(1,start)
+else
+  istart = 1
+endif
+istart = istart - 1 ! In terms of C-indexing
+
+!-- how many rows to return (to the array d(:,0:) itself)
+if (present(limit)) then
+  ilimit = max(0,min(limit, nrows_in))
+else
+  ilimit = nrows_in
 endif
 
 if (ldimd < nrows_in) then
@@ -116,18 +126,26 @@ endif
 want_sorted = .TRUE.
 if (present(sorted)) want_sorted = sorted
 
+LLinform_progress=.FALSE.
+if (present(inform_progress)) LLinform_progress=inform_progress
+if (ODBMP_nproc > 1) LLinform_progress=.FALSE. ! Otherwise messy output
+
+using_it = 0
+if (present(using)) using_it = using
+
 if (db_trace) then
   info(1) = ldimd
   info(2) = nrows_in
   info(3) = ncols_out
+  info(4) = using_it
   CALL cODB_trace(handle, 1,&
-         &GEN_GETNAME//':'//dtname, info, size(info))
+       & GEN_GETNAME//':'//dtname, info, size(info))
 endif
 
-if (check(handle, GEN_GETNAME)) then
+if (odbHcheck(handle, GEN_GETNAME)) then
   allocate(iflag(ncols_out))
 
-  if (present(colget) .or. present(colpack)) then
+  if (present(colget) .or. present(colpack) .or. present(colfree)) then
     iflag(:) = 0
   else
     iflag(:) = def_flag
@@ -145,6 +163,21 @@ if (check(handle, GEN_GETNAME)) then
     enddo
   endif
 
+  if (ODB_io_method(handle) == 5) then
+    !-- With I/O-method#5 meant for read/only we prefer deallocating column space
+    !   *IMMEDIATELY* a column in concern has been fetch'ed
+    !   The drawback is that subsequent references imply re-read of data i.e. seek&read I/O
+    if (present(colfree)) then
+      do i=1,min(ncols_out,size(colfree))
+        if (colfree(i)) iflag(i) = iflag(i) + flag_free
+      enddo
+    else
+      do i=1,ncols_out
+        iflag(i) = iflag(i) + flag_free
+      enddo
+    endif
+  endif
+
   allocate(takethis(0:ncols_out))
   takethis(0) = .TRUE.
   do i=1,ncols_out
@@ -154,28 +187,40 @@ if (check(handle, GEN_GETNAME)) then
   ipoolno = get_poolno(handle, poolno)
 
   if (is_table) then
+    has_aggrfuncs = .FALSE.
     has_select_distinct = .FALSE.
     npes = 0
   else
+    has_aggrfuncs = ODB_has_aggrfuncs(handle, dtname, ncols=iaggrcols, using=using)
     has_select_distinct = ODB_has_select_distinct(handle, dtname)
-    vhandle = ODB_gethandle(handle, dtname)
-    CALL cODB_restore_peinfo(vhandle, ireplicate_PE, npes)
+    vhandle = ODB_gethandle(handle, dtname, using=using)
+    CALL cODB_restore_peinfo(vhandle, ireplicate_PE, npes, using_it)
+  endif
+
+  if (has_select_distinct .OR. has_aggrfuncs) then 
+    ! do NOT allow the use of (start,limit) -feature with 'SELECT DISTINCT'
+    ! do NOT allow the use of (start,limit) -feature when aggregate functions are involved
+    istart = 0
+    ilimit = nrows_in
   endif
 
   is_replicated = (ireplicate_PE /= 0)
 
   if (npes == 0) then
-    if (nrows_in > 0) then
+    if (nrows_in > 0 .and. ilimit > 0) then
       if (doffset == 0) CALL init_region(d, size(d) * ODB_SIZEOF_INT * GEN_INC, UNDEFDB_actual)
       CALL & 
         GEN_CODB_GET &
             &(handle, ipoolno,&
-            &ctrim(dtname), d(1+doffset,0), ioffset, ldimd,&
-            &nrows_in, ncols_out, &
+            &ctrim(dtname), d(1+doffset,0), 0, ldimd,&
+            &ilimit, ncols_out, &
             &iflag, -1,&
-            &rc)
+            &istart, ilimit,&
+            &inform_progress, using_it, rc)
+#if 0
       CALL cODB_ae_dump(handle, 1, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
                         ldimd, nrows_in, ncols_out, d(1,0))
+#endif
     endif
 
     if (rc < 0) then
@@ -188,6 +233,7 @@ if (check(handle, GEN_GETNAME)) then
     endif
 
     nrows_out = rc
+    nrows = rc
   else
 
     if (is_replicated) then
@@ -195,7 +241,7 @@ if (check(handle, GEN_GETNAME)) then
       CALL cODB_get_rowvec(handle, ipoolno,&
             &ctrim(dtname),&
             &nrows_in_arr, 1,&
-            &rc)
+            &rc, using_it)
       nrows_in = nrows_in_arr(1)
       npes = ODBMP_nproc
       allocate(nrowvec(npes))
@@ -207,7 +253,7 @@ if (check(handle, GEN_GETNAME)) then
       CALL cODB_get_rowvec(handle, ipoolno,&
             &ctrim(dtname),&
             &nrowvec, npes,&
-            &rc)
+            &rc, using_it)
     endif
 
     nrows_in = maxval(nrowvec(:))
@@ -220,19 +266,27 @@ if (check(handle, GEN_GETNAME)) then
     nlastrow = 0
 
     if (is_replicated) then
-      ioffset = 0
-      CALL &
+      istart = 0
+      ilimit = nrowvec(ODBMP_myproc)
+      if (ilimit > 0) then
+        CALL &
          GEN_CODB_GET &
              &(handle, ipoolno,&
-             &ctrim(dtname), dtmp, ioffset, nra,&
+             &ctrim(dtname), dtmp, 0, nra,&
              &nrowvec(ODBMP_myproc), ncols_out, &
              &iflag, 1,&
-             &rc)
+             &istart, ilimit,&
+             &inform_progress, using_it, rc)
 
-      CALL cODB_ae_dump(handle, 2, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
-                        nra, nrowvec(ODBMP_myproc), ncols_out, dtmp)
+#if 0
+        CALL cODB_ae_dump(handle, 2, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                          nra, nrowvec(ODBMP_myproc), ncols_out, dtmp)
+#endif
+      else
+        rc = ilimit
+      endif
 
-      if (rc /= nrowvec(ODBMP_myproc)) then
+      if (rc /= ilimit) then
         CALL ODB_abort(&
                 &GEN_GETNAME,&
                 &'Cannot get local replicated data for VIEW="'//&
@@ -290,19 +344,27 @@ if (check(handle, GEN_GETNAME)) then
                 write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': j, nrowvec(j)=',j, nrowvec(j)
                 call flush(6)
               endif
-              ioffset = 0
-              CALL &
+              istart = 0
+              ilimit = nrowvec(j)
+              if (ilimit > 0) then
+                CALL &
                  GEN_CODB_GET &
                  &(handle, ipoolno,&
-                 &ctrim(dtname), dtmp, ioffset, nra,&
+                 &ctrim(dtname), dtmp, 0, nra,&
                  &nrowvec(j), ncols_out, &
                  &iflag, j,&
-                 &rc)
+                 &istart, ilimit,&
+                 &inform_progress, using_it, rc)
 
-              CALL cODB_ae_dump(handle, 3, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
-                                nra, nrowvec(j), ncols_out, dtmp)
+#if 0
+                CALL cODB_ae_dump(handle, 3, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                                  nra, nrowvec(j), ncols_out, dtmp)
+#endif
+              else
+                rc = ilimit
+              endif
 
-              if (rc /= nrowvec(j)) then
+              if (rc /= ilimit) then
                 CALL ODB_abort(&
                      &GEN_GETNAME,&
                      &'Cannot get parallel data for VIEW="'//&
@@ -351,19 +413,180 @@ if (check(handle, GEN_GETNAME)) then
       goto 99999
     endif ! if (is_replicated) then ... else ...
 
+#if 0
     CALL cODB_ae_dump(handle, 4, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
                       ldimd, nrows_out, ncols_out, d)
+#endif
 
     call ODB_ctrlw_sort(d, nrows_out, takethis)
 
+#if 0
     CALL cODB_ae_dump(handle, 5, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
                       ldimd, nrows_out, ncols_out, d)
+#endif
 
   endif ! if (npes == 0) then ... else ...
+
+  if (has_aggrfuncs .AND. nrows_out > 0 .AND. ncols_out > 0) then
+    LLall_aggr = (iaggrcols == ncols_out) ! True if all (columns) are aggregate funcs
+    allocate(iaggrfuncflag(ncols_out))
+    iaggrfuncflag(:) = 0
+    rc = ODB_get_aggr_info(handle, dtname, iaggrfuncflag, iphase_id, poolno=ipoolno, using=using)
+
+    allocate(colidx(ncols_out))
+    idummy = ODB_getsize(handle, dtname, idummy, icols, poolno=ipoolno, using=using, &
+         & colaux=colidx, ncols_aux=icols_aux)
+
+!    write(0,'(1x,a,7i12)') &
+!         & 'fodb.h: ipoolno, nrows_out, ncols_out, iaggrcols, icols, icols_aux, iphase_id = ',&
+!         &          ipoolno, nrows_out, ncols_out, iaggrcols, icols, icols_aux, iphase_id
+
+    if (ncols_out < icols) then
+      CALL ODB_abort(&
+           &GEN_GETNAME,&
+           &'Too few columns supplied to perform aggregate function calculations in VIEW="'//&
+           &trim(dtname)//'"',&
+           &ncols_out - icols)
+      rc = -6
+      goto 99999
+    endif
+
+    allocate(tmpval(max(1,icols_aux)))
+
+    if (LLall_aggr) then ! Every column is an aggregate function
+      do j=1,icols-icols_aux
+        if (iphase_id == 1 .or. colidx(j) == j) then
+          jj = j
+          i2nd = 1
+        else
+          jj = colidx(j)
+          i2nd = 2
+        endif
+!        write(0,*) 'fodb.h: j, jj, i2nd, iphase_id =',j, jj, i2nd, iphase_id
+        CALL cODB_calc_aggr(iphase_id, iaggrfuncflag(j), i2nd, tmpval(1), nrows_out, d(1,j), d(1,jj))
+        jj = j
+        do ii=1,i2nd
+          d(1,jj) = tmpval(ii)
+          jj = colidx(jj)
+        enddo
+      enddo
+      ngrp = 1
+    else ! *not* all columns aggregate funcs --> f.ex. due to binning : SELECT obstype,codetype,avg(obsvalue)
+      nkey = icols - icols_aux - iaggrcols
+!      write(0,'(1x,a,5i12)') 'fodb.h: nkey, ncols_out, iaggrcols, icols, icols_aux =',&
+!           &                          nkey, ncols_out, iaggrcols, icols, icols_aux
+      allocate(mkeys(nkey))
+      mkeys(:) = 0
+      jj = 0
+      do j=1,icols - icols_aux
+        if (iaggrfuncflag(j) == 0) then ! i.e. ODB_AGGR_NONE
+          jj = jj + 1
+          mkeys(jj) = j + 1 ! +1 since array d(:,0:), not d(:,1:) passed to the keysort
+        endif
+      enddo
+!      write(0,*) 'fodb.h: jj, mkeys(:)=',jj, mkeys(:)
+      allocate(index_aggr(nrows_out))
+      CALL keysort(rc, d, nrows_out, &
+           &multikey=mkeys(1:nkey), &
+           &index=index_aggr(1:nrows_out), init=.TRUE.)
+      mkeys(:) = mkeys(:) - 1 ! Now outside the keysort : normal column numbering
+!      do i=1,min(100,nrows_out)
+!         write(0,*) i,index_aggr(i),d(index_aggr(i),mkeys(1:nkey))
+!      enddo
+      allocate(grpsta(nrows_out+1))
+      ngrp = 1
+      jj = 1
+      grpsta(ngrp) = jj
+      do i=2,nrows_out
+        LLchanged = .FALSE.
+        do j=1,nkey
+          if (d(index_aggr(i),mkeys(j)) /= d(index_aggr(jj),mkeys(j))) then
+            LLchanged = .TRUE.
+            exit
+          endif
+        enddo
+        if (LLchanged) then
+          jj = i
+          ngrp = ngrp + 1
+          grpsta(ngrp) = jj
+        endif
+      enddo
+      grpsta(ngrp+1) = nrows_out + 1
+      deallocate(mkeys)
+      maxlen = maxval(grpsta(2:ngrp+1) - grpsta(1:ngrp))
+!      write(0,*) 'fodb.h: ngrp, maxlen, nrows_out=',ngrp, maxlen,nrows_out
+!      write(0,*) 'fodb.h: grpsta(1:ngrp+1)=',grpsta(1:ngrp+1)
+      maxlen = ODB_lda(maxlen)
+      if (iphase_id == 1 .or. icols_aux == 0) then
+        i2nd = 1
+      else
+        i2nd = 2
+      endif
+!      write(0,'(1x,a,5i12)') 'fodb.h> icols, icols_aux, i2nd, maxlen, iphase_id=',&
+!           &                          icols, icols_aux, i2nd, maxlen, iphase_id
+      allocate(dtmp(maxlen,i2nd))
+      allocate(dres(ODB_lda(ngrp),icols))
+      do i=1,ngrp
+        do j=1,icols-icols_aux
+          if (iaggrfuncflag(j) > 0) then ! i.e. has aggregate functions
+            jj = grpsta(i+1)-grpsta(i)
+            dtmp(1:jj,1) = d(index_aggr(grpsta(i):grpsta(i+1)),j)
+            if (iphase_id == 1 .or. colidx(j) == j) then
+              i2nd = 1
+            else
+              i2nd = 2
+              dtmp(1:jj,i2nd) = d(index_aggr(grpsta(i):grpsta(i+1)),colidx(j))
+            endif
+!            write(0,'(1x,a,4i12)') 'fodb.h: j, jj, i2nd, iphase_id =',j, jj, i2nd, iphase_id
+            CALL cODB_calc_aggr(iphase_id, iaggrfuncflag(j), i2nd, tmpval(1), jj, dtmp(1,1), dtmp(1,i2nd))
+            jj = j
+            do ii=1,i2nd
+              dres(i,jj) = tmpval(ii)
+              jj = colidx(jj)
+            enddo
+          else
+            dres(i,j) = d(index_aggr(grpsta(i)),j)
+          endif
+        enddo
+      enddo
+      if (iphase_id == 0) then
+        d(1:ngrp,1:icols) = dres(1:ngrp,1:icols)
+      else
+        d(1:ngrp,1:icols-icols_aux) = dres(1:ngrp,1:icols-icols_aux)
+      endif
+      deallocate(dtmp)
+      deallocate(dres)
+      deallocate(index_aggr)
+      deallocate(grpsta)
+    endif
+    deallocate(colidx)
+    deallocate(tmpval)
+    if (iphase_id == 0) icols_aux = 0 ! To return correct "ncols", if (present(ncols)) [since still in preproc phase]
+    rc = ngrp
+    nrows_out = ngrp
+    nrows = ngrp
+    deallocate(iaggrfuncflag)
+  endif
+
+  if (present(process_select_distinct)) then
+    if (has_select_distinct .and. .NOT.process_select_distinct) has_select_distinct = .FALSE.
+  endif
 
   if (has_select_distinct .AND. &
 !-wrong      (ireplicate_PE == ODBMP_myproc .OR. ireplicate_PE == -1) .AND. &
       nrows_out > 0 .AND. ncols_out > 0) then
+
+     if (has_index) then
+        if (size(index) < nrows_out) then
+           CALL ODB_abort(&
+                &GEN_GETNAME,&
+                &'Index vector supplied is too short in VIEW="'//&
+                &trim(dtname)//'"',&
+                &size(index) - nrows_out)
+           rc = -4
+           goto 99999
+        endif
+     endif
 
      allocate(colidx(ncols_out))
      allocate(tol(ncols_out))
@@ -415,14 +638,17 @@ if (check(handle, GEN_GETNAME)) then
            d(i,j) = dtmp(i,j)
          enddo
        enddo
+
        !-- This not supposed to be updatable, so put control word to zero
-       d(1:nrows_out,0) = 0
+       !! d(1:nrows_out,0) = 0 ! -- we may want to display the origin (= poolno & rownum) of dada!
 
        !-- And this is how much valid data we have left in the d-matrix
        nrows = nrows_out
 
+#if 0
        CALL cODB_ae_dump(handle, 6, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
                          ldimd, nrows_out, ncols_out, d)
+#endif
 
        deallocate(dtmp)
      endif
@@ -532,15 +758,15 @@ if (check(handle, GEN_GETNAME)) then
 
       if (has_index) then
         CALL keysort(rc, d, nrows_out, &
-               &multikey=mkeys(1:nkey), method=1,&
+               &multikey=mkeys(1:nkey), &
                &index=index(1:nrows_out), init=.TRUE.)
       else if (has_index_abs) then
         CALL keysort(rc, d, nrows_out, &
-               &multikey=mkeys(1:nkey), method=1,&
+               &multikey=mkeys(1:nkey), &
                &index=index_abs(1:nrows_out), init=.TRUE.)
       else
         CALL keysort(rc, d, nrows_out, &
-               &multikey=mkeys(1:nkey), method=1)
+               &multikey=mkeys(1:nkey))
       endif
 
       if (inumabs > 0) then ! ABS-sorting (guaranteed via index-sorting)
@@ -593,9 +819,19 @@ if (check(handle, GEN_GETNAME)) then
 
   if (allocated(iflag))    deallocate(iflag)
   if (allocated(takethis)) deallocate(takethis)
-endif ! if (check(handle, GEN_GETNAME))
+endif ! if (odbHcheck(handle, GEN_GETNAME))
 
-if (present(ncols)) ncols = ncols_out
+if (present(ncols)) then
+  if (icols > 0) then
+    ncols = icols - icols_aux
+  else
+    ncols = ncols_out
+  endif
+endif
+
+if (rc >= 0) then
+  rc = nrows_out
+endif
 
 CALL cODB_trace(handle, 0,&
     &GEN_GETNAME//':'//dtname, idummy_arr, 0)
@@ -605,22 +841,22 @@ END FUNCTION
 
 
 FUNCTION GEN_PUT(handle, dtname, d, nrows, ncols,&
-    &poolno, colput, colpack, sorted, offset) &
+    &poolno, colput, colpack, sorted, offset, store_intermed, using) &
     &RESULT(rc)
 INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
 GEN_TYPE, intent(inout)       :: d(:,0:)
 INTEGER(KIND=JPIM), intent(in)              :: nrows
 INTEGER(KIND=JPIM), intent(inout), optional :: ncols
-INTEGER(KIND=JPIM), intent(in), optional :: poolno, offset
+INTEGER(KIND=JPIM), intent(in), optional :: poolno, offset, using
 logical, intent(in), optional :: colput(:), colpack(:)
-logical, intent(in), optional :: sorted
+logical, intent(in), optional :: sorted, store_intermed
 INTEGER(KIND=JPIM) :: rc, ipoolno
 INTEGER(KIND=JPIM) :: i, j, jcol
 INTEGER(KIND=JPIM) :: nrows_out, nra
-INTEGER(KIND=JPIM) :: nrows_in, ncols_out, ioffset, doffset
-INTEGER(KIND=JPIM) :: ldimd, ireplicate_PE, info(3)
-INTEGER(KIND=JPIM) :: icount, npes, nlastrow
+INTEGER(KIND=JPIM) :: nrows_in, ncols_out, doffset
+INTEGER(KIND=JPIM) :: ldimd, ireplicate_PE, info(5)
+INTEGER(KIND=JPIM) :: icount, npes, nlastrow, ifill_intermed, using_it
 logical is_table, is_replicated, do_sort, LLsync, LLmpex1debug
 character(len=1) env
 INTEGER(KIND=JPIM) :: glbNpools, targetPE
@@ -645,7 +881,6 @@ endif
 
 rc = 0
 ireplicate_PE = 0
-ioffset = 0
 if (present(offset)) then
   doffset = offset ! No checking by the way
 else
@@ -654,10 +889,8 @@ endif
 
 ipoolno = get_poolno(handle, poolno)
 
-!write(0,*) 'dtname, ipoolno, ioffset, doffset=',dtname, ipoolno, ioffset, doffset
-
 if ( is_table .and. (&
-    &.not. valid_pool(ipoolno) .or. ipoolno == -1) ) then
+    &.not. ODB_valid_poolno(ipoolno) .or. ipoolno == -1) ) then
   CALL ODB_abort(&
        &GEN_PUTNAME,&
        &'A valid local pool is required for TABLE put : "'//&
@@ -690,16 +923,26 @@ endif
 do_sort = .FALSE.
 if (present(sorted)) do_sort = sorted
 
+ifill_intermed = 0
+if (present(store_intermed)) then
+  if (store_intermed) ifill_intermed = 1
+endif
+
+using_it = 0
+if (present(using)) using_it = using
+
 if (db_trace) then
   info(1) = ldimd
   info(2) = nrows_in
   info(3) = ncols_out
+  info(4) = ifill_intermed
+  info(5) = using_it
   CALL cODB_trace(handle, 1,&
        &GEN_PUTNAME//':'//dtname, info, size(info))
 endif
 
-if (check(handle, GEN_PUTNAME)) then
-  if (ODB_io_method(handle) == 5) then
+if (odbHcheck(handle, GEN_PUTNAME)) then
+  if (ODB_io_method(handle) == 5 .and. ifill_intermed /= 1) then
     CALL ODB_abort(&
       & GEN_PUTNAME, &
       & 'ODB_IO_METHOD=5 does not allow ODB_put()-operations. Found with "'//&
@@ -750,7 +993,7 @@ if (check(handle, GEN_PUTNAME)) then
     npes = 0
   else
     CALL cODB_get_npes(handle, ipoolno,&
-          &ctrim(dtname), ireplicate_PE, rc)
+         & ctrim(dtname), ireplicate_PE, rc, using_it)
     is_replicated = (ireplicate_PE /= 0)
 
     if (rc < 0) then
@@ -842,7 +1085,7 @@ if (check(handle, GEN_PUTNAME)) then
       CALL cODB_get_rowvec(handle, -1,&
              &ctrim(dtname),&
              &nrowvec, npes,&
-             &rc)
+             &rc, using_it)
 
       nrows_in = sum(nrowvec(:))
 
@@ -965,15 +1208,14 @@ if (check(handle, GEN_PUTNAME)) then
           CALL cODB_ae_dump(handle, -4, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
                             nra, nlastrow, ncols_out, dtmp)
 
-          ioffset = 0
           ipoolno = -1
           CALL &
             GEN_CODB_PUT &
                 &(handle, ipoolno,&
-                &ctrim(dtname), dtmp, ioffset, nra,&
+                &ctrim(dtname), dtmp, 0, nra,&
                 &nlastrow, ncols_out, &
-                &iflag, -1,&
-                &rc)
+                &iflag, -1, ifill_intermed, &
+                &using_it, rc)
 
           if (rc /= nlastrow) then
             CALL ODB_abort(&
@@ -1024,16 +1266,13 @@ if (check(handle, GEN_PUTNAME)) then
       CALL cODB_ae_dump(handle, -5, ipoolno_save, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
                         ldimd, nrows_in, ncols_out, d(1,0))
 
-!      write(0,*)'dtname, ipoolno_save, size(d), doffset, ioffset, ldimd, nrows_in, ncols_out=',&
-!                &dtname, ipoolno_save, size(d), doffset, ioffset, ldimd, nrows_in, ncols_out
-
       CALL &
         GEN_CODB_PUT &
           &(handle, ipoolno_save,&
-          &ctrim(dtname), d(1+doffset,0), ioffset, ldimd,&
-          &nrows_in, ncols_out,             &
-          &iflag, -1,&
-          &rc)
+          &ctrim(dtname), d(1+doffset,0), 0, ldimd,&
+          &nrows_in, ncols_out, &
+          &iflag, -1, ifill_intermed, &
+          &using_it, rc)
     endif
 
     if (rc < 0) then
@@ -1049,7 +1288,7 @@ if (check(handle, GEN_PUTNAME)) then
 9999 continue
   if (allocated(iflag))    deallocate(iflag)
   if (allocated(takethis)) deallocate(takethis)
-endif ! if (check(handle, GEN_PUTNAME))
+endif ! if (odbHcheck(handle, GEN_PUTNAME))
 
 if (present(ncols)) ncols = ncols_out
 
@@ -1073,7 +1312,7 @@ IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME,0,ZHOOK_HANDLE)
 if (nrows_in > 0) then
   allocate(ctrlw(nrows_in), ctrlw_index(nrows_in), zbuf(nrows_in))
   CALL cODB_get_control_word(d(1,0), 0, nrows_in, 0, ctrlw(1))
-  CALL keysort(rc, ctrlw, nrows_in, method=1, &
+  CALL keysort(rc, ctrlw, nrows_in, &
                index=ctrlw_index, init=.TRUE.)
   imaxcol = min(size(d,dim=2),size(takethis)) - 1
   do j=0,imaxcol

@@ -85,6 +85,7 @@ END PROGRAM mandalay
 SUBROUTINE mandalay_lecture(dbname,kdegre)
 
 USE ODB_MODULE
+USE ODBGETPUT
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -163,7 +164,8 @@ SUBROUTINE mandalay_biglect(dbname,kdegre)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE odb, only : ODB_init, ODB_open, ODB_addview, ODB_select, &
+USE odbgetput
+USE odb, only : ODB_init, ODB_open, ODB_select, &
    &             ODB_cancel, ODB_close, ODB_end, ODB_swapout
 USE odbutil, only : ODB_varindex
 USE odbgetput, only : ODB_get
@@ -236,6 +238,7 @@ END SUBROUTINE mandalay_biglect
 SUBROUTINE mandalay_laelalo(dbname,l_version)
 
 USE ODB_MODULE
+USE ODBGETPUT
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -316,6 +319,7 @@ SUBROUTINE mandalay_update(dbname,l_version)
 !-------------------------------------------------------------
 
 USE ODB_MODULE
+USE ODBGETPUT
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

@@ -26,17 +26,18 @@ INTEGER(KIND=JPIM), intent(in) :: kversion, knmxupd
 TYPE nameid_t
   SEQUENCE
   CHARACTER(len=maxvarlen) :: name
-  INTEGER(KIND=JPIM)                :: id
-  INTEGER(KIND=JPIM)                :: version
+  INTEGER(KIND=JPIM)       :: id
+  INTEGER(KIND=JPIM)       :: version
   character(len=maxvarlen) :: viewname
   logical                  :: obsort_mask
+  character(len=maxvarlen) :: hdr2body_view
 END TYPE nameid_t
 
 INTEGER(KIND=JPIM), parameter :: imult = 100
 
 INTEGER(KIND=JPIM) :: idctx, j, jj, jjssa
 
-TYPE(nameid_t) :: tables(18 + knmxupd)
+TYPE(nameid_t) :: tables(19 + knmxupd)
 logical :: LLretr
 logical :: LLdbifs, LLtranslator, LLssa, LLdbifs_METEO
 logical :: LLECMA, LLCCMA, LLECMASCR
@@ -92,46 +93,48 @@ if (.not.allocated(ctx)) then
   NMAXCTX = 0
 endif
 
-tables( 1) = nameid_t('SAT', JPCASE_SATHDR, 0, 'sat', .TRUE.)
+tables( 1) = nameid_t('SAT', JPCASE_SATHDR, 0, 'sat', .TRUE., ' ')
 
-tables( 2) = nameid_t('HDR', JPCASE_ROBHDR, 0, 'hdr', .TRUE.)
+tables( 2) = nameid_t('HDR', JPCASE_ROBHDR, 0, 'hdr', .TRUE., 'hdr2body')
 
-tables( 3) = nameid_t('BODY', JPCASE_ROBODY, 0, 'body', .TRUE.)
+tables( 3) = nameid_t('BODY', JPCASE_ROBODY, 0, 'body', .TRUE., ' ')
 
-tables( 4) = nameid_t('ERRSTAT', JPCASE_ROBODY, 0, 'errstat', .TRUE.)
+tables( 4) = nameid_t('ERRSTAT', JPCASE_ROBODY, 0, 'errstat', .TRUE., ' ')
 
-tables( 5) = nameid_t('SATHDR', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM, 'atovs', .TRUE.)
+tables( 5) = nameid_t('SATHDR', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM, 'atovs', .TRUE., ' ')
 
-tables( 6) = nameid_t('SATHDR', JPCASE_SATHDR, NSTRO3*IMULT + NSATEM, 'reo3', .TRUE.)
+tables( 6) = nameid_t('SATHDR', JPCASE_SATHDR, NSTRO3*IMULT + NSATEM, 'reo3', .TRUE., 'hdr2reo3_body')
 
-tables( 7) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NSATOB, 'satob', .TRUE.)
+tables( 7) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NSATOB, 'satob', .TRUE., ' ')
 
-tables( 8) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NSCATT, 'scatt', .TRUE.)
+tables( 8) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NSCATT, 'scatt', .TRUE., ' ')
 
-tables( 9) = nameid_t('SATHDR', JPCASE_SATHDR,  NSSMI*IMULT + NSATEM, 'ssmi', .TRUE.)
+tables( 9) = nameid_t('SATHDR', JPCASE_SATHDR,  NSSMI*IMULT + NSATEM, 'ssmi', .TRUE., ' ')
 
-tables(10) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NRADAR, 'radar_station', .TRUE.)
+tables(10) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NRADAR, 'radar_station', .TRUE., ' ')
 
-tables(11) = nameid_t('SATHDR', JPCASE_SATHDR, NRADA1*IMULT + NRADAR, 'radar', .TRUE.)
+tables(11) = nameid_t('SATHDR', JPCASE_SATHDR, NRADA1*IMULT + NRADAR, 'radar', .TRUE., 'hdr2radar_body ')
 
-tables(12) = nameid_t('SATBODY', JPCASE_SATBODY,      0*IMULT + NSCATT, 'scatt_body', .TRUE.)
+tables(12) = nameid_t('SATBODY', JPCASE_SATBODY,      0*IMULT + NSCATT, 'scatt_body', .TRUE., ' ')
 
-tables(13) = nameid_t('SATBODY', JPCASE_SATBODY,  NSSMI*IMULT + NSATEM, 'ssmi_body', .TRUE.)
+tables(13) = nameid_t('SATBODY', JPCASE_SATBODY,  NSSMI*IMULT + NSATEM, 'ssmi_body', .TRUE., ' ')
 
-tables(14) = nameid_t('SATBODY', JPCASE_SATBODY, NRADA1*IMULT + NRADAR, 'radar_body', .TRUE.)
+tables(14) = nameid_t('SATBODY', JPCASE_SATBODY, NRADA1*IMULT + NRADAR, 'radar_body', .TRUE., ' ')
 
-tables(15) = nameid_t('SATPRED', JPCASE_SATPRED, NGTHRB*IMULT + NSATEM, 'atovs_pred', .TRUE.)
+tables(15) = nameid_t('SATPRED', JPCASE_SATPRED, NGTHRB*IMULT + NSATEM, 'atovs_pred', .TRUE., ' ')
 
-tables(16) = nameid_t('INDEX' , JPCASE_ROBHDR ,  0, 'index', .TRUE.)
+tables(16) = nameid_t('INDEX' , JPCASE_ROBHDR ,  0, 'index', .TRUE., ' ')
 
-tables(17) = nameid_t('DDRS' , JPCASE_ROBDDR ,  0, 'ddrs', .TRUE.)
+tables(17) = nameid_t('DDRS' , JPCASE_ROBDDR ,  0, 'ddrs', .TRUE., ' ')
 
-tables(18) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NLIMB, 'limb', .TRUE.)
+tables(18) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NLIMB, 'limb', .TRUE., ' ')
+
+tables(19) = nameid_t('SATBODY', JPCASE_SATBODY, NSTRO3*IMULT + NSATEM, 'reo3_body', .TRUE., ' ')
 
 jj = 0
 do j=size(tables)-knmxupd+1, size(tables)
   jj = jj + 1
-  tables(j) = nameid_t(' ', JPCASE_ROBODY, 0, ' ', .TRUE.)
+  tables(j) = nameid_t(' ', JPCASE_ROBODY, 0, ' ', .TRUE., ' ')
   CALL append_num(tables(j)%name, 'UPDATE_', jj)
   CALL append_num(tables(j)%viewname, 'update_', jj)
 enddo
@@ -344,6 +347,7 @@ if (LLdbifs_METEO) then
     ctx(idctx,it)%view(1)%name = 'robhdr_screen'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2
+    ctx(idctx,it)%view(1)%create_mbodyjobs = .TRUE.
 
     ctx(idctx,it)%view(2)%name = 'hretr_canari_robody'
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
@@ -358,6 +362,7 @@ if (LLdbifs_METEO) then
     ctx(idctx,it)%view(1)%name = 'hop_canari_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2
+    ctx(idctx,it)%view(1)%create_mbodyjobs = .TRUE.
 
     ctx(idctx,it)%view(2)%name = 'hop_canari_robody'
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
@@ -824,8 +829,8 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
     ctx(idctx,it)%view(1)%mlnkh2b = -2          ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
                                 ! The minus sign means that we calculate MLNKH2B from seqno@hdr (MDBONM)
                                 ! by matching up ROBHDR(:,MDBONM) with ROBODY(:,MDBONM) ... see ctxgetdb.F90
-                                ! and are not using body.len@hdr (i.e. we would have had ...%mlnkh2b = +4)
-
+                                ! and are not using body.len@hdr (i.e. we would have had ...%mlnkh2b = +2)
+                                ! see also file ctxgetdb.F90 for more discussion of whether + or -
     ctx(idctx,it)%view(2)%name = 'update_body_3'
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo
@@ -859,14 +864,19 @@ endif
 if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
   do j=1,size(tables)
     if (.not.tables(j)%obsort_mask) cycle
-    if (tables(j)%name == 'HDR') then
+    if (tables(j)%hdr2body_view /= ' ') then
+      write(6,*) 'V1 ', trim(tables(j)%name)
+      write(6,*) trim(tables(j)%viewname), trim(tables(j)%hdr2body_view) ; call flush(6)
       CALL next_context(obsort_//trim(tables(j)%name), version=tables(j)%version, nviews=2)
       do it=1,inumt
         ctx(idctx,it)%PEvar     = '$pe'
-        ctx(idctx,it)%view(1)%name  = 'obsort_hdr'
+        ctx(idctx,it)%view(1)%name  = 'obsort_'//trim(tables(j)%viewname)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-        ctx(idctx,it)%view(2)%name  = 'obsort_hdr2body'
+        ctx(idctx,it)%view(2)%name  = 'obsort_'//trim(tables(j)%hdr2body_view)
         ctx(idctx,it)%view(2)%ncase = JPCASE_SATHDR
+        if (tables(j)%name /= 'HDR') then
+          ctx(idctx,it)%view(2)%addview_abort = .FALSE. ! Be resilient to missing (satellite specific) SQLs
+        endif
         ctx(idctx,it)%view(1:2)%putdb = .FALSE.
       enddo
     else if (tables(j)%name == 'DDRS') then
@@ -993,6 +1003,8 @@ do it=1,inumt
     ctx(idctx,it)%view(jj)%putdb = .TRUE.
     ctx(idctx,it)%view(jj)%swapout = .FALSE.
     ctx(idctx,it)%view(jj)%swapout_save = .TRUE.
+    ctx(idctx,it)%view(jj)%addview_abort = .TRUE.
+    ctx(idctx,it)%view(jj)%create_mbodyjobs = .FALSE.
     ctx(idctx,it)%view(jj)%get_count = 0
     ctx(idctx,it)%view(jj)%put_count = 0
     ctx(idctx,it)%view(jj)%mlnkh2b = 0
@@ -1146,13 +1158,14 @@ if (cdretr == 'COMTC') then
 else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
 
   if (LLdbifs) then
-    CALL next_context(cdretr, version=kversion, nviews=7) ! *** Note: kversion means NUPTRA
+    CALL next_context(cdretr, version=kversion, nviews=8) ! *** Note: kversion means NUPTRA
     do it=1,inumt
       if (LLECMA) ctx(idctx,it)%needs_poolmask = .TRUE.
 
       ctx(idctx,it)%view(1)%name = 'robhdr'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
+      ctx(idctx,it)%view(1)%create_mbodyjobs = .TRUE.
 
       if (LLminim) then
         write(ctx(idctx,it)%view(2)%name,'(a)') 'robody'
@@ -1172,10 +1185,13 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
       ctx(idctx,it)%view(5)%name = 'sat_lrad'
       ctx(idctx,it)%view(5)%ncase = JPCASE_SATHDR
       ctx(idctx,it)%view(5)%putdb = .FALSE.  
-      ctx(idctx,it)%view(6)%name='sathdr_radar'
+
+      ctx(idctx,it)%view(6)%name = 'sat_ssmi'
       ctx(idctx,it)%view(6)%ncase = JPCASE_SATHDR
-      ctx(idctx,it)%view(7)%name = 'satbody_radar'
-      ctx(idctx,it)%view(7)%ncase = JPCASE_SATBODY
+      ctx(idctx,it)%view(7)%name='sathdr_radar'
+      ctx(idctx,it)%view(7)%ncase = JPCASE_SATHDR
+      ctx(idctx,it)%view(8)%name = 'satbody_radar'
+      ctx(idctx,it)%view(8)%ncase = JPCASE_SATBODY
     enddo ! do it=1,inumt
   endif
 
@@ -1189,6 +1205,7 @@ else if (cdretr == 'HRETR') then
       ctx(idctx,it)%view(1)%name = 'robhdr_screen'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
+      ctx(idctx,it)%view(1)%create_mbodyjobs = .TRUE.
 
       ctx(idctx,it)%view(2)%name = 'robody_screen'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
@@ -1673,8 +1690,8 @@ else if (cdretr == 'GP_GET_SSMI') then
       ctx(idctx,it)%view(1)%mlnkh2b = -2
                                 ! The minus sign means that we calculate MLNKH2B from seqno@hdr (MDBONM)
                                 ! by matching up ROBHDR(:,MDBONM) with ROBODY(:,MDBONM) ... see ctxgetdb.F90
-                                ! and are not using body.len@hdr (i.e. we would have had ...%mlnkh2b = +4)
-
+                                ! and are not using body.len@hdr (i.e. we would have had ...%mlnkh2b = +2)
+                                ! see also file ctxgetdb.F90 for more discussion of whether + or -
       ctx(idctx,it)%view(2)%name = 'robody_gp_get_ssmi'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
     enddo ! do it=1,inumt
@@ -1690,6 +1707,68 @@ else if (cdretr == 'GP_PUT_SSMI') then
       ctx(idctx,it)%view(1)%mlnkh2b = 2
 
       ctx(idctx,it)%view(2)%name = 'robody_gp_put_ssmi'
+      ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+    enddo ! do it=1,inumt
+  endif
+
+else if (cdretr == 'MWAVE_GET_SSMI') then
+
+  if (LLECMA .OR. LLCCMA ) then
+    CALL next_context(cdretr, version=0, nviews=2)
+    do it=1,inumt
+      ctx(idctx,it)%view(1)%name = 'robhdr_mwave_get_ssmi'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+      ctx(idctx,it)%view(1)%mlnkh2b = -2
+                                ! The minus sign means that we calculate MLNKH2B from seqno@hdr (MDBONM)
+                                ! by matching up ROBHDR(:,MDBONM) with ROBODY(:,MDBONM) ... see ctxgetdb.F90
+                                ! and are not using body.len@hdr (i.e. we would have had ...%mlnkh2b = +4)
+
+      ctx(idctx,it)%view(2)%name = 'robody_mwave_get_ssmi'
+      ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+    enddo ! do it=1,inumt
+  endif
+
+else if (cdretr == 'MWAVE_PUT_SSMI') then
+
+  if (LLECMA .OR. LLCCMA ) then
+    CALL next_context(cdretr, version=0, nviews=2)
+    do it=1,inumt
+      ctx(idctx,it)%view(1)%name = 'robhdr_mwave_put_ssmi'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+      ctx(idctx,it)%view(1)%mlnkh2b = -2
+
+      ctx(idctx,it)%view(2)%name = 'robody_mwave_put_ssmi'
+      ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+    enddo ! do it=1,inumt
+  endif
+
+else if (cdretr == 'MWAVE_PUT_SCREEN_SSMI') then
+
+  if (LLECMA ) then
+    CALL next_context(cdretr, version=0, nviews=2)
+    do it=1,inumt
+      ctx(idctx,it)%view(1)%name = 'robhdr_mwave_put_screen_ssmi'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+      ctx(idctx,it)%view(1)%mlnkh2b = -2
+  
+      ctx(idctx,it)%view(2)%name = 'robody_mwave_put_screen_ssmi'
+      ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+    enddo ! do it=1,inumt
+  endif
+
+else if (cdretr == 'MWAVE_GET_SCREEN_SSMI') then
+
+  if (LLECMA ) then
+    CALL next_context(cdretr, version=0, nviews=2)
+    do it=1,inumt
+      ctx(idctx,it)%view(1)%name = 'robhdr_mwave_get_screen_ssmi'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+      ctx(idctx,it)%view(1)%mlnkh2b = -2
+                                ! The minus sign means that we calculate MLNKH2B from seqno@hdr (MDBONM)
+                                ! by matching up ROBHDR(:,MDBONM) with ROBODY(:,MDBONM) ... see ctxgetdb.F90
+                                ! and are not using body.len@hdr (i.e. we would have had ...%mlnkh2b = +4)
+
+      ctx(idctx,it)%view(2)%name = 'robody_mwave_get_screen_ssmi'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
     enddo ! do it=1,inumt
   endif

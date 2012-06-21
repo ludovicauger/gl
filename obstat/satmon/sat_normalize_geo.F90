@@ -36,7 +36,7 @@ PROGRAM sat_normalize_geo
     nlat     ,&!
     nselect  ,&!
     nflag    ,&!
-    i,j,k    ,&!
+    i,j,k,l  ,&!
     ierr
 
   REAL, DIMENSION(:,:,:,:), ALLOCATABLE    ::  &
@@ -259,50 +259,29 @@ PROGRAM sat_normalize_geo
   zmax=MAXVAL(a_number, MASK=mask)
   zsum=SUM(a_number, MASK=mask)
   PRINT *,'Write : number of obs : min,max,tot', zmin,zmax, zsum
-  iret=nf_put_vara_real(ncid, varid_num, start, count, a_number) 
+  iret=nf_put_vara_real(ncid, varid_num, start, count, a_number)
   call check_err(iret)
-
   IF(varid_obs /= -1) THEN
      ALLOCATE(a_obs(nflag,nselect,nlat,nlon)         , STAT = iret )   ; ierr=ierr+iret
      iret=nf_get_var_real(ncid, varid_obs, a_obs)
-     WHERE (a_number /= miss_nc) a_obs        =  a_obs / a_number
+! GvdG   Comment the where statement as it causes memory problems for AIRS (too large
+! GvdG   arrays). Do nested loops instead to deal with array elements seperately.    
+!    WHERE (a_number /= miss_nc) a_obs     = a_obs / a_number
+     DO i=1,nlon
+       DO j=1,nlat
+         DO k=1,nselect
+	   DO l=1,nflag
+             IF(a_number(l,k,j,i) /= miss_nc) THEN
+	       a_obs(l,k,j,i) =  a_obs(l,k,j,i) / a_number(l,k,j,i)
+	     ENDIF
+           ENDDO
+         ENDDO
+       ENDDO
+     ENDDO
      zmin=MINVAL(a_obs, MASK=mask)
      zmax=MAXVAL(a_obs, MASK=mask)
      PRINT *,'Write : obs : min,max,sum',zmin,zmax,SUM(a_obs, MASK=mask)
      iret=nf_put_vara_real(ncid, varid_obs, start, count, a_obs) 
-     call check_err(iret)
-  ENDIF
-
-  IF(varid_fg_dep /= -1) THEN
-     ALLOCATE(a_fg_dep(nflag,nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
-     iret=nf_get_var_real(ncid, varid_fg_dep, a_fg_dep)
-     WHERE (a_number /= miss_nc) a_fg_dep     = a_fg_dep / a_number
-     zmin=MINVAL(a_fg_dep, MASK=mask)
-     zmax=MAXVAL(a_fg_dep, MASK=mask)
-     PRINT *,'Write : fg_dep : min,max,sum',zmin,zmax,SUM(a_fg_dep, MASK=mask)
-     iret=nf_put_vara_real(ncid, varid_fg_dep, start, count, a_fg_dep) 
-     call check_err(iret)
-  ENDIF
-
-  IF(varid_an_dep /= -1) THEN
-     ALLOCATE(a_an_dep(nflag,nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
-     iret=nf_get_var_real(ncid, varid_an_dep, a_an_dep)
-     WHERE (a_number /= miss_nc) a_an_dep     = a_an_dep / a_number
-     zmin=MINVAL(a_an_dep, MASK=mask)
-     zmax=MAXVAL(a_an_dep, MASK=mask)
-     PRINT *,'Write : an_dep : min,max,sum',zmin,zmax,SUM(a_an_dep,MASK=mask)
-     iret=nf_put_vara_real(ncid, varid_an_dep, start, count, a_an_dep) 
-     call check_err(iret)
-  ENDIF
-
-  IF(varid_bcor /= -1) THEN
-     ALLOCATE(a_bcor(nflag,nselect,nlat,nlon)        , STAT = iret )   ; ierr=ierr+iret
-     iret=nf_get_var_real(ncid, varid_bcor, a_bcor)
-     WHERE (a_number /= miss_nc) a_bcor       = a_bcor / a_number
-     zmin=MINVAL(a_bcor, MASK=mask)
-     zmax=MAXVAL(a_bcor, MASK=mask)
-     PRINT *,'Write : a_bcor : min,max,sum',zmin,zmax,SUM(a_bcor, MASK=mask)
-     iret=nf_put_vara_real(ncid, varid_bcor, start, count, a_bcor)
      call check_err(iret)
   ENDIF
 
@@ -311,57 +290,193 @@ PROGRAM sat_normalize_geo
      iret=nf_get_var_real(ncid, varid_obs_stdv, a_obs_stdv)
      zmin=MINVAL(a_obs_stdv, MASK=mask)
      zmax=MAXVAL(a_obs_stdv, MASK=mask)
-     WHERE (a_number /= miss_nc)
-      a_obs_stdv    = a_obs_stdv/a_number - a_obs*a_obs
-      a_obs_stdv    = sqrt(MAX(0.0,a_obs_stdv))
-     END WHERE
+! GvdG   Comment the where statement as it causes memory problems for AIRS (too large
+! GvdG   arrays). Do nested loops instead to deal with array elements seperately. 
+!    WHERE (a_number /= miss_nc)
+!     a_obs_stdv    = a_obs_stdv/a_number - a_obs*a_obs
+!     a_obs_stdv    = sqrt(MAX(0.0,a_obs_stdv))
+!    END WHERE
+     DO i=1,nlon
+       DO j=1,nlat
+         DO k=1,nselect
+	   DO l=1,nflag
+             IF(a_number(l,k,j,i) /= miss_nc) THEN
+	       a_obs_stdv(l,k,j,i) =  a_obs_stdv(l,k,j,i)/a_number(l,k,j,i) - a_obs(l,k,j,i)*a_obs(l,k,j,i)
+	       a_obs_stdv(l,k,j,i) =  sqrt(MAX(0.0,a_obs_stdv(l,k,j,i)))
+	     ENDIF
+           ENDDO
+         ENDDO
+       ENDDO
+     ENDDO 
      zmin=MINVAL(a_obs_stdv, MASK=mask)
      zmax=MAXVAL(a_obs_stdv, MASK=mask)
      PRINT *,'Write : a_obs_stdv : min,max,sum',zmin,zmax,SUM(a_obs_stdv, MASK=mask)
      iret=nf_put_vara_real(ncid, varid_obs_stdv, start, count, a_obs_stdv)
+     call check_err(iret)
+     DEALLOCATE(a_obs)
+     DEALLOCATE(a_obs_stdv)
+  ENDIF
+
+  IF(varid_fg_dep /= -1) THEN
+     ALLOCATE(a_fg_dep(nflag,nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
+     iret=nf_get_var_real(ncid, varid_fg_dep, a_fg_dep)
+! GvdG   Comment the where statement as it causes memory problems for AIRS (too large
+! GvdG   arrays). Do nested loops instead to deal with array elements seperately. 
+!    WHERE (a_number /= miss_nc) a_fg_dep     = a_fg_dep / a_number
+     DO i=1,nlon
+       DO j=1,nlat
+         DO k=1,nselect
+	   DO l=1,nflag
+             IF(a_number(l,k,j,i) /= miss_nc) THEN
+	       a_fg_dep(l,k,j,i) =  a_fg_dep(l,k,j,i) / a_number(l,k,j,i)
+	     ENDIF
+           ENDDO
+         ENDDO
+       ENDDO
+     ENDDO
+     zmin=MINVAL(a_fg_dep, MASK=mask)
+     zmax=MAXVAL(a_fg_dep, MASK=mask)
+     PRINT *,'Write : fg_dep : min,max,sum',zmin,zmax,SUM(a_fg_dep, MASK=mask)
+     iret=nf_put_vara_real(ncid, varid_fg_dep, start, count, a_fg_dep) 
      call check_err(iret)
   ENDIF
 
   IF(varid_fg_stdv /= -1) THEN
      ALLOCATE(a_fg_dep_stdv(nflag,nselect,nlat,nlon)  , STAT = iret )   ; ierr=ierr+iret
      iret=nf_get_var_real(ncid, varid_fg_stdv, a_fg_dep_stdv)
-     WHERE (a_number /= miss_nc)
-       a_fg_dep_stdv = a_fg_dep_stdv/a_number - a_fg_dep*a_fg_dep
-       a_fg_dep_stdv = sqrt(MAX(0.0,a_fg_dep_stdv))
-     END WHERE
+! GvdG   Comment the where statement as it causes memory problems for AIRS (too large
+! GvdG   arrays). Do nested loops instead to deal with array elements seperately. 
+!    WHERE (a_number /= miss_nc)
+!      a_fg_dep_stdv = a_fg_dep_stdv/a_number - a_fg_dep*a_fg_dep
+!      a_fg_dep_stdv = sqrt(MAX(0.0,a_fg_dep_stdv))
+!    END WHERE
+     DO i=1,nlon
+       DO j=1,nlat
+         DO k=1,nselect
+	   DO l=1,nflag
+             IF(a_number(l,k,j,i) /= miss_nc) THEN
+	       a_fg_dep_stdv(l,k,j,i) =  a_fg_dep_stdv(l,k,j,i)/a_number(l,k,j,i) - a_fg_dep(l,k,j,i)*a_fg_dep(l,k,j,i)
+	       a_fg_dep_stdv(l,k,j,i) =  sqrt(MAX(0.0,a_fg_dep_stdv(l,k,j,i)))
+	     ENDIF
+           ENDDO
+         ENDDO
+       ENDDO
+     ENDDO 
      zmin=MINVAL(a_fg_dep_stdv, MASK=mask)
      zmax=MAXVAL(a_fg_dep_stdv, MASK=mask)
      PRINT *,'Write : a_fg_dep_stdv : min,max,sum',zmin,zmax,SUM(a_fg_dep_stdv, MASK=mask)
      iret=nf_put_vara_real(ncid, varid_fg_stdv, start, count, a_fg_dep_stdv)
+     call check_err(iret)
+     DEALLOCATE(a_fg_dep)
+     DEALLOCATE(a_fg_dep_stdv)
+  ENDIF
+
+  IF(varid_an_dep /= -1) THEN
+     ALLOCATE(a_an_dep(nflag,nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
+     iret=nf_get_var_real(ncid, varid_an_dep, a_an_dep)
+! GvdG   Comment the where statement as it causes memory problems for AIRS (too large
+! GvdG   arrays). Do nested loops instead to deal with array elements seperately. 
+!    WHERE (a_number /= miss_nc) a_an_dep     = a_an_dep / a_number
+     DO i=1,nlon
+       DO j=1,nlat
+         DO k=1,nselect
+	   DO l=1,nflag
+             IF(a_number(l,k,j,i) /= miss_nc) THEN
+	       a_an_dep(l,k,j,i) =  a_an_dep(l,k,j,i) / a_number(l,k,j,i)
+	     ENDIF
+           ENDDO
+         ENDDO
+       ENDDO
+     ENDDO
+     zmin=MINVAL(a_an_dep, MASK=mask)
+     zmax=MAXVAL(a_an_dep, MASK=mask)
+     PRINT *,'Write : an_dep : min,max,sum',zmin,zmax,SUM(a_an_dep,MASK=mask)
+     iret=nf_put_vara_real(ncid, varid_an_dep, start, count, a_an_dep) 
      call check_err(iret)
   ENDIF
 
   IF(varid_an_stdv /= -1) THEN
      ALLOCATE(a_an_dep_stdv(nflag,nselect,nlat,nlon)  , STAT = iret )   ; ierr=ierr+iret
      iret=nf_get_var_real(ncid, varid_an_stdv, a_an_dep_stdv)
-     WHERE (a_number /= miss_nc) 
-       a_an_dep_stdv = a_an_dep_stdv/a_number - a_an_dep*a_an_dep
-       a_an_dep_stdv = sqrt(MAX(0.0,a_an_dep_stdv))
-     END WHERE
+! GvdG   Comment the where statement as it causes memory problems for AIRS (too large
+! GvdG   arrays). Do nested loops instead to deal with array elements seperately. 
+!    WHERE (a_number /= miss_nc) 
+!      a_an_dep_stdv = a_an_dep_stdv/a_number - a_an_dep*a_an_dep
+!      a_an_dep_stdv = sqrt(MAX(0.0,a_an_dep_stdv))
+!    END WHERE
+     DO i=1,nlon
+       DO j=1,nlat
+         DO k=1,nselect
+	   DO l=1,nflag
+             IF(a_number(l,k,j,i) /= miss_nc) THEN
+	       a_an_dep_stdv(l,k,j,i) =  a_an_dep_stdv(l,k,j,i)/a_number(l,k,j,i) - a_an_dep(l,k,j,i)*a_an_dep(l,k,j,i)
+	       a_an_dep_stdv(l,k,j,i) =  sqrt(MAX(0.0,a_an_dep_stdv(l,k,j,i)))
+	     ENDIF
+           ENDDO
+         ENDDO
+       ENDDO
+     ENDDO 
      zmin=MINVAL(a_an_dep_stdv, MASK=mask)
      zmax=MAXVAL(a_an_dep_stdv, MASK=mask)
      PRINT *,'Write : a_an_dep_stdv : min,max,sum',zmin,zmax,SUM(a_an_dep_stdv, MASK=mask)
      iret=nf_put_vara_real(ncid, varid_an_stdv, start, count, a_an_dep_stdv)
+     call check_err(iret)
+     DEALLOCATE(a_an_dep)
+     DEALLOCATE(a_an_dep_stdv)
+  ENDIF
+
+  IF(varid_bcor /= -1) THEN
+     ALLOCATE(a_bcor(nflag,nselect,nlat,nlon)        , STAT = iret )   ; ierr=ierr+iret
+     iret=nf_get_var_real(ncid, varid_bcor, a_bcor)
+! GvdG   Comment the where statement as it causes memory problems for AIRS (too large
+! GvdG   arrays). Do nested loops instead to deal with array elements seperately. 
+!    WHERE (a_number /= miss_nc) a_bcor       = a_bcor / a_number
+     DO i=1,nlon
+       DO j=1,nlat
+         DO k=1,nselect
+	   DO l=1,nflag
+             IF(a_number(l,k,j,i) /= miss_nc) THEN
+	       a_bcor(l,k,j,i) =  a_bcor(l,k,j,i) / a_number(l,k,j,i)
+	     ENDIF
+           ENDDO
+         ENDDO
+       ENDDO
+     ENDDO
+     zmin=MINVAL(a_bcor, MASK=mask)
+     zmax=MAXVAL(a_bcor, MASK=mask)
+     PRINT *,'Write : a_bcor : min,max,sum',zmin,zmax,SUM(a_bcor, MASK=mask)
+     iret=nf_put_vara_real(ncid, varid_bcor, start, count, a_bcor)
      call check_err(iret)
   ENDIF
 
   IF(varid_bcor_stdv /= -1) THEN
      ALLOCATE(a_bcor_stdv(nflag,nselect,nlat,nlon)    , STAT = iret )   ; ierr=ierr+iret
      iret=nf_get_var_real(ncid, varid_bcor_stdv, a_bcor_stdv)
-     WHERE (a_number /= miss_nc)
-       a_bcor_stdv   = a_bcor_stdv/a_number - a_bcor*a_bcor
-       a_bcor_stdv   = sqrt(MAX(0.0,a_bcor_stdv))
-     END WHERE
+! GvdG   Comment the where statement as it causes memory problems for AIRS (too large
+! GvdG   arrays). Do nested loops instead to deal with array elements seperately. 
+!    WHERE (a_number /= miss_nc)
+!      a_bcor_stdv   = a_bcor_stdv/a_number - a_bcor*a_bcor
+!      a_bcor_stdv   = sqrt(MAX(0.0,a_bcor_stdv))
+!    END WHERE
+     DO i=1,nlon
+       DO j=1,nlat
+         DO k=1,nselect
+	   DO l=1,nflag
+             IF(a_number(l,k,j,i) /= miss_nc) THEN
+	       a_bcor_stdv(l,k,j,i) =  a_bcor_stdv(l,k,j,i)/a_number(l,k,j,i) - a_bcor(l,k,j,i)*a_bcor(l,k,j,i)
+	       a_bcor_stdv(l,k,j,i) =  sqrt(MAX(0.0,a_bcor_stdv(l,k,j,i)))
+	     ENDIF
+           ENDDO
+         ENDDO
+       ENDDO
+     ENDDO 
      zmin=MINVAL(a_bcor_stdv, MASK=mask)
      zmax=MAXVAL(a_bcor_stdv, MASK=mask)
      PRINT *,'Write : a_bcor_stdv : min,max,sum',zmin,zmax,SUM(a_bcor_stdv, MASK=mask)
      iret=nf_put_vara_real(ncid, varid_bcor_stdv, start, count, a_bcor_stdv)
      call check_err(iret)
+     DEALLOCATE(a_bcor)
+     DEALLOCATE(a_bcor_stdv)
   ENDIF
 
 !-------------------------------------------------------------------------------
@@ -409,5 +524,3 @@ SUBROUTINE check_err(iret)
 RETURN
 !-------------------------------------------------------------------------------
 END SUBROUTINE check_err
-
-

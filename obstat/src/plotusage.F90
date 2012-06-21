@@ -212,6 +212,7 @@ call pgraph
 
 loopitems : do jitm=1,min(2,sta(js)%nbitm)
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
+  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
   call pnew('SUBPAGE')
   call psetc('SUBPAGE_FRAME','OFF')
   call psetc('SUBPAGE_FRAME_COLOUR','BLACK')
@@ -226,20 +227,20 @@ loopitems : do jitm=1,min(2,sta(js)%nbitm)
   zpop=max(float(sta(js)%pop(idxtot,1,1,jitm)),ztiny)
   zbia=sta(js)%stat(1,1,1,jitm,idxavg)/zpop
   zrms=sqrt(sta(js)%stat(1,1,1,jitm,idxrms)/zpop)
-  zstd=sqrt( zrms**2 - zbia**2 )
+  zstd=sqrt( zrms**2 - zbia**2)
   zpopu=max(float(sta(js)%pop(idxuse,1,1,jitm)),ztiny)
   zbiau=sta(js)%stat(2,1,1,jitm,idxavg)/zpopu
   zrmsu=sqrt(sta(js)%stat(2,1,1,jitm,idxrms)/zpopu)
-  zstdu=sqrt( zrmsu**2 - zbiau**2 )
+  zstdu=sqrt( zrmsu**2 - zbiau**2) 
   if (loverlay) then
     zpop2=max(float(sta2(js2)%pop(idxtot,1,1,jitm)),ztiny)
     zbia2=sta2(js2)%stat(1,1,1,jitm,idxavg)/zpop2
     zrms2=sqrt(sta2(js2)%stat(1,1,1,jitm,idxrms)/zpop2)
-    zstd2=sqrt( zrms2**2 - zbia2**2  )
+    zstd2=sqrt(zrms2**2 - zbia2**2) 
     zpopu2=max(float(sta2(js2)%pop(idxuse,1,1,jitm)),ztiny)
     zbiau2=sta2(js2)%stat(2,1,1,jitm,idxavg)/zpopu2
     zrmsu2=sqrt(sta2(js2)%stat(2,1,1,jitm,idxrms)/zpopu2)
-    zstdu2=sqrt( zrmsu2**2 - zbiau2**2 )
+    zstdu2=sqrt(zrmsu2**2 - zbiau2**2)
   endif
  
   ! horizontal axis

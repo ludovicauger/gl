@@ -121,7 +121,7 @@ DO I_N=1,K_NOBS
 
   DO 
 
-    IF (P_A(I_N) < P_NR(ibot+1) .OR. ibot == K_NLEV-1) EXIT 
+    IF ((P_NR(ibot+1) - P_A(I_N)) > 1.0_JPRB .OR. ibot == K_NLEV-1) EXIT 
 
     ibot=ibot+1
 

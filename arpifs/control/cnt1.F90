@@ -29,8 +29,9 @@ SUBROUTINE CNT1
 !        CNT2    - control integration job at level 2
 !        SCREEN  - observation screening
 !        SACMAC1 - save CMA files and evaluate cost function 
-!        STATPRED - finalize obs bias predictor statistics
-!        WRVARBC - save obs bias cycling information
+!        STATPRED - finalize varbc predictor statistics
+!        WRVARBC - save varbc cycling information
+!        PRVARBC - print varbc table
 !        PERTOBS - perturb observations
 
 !     Reference.
@@ -60,7 +61,7 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LOBS, LOBSC1, LSCREEN, L_SCREEN_CALL
 USE YOMVAR   , ONLY : LVARBC
-USE YOMVARBC , ONLY : YVARBC, NOBGROUP, NOBPARAM
+USE YOMVARBC , ONLY : YVARBC, NOBGROUP, NOBPARAM, LCS
 USE YOMTVRAD , ONLY : NSATGRP
 USE YOMSCC,    ONLY : LPERTURB
 
@@ -76,6 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "statpred.intfb.h"
 #include "su1yom.intfb.h"
 #include "suobsc1.intfb.h"
+#include "prvarbc.intfb.h"
 #include "wrvarbc.intfb.h"
 
 !      -----------------------------------------------------------------
@@ -122,7 +124,19 @@ ENDIF
 
 !      -----------------------------------------------------------------
 
-!*       5.    save CMA files and evaluate cost function (LOBSC1)
+!*       5.    Finalize and save bias predictor statistics
+!              -------------------------------------------
+
+IF (LOBS .AND. LVARBC) THEN
+  CALL STATPRED()
+  CALL WRVARBC('VARBC.cycle',YVARBC,NOBGROUP,NOBPARAM)
+  LCS(:) = .false.
+  CALL PRVARBC(1)
+ENDIF
+
+!      -----------------------------------------------------------------
+
+!*       6.    save CMA files and evaluate cost function (LOBSC1)
 !              --------------------------------------------------
 
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,0)
@@ -136,16 +150,6 @@ IF(LOBSC1) THEN
 ENDIF
 
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,1)
-
-!      -----------------------------------------------------------------
-
-!*       6.    Finalize and save bias predictor statistics
-!              -------------------------------------------
-
-IF (LOBS .AND. LVARBC) THEN
-  CALL STATPRED()
-  CALL WRVARBC('VARBC.cycle',YVARBC,NOBGROUP,NOBPARAM)
-ENDIF
 
 !      -----------------------------------------------------------------
 

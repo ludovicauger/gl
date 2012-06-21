@@ -95,6 +95,7 @@ SUBROUTINE TRAGEO(KULROTC,KULDICO,KULOUT,&
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.YESSAD     : Jan 2004 : debug parallel version.
+!        M.Hamrud      01-May-2006 Generalized IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -142,17 +143,19 @@ INTEGER(KIND=JPIM) :: INCPEC2
 INTEGER(KIND=JPIM) :: INCPEC2MX
 INTEGER(KIND=JPIM) :: IPOSSP(NPRTRW+1)
 INTEGER(KIND=JPIM) :: IMYMS(KNCMAX+1)
-INTEGER(KIND=JPIM) :: IDUM
 INTEGER(KIND=JPIM) :: ITYP2, JFIELD, JSE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "ini_spec_dist.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
 #include "spodts.intfb.h"
 #include "spolts.intfb.h"
 #include "sports.intfb.h"
-#include "suwavedi.intfb.h"
 #include "trmton.intfb.h"
 #include "trntom.intfb.h"
 
@@ -201,8 +204,10 @@ ENDIF
 !        1.    PRELIMINARY CALCULATIONS.
 !        -------------------------------
 
-CALL SUWAVEDI(KNCMAX,KNCMAX,NPRTRW,MYSETW,INACM0,IDUM,INPROCM,INUMCPP, &
- & INCPEC,INCPEC2,INCPEC2MX,IPOSSP,IMYMS)
+CALL INI_SPEC_DIST(KNCMAX,KNCMAX,NPRTRW,MYSETW,&
+ & KASM0=INACM0,KPROCM=INPROCM,KUMPP=INUMCPP, &
+ & KSPEC=INCPEC,KSPEC2=INCPEC2,KSPEC2MX=INCPEC2MX,&
+ & KPOSSP=IPOSSP,KMYMS=IMYMS)
 
 !     ------------------------------------------------------------------
 

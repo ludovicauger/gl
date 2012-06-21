@@ -33,7 +33,7 @@ INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs, kw
 INTEGER(KIND=JPIM) :: j,jobs ,jw ,ival , iw, ii, isup, ilw, ilnsup, kw0
 INTEGER(KIND=JPIM) :: iret, ierr, itdate(6)
 REAL(KIND=JPRB), allocatable :: ztempo(:,:) 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, val
 CHARACTER(len=15) :: nomfic
 
 ! - 1 - initialisations
@@ -390,7 +390,7 @@ USE bufr_module
 
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic
-INTEGER(KIND=JPIM) :: iret, iword, inbloc, inbsaut, nbw, inbsup
+INTEGER(KIND=JPIM) :: iret, iword, inbloc, nbw, inbsup
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 CHARACTER(len=13) :: nomfic  
 
@@ -424,21 +424,14 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
 200 continue
   call pbclose(NULOBI,iret)
 
-! determination du nombre de wagons
-!---------------------------------------------
-  inbsaut=1
-  call bator_initlong(1,TREF_FICOBS(kfic)%type,nbw,inbsup)
-  if(nbw == 0) then
+  if(TREF_FICOBS(kfic)%nbwag < 0) then
     write(NULOUT,701) TREF_FICOBS(kfic)%type
     stop 1
-  endif     
-  inbloc=nint(inbloc/real(inbsaut))
+  endif
+  inbloc=inbloc*TREF_FICOBS(kfic)%coobs
   INBOBS=INBOBS+inbloc
-  INBWAG=INBWAG+inbloc*nbw
-  TREF_FICOBS(kfic)%nbobs=inbloc
-  TREF_FICOBS(kfic)%nbwag=inbloc*nbw
-  TREF_FICOBS(kfic)%ilsup=inbsup
-  write(NULOUT,601) nomfic,inbloc,inbloc*nbw
+  INBWAG=INBWAG+inbloc*TREF_FICOBS(kfic)%nbwag
+  write(NULOUT,601) nomfic,inbloc,inbloc*TREF_FICOBS(kfic)%nbwag
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',1,ZHOOK_HANDLE)
 RETURN
@@ -515,8 +508,7 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB0',0,ZHOOK_HANDLE)
 
 inbsaut=1
 
-call bator_initlong(2,TREF_FICOBS(kfic)%type,nbw,inbsup)
-if(nbw == 0) then
+if(TREF_FICOBS(kfic)%nbwag < 0) then
   write(NULOUT,701) TREF_FICOBS(kfic)%type
   stop 1
 endif
@@ -541,13 +533,10 @@ if (iret < 0) then
   write(NULOUT,803) iret,i2; STOP 1
 endif
  
-inbloc=nb1*nb2
+inbloc=nb1*nb2*TREF_FICOBS(kfic)%coobs
 INBOBS=INBOBS+inbloc
-INBWAG=INBWAG+inbloc*nbw
-TREF_FICOBS(kfic)%nbobs=inbloc
-TREF_FICOBS(kfic)%nbwag=inbloc*nbw
-TREF_FICOBS(kfic)%ilsup=inbsup
-write(NULOUT,601) cgrid,inbloc,inbloc*nbw
+INBWAG=INBWAG+inbloc*TREF_FICOBS(kfic)%nbwag
+write(NULOUT,601) cgrid,inbloc,inbloc*TREF_FICOBS(kfic)%nbwag
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
 RETURN
@@ -819,6 +808,7 @@ SUBROUTINE bator_lecrefdata(knbfic)
 ! 
 !    decodage fichier refdata
 !    initialisation TREF_FICOBS 
+!    initialisations complémentaires 
 !--------------------------------------------------------------------------------------
 ! Modifications  
 !--------------------------------------------------------------------------------------
@@ -856,6 +846,7 @@ if (iret /= 0) then   ! seul cas possible = obsoul -> init implicite
   call getenv('ODB_ANALYSIS_TIME', cl_env)
     read(cl_env(1:8),'(i8)') NRESO
     NRESO=NRESO/10000
+  knbfic=1
 else  ! possibilite plusieurs fichiers 
   do while (iret == 0)
     j=j+1
@@ -875,16 +866,16 @@ else  ! possibilite plusieurs fichiers
 endif
 close(NULOBI)
 do j=1,knbfic
-  if ( chaine(j) /= '' ) then
+  if ( chaine(j) /= '' ) then ! nbwag = nb total de wagon 
     read (chaine(j),*) TREF_FICOBS(j)%nbobs,TREF_FICOBS(j)%nbwag, &
       & TREF_FICOBS(j)%ilwag,TREF_FICOBS(j)%ilsup
   else
-    TREF_FICOBS(j)%nbobs=-999; TREF_FICOBS(j)%nbwag=-9
-    TREF_FICOBS(j)%ilwag=5; TREF_FICOBS(j)%ilsup=0
+    TREF_FICOBS(j)%nbobs=-999  ! nbwag = nb wagon/obs pour bufr ou grib  
+    call bator_initlong(TREF_FICOBS(j)%format,TREF_FICOBS(j)%type, &
+      & TREF_FICOBS(j)%coobs,TREF_FICOBS(j)%nbwag, &    ! "dim1" des tableaux Z*
+      & TREF_FICOBS(j)%ilwag,TREF_FICOBS(j)%ilsup)  ! dim2 des tableaux 
   endif
-  if (TREF_FICOBS(j)%format == 'GRIB') then
-    inbgrib=inbgrib+1
-  endif
+  if (TREF_FICOBS(j)%format == 'GRIB') inbgrib=inbgrib+1
 enddo
 if (inbgrib > 1) then
   write(NULOUT,802) ; STOP 1
@@ -919,7 +910,7 @@ implicit none
 
 INTEGER(KIND=JPIM), INTENT(IN) :: klw
 INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, iprod, inlv, itlnloc(NBLLOC), inbniv
-INTEGER(KIND=JPIM) :: ilnlocw, ivref, iw0, jw, iovnm, iwecr, ioecr
+INTEGER(KIND=JPIM) :: ilnlocw, ivref, iw0, jw, ivco, iovnm, iwecr, ioecr
 REAL(KIND=JPRB) :: ZENTbis(INBOBS,NCILET), ZWAGONbis(INBWAG,klw), vppp
 REAL(KIND=JPRB), allocatable :: ZENTSUPbis(:,:)
 character(8) :: CLSIDbis(INBOBS)
@@ -933,7 +924,7 @@ IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',0,ZHOOK_HANDLE)
 write(NULOUT,101)
 
 iw0=0 ; iwecr=0 ; ioecr=0
-if (lexsup) allocate ( ZENTSUPbis(INBOBS,ubound(ZENTSUP,2)) )
+if (ubound(ZENTSUP,2) > 0) allocate ( ZENTSUPbis(INBOBS,ubound(ZENTSUP,2)) )
 
 boucle_obs : do jobs=1,INBOBS
   iotp=int(ZENT(jobs,NCIOTP))
@@ -969,7 +960,7 @@ boucle_obs : do jobs=1,INBOBS
       ioecr=ioecr+1
       ZENTbis(ioecr,:)=ZENT(jobs,:)
       ZENTbis(ioecr,NCINLV)=inbniv
-      if (lexsup) ZENTSUPbis(ioecr,:)=ZENTSUP(jobs,:)
+      if (ubound(ZENTSUP,2) > 0) ZENTSUPbis(ioecr,:)=ZENTSUP(jobs,:)
       CLSIDbis(ioecr)=CLSID(jobs)
     endif
   endif
@@ -980,20 +971,21 @@ enddo boucle_obs
 if (ioecr > 0) then
   INBOBS=ioecr ; INBWAG=iwecr
   ZENT(1:ioecr,:)=ZENTbis(1:ioecr,:)
-  if (lexsup) ZENTSUP(1:ioecr,:)=ZENTSUPbis(1:ioecr,:)
+  if (ubound(ZENTSUP,2) > 0) ZENTSUP(1:ioecr,:)=ZENTSUPbis(1:ioecr,:)
   ZWAGON(1:iwecr,:)=ZWAGONbis(1:iwecr,:)
   CLSID(1:ioecr)=CLSIDbis(1:ioecr)
-  write(NULOUT,102) INBOBS,INBWAG 
+  write(NULOUT,103) INBOBS,INBWAG 
 else
-  write(NULOUT,103) 
+  write(NULOUT,104) 
   INBOBS=0 ; INBWAG=0
 endif
 
 ! - 2 - formats 
 !---------------------------------------------------------
 101     format(/,'Elimination de donnees ')
-102     format(' INBOBS = ',i8,'  INBWAG = ',i12)
-103     format('ERR : aucune donnee selectionnee')
+102     format('ERR - Pb LISTE-LOC - Elimination impossible (iotp,icodmes,ivar) ',3i5)
+103     format(' INBOBS = ',i8,'  INBWAG = ',i12)
+104     format('ERR : aucune donnee selectionnee')
 
 IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_elim

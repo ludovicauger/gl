@@ -31,6 +31,7 @@ PROGRAM sat_hov_plot
 !            200502     Added extra dimension (usage flag)
 !            200504     Gerald van der Grijn: Added TCWV and DMSPRAINY
 !            20050323   Matt Szyndel: added MTSAT
+!            20060926   Rossana Dragani: added new mode o3msg
 !===============================================================================
 !
 ! Declarations:
@@ -387,20 +388,9 @@ USE  mod_sat_plot                           ! for autoranging plots
       end if 
       print *, "%%%" , chan_index 
       WRITE(clev,'(I2.2)') chan_index
-
-      pres_tt=pres_t(i)/100.
-      pres_bb=pres_b(i)/100.
-      WRITE(ctop,'(F7.2)') pres_tt
-      WRITE(cbot,'(F7.2)') pres_bb
-      chpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
-      print*,'chpres ',chpres
-
-      SELECT CASE(mode)
-      CASE('o3','o3knmi','temp','pwc')
-        WRITE(cdate_end,'(i10)') date_end
-        WRITE(cdate_start,'(i10)') date_start
-        ctext=TRIM(ctext)//', Data Period = '//cdate_start//' - '//cdate_end
-      END SELECT
+      WRITE(cdate_end,'(i10)') date_end
+      WRITE(cdate_start,'(i10)') date_start
+      ctext=TRIM(ctext)//', Data Period = '//cdate_start//' - '//cdate_end
 
       DO f=1,nflag
 	
@@ -489,7 +479,7 @@ USE  mod_sat_plot                           ! for autoranging plots
              IF(ichan == 6) ctitle3='Channel = IR10.8'
              IF(ichan == 7) ctitle3='Channel = IR12.0'
              IF(ichan == 8) ctitle3='Channel = IR13.4'
-           ELSEIF (satellite == 171) THEN ! MTSAT
+	   ELSEIF (satellite == 171) THEN ! MTSAT
              IF(ichan == 1) ctitle3='Channel = 10.8'
              IF(ichan == 2) ctitle3='Channel = 12.0'
              IF(ichan == 3) ctitle3='Channel = 6.8'
@@ -507,22 +497,28 @@ USE  mod_sat_plot                           ! for autoranging plots
           ENDIF
 	  IF(LEN_TRIM(cdummy2) > 0 ) ctitle2=TRIM(ctitle2)//'  '//TRIM(cdummy2)
           IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
-	CASE('noaa','dmsp','dmsprainy','airs','ears','tcwv')
+	CASE('noaa','dmsp','dmsprainy','airs','ears','tcwv','amsre','tmi',&
+         &   'ssmis')
           ctitle1=TRIM(ctitle)
           ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
 	  ctitle2=TRIM(ctitle2)//'  '//TRIM(cflag(f))
 	  IF (ind_bcor > 0) ctitle2=TRIM(ctitle2)//' (bcorr.)'
           write(cdummy,'(I6)') ichan
           ctitle3='Channel = '//TRIM(ADJUSTL(cdummy))
-	CASE('o3','o3knmi','pwc')
+	CASE('o3','o3knmi','o3msg','pwc')
 !ADE          cdummy2=""
 !ADE          IF (LEN_TRIM(csat_qc) > 0 .and. csat_qc(1:5) /= 'basic') &
 !ADE              cdummy2=' ('//TRIM(csat_qc)//')'
-!ADE          ctitle2='Layer = '//clev//', '//TRIM(chpres)
+!ADE          ctitle2='Level = '//clev//', '//TRIM(chpres)
 !ADE          ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//cdummy2
           cdummy2=""
           IF (TRIM(cflag(f)) /= "(basic QC)") cdummy2=TRIM(cflag(f))
-          ctitle2='Layer = '//clev//', '//TRIM(chpres)
+          pres_tt=pres_t(i)/100.
+          pres_bb=pres_b(i)/100.
+          WRITE(ctop,'(F7.2)') pres_tt
+          WRITE(cbot,'(F7.2)') pres_bb
+          chpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
+          ctitle2='Level = '//clev//', '//TRIM(chpres)
 	  IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
           ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//cdummy2
         CASE('temp')
@@ -532,19 +528,23 @@ USE  mod_sat_plot                           ! for autoranging plots
           ctitle2='Level = '//clev//', '//TRIM(ADJUSTL(ctop))//' hPa'
 	  IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
           ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//cdummy2
+	CASE('gpsro')
+          cdummy2=""
+          IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
+          ctitle2='Level = '//clev//' km'
+	  IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
+          ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//' '//TRIM(cdummy2)
         CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
           cdummy2=""
-!         ien=-1
-!         ist=-1
-!         DO ii = 1, ichan
-!           ist=ien+2
-!           ien=INDEX(csat_qc(ist:LEN_TRIM(csat_qc))//',',',')-2+ist
-!         ENDDO
           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
+          pres_tt=pres_t(i)/100.
+          pres_bb=pres_b(i)/100.
+          WRITE(ctop,'(F7.2)') pres_tt
+          WRITE(cbot,'(F7.2)') pres_bb
+          chpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
           ctitle2='Level = '//TRIM(chpres)
 	  IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
-!         ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//'  ('//csat_qc(ist:ien)//')'
-          ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//'  ('//TRIM(cdummy2)//')'
+          ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//' '//TRIM(cdummy2)
         END SELECT
         ctitle4=TRIM(ctext)
 
@@ -722,15 +722,19 @@ USE  mod_sat_plot                           ! for autoranging plots
         ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
         IF(ichan == 1) ctitle3='Channel = WV'
         IF(ichan == 2) ctitle3='Channel = IR'
-      CASE('noaa','dmsp','dmsprainy','airs','ears','tcwv')
+      CASE('noaa','dmsp','dmsprainy','airs','ears','tcwv','amsre','tmi',&
+        &  'ssmis')
         write(cdummy,'(I5)') ichan
         ctitle=TRIM(ctitle)//', Level '//TRIM(ADJUSTL(cdummy))
         ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
         ctitle3='Channel = '//TRIM(ADJUSTL(cdummy))
-      CASE('o3','o3knmi','pwc')
-        IF (LEN_TRIM(cflag(1)) > 0 .and. cflag(1)(1:5) /= 'basic') &
-           cdummy2=' ('//TRIM(cflag(1))//')'
-        ctitle2='Layer = All, '//TRIM(chpres)
+      CASE('gpsro')
+        IF (LEN_TRIM(cflag(1)) > 0 .and. cflag(1)(1:5) /= 'basic') cdummy2=' ('//TRIM(cflag(1))//')'
+        ctitle2='Level = All'
+        ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//TRIM(cdummy2)
+      CASE('o3','o3knmi','o3msg','pwc')
+        IF (LEN_TRIM(cflag(1)) > 0 .and. cflag(1)(1:5) /= 'basic') cdummy2=' ('//TRIM(cflag(1))//')'
+        ctitle2='Level = All, '//TRIM(chpres)
         ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//TRIM(cdummy2)
       END SELECT
       ctitle4=TRIM(ctext)
@@ -1574,7 +1578,8 @@ IMPLICIT NONE
       clist(13)='RED_ORANGE'
       clist(14)='RED'
       clist(15)='BRICK'
-    CASE('geos','noaa','dmsp','dmsprainy','airs','ears','tcwv')
+    CASE('geos','noaa','dmsp','dmsprainy','airs','ears','tcwv','gpsro',&
+     &  'amsre','tmi','ssmis')
       clist(1)='NAVY'
       clist(2)='BLUE'
       clist(3)='GREENISH_BLUE'
@@ -1627,7 +1632,7 @@ IMPLICIT NONE
 ! Begin Subroutine mag_hov  
 !-------------------------------------------------------------------------------
 
-    cyaxis='Layer'
+    cyaxis='Level'
     IF(l_hov_lat) cyaxis='Latitude'
     DO i=1,ndates
     DO j=1,nyvals

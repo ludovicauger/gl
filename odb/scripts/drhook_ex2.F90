@@ -1,15 +1,32 @@
 program drhook_ex2
 use yomwatch
+use mpl_arg_mod ! tests also mpl_arg_mod -module
 implicit none
-integer(4), parameter :: n = 100
-real(8)    :: a(n)
+integer(4) :: n, numargs
+real(8), allocatable :: a(:)
 integer(4) :: j
+character(len=256) a_out
+character(len=20) cn
+numargs = mpl_iargc()
+call getarg(0,a_out)
+write(0,*) 'a_out = "'//trim(a_out)//'"'
+write(0,*) 'numargs = ',numargs
+if (numargs > 0) then
+  call getarg(1,cn)
+  write(0,*) 'cn = "'//trim(cn)//'"'
+  read(cn,'(i20)') n
+else
+  n = 100
+endif
+write(0,*) 'n = ',n
+allocate(a(n))
 do j=1,n
   a(j) = j-1
 enddo
 ! Watch & fail when A gets altered
 call dr_hook_watch('MAIN: array A(N)',a,LDABORT=.TRUE.)
 call sub1(a,n)
+deallocate(a)
 end program drhook_ex2
 
 subroutine sub1(a,n)

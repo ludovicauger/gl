@@ -127,7 +127,7 @@ C  modify grib headers
 
  998  continue
       call setrcd(1)
-      call exit      
+      call exit(1)
 
  999  continue
       END

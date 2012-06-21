@@ -43,6 +43,9 @@ PROGRAM sat_add_geo
 !            20040722	Gerald van der Grijn: file_in, cfieldname, cfieldtitle LEN=80 --> LEN=120
 !            20040728	Gerald van der Grijn: added mode EARS
 !            20050327   Matt Szyndel: added MTSAT
+!            20060605   Niels Bormann: Merge isat_num into csat_num
+!            20060605   Claire Delsol: add FY-2C, Met-9, GOES-11 AMVs
+!            20060926   Rossana Dragani: add o3msg mode 
 !==================================================================================================
 
 ! Modules used:    
@@ -1295,162 +1298,117 @@ IMPLICIT NONE
 ! lists of satellite series names and 'real-life' satellite numbers
 !------------------------------------------------------------------
   INTEGER      :: &
-    i,index          ,&
-    isat_num(2,1000) 
-  CHARACTER(LEN=7)    :: &
+    i,index         
+  CHARACTER(LEN=10)    :: &
     csat_num(2,1000) 
 
-!               Real - life numbers           IFS number
+!               Real - life name                 IFS/BUFR number
 !               OD/RD          E4
 !---------------------------------------------------------------
-  DATA isat_num/1              ,1			,& ! 1       ERS-1
-                2              ,2			,& ! 2       ERS-2
-                47*-9          ,47*-9                   ,& ! 3-49
-                3              ,3                       ,& ! 50      METEOSAT
-                4              ,4                       ,& ! 51      METEOSAT
-                5              ,5			,& ! 52      METEOSAT
-                6              ,6			,& ! 53      METEOSAT
-                7              ,7			,& ! 54      METEOSAT
-                8              ,8			,& ! 55      METEOSAT
-                9              ,9			,& ! 56      METEOSAT
-                10             ,10			,& ! 57      METEOSAT
-                11             ,11			,& ! 58      METEOSAT
-                2              ,2                       ,& ! 59      METEOSAT
-                1              ,1			,& ! 60      ENVISAT
-                10*-9          ,10*-9                   ,& ! 61-70
-                1              ,1                       ,& ! 71      MSG
-                2              ,2                       ,& ! 72      MSG
-                3              ,3                       ,& ! 73      MSG
-                4              ,4                       ,& ! 74      MSG
-                45*-9          ,45*-9                   ,& ! 75-119
-                1              ,1                       ,& ! 120     ADEOS
-                31*-9          ,31*-9                   ,& ! 121-151
-                5              ,5                       ,& ! 152     GMS
-                18*-9          ,18*-9                   ,& ! 153-170
-                1              ,1           ,& ! 171     MTSAT
-                28*-9          ,28*-9                   ,& ! 172-199
-                -9             ,8			,& ! 200     NOAA
-                11             ,9			,& ! 201     NOAA
-                -9             ,10			,& ! 202     NOAA
-                -9             ,11			,& ! 203     NOAA
-                -9             ,12			,& ! 204     NOAA
-                14             ,14			,& ! 205
-                15             ,15			,& ! 206
-                16             ,16			,& ! 207
-                17             ,17                      ,& ! 208
-                18             ,18                      ,& ! 209
-                31*-9          ,31*-9                   ,& ! 210-240
-                -9             ,8 			,& ! 241     DMSP
-                -9             ,-9			,& ! 242     DMSP
-                -9             ,10			,& ! 243     DMSP
-                -9             ,11			,& ! 244     DMSP
-                -9             ,-9			,& ! 245     DMSP
-                13             ,13			,& ! 246     DMSP
-                14             ,14			,& ! 247     DMSP
-                15             ,15			,& ! 248     DMSP
-                -9             ,-9                      ,& ! 249
-                6              ,6                       ,& ! 250     GOES
-                7              ,7                       ,& ! 251     GOES
-                8              ,8                       ,& ! 252     GOES
-                9              ,9                       ,& ! 253     GOES
-                10             ,10                      ,& ! 254     GOES
-                11             ,11                      ,& ! 255     GOES
-                12             ,12                      ,& ! 256     GOES
-                44*-9          ,44*-9                   ,& ! 257-300
-                20*-9          ,20*-9		        ,& ! 301-320
-                3              ,3      	                ,& ! 321     METEOR  
-                79*-9          ,79*-9		        ,& ! 322-400
-                300*-9         ,300*-9		        ,& ! 401-700
-                -9             ,-9			,& ! 701
-                -9             ,2 			,& ! 702	NOAA
-                -9             ,3 			,& ! 703	NOAA
-                -9             ,4 			,& ! 704	NOAA
-                -9             ,5 			,& ! 705	NOAA
-                -9             ,6 			,& ! 706	NOAA
-                -9             ,7 			,& ! 707	NOAA
-                55*-9          ,55*-9		        ,& ! 708-762
-                3              ,3			,& ! 763    NIMBUS
-                4              ,4			,& ! 764    NIMBUS
-                5              ,5			,& ! 765    NIMBUS
-                6              ,6			,& ! 766    NIMBUS
-                7              ,7			,& ! 767    NIMBUS
-                233*-9		   ,233*-9/	       ! 768-1000
-
-!               Real - life series name       IFS number
-!---------------------------------------------------------------
-  DATA csat_num/'ERS'          ,'ERS'       ,& ! 1       ERS-1
-                'ERS'          ,'ERS'       ,& ! 2       ERS-2
-                47*'-9'        ,47*'-9'     ,& ! 3-49
-                'MET'          ,'MET'       ,& ! 50      METEOSAT
-                'MET'          ,'MET'       ,& ! 51      METEOSAT
-                'MET'          ,'MET'       ,& ! 52      METEOSAT
-                'MET'          ,'MET'       ,& ! 53      METEOSAT
-                'MET'          ,'MET'       ,& ! 54      METEOSAT
-                'MET'          ,'MET'       ,& ! 55      METEOSAT
-                'MET'          ,'MET'       ,& ! 56      METEOSAT
-                'MET'          ,'MET'       ,& ! 57      METEOSAT
-                'MET'          ,'MET'       ,& ! 58      METEOSAT
-                'MET'          ,'MET'       ,& ! 59      METEOSAT
+  DATA csat_num/'ERS-1'        ,'ERS-1'     ,& ! 1       ERS-1
+                'ERS-2'        ,'ERS-2'     ,& ! 2       ERS-2
+                'METOP-B'      ,'METOP-B'   ,& ! 3       METOP
+                'METOP-A'      ,'METOP-A'   ,& ! 4       METOP
+                'METOP-C'      ,'METOP-C'   ,& ! 5       METOP
+                34*'-9'        ,34*'-9'     ,& ! 6-39
+                'OERSTED'      ,'OERSTED'   ,& ! 40      OERSTED
+                'CHAMP'        ,'CHAMP'     ,& ! 41      CHAMP
+                8*'-9'         ,8*'-9'      ,& ! 42-49
+                'MET-3'        ,'MET-3'     ,& ! 50      METEOSAT
+                'MET-4'        ,'MET-4'     ,& ! 51      METEOSAT
+                'MET-5'        ,'MET-5'     ,& ! 52      METEOSAT
+                'MET-6'        ,'MET-6'     ,& ! 53      METEOSAT
+                'MET-7'        ,'MET-7'     ,& ! 54      METEOSAT
+                'MET-8'        ,'MET-8'     ,& ! 55      METEOSAT
+                'MET-9'        ,'MET-9'     ,& ! 56      METEOSAT
+                'MET-10'       ,'MET-10'    ,& ! 57      METEOSAT
+                'MET-11'       ,'MET-11'    ,& ! 58      METEOSAT
+                'MET-2'        ,'MET-2'     ,& ! 59      METEOSAT
                 'ENVISAT'      ,'ENVISAT'   ,& ! 60      ENVISAT
                 10*'-9'        ,10*'-9'     ,& ! 61-70
-                'MSG'          ,'MSG'       ,& ! 71      MSG
-                'MSG'          ,'MSG'       ,& ! 72      MSG
-                'MSG'          ,'MSG'       ,& ! 73      MSG
-                'MSG'          ,'MSG'       ,& ! 74      MSG
+                'MSG-1'        ,'MSG-1'     ,& ! 71      MSG
+                'MSG-2'        ,'MSG-2'     ,& ! 72      MSG
+                'MSG-3'        ,'MSG-3'     ,& ! 73      MSG
+                'MSG-4'        ,'MSG-4'     ,& ! 74      MSG
                 45*'-9'        ,45*'-9'     ,& ! 75-119
-                'ADEOS'        ,'ADEOS'     ,& ! 120     ADEOS
+                'ADEOS-1'      ,'ADEOS-1'   ,& ! 120     ADEOS
                 31*'-9'        ,31*'-9'     ,& ! 121-151
-                'GMS'          ,'GMS'       ,& ! 152     GMS
+                'GMS-5'        ,'GMS-5'     ,& ! 152     GMS
                 18*'-9'        , 18*'-9'    ,& ! 153-170
-                'MTSAT'        ,'MTSAT'     ,& ! 171     MTSAT
-                28*'-9'        , 28*'-9'    ,& ! 172-199
-                '-9'           ,'NOAA'      ,& ! 200     NOAA
-                'NOAA'         ,'NOAA'      ,& ! 201     NOAA
-                '-9'           ,'NOAA'      ,& ! 202     NOAA
-                '-9'           ,'NOAA'      ,& ! 203     NOAA
-                '-9'           ,'NOAA'      ,& ! 204     NOAA
-                'NOAA'         ,'NOAA'      ,& ! 205
-                'NOAA'         ,'NOAA'      ,& ! 206
-                'NOAA'         ,'NOAA'      ,& ! 207
-                'NOAA'         ,'NOAA'      ,& ! 208
-                'NOAA'         ,'NOAA'      ,& ! 209
-                31*'-9'        ,31*'-9'     ,& ! 210-240
-                '-9'           ,'DMSP'      ,& ! 241     DMSP
-                '-9'           ,'DMSP'      ,& ! 242     DMSP
-                '-9'           ,'DMSP'      ,& ! 243     DMSP
-                '-9'           ,'DMSP'      ,& ! 244     DMSP
+                'MTSAT-1R'     ,'MTSAT-1R'  ,& ! 171     MTSAT
+                28*'-9'        , 28*'-9'    ,& ! 172-199     		
+                '-9'           ,'NOAA-8'    ,& ! 200     NOAA
+                'NOAA-11'      ,'NOAA-9'    ,& ! 201     NOAA
+                '-9'           ,'NOAA-10'   ,& ! 202     NOAA
+                '-9'           ,'NOAA-11'   ,& ! 203     NOAA
+                '-9'           ,'NOAA-12'   ,& ! 204     NOAA
+                'NOAA-14'      ,'NOAA-14'   ,& ! 205     NOAA
+                'NOAA-15'      ,'NOAA-15'   ,& ! 206     NOAA
+                'NOAA-16'      ,'NOAA-16'   ,& ! 207     NOAA
+                'NOAA-17'      ,'NOAA-17'   ,& ! 208     NOAA
+                'NOAA-18'      ,'NOAA-18'   ,& ! 209     NOAA
+                12*'-9'        ,12*'-9'     ,& ! 210-221
+                'AQUA'         ,'AQUA'      ,& ! 222     AQUA
+                18*'-9'        ,18*'-9'     ,& ! 223-240
+                '-9'           ,'DMSP-8'    ,& ! 241     DMSP
+                '-9'           ,'-9'        ,& ! 242     DMSP
+                '-9'           ,'DMSP-10'   ,& ! 243     DMSP
+                'DMSP-11'      ,'DMSP-11'   ,& ! 244     DMSP
                 '-9'           ,'-9'        ,& ! 245     DMSP
-                'DMSP'         ,'DMSP'      ,& ! 246     DMSP
-                'DMSP'         ,'DMSP'      ,& ! 247
-                'DMSP'         ,'DMSP'      ,& ! 248
-                '-9'           ,'-9'        ,& ! 249
-                'GOES'         ,'GOES'      ,& ! 250     GOES
-                'GOES'         ,'GOES'      ,& ! 251     GOES
-                'GOES'         ,'GOES'      ,& ! 252     GOES
-                'GOES'         ,'GOES'      ,& ! 253     GOES
-                'GOES'         ,'GOES'      ,& ! 254     GOES
-                'GOES'         ,'GOES'      ,& ! 255     GOES
-                'GOES'         ,'GOES'      ,& ! 256     GOES
-                44*'-9'        ,44*'-9'     ,& ! 249-300
+                'DMSP-13'      ,'DMSP-13'   ,& ! 246     DMSP
+                'DMSP-14'      ,'DMSP-14'   ,& ! 247
+                'DMSP-15'      ,'DMSP-15'   ,& ! 248
+                'DMSP-16'      ,'DMSP-16'   ,& ! 249
+                'GOES-6'       ,'GOES-6'    ,& ! 250     GOES
+                'GOES-7'       ,'GOES-7'    ,& ! 251     GOES
+                'GOES-8'       ,'GOES-8'    ,& ! 252     GOES
+                'GOES-9'       ,'GOES-9'    ,& ! 253     GOES
+                'GOES-10'      ,'GOES-10'   ,& ! 254     GOES
+                'GOES-11'      ,'GOES-11'   ,& ! 255     GOES
+                'GOES-12'      ,'GOES-12'   ,& ! 256     GOES
+                25*'-9'        ,25*'-9'     ,& ! 257-281
+                'TRMM'         ,'TRMM'      ,& ! 282     TRMM
+                18*'-9'        ,18*'-9'     ,& ! 283-300
                 20*'-9'        ,20*'-9'     ,& ! 301-320
-                'METEOR'       ,'METEOR'    ,& ! 321
+                'METEOR-3'     ,'METEOR-3'  ,& ! 321
                 79*'-9'        ,79*'-9'     ,& ! 322-400
-                300*'-9'       ,300*'-9'    ,& ! 401-700
-                '-9'           ,'-9'        ,& ! 701
-                '-9'           ,'NOAA'      ,& ! 702    NOAA
-                '-9'           ,'NOAA'      ,& ! 703    NOAA
-                '-9'           ,'NOAA'      ,& ! 704    NOAA
-                '-9'           ,'NOAA'      ,& ! 705    NOAA
-                '-9'           ,'NOAA'      ,& ! 706    NOAA
-                '-9'           ,'NOAA'      ,& ! 707    NOAA
+                112*'-9'       ,112*'-9'    ,& ! 401-512
+                'FY-2C'        ,'FY-2C'     ,& ! 513
+                188*'-9'       ,188*'-9'    ,& ! 514-701
+                '-9'           ,'NOAA-2'    ,& ! 702    NOAA
+                '-9'           ,'NOAA-3'    ,& ! 703    NOAA
+                '-9'           ,'NOAA-4'    ,& ! 704    NOAA
+                '-9'           ,'NOAA-5'    ,& ! 705    NOAA
+                '-9'           ,'NOAA-6'    ,& ! 706    NOAA
+                '-9'           ,'NOAA-7'    ,& ! 707    NOAA
                 '-9'           ,'TIROS-N'   ,& ! 708    TIROS-N
-                54*'-9'        ,54*'-9'     ,& ! 708-762
-                'NIMBUS'       ,'NIMBUS'    ,& ! 763
-                'NIMBUS'       ,'NIMBUS'    ,& ! 764
-                'NIMBUS'       ,'NIMBUS'    ,& ! 765
-                'NIMBUS'       ,'NIMBUS'    ,& ! 766
-                'NIMBUS'       ,'NIMBUS'    ,& ! 767
-                233*'-9'       ,233*'-9'/      ! 768-1000
+                13*'-9'        ,13*'-9'     ,& ! 709-721
+                'GRACE-A'      ,'GRACE-A'   ,& ! 722    GRACE-A
+                'GRACE-B'      ,'GRACE-B'   ,& ! 723    GRACE-B
+                16*'-9'        ,16*'-9'     ,& ! 724-739
+                'COSMIC-1'     ,'COSMIC-1'  ,& ! 740    COSMIC
+                'COSMIC-2'     ,'COSMIC-2'  ,& ! 741    COSMIC
+                'COSMIC-3'     ,'COSMIC-3'  ,& ! 742    COSMIC
+                'COSMIC-4'     ,'COSMIC-4'  ,& ! 743    COSMIC
+                'COSMIC-5'     ,'COSMIC-5'  ,& ! 744    COSMIC
+                'COSMIC-6'     ,'COSMIC-6'  ,& ! 745    COSMIC
+                17*'-9'        ,17*'-9'     ,& ! 746-762
+                'NIMBUS-3'     ,'NIMBUS-3'  ,& ! 763
+                'NIMBUS-4'     ,'NIMBUS-4'  ,& ! 764
+                'NIMBUS-5'     ,'NIMBUS-5'  ,& ! 765
+                'NIMBUS-6'     ,'NIMBUS-6'  ,& ! 766
+                'NIMBUS-7'     ,'NIMBUS-7'  ,& ! 767
+                13*'-9'        ,13*'-9'     ,& ! 768-780
+                'UARS'         ,'UARS'      ,& ! 781    UARS
+                'EARTHPR'      ,'EARTHPR'   ,& ! 782    Earthprobe
+                'TERRA'        ,'TERRA'     ,& ! 783 
+                'AQUA'         ,'AQUA'      ,& ! 784
+                'AURA'         ,'AURA'      ,& ! 785    AURA
+                14*'-9'        ,14*'-9'     ,&! 786-799
+                'SUNSAT'       ,'SUNSAT'    ,&! 800    SUNSAT
+                19*'-9'        ,19*'-9'     ,&! 801-819
+                'SAC-C'        ,'SAC-C'     ,&! 820    SAC-C
+                180*'-9'       ,180*'-9'/   ! 821-1000               
 
 !-------------------------------------------------------------------------------
 ! Begin Subroutine init_sat_info
@@ -1475,9 +1433,8 @@ IMPLICIT NONE
 !       nchan = COUNT( pres_t /= rundef .AND. pres_b /= rundef )
 !     ENDIF
       SELECT CASE (satellite)
-      CASE (52,53,54,55,56,57,58,71,72,73,74,171,252,253,254,256,152)  ! BUFR-satids
-          WRITE(cname_sat,'(a4,a1,i2)') &
-            TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
+      CASE (52,53,54,55,56,57,58,71,72,73,74,171,252,253,254,255,256,152,513)  ! BUFR-satids
+          WRITE(cname_sat,'(a7)') TRIM(csat_num(index,satellite))
       CASE (105,125,145)                              ! IFS-invented satids
         cname_sat = 'GMS-5'
       CASE (272,292)
@@ -1520,12 +1477,10 @@ IMPLICIT NONE
   ELSEIF (TRIM(mode) == 'geos') THEN
     nchan=2
     nobs=2
-    WRITE(cname_sat,'(a3,a1,i2)') &
-          TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
+    WRITE(cname_sat,'(a7)') TRIM(csat_num(index,satellite))
     cname_instr='CSR'
   ELSEIF (TRIM(mode) == 'noaa' .OR. TRIM(mode) == 'ears') THEN
-    WRITE(cname_sat,'(a4,a1,i2)') &
-          TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
+    WRITE(cname_sat,'(a7)') TRIM(csat_num(index,satellite))
     SELECT CASE (sensor)
     CASE(0)
       cname_instr='HIRS'
@@ -1556,8 +1511,7 @@ IMPLICIT NONE
       STOP
     END SELECT
   ELSEIF (TRIM(mode) == 'dmsp') THEN
-    WRITE(cname_sat,'(a5,i2)') &
-          TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
+    WRITE(cname_sat,'(a7)') TRIM(csat_num(index,satellite))
     SELECT CASE (sensor)
     CASE(6)
       cname_instr='SSM/I'
@@ -1568,8 +1522,7 @@ IMPLICIT NONE
       STOP
     END SELECT
   ELSEIF (TRIM(mode) == 'o3') THEN
-    WRITE(cname_sat,'(a5,i2)') &
-          TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
+    WRITE(cname_sat,'(a7)') TRIM(csat_num(index,satellite))
     SELECT CASE(sensor)
     CASE(624)
       cname_instr='SBUV'
@@ -1599,6 +1552,20 @@ IMPLICIT NONE
       PRINT*, 'Unimplemented sensor for mode '//TRIM(mode)
       STOP
     END SELECT
+
+  ELSEIF (TRIM(mode) == 'o3msg') THEN
+    WRITE(cname_sat,'(a7)') TRIM(csat_num(index,satellite))
+    SELECT CASE(sensor)
+
+    CASE(207)
+      cname_instr='SEVIRI'
+      nchan=1
+      nobs=1
+    CASE DEFAULT
+      PRINT*, 'Unimplemented sensor for mode '//TRIM(mode)
+      STOP
+    END SELECT
+
   ENDIF
 
   IF (cname_sat == '-9') THEN

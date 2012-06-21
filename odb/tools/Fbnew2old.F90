@@ -44,11 +44,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !          NONE.
 !---------------------------------------------------------------------------
 
-#ifdef NAG
- use f90_unix_env,  only: getarg, iargc
- use f90_unix_proc, only: sleep
-#endif
- 
  USE bufr_module
  USE bufr_module1
 
@@ -65,9 +60,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                 :: j,i,k,kk,ik,iv,ivv, ijk
     INTEGER(KIND=JPIM)                 :: iret
     INTEGER(KIND=JPIM)                 :: narg
-#ifndef NAG
-    INTEGER(KIND=JPIM)                 :: iargc
-#endif
     INTEGER(KIND=JPIM)                 :: iunit,iunit1,iunit2,iunit3,iunit4,iunit5
     INTEGER(KIND=JPIM)                 :: ierr
     INTEGER(KIND=JPIM)                 :: ilen
@@ -132,12 +124,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
  output_file=' '
  input_file=' '
 
- narg=iargc()
+ narg=MPL_iargc()
  LL_error = (narg < 2)
 
  narg = min(narg,size(carg))
  do  j=1,narg
-   call getarg(j,carg(j))
+   call MPL_getarg(j,carg(j))
  end do
 
  copen='UNKNOWN'
@@ -392,7 +384,7 @@ CL_myproc = trim(adjustl(CL_myproc))
 
       ik=0
       do k=1,ktdexl3
-        if(ksec13(7) == 206 .or. ksec13(7) == 57) then
+        if(ksec13(7) == 206 .or. ksec13(7) == 57 .or. ksec13(7) == 250) then
         if(ktdexp3(k) == 031031) then
            ik=k
            exit
@@ -456,16 +448,17 @@ CL_myproc = trim(adjustl(CL_myproc))
 
       ik=0
       do k=1,ktdexl4
-        if(ksec14(7) == 206 .or. ksec14(7) == 57) then
-        if(ktdexp4(k) == 031031) then
-           ik=k
-           exit
-        end if
+        if(ksec14(7) == 206 .or. ksec14(7) == 57 .or. ksec14(7) == 250 .or. &
+           ksec14(7) == 49 .or. ksec14(7) == 59 .or. ksec14(7) == 129) then
+           if(ktdexp4(k) == 031031) then
+              ik=k
+              exit
+           end if
         else
-        if(ktdexp4(k) == 225000) then
-           ik=k
-           exit
-        end if
+           if(ktdexp4(k) == 225000) then
+              ik=k
+              exit
+           end if
         end if
       end do
 
@@ -528,6 +521,8 @@ CL_myproc = trim(adjustl(CL_myproc))
                 number_to_pack=125
              case ( 54:55  )
                 number_to_pack=100
+             case ( 49,59,129 )
+                number_to_pack=100
              case ( 57     )
                 number_to_pack=20
              case (    206 )
@@ -536,6 +531,8 @@ CL_myproc = trim(adjustl(CL_myproc))
                 number_to_pack=200
              case (    164 )
                 number_to_pack=200
+             case (    250 )
+                number_to_pack=1
              case default
                 number_to_pack=1
       end select
@@ -831,6 +828,9 @@ CL_myproc = trim(adjustl(CL_myproc))
 !        print*,ijk,kdata(ijk)
 !        end do
 
+!        do ijk=1,ktdlen
+!        print*,ijk,ktdlst(ijk)
+!        end do
 !        do ijk=1,ktdexl
 !        print*,ijk,ktdexp(ijk),values(ijk)
 !        end do
@@ -964,7 +964,7 @@ implicit none
 if (myproc == 1) then
   write(0,*)'Usage -- fbnew2old -i inputfile -o outputfile '
 else
-  call sleep(20)
+  call codb_sleep(20)
 endif
 END SUBROUTINE usage
 

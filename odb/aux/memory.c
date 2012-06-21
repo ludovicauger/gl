@@ -11,8 +11,6 @@
 
 #define WORDLEN   sizeof(ll_t)
 
-#define RNDUP(i,n) (( ( (i) + (n) - 1 ) / (n) ) * (n))
-
 #define SETSIZE(size_in_bytes) { \
   if (size_in_bytes < WORDLEN) size_in_bytes = WORDLEN; \
   size_in_bytes = size_in_bytes + cushion * WORDLEN; \

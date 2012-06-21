@@ -37,6 +37,9 @@ SUBROUTINE FIRST(KSET)
 !     Erik Andersson 981204: BgQC for RTCWV and TCO3
 !     Sean Healy     041027: BgQC for GPSRO  
 !     Niels Bormann  041223: BgQC for limb radiances  
+!     Antje Dethof   05-May-05: BgQC for GRG variables
+!     Sean Healy     23-Aug-06: Reintroduced FGCHECK for GPSRO (NVNUMB(76))
+!     Niels Bormann  060830: Special flagging for SSMIS
 
 !     ------------------------------------------------------------------
 
@@ -45,9 +48,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO  , ONLY : JPNUMV
 USE YOMLUN   , ONLY : NULOUT
+USE YOMCOCTP , ONLY : NGTHRB
 USE YOMOBSET_THSAFE
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LSCDPR
+USE YOMTVRAD , ONLY : SATGRP_TABLE, MSENSOR_SSMIS
 USE YOMDB
 USE YOMOML
 
@@ -64,6 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fgchk.intfb.h"
 #include "fgwnd.intfb.h"
+#include "ssmis_flagging.intfb.h"
 
 #include "fcobs.h"
 
@@ -94,6 +100,13 @@ IVRBLS(:) = 0
 
 OBS_LOOP: DO JOBS = 1,OBSET(ITID)%MLNSET(KSET)
 
+
+!*          2.0   SPECIAL FLAGGING FOR SSMIS
+
+  IF(      SATGRP_TABLE(IGRP)%sensor   == MSENSOR_SSMIS &
+   & .AND. SATGRP_TABLE(IGRP)%codetype == NGTHRB ) CALL SSMIS_FLAGGING(JOBS)
+
+
 !*          2.1   LOOP OVER THE REPORT
 
   DAT_LOOP: DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
@@ -118,14 +131,17 @@ OBS_LOOP: DO JOBS = 1,OBSET(ITID)%MLNSET(KSET)
        & ICMVNM == NVNUMB(61)) THEN  
       CONTINUE
 !*
-!           3.2   FIRST GUESS CHECK FOR Z/PS/DZ/T/T2M/Q/RH/RH2M/RAD/GPSRO/LRA
-!                                       /APD/RFL
+!           3.2   FIRST GUESS CHECK FOR Z/PS/DZ/T/T2M/Q/RH/RH2M/RAD/
+!                                       GPSRO/LRA/GRG(JPGRG)/APD/RFL
+!                                       /APD/
 
     ELSEIF(ANY(ICMVNM ==&
        & (/NVNUMB( 3),NVNUMB(47),NVNUMB( 4),NVNUMB( 8)&
        & ,NVNUMB(10),NVNUMB(63),NVNUMB( 5),NVNUMB( 7)&
-       & ,NVNUMB(50),NVNUMB(68),NVNUMB( 6),NVNUMB(76)&
-       & ,NVNUMB(79),NVNUMB(75),NVNUMB(74)/))) THEN  
+       & ,NVNUMB(50),NVNUMB(68),NVNUMB( 6),NVNUMB(75),NVNUMB(76)&
+       & ,NVNUMB(78),NVNUMB(79),NVNUMB(80),NVNUMB(81),NVNUMB(82)&
+       & ,NVNUMB(83),NVNUMB(84),NVNUMB(74)/))) THEN  
+
       CALL FGCHK(JOBS,ILEV,IGRP)
 !*
 !           3.3   VARIABLE MISSING FROM FIRST GUESS CHECK

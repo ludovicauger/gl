@@ -8,30 +8,27 @@
 #
 
 if ( $?ARCH        == 0 ) setenv ARCH        unknown
-if ( $?IFS_CYCLE   == 0 ) setenv IFS_CYCLE   26r1
-if ( $?ODB_VERSION == 0 ) setenv ODB_VERSION latest
-if ( $?ECLIB       == 0 ) setenv ECLIB       -lec
+if ( $?ODB_VERSION == 0 ) setenv ODB_VERSION current
 
-setenv ODB_PLATFORM $ARCH
-if ($?CPU_TYPE     != 0 ) then
-  setenv ODB_PLATFORM "${ODB_PLATFORM}/${CPU_TYPE}"
-endif
-if ($?OS_VERSION     != 0 ) then
-  setenv ODB_PLATFORM "${ODB_PLATFORM}/${OS_VERSION}"
-endif
-if ($?OBJECT_MODE     != 0 ) then
-  setenv ODB_PLATFORM "${ODB_PLATFORM}/${OBJECT_MODE}"
+if ( $?ODB_PLATFORM == 0) then
+  setenv ODB_PLATFORM $ARCH
+  if ($?CPU_TYPE     != 0 ) then
+    setenv ODB_PLATFORM "${ODB_PLATFORM}/${CPU_TYPE}"
+  endif
+  if ($?OS_VERSION     != 0 ) then
+    setenv ODB_PLATFORM "${ODB_PLATFORM}/${OS_VERSION}"
+  endif
+  if ($?OBJECT_MODE     != 0 ) then
+    setenv ODB_PLATFORM "${ODB_PLATFORM}/${OBJECT_MODE}"
+  endif
 endif
 
 if ($?ODB_ARCH == 0) setenv ODB_ARCH "$ARCH"
 
-#setenv ODB_DIR      /cc/rd/ODBDIR
 if ( $?ODB_DIR == 0 ) setenv ODB_DIR  /vol/odb/ODBDIR
 #if ( $?ODB_DIR == 0 || "$?ODB_DIR" == "" ) then
-#  echo "***Error: ODB_DIR not defined or is empty"
-#  setenv ODB_DIR ""
-#endif
-setenv ODB_ROOT     $ODB_DIR/$ODB_PLATFORM/$ODB_VERSION
+
+if ( $?ODB_ROOT == 0 ) setenv ODB_ROOT $ODB_DIR/$ODB_PLATFORM/$ODB_VERSION
 
 if ( -d $ODB_ROOT ) then
 
@@ -54,11 +51,25 @@ setenv ODB_LIBPATH  $ODB_ROOT/lib
 setenv ODB_MODPATH  $ODB_ROOT/module
 setenv ODB_BINPATH  $ODB_ROOT/bin
 setenv ODB_RLDPATH  .:${ODB_SYSPATH}:${ODB_LIBPATH}
-setenv PATH         .:${ODB_BINPATH}:$ODB_DIR/$ODB_PLATFORM/bin:$ODB_DIR/bin:$PATH
+setenv PATH         ${ODB_BINPATH}:$ODB_DIR/$ODB_PLATFORM/bin:$ODB_DIR/bin:$PATH
 
 setenv PATH `echo $PATH | perl -w $ODB_BINPATH/uniquepath.pl`
 
-setenv ODB_COMPILER "$ODB_BINPATH/odb98.x -V -O3"
+if ( -x $ODB_BINPATH/odb_version ) then
+  setenv ODB_VERSION_ID "`$ODB_BINPATH/odb_version`"
+  setenv ODB_MAJORVN    "`$ODB_BINPATH/odb_version -major`"
+  setenv ODB_MINORVN    "`$ODB_BINPATH/odb_version -minor`"
+else
+  setenv ODB_VERSION_ID "$ODB_VERSION"
+  setenv ODB_MAJORVN    "31"
+  setenv ODB_MINORVN    "0.005"
+endif
+
+if ( "$ODB_ARCH" == "necsx" ) then
+  setenv ODB_COMPILER "$ODB_BINPATH/run_fe odb98.x -V -O3"
+else
+  setenv ODB_COMPILER "$ODB_BINPATH/odb98.x -V -O3"
+endif
 
 if ( -f $ODB_ROOT/include/odb98.flags ) then
   setenv ODB_COMPILER_FLAGS "$ODB_ROOT/include/odb98.flags"
@@ -70,9 +81,11 @@ endif
 
 setenv ODB_NAMECFG $ODB_SYSPATH/NAMECFG
 setenv ODBCLIENTLIB         "-L$ODB_LIBPATH -lodbclient"
-setenv ODB_LIBS             "-L$ODB_LIBPATH -lodb"
+setenv ODB_LIBS             "-L$ODB_LIBPATH -lodb -lifsaux -lmpi_serial -lodbdummy"
 setenv ODB_IOASSIGN_MAXPROC 32
 setenv ODB_IOASSIGN_PARAMS  "-r 1m -w 1m"
+
+#setenv ODB_PARAL 1 # Uncomment if (OpenMP-)parallel compilation (Fscheduler) is broken
 
 setenv ODB_STATIC_LINKING 1
 unsetenv ODB_LD
@@ -107,7 +120,14 @@ else if ( "$ODB_ARCH" == "sun4" ) then
 #  setenv ODB_LD       "ld -dy -G"
 #  setenv LD_LIBRARY_PATH "/opt/SUNWspro/SC5.0/lib:/usr/ucblib:/usr/lib/:usr/local/lib"
   setenv ODB_PLOTTER "echo Cannot plot on SUN4 : "
-
+else if ( "$ODB_ARCH" == "i86pc" || "$ODB_ARCH" == "sun_linux" ) then # Solaris on Intel chip
+  setenv ODB_F90 "f90 -g -O1 -KPIC -DSUN4 -DLITTLE -xfilebyteorder=big8:%all -ftrap=invalid,overflow,no%underflow,division"
+  setenv ODB_F90 "$ODB_F90 -I$ODB_SYSPATH -I$ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  setenv ODB_CC "gcc -g -O0 -fPIC -I$ODB_SYSPATH -DSUN4 -DLITTLE"
+  setenv ODB_CPLUSPLUS "g++ -g -O1 -fPIC -I$ODB_SYSPATH -DSUN4 -DLITTLE"
+#  setenv ODB_LD "ld -dy -G"
+#  export LD_LIBRARY_PATH="/opt/SUNWspro/SC5.0/lib:/usr/ucblib:/usr/lib/:usr/local/lib"
+  setenv ODB_PLOTTER "echo Cannot plot on SUN4 : "
 else if ( "$ODB_ARCH" == "rs6000" || "$ODB_ARCH" == "ibm_power4" ) then
 #...  setenv ODB_COMPILER "$ODB_COMPILER -s -S -C"
   setenv ODB_F90      "xlf90_r -g -O -qarch=pwr3 -WF,-DRS6K -WF,-D$ARCH -WF,-D$ODB_ARCH -qextname -qmaxmem=-1"
@@ -138,11 +158,20 @@ else if ( "$ODB_ARCH" == "linux" ) then
   setenv ODB_CPLUSPLUS   "$ODB_CPLUSPLUS fPIC -DLINUX -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
   setenv ODB_LD_SHARED "gcc -shared -m32"
   if ( $?CPU_TYPE != 0 && "$CPU_TYPE" == "amd64" ) then
+#    setenv ODB_LIBS "$ODB_LIBS -mp"
+#    if ( $?PGI != 0 && -d $PGI/linux86-64/lib ) then # Portland compiler is in use
+#      setenv ODB_LIBS "$ODB_LIBS -L$PGI/linux86-64/lib -lpgmp -lpgthread"
+#    endif
+    setenv MAGICS_DEVICE PS_COL # Keep this until Magics++ supports non-PS devices properly
     setenv ODB_F90 "`echo $ODB_F90 | sed 's/tp px/tp amd64/'`"
     setenv ODB_CC "`echo $ODB_CC | sed 's/m32/m64/'`"
     setenv ODB_CPLUSPLUS "`echo $ODB_CPLUSPLUS | sed 's/m32/m64/'`"
     setenv ODB_LD_SHARED "`echo $ODB_LD_SHARED | sed 's/m32/m64/'`"
+    if ( $?LIBNETCDF == 0 && -f /usr/local/apps/Magics/external/lib64/libnetcdf.a) then
+      setenv LIBNETCDF /usr/local/apps/Magics/external/lib64/libnetcdf.a
+    endif
   else if ( $?CPU_TYPE != 0 && "$CPU_TYPE" == "ia64" ) then
+#    setenv ODB_LIBS "$ODB_LIBS -openmp"
     setenv ODB_CC "`echo $ODB_CC | sed 's/-m32/-D_ABI64/'`"
     setenv ODB_CPLUSPLUS "`echo $ODB_CPLUSPLUS | sed 's/-m32/-D_ABI64/'`"
     setenv ODB_LD_SHARED "`echo $ODB_LD_SHARED | sed 's/-m32/-D_ABI64/'`"
@@ -150,7 +179,17 @@ else if ( "$ODB_ARCH" == "linux" ) then
     setenv ODB_F90  "$ODB_F90 -assume cc_omp -lowercase -nomixed_str_len_arg -traceback"
     setenv ODB_F90  "$ODB_F90 -D$ARCH -D$ODB_ARCH  -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
     setenv ODB_F90  "$ODB_F90 -Wl,-export-dynamic -Wl,--allow-shlib-undefined"
+  else if ( $?CPU_TYPE != 0 && "$CPU_TYPE" == "x86_64" ) then
+#    setenv ODB_LIBS "$ODB_LIBS -openmp"
+    setenv ODB_CC "`echo $ODB_CC | sed 's/-m32/-m64 -D_ABI64/'`"
+    setenv ODB_CPLUSPLUS "`echo $ODB_CPLUSPLUS | sed 's/-m32/-m64 -D_ABI64/'`"
+    setenv ODB_LD_SHARED "`echo $ODB_LD_SHARED | sed 's/-m32/-m64 -D_ABI64/'`"
+    setenv ODB_F90  "ifort -openmp -cpp -g -O1 -fpe0 -assume underscore -assume byterecl -DLINUX -fPIC"
+    setenv ODB_F90  "$ODB_F90 -assume cc_omp -lowercase -nomixed_str_len_arg -traceback"
+    setenv ODB_F90  "$ODB_F90 -D$ARCH -D$ODB_ARCH  -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+    setenv ODB_F90  "$ODB_F90 -Wl,-export-dynamic -Wl,--allow-shlib-undefined"
   else if ( $?CPU_TYPE != 0 && "$CPU_TYPE" == "ia64_icc" ) then
+#    setenv ODB_LIBS "$ODB_LIBS -openmp"
     setenv ODB_CC "`echo $ODB_CC | sed 's/-m32/-D_ABI64 -traceback -wd177,181,266,279,1357,1572/; s/gcc /icc /'`"
     setenv ODB_CPLUSPLUS "`echo $ODB_CPLUSPLUS | sed 's/-m32/-D_ABI64 -traceback -wd177,181,266,279,1357,1572/; s/gcc /icc /'`"
     setenv ODB_LD_SHARED "`echo $ODB_LD_SHARED | sed 's/-m32/-D_ABI64 -traceback/; s/gcc /icc /'`"
@@ -158,18 +197,34 @@ else if ( "$ODB_ARCH" == "linux" ) then
     setenv ODB_F90  "$ODB_F90 -assume cc_omp -lowercase -nomixed_str_len_arg"
     setenv ODB_F90  "$ODB_F90 -D$ARCH -D$ODB_ARCH  -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
     setenv ODB_F90  "$ODB_F90 -Wl,-export-dynamic -Wl,--allow-shlib-undefined"
-  else if ( $?CPU_TYPE != 0 && "$CPU_TYPE" == "ifort32" ) then
+  else if ( $?CPU_TYPE != 0 && "$CPU_TYPE" == "ia32hms" ) then
+    if ( $?I86PC_GCC == 0 ) setenv I86PC_GCC /usr/lib/gcc-lib/i586-suse-linux/3.3.5/libgcc.a
+    if ( $?LIBNETCDF == 0 ) setenv LIBNETCDF /usr/local/netcdf-5.3.1/lib/libnetcdf.a
+#    setenv ODB_LIBS "$ODB_LIBS -openmp"
     setenv ODB_F90  "ifort -openmp -cpp -g -O1 -fpe0 -assume underscore -assume byterecl -DLINUX -fPIC"
     setenv ODB_F90  "$ODB_F90 -assume cc_omp -lowercase -nomixed_str_len_arg -traceback"
     setenv ODB_F90  "$ODB_F90 -D$ARCH -D$ODB_ARCH  -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
     setenv ODB_F90  "$ODB_F90 -Wl,-export-dynamic -Wl,--allow-shlib-undefined"
+  else if ( $?CPU_TYPE != 0 && "$CPU_TYPE" == "ifort32" ) then
+#    setenv ODB_LIBS "$ODB_LIBS -openmp"
+    setenv ODB_F90  "ifort -openmp -cpp -g -O1 -fpe0 -assume underscore -assume byterecl -DLINUX -fPIC"
+    setenv ODB_F90  "$ODB_F90 -assume cc_omp -lowercase -nomixed_str_len_arg -traceback"
+    setenv ODB_F90  "$ODB_F90 -D$ARCH -D$ODB_ARCH  -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+    setenv ODB_F90  "$ODB_F90 -Wl,-export-dynamic -Wl,--allow-shlib-undefined"
+  else
+#    setenv ODB_LIBS "$ODB_LIBS -mp"
+#    if ( $?PGI != 0 && -d $PGI/linux86/lib ) then # Portland compiler is in use
+#      setenv ODB_LIBS "$ODB_LIBS -L$PGI/linux86/lib -lpgmp -lpgthread"
+#    endif
   endif
   setenv ODB_CATCH_SIGNALS 0
-  # Is the following really correct and necessary ?
-  if ( $?LD_LIBRARY_PATH == 0 ) then
-    setenv LD_LIBRARY_PATH "/usr/local/apps/newgnu/lib"
-  else
-    setenv LD_LIBRARY_PATH "/usr/local/apps/newgnu/lib:${LD_LIBRARY_PATH}"
+  if ( -d  /usr/local/apps/newgnu/lib ) then
+    # Is the following really necessary ?
+    if ( $?LD_LIBRARY_PATH == 0 ) then
+      setenv LD_LIBRARY_PATH "/usr/local/apps/newgnu/lib"
+    else
+      setenv LD_LIBRARY_PATH "/usr/local/apps/newgnu/lib:${LD_LIBRARY_PATH}"
+    endif
   endif
   setenv LD_LIBRARY_PATH ".:${ODB_LIBPATH}:${LD_LIBRARY_PATH}"
   setenv LD_LIBRARY_PATH `echo $LD_LIBRARY_PATH | perl -w $ODB_BINPATH/uniquepath.pl`
@@ -181,36 +236,48 @@ else if ( `echo "$ODB_ARCH" | perl -pe 's/^.*(g95).*/\1/'` == "g95" ) then
   setenv ODB_CC          "gcc -g -O0 -rdynamic -DLINUX -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
   setenv ODB_CPLUSPLUS   "g++ -g -O1 -rdynamic -DLINUX -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
   setenv ODB_CATCH_SIGNALS 0
+else if ( "$ODB_ARCH" == "cygwin" ) then
+  setenv G95_ENDIAN big
+  setenv ODB_F90  "g95 -g -DLINUX -fno-second-underscore"
+  setenv ODB_F90  "$ODB_F90 -DCYGWIN -D$ARCH -D$ODB_ARCH -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  setenv ODB_F90  "$ODB_F90 -Wl,-export-dynamic"
+  setenv ODB_CC          "gcc -g -O0 -DCYGWIN -DLINUX -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
+  setenv ODB_CPLUSPLUS   "g++ -g -O1 -DCYGWIN -DLINUX -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
+  setenv ODB_CATCH_SIGNALS 0
+else if ( "$ODB_ARCH" == "necsx" ) then
+  setenv ODB_F90 "$ODB_BINPATH/run_fe sxf90 -D$ODB_ARCH -DNEC -V -USX -ftrace"
+  setenv ODB_F90 "$ODB_F90 -Chopt -Popenmp -Wf,-pvctl fullmsg vwork=stack,-L fmtlist transform"
+  setenv ODB_F90 "$ODB_F90 -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  setenv ODB_CC  "$ODB_BINPATH/run_fe sxcc -woff=177:236:550 -O -D$ODB_ARCH -DNEC -ftrace"
+  setenv ODB_CC  "$ODB_CC -Chopt -pvctl,fullmsg,vwork=stack,nodep -I$ODB_SYSPATH"
+  setenv ODB_CPLUSPLUS "$ODB_BINPATH/run_fe sxc++ -woff=177:236:550 -O -D$ODB_ARCH -DNEC -ftrace"
+  setenv ODB_CPLUSPLUS "$ODB_CPLUSPLUS -Chopt -pvctl,fullmsg,vwork=stack,nodep"
 endif
 
-#-- Initialize (outside this script) the following to 0/1 to prevent/allow running GNU-debugger
-if ( $?GNUDEBUGGER == 0 ) setenv GNUDEBUGGER 0
-
-if ( $?ODB_FCLIBS == 0 ) then
-  if ( -r $ODB_SYSPATH/ODB_FCLIBS ) then
-    setenv ODB_FCLIBS "`head -1 $ODB_SYSPATH/ODB_FCLIBS || echo ''`"
-  else
-    setenv ODB_FCLIBS ""
-  endif
+if ( -r $ODB_SYSPATH/ODB_FCLIBS ) then
+  setenv ODB_FCLIBS "`head -1 $ODB_SYSPATH/ODB_FCLIBS || echo ''`"
 else
   setenv ODB_FCLIBS ""
 endif
+
+#-- How about ?
+setenv ODB_LIBS "$ODB_LIBS $ODB_FCLIBS"
 
 if ( $?ODB_EDITOR == 0 ) then
   if ( $?EDITOR == 0 ) then
     setenv ODB_EDITOR emacs
   else
-    set editor=`basename "$EDITOR"`
-    if ( "$editor" == "vi" ) then
-      setenv ODB_EDITOR "xterm -e $EDITOR"
-    else
-      setenv ODB_EDITOR "$EDITOR"
-    endif
+    setenv ODB_EDITOR "$EDITOR"
   endif
 # setenv ODB_EDITOR   "xterm -e vi"
 # setenv ODB_EDITOR   "ie"
 # setenv ODB_EDITOR   "pipe"
 endif
+
+if ( "`basename $ODB_EDITOR`" == "vi" ) then
+  setenv ODB_EDITOR xvi
+endif
+
 
 # Pause mechanism
   setenv ODB_WILL_PAUSE 1
@@ -302,23 +369,8 @@ setenv ODB_PRINT_DATA_COL 15
 
 #*************************************************
 
-tty -s
-if ( $status == 0 ) then
+if ( -d $ODB_DIR/man ) then
   setenv MANPATH $ODB_DIR/man:$MANPATH
-#-- commented out
-#  env | grep ^ODB_ | sort
-#  echo "Some useful commands:"
-#  echo "dd2ddl     - Creates ODB data layout out of data dictionary (<DBASE>.dd) file"
-#  echo "packodb    - Packs database tables to reduce disk space usage"
-#  echo "unpackodb  - Unpacks database tables"
-#  echo "odbcomp    - Compiles ODB data layout & view definitions"
-#  echo "odbf90     - Compiles ODB/F90 application"
-#  echo "odbviewer  - Generates reports and coverage plots of view requests"
-#  echo "odblink    - Regenerate the ODB-database specific shareadble object (<DBASE>.so)"
-#  echo "odbvlink   - Regenerate the VIEW-specific shareable object(s) (.so -file(s))"
-#  echo "cma2odb    - ECMA/ECMASCR or CCMA to ODB conversion (IFS cycle $IFS_CYCLE)"
-#  echo "odb2ecma   - ODB to ECMA/ECMASCR conversion (IFS cycle $IFS_CYCLE)"
-#  echo "odbshuffle - Observation shuffle tool (e.g. ECMA->CCMA and vice versa)"
 endif
 
 #*************************************************

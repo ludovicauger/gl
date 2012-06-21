@@ -4,22 +4,21 @@
 #include <sys/fs/vfl.h>
 #endif
 
-#if (defined SX4) || (defined NECSX)
+#if defined(CRAY) || (defined NECSX)
 #include <sys/statfs.h>
 #define STATVFS statfs
+#define STAT_FS(p,pb) statfs(p,pb,sizeof(struct statfs),0)
 #else
 #include <sys/statvfs.h>
+#define STATVFS statvfs
+#define STAT_FS(p,pb) statvfs(p,pb)
 #endif
 
 static int
 get_path_blocksize(const char *filename)
 {
   int blk_size = 0;
-#ifndef NECSX
-  struct statvfs buf;
-#else
   struct STATVFS buf;
-#endif
   char *path = STRDUP(filename);
   char *s = strrchr(path,'/');
 
@@ -31,7 +30,7 @@ get_path_blocksize(const char *filename)
     path = STRDUP(".");
   }
   
-  if (statvfs(path, &buf) != -1) {
+  if (STAT_FS(path, &buf) != -1) {
     blk_size = buf.f_bsize;
   }
 

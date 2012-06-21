@@ -7,7 +7,8 @@ SUBROUTINE CUDDRAFN2 &
  & PUU,      PVU,      PRFL,&
  & PTD,      PQD,      PUD,      PVD,      PMFU,&
  & PMFD,     PMFDS,    PMFDQ,    PDMFDP,&
- & KDTOP,    LDDRAF)  
+ & KDTOP,    LDDRAF,&
+ & PMFDDE_RATE )  
 
 !          THIS ROUTINE CALCULATES LEVEL OF FREE SINKING FOR
 !          CUMULUS DOWNDRAFTS, PROFILES OF T,Q,U AND V VALUES,
@@ -82,6 +83,7 @@ SUBROUTINE CUDDRAFN2 &
 !    *PMFDS*        FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS       J/(M2*S)
 !    *PMFDQ*        FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS         KG/(M2*S)
 !    *PDMFDP*       FLUX DIFFERENCE OF PRECIP. IN DOWNDRAFTS     KG/(M2*S)
+!    *PMFDDE_RATE*  DOWNDRAFT DETRAINMENT RATE                   KG/(M2*S)
 
 !    OUTPUT PARAMETERS (INTEGER):
 
@@ -99,7 +101,7 @@ SUBROUTINE CUDDRAFN2 &
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
 !             99-06-04 : Optimisation        D.SALMOND 
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!          M.Hamrud     01-Oct-2003 CY28 Cleaning
 
 !----------------------------------------------------------------------
 
@@ -112,7 +114,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
-USE YOECUMF  , ONLY : RMFDEPS  ,LMFDD    ,LMFDUDV
+USE YOECUMF2 , ONLY : RMFDEPS2  ,LMFDD2    ,LMFDUDV2
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
 IMPLICIT NONE
@@ -152,12 +154,16 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDQ(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDMFDP(KLON,KLEV) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KDTOP(KLON) 
 LOGICAL           ,INTENT(OUT)   :: LDDRAF(KLON) 
-INTEGER(KIND=JPIM) ::            IKHSMIN(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDDE_RATE(KLON,KLEV)
+
+! local arrays 
+INTEGER(KIND=JPIM) ::          IKHSMIN(KLON)
 REAL(KIND=JPRB) ::             ZDZ(KLON)
 REAL(KIND=JPRB) :: ZTENWB(KLON,KLEV),      ZQENWB(KLON,KLEV),&
  & ZCOND(KLON),            ZPH(KLON),&
  & ZHSMIN(KLON),           ZSDH(KLON,KLEV),&
  & ZSENH(KLON,KLEV)  
+REAL(KIND=JPRB) :: ZDMFDE(KLON,KLEV)
 
 LOGICAL ::  LLO2(KLON)
 
@@ -182,6 +188,7 @@ IF (LHOOK) CALL DR_HOOK('CUDDRAFN2',0,ZHOOK_HANDLE)
 ZCUV=1.0_JPRB
 ZCD=0.3_JPRB
 ZSDH(:,:)=0.0_JPRB
+ZDMFDE(:,:)=0.0_JPRB
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
@@ -199,7 +206,7 @@ DO JL=KIDIA,KFDIA
   ZHSMIN(JL)=1.E8_JPRB
 ENDDO
 
-IF(LMFDD) THEN
+IF(LMFDD2) THEN
 
 !----------------------------------------------------------------------
 
@@ -303,7 +310,7 @@ IF(LMFDD) THEN
         ZBUO=ZTTEST*(1.0_JPRB+RETV  *ZQTEST)-&
          & PTENH(JL,JK)*(1.0_JPRB+RETV  *PQENH(JL,JK))  
         ZCOND(JL)=PQENH(JL,JK)-ZQENWB(JL,JK)
-        ZMFTOP=-RMFDEPS
+        ZMFTOP=-RMFDEPS2
         IF(ZBUO < 0.0_JPRB.AND.PRFL(JL) > 10._JPRB*ZMFTOP*ZCOND(JL)) THEN
           KDTOP(JL)=JK
           LDDRAF(JL)=.TRUE.
@@ -315,10 +322,11 @@ IF(LMFDD) THEN
           PMFDQ(JL,JK)=PMFD(JL,JK)*PQD(JL,JK)
           PDMFDP(JL,JK-1)=-0.5_JPRB*PMFD(JL,JK)*ZCOND(JL)
           PRFL(JL)=PRFL(JL)+PDMFDP(JL,JK-1)
+          ZDMFDE(JL,JK)=ZMFTOP/(PAPH(JL,KLEV+1)-PAPH(JL,JK))
         ENDIF
       ENDIF
     ENDDO
-    IF(LMFDUDV) THEN
+    IF(LMFDUDV2) THEN
       DO JL=KIDIA,KFDIA
         IF(PMFD(JL,JK) < 0.0_JPRB) THEN
           PUD(JL,JK)=0.5_JPRB*(PUU(JL,JK)+PUEN(JL,JK-1))
@@ -366,7 +374,7 @@ IF(LMFDD) THEN
         ZPH (JL) = PAPH(JL,JK)
 
 ! Downdraft momentum
-        IF(LMFDUDV) THEN
+        IF(LMFDUDV2) THEN
           ZMIXUV=ZCUV*ZENT
           ZDMIX=1.0_JPRB/(1.0_JPRB+ZMIXUV)
           PUD(JL,JK)= (PUD(JL,JK-1)*(1.0_JPRB-ZMIXUV) &
@@ -376,8 +384,10 @@ IF(LMFDD) THEN
         ENDIF
 
 ! Downdraft mass-flux
-        ZDMIX=1.0_JPRB/(1.0_JPRB-(ZENT-ZDET))
-        PMFD(JL,JK)= PMFD(JL,JK-1)*(1.0_JPRB+(ZENT-ZDET))*ZDMIX
+        PMFD(JL,JK)= PMFD(JL,JK-1)-ZDMFDE(JL,JK)*(PAPH(JL,JK)-PAPH(JL,JK-1))
+
+! Detrainment rate
+        PMFDDE_RATE(JL,JK)= -ZDMFDE(JL,JK)*(PAPH(JL,JK)-PAPH(JL,JK-1))
 
       ENDIF
     ENDDO

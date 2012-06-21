@@ -21,9 +21,9 @@
 /* these below are "brilliant" for thread-safeness ... sigh! */
 
 PRIVATE int maxbits = 0;
-PRIVATE int *I_inc = NULL;
-PRIVATE int *J_inc = NULL;
-PRIVATE int *Mask  = NULL;
+PRIVATE int I_inc[N32BITS];
+PRIVATE int J_inc[N32BITS];
+PRIVATE int Mask[N32BITS];
 
 PRIVATE void init();
 
@@ -32,12 +32,9 @@ bit_pattern(unsigned int mask)
 {
   unsigned int one = 1;
   int j;
-  static char *c = NULL;
-  if (!c) {
-    if (maxbits == 0) init();
-    ALLOC(c, (maxbits + 1));
-    c[maxbits] = '\0';
-  }
+  char c[N32BITS+1];
+  if (maxbits == 0) init();
+  c[maxbits] = '\0';
   for (j=maxbits-1; j>=0; j--) {
     c[j] = (mask & one) ? '1' : '0';
     one <<= 1;
@@ -79,7 +76,7 @@ PRIVATE void
 init()
 {
   int j;
-  unsigned int mask = ~0;
+  unsigned int mask = 0xFFFFFFFFU;
 
   /* no. of bits per word */
   maxbits = 0;
@@ -91,18 +88,6 @@ init()
 	    __FILE__,maxbits,N32BITS);
     RAISE(SIGABRT);
   }
-
-  /* packed data increments */
-  FREE(I_inc);
-  ALLOC(I_inc, maxbits);
-
-  /* unpacked data increments */
-  FREE(J_inc);
-  ALLOC(J_inc, maxbits);
-
-  /* masks */
-  FREE(Mask);
-  ALLOC(Mask, maxbits);
 
   for (j=1; j<=maxbits; j++) {
     get_incs(j, &I_inc[j-1], &J_inc[j-1]);

@@ -223,5 +223,6 @@ VIEWS=\
 	obsortca_update \
 	robhdrca_obsort \
 	satbody_radar \
-	sathdr_radar
+	sathdr_radar \
+	obsort_hdr2radar_body
 

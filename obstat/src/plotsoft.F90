@@ -18,11 +18,11 @@ real xsize,ysize             ! actual size of each plot
 real xnext,ynext             ! actual size of next plot
 character ctypar*100         ! plot comment string with type and area name
 character cpif*100           ! plot comment string with param,instrum & flagsel name
-character ctyp*50,carea*50,cpar*50,cins*50,cflagsel*50,clayer*30
+character ctyp*50,carea*50,cpar*50,cins*50,cinsx*50,cflagsel*50,clayer*30
                            ! work strings:type,area,param,inst,flagsel names
 logical lpublish             ! to activate EPS publishing options
                              ! i.e. no frames, no title, one plot per A4 page
-integer js,jk,ityp,ipar,iins,ipoptot,is2
+integer js,jk,ityp,ipar,iins,ipoptot,is2,ji,iprinst
 logical lloverlay_save, llfirstplot
 logical llairs, llplotbias
 
@@ -111,6 +111,10 @@ loopstat : do js=1,insdef
   else
     is2=js
   endif
+  if ( .not.lplotglobal .and. sta(js)%areatag == 'GLOBE' ) then
+    print*, 'plotsoft: Not Plotting GLOBE stats no.',js
+    cycle
+  endif
   if ( (ipoptot==0).and. .not.(lplotempty) ) then
     !!print*, 'plotsoft: No data. SKIPPING plot for soft stat no.',js
     cycle
@@ -136,12 +140,24 @@ loopstat : do js=1,insdef
       if (iparcode(jk,ndatabase)==ipar) cpar=cpartag(jk)
     enddo
   endif
-  iins=sta(js)%instrum(1)
   cins=''
-  do jk=1,size(iinstcode)
-    if (iinstcode(jk)==iins) cins=cinstname(jk)
+  cinsx=''
+  ! Allow printing text for up to iprinst instruments
+  iprinst=2
+  do ji=1,min(iprinst,sta(js)%nbins)
+    iins=sta(js)%instrum(ji)
+    do jk=1,size(iinstcode)
+      if (iinstcode(jk)==iins) cinsx=cinstname(jk)
+    enddo
+    if (ji==1) then
+      cins=trim(cinsx)
+    elseif (ji==2 .and. sta(js)%nbins==2) then
+      cins=trim(cins)//' and '//trim(cinsx)
+    else
+      cins=trim(cins)//', '//trim(cinsx)
+    endif
   enddo
-  if (sta(js)%nbins>1) cins=trim(cins)//'...'
+  if (sta(js)%nbins>iprinst) cins=trim(cins)//'...'
   if (sta(js)%areatag=='??? ') then
     write(carea,'(''  areaNSEW='',i4,''/'',i4,''/'',i4,''/'',i4)' ) &
    nint(sta(js)%north),nint(sta(js)%south),nint(sta(js)%east),nint(sta(js)%west)
@@ -149,7 +165,7 @@ loopstat : do js=1,insdef
     carea=sta(js)%areatag
   endif
   if ((sta(js)%vmin/=-abs(rindef)).or.(sta(js)%vmax/=abs(rindef))) then
-    if (ipar==12062 .or. ipar==12063 .or. ipar==162) then
+    if (ipar==12062 .or. ipar==12063 .or. ityp==250) then
       write(clayer,'('' channel range='',i6,''/'',i6)' ) &
        nint(sta(js)%vmin),nint(sta(js)%vmax)
     else
@@ -178,9 +194,11 @@ loopstat : do js=1,insdef
     case(8)
       cflagsel='failed'
     case(9)
-      cflagsel='not fg-rejected'
+      cflagsel='passed fg check'
     case(10)
       cflagsel='not rejected'
+    case(11)
+      cflagsel='active and passive'
     case default
       cflagsel='(unknown flag filter)'
   end select

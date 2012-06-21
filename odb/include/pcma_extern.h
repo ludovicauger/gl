@@ -4,6 +4,9 @@
 
 /* pcma_extern.h */
 
+#define RMDI   -2147483647
+#define NMDI    2147483647
+
 #define MAXSHIFT 16777216U
 #define HDRLEN 3
 
@@ -80,6 +83,7 @@ upcma(         int  can_swp_data,
             double  cma[],
                int  lencma,
       unsigned int *hdr_in,
+           Packbuf *pbuf,
                int *bytes_in,
                int *bytes_out);
 
@@ -137,11 +141,11 @@ pcma2cma_(const          int *can_swp_data,
                          int *retcode);
 
 FORTRAN_CALL void
-cma2pcma_(         int *method,
+cma2pcma_(const    int *method,
           const double  cma[],
-	           int *lencma,
+	  const    int *lencma,
 	  unsigned int  packed_stream[],
-	           int *lenpacked_stream,
+	  const    int *lenpacked_stream,
                    int *bytes_in,
                    int *bytes_out,
 	           int *retcode);

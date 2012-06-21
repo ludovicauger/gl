@@ -1,5 +1,6 @@
 subroutine odbread(kmaxread)
 
+
 !     Read data from an ODB
 !     return useful values for processing.
 !     Static version without context as suggested by Sami
@@ -24,6 +25,8 @@ subroutine odbread(kmaxread)
 ! istid is statid@hdr (only usable if rfbk is 64-bit)
 ! ibcctrl is biasctrl@body
 ! isoe is solar_elevation@reo3  ! Only available in the reo3 sql
+! ifov is fov@atovs             ! Only available in the tovs sql
+! ian_sens is an_sens_obs 
 ! integer flag  part:
 ! irtyp is codetype@hdr
 ! irins is generated below using codetype@hdr and sensor@hdr
@@ -60,12 +63,12 @@ integer i_twindow, i_refdate, i_reftime, i_refdt(2), i_sign, i_len
 logical LL_use_twindow
 character(len=10) CL_basedate ! in format YYYYMMDDHH
 character(len=8) :: cstatid
-character(len=11) :: clodbview
-real :: rpi=3.1415926536
+character(len=18) :: clodbview
+real :: rpi=3.14159265358979
 real zrlat,zrlon,zrtim,zdate,zrsta,zrevt
-real zoch,zscanline
+real zoch,zscanline,zradcurv
 real zbuf,zu1,zv1,zu2,zv2,zcloud
-integer iskip,iinstrbufr,ictypebufr,isatidbufr
+integer iskip,iinstrbufr,ictypebufr,isatidbufr,iretrtype,ioccult
 integer ibody_chunk, ibody_min, ibody_max, ibody_limit, idummy
 integer iinstrodb,jpool,iobscount,inbdata,isens,iinst,iprod_type
 logical llodbtobufr
@@ -81,16 +84,25 @@ fast_physproc(xfast) = mod(xfast-1,nproc)+1
  
 iobscount=0
 
-if (ctovsornot(1:4)=='tovs' .or. ctovsornot(1:4)=='TOVS') then
+ioccult=0
+
+if (trim(ctovsornot)=='tovs' .or. trim(ctovsornot)=='TOVS') then
   clodbview='obstat_tovs'
-elseif (ctovsornot(1:4)=='reo3' .or. ctovsornot(1:4)=='REO3') then
+elseif (trim(ctovsornot)=='reo3' .or. trim(ctovsornot)=='REO3') then
   clodbview='obstat_reo3'
+elseif (trim(ctovsornot)=='gpsro' .or. trim(ctovsornot)=='GPSRO') then
+  clodbview='obstat_gpsro'
+elseif (lera40) then
+  clodbview='obstat_era40'
 else
   clodbview='obstat'
 endif
+if (lslimsql) then
+  clodbview=trim(clodbview)//'_slim'
+endif
 
 ihandle = ODB_open(odbfiletype, 'READONLY', ntotchunk)
-print*,'odbread: number of pools=',ntotchunk
+print*,'odbread: sql used=',clodbview, '   number of pools=',ntotchunk
 !!--call getmemstat(6,'After ODB_open()')
 rc=ODB_addview(ihandle, clodbview)
 
@@ -196,7 +208,7 @@ pool_loop: do jpool=1,ntotchunk
   if (.not.allocated(chstid)) allocate (chstid(nfbkdim))
   if (indata>nfbkdim) then
     nfbkdim=indata*1.2
-    print*,'odbread: enlarging mfbk/rfbk/chstid/odbdata to ',nfbkdim
+    if (jpool>1) print*,'odbread: enlarging mfbk/rfbk/chstid/odbdata to ',nfbkdim
     deallocate(rfbk)
     deallocate(mfbk)
     deallocate(chstid)
@@ -230,8 +242,10 @@ pool_loop: do jpool=1,ntotchunk
   
   ! convert lat/lon to degrees
   
-  odbdata(1:indata,irlat) = odbdata(1:indata,irlat)*180./rpi
-  odbdata(1:indata,irlon) = odbdata(1:indata,irlon)*180./rpi
+  if (.not.lslimsql) then
+    odbdata(1:indata,irlat) = odbdata(1:indata,irlat)*180./rpi
+    odbdata(1:indata,irlon) = odbdata(1:indata,irlon)*180./rpi
+  endif
 
   
   inbdata=indata
@@ -251,20 +265,50 @@ pool_loop: do jpool=1,ntotchunk
     !                              !retrtype bit6// RETRIEVAL TYPE
 !   iobscodetype=ibits(int(odbdata(jj,irtyp)),0,10)   !obstype
     iobscodetype     =odbdata(jj,irtyp)  !obstype
+    if (lera40) then
+      ! Convert from old codetype numbering convention used for ERA40 to new style naming
+      if (iobscodetype==54) iobscodetype=210
+    endif
     
+
 !   Auxiliary sql values only used in odbread.F90 are at the end of the request
 !   instrument type,  retrieval type, area type and scanline
 !   are new words in ODB and will be used here, and only here, as such
     ifbkpart=nbfbk_real+nbfbk_int
-    if (ctovsornot(1:4)=='tovs' .or. ctovsornot(1:4)=='TOVS') then
+    if (trim(ctovsornot)=='tovs' .or. trim(ctovsornot)=='TOVS') then
       zscanline        =odbdata(jj,ifbkpart+1)
     else
       zscanline = 0.
     endif
-    if (ctovsornot(1:4)=='reo3' .or. ctovsornot(1:4)=='REO3') then
+    if (trim(ctovsornot)=='reo3' .or. trim(ctovsornot)=='REO3') then
       iprod_type =nint(odbdata(jj,ifbkpart+1))
     else
       iprod_type = 0
+    endif
+    if (trim(ctovsornot)=='gpsro' .or. trim(ctovsornot)=='GPSRO') then
+      ! Subtract radius of earth from radio occultation observations
+      ! The unit is still changed to nearest km
+      zradcurv=odbdata(jj,ifbkpart+1)
+      if (abs(zradcurv) <= 0.99*abs(rindef) .and.  &
+       &  abs(odbdata(jj,idpre)) <= 0.99*abs(rindef)) then
+        odbdata(jj,idpre)=nint((odbdata(jj,idpre)-zradcurv)*0.001)
+      else
+        odbdata(jj,idpre)=rindef
+      endif
+
+      ! Determine if it is a rising or setting occultation
+      iretrtype=odbdata(jj,ifbkpart+2)
+      if (abs(iretrtype) >= 0.99*abs(rindef) .or. iretrtype == 0 ) then
+        ioccult=0
+      else
+        if (btest(iretrtype,13)) then
+          ! Rising occultation
+          ioccult=1
+        else
+          ! Setting occultation
+          ioccult=0
+        endif
+      endif
     endif
 
     if (iobscodetype.eq.0) iobscodetype=1  !!!GPS related temporary modification!!!
@@ -291,7 +335,7 @@ pool_loop: do jpool=1,ntotchunk
     endif
   
     iinst=99999  ! means 'no instrument'
-    isens=int(odbdata(jj,irins))   ! sensor@hdr
+    isens=int(odbdata(jj,irins))   ! sensor@hdr  (or satinst@hdr for gpsro)
   
     jlayer=0
 
@@ -299,13 +343,13 @@ pool_loop: do jpool=1,ntotchunk
       zcloud=0.
       iinst=100*isatid
     elseif (iobscodetype==210) then   ! TOVS1C: sat ID, cloudiness (0=unknown 1=clear 2=part 3=cloudy)
-                                   !                and sensor (0=hirs 3=amsu-a)
+                                   !                and sensor (0=hirs 1=msu 2=ssu 3=amsu-a)
   
-      if ( any(isatid==(/52,54,55,252,253,254,256/)) ) then 
+      if ( any(isatid==(/52,54,55,56,252,253,254,255,256/)) ) then 
         iinst=isatid
       else
         iinst=100*isatid+isens
-        if (zscanline.ge.8000.) then
+        if (zscanline.ge.8000. .and. zscanline.lt.0.99*abs(rindef)) then
           iinst=iinst+100000   ! Graeme: EARS data is detected by scanline>8000
         endif
       endif
@@ -324,6 +368,8 @@ pool_loop: do jpool=1,ntotchunk
       iinst= isatid * 1000000 + isens *1000 + iprod_type
     elseif (iobscodetype==187) then
       iinst= 99 * 1000 + isens  ! for DWL
+    elseif (iobscodetype==250) then
+      iinst= isatid * 10000 + isens*10 + ioccult ! for gpsro
     else
       iinst=99999  ! Default value means 'no instrument'.
     endif
@@ -405,4 +451,5 @@ print *,'odbread: call ODB_close'
 rc = ODB_close(ihandle)
 
 end subroutine odbread
+
  

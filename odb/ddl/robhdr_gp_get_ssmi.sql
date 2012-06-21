@@ -10,7 +10,9 @@ CREATE VIEW robhdr_gp_get_ssmi AS
   SELECT seqno,                  // MDBONM (must be the first index; used to build MLNKH2B)
          lat,                    // MDBTLA
          lon,                    // MDBTLO
-  FROM   timeslot_index, index, hdr
+         satid,                  // MDB_satid_AT_hdr
+         scanpos@ssmi,           // MDBPNAS
+  FROM   timeslot_index, index, hdr, sat, ssmi
   WHERE  timeslot == $tslot AND  sensor == 6 AND codetype == 215 AND obstype == 7
 ;
 

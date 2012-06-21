@@ -530,11 +530,11 @@ do jhdr=1,nrows_hdr
 !                             Thickness
       values(i_010195+iptsub)=rvind
       if(body(jbody,j_obsvalue) /= rvind) then
-        values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.8065_JPRB
+        values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.80665_JPRB
       ENDIF
       values(i_225255+iptsub)= rvind
       if(body(jbody,j_fg_depar) /= rvind) then
-        values(i_225255+iptsub)=  body(jbody,j_fg_depar)/9.8065_JPRB
+        values(i_225255+iptsub)=  body(jbody,j_fg_depar)/9.80665_JPRB
       ENDIF
       i_010195=i_010195+3
       i_225255=i_225255+1
@@ -595,87 +595,17 @@ do jhdr=1,nrows_hdr
         case (    9 )
 
 !                            Precipitable water content
-          if(ii == 1 ) then   ! update number
-            if(i == 1 ) then
-              dep_val=update_1(jbody,k_initial)
-            elseif(i == 2 ) then
-              dep_val=update_1(jbody,k_hires)
-            elseif(i == 3 ) then
-              dep_val=update_1(jbody,k_lores)
-            elseif(i == 4 ) then
-              dep_val=update_1(jbody,k_final)
-            ENDIF
-
-          elseif(ii == 2 ) then
-            if(i == 1 ) then
-              dep_val=update_2(jbody,l_initial)
-            elseif(i == 2 ) then
-              dep_val=update_2(jbody,l_hires)
-            elseif(i == 3 ) then
-              dep_val=update_2(jbody,l_lores)
-            elseif(i == 4 ) then
-              dep_val=update_2(jbody,l_final)
-            ENDIF
-
-          elseif(ii == 3 ) then
-            if(i == 1 ) then
-              dep_val=update_3(jbody,n_initial)
-            elseif(i == 2 ) then
-              dep_val=update_3(jbody,n_hires)
-            elseif(i == 3 ) then
-              dep_val=update_3(jbody,n_lores)
-            elseif(i == 4 ) then
-              dep_val=update_3(jbody,n_final)
-            ENDIF
-
-          ENDIF
-
+          dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+iptsub)=dep_val
           i_225255=i_225255+1
 
 
         case (   57 )
 !                             Thickness
-          if(ii == 1 ) then   ! update number
-            if(i == 1 ) then ! first departure
-              dep_val=update_1(jbody,k_initial)
-            elseif(i == 2 ) then
-              dep_val=update_1(jbody,k_hires)
-            elseif(i == 3 ) then
-              dep_val=update_1(jbody,k_lores)
-            elseif(i == 4 ) then
-              dep_val=update_1(jbody,k_final)
-            ENDIF
-
-
-          elseif(ii == 2 ) then
-            if(i == 1 ) then
-              dep_val=update_2(jbody,l_initial)
-            elseif(i == 2 ) then
-              dep_val=update_2(jbody,l_hires)
-            elseif(i == 3 ) then
-              dep_val=update_2(jbody,l_lores)
-            elseif(i == 4 ) then
-              dep_val=update_2(jbody,l_final)
-            ENDIF
-
-          elseif(ii == 3 ) then
-            if(i == 1 ) then
-              dep_val=update_3(jbody,n_initial)
-            elseif(i == 2 ) then
-              dep_val=update_3(jbody,n_hires)
-            elseif(i == 3 ) then
-              dep_val=update_3(jbody,n_lores)
-            elseif(i == 4 ) then
-              dep_val=update_3(jbody,n_final)
-            ENDIF
-
-          ENDIF
-
-
+          dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+iptsub)=rvind
           if(dep_val /= rvind) then
-            values(i_225255+iptsub)=dep_val/9.8065_JPRB
+            values(i_225255+iptsub)=dep_val/9.80665_JPRB
           ENDIF
           i_225255=i_225255+1
 
@@ -730,7 +660,7 @@ do jhdr=1,nrows_hdr
 !                             Thickness
       values(i_225255+iptsub)= rvind
       if(body(jbody,j_an_depar) /= rvind) then
-        values(i_225255+iptsub)=  body(jbody,j_an_depar)/9.8065_JPRB
+        values(i_225255+iptsub)=  body(jbody,j_an_depar)/9.80665_JPRB
       ENDIF
       i_225255=i_225255+1
 

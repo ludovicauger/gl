@@ -42,6 +42,8 @@ type(rh_temp) :: zq(2),zt(2)
 
 if (iverb>1) print*,'updsoft: start'
 
+zeps=1.E-15
+
 ! start timer
 call system_clock(k1,k2,k3)
 if (k3/=0) then
@@ -110,8 +112,6 @@ loopdata : do jd=1,nbdata
     endif
   endif
 
-  lactive=lactive.and..not.lpassive
-
   zrhum(:)=rindef
 
 
@@ -122,11 +122,16 @@ loopdata : do jd=1,nbdata
 
     !    Filter the data
 
+    ! get longitudes into the range from -180. to 180. 
     if (zlon>180.) zlon=zlon-360.
-    if (zlat<=-90.) zlat=-89.99999
-    if ((zlat>sta(js)%north).or.(zlat<=sta(js)%south)) cycle loopstat
+    zlon=min(zlon,180.)
+    zlat=min(zlat,90.)
+    zlat=max(zlat,-89.9999)
+
+    if ((zlat>sta(js)%north).or. (zlat<=sta(js)%south)) cycle loopstat
     if (sta(js)%east>sta(js)%west) then
-      if ((zlon>sta(js)%east ).or.(zlon<=sta(js)%west )) cycle loopstat
+      if ((zlon>sta(js)%east ).or.(zlon<=sta(js)%west .and. &
+        sta(js)%east-sta(js)%west<360.)) cycle loopstat
     else  ! if the domain spans the dateline, W>E
       if ((zlon<sta(js)%west).and.(zlon>sta(js)%east)) cycle loopstat
     endif
@@ -134,7 +139,7 @@ loopdata : do jd=1,nbdata
  
     if ((sta(js)%vmin/=-abs(rindef)).and.(sta(js)%vmax/=abs(rindef))) then
       zpre=rfbk(jd,idpre)
-      if (zpre==-abs(rindef)) cycle loopstat
+      if (abs(zpre)>=0.99*abs(rindef)) cycle loopstat
       if (zpre.lt.-1000. .or. zpre .ge. 110000.) then
         write(0,*) 'updsoft: pressure problems - data skipped',zpre
         write(0,*) 'updsoft: js,ityp,ipar,iins ',js,ityp,ipar,iins
@@ -169,7 +174,7 @@ loopdata : do jd=1,nbdata
     elseif (sta(js)%flagsel==8) then    ! failed obs --------------------
       if (lundef) cycle loopstat
       if (.not.(lrejected.and..not.lbklisted)) cycle loopstat
-    elseif (sta(js)%flagsel==9) then    ! not fg-rejected obs --------
+    elseif (sta(js)%flagsel==9) then    ! obs that passed fg check --------
       if (lundef) cycle loopstat
       if (lpassive) cycle loopstat      ! avoid varbc passive channels
       if (mfbk(jd,idflg)==nindef) cycle loopstat
@@ -186,6 +191,9 @@ loopdata : do jd=1,nbdata
       if (lundef) cycle loopstat
       if (lrejected) cycle loopstat
       if (lpassive) cycle loopstat      ! avoid varbc passive channels
+    elseif (sta(js)%flagsel==11) then   ! only varbc passive channels ---
+      if (lundef) cycle loopstat
+      if (.not.(lactive.and.lpassive)) cycle loopstat
     endif
 
     ! Filter with respect to type, param, inst spec
@@ -292,24 +300,26 @@ loopdata : do jd=1,nbdata
       zvitem2(iwind)=sqrt(rfbk(jd,idval)**2+rfbk(j2,idval)**2)
     endif
 
-    ! inccv=incremental convergence in 1st inner loop
-    ! done only for large enough increments
-    !  Encoding precision for bufr feedback was on 990323:
-    !  0.1K, 0.1m/s, 1%RH, .1hPa, q<1.e-5kg/kg, gz<1m2s-2
-    if ((rfbk(jd,ifgdp)/=rindef).and.(rfbk(jd,il1dp)/=rindef).and. &
-        (rfbk(jd,ih1dp)/=rindef).and.(rfbk(jd,iober)/=rindef)) then
-      zlowinc=(rfbk(jd,ifgdp)-rfbk(jd,il1dp))  ! lores increment 1
-      if ((rfbk(jd,iober)>0.).and.(zlowinc>rfbk(jd,iober)/5.)) then
-        zvitem(inccv)=(rfbk(jd,ifgdp)-rfbk(jd,ih1dp))/zlowinc
+    if (.not.(lslimsql.or.lera40)) then
+      ! inccv=incremental convergence in 1st inner loop
+      ! done only for large enough increments
+      !  Encoding precision for bufr feedback was on 990323:
+      !  0.1K, 0.1m/s, 1%RH, .1hPa, q<1.e-5kg/kg, gz<1m2s-2
+      if ((rfbk(jd,ifgdp)/=rindef).and.(rfbk(jd,il1dp)/=rindef).and. &
+          (rfbk(jd,ih1dp)/=rindef).and.(rfbk(jd,iober)/=rindef)) then
+        zlowinc=(rfbk(jd,ifgdp)-rfbk(jd,il1dp))  ! lores increment 1
+        if ((rfbk(jd,iober)>0.).and.(zlowinc>rfbk(jd,iober)/5.)) then
+          zvitem(inccv)=(rfbk(jd,ifgdp)-rfbk(jd,ih1dp))/zlowinc
+        endif
       endif
-    endif
-
-    if (lwind) then
-      if ((rfbk(j2,ifgdp)/=rindef).and.(rfbk(j2,il1dp)/=rindef).and. &
-        (rfbk(j2,ih1dp)/=rindef).and.(rfbk(j2,iober)/=rindef)) then
-        zlowinc=(rfbk(j2,ifgdp)-rfbk(j2,il1dp))  ! lores increment 1
-        if ((rfbk(j2,iober)>0.).and.(zlowinc>rfbk(j2,iober)/5.)) then
-          zvitem2(inccv)=(rfbk(j2,ifgdp)-rfbk(j2,ih1dp))/zlowinc
+  
+      if (lwind) then
+        if ((rfbk(j2,ifgdp)/=rindef).and.(rfbk(j2,il1dp)/=rindef).and. &
+          (rfbk(j2,ih1dp)/=rindef).and.(rfbk(j2,iober)/=rindef)) then
+          zlowinc=(rfbk(j2,ifgdp)-rfbk(j2,il1dp))  ! lores increment 1
+          if ((rfbk(j2,iober)>0.).and.(zlowinc>rfbk(j2,iober)/5.)) then
+            zvitem2(inccv)=(rfbk(j2,ifgdp)-rfbk(j2,ih1dp))/zlowinc
+          endif
         endif
       endif
     endif
@@ -361,15 +371,14 @@ loopdata : do jd=1,nbdata
       endif
     endif
 
-    zeps=1.E-15
     ! iarfit=relative analysis fit i.e. an departure div by bg
     if ((rfbk(jd,iandp)/=rindef).and.(rfbk(jd,idval)/=rindef)) then
       if (abs(rfbk(jd,iandp)-rfbk(jd,idval))>abs(rfbk(jd,iandp))/10000.) then
-        zvitem(iafit)=100.*rfbk(jd,iandp)/(abs(rfbk(jd,iandp)-rfbk(jd,idval))+zeps)
+        zvitem(iarfit)=100.*rfbk(jd,iandp)/(abs(rfbk(jd,iandp)-rfbk(jd,idval))+zeps)
       endif
 !     if (lwind .and. rfbk(j2,iandp)/=rindef) then
 !       if (abs(rfbk(j2,iandp)-rfbk(j2,idval))>abs(rfbk(j2,iandp))/10000.) then
-!         zvitem2(iafit)=100.*rfbk(j2,iandp)/(rfbk(j2,iandp)-rfbk(j2,idval))
+!         zvitem2(iarfit)=100.*rfbk(j2,iandp)/(rfbk(j2,iandp)-rfbk(j2,idval))
 !       endif
 !     endif
     endif
@@ -377,11 +386,11 @@ loopdata : do jd=1,nbdata
     ! ibrfit=relative background fit i.e. bg departure div by bg
     if ((rfbk(jd,ifgdp)/=rindef).and.(rfbk(jd,idval)/=rindef)) then
       if (abs(rfbk(jd,ifgdp)-rfbk(jd,idval))>abs(rfbk(jd,ifgdp))/10000.) then
-        zvitem(ibfit)=100.*rfbk(jd,ifgdp)/(abs(rfbk(jd,ifgdp)-rfbk(jd,idval))+zeps)
+        zvitem(ibrfit)=100.*rfbk(jd,ifgdp)/(abs(rfbk(jd,ifgdp)-rfbk(jd,idval))+zeps)
       endif
 !     if (lwind .and. rfbk(j2,ifgdp)/=rindef) then
 !       if (abs(rfbk(j2,ifgdp)-rfbk(j2,idval))>abs(rfbk(j2,ifgdp))/10000.) then
-!         zvitem2(ibfit)=100.*rfbk(j2,ifgdp)/(rfbk(j2,ifgdp)-rfbk(j2,idval))
+!         zvitem2(ibrfit)=100.*rfbk(j2,ifgdp)/(rfbk(j2,ifgdp)-rfbk(j2,idval))
 !       endif
 !     endif
     endif
@@ -468,6 +477,7 @@ loopdata : do jd=1,nbdata
       ibufrtyp=ityp
       ibufrpar=ipar
     endif
+
 
     if (sta(js)%kind==1) then
 
@@ -570,9 +580,9 @@ loopdata : do jd=1,nbdata
               print*,'upsoft: iairschan: ',iairschan
               call abor1('upsoft: unacceptable AIRS channel number')
             else
-              ibin3=mairsindex(iairschan)
+              ibin3=mairsindex(iairschan)-loffset(js)
               if (ibin3.lt.0) then
-                print*,'upsoft: AIRS channel ',iairschan, &
+                print*,'upsoft: ibin3, AIRS channel, index, loffset ', ibin3, iairschan,mairsindex(iairschan),loffset(js), &
                  'not expected '
                 call abor1('upsoft: unexpected AIRS channel number')
               endif
@@ -590,9 +600,9 @@ loopdata : do jd=1,nbdata
                   exit satpidloop
                 endif
               enddo satpidloop
-              ibin3=ilayer
+              ibin3=ilayer-loffset(js)
             else
-              ibin3=int(zpre)
+              ibin3=int(zpre)-loffset(js)
             endif
           endif
         else
@@ -803,6 +813,7 @@ loopdata : do jd=1,nbdata
         cfmt=trim(cfmt)//'1x,f11.3,'
       enddo
       cfmt=trim(cfmt)//'1x,a8,1x,a10)'
+      iyyyymmdd1 =mfbk(jd,idate)
       ihhmm1=mfbk(jd,irtim)/100
       zit(:)=0.
       do ji=1,min(sta(js)%nbitm,10)

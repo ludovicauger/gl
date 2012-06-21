@@ -26,6 +26,9 @@
 !     ONEDVAR_OBSOP is called from ONEDVAR_RAINTB, ONEDVAR_SIMUL
 
 !     Modifications:
+
+!     A. Geer      4-Apr-2006    Add 10m wind to control vector 
+
 !
 
 !**** MODULES
@@ -259,11 +262,11 @@
        t_2m  = p1d_x_xt_d (i_proma,7*kflevg+1)
        q_2m  = p1d_x_xt_d (i_proma,7*kflevg+2)
        td_2m = p1d_x_xt_d (i_proma,7*kflevg+3)
-       u_10m = p1d_x_xt_d (i_proma,7*kflevg+4)
-       v_10m = p1d_x_xt_d (i_proma,7*kflevg+5)
-       ls    = p1d_x_xt_d (i_proma,7*kflevg+10)
-       p_sfc = p1d_x_xt_d (i_proma,7*kflevg+11)
-       t_sfc = p1d_x_xt_d (i_proma,7*kflevg+12)
+       u_10m = p1d_x_d    (i_proma,2*kflevg+1)
+       v_10m = p1d_x_d    (i_proma,2*kflevg+2)
+       ls    = p1d_x_xt_d (i_proma,7*kflevg+8)
+       p_sfc = p1d_x_xt_d (i_proma,7*kflevg+9)
+       t_sfc = p1d_x_xt_d (i_proma,7*kflevg+10)
        
        call satur (1, 1, 1, 1, 1, p_sfc, td_2m, q_2m, 2)
        
@@ -461,7 +464,9 @@
                          &  profiles_d     (i_proma) % q)          !out
 
        p1d_x    (i_proma,         1:  kflevg) = p1d_x    (i_proma,         1:  kflevg) + cld_profiles (i_proma) % t    (1:kflevg)    
-       p1d_x    (i_proma,  kflevg+1:2*kflevg) = p1d_x    (i_proma,  kflevg+1:2*kflevg) + q_ppmv (1:kflevg) * q_mixratio_to_ppmv    
+       p1d_x    (i_proma,  kflevg+1:2*kflevg) = p1d_x    (i_proma,  kflevg+1:2*kflevg) + q_ppmv (1:kflevg) * q_mixratio_to_ppmv  
+       p1d_x    (i_proma,         2*kflevg+1) = p1d_x    (i_proma,         2*kflevg+1) + profiles (i_proma) % s2m % u
+       p1d_x    (i_proma,         2*kflevg+2) = p1d_x    (i_proma,         2*kflevg+2) + profiles (i_proma) % s2m % v
        p1d_x_xt (i_proma,2*kflevg+1:3*kflevg) = p1d_x_xt (i_proma,2*kflevg+1:3*kflevg) + cld_profiles (i_proma) % rain (1:kflevg)
        p1d_x_xt (i_proma,3*kflevg+1:4*kflevg) = p1d_x_xt (i_proma,3*kflevg+1:4*kflevg) + cld_profiles (i_proma) % sp   (1:kflevg)
        p1d_x_xt (i_proma,4*kflevg+1:5*kflevg) = p1d_x_xt (i_proma,4*kflevg+1:5*kflevg) + cld_profiles (i_proma) % clw  (1:kflevg)

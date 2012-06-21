@@ -3,27 +3,29 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
  & KIDIA  , KFDIA  , KLON   , KLEV   , KLEVS  , KSTEP  , KTILES , &
  & KTRAC  , KLEVSN , KLEVI  , KDHVTLS, KDHFTLS, KDHVTSS, KDHFTSS, &
  & KDHVTTS, KDHFTTS, KDHVTIS, KDHFTIS, &
- & PTSPHY , KTVL   , KTVH   , KCNT   , &
+ & PTSPHY , KTVL   , KTVH   , KCNT   , PCVL   , PCVH   , PSIGFLT, &
  & PUM1   , PVM1   , PTM1   , PQM1   , PLM1   , PIM1   , PAM1   , PCM1   , &
  & PAPHM1 , PAPM1  , PGEOM1 , PGEOH  , PTSKM1M, PTSAM1M, PWSAM1M, &
  & PSSRFL , PSLRFL , PEMIS  , PHRLW  , PHRSW  , &
  & PTSNOW , PTICE  , &
  & PSST   , PFRTI  , PALBTI , PWLMX  , &
  & PCHAR  , PUCURR , PVCURR , PTSKRAD, PCFLX  , &
+ & PSOTEU , PSOTEV , PSOBETA, &
  ! OUTPUT
  & PZ0M   , PZ0H   , &
- & PVDIS  , PAHFLEV, PAHFLSB, PFWSB  , PBIR   , PVAR   , &
+ & PVDIS  , PVDISG , PDISGW3D, PAHFLEV, PAHFLSB, PFWSB  , PBIR   , PVAR   , &
  & PU10M  , PV10M  , PT2M   , PD2M   , PQ2M   , PZINV  , PBLH   , KHPBLN , &
- & PSSRFLTI,PEVAPSNW,PMEAN  , PGUST  , PZIDLWV, PWUAVG , LDNODECP,KPBLTYPE,&
+ & PSSRFLTI,PEVAPSNW,PGUST  , PZIDLWV, PWUAVG , LDNODECP,KPBLTYPE,&
  ! OUTPUT TENDENCIES
  & PTE    , PQE    , PLE    , PIE    , PAE    , PVOM   , PVOL   , &
  & PTENC  , PTSKE1 , &
  ! UPDATED FIELDS FOR TILES
  & PUSTRTI, PVSTRTI, PAHFSTI, PEVAPTI, PTSKTI , &
  ! OUTPUT FLUXES
- & PDIFTS , PDIFTQ , PDIFTL , PDIFTI , PSTRTU , PSTRTV , PKH, &
+ & PDIFTS , PDIFTQ , PDIFTL , PDIFTI , PSTRTU , PSTRTV , PTOFDU , PTOFDV, &
+ & PSTRSOU, PSTRSOV,   PKH  , &
  ! DDH OUTPUTS
- & PDHTLS , PDHTSS , PDHTTS , PDHTIS )
+ & PDHTLS , PDHTSS , PDHTTS , PDHTIS)
 
 !***
 
@@ -40,9 +42,12 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 !     A. Beljaars       2/05/2003 New tile coupling     
 !     P.Viterbo        24/05/2004 Change surface units
 !     M. Ko"hler        3/12/2004 Moist Advection-Diffusion
-!     A.Beljaars       12-11-2002 Introduction of ocean current b.c.
+!     A. Beljaars       4/04/2005 Turb. orogr. drag
+!     A. Beljaars      30/09/2005 Include Subgr. Oro. in solver
+!     A.Beljaars       31/03/2005 Introduction of ocean current b.c.
 !     P. Viterbo       17/06/2005 surf external library
-
+!     M. Ko"hler        6/06/2006 Single Column Model option (LSCMEC) 
+ 
 !     PURPOSE.
 !     --------
 
@@ -107,6 +112,9 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 
 !     INPUT PARAMETERS AT T-1 OR CONSTANT IN TIME (REAL):
 
+!    *PCVL*         LOW VEGETATION COVER                          -  
+!    *PCVH*         HIGH VEGETATION COVER                         -  
+!    *PSIGFLT*      STANDARD DEVIATION OF FILTERED OROGRAPHY      M
 !    *PUM1*         X-VELOCITY COMPONENT                          M/S
 !    *PVM1*         Y-VELOCITY COMPONENT                          M/S
 !    *PTM1*         TEMPERATURE                                   K
@@ -143,12 +151,16 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 !    *PTSKRAD*      SKIN TEMPERATURE OF LATEST FULL RADIATION
 !                      TIMESTEP                                   K
 !    *PCFLX*        TRACER SURFACE FLUX                           kg/(m2 s)
+!    *PSOTEU*       Explicit part of U-tendency from subgrid orography scheme    
+!    *PSOTEV*       Explicit part of V-tendency from subgrid orography scheme     
+!    *PSOBETA*      Implicit part of subgrid orography 
 
 !     INPUT PARAMETERS (LOGICAL):
 
 !     CONTRIBUTIONS TO BUDGETS (OUTPUT,REAL):
 
-!    *PVDIS*        DISSIPATION                                   W/M2
+!    *PVDIS*        TURBULENT DISSIPATION                         W/M2
+!    *PVDISG*        SUBGRID OROGRAPHY DISSIPATION                 W/M2
 !    *PAHFLEV*      LATENT HEAT FLUX  (SNOW/ICE FREE PART)        W/M2
 !    *PAHFLSB*      LATENT HEAT FLUX  (SNOW/ICE COVERED PART)     W/M2
 
@@ -182,7 +194,6 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 !    *PT2M*         TEMPERATURE AT 2M                             K
 !    *PD2M*         DEW POINT TEMPERATURE AT 2M                   K
 !    *PQ2M*         SPECIFIC HUMIDITY AT 2M                       KG/KG
-!    *PMEAN*        AREA AVERAGED WIND SP. AT 10 M INT. FROM KLEV M/S
 !    *PGUST*        GUST AT 10 M                                  M/S
 !    *PZIDLWV*      Zi/L used for gustiness in wave model         M/M
 !                   (NOTE: Positive values of Zi/L are set to ZERO)
@@ -193,10 +204,14 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 !    *PEVAPSNW*     EVAPORATION FROM SNOW UNDER FOREST            KG/(M2*S)
 !    *PSTRTU*       TURBULENT FLUX OF U-MOMEMTUM            KG*(M/S)/(M2*S)
 !    *PSTRTV*       TURBULENT FLUX OF V-MOMEMTUM            KG*(M/S)/(M2*S)
+!    *PTOFDU*       TOFD COMP. OF TURBULENT FLUX OF U-MOMEMTUM   KG*(M/S)/(M2*S)
+!    *PTOFDV*       TOFD COMP. OF TURBULENT FLUX OF V-MOMEMTUM   KG*(M/S)/(M2*S)
 !    *PDIFTS*       TURBULENT FLUX OF HEAT                         J/(M2*S)
 !    *PDIFTQ*       TURBULENT FLUX OF SPECIFIC HUMIDITY           KG/(M2*S)
 !    *PDIFTL*       TURBULENT FLUX OF LIQUID WATER                KG/(M2*S)
 !    *PDIFTI*       TURBULENT FLUX OF ICE WATER                   KG/(M2*S)
+!    *PSTRSOU*      SUBGRID OROGRAPHY FLUX OF U-MOMEMTUM    KG*(M/S)/(M2*S)
+!    *PSTRSOV*      SUBGRID OROGRAPHY FLUX OF V-MOMEMTUM    KG*(M/S)/(M2*S)
 
 !    *PKH*          TURB. DIFF. COEFF. FOR HEAT ABOVE SURF. LAY.  (M2/S)
 !                   IN SURFACE LAYER: CH*U                        (M/S)
@@ -209,11 +224,11 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 !    *PDHTIS*       Diagnostic array for ice T (see module yomcdh)
 !                      (Wm-2 for fluxes)
 
-!     Additional parameters for flux boundary condtion (in 1D model):
+!     Additional parameters for flux boundary condition (in SCM model):
 
-!    *LLSFCFLX*     If .TRUE. flux boundary condtion is used 
-!    *ZFSH1D*       Specified sensible heat flux (W/m2)
-!    *ZFLH1D*       Specified latent heat flux (W/m2)
+!    *LSFCFLX*      If .TRUE. flux boundary condtion is used 
+!    *REXTSHF*      Specified sensible heat flux [W/m2]
+!    *REXTLHF*      Specified latent heat flux [W/m2]
 
 !     METHOD.
 !     -------
@@ -251,6 +266,7 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 !     *VDFMAIN* CALLS SUCESSIVELY:
 !         *SURFEXCDRIVER*
 !         *VDFEXCU*
+!         *VDFTOFDC*
 !         *VDFDIFM*
 !         *VDFDIFH*
 !         *VDFDIFC*
@@ -270,6 +286,7 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
+USE YOMCT0   , ONLY : LSCMEC   ,LSFCFLX  ,REXTSHF  ,REXTLHF
 USE YOEVDF   , ONLY : RVDIFTS
 USE YOMCST   , ONLY : RG       ,RD       ,&
                     & RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT 
@@ -308,8 +325,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCNT
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIGFLT(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLM1(KLON,KLEV)
@@ -339,9 +359,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKRAD(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCFLX(KLON,KTRAC)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSOTEU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSOTEV(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSOBETA(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0M(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0H(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDIS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDISG(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDISGW3D(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAHFLEV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAHFLSB(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFWSB(KLON) 
@@ -357,7 +382,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBLH(KLON)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KHPBLN(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSRFLTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMEAN(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGUST(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZIDLWV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWUAVG(KLON)
@@ -383,6 +407,10 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTL(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTI(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRTU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRTV(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOFDU(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOFDV(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRSOU(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRSOV(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(KLON,KTILES,KDHVTLS+KDHFTLS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(KLON,KLEVSN,KDHVTSS+KDHFTSS) 
@@ -397,7 +425,7 @@ REAL(KIND=JPRB) ::    ZCPTGZ(KLON,KLEV) , ZCFM(KLON,KLEV)   , ZCFH(KLON,KLEV)   
                     & ZUDIF(KLON,KLEV)  , ZVDIF(KLON,KLEV)  ,&
                     & ZQTDIF(KLON,KLEV) , ZSLGDIF(KLON,KLEV),&
                     & ZSLGM1(KLON,KLEV) , ZQTM1(KLON,KLEV)  , ZQTE(KLON,KLEV)   ,&
-                    & ZSLGE(KLON,KLEV)    
+                    & ZSLGE(KLON,KLEV)  , ZTOFDC(KLON,KLEV) , ZSOC(KLON,KLEV)
 REAL(KIND=JPRB) ::    ZKHFL(KLON)       , ZKQFL(KLON)       , ZKMFL(KLON)  
 REAL(KIND=JPRB) ::    ZQEA(KLON,KLEV)   , ZLEA(KLON,KLEV)   , ZIEA(KLON,KLEV)   ,&
                     & ZQTEA(KLON,KLEV)  , ZSLGEA(KLON,KLEV) , ZAEA(KLON,KLEV)   ,&
@@ -421,7 +449,7 @@ REAL(KIND=JPRB) ::    ZALFA1            , ZALFA2            , ZDELQ             
                     & ZCORQS(KLON,KLEV) , ZDQSDTEMP(KLON,KLEV)
 REAL(KIND=JPRB) ::    ZMFLX(KLON,0:KLEV),&
                     & ZQTUH(KLON,0:KLEV), ZSLGUH(KLON,0:KLEV), ZCLDBASE(KLON)
-REAL(KIND=JPRB) ::    ZFSH1D(KLON)      , ZFLH1D(KLON)
+REAL(KIND=JPRB) ::    ZEXTSHF(KLON)     , ZEXTLHF(KLON)
 
 REAL(KIND=JPRB) ::    ZCPTSTI(KLON,KTILES), ZQSTI(KLON,KTILES)  ,&
                     & ZDQSTI(KLON,KTILES) , ZCSATTI(KLON,KTILES),&
@@ -436,7 +464,7 @@ INTEGER(KIND=JPIM) :: ITOP, JK, JL
 
 REAL(KIND=JPRB) ::    ZGDPH, ZRHO, ZTMST, ZRG, ZRTMST
 LOGICAL ::            LLSFCFLX
-REAL(KIND=JPRB) ::    ZEXTSHF, ZEXTLHF
+REAL(KIND=JPRB) ::    ZHU1
 REAL(KIND=JPRB) ::    ZALFAW(KLON,KLEV), ZFACW, ZFACI, ZFAC, ZESDP, ZCOR
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
@@ -455,6 +483,7 @@ END INTERFACE
 #include "vdfhghtn.intfb.h"
 #include "vdfincr.intfb.h"
 #include "vdffblend.intfb.h"
+#include "vdftofdc.intfb.h"
 
 #include "fcttre.h"
 
@@ -476,17 +505,16 @@ LLRUNDRY(:) = .FALSE.  ! option to run dry updrafts with no condensation
 !ENDDO
 
 
-!*         1.0  Fixed fluxes for flux boundary condition ([W/m^2] downward)
+!*         1.0  SCM: Fixed fluxes for flux boundary condition ([W/m^2] downward)
 
-LLSFCFLX = .FALSE.
-ZEXTSHF  = 0.0   ! SPECIFY SURFACE FLUX SENSIBLE
-ZEXTLHF  = 0.0   ! SPECIFY SURFACE FLUX LATENT
-IF (LLSFCFLX) THEN
-  ZFSH1D(:) = ZEXTSHF
-  ZFLH1D(:) = ZEXTLHF
+IF (LSCMEC) THEN
+  LLSFCFLX   = LSFCFLX   ! scm namelist parameters
+  ZEXTSHF(:) = REXTSHF
+  ZEXTLHF(:) = REXTLHF
 ELSE
-  ZFSH1D(:) = 0.0_JPRB
-  ZFLH1D(:) = 0.0_JPRB
+  LLSFCFLX   = .FALSE.
+  ZEXTSHF(:) = 0.0_JPRB
+  ZEXTLHF(:) = 0.0_JPRB
 ENDIF
 
 
@@ -531,7 +559,7 @@ CALL SURFEXCDRIVER(CDCONF=CDCONF, &
  & KDHVTIS=KDHVTIS, KDHFTIS=KDHFTIS, K_VMASS=N_VMASS, &
  & PTSTEP=PTSPHY, PRVDIFTS=RVDIFTS, &
 ! input data, non-tiled
- & KTVL=KTVL, KTVH=KTVH, &
+ & KTVL=KTVL, KTVH=KTVH, PCVL=PCVL, PCVH=PCVH, &
  & PUMLEV=PUM1(:,KLEV), PVMLEV=PVM1(:,KLEV), PTMLEV=PTM1(:,KLEV), &
  & PQMLEV=PQM1(:,KLEV), PAPHMS=PAPHM1(:,KLEV), PGEOMLEV=PGEOM1(:,KLEV), &
  & PCPTGZLEV=ZCPTGZ(:,KLEV), PSST=PSST, PTSKM1M=PTSKM1M, PCHAR=PCHAR, &
@@ -688,8 +716,8 @@ ITOP=1
 IF (LLSFCFLX) THEN
   DO JL=KIDIA,KFDIA
     ZRHO = PAPHM1(JL,KLEV)/( RD*PTM1(JL,KLEV)*(1.0_JPRB+RETV*PQM1(JL,KLEV)) )
-    ZKHFL(JL) = ZFSH1D(JL) / ( RCPD*(1.0_JPRB+RVTMP2*PQM1(JL,KLEV)) ) / ZRHO
-    ZKQFL(JL) = ZFLH1D(JL) / RLVTT / ZRHO
+    ZKHFL(JL) = ZEXTSHF(JL) / ( RCPD*(1.0_JPRB+RVTMP2*PQM1(JL,KLEV)) ) / ZRHO
+    ZKQFL(JL) = ZEXTLHF(JL) / RLVTT / ZRHO
   ENDDO
 ENDIF
 
@@ -739,6 +767,12 @@ DO JL=KIDIA,KFDIA
   ENDIF
 ENDDO
 
+!*         3.5     TURBULENT OROGRAPHIC DRAG COEFFICIENTS 
+
+CALL VDFTOFDC(KIDIA,KFDIA,KLON,KLEV,ZTMST,&
+ & PUM1,PVM1,PGEOM1,PSIGFLT,&
+ & ZTOFDC)  
+
 
 !     ------------------------------------------------------------------
 
@@ -747,15 +781,19 @@ ENDDO
 
 !*         6.1  MOMENTUM
 
+ZHU1=RVDIFTS*ZTMST
+ZSOC(:,:)=PSOBETA(:,:)*ZHU1
+
 CALL VDFDIFM (KIDIA, KFDIA, KLON , KLEV  , ITOP, &
-            & ZTMST, PUM1 , PVM1 , PAPHM1, ZCFM, &
+            & ZTMST, PUM1 , PVM1 , PAPHM1, ZCFM, ZTOFDC, &
+            & PSOTEU,PSOTEV,ZSOC ,&
             & PVOM,PVOL,PUCURR,PVCURR,ZUDIF,ZVDIF)
 
 
 !*         6.2  GENERALIZED LIQUID WATER STATIC ENERGY AND TOTAL WATER
 
 CALL VDFDIFH (KIDIA  , KFDIA  , KLON   , KLEV   , ITOP   , KTILES, &
-            & ZTMST  , ZFSH1D , ZFLH1D , LLSFCFLX, &
+            & ZTMST  , ZEXTSHF, ZEXTLHF, LLSFCFLX, &
             & PFRTI  , PSSRFLTI,PSLRFL , PEMIS  , PEVAPSNW, &
             & ZSLGM1 , PTM1   , PQM1   , ZQTM1  , PAPHM1 , &
             & ZCFH   , ZCFHTI , ZCFQTI , ZMFLX  , ZSLGUH , ZQTUH  , &
@@ -770,9 +808,11 @@ CALL VDFDIFH (KIDIA  , KFDIA  , KLON   , KLEV   , ITOP   , KTILES, &
 
 CALL VDFINCR (KIDIA  , KFDIA  , KLON   , KLEV   , ITOP   , ZTMST  , &
             & PUM1   , PVM1   , ZSLGM1 , PTM1   , ZQTM1  , PAPHM1 , PGEOM1 , &
-            & ZCFM   , ZUDIF  , ZVDIF  , PUCURR , PVCURR , ZSLGDIF, ZQTDIF , &
+            & ZCFM   , ZTOFDC , PSOTEU , PSOTEV , ZSOC   ,&
+            & ZUDIF  , ZVDIF  , PUCURR , PVCURR ,ZSLGDIF, ZQTDIF , &
             & PVOM   , PVOL   , ZSLGE  , ZQTE   , ZSLGEWODIS, &
-            & PVDIS  , PSTRTU , PSTRTV)  
+            & PVDIS  , PVDISG , PSTRTU , PSTRTV , PSTRSOU, PSTRSOV , PTOFDU , PTOFDV, & 
+            & PDISGW3D)  
 
 
 !          6.4  Solve for tracers
@@ -802,20 +842,21 @@ CALL SURFPP( KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=KTILES, &
  & KDHVTLS=KDHVTLS,KDHFTLS=KDHFTLS, &
  & PTSTEP=PTSPHY, &
 ! input
- & PFRTI=PFRTI, PTSKTIP1=ZTSKTIP1, PAHFLTI=ZAHFLTI, PG0TI=ZG0, &
+ & PFRTI=PFRTI, PAHFLTI=ZAHFLTI, PG0TI=ZG0, &
  & PSTRTULEV=PSTRTU(:,KLEV), PSTRTVLEV=PSTRTV(:,KLEV), PTSKM1M=PTSKM1M, &
  & PUMLEV=PUM1(:,KLEV), PVMLEV=PVM1(:,KLEV), PQMLEV=PQM1(:,KLEV), &
  & PGEOMLEV=PGEOM1(:,KLEV), PCPTSPP=ZZCPTS, PCPTGZLEV=ZCPTGZ(:,KLEV), &
  & PAPHMS=PAPHM1(:,KLEV), PZ0MW=ZZ0MW, PZ0HW=ZZ0HW, PZ0QW=ZZ0QW, &
  & PZDL=ZZZDL, PQSAPP=ZZQSA, PBLEND=ZBLEND, PFBLEND=ZFBLEND, PBUOM=ZZBUOM, &
- & PZ0M=PZ0M, PEVAPSNW=PEVAPSNW, PUCURR=PUCURR, PVCURR=PVCURR, &
+ & PZ0M=PZ0M, PEVAPSNW=PEVAPSNW,PSSRFLTI=PSSRFLTI, PSLRFL=PSLRFL, PSST=PSST, &
+ & PUCURR=PUCURR, PVCURR=PVCURR, &
 ! updated
- & PAHFSTI=PAHFSTI, PEVAPTI=PEVAPTI, PTSKE1=PTSKE1, &
+ & PAHFSTI=PAHFSTI, PEVAPTI=PEVAPTI, PTSKE1=PTSKE1,PTSKTIP1=ZTSKTIP1, &
 ! output
  & PDIFTSLEV=PDIFTS(:,KLEV), PDIFTQLEV=PDIFTQ(:,KLEV), PUSTRTI=PUSTRTI, &
  & PVSTRTI=PVSTRTI,  PTSKTI=PTSKTI, PAHFLEV=PAHFLEV, PAHFLSB=PAHFLSB, &
  & PFWSB=PFWSB, PU10M=PU10M, PV10M=PV10M, PT2M=PT2M, PD2M=PD2M, PQ2M=PQ2M, &
- & PMEAN=PMEAN, PGUST=PGUST, PZIDLWV=PZIDLWV, &
+ & PGUST=PGUST, PZIDLWV=PZIDLWV, &
 ! output DDH
  & PDHTLS=PDHTLS &
  & )
@@ -850,8 +891,6 @@ DO JK=KLEV-1,1,-1
     ZDIFTSLG(JL,JK) = ( ZSLGEWODIS(JL,JK+1) - ZSLGEA(JL,JK+1) ) * ZGDPH &
                     & + ZDIFTSLG(JL,JK+1)  
     ZDIFTQT(JL,JK)  = (ZQTE (JL,JK+1)-ZQTEA(JL,JK+1))*ZGDPH + ZDIFTQT(JL,JK+1)
-    PSTRTU(JL,JK)   = (PVOM(JL,JK+1) -ZUEA(JL,JK+1)) *ZGDPH + PSTRTU(JL,JK+1)
-    PSTRTV(JL,JK)   = (PVOL(JL,JK+1) -ZVEA(JL,JK+1)) *ZGDPH + PSTRTV(JL,JK+1)
   ENDDO
 ENDDO
 

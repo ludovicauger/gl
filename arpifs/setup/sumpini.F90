@@ -53,6 +53,7 @@ subroutine sumpini(kulnam)
 !   15-Mar-2005 R. El Khatib setup N_VMASS moved to SUJFH
 !   Modified 04-11-25 by Y. Seity Add LAROME
 !   Modified 05-05-17 by A. Alias Add NFRCORM
+!   Modified 06-06-06 M. Ko"hler   Single Column Model option (LSCMEC) 
 ! End Modifications
 !------------------------------------------------------------------
 USE PARDIM   , ONLY : JPNULNAM
@@ -79,14 +80,14 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LTENC    ,LALLTC   ,RTENC    ,NINTERPTRAJ, &
  &                    NINTERPINCR, NINTERPINCRORDER, NINTERPINCRLIMIT, &
  &                    NINTERPTRAJORDER, NINTERPTRAJLIMIT, LSCREEN_OPENMP, &
- &                    LAROME   ,NFRCORM, LSFORC, &
+ &                    LAROME   ,NFRCORM, LSFORC,LSCMEC, &
  &                    LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LIMP     , &
- &                    LIMP_NOOLAP
+ &                    LIMP_NOOLAP,LEQ_REGIONS
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
@@ -114,6 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !   (why not "use" the corresponding module???)
 INTEGER(KIND=JPIM) :: NTRACE_STATS
 INTEGER(KIND=JPIM) :: NSTATS_MEM
+INTEGER(KIND=JPIM) :: NPRNT_STATS
 LOGICAL :: LSTATS_MEM,LSTATS_ALLOC
 LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LLTRACE_STATS
 LOGICAL :: LLSTATS_OMP, LLSTATS_COMMS,LBARRIER_STATS
@@ -162,6 +164,9 @@ noutput=1
 lmpoff=.false.
 lmpdiag=.false.
 idv_chunk_size = 1023
+! set leq_regions=f to prevent access to n_regions in pe2set
+! until nampar1 is read and setup_trans0 called
+leq_regions=.false.
 
 lstats = .false.
 lstatscpu = .false.
@@ -172,16 +177,22 @@ nstats_mem = 0
 lstats_mem = .false.
 lstats_alloc = .false.
 ntrace_stats = 0
+nprnt_stats=2
 mp_type=JP_BLOCKING_STANDARD
 mbx_size=0
 limp=.false.
 nconf=1
+
+! write(0,*) "GSTATS_SETUP 1: NPRNT_STATS=", NPRNT_STATS
+
 call posnam(kulnam,'NAMPAR0')
 read(kulnam,nampar0)
 call posnam(kulnam,'NAMCT0')
 read(kulnam,namct0)
 call posnam(kulnam,'NAM_DISTRIBUTED_VECTORS')
 read(kulnam,nam_distributed_vectors)
+
+! write(0,*) "GSTATS_SETUP 2: NPRNT_STATS=", NPRNT_STATS
 
 IF (.not.lstats) ldetailed_stats=.false.
 IF (.not.lstats) lbarrier_stats=.false.
@@ -277,15 +288,19 @@ endif
 
 call sutag
 
+! write(0,*) "GSTATS_SETUP 3: NPRNT_STATS=", NPRNT_STATS
+
 call gstats_setup(nproc,myproc,nprcids,&
  & lstats,lstatscpu,lsyncstats,ldetailed_stats,lbarrier_stats,&
  & llstats_omp,llstats_comms,lstats_mem,nstats_mem,lstats_alloc,&
- & lltrace_stats,ntrace_stats)  
+ & lltrace_stats,ntrace_stats,nprnt_stats)  
 call gstats_psut
 call gstats_label_ifs
 
+  call gstats(2201,0)
 call setup_distvec(nproc,myproc,mintet,mrealt,&
  & mt_distributed_vector,idv_chunk_size,nprcids)  
+  call gstats(2201,1)
 
 !     ------------------------------------------------------------------
 

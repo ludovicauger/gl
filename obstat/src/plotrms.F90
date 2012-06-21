@@ -41,11 +41,12 @@ logical lisol                     ! true if any data is isolated
 logical lscale                    ! plot scaled x-units
 character (len=8) :: cscale       ! Text unit for x-axis
 integer jp,jitm,ipop,ipb,ipa,ipopb,ipopa,ithick1,ithick2,iins
+integer jch,ibot
 character (len=10) :: clplstyle1,clplstyle2 
 character (len=15) :: clplcolour1,clplcolour2
 real zzz,ztop,zbot,ztick,zbinsize,zmin,zmax
 real, parameter :: zeps=1.E-15
-logical lloverlay_save,llbufr,llgps
+logical lloverlay_save,llbufr,llgps,llnormalized
 logical, allocatable :: llplotchannel(:) ! selects which channels are plotted
 logical, allocatable :: llplotchannel2(:) ! selects which channels are plotted (overlay)
 character (len=8) chaxiscolour
@@ -111,13 +112,13 @@ ityp=sta(js)%typ(1)  ! obs type (well, the first in the list, really)
 ipar=sta(js)%par(1)  ! parameter type (well, the first in the list, really)
 iins=sta(js)%instrum(1) ! instrument type
 
-if  (ipar==162) then
+if  (ityp==250) then
   llgps=.true.
 else
   llgps=.false.
 endif 
 if (llgps) then
-  ztick=20.
+  ztick=2.
 else
   ztick=1.
 endif
@@ -148,7 +149,7 @@ if (ldairs.or.llgps) then
   else
     ztop=inbin
     zbot=1
-    zbinsize=20.
+    zbinsize=2.
     inbinpop=int((ztop+1.)/zbinsize)-int(zbot/zbinsize)
   endif
   allocate(cpop(inbinpop))
@@ -207,7 +208,7 @@ if (sta(js)%nbbin==0) then   ! pressure binning (upside down)
       enddo
     endif
   elseif ((cobsformat=='CMA').or.(cobsformat=='ODB')) then
-    if((ityp==141).or.(ityp==144).or.(ityp==145).or. &
+    if((ityp==141).or.(ityp==241).or.(ityp==144).or.(ityp==145).or. &
       (ityp==88).or.(ityp==89).or.(ityp==90)) then
       do jp=1,inbin
         if (rmsp(jp)>=100.) then
@@ -334,8 +335,21 @@ else
     ztop=float(itop)
     zbot=float(inbin)
   else
-    ztop=float(inbin)
-    zbot=float(itop)
+    !!if (sta(js)%nbchannels==0) then
+      ztop=float(inbin)
+      zbot=float(itop)
+    !!lse
+      !!itop=0 
+      !!ibot=inbin
+      !!do jch=1,sta(js)%nbchannels
+        !!if (sta(js)%channel(jch)) then
+          !!itop=max(jch,itop)
+          !!ibot=min(jch,ibot)
+        !!endif
+        !!ztop=float(itop)
+        !!zbot=float(ibot)
+      !!enddo
+    !!endif
   endif
 endif
 call psetr('AXIS_TICK_INTERVAL',ztick)
@@ -397,12 +411,15 @@ call psetc('LEGEND_TEXT_COMPOSITION','USER_TEXT_ONLY')
 
       ! 4. Profile of rms & legend
 
+llnormalized=.false.
 ! Find absolute min and max values for x-axis definition
 ! For rms the min is always zero.
 xmin=0.
 xmax=0.
 do jitm=1,sta(js)%nbitm
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
+  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
+  llnormalized=(sta(js)%itm(jitm)==32 .or. sta(js)%itm(jitm)==35)
   do jp=1,inbin
     ipop=sta(js)%pop(jp,1,1,jitm)
     if (ipop>=minpop .and. ipop>0 .and. llplotchannel(jp) ) then
@@ -426,6 +443,7 @@ enddo
 if (loverlay) then
   do jitm=1,sta2(js2)%nbitm
     if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
+    if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
     do jp=1,inbin
       ipop=sta2(js2)%pop(jp,1,1,jitm)
       if (ipop>=minpop .and. ipop>0 .and. llplotchannel2(jp) ) then
@@ -479,20 +497,20 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
     xint=10.
   elseif (llgps) then
     xmin=0.
-    xmax=0.005
-    xint=0.001
+    xmax=5.
+    xint=1.
   elseif (.not.llbufr.and.sta(js)%par(1)==2 .or. &
           llbufr.and.sta(js)%par(1)==12001) then    ! T rms
     xmin=0.
     xmax=3.
     xint=0.5
   elseif (ldairs) then  ! AIRS Tb rms
-    if (sta(js)%flagsel==5.or.sta(js)%flagsel==10) then
+    if (sta(js)%flagsel==5.or.sta(js)%flagsel==10.or.sta(js)%flagsel==11) then
       xmin=0.                              ! Used or cloud cleared AIRS
       xmax=2.
       xint=0.5
     elseif (sta(js)%flagsel==9) then
-      xmin=0.                              ! not fg-rejected data 
+      xmin=0.                              ! passed first guess check
       xmax=10.
       xint=2.
     else
@@ -594,8 +612,8 @@ else
   call psetc('AXIS_TITLE_TEXT','RMS')
 endif
 call paxis
-if (llgps) then
-  call psetr('TEXT_BOX_X_POSITION',0.40*xdim)
+if (llgps.and. .not.llnormalized) then
+  call psetr('TEXT_BOX_X_POSITION',0.20*xdim)
   call psetr('TEXT_BOX_X_LENGTH',xdim*0.10)
   call psetr('TEXT_BOX_Y_POSITION',0.08 )
   call psetr('TEXT_BOX_Y_LENGTH',ydim*0.05 )
@@ -603,7 +621,7 @@ if (llgps) then
   call psetc('TEXT_LINE_1','x 1.E6')
   call ptext
 
-  call psetr('TEXT_BOX_X_POSITION',0.80*xdim)
+  call psetr('TEXT_BOX_X_POSITION',0.60*xdim)
   call psetr('TEXT_BOX_X_LENGTH',xdim*0.10)
   call psetr('TEXT_BOX_Y_POSITION',0.08 )
   call psetr('TEXT_BOX_Y_LENGTH',ydim*0.05 )
@@ -643,7 +661,7 @@ if (ldairs) then
   call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
   call psetc('AXIS_TICK_LABEL_FORMAT','(F4.1)')
 elseif (llgps) then
-  call psetc('AXIS_TITLE_TEXT','Channel Number ')
+  call psetc('AXIS_TITLE_TEXT','Kilometre ')
   call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
   call psetc('AXIS_TICK_LABEL_FORMAT','(F5.0)')
 else
@@ -687,6 +705,7 @@ call paxis
 ileg=0
 do jitm=1,sta(js)%nbitm
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
+  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
   !                    overlayed curves if applicable
   idxitm=sta(js)%itm(jitm)
   call psetc('GRAPH_SYMBOL','OFF')

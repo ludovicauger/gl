@@ -1,4 +1,7 @@
 #-- Dec Alpha
+#
+# Make sure you have set: export CMD_ENV=xpg4
+#
 
 ARCH=decalpha
 
@@ -25,7 +28,8 @@ CC=cc -std -I/usr/include
 CCFLAGS=\
 -O0 \
 -DALPHA -DLITTLE -D$(ARCH) \
--DINTEGER_IS_INT -D_ABI64
+-DINTEGER_IS_INT -D_ABI64 \
+-DDBXDEBUGGER=/usr/ucb/dbx
 
 #-- C++
 CCPLUS=CC
@@ -43,24 +47,15 @@ LDFCFLAGS=
 
 #-- Magics
 
-#-L/usr/local/lib -lemos
-
 #-- Lex & Yacc
 YACC=yacc -d
 LEX=lex -v
 YACCLEX_LIBS=-ll -ly -lm
 
 #-- MPI
-#MPILIB=-L$(INSTALL_DIR)/lib -lmpich -ldl
-
-MPILIB=$(LIBMPI_SERIAL) -ldl
+MPILIB=$(MPI_SERIAL_LIB)
 
 #-- X-windows
 XWLIBS=
 
 SHELL=/bin/ksh
-
-#ECLIB=/usr/local/lib/libec_r8.a
-ECLIB=-L$(ROOTDIR) -lec
-#EMOSLIB=-L/usr/local/lib -lemos_r8
-EMOSLIB=-L$(ROOTDIR) -lemos

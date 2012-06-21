@@ -29,6 +29,8 @@ SUBROUTINE SUVNMB(KOUT)
 !     Modified : Eric Wattrelot 04/09/27 Add variable VARNO for reflectivity
 !                David Tan    14-Mar-05    Add HLS wind (Doppler wind lidar)
 !                A. Benedetti 14-Mar-05    Add aerosol optical depth
+!                Antje Dethof 09-May-05 Add GRG variables
+!                A. Benedetti 06-Sep-06    Add other aerosol-related observations
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -36,6 +38,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXVAR
 USE YOMVNMB  , ONLY : NOVARIB  ,NVNUMB  ,NVNUMAX
+USE YOM_YGFL , ONLY : JPGRG
 
 !*       1.       CMA VARIABLE'S NUMBERING
 !                 ------------------------
@@ -45,13 +48,14 @@ USE YOMVNMB  , ONLY : NOVARIB  ,NVNUMB  ,NVNUMAX
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+INTEGER(KIND=JPIM) :: JGRG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUVNMB',0,ZHOOK_HANDLE)
 NVNUMB(:)=-1
-NOVARIB     =  79
+NOVARIB     =  84
 NVNUMAX     = 215
 IF(NOVARIB > JPMXVAR)        THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUVNMB'')')
@@ -369,7 +373,7 @@ NVNUMB( 76) = 162
 
 NVNUMB( 77) = 187
 
-!*          1.77 Aerosol optical depth 
+!*          1.77 Aerosol optical depth at 0.55 microns (AOD)
 
 NVNUMB( 78) = 174 
 
@@ -377,6 +381,29 @@ NVNUMB( 78) = 174
 !*          1.79 Limb Radiances
 
 NVNUMB( 79) = 163 
+
+!*          1.80-1.84 GRG
+
+DO JGRG=1,JPGRG
+  NVNUMB( 79+JGRG) = 180+JGRG
+ENDDO
+
+!*          1.85 Cloud optical depth  (COD)
+
+NVNUMB( 85) = 175
+
+!*          1.86 Ratio of fine mode to total aerosol optical depth at 0.55 microns (RAO)
+
+NVNUMB( 86) = 176
+
+!*          1.87 Aerosol reflectance multi-channel (RFA) 
+
+NVNUMB( 87) = 177
+
+!*          1.87 Aerosol optical depth multi-channel (ODA)
+
+NVNUMB( 88) = 178
+
 
 !*
 !-----------------------------------------------------------------------

@@ -607,7 +607,7 @@
         GET_SCAN_RTOVS = MIN(1+(scan-2)/3,18)
       ENDIF
 
-    CASE(4)    ! AMSUB
+    CASE(4,11)    ! AMSUB
       IF ((scan > 90) .OR. (scan < 1)) THEN
         PRINT *, ' UNRECOGNIZED SCAN POSITION:ISCAN', scan
         GET_SCAN_RTOVS = 90

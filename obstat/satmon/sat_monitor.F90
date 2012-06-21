@@ -61,7 +61,9 @@ PROGRAM sat_monitor
 !            20050131	Gerald van der Grijn    Added flag dimension in hov and geo netCDF files
 !            200503     Gerald van der Grijn    Added new mode 'tcwv' for Total Column Water Vapour data
 !            200504     Gerald van der Grijn    Added new mode 'dmsprainy' for rain affected microwave data
-!            200508     Vanda Costa Bechtold Added new mode 'o3msg' for total ozone from MSG 
+!            200508     Vanda Costa Bechtold    Added new mode 'o3msg' for total ozone from MSG
+!            200604     Gerald van der Grijn    Added new mode 'gpsro' for GPS Radio Occultation data
+!            200604     Niels Bormann           Added new modes 'amsre','tmi','ssmis'
 !
 !===============================================================================
 !
@@ -146,7 +148,9 @@ IMPLICIT NONE
     lhov_bcor_rms  ! hovmoeller time-lat file: output of bias correction rms
 
   CHARACTER (LEN=120):: &
-    mode                 ,&! Monitoring mode (one of 'noaa','ears','o3','pwc','temp','amv','geos','dmsp','airs','tcwv','dmsprainy')
+    mode                 ,&! Monitoring mode (one of 'noaa','ears','o3','pwc','temp',
+                           ! 'amv','geos','dmsp','airs','tcwv','dmsprainy','ssmis',
+                           ! 'tmi','amsre','gpsro')
     expver               ,&! experiment ID
     class_sat                ,&! experiment class_sat (e4,od,rd)
     file_in              ,&! fb input file or ECMA file
@@ -240,6 +244,10 @@ IMPLICIT NONE
 ! Extra fields for tcwv
 !----------------------------
   TYPE(info_tcwv), ALLOCATABLE :: obs_tcwv(:), obs_dmsprainy(:)
+  
+! Extra fields for GPS Radio Occultation
+!----------------------------
+  TYPE(info_gpsro), ALLOCATABLE :: obs_gpsro(:)
 
 ! Extra fields for AIRS
 !---------------------
@@ -452,6 +460,7 @@ IMPLICIT NONE
   ALLOCATE ( obs_amv(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   ALLOCATE ( obs_tcwv(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   ALLOCATE ( obs_dmsprainy(nobs) , STAT=iallo ) ; ierr = ierr + iallo
+  ALLOCATE ( obs_gpsro(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   IF (TRIM(mode) == 'geos') THEN
      csr_qi%qitot=100.  ; csr_qi%qi1=100. ; csr_qi%qi2=100.  
      csr_qi%pclear= 100.; csr_qi%pcloud=0.
@@ -501,16 +510,11 @@ IMPLICIT NONE
      isub = 0 ! counter for bufr subsets
      nsub = 0 ! number of bufr subsets
 
-  CASE ('geos','noaa','ears')
+  CASE ('geos','noaa','ears','dmsp')
      PRINT *,file_in
      OPEN(unit_in,FILE=file_in,ACCESS='SEQUENTIAL',FORM='UNFORMATTED', &
           STATUS='old',IOSTAT=ierr)
-	  
-  CASE ('dmsp')
-     PRINT *,file_in
-     OPEN(unit_in,FILE=file_in,ACCESS='SEQUENTIAL',FORM='UNFORMATTED', &
-          STATUS='old',IOSTAT=ierr)
-      
+	        
   CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd')
      IF (.NOT. l_odb) THEN
        PRINT *,file_in
@@ -518,28 +522,19 @@ IMPLICIT NONE
           STATUS='old',IOSTAT=ierr)
      ENDIF
 
-  CASE ('airs')
+  CASE ('airs','tcwv','dmsprainy','ssmis','tmi','amsre','gpsro')
      IF (.NOT. l_odb) THEN
        PRINT *,file_in
        OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
           STATUS='old',IOSTAT=ierr)
+     ELSE
+       PRINT *, 'SAT_MONITOR: Direct READ from ODB for '//&
+                 TRIM(mode)//' not implemented'
+       CALL EXIT(1)
      ENDIF
-  
-  CASE ('tcwv')
-     IF (.NOT. l_odb) THEN
-       PRINT *,file_in
-       OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
-          STATUS='old',IOSTAT=ierr)
-     ENDIF
-  
-  CASE ('dmsprainy')
-     IF (.NOT. l_odb) THEN
-       PRINT *,file_in
-       OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
-          STATUS='old',IOSTAT=ierr)
-     ENDIF
-  END SELECT
 
+  END SELECT
+  
   IF (ierr /= 0) THEN
      PRINT *,'SAT_MONITOR: Error in opening input/feedback file !'
      CALL EXIT(1)
@@ -609,29 +604,31 @@ IMPLICIT NONE
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite/sensor/time/...
     
     CASE ('tcwv')
-      IF ( l_odb ) THEN
-        PRINT *, 'SAT_MONITOR: Direct READ from ODB for TCWV not implemented'
-        CALL EXIT(1)
-      ELSE
-        CALL odb_datin_tcwv(unit_in,begintime,endtime,        & ! input
-                             rlat,rlon,surf_typ,obs,obs_tcwv, & ! output
-			     ierr,lend)
-      END IF            
+      CALL odb_datin_tcwv(unit_in,begintime,endtime,        & ! input
+                           rlat,rlon,surf_typ,obs,obs_tcwv, & ! output
+			   ierr,lend)
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
   
     CASE ('dmsprainy')
+      CALL odb_datin_dmsprainy(unit_in,begintime,endtime,        & ! input
+                             rlat,rlon,surf_typ,obs,obs_dmsprainy, & ! output
+			     ierr,lend)
+
+      IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
+  
+    CASE ('gpsro')
       IF ( l_odb ) THEN
-        PRINT *, 'SAT_MONITOR: Direct READ from ODB for DMSPRAINY not implemented'
+        PRINT *, 'SAT_MONITOR: Direct READ from ODB for GPSRO not implemented'
         CALL EXIT(1)
       ELSE
-        CALL odb_datin_dmsprainy(unit_in,begintime,endtime,        & ! input
-                             rlat,rlon,surf_typ,obs,obs_dmsprainy, & ! output
+        CALL odb_datin_gpsro(unit_in,begintime,endtime,          & ! input
+                             rlat,rlon,surf_typ,obs,obs_gpsro,   & ! output
 			     ierr,lend)
       END IF            
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
-  
+
     CASE ('o3','o3knmi','o3msg')
 
       CALL fbdatin_o3(unit_in,satellite,sensor,begintime,endtime,l_inter,nchan_in, &! input
@@ -668,24 +665,20 @@ IMPLICIT NONE
                        pres_t(1:nchan),pres_b(1:nchan)                      ,&!
                        rlat,rlon,surf_typ,obs,obs_amv                       ,&! output
                        ierr,lend)
-!        CALL fbdatin_amv(unit_in,mode,satellite,sensor,begintime,endtime, &! input
-!                       pres_t(1:nchan),pres_b(1:nchan)                   ,&!
-!                       rlat,rlon,surf_typ,obs,obs_amv                    ,&! output
-!                       ierr,lend)
       ENDIF
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite/sensor/time/...
 
     CASE ('airs')
-      IF ( l_odb ) THEN
-        PRINT *, 'SAT_MONITOR: Direct READ from ODB for AIRS not implemented'
-        CALL EXIT(1)
-      ELSE
-        CALL odb_datin_airs(unit_in,airs_chan,begintime,endtime,airs_chan_num, & ! input
-                             rlat,rlon,surf_typ,obs,obs_airs,ierr,lend)          ! output
-      END IF            
+      CALL odb_datin_airs(unit_in,airs_chan,begintime,endtime,airs_chan_num, & ! input
+                          rlat,rlon,surf_typ,obs,obs_airs,ierr,lend)          ! output       
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
+
+    CASE ('ssmis','amsre','tmi')
+      CALL odb_datin_mwimg(unit_in,begintime,endtime,        & ! input
+                           rlat,rlon,surf_typ,obs,           & ! output
+                           ierr,lend)
 
     CASE DEFAULT
       PRINT*, 'SAT_MONITOR: Unimplemented monitoring mode: '//TRIM(mode)
@@ -743,12 +736,16 @@ IMPLICIT NONE
       END SELECT
     
     CASE ('tcwv')
-        CALL qc1_tcwv(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
-        CALL satqc_tcwv(obs,obs_tcwv,max_satqc,sat_qc)
+      CALL qc1_tcwv(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
+      CALL satqc_tcwv(obs,obs_tcwv,max_satqc,sat_qc)
     
     CASE ('dmsprainy')
-        CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
-        CALL satqc_tcwv(obs,obs_dmsprainy,max_satqc,sat_qc)
+      CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
+      CALL satqc_tcwv(obs,obs_dmsprainy,max_satqc,sat_qc)
+
+    CASE ('gpsro')
+      CALL qc1_gpsro(obs%obs_dat,obs%fg_dep,obs%an_dep,obs%l_qc1,obs%nflag_qc1)
+      CALL satqc_gpsro(obs,obs_gpsro,max_satqc,sat_qc)
     
     CASE ('o3','o3knmi','o3msg')
       CALL qc1_o3(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
@@ -1017,7 +1014,7 @@ IMPLICIT NONE
     print *, io_err
     do chan_count=1,airs_chan_num
 !      print*, chan_count 
-      READ( chan_io_unit, FMT='(2I8,F16.)' ) number324, x1, x2 
+      READ( chan_io_unit, FMT='(2I8,F16.4)' ) number324, x1, x2 
 !     print *, number324,  x1, x2
      airs_channels(chan_count) =  x1 
      airs_wavelengths(chan_count) =  x2   

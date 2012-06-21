@@ -4,10 +4,17 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE odbmp ! The message passing module
 USE str, only : toupper, tolower, sadjustl, sadjustr
+USE odbsort, only : keysort
 
 IMPLICIT NONE
 SAVE
 PUBLIC
+
+INTERFACE ODB_map_vpools
+MODULE PROCEDURE & 
+  & ODB_map_vpools_direct, &
+  & ODB_map_vpools_fromfile
+END INTERFACE
 
 #ifndef USE_CTRIM
 #define ctrim(x) x
@@ -36,18 +43,22 @@ TYPE(prt_t)&
      &pbitf, &! (ODB_MAXBITS), 
      &punknown, phex,&
      &pyyyymmdd, phhmmss, &
+     &pyyyymmdd_pdt, phhmmss_pdt, &
      &pdbidx, &
-     &plinkoffset_t, plinklen_t
+     &plinkoffset_t, plinklen_t, pvarprec
 
 INTEGER(KIND=JPIM), parameter :: flag_update = 1
 INTEGER(KIND=JPIM), parameter :: flag_pack   = 2
 INTEGER(KIND=JPIM), parameter :: flag_get    = flag_update
 INTEGER(KIND=JPIM), parameter :: flag_put    = flag_update
 INTEGER(KIND=JPIM), parameter :: def_flag    = flag_update ! i.e. GET all, PUT all cols
+INTEGER(KIND=JPIM), parameter :: flag_free   = 4
 
+!-- Maximum number of characters in a Fortran90 string (i.e. character(len=maxstrlen))
 INTEGER(KIND=JPIM), parameter :: maxstrlen = 32767 ! 65536
-INTEGER(KIND=JPIM), parameter :: maxvarlen = 64
-INTEGER(KIND=JPIM), parameter :: maxfilen  = 256
+
+INTEGER(KIND=JPIM), parameter :: maxvarlen = 512
+INTEGER(KIND=JPIM), parameter :: maxfilen  = 512
 INTEGER(KIND=JPIM), parameter :: dbnamelen = 80
 REAL(KIND=JPRB),    parameter :: rmaxint = 2147483647.0_JPRB
 
@@ -79,16 +90,18 @@ INTEGER(KIND=JPIM), parameter :: def_haveiolock = 0
 INTEGER(KIND=JPIM)            ::     haveiolock = 0
 
 !--   Max no. of simultaneously open DBs
-INTEGER(KIND=JPIM), parameter :: def_maxhandle = 3
+INTEGER(KIND=JPIM), parameter :: def_maxhandle = 10
 INTEGER(KIND=JPIM)            :: maxhandle = 0
 
 !--   Determine the leading dimension calculation method
-#if defined(RS6K) || defined(SGI)
-INTEGER(KIND=JPIM), parameter :: def_lda_method = 2 ! i.e. ld = n, but not power of 2 (which case n+1)
-#else
+#ifdef VPP
+!-- Vector machines
 INTEGER(KIND=JPIM), parameter :: def_lda_method = 0 ! i.e. ld = n + mod(n+1,2)
+#else
+!-- Scalar machines (most/all of them aren't keen to have power-of-two leading dimension)
+INTEGER(KIND=JPIM), parameter :: def_lda_method = 2 ! i.e. ld = n, but not power of 2 (which case n+1)
 #endif
-INTEGER(KIND=JPIM)            ::     lda_method = def_lda_method 
+INTEGER(KIND=JPIM)            :: lda_method = def_lda_method 
 
 !-- Used in odb_*array_dump()-routines
 INTEGER(KIND=JPIM)            :: max_dump_count = 100 ! Redefine via env. ODB_ARRAY_MAX_DUMP_COUNT
@@ -105,6 +118,7 @@ logical :: inuse
 logical :: newdb
 logical :: altered
 logical :: readonly
+logical :: rewrite_flags
 INTEGER(KIND=JPIM) :: io_method
 INTEGER(KIND=JPIM) :: glbNpools
 ! glbMaxpoolno: if NOT readonly, then == glbNpools
@@ -125,6 +139,9 @@ INTEGER(KIND=JPIM), pointer :: grpsize(:)   ! IO_GRPSIZE per each ciomap-file ; 
 character(len=maxvarlen), pointer :: ctables(:) ! cached tablenames; size=ntables
 character(len=maxfilen) , pointer :: ciomap(:) ! Aux. FBLOCK I/O-map files; maxsize <= glbNpools
 REAL(KIND=JPRB), pointer :: io_volume(:)  ! used with IO_OPENMP=1 upon write; size=ntables
+INTEGER(KIND=JPIM) :: nvmap ! 0 = no mapping, >0 : mapping active, <0 : mapping [temporarely] passive
+INTEGER(KIND=JPIM), pointer :: vpoolmap(:) ! Virtual pool map vpoolmap(poolno) --> virtual poolno
+INTEGER(KIND=JPIM), pointer :: vpoolmap_idx(:) ! Indexing to make ODB_vpool2pool() fast
 END TYPE db_t
 
 TYPE(db_t), allocatable :: db(:)
@@ -214,8 +231,7 @@ enddo
 END FUNCTION free_iounit
 
 
-
-FUNCTION check(handle, routine, abort) RESULT(okay)
+FUNCTION odbHcheck(handle, routine, abort) RESULT(okay)
 implicit none
 INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: routine
@@ -223,10 +239,198 @@ logical, intent(in), optional :: abort
 logical okay
 okay = (handle > 0 .and. handle <= maxhandle)
 if (.not.okay) then
-  CALL ODB_abort(routine,'Invalid handle',handle,abort)
+  CALL ODB_abort(routine,&
+       & 'Invalid handle. Hint: Increase max. no. of open handles via export ODB_MAXHANDLE=value',&
+       & handle,abort)
 endif
-END FUNCTION check
+END FUNCTION odbHcheck
 
+
+FUNCTION ODB_get_vpools(handle, poolnos) RESULT(rc)
+implicit none
+INTEGER(KIND=JPIM), intent(in) :: handle
+INTEGER(KIND=JPIM), intent(out), optional :: poolnos(:)
+INTEGER(KIND=JPIM) :: rc, n, npools
+rc = 0
+if (odbHcheck(handle,'ODB_get_vpools')) then
+  npools = db(handle)%glbNpools ! Can't be larger than this
+  n = abs(db(handle)%nvmap)
+  rc = -n
+  if (n > 0 .and. associated(db(handle)%vpoolmap)) then
+     if (present(poolnos)) then
+        if (size(poolnos) >= npools) then
+           poolnos(1:npools) = db(handle)%vpoolmap(1:npools)
+           rc = npools
+        endif
+     endif
+  endif
+endif
+END FUNCTION ODB_get_vpools
+
+
+FUNCTION ODB_unmap_vpools(handle) RESULT(rc)
+implicit none
+INTEGER(KIND=JPIM), intent(in) :: handle
+INTEGER(KIND=JPIM) :: rc
+rc = 0
+if (odbHcheck(handle,'ODB_unmap_vpools')) then
+  if (associated(db(handle)%vpoolmap)) then
+    deallocate(db(handle)%vpoolmap)
+    nullify(db(handle)%vpoolmap)
+  endif
+  if (associated(db(handle)%vpoolmap_idx)) then
+    deallocate(db(handle)%vpoolmap_idx)
+    nullify(db(handle)%vpoolmap_idx)
+  endif
+  db(handle)%nvmap = 0
+endif
+END FUNCTION ODB_unmap_vpools
+
+
+FUNCTION ODB_map_vpools_direct(handle, poolnos, verbose) RESULT(rc)
+implicit none
+INTEGER(KIND=JPIM), intent(in) :: handle
+INTEGER(KIND=JPIM), intent(in) :: poolnos(:)
+logical, intent(in), optional :: verbose
+logical :: LLverbose
+INTEGER(KIND=JPIM) :: j, rc, npools, iret
+LLverbose = .FALSE.
+if (present(verbose)) LLverbose = verbose
+rc = 0
+if (odbHcheck(handle,'ODB_map_vpools_direct')) then
+  rc = ODB_unmap_vpools(handle)
+  rc = size(poolnos)
+  npools = db(handle)%glbNpools
+  if (rc >= npools) then
+    allocate(db(handle)%vpoolmap(npools))
+    db(handle)%vpoolmap(1:npools) = poolnos(1:npools)
+    if (LLverbose) then
+      write(0,'(1x,a,i10)') 'ODB_map_vpools: Poolno ==> Virtual pool mapping : npools = ',npools
+      do j=1,npools
+        write(0,'(1x,i12," ==> ",i12)') j,db(handle)%vpoolmap(j)
+      enddo
+    endif
+    allocate(db(handle)%vpoolmap_idx(npools))
+    CALL keysort(iret, db(handle)%vpoolmap, npools, &
+         & descending=.TRUE., index=db(handle)%vpoolmap_idx, init=.TRUE.)
+    db(handle)%nvmap = npools
+    rc = npools
+  else
+    rc = -npools
+  endif
+endif
+END FUNCTION ODB_map_vpools_direct
+
+
+FUNCTION ODB_map_vpools_fromfile(handle, file, verbose) RESULT(rc)
+implicit none
+INTEGER(KIND=JPIM), intent(in) :: handle
+character(len=*), intent(in)   :: file
+logical, intent(in), optional  :: verbose
+logical :: LLverbose
+INTEGER(KIND=JPIM) :: rc, npools, j, poolno, vpoolno, k
+INTEGER(KIND=JPIM), allocatable :: poolnos(:)
+INTEGER(KIND=JPIM), parameter :: iu = 45
+rc = 0
+LLverbose = .FALSE.
+if (present(verbose)) LLverbose = verbose
+if (odbHcheck(handle,'ODB_map_fromfile')) then
+  rc = ODB_unmap_vpools(handle)
+  rc = 0
+  open(unit=iu,file=file,status='old',err=99)
+  npools = db(handle)%glbNpools ! Can't be larger than this
+  allocate(poolnos(npools))
+  poolnos(:) = -abs(ODB_NMDI)
+  k = 0
+  do j=1,npools
+    read(iu,*,end=98,err=98) poolno, vpoolno
+    if (poolno >= 1 .and. poolno <= npools) then
+      poolnos(poolno) = vpoolno
+      k = k + 1
+    endif
+  enddo
+98 continue
+  close(iu)
+  if (k > 0) then
+    rc = ODB_map_vpools_direct(handle, poolnos, verbose=verbose)
+  endif
+  if (allocated(poolnos)) deallocate(poolnos)
+99 continue
+endif
+END FUNCTION ODB_map_vpools_fromfile
+
+
+FUNCTION ODB_toggle_vpools(handle, toggle) RESULT(rc)
+implicit none
+INTEGER(KIND=JPIM), intent(in) :: handle
+INTEGER(KIND=JPIM), intent(in), optional :: toggle
+INTEGER(KIND=JPIM) :: rc, itoggle
+rc = 0
+if (odbHcheck(handle,'ODB_toggle_vpools')) then
+  rc = db(handle)%nvmap ! save the old value
+  if (present(toggle)) then
+    itoggle = toggle
+  else ! reverse the previous on/off status to off/on (unless nvmap == 0)
+    if (rc > 0) then
+      itoggle = -1 ! switch from ON to OFF 
+    else
+      itoggle = +1 ! switch from OFF to ON
+    endif
+  endif
+  if (itoggle > 0) then ! turn ON
+    db(handle)%nvmap = +abs(db(handle)%nvmap)
+  else                  ! turn OFF
+    db(handle)%nvmap = -abs(db(handle)%nvmap)
+  endif  
+endif
+END FUNCTION ODB_toggle_vpools
+
+
+FUNCTION ODB_pool2vpool(handle, poolno) RESULT(rc)
+! Given true pool number [1..npools], returns virtual i.e. user/mapped pool number
+implicit none
+INTEGER(KIND=JPIM), intent(in) :: handle
+INTEGER(KIND=JPIM), intent(in) :: poolno ! true pool number
+INTEGER(KIND=JPIM) :: rc, n, npools
+rc = poolno ! The ultimate default : i.e. no mapping
+if (odbHcheck(handle,'ODB_pool2vpool')) then
+  n = db(handle)%nvmap
+  if (n > 0 .and. associated(db(handle)%vpoolmap)) then ! I.e. mapping exists
+    if (poolno >= 1 .and. poolno <= npools) then
+       rc = db(handle)%vpoolmap(poolno) ! The user/mapped pool numbe
+    else
+       ! By default: Mapping exists, but poolno not mapped (usually due to user error)
+       rc = -abs(ODB_NMDI)
+    endif
+  endif
+endif
+END FUNCTION ODB_pool2vpool
+
+
+FUNCTION ODB_vpool2pool(handle, vpoolno) RESULT(rc)
+! Given virtual i.e. user/mapped pool number, returns true pool number [1..npools]
+implicit none
+INTEGER(KIND=JPIM), intent(in) :: handle
+INTEGER(KIND=JPIM), intent(in) :: vpoolno ! virtual i.e. user/mapped pool number
+INTEGER(KIND=JPIM) :: rc, n, npools, j, k
+rc = vpoolno ! By default : no mapping i.e. assume vpoolno == poolno
+if (odbHcheck(handle,'ODB_vpool2pool')) then
+  n = db(handle)%nvmap
+  if (n > 0 .and. associated(db(handle)%vpoolmap) &
+          & .and. associated(db(handle)%vpoolmap_idx)) then ! I.e. mapping exists
+    do k=1,npools
+       j = db(handle)%vpoolmap_idx(k) ! Descending order i.e. largest first
+       if (db(handle)%vpoolmap(j) == vpoolno) then
+          rc = j
+          exit
+       else if (db(handle)%vpoolmap(j) < vpoolno) then
+          rc = -abs(ODB_NMDI)
+          exit ! Cannot be found
+       endif
+    enddo
+  endif
+endif
+END FUNCTION ODB_vpool2pool
 
 
 FUNCTION get_poolno(handle, poolno) RESULT(ipoolno)
@@ -239,16 +443,13 @@ logical valid
 ipoolno = -1 ! By default: Any pool that "ODBMP_myproc" is responsible for
 
 if (present(poolno)) then
-  if (poolno > 0) then
-    if (ODBMP_physproc(poolno) == ODBMP_myproc) then
-      ipoolno = poolno ! It's mine
-    else
-      ipoolno = 0      ! Not mine
+  ipoolno = ODB_vpool2pool(handle,poolno)
+  if (ipoolno > 0) then
+    if (ODBMP_physproc(ipoolno) /= ODBMP_myproc) then
+      ipoolno = 0  ! It is not my pool
     endif
-    if (ipoolno > db(handle)%glbMaxpoolno) ipoolno = 0
-  else
-    ipoolno = poolno
   endif
+  if (ipoolno > db(handle)%glbMaxpoolno) ipoolno = 0
 endif
 
 if (handle > 0 .and. handle <= maxhandle) then
@@ -271,12 +472,12 @@ END FUNCTION get_poolno
 
 
 
-FUNCTION valid_pool(poolno) RESULT(valid)
+FUNCTION ODB_valid_poolno(poolno) RESULT(valid)
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: poolno
 logical valid
-valid = (poolno == -1 .or. poolno > 0)
-END FUNCTION valid_pool
+valid = (poolno == -1 .or. (poolno >= 1 .and. poolno <= 2147483647))
+END FUNCTION ODB_valid_poolno
 
 
 
@@ -313,7 +514,7 @@ external codb_trace, codb_filesize, codb_datetime
 external codb_abort_func
 external cmpl_abort
 external codb_putenv, codb_pause, codb_system, codb_getpid
-external codb_getenv, codb_set_entrypoint
+external codb_getenv, codb_set_entrypoint, codb_wait, codb_subshell
 !      external abort
 
 if (db_initialized) return
@@ -406,20 +607,28 @@ do j=1,maxhandle
   nullify(db(j)%ctables)
   nullify(db(j)%ciomap)
   nullify(db(j)%io_volume)
+  nullify(db(j)%vpoolmap)
+  nullify(db(j)%vpoolmap_idx)
+  db(j)%nvmap = 0
 enddo
 
-pint      = prt_t( 1, 13, '(1x,a12)', "%s%*lld"//char(0))
-puint     = prt_t( 2, 13, '(1x,a12)', "%s%*llu"//char(0))
-preal     = prt_t( 3, 20, '(1x,1p,g19.12)', "%s%*.12g"//char(0))
-pstring   = prt_t( 4, 12, "(2x,'''',a8,'''')", "%s%*s'%8s'"//char(0))
-pbitf     = prt_t( 5, 34, '(2x,b32.32)', 'N/A')
-phex      = prt_t( 6, 12, '(2x,"0x",z8.8)', "%s%*s0x%8.8llx"//char(0))
-pyyyymmdd = prt_t( 7, 12, '(4x,i8.8)', "%s%*.8lld"//char(0))
-phhmmss   = prt_t( 8, 12, '(6x,i6.6)', "%s%*.6lld"//char(0))
-pdbidx    = prt_t( 9, 13, '(1x,i12)', "%s%*llu"//char(0))
+pint          = prt_t( 1, 13, '(1x,a12)', "%s%*lld"//char(0))
+puint         = prt_t( 2, 13, '(1x,a12)', "%s%*llu"//char(0))
+preal         = prt_t( 3, 22, '(1x,1p,g21.14)', "%s%*.14g"//char(0))
+pstring       = prt_t( 4, 12, "(2x,'''',a8,'''')", "%s%*s'%8s'"//char(0))
+pbitf         = prt_t( 5, 34, '(2x,b32.32)', 'N/A')
+phex          = prt_t( 6, 12, '(2x,"0x",z8.8)', "%s%*s0x%8.8llx"//char(0))
+pyyyymmdd     = prt_t( 7, 14, '(6x,i8.8)', "%s%*.8lld"//char(0))
+! But when ODB_PRINT_PRETTY_DATE_TIME=1, then use the following format below DD-mon-YYYY
+pyyyymmdd_pdt = prt_t(17, 14, '(3x,i2.2,"-",a3,"-",i4.4)', "%s%s"//char(0))
+phhmmss       = prt_t( 8, 12, '(6x,i6.6)', "%s%*.6lld"//char(0))
+! But when ODB_PRINT_PRETTY_DATE_TIME=1, the use the following format below HH:MM:SS
+phhmmss_pdt   = prt_t(18, 12, '(4x,i2.2,":",i2.2,":",i2.2)', "%s%s"//char(0))
+pdbidx        = prt_t( 9, 20, '(i10,i10.10)', "%s%10u%10.10u"//char(0))
+pvarprec      = prt_t(10, 22, '(1x,1p,g21.14)', "%s%*.*g"//char(0))
 plinkoffset_t = prt_t( 1, 13, '(1x,a12)', "%s%*lld"//char(0))
 plinklen_t    = prt_t( 1, 13, '(1x,a12)', "%s%*lld"//char(0))
-punknown  = prt_t(-1, 12, '(6x,"<what>")','N/A')
+punknown      = prt_t(-1, 12, '(6x,"<what>")','N/A')
 
 #ifdef DYNAMIC_LINKING
 !-- Enforce some routines into executable even if they
@@ -446,6 +655,8 @@ CALL dummy_load(codb_pause)
 CALL dummy_load(codb_system)
 CALL dummy_load(codb_getpid)
 CALL dummy_load(codb_set_entrypoint)
+CALL dummy_load(codb_wait)
+CALL dummy_load(codb_subshell)
 
 CALL cdummy_load()
 #endif

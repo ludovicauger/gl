@@ -1,12 +1,8 @@
 SUBROUTINE shuffle(myproc, nproc, pid)
 
-#ifdef NAG
-use f90_unix_env, only: getenv, iargc, getarg
-#endif
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+use mpl_module
 USE yomdb
 USE parcma, only : JPMXUP
 USE yomct0b, only : LECMWF
@@ -44,9 +40,6 @@ character(len=4) ::  cfintraj
 INTEGER(KIND=JPIM) :: basedate, basetime
 INTEGER(KIND=JPIM) :: lmargin, rmargin, numtsl, mxup_traj
 INTEGER(KIND=JPIM) :: numargs, j, rc, errflg
-#ifndef NAG
-INTEGER(KIND=JPIM) :: iargc
-#endif
 logical :: LLscreen, LLminim, LLmatchup, LLfintraj_ECMA, LLmandalay, LL_increm
 logical :: LLinputdb_writable, LL_internal_odb2ecma
 logical :: LLswapout, LLbufr2odb, LLrevmatchup
@@ -81,9 +74,9 @@ LLignore_timeslots = .false.
 basedate=0
 LLrevmatchup = .false.
 
-numargs = iargc()
+numargs = MPL_iargc()
 do j=1,numargs
-  call getarg(j,arg)
+  call MPL_getarg(j,arg)
   if (arg(1:2) == '-i') then
     inbase = arg(3:)
   else if (arg(1:2) == '-o') then

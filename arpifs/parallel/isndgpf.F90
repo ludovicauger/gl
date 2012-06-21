@@ -3,7 +3,7 @@ SUBROUTINE ISNDGPF(PSND,PFLD)
 !     Purpose.
 !     --------
 !     Distribute and send an input grid point field to the required
-!     processors, as per the NPRGPNS/NPRGPEW distribution.
+!     processors
 
 !     Explicit arguments :
 !     --------------------
@@ -27,9 +27,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : NPRCIDS  ,NSTA     ,NONL     ,NPTRFRSTLAT,&
- & NFRSTLAT ,NLSTLAT  
+ & NFRSTLAT ,NLSTLAT ,NGPSET2PE
 USE YOMTAG   , ONLY : MTAGDISTGP
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
+USE YOMCT0   , ONLY : NPROC    ,N_REGIONS ,N_REGIONS_NS
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX ,NGPTOTG
 USE MPL_MODULE
 
@@ -41,31 +41,30 @@ INTEGER(KIND=JPIM) :: IGL1, IGL2, IGLOFF, ILAST, ILEN, ILOFF,&
  & IOFF, ISND, ITAG, J, JA, JB, JGL, JLON  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "set2pe.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ISNDGPF',0,ZHOOK_HANDLE)
 CALL GSTATS(526,0)
-DO JB=1,NPRGPEW
-  DO JA=1,NPRGPNS
+DO JA=1,N_REGIONS_NS
 
-    IGLOFF=NPTRFRSTLAT(JA)
-    IGL1 = NFRSTLAT(JA)
-    IGL2 = NLSTLAT(JA)
+  IGLOFF=NPTRFRSTLAT(JA)
+  IGL1 = NFRSTLAT(JA)
+  IGL2 = NLSTLAT(JA)
 
-    IOFF=0
-    IF(JA > 1) THEN
-      IF( NLSTLAT(JA-1) == NFRSTLAT(JA) )THEN
-        ILAST=NLSTLAT(JA-1)-1
-      ELSE
-        ILAST=NLSTLAT(JA-1)
-      ENDIF
-      DO J=NFRSTLAT(1),ILAST
-        IOFF=IOFF+NLOENG(J)
-      ENDDO
+  IOFF=0
+  IF(JA > 1) THEN
+    IF( NLSTLAT(JA-1) == NFRSTLAT(JA) )THEN
+      ILAST=NLSTLAT(JA-1)-1
+    ELSE
+      ILAST=NLSTLAT(JA-1)
     ENDIF
+    DO J=NFRSTLAT(1),ILAST
+      IOFF=IOFF+NLOENG(J)
+    ENDDO
+  ENDIF
 
+  DO JB=1,N_REGIONS(JA)
     ILEN = 0
     ILOFF = 0
     DO JGL=IGL1,IGL2
@@ -77,7 +76,7 @@ DO JB=1,NPRGPEW
     ENDDO
 
     IF( ILEN > 0 )THEN
-      CALL SET2PE(ISND,JA,JB,0,0)
+      ISND=NGPSET2PE(JA,JB)
       ITAG=MTAGDISTGP
       IF( NPROC > 1 )THEN
         IF(ISND==1)THEN

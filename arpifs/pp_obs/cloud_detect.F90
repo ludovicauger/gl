@@ -32,7 +32,7 @@ SUBROUTINE CLOUD_DETECT(K_IMETHOD,KNCH,KMINLEV,KMAXLEV,KCHANID,PALLMOD,&
 !    MODIFICATIONS
 !    -------------
 !    NONE
-!*   -----------------------------------------
+!*   ------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -155,6 +155,8 @@ DATA IBANDID / &
  & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0 /  
 
 DATA IBANDCT /141, 36, 53, 25, 64 /
+
+!*   ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CLOUD_DETECT',0,ZHOOK_HANDLE)
 K_PALLCLOUDF(:)=1       ! intialise ALL channels to cloudy

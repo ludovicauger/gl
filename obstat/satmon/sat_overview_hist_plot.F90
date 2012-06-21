@@ -24,6 +24,7 @@ PROGRAM sat_overview_hist_plot
 !            20030617   Jonathan Smith :  changes made for mode = 'airs'  
 !            20030804   G. v/d Grijn: Adapted to cope with 20 plots on one page
 !            20040729   Antje Dethof: Added new mode o3knmi
+!            20060926   Rossana Dragani: Added new mode o3msg
 !
 !===============================================================================
 !
@@ -497,7 +498,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
      ist=INDEX(TRIM(ctitle),'from')
      IF(TRIM(mode)=='geos') &
          ctitle1=(TRIM(ctitle(:ist+4)))//' Geostationary Satellites'
-     IF((TRIM(mode)=='noaa') .OR. (TRIM(mode)=='dmsp') .OR. (TRIM(mode)=='ears')) &
+     IF((TRIM(mode)=='noaa') .OR. (TRIM(mode)=='dmsp') .OR. (TRIM(mode)=='ears')&
+        .OR. TRIM(mode)=='amsre' .OR. TRIM(mode)=='tmi'.OR. TRIM(mode)=='ssmis' )&
          ctitle1=(TRIM(ctitle(:ist+4)))//' Polar-orbiting Satellites'
   ENDIF
 
@@ -510,7 +512,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
   IF (ANY(isel_flag == 3)) THEN
      ncurves(2) = ncurves(2) + 1
   ENDIF
-  IF(TRIM(mode) == 'o3' .OR. TRIM(mode) == 'o3knmi') THEN
+  IF(TRIM(mode) == 'o3' .OR. TRIM(mode) == 'o3knmi' .OR. TRIM(mode) == 'o3msg') THEN
      IF (ANY(isel_flag == 7)) THEN
         ncurves(2) = ncurves(2) + 1
      ENDIF
@@ -697,13 +699,15 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
      CASE('noaa','ears')
        IF      (satid == 222) THEN
           chold='AQUA-'
+       ELSE IF (satid == 209) THEN
+          chold='N18-'
        ELSE IF (satid == 208) THEN
           chold='N17-'
        ELSE IF (satid == 207) THEN
          chold='N16-'
-       ELSE IF (satid == 205) THEN
-         chold='N15-'
        ELSE IF (satid == 206) THEN
+         chold='N15-'
+       ELSE IF (satid == 205) THEN
          chold='N14-'
        ELSE
            PRINT*,'sat_overview_hist_plot: Need to code title details for satid ',satid
@@ -731,7 +735,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
 !---------------------------------------------------
 ! This type of plot not optimum for level data - needs work if required
-     CASE('o3','o3knmi','pwc')
+     CASE('o3','o3knmi','o3msg','pwc')
 !        WRITE(chan_title,'(a,i2,a)') 'Layer = ',isel,', '//TRIM(chpres)
         WRITE(chan_title,'(a)') TRIM(chpres)
         ctitle2=TRIM(cdata)
@@ -2345,6 +2349,9 @@ PRINT*,'In subroutine panel_plot'
          .OR. (TRIM(MODE) == 'noaa')  &
 	 .OR. (TRIM(MODE) == 'ears')  &
          .OR. (TRIM(MODE) == 'dmsp')  & 
+         .OR. (TRIM(MODE) == 'ssmis') & 
+         .OR. (TRIM(MODE) == 'amsre') & 
+         .OR. (TRIM(MODE) == 'tmi')   & 
          .OR. (TRIM(MODE) == 'airs')    )   THEN
       CALL PSETC('GRAPH_MISSING_DATA_MODE','IGNORE')  ! set missing data to white 
                                                       !   space in radiance departures

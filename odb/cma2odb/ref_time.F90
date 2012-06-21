@@ -7,10 +7,9 @@ USE YOMSTDIN , ONLY : MIN_YEAR
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), intent(in)  :: iodate ! Date in format YYYYMMDD
-INTEGER(KIND=JPIM), intent(in)  :: iotime ! Time in format HHMMSS
-INTEGER(KIND=JPIM), intent(out) ::&
-     &reftime              ! Reference time since NREFYYYYMMDD in minutes
+INTEGER(KIND=JPIM), intent(in)  :: iodate  ! Date in format YYYYMMDD
+INTEGER(KIND=JPIM), intent(in)  :: iotime  ! Time in format HHMMSS
+INTEGER(KIND=JPIM), intent(out) :: reftime ! Reference time since NREFYYYYMMDD in minutes
 
 
 ! === END OF INTERFACE BLOCK ===

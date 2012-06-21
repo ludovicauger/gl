@@ -584,6 +584,10 @@ getdata:&                     ! get subsections of the BUFR message
                 ih=NINT(vals(9+6) + vals(10+6)/60.)
                 IF (ih == (itim0-1) ) ih=itim0
                 IF (ih == 24) ih=00
+! GOES-11  : between hh.0 and hh.25, e.g. data of 3.24 UTC in file ih=4
+            ELSEIF (isat == 255 .and. vals(10+6) > 0.) THEN
+                ih=NINT(vals(9+6))+1 
+                IF (ih == 24) ih=00
             ENDIF
 
             outunit   = 0

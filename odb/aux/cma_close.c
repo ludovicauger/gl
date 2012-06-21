@@ -1,4 +1,5 @@
 #include "cmaio.h"
+#include "cdrhook.h"
 
 FORTRAN_CALL void 
 cma_close_(const integer4 *unit, integer4 *retcode)
@@ -6,6 +7,7 @@ cma_close_(const integer4 *unit, integer4 *retcode)
   int rc = 0;
   int index = IOINDEX(*unit);
   /* int bin = IOBIN(*unit); */ /* Ignore, since closing ALL bins */
+  DRHOOK_START(cma_close_);
 
   if (iostuff_debug) fprintf(stderr,"cma_close(%d)\n",index);
 
@@ -16,7 +18,7 @@ cma_close_(const integer4 *unit, integer4 *retcode)
     if (pcmaio->io.is_inuse) {
       int j, numbins = pcmaio->io.numbins;
       int (*close_func)(FILE *stream) = 
-	(pcmaio->io.scheme == external) ? pclose : fclose;
+	((pcmaio->io.scheme & external) == external) ? pclose : fclose;
 
       for (j=0; j<numbins; j++) {
 	IObin *pbin = &pcmaio->io.bin[j];
@@ -106,8 +108,8 @@ cma_close_(const integer4 *unit, integer4 *retcode)
   
       pcmaio->chunk     = 0;
 
-      if (cmaio_lastfree[tid] > index) cmaio_lastfree[tid] = index;
-     }
+      if (cmaio_1stfree[tid] > index) cmaio_1stfree[tid] = index;
+    }
     else {
       /* Error: File not in use i.e. reference not found */
       rc = -1;
@@ -121,4 +123,5 @@ cma_close_(const integer4 *unit, integer4 *retcode)
   if (iostuff_debug) fprintf(stderr," : rc=%d\n",rc);
 
   *retcode = rc;
+  DRHOOK_END(0);
 }

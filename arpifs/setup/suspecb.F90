@@ -101,7 +101,8 @@ USE MPL_MODULE
 !        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!        D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!        Modified : 06-02-06 C.Temperton (bugfixes for Williamson et al. tests)
 !     ------------------------------------------------------------------
 #endif
 
@@ -226,10 +227,10 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
         CALL ABOR1('NCMAX TOO SMALL')
       ENDIF
 
-!            1.2.1 DEFINE (3,4) WAVE (ON REAL SPHERE)
+!            1.2.1 DEFINE (4,5) WAVE (ON REAL SPHERE)
 
-      IN=4
-      IM=3
+      IN=5
+      IM=4
       DO JJ=1,NCPEC2
         ZSPVOR(1,JJ)=0.0_JPRB
         ZSPEC(JJ)=0.0_JPRB
@@ -311,7 +312,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
       WRITE(NULOUT,*) ' Advection of a cosine bell'
       ALLOCATE(CSTVO(1,NSPEC2))
       ALLOCATE(CSTDIV(1,NSPEC2))
-      ALLOCATE(ZGPFIELDS(NGPTOT,3,1))
+      ALLOCATE(ZGPFIELDS(NGPTOT,4,1))
       Z12DAY=12._JPRB*RDAY
       ALPHASWE=0.0_JPRB
       CALL POSNAM(NULNAM,'NAMSWE')
@@ -350,7 +351,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
     ELSEIF(N2DINI == 21) THEN
 !     Global steady state non-linear zonal geostrophic flow
       WRITE(NULOUT,*) ' Global steady state non-linear zonal geostrophic flow'
-      ALLOCATE(ZGPFIELDS(NGPTOT,3,1))
+      ALLOCATE(ZGPFIELDS(NGPTOT,4,1))
       Z12DAY=12._JPRB*RDAY
       ALPHASWE=0.0_JPRB
       CALL POSNAM(NULNAM,'NAMSWE')
@@ -383,7 +384,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
     ELSEIF(N2DINI == 31) THEN
       WRITE(NULOUT,*) ' Steady state nonlinear zonal geostrophic flow'
       WRITE(NULOUT,*) '     with compact support'
-      ALLOCATE(ZGPFIELDS(NGPTOT,3,1))
+      ALLOCATE(ZGPFIELDS(NGPTOT,4,1))
       Z12DAY=12._JPRB*RDAY
       ALPHASWE=0.0_JPRB
       CALL POSNAM(NULNAM,'NAMSWE')
@@ -467,6 +468,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
       WRITE(NULOUT,*) ' Zonal flow over an isolated mountain'
       ALLOCATE(ZGPFIELDS(NGPTOT,4,1))
       Z12DAY=12._JPRB*RDAY
+!  ZONAL FLOW => ALPHA=0.0
       ALPHASWE=0.0_JPRB
       ALPHASWE=ALPHASWE*RPI/180.0_JPRB
       GMUCENSWE=SIN(0.5_JPRB*RPI-ALPHASWE)
@@ -491,7 +493,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
       DO JSE=1,NSPEC2
         PSPVOR(1,JSE)=ZSPVOR(1,JSE)
         PSPDIV(1,JSE)=ZDIVE(1,JSE)
-        PSPSP(JSE)=ZSCALAR(1,JSE)-ZSCALAR(2,JSE)
+        PSPSP(JSE)=ZSCALAR(1,JSE)
         PSPOR(JSE)=ZSCALAR(2,JSE)
       ENDDO
       ALLOCATE(ZDIV(NSPEC2))

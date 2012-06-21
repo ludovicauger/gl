@@ -11,8 +11,8 @@ use globvar
 use obsdata
 use statsoft
 implicit none
-integer iexpect1,iexpect12,iexpect123,ipop,idxbin,ibin,ibin2,ibin3,jj,iins
-real zmin,zmax,zavg,zrms,zlo,zhi,zbin,zbin2,zbin3,zbinairs
+integer iexpect1,iexpect12,iexpect123,ipop,idxbin,ibin,ibin2,ibin3,jj,iins,iairschan,iairsarraysize
+real zmin,zmax,zavg,zrms,zlo,zhi,zbin,zbin2,zbin3,zbinairs,ilayer
 integer ipas,iblk,ifail,iused,ivarqc,itim,idist
 logical llairs
 
@@ -27,6 +27,7 @@ character (len=160) :: cline      ! buffer string for reading file
 iins=sta(idx)%instrum(1) ! instrument type
 if  (iins==78411) then
   llairs=.true.
+  iairsarraysize=size(mairsindex)
 else
   llairs=.false.
 endif 
@@ -65,22 +66,28 @@ if (sta(idx)%kind==1) then
       lblkitm=.false.
       exit rmsstat
     endif
-    if (llairs) then
-      read(cline,err=994,fmt='(f7.4,i9,4(1x,g14.4))') zbin,ipop, &
-       zmin,zmax,zavg,zrms
-    else
-      if(sta(idx)%nbbin2==0) then
+    if(sta(idx)%nbbin2==0) then
+       ! observed values are printed with higher accuracy
+       if (trim(cobit(sta(idx)%itm(idxitm)))=='datum observed value') then
+         read(cline,err=994,fmt='(f7.1,i9,4(1x,g14.6))') zbin,ipop, &
+              zmin,zmax,zavg,zrms
+       else
          read(cline,err=994,fmt='(f7.1,i9,4(1x,g14.4))') zbin,ipop, &
+              zmin,zmax,zavg,zrms
+       endif
+    elseif(sta(idx)%nbbin2/=0 .and. sta(idx)%nbbin3==0) then
+       ibin=0
+       if (trim(cobit(sta(idx)%itm(idxitm)))=='datum observed value') then
+         read(cline,err=994,fmt='(2(1x,f5.0),1x,i9,4(1x,g14.6))') zbin,zbin2,ipop, &
             zmin,zmax,zavg,zrms
-      elseif(sta(idx)%nbbin2/=0 .and. sta(idx)%nbbin3==0) then
-         ibin=0
-         read(cline,err=994,fmt='(2(1x,f4.0),1x,i9,4(1x,g14.4))') zbin,zbin2,ipop, &
+       else
+         read(cline,err=994,fmt='(2(1x,f5.0),1x,i9,4(1x,g14.4))') zbin,zbin2,ipop, &
             zmin,zmax,zavg,zrms
-      else
-         ibin=0
-         read(cline,err=994,fmt='(3(1x,f4.0),1x,i9,4(1x,g14.4))') zbin,zbin2,zbin3,ipop, &
-            zmin,zmax,zavg,zrms
-      endif
+       endif
+    else
+       ibin=0
+       read(cline,err=994,fmt='(2(1x,f5.0),1x,f7.0,1x,i9,4(1x,g14.6))') zbin,zbin2,zbin3,ipop, &
+          zmin,zmax,zavg,zrms
     endif
     ! Check coordinate consistency in case of standard pressure only
     if (sta(idx)%nbbin==0) then
@@ -93,7 +100,7 @@ if (sta(idx)%kind==1) then
         endif
       enddo
     else
-      if (llairs) then
+      if (llairs .and. sta(idx)%nbbin2==0 .and. sta(idx)%coorditem== 0) then
         do
           zbinairs=airsfreq(ibin)
           if (abs(zbin-zbinairs)>0.0005) then
@@ -113,7 +120,17 @@ if (sta(idx)%kind==1) then
       ibin2=1
     endif
     if (sta(idx)%nbbin3/=0) then
-      ibin3=nint(zbin3)
+      if (llairs) then
+        iairschan=int(zbin3)
+        if (iairschan.lt.1 .or. iairschan.gt.iairsarraysize) then
+          print*,'inisofstat: iairschan: ',iairschan
+          call abor1('inisofstat: unacceptable AIRS channel number')
+        else
+          ibin3=mairsindex(iairschan)-loffset(idx) 
+        endif
+      else
+        ibin3=nint(zbin3)-loffset(idx)
+      endif
     else
       ibin3=1
     endif
@@ -123,7 +140,7 @@ if (sta(idx)%kind==1) then
     ! approximate because numbers were truncated by the formatted writing.
     if (ibin<=0 .or. ibin2<=0 .or. ibin3<=0 .or. ibin>iexpect1 .or. &
      & ibin2>max(1,sta(idx)%nbbin2) .or. ibin3>max(1,sta(idx)%nbbin3) ) then
-      print*,'inisoftstat: ibin, iexpect1, ibin2, sta(idx)%nbbin2 ', &
+      print*,'inisoftstat: ibin, iexpect1, ibin2, sta(idx)%nbbin2, ibin3, sta(idx)%nbbin3 ', &
        & ibin, iexpect1, ibin2, max(1,sta(idx)%nbbin2), ibin3, max(1,sta(idx)%nbbin3)
       call abor1('inisoftstat error: Invalid bin found')
     endif

@@ -1,6 +1,6 @@
 #!/bin/ksh
 # 
-# Usage: dcafix [-i datapath] [-v] [dca/hdr.dca [dca/body.dca] ... ]
+# Usage: dcafix [-i datapath] [-v] [-q] [dca/hdr.dca [dca/body.dca] ... ]
 #
 
 set -eu
@@ -9,17 +9,18 @@ datapath="."
 datapath_opt=""
 verbose=0
 verbose_opt=""
+quiet_opt=""
 
-while getopts i:v  option
+while getopts i:qv  option
 do
   case $option in
     i) datapath="$OPTARG";;
-    v) verbose=1; verbose_opt="-v";;
-   \?) errflg=1;;
+    v) quiet_opt=""  ; verbose=1; verbose_opt="-v";;
+    q) quiet_opt="-q"; verbose=0; verbose_opt=""  ;;
   esac
 done
 
-datapath_opt="-i $datapath"
+datapath_opt="-i $datapath $verbose_opt $quiet_opt"
 
 shift $(expr $OPTIND - 1)
 
@@ -49,7 +50,7 @@ do
         mv $f.new $f
       else # Re-generate quickly ...
         table=$(basename $f | sed 's/\..*//')
-        dcagen -F -n -t $table $datapath_opt $verbose_opt
+        dcagen -z -F -n -t $table $datapath_opt 
       fi
     fi
   fi

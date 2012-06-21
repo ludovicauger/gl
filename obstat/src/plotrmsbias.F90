@@ -51,6 +51,7 @@ xmin=0.
 xmax=0.
 do jitm=1,sta(js)%nbitm
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
+  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
   do jp=1,inbin
     ipop=sta(js)%pop(jp,1,1,jitm)
     if (ipop>=minpop .and. ipop>0 .and. ldplotchannel(jp)) then
@@ -64,6 +65,7 @@ enddo
 if (loverlay) then
   do jitm=1,sta2(js2)%nbitm
     if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
+    if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
     do jp=1,inbin
       ipop=sta2(js2)%pop(jp,1,1,jitm)
       if (ipop>=minpop .and. ipop>0 .and. ldplotchannel2(jp)) then
@@ -113,16 +115,16 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
     xmax=2.
     xint=0.5
   elseif (lgps) then
-    xmin=-3000
-    xmax=3000.
-    xint=1000.
+    xmin=-3.
+    xmax=3.
+    xint=1.
   elseif (ldairs) then  ! AIRS Tb bias
-    if (sta(js)%flagsel==5.or.sta(js)%flagsel==10) then 
+    if (sta(js)%flagsel==5.or.sta(js)%flagsel==10.or.sta(js)%flagsel==11) then 
       xmin=-1.                            ! AIRS used or cloud cleared
       xmax=1.
       xint=0.2
     elseif (sta(js)%flagsel==9) then
-      xmin=-4.                           ! not fg rejected data limits
+      xmin=-4.                           ! limits for data passing fg check
       xmax=4.
       xint=1.0
     else           
@@ -273,6 +275,7 @@ call paxis
 ! curve = one per item
 do jitm=1,sta(js)%nbitm
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
+  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
   call psetr('GRAPH_X_SUPPRESS_ABOVE',zhuge/2.)
   call psetc('GRAPH_MISSING_DATA_MODE','IGNORE')
   call psetc('GRAPH_TYPE','CURVE')

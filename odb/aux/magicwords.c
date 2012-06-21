@@ -2,7 +2,7 @@
 /* magicwords.c */
 
 #include "magicwords.h"
-#include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 
 /* Access functions; also Fortran-callable */
@@ -50,6 +50,56 @@ void get_magic_idxb_(const int *reversed, unsigned int *value)
 void get_magic_dca2_(const int *reversed, unsigned int *value)
 {
   *value = (!*reversed) ? DCA2 : _2ACD;
+}
+
+void get_magic_ocac_(const int *reversed, unsigned int *value)
+{
+  *value = (!*reversed) ? OCAC : CACO;
+}
+
+/* Compressed file auto-detection (see aux/cma_open.c & ioknowncmd.c) */
+
+const char *
+Compression_Magic_Check(FILE *fp, unsigned int *first_word, int close_fp)
+{
+  const char *scheme_change = NULL;
+  static const char *schemes[4] = {
+    "#ddgzip", /* w/o dd I/O-buffering : "#gzip" */
+    "#pack",
+    "#compress",
+    "#zip"
+  };
+  if (fp && first_word) {
+    /* Borrowed from gzip-1.2.4 source code, file 'gzip.h' (there they were macro-keywords) */
+    static const char PACK_MAGIC[]     = "\037\036"; /* Magic header for packed files */
+    static const char GZIP_MAGIC[]     = "\037\213"; /* Magic header for gzip files, 1F 8B */
+    static const char OLD_GZIP_MAGIC[] = "\037\236"; /* Magic header for gzip 0.5 = freeze 1.x */
+    static const char LZH_MAGIC[]      = "\037\240"; /* Magic header for SCO LZH Compress files*/
+    static const char PKZIP_MAGIC[]    = "\120\113\003\004"; /* Magic header for pkzip files */
+
+    const unsigned char *magic = (const unsigned char *)first_word;
+    fread(first_word, sizeof(*first_word), 1, fp);
+  
+    if (memcmp(magic, GZIP_MAGIC, 2) == 0 || 
+	memcmp(magic, OLD_GZIP_MAGIC, 2) == 0) {
+      /* This looks like a gzipped file !! */
+      scheme_change = schemes[0];
+    }
+    else if (memcmp(magic, PACK_MAGIC, 2) == 0) {
+      /* This looks like a pack'ed file !! */
+      scheme_change = schemes[1];
+    }
+    else if (memcmp(magic, LZH_MAGIC, 2) == 0) {
+      /* This looks like a compress'ed file !! */
+      scheme_change = schemes[2];
+    }
+    else if (memcmp(magic, PKZIP_MAGIC, 4) == 0) {
+      /* This looks like a pkzip'ed (zip) file !! */
+      scheme_change = schemes[3];
+    }
+    if (close_fp) fclose(fp);
+  }
+  return scheme_change;
 }
 
 /* Maximum # of columns permitted */

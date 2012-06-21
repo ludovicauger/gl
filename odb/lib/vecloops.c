@@ -57,7 +57,7 @@ codb_get_control_word_(const double vec[],
 		       const int *doffset,
 		       ll_t ctrlw[])
 {
-  ll_t *llvec = (ll_t *)vec;
+  const ll_t *llvec = (const ll_t *)vec;
   int k;
   int K1 = *k1;
   int K2 = *k2;
@@ -79,7 +79,7 @@ codb_get_pool_count_(const double vec[],
 		     const int poolno[],
 		     int *retcode)
 {
-  ll_t *llvec = (ll_t *)vec;
+  const ll_t *llvec = (const ll_t *)vec;
   int k, jp;
   int K1 = *k1;
   int K2 = *k2;
@@ -109,7 +109,7 @@ codb_get_poolnos_(const double vec[],
 		  const int *doffset,
 		  int poolno_out[])
 {
-  ll_t *llvec = (ll_t *)vec;
+  const ll_t *llvec = (const ll_t *)vec;
   int k;
   int K1 = *k1;
   int K2 = *k2;
@@ -131,7 +131,7 @@ codb_get_rownum_(const double vec[],
 		 const int *noffset,
 		 int rownum[])
 {
-  ll_t *llvec = (ll_t *)vec;
+  const ll_t *llvec = (const ll_t *)vec;
   int k;
   int K1 = *k1;
   int K2 = *k2;

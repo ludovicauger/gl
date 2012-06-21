@@ -14,6 +14,7 @@ integer ichan,inum,imaxchan
 real zzz,zfrequency
 
 character (len=*), intent(in) :: cFname  ! input file that contains soft stats
+character (len=15) :: crsmaskfile        ! Radiosonde mask file name
 logical lexist  ! check if soft file def exists
 logical ldummy  ! activates a dummy internal soft stat def (used for testing)
 logical lblkdef,lblkitm  ! signals if we are inside a statdef/itemstats block
@@ -76,6 +77,7 @@ enddo
 if (inum.gt.0) print*,' Airs arrays allocated. mairsindex(',imaxchan,')', &
        ' airsfreq(',inum,')' 
 if (.not.allocated(mairsindex)) allocate(mairsindex(imaxchan))
+if (.not.allocated(mairschannel)) allocate(mairschannel(inum))
 if (.not.allocated(airsfreq)) allocate(airsfreq(inum))
 
 mairsindex(:)=-99
@@ -88,12 +90,28 @@ do
   read(iunitairs,*,end=999,err=994) ichan,zfrequency
   inum=inum+1
   mairsindex(ichan)=inum
+  mairschannel(inum)=ichan
   airsfreq(inum)=zfrequency
 enddo
-
 999 continue
 
-print*,' '
+! Load Radio-sonde mask - if available
+! ---------------------
+crsmaskfile='radiosonde_mask'
+inquire(file=crsmaskfile,exist=lrsmaskfile)
+if (.not.lrsmaskfile) then
+  print*,'inisoft: Radiosonde mask file called ',crsmaskfile,' is not available' &
+    & ,' but job will continue anyway'
+  irsmask(:,:) = huge(irsmask)
+else
+  print*,'inisoft: Reading radiosonde mask from file: ', crsmaskfile
+  irsmask(:,:) = 0
+  open(169,file=crsmaskfile,err=995)
+  read(169,'(1X,90I1)',err=996) irsmask
+  close(169)
+endif
+  print*,' '
+
 
 !      Soft stats definition : parse specification file if available.
 
@@ -134,10 +152,11 @@ else
     endif
   enddo
   901 continue   ! exit loop on EOF
- 
   if (lblkdef) call abor1('inisoft error: statdef block still open at EOF.')
   print*,'inisoft: found ',insdef,' STATDEF blocks in input file.'
   allocate(sta(insdef))
+  if (allocated(loffset)) deallocate(loffset)
+  allocate(loffset(insdef))
 
   ! Then, parse the file for softstat defs and previous stats.
   ! (note that we do not care about the ordering of the blocks)
@@ -186,7 +205,6 @@ else
       ! Open obs listing file, if not already done.
 
       if (sta(idx)%kind==4) open(igeop,file='stat.list')
-      if (lgeowrite) open(igeoid,status='unknown',form='formatted',file='geo.list')
       if (sta(idx)%odswrite=='y') then
         if (lodswrite) then 
        	   if (lscatterwrite) then
@@ -256,6 +274,9 @@ return
 993 call abor1('inisoft:problem when parsing the statitem header.')
 992 call abor1('inisoft:abnormal i/o event when opening airs_channels file')
 994 call abor1('inisoft:abnormal i/o event when reading airs_channels file')
+995 call abor1('inisoft:abnormal i/o event when opening radiosonde mask file')
+996 call abor1('inisoft:abnormal i/o event when reading radiosonde mask file')
+
 end
 
  

@@ -2,10 +2,11 @@ MODULE odb
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE MPL_MODULE, ONLY : MPL_GETARG
+USE YOMOML    ,ONLY : OML_IN_PARALLEL
 
 #ifdef NAG
 use f90_unix_io,  only: flush
-use f90_unix_env, only: getarg
 #endif
 
 USE odbshared ! The shared (mainly internal) stuff
@@ -14,6 +15,7 @@ USE odbutil ! Misc utilities
 USE str, only : toupper, sadjustl, sadjustr
 USE odbsort, only : keysort
 USE odbiomap
+USE odbgetput, only : ODB_get, ODB_put, ODB_gethandle, ODB_getsize
 
 IMPLICIT NONE
 SAVE
@@ -28,6 +30,7 @@ PRIVATE
 #define trimadjR(x) trim(sadjustr(x))
 
 INTERFACE
+#include "fodb_checkviewreg.h"
 #include "msgpass_obsdata.h"
 END INTERFACE
 
@@ -43,16 +46,13 @@ public :: ODB_load
 public :: ODB_store
 public :: ODB_select
 public :: ODB_cancel
-public :: ODB_getsize
 public :: ODB_close
 public :: ODB_swapout
-public :: ODB_addview
 public :: ODB_init
 public :: ODB_end
 public :: ODB_distribute
 public :: ODB_pack
 public :: ODB_unpack
-public :: ODB_gethandle
 public :: ODB_addpools
 public :: ODB_remove
 public :: ODB_release
@@ -66,7 +66,7 @@ CONTAINS
 
 SUBROUTINE ODB_getindices(handle, view, table, &
       nrows, ncols, nstart_pos, &
-      poolno, indices)
+      poolno, indices, using)
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: handle
 character(len=*), intent(in) :: view, table
@@ -74,10 +74,11 @@ INTEGER(KIND=JPIM), intent(out) :: nrows, ncols
 INTEGER(KIND=JPIM), intent(in) :: nstart_pos
 INTEGER(KIND=JPIM), intent(in) :: poolno
 INTEGER(KIND=JPIM), intent(out), OPTIONAL :: indices(:,:)
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: using
 INTEGER(KIND=JPIM) :: idxlen, ipoolno
 character(len=maxvarlen), allocatable :: tablez(:)
 logical :: is_table, all_tables
-INTEGER(KIND=JPIM) :: ntables, rc, jt
+INTEGER(KIND=JPIM) :: ntables, rc, jt, using_it
 INTEGER(KIND=JPIM) :: info(8)
 character(len=256) clinfo
 REAL(KIND=JPRB) ZHOOK_HANDLE
@@ -86,14 +87,14 @@ IF (LHOOK) CALL DR_HOOK('ODB:ODB_GETINDICES',0,ZHOOK_HANDLE)
 nrows = 0
 ncols = 0
 
-if (check(handle,'ODB_getindices')) then
+if (odbHcheck(handle,'ODB_getindices')) then
   is_table = .FALSE.
   if (len(view) >= 1) is_table = (view(1:1) == '@')
   if (is_table) goto 99999
 
   ipoolno = get_poolno(handle, poolno)
 
-  if (ipoolno == -1) then
+  if (ipoolno == -1 .or. .not. ODB_valid_poolno(ipoolno)) then
     CALL ODB_abort('ODB_getindices',&
       &'Specific pool number is missing for '//&
       &'view="'//trim(view)//'", table="'//trim(table)//'"',&
@@ -101,6 +102,9 @@ if (check(handle,'ODB_getindices')) then
     rc = -1
     goto 99999
   endif
+
+  using_it = 0
+  if (present(using)) using_it = using
 
   all_tables = .TRUE.
   if (len(table) >= 1) all_tables = (table == '*')
@@ -113,7 +117,7 @@ if (check(handle,'ODB_getindices')) then
 
 !-- Get minimal dimensions for indices(:,:)-array : nrows x ncols
 
-  rc = ODB_getsize(handle, view, nrows, ncols, poolno=ipoolno)
+  rc = ODB_getsize(handle, view, nrows, ncols, poolno=ipoolno, using=using)
   ncols = ntables ! ncols re-set (has here a different meaning than usually)
 
   if (nrows == 0 .or. .not.present(indices)) goto 99999
@@ -158,7 +162,7 @@ if (check(handle,'ODB_getindices')) then
       handle, ipoolno, &
       ctrim(view), ctrim(tablez(jt)), &
       idxlen, indices(nstart_pos,jt), &
-      rc)
+      rc, using_it)
     if (db_trace) then
       info(1) = ipoolno
       info(2) = nstart_pos
@@ -188,30 +192,31 @@ END SUBROUTINE ODB_getindices
 
 SUBROUTINE ODB_putindices(handle, view, table, &
       nrows, ncols, nstart_pos, &
-      poolno, indices)
+      poolno, indices, using)
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: handle
 character(len=*), intent(in) :: view, table
 INTEGER(KIND=JPIM), intent(in) :: nrows, ncols, nstart_pos
 INTEGER(KIND=JPIM), intent(in) :: poolno
 INTEGER(KIND=JPIM), intent(in) :: indices(:,:)
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: using
 INTEGER(KIND=JPIM) :: idxlen, ipoolno
 character(len=maxvarlen), allocatable :: tablez(:)
 logical :: is_table, all_tables
-INTEGER(KIND=JPIM) :: ntables, rc, jt
+INTEGER(KIND=JPIM) :: ntables, rc, jt, using_it
 INTEGER(KIND=JPIM) :: info(8)
 character(len=256) clinfo
 REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_PUTINDICES',0,ZHOOK_HANDLE)
 
-if (check(handle,'ODB_putindices')) then
+if (odbHcheck(handle,'ODB_putindices')) then
   is_table = .FALSE.
   if (len(view) >= 1) is_table = (view(1:1) == '@')
   if (is_table) goto 99999
 
   ipoolno = get_poolno(handle, poolno)
 
-  if (ipoolno == -1) then
+  if (ipoolno == -1 .or. .not. ODB_valid_poolno(ipoolno)) then
     CALL ODB_abort('ODB_putindices',&
       &'Specific pool number is missing for '//&
       &'view="'//trim(view)//'", table="'//trim(table)//'"',&
@@ -219,6 +224,9 @@ if (check(handle,'ODB_putindices')) then
     rc = -1
     goto 99999
   endif
+
+  using_it = 0
+  if (present(using)) using_it = using
 
   all_tables = .TRUE.
   if (len(table) >= 1) all_tables = (table == '*')
@@ -269,7 +277,7 @@ if (check(handle,'ODB_putindices')) then
       handle, ipoolno, &
       ctrim(view), ctrim(tablez(jt)), &
       idxlen, indices(nstart_pos,jt), &
-      rc)
+      rc, using_it)
     if (db_trace) then
       info(1) = ipoolno
       info(2) = nstart_pos
@@ -346,23 +354,25 @@ REAL(KIND=JPRB) ZHOOK_HANDLE, zwaltim(2), zsum_datavolume
 REAL(KIND=JPRB), allocatable :: zdv(:)
 character(len=maxvarlen), allocatable :: CLtables(:)
 INTEGER(KIND=JPIM), allocatable :: io_order(:)
+logical :: LLsave
 REAL(KIND=JPRB), external    :: util_walltime
 
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_CLOSE',0,ZHOOK_HANDLE)
 
 rc = 0
-if (check(handle, 'ODB_close')) then
+if (odbHcheck(handle, 'ODB_close')) then
   isave = 0              ! By default: Do NOT save
   if (present(save)) then
     if (save) isave = 1
   endif
   if (db(handle)%readonly) isave = 0
+  LLsave = (isave(1) == 1)
 
   dbname = db(handle)%name
 
   CALL cODB_trace(handle, 1,'ODB_close:'//dbname, isave, 1)
 
-  if (isave(1) == 1) then
+  if (LLsave) then
     rc = ODB_store(handle)
   endif
 
@@ -376,13 +386,13 @@ if (check(handle, 'ODB_close')) then
     db(handle)%altered = (tmp == 1)
   endif
 
-  if (db(handle)%altered) then
+  if (db(handle)%altered .and. LLsave) then
     glbNpools = db(handle)%glbNpools
     ntables   = db(handle)%ntables
 
 !--   Message-pass obs. data back to I/O PEs and perform write, if applicable
 
-    if (db(handle)%io_method == 4 .AND. isave(1) == 1) then
+    if (db(handle)%io_method == 4) then
       CALL util_igetenv('ODB_IO_OPENMP_'//trim(db(handle)%name), ODB_NMDI, io_openmp)
       if (io_openmp == ODB_NMDI) then
         CALL util_igetenv('ODB_IO_OPENMP', def_io_openmp, io_openmp)
@@ -455,7 +465,7 @@ if (check(handle, 'ODB_close')) then
 
       endif ! if (io_openmp == 1) then ... else ...
 
-    endif
+    endif ! if (db(handle)%io_method == 4) then ...
 
 !-- Update I/O-map file(s)
     if (db(handle)%naid > 0) then
@@ -530,8 +540,13 @@ if (check(handle, 'ODB_close')) then
       endif
 !-- Close
       CALL cma_close(iounit, rc)
-    endif
-  endif                  ! if (db(handle)%altered)
+    endif ! if (ODBMP_myproc == 1)
+
+  endif                  ! if (db(handle)%altered .and. LLsave)
+
+  if (db(handle)%rewrite_flags .and. LLsave) then
+    call cODB_print_flags_file(dbname, ODBMP_myproc, rc)
+  endif
 
   CALL cODB_close(handle, 0, rc)
 
@@ -582,6 +597,18 @@ if (check(handle, 'ODB_close')) then
     nullify(db(handle)%io_volume)
   endif
 
+  if (associated(db(handle)%vpoolmap)) then
+    deallocate(db(handle)%vpoolmap)
+    nullify(db(handle)%vpoolmap)
+  endif
+
+  if (associated(db(handle)%vpoolmap_idx)) then
+    deallocate(db(handle)%vpoolmap_idx)
+    nullify(db(handle)%vpoolmap_idx)
+  endif
+
+  db(handle)%nvmap = 0
+
   db(handle)%altered = .FALSE.
   db(handle)%inuse = .FALSE.
 
@@ -613,15 +640,20 @@ INTEGER(KIND=JPIM) :: j, iounit, prev_npools, max_poolno, io_method, io_method_e
 INTEGER(KIND=JPIM) :: shared_info(4) ! 1=newdb, 2=readonly, 3=io_method, 4=io_method_env
 logical newdb, okay
 logical readonly
+character(len=len(dbname) + 40) :: srcpath_dbname, datapath_dbname
 character(len=len(dbname) + 40) :: srcpath, datapath
-character(len=1024)             :: pwd, env_srcpath, env_datapath
-INTEGER(KIND=JPIM) :: idummy, idummy_arr(1), ilen
+logical LLsrcpath_empty, LLdatapath_empty
+character(len=1024)             :: env_srcpath_dbname, env_datapath_dbname
+character(len=1024)             :: env_srcpath, env_datapath
+character(len=1024)             :: pwd, env_ioassign
+INTEGER(KIND=JPIM) :: idummy, idummy_arr(2)
 character(len=2048) clinfo
+character(len=maxstrlen) a_out
 REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_OPEN',0,ZHOOK_HANDLE)
 
 handle = get_handle()
-okay = check(handle, 'ODB_open')
+okay = odbHcheck(handle, 'ODB_open')
 
 if (db_trace) then
   clinfo = 'ODB_open:'//trim(dbname)//':'//trim(status)
@@ -630,20 +662,114 @@ endif
 
 if (.not. okay) goto 99999
 
-!call util_cgetenv('PWD', '.', pwd, idummy)
-call codb_getcwd(pwd)
-srcpath = 'ODB_SRCPATH_'//trim(dbname)
-ilen = len_trim(srcpath)
-call util_cgetenv(srcpath(1:ilen), ' ', env_srcpath, idummy)
-datapath = 'ODB_DATAPATH_'//trim(dbname)
-call util_cgetenv(trim(datapath), ' ', env_datapath, idummy)
-if (env_srcpath  == ' ') then
-  clinfo = trim(srcpath)//'='//trim(pwd)
-  call codb_putenv(clinfo)
+!-- Moved here from open_db() to abort very early on
+call mpl_getarg(0, a_out)
+call cODB_static_init(ctrim(a_out), trim(dbname), ODBMP_myproc, rc)
+
+if (rc < 0) then
+  write(0,*)'***Error: Unrecognized ODB-database "'//trim(dbname)//'"'
+  write(0,*)'   Please check that you have linked the application'
+  write(0,*)'    with -l'//trim(dbname)//' and (the most recent) _odb_glue.o'
+  write(0,*)'   Before that you may have to run : create_odbglue '//trim(dbname)
+  CALL ODB_abort('open_db','Unrecognized database DB="'//trim(dbname)//'"',rc)
+  goto 99999
 endif
-if (env_datapath == ' ') then
-  clinfo = trim(datapath)//'='//trim(pwd)
+
+!-- Get current directory 
+!   Please do not rely on $PWD, since on some system it is not 
+!   automatically updated, when 'cd' to another dir ;-(
+!--call util_cgetenv('PWD', '.', pwd, idummy)
+call codb_getcwd(pwd)
+
+if (db_trace) then
+  clinfo = 'ODB_open: PWD='//trim(pwd)
+  CALL cODB_trace(handle, 1, clinfo, idummy_arr, 0)
+endif
+
+!-- Check for ODB_SRCPATH
+srcpath = 'ODB_SRCPATH'
+call util_cgetenv(trim(srcpath), ' ', env_srcpath, idummy)
+LLsrcpath_empty = (env_srcpath == ' ')
+
+!-- Check for ODB_SRCPATH_<dbname>
+!     If not found, check for ODB_SRCPATH and 
+!       if found, then set ODB_SRCPATH_<dbname> to ODB_SRCPATH,
+!       else set ODB_SRCPATH_<dbname> to current directory
+!   If ODB_SRCPATH was not set, then set it to the just-updated ODB_SRCPATH_<dbname>
+     
+srcpath_dbname = 'ODB_SRCPATH_'//trim(dbname)
+call util_cgetenv(trim(srcpath_dbname), ' ', env_srcpath_dbname, idummy)
+
+if (env_srcpath_dbname  == ' ') then
+  if (LLsrcpath_empty) then
+    clinfo = trim(srcpath_dbname)//'='//trim(pwd)
+  else
+    clinfo = trim(srcpath_dbname)//'='//trim(env_srcpath)
+  endif
   call codb_putenv(clinfo)
+  call util_cgetenv(trim(srcpath_dbname), ' ', env_srcpath_dbname, idummy)
+endif
+
+if (db_trace) then
+  clinfo = 'ODB_open: ODB_SRCPATH_'//trim(dbname)//'='//trim(env_srcpath_dbname)
+  CALL cODB_trace(handle, 1, clinfo, idummy_arr, 0)
+endif
+
+if (LLsrcpath_empty) then
+  clinfo = trim(srcpath)//'='//trim(env_srcpath_dbname)
+  call codb_putenv(clinfo)
+  call util_cgetenv(trim(srcpath), ' ', env_srcpath, idummy)
+endif
+
+if (db_trace) then
+  clinfo = 'ODB_open: ODB_SRCPATH'//'='//trim(env_srcpath)
+  CALL cODB_trace(handle, 1, clinfo, idummy_arr, 0)
+endif
+
+!-- Check for ODB_DATAPATH
+datapath = 'ODB_DATAPATH'
+call util_cgetenv(trim(datapath), ' ', env_datapath, idummy)
+LLdatapath_empty = (env_datapath == ' ')
+
+!-- Check for ODB_DATAPATH_<dbname>
+!     If not found, check for ODB_DATAPATH and 
+!       if found, then set ODB_DATAPATH_<dbname> to ODB_DATAPATH,
+!       else set ODB_DATAPATH_<dbname> to ODB_SRCPATH_<dbname>
+!   If ODB_DATAPATH was not set, then set it to the just-updated ODB_DATAPATH_<dbname>
+     
+datapath_dbname = 'ODB_DATAPATH_'//trim(dbname)
+call util_cgetenv(trim(datapath_dbname), ' ', env_datapath_dbname, idummy)
+
+if (env_datapath_dbname  == ' ') then
+  if (LLdatapath_empty) then
+    clinfo = trim(datapath_dbname)//'='//trim(env_srcpath)
+  else
+    clinfo = trim(datapath_dbname)//'='//trim(env_datapath)
+  endif
+  call codb_putenv(clinfo)
+  call util_cgetenv(trim(datapath_dbname), ' ', env_datapath_dbname, idummy)
+endif
+
+if (db_trace) then
+  clinfo = 'ODB_open: ODB_DATAPATH_'//trim(dbname)//'='//trim(env_datapath_dbname)
+  CALL cODB_trace(handle, 1, clinfo, idummy_arr, 0)
+endif
+
+if (LLdatapath_empty) then
+  clinfo = trim(datapath)//'='//trim(env_datapath_dbname)
+  call codb_putenv(clinfo)
+  call util_cgetenv(trim(datapath), ' ', env_datapath, idummy)
+endif
+
+if (db_trace) then
+  clinfo = 'ODB_open: ODB_DATAPATH'//'='//trim(env_datapath)
+  CALL cODB_trace(handle, 1, clinfo, idummy_arr, 0)
+endif
+
+!-- Check for IOASSIGN
+call util_cgetenv('IOASSIGN',' ', env_ioassign, idummy)
+if (env_ioassign == ' ') then
+  call preferred_dbname_ioassign(trim(dbname))
 endif
 
 CL_status = trim(sadjustl(status))
@@ -658,8 +784,18 @@ shared_info(:) = 0
 if (ODBMP_myproc == 1) then ! Only PE#1 does this
 
 CALL util_igetenv('ODB_IO_METHOD_'//trim(dbname), ODB_NMDI, io_method)
+if (db_trace) then
+  clinfo = 'ODB_open: ODB_IO_METHOD_'//trim(dbname)
+  idummy_arr(1) = io_method
+  CALL cODB_trace(handle, 1, clinfo, idummy_arr, 1)
+endif
 if (io_method == ODB_NMDI) then ! i.e. still undefined; try another env-variable
   CALL util_igetenv('ODB_IO_METHOD', def_io_method, io_method)
+  if (db_trace) then
+    clinfo = 'ODB_open: ODB_IO_METHOD'
+    idummy_arr(1) = io_method
+    CALL cODB_trace(handle, 1, clinfo, idummy_arr, 1)
+  endif
 endif
 io_method_env = io_method
 if (io_method <= 0) io_method = def_io_method
@@ -673,9 +809,12 @@ select case (CL_status)
 case ('NEW', 'CREATE')
   CALL cma_open(iounit, dbname, 'w', rc)
   if (rc < 1) then
+    write(0,*)'***Error: Unable to open ODB-database "'//trim(dbname)//'"'
+    write(0,*)'   Please check that your ODB_SRCPATH_'//trim(dbname)//' is set'
+    write(0,*)'   Currently it is assumed to be "'//trim(env_srcpath_dbname)//'"'
     CALL ODB_abort('ODB_open',&
      &'Cannot create DB="'//&
-     &trimadjL(dbname)//'"',&
+     &trim(dbname)//'"',&
      &rc)
     rc = -1
     goto 9999
@@ -685,11 +824,14 @@ case ('NEW', 'CREATE')
 case ('OLD', 'R/W', 'READ WRITE', 'READWRITE', 'READ/WRITE')
   CALL cma_open(iounit, dbname, 'r', rc)
   if (rc < 1) then
+    CALL cODB_remove_file(dbname, rc) ! remove zero-length file, typically points to /path/<dbname>.dd
+    write(0,*)'***Error: Unable to open ODB-database "'//trim(dbname)//'"'
+    write(0,*)'   Please check that your ODB_SRCPATH_'//trim(dbname)//' is set'
+    write(0,*)'   Currently it is assumed to be "'//trim(env_srcpath_dbname)//'"'
     CALL ODB_abort('ODB_open',&
      &'Cannot open DB="'//&
-     &trimadjL(dbname)//'"',&
+     &trim(dbname)//'"',&
      &rc)
-    CALL cODB_remove_file(dbname, rc) ! remove zero-length file, typically points to /path/<dbname>.dd
     rc = -2
     goto 9999
   endif
@@ -698,13 +840,26 @@ case ('OLD', 'R/W', 'READ WRITE', 'READWRITE', 'READ/WRITE')
 case ('R/O','READONLY','READ','READ ONLY','READ/ONLY','R')
   readonly = .TRUE.
   !-- Automatically set I/O-method to 5, if conditions are right i.e.
-  !   one of the directories { $ODB_SRCPATH/dca, $ODB_SRCPATH_<dbname>/dca, ./dca} exist
-  !-- Note: The following routine does *NOTHING* if you already have set I/O-method to 5
-  !         or <= 0 via environment variable ODB_IO_METHOD_<dbname> or ODB_IO_METHOD
+  !   one of the directories { $ODB_SRCPATH_<dbname>/dca, $ODB_SRCPATH/dca, ./dca} exist
+  !-- Also, if I/O-method was set to 5 (via ODB_IO_METHOD_<dbname> or ODB_IO_METHOD)
+  !   and NONE of the aforementioned directories exist, the I/O-method is reverted
+  !   back to default (which is not 5)
+  if (db_trace) then
+    clinfo = 'ODB_open: Before detect_dcadir(): I/O-method, method_env ='
+    idummy_arr(1) = io_method
+    idummy_arr(2) = io_method_env
+    CALL cODB_trace(handle, 1, clinfo, idummy_arr, 2)
+  endif
   itmp = io_method_env
   CALL cODB_detect_dcadir(dbname, io_method_env)
   if (io_method_env <= 0) io_method_env = def_io_method
   if (itmp /= io_method_env) io_method = io_method_env
+  if (db_trace) then
+    clinfo = 'ODB_open:  After detect_dcadir(): I/O-method, method_env ='
+    idummy_arr(1) = io_method
+    idummy_arr(2) = io_method_env
+    CALL cODB_trace(handle, 1, clinfo, idummy_arr, 2)
+  endif
   CL_status = 'OLD'
   goto 100
 
@@ -714,9 +869,12 @@ case ('*', 'UNKNOWN', 'UPDATE', 'APPEND', 'ADD', 'WRITE', 'W', 'A')
     CL_status = 'NEW'
     goto 100
   else if (rc < 1) then
+    write(0,*)'***Error: Unable to open ODB-database "'//trim(dbname)//'"'
+    write(0,*)'   Please check that your ODB_SRCPATH_'//trim(dbname)//' is set'
+    write(0,*)'   Currently it is assumed to be "'//trim(env_srcpath_dbname)//'"'
     CALL ODB_abort('ODB_open',&
      &'Error in opening DB="'//&
-     &trimadjL(dbname)//'"',&
+     &trim(dbname)//'"',&
      &rc)
     rc = -3
     goto 9999
@@ -726,9 +884,9 @@ case ('*', 'UNKNOWN', 'UPDATE', 'APPEND', 'ADD', 'WRITE', 'W', 'A')
 case default
   CALL ODB_abort(&
         &'ODB_open',&
-        &'Unknown status flag="'//trimadjL(status)//&
+        &'Unrecognized 2nd arg (status flag)="'//trim(status)//&
         &'" for DB-name="'//&
-        &trimadjL(dbname)//'"')
+        &trim(dbname)//'"')
   rc = -4
   goto 9999
 end select
@@ -789,25 +947,26 @@ IF (LHOOK) CALL DR_HOOK('ODB:ODB_OPEN',1,ZHOOK_HANDLE)
 END FUNCTION ODB_open
 
 
-
 FUNCTION ODB_store(handle, poolno, sync) RESULT(rc)
 implicit none
 INTEGER(KIND=JPIM), intent(in)  :: handle
 INTEGER(KIND=JPIM), intent(in), optional :: poolno
 logical,   intent(in), optional :: sync
 INTEGER(KIND=JPIM) :: rc, ipoolno, iret, rcsave
-INTEGER(KIND=JPIM) :: idummy_arr(1)
+INTEGER(KIND=JPIM) :: idummy_arr(2), io_method
 INTEGER(KIND=JPIM), parameter :: enforce = 0
 REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_STORE',0,ZHOOK_HANDLE)
 
 rc = 0
-if (check(handle, 'ODB_store')) then
+if (odbHcheck(handle, 'ODB_store')) then
   if (db(handle)%readonly) goto 99999
   ipoolno = get_poolno(handle, poolno)
-  idummy_arr = ipoolno
-  CALL cODB_trace(handle, 1, 'ODB_store', idummy_arr, 1)
-  CALL cODB_store(handle, ipoolno, rc)
+  io_method = db(handle)%io_method
+  idummy_arr(1) = ipoolno
+  idummy_arr(2) = io_method
+  CALL cODB_trace(handle, 1, 'ODB_store', idummy_arr, 2)
+  CALL cODB_store(handle, ipoolno, io_method, rc)
   rcsave = rc
   ! puts ALL tables to disk, if not already (depends on actual io_method, though!)
   CALL newio_flush32(handle, ipoolno, enforce, -1, '*', rc) !
@@ -833,16 +992,18 @@ INTEGER(KIND=JPIM), intent(in)  :: handle
 INTEGER(KIND=JPIM), intent(in), optional :: poolno
 logical,   intent(in), optional :: sync
 INTEGER(KIND=JPIM) :: rc, ipoolno, iret
-INTEGER(KIND=JPIM) :: idummy_arr(1)
+INTEGER(KIND=JPIM) :: idummy_arr(2), io_method
 REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_LOAD',0,ZHOOK_HANDLE)
 
 rc = 0
-if (check(handle, 'ODB_load')) then
+if (odbHcheck(handle, 'ODB_load')) then
   ipoolno = get_poolno(handle, poolno)
-  idummy_arr = ipoolno
-  CALL cODB_trace(handle, 1, 'ODB_load', idummy_arr, 1)
-  CALL cODB_load(handle, ipoolno, rc)
+  io_method = db(handle)%io_method
+  idummy_arr(1) = ipoolno
+  idummy_arr(2) = io_method
+  CALL cODB_trace(handle, 1, 'ODB_load', idummy_arr, 2)
+  CALL cODB_load(handle, ipoolno, io_method, rc)
   idummy_arr = rc
   CALL cODB_trace(handle, 0, 'ODB_load', idummy_arr, 1)
   if (rc < 0) then
@@ -855,176 +1016,6 @@ endif
 99999 continue
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_LOAD',1,ZHOOK_HANDLE)
 END FUNCTION ODB_load
-
-
-
-RECURSIVE FUNCTION ODB_addview(handle, dtname,&
-     &viewfile,&
-     &select, uniqueby, from, where, orderby, sortby,&
-     &query, &
-     &set, abort) RESULT(rc)
-INTEGER(KIND=JPIM), intent(in)          :: handle
-character(len=*), intent(in) :: dtname
-character(len=*), intent(in),optional :: viewfile
-character(len=*), intent(in),optional :: select, uniqueby
-character(len=*), intent(in),optional :: from, where
-character(len=*), intent(in),optional :: orderby, sortby
-character(len=*), intent(in),optional :: query
-character(len=*), intent(in),optional :: set(:)
-logical, intent(in), optional :: abort
-INTEGER(KIND=JPIM) :: idummy, idummy_arr(1)
-INTEGER(KIND=JPIM) :: rc, nset, j
-logical on_error, recreate, is_table, fromfile, LLabort
-character(len=maxstrlen) CL_where, CL_orderby
-character(len=maxstrlen) CL_uniqueby, CL_set
-character(len=maxstrlen) CL_query
-!-- can't have Dr.Hook yet in (potentially) recursive routines
-!REAL(KIND=JPRB) ZHOOK_HANDLE
-!IF (LHOOK) CALL DR_HOOK('ODB:ODB_ADDVIEW',0,ZHOOK_HANDLE)
-
-rc = 0
-
-is_table = .FALSE.
-if (len(dtname) >= 1) is_table = (dtname(1:1) == '@')
-
-if (is_table) goto 99999
-
-CALL cODB_trace(handle, 1,'ODB_addview:'//dtname, idummy_arr, 0)
-
-LLabort = .TRUE.
-if (present(abort)) LLabort = abort
-
-fromfile = present(viewfile)
-
-on_error = .not. check(handle, 'ODB_addview', abort=.FALSE.)
-on_error = on_error .or.&
-     &(fromfile .and.&
-     &(present(select) .or. present(from) .or. present(where)))
-on_error = on_error .or. (present(select) .and. .not. present(from))
-on_error = on_error .or. (.not. present(select) .and. present(from))
-on_error = on_error .or.&
-     &(present(where) .and.&
-     &(.not. present(select) .and. .not. present(from)))
-on_error = on_error .or.(present(orderby) .and. present(sortby))
-on_error = on_error .or. &
-     &(fromfile .and.&
-     &present(query))
-on_error = on_error .or. &
-     &((present(select) .or. present(from) .or. present(where)).and.&
-     &present(query))
-
-if (on_error) then
-  CALL ODB_abort('ODB_addview',&
-   &'Conflicting or ambiguous arguments in VIEW="'//&
-   &trim(dtname)//'"')
-  rc = -2
-  goto 99999
-else
-  recreate = (present(select) .and. present(from))
-  recreate = recreate .or. present(query)
-  if (ODBMP_myproc == 1) then
-    if (recreate) then
-
-      if (present(uniqueby)) then
-        CL_uniqueby = trim(sadjustl(uniqueby))
-      else
-        CL_uniqueby = ' '
-      endif
-
-      if (present(where)) then
-        CL_where = trim(sadjustl(where))
-      else
-        CL_where = ' '
-      endif
-
-      if (present(orderby)) then
-        CL_orderby = trim(sadjustl(orderby))
-      else if (present(sortby)) then
-        CL_orderby = trim(sadjustl(sortby))
-      else
-        CL_orderby = ' '
-      endif
-
-      nset = 0
-      if (present(set)) nset = size(set)
-      CL_set = ' '
-      do j=1,nset
-        CL_set = trim(CL_set)//'SET '//trimadjL(set(j))//';'//char(10)
-      enddo
-
-      if (present(query)) then
-        CL_query = trim(sadjustl(query))
-      else
-        CL_query = ' '
-      endif
-
-      CALL cODB_makeview(&
-       &handle,&
-       &dtname,&
-       &'',&
-       &trimadjL(select),&
-       &trim(CL_uniqueby),&
-       &trimadjL(from),&
-       &trim(CL_where), &
-       &trim(CL_orderby), &
-       &trim(CL_set),&
-       &trim(CL_query),&
-       &rc)  
-
-      if (rc < 0 .and. LLabort) then
-        CALL ODB_abort('ODB_addview',&
-         &'Compilation failed for VIEW="'//&
-         &trim(dtname)//'"')
-      endif
-      if (rc < 0) goto 99999
-
-    else if (fromfile) then
-
-      CALL cODB_makeview(&
-       &handle, &
-       &dtname,&
-       &trimadjL(viewfile),&
-       &'',&
-       &'',&
-       &'',&
-       &'', &
-       &'', &
-       &'',&
-       &'',&
-       &rc)
-
-      if (rc < 0 .and. LLabort) then
-        CALL ODB_abort('ODB_addview',&
-         &'Compilation failed for VIEW="'//&
-         &trim(dtname)//'", viewfile="'//&
-         &trim(viewfile)//'"')
-      endif
-      if (rc < 0) goto 99999
-
-    endif
-  endif
-
-  if (recreate .or. fromfile) CALL ODBMP_sync()
-
-  CALL cODB_linkview(handle, dtname, rc)
-
-  if (rc < 0 .and. LLabort) then
-    CALL ODB_abort('ODB_addview',&
-     &'Linking failed for VIEW="'//&
-     &trim(dtname)//'"')
-  endif
-  if (rc < 0) goto 99999
-
-  rc = ODB_gethandle(handle, dtname)
-endif
-
-idummy_arr = rc
-CALL cODB_trace(handle, 0,'ODB_addview:'//dtname, idummy_arr, 1)
-
-99999 continue
-!-- can't have Dr.Hook yet in (potentially) recursive routines
-!IF (LHOOK) CALL DR_HOOK('ODB:ODB_ADDVIEW',1,ZHOOK_HANDLE)
-END FUNCTION ODB_addview
 
 
 FUNCTION ODB_remove(handle, dtname, poolno) RESULT(rc)
@@ -1040,7 +1031,7 @@ if (len(dtname) >= 1) then
   is_table = (dtname(1:1) == '@')
 endif
 rc = 0
-LLcheck = check(handle, 'ODB_remove')
+LLcheck = odbHcheck(handle, 'ODB_remove')
 if (LLcheck .and. is_table) then
   if (.NOT.db(handle)%readonly) then
     ipoolno = get_poolno(handle, poolno)
@@ -1059,33 +1050,43 @@ IF (LHOOK) CALL DR_HOOK('ODB:ODB_REMOVE',1,ZHOOK_HANDLE)
 END FUNCTION ODB_remove
 
 
+RECURSIVE &
 FUNCTION ODB_select(handle, dtname, nrows, ncols, nra,&
      &poolno,&
      &setvars, values,&
-     &PEvar, replicate_PE, sync, npes_override)&
-     &RESULT(rc)
+     &PEvar, replicate_PE, sync, npes_override, recursion, inform_progress, &
+     &using) RESULT(rc)
 INTEGER(KIND=JPIM), intent(in)           :: handle
 INTEGER(KIND=JPIM), intent(out)          :: nrows, ncols
 INTEGER(KIND=JPIM), intent(out), optional:: nra
 character(len=*), intent(in)  :: dtname
-INTEGER(KIND=JPIM), intent(in), optional :: poolno, replicate_PE, npes_override
+INTEGER(KIND=JPIM), intent(in), optional :: poolno, replicate_PE, npes_override, using
 character(len=*), intent(in), optional :: PEvar
 character(len=*), intent(in), optional :: setvars(:)
 REAL(KIND=JPRB)            , intent(in), optional :: values(:)
-logical,   intent(in), optional :: sync
+logical,   intent(in), optional :: sync, recursion, inform_progress
 logical has_PEvar, has_vars, is_table, LLcheck, is_replicate
 logical present_PEvar, present_replicate_PE
-INTEGER(KIND=JPIM) :: rc, ipoolno, npes, j, info(4)
+logical has_aggrfuncs, LLrecursion, LLswapout, LLinform_progress, LLomp_okay
+INTEGER(KIND=JPIM) :: rc, ipoolno, npes, j, info(4), using_it, my_it
 INTEGER(KIND=JPIM), allocatable :: nrowvec(:)
 character(len=maxvarlen) CL_PEvar
-INTEGER(KIND=JPIM) :: nvars, ireplicate, vhandle, ipes
+INTEGER(KIND=JPIM) :: nvars, ireplicate, vhandle, ipes, iaggrcols
+INTEGER(KIND=JPIM) :: ira, iphase_id, irows, icols, igrp
+INTEGER(KIND=JPIM) :: locNpools, npoolidx, ipoolno_save, iret, ngrp, irc
 REAL(KIND=JPRB) :: dummy
 REAL(KIND=JPRB), allocatable :: oldvalues(:)
-INTEGER(KIND=JPIM) :: glbNpools
+REAL(KIND=JPRB), allocatable :: dtmp(:,:)
+INTEGER(KIND=JPIM) :: glbNpools, i_inform_progress
 INTEGER(KIND=JPIM) :: idummy, idummy_arr(0)
 character(len=256) clinfo
-REAL(KIND=JPRB) ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ODB:ODB_SELECT',0,ZHOOK_HANDLE)
+INTEGER(KIND=JPIM), external :: get_thread_id
+REAL(KIND=JPRB) ZHOOK_HANDLE, ZHOOK_OMP
+
+LLrecursion = .FALSE.
+if (present(recursion)) LLrecursion = recursion
+
+IF (LHOOK .and. .not.LLrecursion) CALL DR_HOOK('ODB:ODB_SELECT',0,ZHOOK_HANDLE)
 
 is_table = .FALSE.
 if (len(dtname) >= 1) is_table = (dtname(1:1) == '@')
@@ -1119,7 +1120,7 @@ if (present_PEvar .and. present_replicate_PE) then
   goto 99999
 endif
 
-LLcheck = check(handle, 'ODB_select')
+LLcheck = odbHcheck(handle, 'ODB_select')
 
 has_PEvar = .FALSE.
 if (present_PEvar .and. .not. is_table) then
@@ -1149,13 +1150,18 @@ if (.not.has_PEvar .or. is_replicate) ipes = 0
 !   over input data more/less than glbNpools in the input database
 if (ipes > 0) npes = ipes
 
+using_it = 0
+if (present(using)) using_it = using
+my_it = get_thread_id()
+
 if (db_trace) then
   if (has_PEvar) then
     info(1) = npes
     info(2) = ireplicate
     info(3) = ODB_getval(handle, CL_PEvar, dtname)
+    info(4) = using_it
     clinfo = 'ODB_select:'//trim(dtname)//'; npes, ireplicate, '//trim(CL_PEvar)//'='
-    CALL cODB_trace(handle, 1, clinfo, info, 3)
+    CALL cODB_trace(handle, 1, clinfo, info, 4)
   else
     CALL cODB_trace(handle, 1,'ODB_select:'//dtname, idummy_arr, 0)
   endif
@@ -1168,6 +1174,10 @@ endif
 
 has_vars = (nvars > 0)
 
+LLinform_progress=.FALSE.
+if (present(inform_progress)) LLinform_progress=inform_progress
+if (ODBMP_nproc > 1) LLinform_progress=.FALSE. ! Otherwise messy output 
+
 if (LLcheck) then
   ipoolno = get_poolno(handle, poolno)
 
@@ -1175,24 +1185,31 @@ if (LLcheck) then
     allocate(oldvalues(nvars))
     do j=1,nvars
       if (is_table) then
-        oldvalues(j) = ODB_setval(handle, setvars(j), values(j))
+        oldvalues(j) = ODB_setval(handle, setvars(j), values(j), using=using_it)
       else
-        oldvalues(j) = ODB_setval(handle, setvars(j), values(j), viewname=dtname)
+        oldvalues(j) = ODB_setval(handle, setvars(j), values(j), viewname=dtname, using=using_it)
       endif
     enddo
   endif
 
-  CALL fODB_checkviewreg(handle, ctrim(dtname), vhandle)
+  CALL fODB_checkviewreg(handle, ctrim(dtname), vhandle, using=using)
+
+  has_aggrfuncs = ODB_has_aggrfuncs(handle, dtname, ncols=iaggrcols, &
+       & phase_id=iphase_id, poolno=ipoolno, using=using)
+
+!  write(0,'(1x,a,2L3,3i12)') &
+!       & 'odb.F90: LLrecursion, has_aggrfuncs, iaggrcols, iphase_id, ipoolno = ',&
+!       & LLrecursion, has_aggrfuncs, iaggrcols, iphase_id, ipoolno
 
   if (has_PEvar) then
     allocate(nrowvec(npes))
 
-    vhandle = ODB_gethandle(handle, dtname)
-    CALL cODB_save_peinfo(vhandle, ireplicate, npes)
+    vhandle = ODB_gethandle(handle, dtname, using=using)
+    CALL cODB_save_peinfo(vhandle, ireplicate, npes, using_it)
 
     CALL cODB_mp_select(handle, ipoolno,&
      &ctrim(dtname), nrowvec, ncols, rc,&
-     &ctrim(CL_PEvar), npes, ireplicate)
+     &ctrim(CL_PEvar), npes, ireplicate, using_it)
 
     if (rc >= 0) then
       if (is_replicate) then
@@ -1217,7 +1234,39 @@ if (LLcheck) then
 
     deallocate(nrowvec)
   else
-    CALL cODB_select(handle, ipoolno, ctrim(dtname), nrows, ncols, rc)
+    if (has_aggrfuncs .and. iphase_id == 0 .and. ipoolno == -1 .and. .not.LLrecursion .and. my_it == 1) then
+      ipoolno_save = ipoolno
+      locNpools = db(handle)%locNpools
+      LLomp_okay = .not. OML_IN_PARALLEL() & ! Prevent nested OpenMP-parallelism
+                 & .AND. .not.present(using) ! and avoid already defined thread id
+      nrows = 0
+      irc = 0 ! Can't have "rc" in REDUCTION-clause, since it's already as the function RESULT
+!$OMP PARALLEL PRIVATE(npoolidx,ipoolno,iret,irows,icols,ZHOOK_OMP) &
+!$OMP&         REDUCTION(+:irc)                                        IF (LLomp_okay)
+      CALL DR_HOOK('ODB:ODB_SELECT>OMP-1',0,ZHOOK_OMP)
+!$OMP DO SCHEDULE(DYNAMIC)
+      do npoolidx=1,locNpools
+        ipoolno = db(handle)%poolidx(npoolidx)
+        iret = ODB_select(handle, dtname, irows, icols, poolno=ipoolno, &
+             &            recursion=.TRUE., inform_progress=LLinform_progress)
+        irc = irc + iret
+!        write(0,'(1x,a,4i12)') &
+!             & 'odb.F90[1]: ipoolno, iret, irows, icols = ',ipoolno, iret, irows, icols
+      enddo
+!$OMP END DO
+      CALL DR_HOOK('ODB:ODB_SELECT>OMP-1',1,ZHOOK_OMP)
+!$OMP END PARALLEL
+      rc = irc
+      ipoolno = ipoolno_save
+      irc = ODB_getsize(handle, dtname, nrows, ncols, poolno=ipoolno) ! Get reliable "nrows" & "ncols"
+!      write(0,'(1x,a,4i12)') &
+!           & 'odb.F90> ipoolno,  rc , nrows, ncols = ',ipoolno,  rc , nrows, ncols
+      iphase_id = -1 ! To avoid calling ODB_get/ODB_put below again
+    else ! i.e. .NOT. (has_aggrfuncs .and. iphase_id == 0 .and. ipoolno == -1 .and. .not.LLrecursion .and. my_it == 1)
+      i_inform_progress = 0
+      if (LLinform_progress) i_inform_progress = 1
+      CALL cODB_select(handle, ipoolno, ctrim(dtname), nrows, ncols, rc, i_inform_progress, using_it)
+    endif
   endif
 
   if (rc < 0) then
@@ -1227,12 +1276,90 @@ if (LLcheck) then
     goto 99999
   endif
 
+  if (has_aggrfuncs .and. nrows > 0 .and. ncols > 0) then
+
+    if (has_aggrfuncs .and. iphase_id == 0) then
+    ! Perform phase#0 processing of aggregate functions and save results into intermediate data structure
+    ! Cancel original data indices, but keep intermediate C-structures (pf->tmp) untouched
+    ! Perform pool-by-pool, if ipoolno = -1 (else-block)
+    ! Normally called recursively i.e. ipoolno is > 0
+
+      ngrp = 0 ! Total no. of rows AFTER aggregate phase#0
+      icols = ncols
+      locNpools = db(handle)%locNpools
+
+!      write(0,'(1x,a,4i12)') &
+!           & 'odb.F90[2]: nrows, ncols, ipoolno, locNpools = ',&
+!           &           nrows, ncols, ipoolno, locNpools
+
+      LLswapout = (db(handle)%io_method == 5)
+      if (ipoolno > 0) then
+        irows = nrows
+        ira = ODB_lda(irows)
+        allocate(dtmp(1:ira,0:icols))
+        igrp = ODB_get(handle, dtname, dtmp, irows, ncols=icols, poolno=ipoolno, &
+             & sorted=.FALSE., process_select_distinct=.FALSE.) ! Do aggr. phase#0
+!        write(0,'(1x,a,5i12)') &
+!             & 'odb.F90[2]: ipoolno, ira, igrp, irows, icols =',ipoolno, ira, igrp, irows, icols
+        if (igrp > 0) then
+          ngrp = ngrp + igrp
+          rc = ODB_put(handle, dtname, dtmp, igrp, ncols=icols, poolno=ipoolno, &
+             & store_intermed=.TRUE.,using=1) ! Now tid#1 can access this again
+        endif
+        deallocate(dtmp)
+        if (LLswapout) then ! Saves plenty of memory in aggregate func calc
+          rc = ODB_swapout(handle, dtname, poolno=ipoolno, delete_intermed=.FALSE.)
+        else
+          rc = ODB_cancel(handle, dtname, poolno=ipoolno, delete_intermed=.FALSE.)
+        endif
+      else ! ipoolno = -1
+        ipoolno_save = ipoolno
+        LLomp_okay = .not. OML_IN_PARALLEL() & ! Prevent nested OpenMP-parallelism
+                   & .AND. .not.present(using) ! and avoid already defined thread id
+!$OMP PARALLEL PRIVATE(npoolidx,ipoolno,iret,irows,icols,dtmp,ira,igrp,ZHOOK_OMP) &
+!$OMP&         REDUCTION(+:ngrp)                                                     IF (LLomp_okay)
+      CALL DR_HOOK('ODB:ODB_SELECT>OMP-2',0,ZHOOK_OMP)
+!$OMP DO SCHEDULE(DYNAMIC)
+        do npoolidx=1,locNpools
+          ipoolno = db(handle)%poolidx(npoolidx)
+          irows = 0
+          iret = ODB_getsize(handle, dtname, irows, icols, nra=ira, poolno=ipoolno)
+          if (irows > 0) then
+!            write(0,'(1x,a,5i12)') &
+!                 & 'odb.F90:[1] ipoolno, ira, iret, irows, icols =',ipoolno, ira, iret, irows, icols
+            allocate(dtmp(1:ira,0:icols))
+            igrp = ODB_get(handle, dtname, dtmp, irows, ncols=icols, poolno=ipoolno, &
+                 & sorted=.FALSE., process_select_distinct=.FALSE.) ! Do aggr. phase#0
+!            write(0,'(1x,a,5i12)') &
+!                 & 'odb.F90:[2] ipoolno, ira, igrp, irows, icols =',ipoolno, ira, igrp, irows, icols
+            ngrp = ngrp + igrp
+            iret = ODB_put(handle, dtname, dtmp, igrp, ncols=icols, poolno=ipoolno, &
+                 & store_intermed=.TRUE.,using=1) ! Now tid#1 can access this again
+            deallocate(dtmp)
+          endif
+          if (LLswapout) then ! Saves plenty of memory in aggregate func calc
+            iret = ODB_swapout(handle, dtname, poolno=ipoolno, delete_intermed=.FALSE.)
+          else
+            iret = ODB_cancel(handle, dtname, poolno=ipoolno, delete_intermed=.FALSE.)
+          endif
+        enddo
+!$OMP END DO
+      CALL DR_HOOK('ODB:ODB_SELECT>OMP-2',1,ZHOOK_OMP)
+!$OMP END PARALLEL
+        ipoolno = ipoolno_save
+      endif
+
+      rc = ngrp
+      nrows = rc
+    endif
+  endif
+
   if (has_vars) then
     do j=1,nvars
       if (is_table) then
-        dummy = ODB_setval(handle, setvars(j), oldvalues(j))
+        dummy = ODB_setval(handle, setvars(j), oldvalues(j), using=using_it)
       else
-        dummy = ODB_setval(handle, setvars(j), oldvalues(j), viewname=dtname)
+        dummy = ODB_setval(handle, setvars(j), oldvalues(j), viewname=dtname, using=using_it)
       endif
     enddo
     deallocate(oldvalues)
@@ -1251,27 +1378,36 @@ if (db_trace) then
   CALL cODB_trace(handle, 0,'ODB_select:'//dtname, info, 3)
 endif
 99999 continue
-IF (LHOOK) CALL DR_HOOK('ODB:ODB_SELECT',1,ZHOOK_HANDLE)
+IF (LHOOK .and. .not.LLrecursion) CALL DR_HOOK('ODB:ODB_SELECT',1,ZHOOK_HANDLE)
 END FUNCTION ODB_select
 
 
 
-FUNCTION ODB_cancel(handle, dtname, poolno) RESULT(rc)
+FUNCTION ODB_cancel(handle, dtname, poolno, delete_intermed, using) RESULT(rc)
 INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
-INTEGER(KIND=JPIM), intent(in), optional :: poolno
-INTEGER(KIND=JPIM) :: rc, ipoolno, info(2)
+INTEGER(KIND=JPIM), intent(in), optional :: poolno, using
+logical, intent(in), optional :: delete_intermed
+INTEGER(KIND=JPIM) :: rc, ipoolno, info(4), idel, using_it
 REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_CANCEL',0,ZHOOK_HANDLE)
 
 rc = 0
-if (check(handle, 'ODB_cancel')) then
+if (odbHcheck(handle, 'ODB_cancel')) then
   ipoolno = get_poolno(handle, poolno)
-  CALL cODB_cancel(handle, ipoolno, ctrim(dtname), rc)
+  idel = 1
+  if (present(delete_intermed)) then
+    if (.not.delete_intermed) idel = 0
+  endif
+  using_it = 0
+  if (present(using)) using_it = using
+  CALL cODB_cancel(handle, ipoolno, ctrim(dtname), rc, idel, using_it)
   if (db_trace) then
     info(1) = ipoolno
     info(2) = rc
-    CALL cODB_trace(handle, -1,'ODB_cancel:'//dtname, info, 2)
+    info(3) = idel
+    info(4) = using_it
+    CALL cODB_trace(handle, -1,'ODB_cancel:'//dtname, info, size(info))
   endif
   if (rc < 0) then
     CALL ODB_abort('ODB_cancel',&
@@ -1287,14 +1423,14 @@ END FUNCTION ODB_cancel
 
 
 
-FUNCTION ODB_swapout(handle, dtname, poolno, save, repack) RESULT(rc)
+FUNCTION ODB_swapout(handle, dtname, poolno, save, repack, delete_intermed, using) RESULT(rc)
 implicit none
 INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
-INTEGER(KIND=JPIM), intent(in), optional :: poolno
-logical, intent(in), optional :: save, repack
+INTEGER(KIND=JPIM), intent(in), optional :: poolno, using
+logical, intent(in), optional :: save, repack, delete_intermed
 INTEGER(KIND=JPIM) :: rc, rctot, j, ntables
-INTEGER(KIND=JPIM) :: ipoolno, isave, info(2), idummy_arr(1), ilen, ilen_table
+INTEGER(KIND=JPIM) :: ipoolno, isave, info(3), idummy_arr(1), ilen, ilen_table, idel, using_it
 logical is_table, LLslow, LLrepack
 character(len=maxvarlen), allocatable :: cltable(:)
 character(len=maxvarlen) CLname
@@ -1311,7 +1447,7 @@ endif
 rc = 0
 !if (.not. is_table) goto 99999
 
-if (check(handle, 'ODB_swapout')) then
+if (odbHcheck(handle, 'ODB_swapout')) then
   ipoolno = get_poolno(handle, poolno)
   isave = 0              ! By default: Do NOT save
   if (present(save)) then
@@ -1321,10 +1457,20 @@ if (check(handle, 'ODB_swapout')) then
   if (present(repack)) then
     LLrepack = repack .and. (isave == 1 .and. db(handle)%io_method == 4)
   endif
+
+  idel = 1
+  if (present(delete_intermed)) then
+    if (.not.delete_intermed) idel = 0
+  endif
+
+  using_it = 0
+  if (present(using)) using_it = using
+
   if (db(handle)%readonly) isave = 0 ! Prevent saving, but proceed with memory release
   if (db_trace) then
     info(1) = isave
     info(2) = ipoolno
+    info(3) = idel
     CALL cODB_trace(handle, 1, 'ODB_swapout:'//dtname,&
      &info, size(info))
   endif
@@ -1332,7 +1478,7 @@ if (check(handle, 'ODB_swapout')) then
   rctot = 0
   if (is_table) then
     if (LLrepack) rc = ODB_pack(handle, ctrim(dtname), ipoolno)
-    CALL cODB_swapout(handle, ipoolno, ctrim(dtname), isave, 0, rc)
+    CALL cODB_swapout(handle, ipoolno, ctrim(dtname), isave, rc, idel, using_it)
     if (isave == 1) then
       CALL newio_flush32(handle, ipoolno, enforce, 1, trim(dtname), rc) ! puts THIS table to disk, if not already
     endif
@@ -1343,7 +1489,7 @@ if (check(handle, 'ODB_swapout')) then
     ntables = ODB_getnames(handle, '*', 'table', cltable)
     do j=1,ntables
       if (LLrepack) rc = ODB_pack(handle, ctrim(cltable(j)), ipoolno)
-      CALL cODB_swapout(handle, ipoolno, ctrim(cltable(j)), isave, 0, rc)
+      CALL cODB_swapout(handle, ipoolno, ctrim(cltable(j)), isave, rc, idel, using_it)
       if (rc < 0) then
         CLname = cltable(j)
         goto 99
@@ -1357,9 +1503,10 @@ if (check(handle, 'ODB_swapout')) then
     ntables = ODB_getnames(handle, dtname, 'table')
     allocate(cltable(ntables))
     ntables = ODB_getnames(handle, dtname, 'table', cltable)
+    CALL cODB_cancel(handle, ipoolno, ctrim(dtname), rc, idel, using_it)
     do j=1,ntables
       if (LLrepack) rc = ODB_pack(handle, ctrim(cltable(j)), ipoolno)
-      CALL cODB_swapout(handle, ipoolno, ctrim(cltable(j)), isave, 0, rc)
+      CALL cODB_swapout(handle, ipoolno, ctrim(cltable(j)), isave, rc, idel, using_it)
       if (rc < 0) then
         CLname = cltable(j)
         goto 99
@@ -1411,47 +1558,6 @@ endif
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_SWAPOUT',1,ZHOOK_HANDLE)
 END FUNCTION ODB_swapout
 
-
-FUNCTION ODB_getsize(handle, dtname, nrows, ncols, nra, poolno) RESULT(rc)
-INTEGER(KIND=JPIM), intent(in)           :: handle
-INTEGER(KIND=JPIM), intent(out)          :: nrows, ncols
-character(len=*), intent(in)  :: dtname
-INTEGER(KIND=JPIM), intent(out), optional:: nra
-INTEGER(KIND=JPIM), intent(in), optional :: poolno
-INTEGER(KIND=JPIM) :: rc, ipoolno, info(5), irecur
-REAL(KIND=JPRB) ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ODB:ODB_GETSIZE',0,ZHOOK_HANDLE)
-
-rc = 0
-nrows = 0
-ncols = 0
-if (check(handle, 'ODB_getsize')) then
-  ipoolno = get_poolno(handle, poolno)
-  CALL fODB_checkviewreg(handle, ctrim(dtname), rc)
-  irecur = 0
-  CALL cODB_getsize(handle, ipoolno, ctrim(dtname), nrows, ncols, irecur, rc)
-  if (db_trace) then
-    info(1) = ipoolno
-    info(2) = rc
-    info(3) = nrows
-    info(4) = ncols
-    info(5) = ODB_lda(nrows)
-    CALL cODB_trace(handle, -1,'ODB_getsize:'//dtname, info, 5)
-  endif
-  if (rc < 0) then
-    CALL ODB_abort('ODB_getsize',&
-     &'Cannot get sizes of VIEW/TABLE="'//&
-     &trim(dtname)//'"',&
-     &rc)
-    goto 99999
-  endif
-endif
-if (present(nra)) then
-  nra = ODB_lda(nrows)
-endif
-99999 continue
-IF (LHOOK) CALL DR_HOOK('ODB:ODB_GETSIZE',1,ZHOOK_HANDLE)
-END FUNCTION ODB_getsize
 
 FUNCTION ODB_distribute_vecreal8(s, target) RESULT(rc)
 REAL(KIND=JPRB), intent(inout) :: s(:)
@@ -1610,9 +1716,8 @@ character(len=*), intent(in) :: dbname
 INTEGER(KIND=JPIM), intent(out) :: rc
 INTEGER(KIND=JPIM) :: j, npoolidx, is_new, is_readonly, jtbl, iret
 INTEGER(KIND=JPIM) :: glbNpools, locNpools, ntables, naid, io_grpsize
-INTEGER(KIND=JPIM) :: tmp(2), io_openmp, ichunk
+INTEGER(KIND=JPIM) :: tmp(2), io_openmp, ichunk, iadd_vars
 INTEGER(KIND=JPIM) :: pool_excess, io_method_updated
-character(len=maxstrlen) a_out
 REAL(KIND=JPRB) ZHOOK_HANDLE, zwaltim(2), zsum_datavolume
 REAL(KIND=JPRB), allocatable :: zdv(:)
 INTEGER(KIND=JPIM), allocatable :: io_order(:)
@@ -1620,17 +1725,11 @@ INTEGER(KIND=JPIM), allocatable :: iconsider(:)
 character(len=maxvarlen), allocatable :: CLtables(:)
 REAL(KIND=JPRB), external    :: util_walltime
 INTEGER(KIND=JPIM), external :: get_max_threads
+logical :: LLrewrite_flags
 IF (LHOOK) CALL DR_HOOK('ODB:OPEN_DB',0,ZHOOK_HANDLE)
 
 rc = 0
-
-call getarg(0, a_out)
-call cODB_static_init(ctrim(a_out), trim(dbname), ODBMP_myproc, rc)
-
-if (rc < 0) then
-  CALL ODB_abort('open_db','Unrecognized database DB="'//trim(dbname)//'"',rc)
-  goto 99999
-endif
+LLrewrite_flags = .FALSE.
 
 call cODB_linkDB(dbname, rc)
 
@@ -1658,16 +1757,15 @@ if (.not. newdb) then
       CALL ODB_abort('open_db',&
        &'Inconsistent no. of tables (part#1), DB="'//&
        &trim(dbname)//'"',&
-       &rc)
-      rc = -2
-      goto 99999
+       &rc, really_abort=.FALSE.) ! bail out
+       if (.not. readonly) LLrewrite_flags = .TRUE.
+!      rc = -2
+!      goto 99999
     endif
     npools = glbNpools
   endif
 else
   CALL cODB_datetime(db(handle)%CreationDT(0), db(handle)%CreationDT(1))
-!         db(handle)%AnalysisDT(0) = 19700101 ! For the moment
-!         db(handle)%AnalysisDT(1) =        0 ! For the moment
   CALL cODB_analysis_datetime(&
    &db(handle)%AnalysisDT(0), db(handle)%AnalysisDT(1))
   CALL cODB_versions(db(handle)%Version_Major, db(handle)%Version_Minor)
@@ -1715,12 +1813,21 @@ if (newdb) is_new = 1
 
 CALL codb_init_poolmask(handle, db(handle)%name, glbNpools)
 
+iadd_vars = 1
 do j=1,locNpools
   npoolidx = db(handle)%poolidx(j)
-  CALL cODB_create_pool(handle, db(handle)%name, npoolidx, is_new, db(handle)%io_method, rc)
-  if (rc /= npoolidx) then
-    rc = -(1000 + abs(npoolidx))
-    goto 99999
+  if (readonly) then
+    CALL cODB_in_permanent_poolmask(handle, npoolidx, rc)
+  else
+    rc = 1
+  endif
+  if (rc == 1) then ! In R/O-mode initialize only those pools that are in permanent poolmask
+    CALL cODB_create_pool(handle, db(handle)%name, npoolidx, is_new, db(handle)%io_method, iadd_vars, rc)
+    if (rc /= npoolidx) then
+      rc = -(1000 + abs(npoolidx))
+      goto 99999
+    endif
+    iadd_vars = 0
   endif
 enddo
 
@@ -1733,24 +1840,27 @@ if (.not. newdb .and. .not. readonly) then
       CALL ODB_abort('open_db',&
        &'Inconsistent no. of tables (part#2), DB="'//&
        &trim(dbname)//'"',&
-       &rc)
-      rc = -4
-      goto 99999
+       &rc, really_abort=.FALSE.) ! bail out
+       LLrewrite_flags = .TRUE.
+!      rc = -4
+!      goto 99999
     endif
   endif
 endif
 
 db(handle)%inuse = .TRUE.
 db(handle)%newdb = newdb
-db(handle)%altered = .FALSE.
+db(handle)%altered = LLrewrite_flags
 db(handle)%iounit = iounit
 db(handle)%readonly = readonly
 
 is_readonly = 0
 if (readonly) is_readonly = 1
 
-if (newdb .and. .not.readonly) then
-  call cODB_print_flags_file(dbname, ODBMP_myproc, rc)
+if ((newdb .or. LLrewrite_flags) .and. .not.readonly) then
+  db(handle)%rewrite_flags = .TRUE.
+else
+  db(handle)%rewrite_flags = .FALSE.
 endif
 
 if (ODBMP_myproc == 1) then
@@ -1759,6 +1869,7 @@ if (ODBMP_myproc == 1) then
   write(0,*) 'inuse ? ',db(handle)%inuse
   write(0,*) 'newdb ? ',db(handle)%newdb
   write(0,*) 'readonly ? ',db(handle)%readonly
+  write(0,*) 'rewrite_flags-file ? ',db(handle)%rewrite_flags
   write(0,*) 'no. of global pools = ',db(handle)%glbNpools
   write(0,*) 'global max poolno = ',db(handle)%glbMaxpoolno
   write(0,*) 'no. of local pools = ',db(handle)%locNpools
@@ -2064,14 +2175,14 @@ INTEGER(KIND=JPIM) :: npools, j, npoolidx, ntables, naid, rc
 INTEGER(KIND=JPIM) :: glbNpools, locNpools, excess, is_new, is_readonly
 INTEGER(KIND=JPIM) :: old_glbNpools, old_locNpools, io_grpsize
 INTEGER(KIND=JPIM) :: idim1, idim2, idim3
-INTEGER(KIND=JPIM) :: j1, j2, j3, istart
+INTEGER(KIND=JPIM) :: j1, j2, j3, istart, iadd_vars
 logical ldummy, LL_copied
 INTEGER(KIND=JPIM), allocatable :: tmp2(:,:)
 INTEGER(KIND=JPIM), allocatable :: ioaid(:,:,:)
 REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_ADDPOOLS',0,ZHOOK_HANDLE)
 
-ldummy = check(handle, 'ODB_addpools')
+ldummy = odbHcheck(handle, 'ODB_addpools')
 
 !-- Initialize
 rc = db(handle)%glbNpools
@@ -2128,16 +2239,6 @@ enddo
 
 CALL codb_init_poolmask(handle, db(handle)%name, glbNpools)
 
-is_new = 1
-do j=old_locNpools+1,locNpools ! ... just for the NEW local pools
-  npoolidx = db(handle)%poolidx(j)
-  CALL cODB_create_pool(handle, db(handle)%name, npoolidx, is_new, db(handle)%io_method, rc)
-  if (rc /= npoolidx) then
-    rc = -(1000 + abs(npoolidx))
-    goto 99999
-  endif
-enddo
-
 ntables = db(handle)%ntables
 
 if (ODBMP_myproc == 1) then
@@ -2152,6 +2253,26 @@ if (present(maxpoolno))  maxpoolno = db(handle)%glbMaxpoolno
 
 is_readonly = 0
 if (db(handle)%readonly) is_readonly = 1
+
+iadd_vars = 1
+is_new = 1
+do j=old_locNpools+1,locNpools ! ... just for the NEW local pools
+  npoolidx = db(handle)%poolidx(j)
+  if (db(handle)%readonly) then
+    CALL cODB_in_permanent_poolmask(handle, npoolidx, rc)
+  else
+    rc = 1
+  endif
+  if (rc == 1) then ! In R/O-mode initialize only those pools that are in permanent poolmask
+    CALL cODB_create_pool(handle, db(handle)%name, npoolidx, is_new, db(handle)%io_method, iadd_vars, rc)
+    if (rc /= npoolidx) then
+      rc = -(1000 + abs(npoolidx))
+      goto 99999
+    endif
+    iadd_vars = 0
+  endif
+enddo
+
 is_new = 0
 if (db(handle)%newdb) is_new = 1
 
@@ -2256,7 +2377,7 @@ REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_PACK',0,ZHOOK_HANDLE)
 rc = 0
 ipack = 1
-if (check(handle, 'ODB_pack')) then
+if (odbHcheck(handle, 'ODB_pack')) then
   ipoolno = get_poolno(handle, poolno)
   ipack = 1
   CALL cODB_packer(handle, ipoolno, ctrim(dtname), ipack, rc)
@@ -2280,7 +2401,7 @@ INTEGER(KIND=JPIM) :: rc, ipoolno, ipack
 REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_UNPACK',0,ZHOOK_HANDLE)
 rc = 0
-if (check(handle, 'ODB_unpack')) then
+if (odbHcheck(handle, 'ODB_unpack')) then
   ipoolno = get_poolno(handle, poolno)
   ipack = 0
   CALL cODB_packer(handle, ipoolno, ctrim(dtname), ipack, rc)
@@ -2296,50 +2417,22 @@ IF (LHOOK) CALL DR_HOOK('ODB:ODB_UNPACK',1,ZHOOK_HANDLE)
 END FUNCTION ODB_unpack
 
 
-RECURSIVE FUNCTION ODB_gethandle(handle, dtname, addview) RESULT(rc)
-INTEGER(KIND=JPIM), intent(in)           :: handle
-character(len=*), intent(in)    :: dtname
-logical, intent(in), optional   :: addview
-INTEGER(KIND=JPIM) :: rc
-logical LLaddview
-!-- can't have Dr.Hook yet in (potentially) recursive routines
-!REAL(KIND=JPRB) ZHOOK_HANDLE
-!IF (LHOOK) CALL DR_HOOK('ODB:ODB_GETHANDLE',0,ZHOOK_HANDLE)
-rc = 0
-if (check(handle, 'ODB_gethandle')) then
-  LLaddview = .FALSE.
-  if (present(addview)) LLaddview = addview
-  CALL cODB_gethandle(handle, ctrim(dtname), rc)
-  if (LLaddview .and. rc <= 0) then
-    rc = ODB_addview(handle, dtname)
-    CALL cODB_gethandle(handle, ctrim(dtname), rc)
-  endif
-  if (rc <= 0) then
-    CALL ODB_abort('ODB_gethandle',&
-     &'Invalid VIEW/TABLE-handle for "'//trim(dtname)//'"',&
-     &rc)
-    goto 99999
-  endif
-endif
-99999 continue
-!-- can't have Dr.Hook yet in (potentially) recursive routines
-!IF (LHOOK) CALL DR_HOOK('ODB:ODB_GETHANDLE',1,ZHOOK_HANDLE)
-END FUNCTION ODB_gethandle
 
-FUNCTION ODB_release(handle, poolno) RESULT(rc)
+FUNCTION ODB_release(handle, poolno, delete_intermed) RESULT(rc)
 INTEGER(KIND=JPIM), intent(in)           :: handle
 INTEGER(KIND=JPIM), intent(in), optional :: poolno
+logical, intent(in), optional :: delete_intermed
 INTEGER(KIND=JPIM) :: rc, ipoolno, glbNpools, j
 INTEGER(KIND=JPIM) :: fast_physproc, xfast
 REAL(KIND=JPRB) ZHOOK_HANDLE
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_RELEASE',0,ZHOOK_HANDLE)
 rc = 0
-if (check(handle, 'ODB_release')) then
+if (odbHcheck(handle, 'ODB_release')) then
   !-- play safe and allow this routine for READONLY databases only
   if (db(handle)%readonly) then
     ipoolno = get_poolno(handle, poolno)
-    rc = ODB_swapout(handle, '*', poolno=ipoolno, save=.FALSE.)
+    rc = ODB_swapout(handle, '*', poolno=ipoolno, save=.FALSE., delete_intermed=delete_intermed)
     if (ipoolno == -1) then
       glbNpools = db(handle)%glbNpools
       do j=1,glbNpools

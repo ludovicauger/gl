@@ -895,7 +895,7 @@ ENDIF
 
 !*       1.6  GET SURFACE VARIABLES.
 
-! Not coded in the AD code (GPPBUF -> PGP via SC2RDG).
+! Not coded in the AD code 
 
 !*       1.5  MAP FACTOR AND SURFACE PRESSURE VARIABLES.
 

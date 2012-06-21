@@ -22,7 +22,7 @@ integer, intent(in) :: ifbHandle   ! feedback file handle
 integer inbytes,inwords,jidx       ! bufr stuff
 integer isubtyp   ! obs bufr type/subtype (available before decoding)
 integer iret              ! return codes of subroutines
-integer k1,k2,k3,jk
+integer k1,k2,k3,jk,iverb_orig
 real ztime
 character ctyp*50
 character*3 cerr          ! string to hold error code
@@ -176,8 +176,10 @@ loopsubsets : do jidx=1,nbset             ! Loop to expand subsets in product
          call abor1('buread: abort to avoid huge output (iverb>4)')
     if (iret>0) then
       print*,'buread:buxtract returns informative code=',iret
+      iverb_orig=iverb
       iverb=3     ! activate trace and redo the problematic obs
       call buxtract(isubtyp,iboxr,vals,ilen,iapp,ibox,iret)
+      iverb=iverb_orig
       call abor1('buread:buxtract requested soft abort, see file prtbox')
     endif
   endif

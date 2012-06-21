@@ -7,6 +7,9 @@
 
 /* Swap bytes : Thanks to Linux-file "/usr/include/bits/byteswap.h" for cleaness ;-) */
 
+/* Swap bytes in 8 bit value == does nothing; for convenience  */
+#define bswap8bits(x) (x)
+
 /* Swap bytes in 16 bit value.  */
 #define bswap16bits(x) \
      (  (((x) >> 8) & 0xff) \
@@ -29,6 +32,9 @@
       | (((x) & 0x0000000000ff0000ull) << 24) \
       | (((x) & 0x000000000000ff00ull) << 40) \
       | (((x) & 0x00000000000000ffull) << 56) )
+
+extern void swap1bytes_
+            (void *v, const int *vlen); /* 8-bit/1-byte word swap : does nothing; for convenience */
 
 extern void swap2bytes_
             (void *v, const int *vlen); /* 16-bit/2-byte word swap */

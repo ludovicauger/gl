@@ -129,7 +129,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CHECKINPUT',0,ZHOOK_HANDLE)
   If ( prof % zenangle > zenmax .Or. &
        & prof % zenangle < 0._JPRB          ) Then 
      errorstatus = errorstatus_fatal
-     Write( errMessage, '( "invalid zenith angle" )' ) 
+     Write( errMessage, '( "invalid zenith angle",F7.4,I3 )' ) prof % zenangle,coef%id_inst 
      Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
   End If
 
@@ -232,14 +232,14 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CHECKINPUT',0,ZHOOK_HANDLE)
 ! Endif
 
   ! CO2
-  If ( prof % co2_Data .And. coef % nco2 > 0) Then
-     If ( Any( prof % co2(1:firstlevel) > co2max ) .Or. &
-          & Any( prof % co2(1:firstlevel) < co2min )      ) Then 
-        errorstatus = errorstatus_fatal
-        Write( errMessage, '( "some invalid atmospheric CO2" )' ) 
-        Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     End If
-  Endif
+!  If ( prof % co2_Data .And. coef % nco2 > 0) Then
+!     If ( Any( prof % co2(1:firstlevel) > co2max ) .Or. &
+!          & Any( prof % co2(1:firstlevel) < co2min )      ) Then 
+!        errorstatus = errorstatus_fatal
+!        Write( errMessage, '( "some invalid atmospheric CO2" )' ) 
+!        Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+!     End If
+!  Endif
 
   ! cloud liquid water
   If ( prof % clw_Data ) Then
@@ -283,15 +283,18 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CHECKINPUT',0,ZHOOK_HANDLE)
 !       End If
 !    End If
 
-     If ( prof % co2_Data .And. coef % nco2 > 0) Then
-        ig = coef % fmv_gas_pos( gas_id_co2 )
-        If ( Any( prof % co2(1:firstlevel) > coef % lim_prfl_gmax(1:firstlevel, ig) ) .Or. &
-             & Any( prof % co2(1:firstlevel) < coef % lim_prfl_gmin(1:firstlevel, ig) ) ) Then 
-           errorstatus = errorstatus_warning
-           Write( errMessage, '( "some atmospheric CO2 outside coef. limits" )' ) 
-           Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        End If
-     End If
+!     If ( prof % co2_Data .And. coef % nco2 > 0) Then
+!        ig = coef % fmv_gas_pos( gas_id_co2 )
+!        If ( Any( prof % co2(1:firstlevel) > coef % lim_prfl_gmax(1:firstlevel, ig) ) .Or. &
+!             & Any( prof % co2(1:firstlevel) < coef % lim_prfl_gmin(1:firstlevel, ig) ) ) Then 
+!           errorstatus = errorstatus_warning
+!           print*,'CHECK_CO2_INPUT1:',prof % co2(1:firstlevel)
+!           print*,'CHECK_CO2_INPUT2:',coef % lim_prfl_gmin(1:firstlevel, ig)
+!           print*,'CHECK_CO2_INPUT3:',coef % lim_prfl_gmax(1:firstlevel, ig)
+!	   Write( errMessage, '( "some atmospheric CO2 outside coef. limits" )' ) 
+!           Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+!        End If
+!     End If
 
   End If
 

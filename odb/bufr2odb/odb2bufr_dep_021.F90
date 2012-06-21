@@ -549,11 +549,11 @@ do jhdr=1,nrows_hdr
 !                            Height
       values(i_010195+iptsub)=rvind
       if(body(jbody,j_obsvalue) /= rvind) then
-        values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.8065_JPRB
+        values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.80665_JPRB
       ENDIF
       values(i_225255+3+iptsub)=rvind
       if(body(jbody,j_fg_depar) /= rvind) then
-        values(i_225255+3+iptsub)=body(jbody,j_fg_depar)/9.8065_JPRB
+        values(i_225255+3+iptsub)=body(jbody,j_fg_depar)/9.80665_JPRB
       ENDIF
 
     case (   39 )
@@ -568,7 +568,7 @@ do jhdr=1,nrows_hdr
       elseif(body(jbody,j_vertco_type) == 2.0_JPRB) then
         values(i_010195+iptsub)=rvind
         if(body(jbody,j_press) /= rvind) then
-          values(i_010195+iptsub)=body(jbody,j_press)/9.8065_JPRB
+          values(i_010195+iptsub)=body(jbody,j_press)/9.80665_JPRB
         ENDIF
       ENDIF
 
@@ -619,79 +619,12 @@ do jhdr=1,nrows_hdr
 
         case (  110 )
 !                            Pressure
-          if(ii == 1 ) then   ! update number
-            if(i == 1 ) then
-              dep_val=update_1(jbody,k_initial)
-            elseif(i == 2 ) then
-              dep_val=update_1(jbody,k_hires)
-            elseif(i == 3 ) then
-              dep_val=update_1(jbody,k_lores)
-            elseif(i == 4 ) then
-              dep_val=update_1(jbody,k_final)
-            ENDIF
-
-          elseif(ii == 2 ) then
-            if(i == 1 ) then
-              dep_val=update_2(jbody,l_initial)
-            elseif(i == 2 ) then
-              dep_val=update_2(jbody,l_hires)
-            elseif(i == 3 ) then
-              dep_val=update_2(jbody,l_lores)
-            elseif(i == 4 ) then
-              dep_val=update_2(jbody,l_final)
-            ENDIF
-
-          elseif(ii == 3 ) then
-            if(i == 1 ) then
-              dep_val=update_3(jbody,n_initial)
-            elseif(i == 2 ) then
-              dep_val=update_3(jbody,n_hires)
-            elseif(i == 3 ) then
-              dep_val=update_3(jbody,n_lores)
-            elseif(i == 4 ) then
-              dep_val=update_3(jbody,n_final)
-            ENDIF
-
-          ENDIF
+          dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+iptsub)=dep_val
         case (   41 )
 !                            u wind component 10 m
 
-          if(ii == 1 ) then   ! update number
-            if(i == 1 ) then
-              dep_val=update_1(jbody,k_initial)
-            elseif(i == 2 ) then
-              dep_val=update_1(jbody,k_hires)
-            elseif(i == 3 ) then
-              dep_val=update_1(jbody,k_lores)
-            elseif(i == 4 ) then
-              dep_val=update_1(jbody,k_final)
-            ENDIF
-
-          elseif(ii == 2 ) then
-            if(i == 1 ) then
-              dep_val=update_2(jbody,l_initial)
-            elseif(i == 2 ) then
-              dep_val=update_2(jbody,l_hires)
-            elseif(i == 3 ) then
-              dep_val=update_2(jbody,l_lores)
-            elseif(i == 4 ) then
-              dep_val=update_2(jbody,l_final)
-            ENDIF
-
-          elseif(ii == 3 ) then
-            if(i == 1 ) then
-              dep_val=update_3(jbody,n_initial)
-            elseif(i == 2 ) then
-              dep_val=update_3(jbody,n_hires)
-            elseif(i == 3 ) then
-              dep_val=update_3(jbody,n_lores)
-            elseif(i == 4 ) then
-              dep_val=update_3(jbody,n_final)
-            ENDIF
-
-          ENDIF
-
+          dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+1+iptsub)=dep_val
 
 
@@ -699,126 +632,23 @@ do jhdr=1,nrows_hdr
 !                            v wind component 10 m
 
 
-          if(ii == 1 ) then   ! update number
-            if(i == 1 ) then
-              dep_val=update_1(jbody,k_initial)
-            elseif(i == 2 ) then
-              dep_val=update_1(jbody,k_hires)
-            elseif(i == 3 ) then
-              dep_val=update_1(jbody,k_lores)
-            elseif(i == 4 ) then
-              dep_val=update_1(jbody,k_final)
-            ENDIF
-
-          elseif(ii == 2 ) then
-            if(i == 1 ) then
-              dep_val=update_2(jbody,l_initial)
-            elseif(i == 2 ) then
-              dep_val=update_2(jbody,l_hires)
-            elseif(i == 3 ) then
-              dep_val=update_2(jbody,l_lores)
-            elseif(i == 4 ) then
-              dep_val=update_2(jbody,l_final)
-            ENDIF
-
-          elseif(ii == 3 ) then
-            if(i == 1 ) then
-              dep_val=update_3(jbody,n_initial)
-            elseif(i == 2 ) then
-              dep_val=update_3(jbody,n_hires)
-            elseif(i == 3 ) then
-              dep_val=update_3(jbody,n_lores)
-            elseif(i == 4 ) then
-              dep_val=update_3(jbody,n_final)
-            ENDIF
-
-          ENDIF
-
+          dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+2+iptsub)=dep_val
 
         case (    1 )
 !                            Height
 
 
-          if(ii == 1 ) then   ! update number
-            if(i == 1 ) then
-              dep_val=update_1(jbody,k_initial)
-            elseif(i == 2 ) then
-              dep_val=update_1(jbody,k_hires)
-            elseif(i == 3 ) then
-              dep_val=update_1(jbody,k_lores)
-            elseif(i == 4 ) then
-              dep_val=update_1(jbody,k_final)
-            ENDIF
-
-          elseif(ii == 2 ) then
-            if(i == 1 ) then
-              dep_val=update_2(jbody,l_initial)
-            elseif(i == 2 ) then
-              dep_val=update_2(jbody,l_hires)
-            elseif(i == 3 ) then
-              dep_val=update_2(jbody,l_lores)
-            elseif(i == 4 ) then
-              dep_val=update_2(jbody,l_final)
-            ENDIF
-
-          elseif(ii == 3 ) then
-            if(i == 1 ) then
-              dep_val=update_3(jbody,n_initial)
-            elseif(i == 2 ) then
-              dep_val=update_3(jbody,n_hires)
-            elseif(i == 3 ) then
-              dep_val=update_3(jbody,n_lores)
-            elseif(i == 4 ) then
-              dep_val=update_3(jbody,n_final)
-            ENDIF
-
-          ENDIF
-
+          dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+3+iptsub)=rvind
           if(dep_val /= rvind) then
-            values(i_225255+3+iptsub)=dep_val/9.8065_JPRB
+            values(i_225255+3+iptsub)=dep_val/9.80665_JPRB
           ENDIF
 
         case (   39 )
 !                            Temperature 2 m
 
-          if(ii == 1 ) then   ! update number
-            if(i == 1 ) then
-              dep_val=update_1(jbody,k_initial)
-            elseif(i == 2 ) then
-              dep_val=update_1(jbody,k_hires)
-            elseif(i == 3 ) then
-              dep_val=update_1(jbody,k_lores)
-            elseif(i == 4 ) then
-              dep_val=update_1(jbody,k_final)
-            ENDIF
-
-          elseif(ii == 2 ) then
-            if(i == 1 ) then
-              dep_val=update_2(jbody,l_initial)
-            elseif(i == 2 ) then
-              dep_val=update_2(jbody,l_hires)
-            elseif(i == 3 ) then
-              dep_val=update_2(jbody,l_lores)
-            elseif(i == 4 ) then
-              dep_val=update_2(jbody,l_final)
-            ENDIF
-
-          elseif(ii == 3 ) then
-            if(i == 1 ) then
-              dep_val=update_3(jbody,n_initial)
-            elseif(i == 2 ) then
-              dep_val=update_3(jbody,n_hires)
-            elseif(i == 3 ) then
-              dep_val=update_3(jbody,n_lores)
-            elseif(i == 4 ) then
-              dep_val=update_3(jbody,n_final)
-            ENDIF
-
-          ENDIF
-
-
+          dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+4+iptsub)=dep_val
 
 
@@ -883,7 +713,7 @@ do jhdr=1,nrows_hdr
 !                            Height
       values(i_225255+3+iptsub)=rvind
       if(body(jbody,j_an_depar) /= rvind) then
-        values(i_225255+3+iptsub)=body(jbody,j_an_depar)/9.8065_JPRB
+        values(i_225255+3+iptsub)=body(jbody,j_an_depar)/9.80665_JPRB
       ENDIF
 
     case (   39 )
@@ -900,7 +730,7 @@ do jhdr=1,nrows_hdr
       elseif(body(jbody,j_vertco_type) == 2.0_JPRB) then
         values(i_010195+iptsub)=rvind
         if(body(jbody,j_press) /= rvind) then
-          values(i_010195+iptsub)=body(jbody,j_press)/9.8065_JPRB
+          values(i_010195+iptsub)=body(jbody,j_press)/9.80665_JPRB
         ENDIF
       ENDIF
 

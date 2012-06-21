@@ -124,6 +124,16 @@ elseif ((ireptyp==53).or.(ireptyp==51)) then
   nbmess=jj
   if (jj/=iTb+iDz+iPwc) call abor1('Error - bucoord tovs index mismatch')
 
+! GPSRO data : Vertical coordinate is IMPACT PARAMETER, i.e. distance from
+!   centre of Earth in metres
+elseif (ireptyp==250) then   
+
+  do jj=1,nbmess
+    ico=icode(idxdat(jj),1)
+    if (ico==15037) zverco(jj)=zval(idxdat(jj)-ioffset,1)
+  enddo
+
+
 !    General in-situ data:
 !    Delete pressure data and use it as coordinate for subsequent data
 !    (for layer data, use average of the 2 pressures that follow each other)

@@ -48,6 +48,8 @@ SUBROUTINE SUFPGRIB
 !        Modified : 00-02-16  T. Stockdale - seasonal stream
 !        Modified : 01-05-31  D. Richardson - multi-analysis stream
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        S. Serrar    : 05-06-23 missing values to -9999.
+!                       (in case section 3 defined for GRIB)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -209,7 +211,7 @@ ENDDO
 
 !*       1.5   INTEGER BLOCK 3
 MSEC3(1)=0
-MSEC3(2)=0
+MSEC3(2)=-9999
 
 !*       1.6   INTEGER BLOCK 4
 DO J=1,42
@@ -237,7 +239,7 @@ ENDDO
 
 !*       1.8   REAL BLOCK 3
 SSEC3(1)=0._JPRB
-SSEC3(2)=0._JPRB
+SSEC3(2)=-9999._JPRB
 
 !     ------------------------------------------------------------------
 

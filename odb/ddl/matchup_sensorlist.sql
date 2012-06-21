@@ -1,14 +1,13 @@
 //
 //-- ODB/SQL file 'matchup_sensorlist.sql'
 //
-//   Last updated:  28-Jan-2005
+//   Last updated:  16-Aug-2006
 //
 
 READONLY;
 
 SET $obstype = -1;
 SET $codetype = -1;
-SET $sensor = -1;
 
 CREATE VIEW matchup_sensorlist AS
   SELECT DISTINCT tslot, sensor

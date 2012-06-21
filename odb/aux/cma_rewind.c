@@ -1,4 +1,5 @@
 #include "cmaio.h"
+#include "cdrhook.h"
 
 FORTRAN_CALL void 
 cma_rewind_(integer4 *unit,
@@ -7,6 +8,7 @@ cma_rewind_(integer4 *unit,
   int rc = 0;
   int index = IOINDEX(*unit);
   /* int bin = IOBIN(*unit); */ /* Ignored, since ALL will be rewound */
+  DRHOOK_START(cma_rewind_);
 
   if (iostuff_debug) fprintf(stderr,"cma_rewind(%d) ",*unit);
 
@@ -20,7 +22,8 @@ cma_rewind_(integer4 *unit,
       for (j=0; j<numbins; j++) {
 	IObin *pbin = &pcmaio->io.bin[j];
 	
-	if (pcmaio->io.scheme == none || pcmaio->io.scheme == internal) {
+	if ( ((pcmaio->io.scheme & none) == none) || 
+	     ((pcmaio->io.scheme & internal) == internal) ) {
 	  FILE *fp = pbin->fp;
 	  
 	  /* Safe to seek at the beginning since regular, non-piped I/O */
@@ -31,8 +34,8 @@ cma_rewind_(integer4 *unit,
 	}
 	else {
 	  integer4 retc;
-	  char *file = IOstrdup(pcmaio->io.logical_name);
-	  char *mode = pcmaio->io.read_only ? "r" : "w";
+	  char *file = IOstrdup(pcmaio->io.logical_name, NULL);
+	  const char *mode = pcmaio->io.read_only ? "r" : "w";
 	  
 	  cma_close_(unit, &retc);
 	  rc = retc;
@@ -42,9 +45,10 @@ cma_rewind_(integer4 *unit,
 	    rc = retc;
 	    if (rc == 0) {
 	      FREE(file);
-	      break;
+	      break; /* for (j=0; j<numbins; j++) */
 	    }
 	  }
+	  FREE(file);
 	}
       } /* for (j=0; j<numbins; j++) */
     }
@@ -61,4 +65,5 @@ cma_rewind_(integer4 *unit,
   if (iostuff_debug) fprintf(stderr," : rc=%d\n",rc);
 
   *retcode = rc;
+  DRHOOK_END(0);
 }

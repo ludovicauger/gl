@@ -20,7 +20,8 @@ character (len=60)  :: carea       ! string holding area def
 character (len=80)  :: cline       ! string holding area def
 logical lfound                     ! true if areaname found in table
 logical llbufr                     ! true if data is in BUFR format
-integer jj,jk,inb,jl1,jl2,iodbpartype,iitmloc
+logical llairs                     ! true if data is NASA-1 (AIRS)
+integer jj,jk,inb,jl1,jl2,iodbpartype,iins,ilayer_t, ilayer_b
 integer iauxcodetype(100),iauxodbcodetype(100)
 integer iauxnbtyp,iodbnbtyp,idimmin,idimmax
 integer, allocatable :: ichannel(:)
@@ -104,6 +105,8 @@ if (inb<4) then   ! area specified by string
                      sta(idx)%east,sta(idx)%west,lfound)
   if (.not.lfound) call abor1('inisoftdef: unknown area name')
   sta(idx)%areatag=carea
+  if ((trim(carea)=='InRSmask' .or. trim(carea)=='OutRSmask') .and. .not.lrsmaskfile)  & 
+  call abor1('inisoftdef: areas InRSmask/OutRSmask require radiosonde_mask file')
 else  ! area specified by numerical N/S/E/W after the key
   sta(idx)%areatag='??? '
   if (inb==4) then   ! no layer
@@ -118,7 +121,6 @@ else  ! area specified by numerical N/S/E/W after the key
    endif
 endif
 
-if (sta(idx)%vmin>sta(idx)%vmax) call abor1('Error inisoftdef:impossible layer')
 
 if (iverb>3) print*,'inisoftdef: processing spec: types'
 read(iunit,err=992,end=992,fmt='(a80)') cline
@@ -238,15 +240,15 @@ if ( (sta(idx)%nbitm<1).or.(sta(idx)%nbitm>100) ) &
 allocate( sta(idx)%itm(sta(idx)%nbitm) )   ! list of items
 read(cline,err=992,end=992,fmt=*) ckey, &
   (sta(idx)%itm(jk),jk=1,sta(idx)%nbitm)
-do jk=1,sta(idx)%nbitm
-  iitmloc=ifbkloc(sta(idx)%itm(jk))
-  if ( iitmloc>nbfbk_real+nbfbk_int+nvirtual .or. iitmloc <1 ) then
-    print*,'inisoftdef: read itemlist=',(sta(idx)%itm(jj),jj=1,sta(idx)%nbitm)
-    print*,'inisoftdef: item indices should be between 1 and ', &
-     & nbfbk_real+nbfbk_int+nvirtual
-    call abor1('Error inisoftdef: impossible item list')
-  endif
-enddo
+if (lupdstat) then
+  do jk=1,sta(idx)%nbitm
+    if ( (sta(idx)%itm(jk) < 1) .or. (ifbkloc(sta(idx)%itm(jk)) == nindef) ) then
+      print*,'inisoftdef: read itemlist=',(sta(idx)%itm(jj),jj=1,sta(idx)%nbitm)
+      print*,'inisoftdef: item indices is not recognised '
+      call abor1('Error inisoftdef: impossible item list')
+    endif
+  enddo
+endif
 
 if (iverb>3) print*,'inisoftdef: processing spec: instrument'
 read(iunit,err=992,end=992,fmt='(a80)') cline
@@ -376,9 +378,9 @@ backspace(iunit)
 if (ckey=='coorditem=') then
   if (iverb>3) print*,'inisoftdef: processing spec: coorditem'
   read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%coorditem
-  if ((sta(idx)%coorditem<1).or.(sta(idx)%coorditem>nbfbk_real+nbfbk_int+nvirtual)) then
+  if (lupdstat.and.((sta(idx)%coorditem<1).or.(ifbkloc(sta(idx)%coorditem) == nindef))) then
     print*,'inisoftdef: read coordinate item=',sta(idx)%coorditem
-    print*,'inisoftdef: item indices should be between 1 and ',nbfbk_real+nbfbk_int+nvirtual
+    print*,'inisoftdef: item indices is not recognised '
     call abor1('Error inisoftdef: impossible choice of coordinate item')
   endif
   if ((sta(idx)%coorditem>0).and.(sta(idx)%nbbin==0)) &
@@ -388,7 +390,34 @@ if (ckey=='coorditem=') then
 endif
 
 
+iins=sta(idx)%instrum(1) ! instrument type
+if  (iins==78411) then
+  llairs=.true.
+else
+  llairs=.false.
+endif 
 
+loffset(idx)=0.  ! secure default
+if (sta(idx)%vmin>sta(idx)%vmax) call abor1('Error inisoftdef:impossible layer')
+if (sta(idx)%vmin /= -abs(rindef)) then
+  if (llairs) then
+    loffset(idx)=mairsindex(nint(sta(idx)%vmin))-1  ! offset wrt 1st channel
+  elseif (sta(idx)%typ(1)==206) then 
+    ! For ozone we write layer number, not pressure value
+    ilayer_t=0   ! default
+    satpidloop_t: do jj=1,isatpnbids
+      if (iins==isatpinstrid(jj) .and. &
+         nint(sta(idx)%vmin) >= satplower(jj) .and. nint(sta(idx)%vmin) < satpupper(jj) .and. &
+         (isatpparam(jj)==sta(idx)%nbpar .or. isatpparam(jj)==99999)) then
+        ilayer_t=isatpbin(jj)
+        exit satpidloop_t
+      endif
+    enddo satpidloop_t
+    loffset(idx)=ilayer_t-1
+  else
+    loffset(idx)=nint(sta(idx)%vmin)-1  ! offset wrt 1st channel
+  endif
+endif
 
 
 sta(idx)%sizebin2=0.  ! secure default
@@ -441,9 +470,9 @@ backspace(iunit)
 if (ckey=='coorditem2=') then
   if (iverb>3) print*,'inisoftdef: processing spec: coorditem2'
   read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%coorditem2
-  if ((sta(idx)%coorditem2<1).or.(sta(idx)%coorditem2>nbfbk_real+nbfbk_int+nvirtual)) then
+  if ((sta(idx)%coorditem2<1).or.(ifbkloc(sta(idx)%coorditem2) == nindef)) then
     print*,'inisoftdef: read coordinate item 2=',sta(idx)%coorditem2
-    print*,'inisoftdef: item indices should be between 1 and ',nbfbk_real+nbfbk_int+nvirtual
+    print*,'inisoftdef: item indices is not recognised '
     call abor1('Error inisoftdef: impossible choice of coordinate item 2')
   endif
   if ((sta(idx)%coorditem2>0).and.(sta(idx)%nbbin2==0)) &
@@ -491,6 +520,24 @@ if (ckey=='nbbin3=') then
       print*,'inisoftdef: read number of bins3=',sta(idx)%nbbin3
       call abor1('Error inisoftdef: number of bins3 does not look reasonable')
     endif
+    if (sta(idx)%vmin /= -abs(rindef)) then
+      if (llairs) then
+        sta(idx)%nbbin3=mairsindex(nint(sta(idx)%vmax))-mairsindex(nint(sta(idx)%vmin))+1
+      elseif (sta(idx)%typ(1)==206) then 
+        ilayer_b=0   ! default
+        satpidloop_b: do jj=1,isatpnbids
+          if (iins==isatpinstrid(jj) .and. &
+             nint(sta(idx)%vmax) >= satplower(jj) .and. nint(sta(idx)%vmax) < satpupper(jj) .and. &
+             (isatpparam(jj)==sta(idx)%nbpar .or. isatpparam(jj)==99999)) then
+            ilayer_b=isatpbin(jj)
+            exit satpidloop_b
+          endif
+        enddo satpidloop_b
+        sta(idx)%nbbin3=ilayer_b-ilayer_t+1
+      else
+        sta(idx)%nbbin3=nint(sta(idx)%vmax)-nint(sta(idx)%vmin)+1
+      endif
+    endif 
   endif
 endif
 
@@ -502,9 +549,9 @@ backspace(iunit)
 if (ckey=='coorditem3=') then
   if (iverb>3) print*,'inisoftdef: processing spec: coorditem3'
   read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%coorditem3
-  if ((sta(idx)%coorditem3<0).or.(sta(idx)%coorditem3>nbfbk_real+nbfbk_int+nvirtual)) then
+  if ((sta(idx)%coorditem3<0).or.(ifbkloc(sta(idx)%coorditem3) == nindef)) then
     print*,'inisoftdef: read coordinate item 3=',sta(idx)%coorditem3
-    print*,'inisoftdef: item indices should be between 1 and ',nbfbk_real+nbfbk_int+nvirtual
+    print*,'inisoftdef: item indices is not recognised '
     call abor1('Error inisoftdef: impossible choice of coordinate item 3')
   endif
   if ((sta(idx)%coorditem3>0).and.(sta(idx)%nbbin3==0)) &
@@ -519,14 +566,15 @@ backspace(iunit)
 if (ckey=='odswrite=') then
   if (iverb>3) print*,'inisoftdef: processing spec: odswrite'
   read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%odswrite
-  if ( .not.(sta(idx)%odswrite=='y'.or.sta(idx)%odswrite=='n') ) then
+  if ( .not.(sta(idx)%odswrite=='y'.or.sta(idx)%odswrite=='n'.or. &
+             sta(idx)%odswrite=='o') ) then
     print*,'inisoftdef: read odswrite=',sta(idx)%odswrite
     print*,'inisoftdef: it should be either y or n.'
     call abor1('Error inisoftdef: unrecognized odswrite')
   endif
 endif
 
-if (sta(idx)%odswrite=='y') then
+if (sta(idx)%odswrite=='y'.or.sta(idx)%odswrite=='o') then
   !
   ! Statref area and flagfilter replaced by ODS namelist variables.
   ! Areatag is set to unknown.
@@ -552,9 +600,9 @@ if ( (sta(idx)%north<-90.).or.(sta(idx)%north>90.).or. &
        call abor1('Error inisoftdef: impossible domain definition')
 endif
 
-if ( (sta(idx)%flagsel<1).or.(sta(idx)%flagsel>10) ) then
+if ( (sta(idx)%flagsel<1).or.(sta(idx)%flagsel>11) ) then
   print*,'inisoftdef: read flagfilter=',sta(idx)%flagsel
-  print*,'inisoftdef: it should be between 1 and 10 (1=active,2=all).'
+  print*,'inisoftdef: it should be between 1 and 11 (1=active,2=all,..).'
   call abor1('Error inisoftdef: unrecognized flagfilter')
 endif
 

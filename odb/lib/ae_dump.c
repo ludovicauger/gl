@@ -9,6 +9,7 @@
 #endif
 
 #include "odb.h"
+#include "cmaio.h"
 
 #define DUMP_HDRLEN 9
 

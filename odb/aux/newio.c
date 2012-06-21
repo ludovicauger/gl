@@ -4,9 +4,9 @@
 #include "newio.h"
 #include "swapbytes.h"
 #include "dca.h"
-#include "drhook.h"
+#include "cdrhook.h"
 
-extern char *IOtruename(const char *name);
+extern char *IOtruename(const char *name, const int *len_str);
 #ifdef RS6K
 extern void xl__trbk_();
 #else
@@ -181,9 +181,9 @@ init_IOs()
   DRHOOK_END(0);
 }
 
-PUBLIC init_NEWIO_lock()
+PUBLIC void init_NEWIO_lock()
 {
-  coml_init_lockid_(&NEWIO_mylock);
+  INIT_LOCKID_WITH_NAME(&NEWIO_mylock,"newio.c:NEWIO_mylock");
   init_IOs();
 }
 
@@ -293,8 +293,10 @@ GetQTARFILE(int handle, int poolno, IO_pool_t *ppool, int *exist)
   if (!qtarfile) {
     IO_db_t *pdb = ppool->mydb;
     char *file = NULL;
+    int len;
     MakeFileName(file, pdb->dbname, "QTARFILE", poolno);
-    ppool->file = qtarfile = IOtruename(file);
+    len = strlen(file);
+    ppool->file = qtarfile = IOtruename(file, &len);
     FREEX(file);
     ppool->file_exist = pdb->is_new ? 0 : FileExist(qtarfile);
   }
@@ -771,8 +773,12 @@ newio_Open32(int *fp_idx,
   }
 
   if (reading || (writing && (nrows > 0 || io_write_empty_files))) {
-    void (*old_perror)(const char *s) = NULL;
-    if (reading) { old_perror = cma_perror; cma_perror = NULL; } /* disable perror() message */
+    int perror_onoff = -1;
+    const int on = 1;
+    if (reading) { /* temporarely disable perror() messages */
+      const int off = 0;
+      cma_set_perror_(&off, &perror_onoff); 
+    }
     if (io_lock) lock_IO(1); /* Acquire I/O-lock */
     if (io_profile) Profile_newio32_start(ioprof_open, 0);
     if (this_io_method == 4) { /* horizontal concat */
@@ -924,7 +930,8 @@ newio_Open32(int *fp_idx,
       if (ptbl->incore) ptbl->incore_ptr = DIMLEN;
     }
     else if (this_io_method == 2) {
-      char *truename = IOtruename(filename);
+      int len = strlen(filename);
+      char *truename = IOtruename(filename, &len);
       int fd = -1;
       if (reading) {
 	fd = open(truename, O_RDONLY, 0); 
@@ -951,7 +958,9 @@ newio_Open32(int *fp_idx,
     }
 
     if (io_profile) Profile_newio32_end(ioprof_open, rc);
-    if (old_perror) cma_perror = old_perror;
+    if (perror_onoff == on) { /* switch perror() output back on */
+      cma_set_perror_(&on, &perror_onoff); 
+    }
   }
   else if (writing && nrows == 0) {
     if (io_lock) lock_IO(1); /* Acquire I/O-lock */
@@ -1072,11 +1081,12 @@ init_IO_struct(int maxhandle)
   if (!db_io) {
     coml_set_lockid_(&NEWIO_mylock);
     if (!db_io) {
+      IO_db_t *tmp_db_io = NULL;
       int jdb;
       db_io_size = MAX(1,maxhandle);
-      ALLOC(db_io, db_io_size);
+      ALLOC(tmp_db_io, db_io_size);
       for (jdb=0; jdb<db_io_size; jdb++) {
-	IO_db_t *pdb = &db_io[jdb];
+	IO_db_t *pdb = &tmp_db_io[jdb];
 	pdb->dbname = NULL;
 	pdb->in_use =  0;
 	pdb->handle = -1;
@@ -1089,6 +1099,7 @@ init_IO_struct(int maxhandle)
 	pdb->maxpools = 0;
 	pdb->poolaccess = NULL;
       }
+      db_io = tmp_db_io;
     } /* if (!db_io) */
     coml_unset_lockid_(&NEWIO_mylock);
   }
@@ -1203,7 +1214,8 @@ init_IO_dbstr(IO_db_t *pdb,
   pdb->is_readonly = is_readonly;
   pdb->req_byteswap = 0;
   pdb->is_new = is_new;
-  pdb->io_method = (is_new) ? io_method : io_method_input;
+  /* pdb->io_method = (is_new) ? io_method : io_method_input; : this was a bug !! */
+  pdb->io_method = io_method_input; /* This is how it should always be */
   pdb->npools = npools;
   ALLOC(pdb->pool, npools);
   pdb->maxpools = maxpools;

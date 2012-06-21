@@ -487,18 +487,18 @@ do jhdr=1,nrows_hdr
 !                            Height
         if(i == 1) then
           if(body(jbody,j_obsvalue) /= rvind) then
-            values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.8065_JPRB
+            values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.80665_JPRB
           else
             values(i_010195+iptsub)=rvind
           ENDIF
           if(errstat(jbody,errstatidx(i)) /= rvind) then
-            values(i_224255+3+iptsub)= errstat(jbody,errstatidx(i))/9.8065_JPRB
+            values(i_224255+3+iptsub)= errstat(jbody,errstatidx(i))/9.80665_JPRB
           else
             values(i_224255+3+iptsub)= rvind
           ENDIF
         else
           if(errstat(jbody,errstatidx(i)) /= rvind) then
-            values(i_224255+3+iptsub)= errstat(jbody,errstatidx(i))/9.8065_JPRB
+            values(i_224255+3+iptsub)= errstat(jbody,errstatidx(i))/9.80665_JPRB
           else
             values(i_224255+3+iptsub)= rvind
           ENDIF
@@ -521,7 +521,7 @@ do jhdr=1,nrows_hdr
           values(i_007004+iptsub)=body(jbody,j_press)
         elseif(body(jbody,j_vertco_type) == 2.0_JPRB) then
           if(body(jbody,j_press) /= rvind) then
-            values(i_010195+iptsub)=body(jbody,j_press)/9.8065_JPRB
+            values(i_010195+iptsub)=body(jbody,j_press)/9.80665_JPRB
           else
             values(i_010195+iptsub)= rvind
           ENDIF

@@ -56,13 +56,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(KPROMA,KFLEV,YGFL%NDIM1)
 
 !  ------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IYGFLC_MP9(YGFL%NUMFLDS)
 INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !  ------------------------------------------------------------
 
-#include "define_pointers_mp9.intfb.h"
 
 !  ------------------------------------------------------------
 
@@ -73,7 +71,6 @@ IF (LHOOK) CALL DR_HOOK('CPQTUV',0,ZHOOK_HANDLE)
 !*     1.    TIME STEPPING
 !            -------------
 
-CALL DEFINE_POINTERS_MP9(KYGFLC_MP9=IYGFLC_MP9)
 
 DO JLEV = 1, KFLEV
   DO JROF = KSTART, KPROF
@@ -87,7 +84,7 @@ DO JGFL=1,YGFL%NUMFLDS
   IF(YGFLC(JGFL)%LT1) THEN
     DO JLEV = 1, KFLEV
       DO JROF = KSTART, KPROF
-        PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1) = PGFL(JROF,JLEV,IYGFLC_MP9(JGFL)) + &
+        PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1) = PGFL(JROF,JLEV,YGFLC(JGFL)%MP9_PH) + &
          & PDT * PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)  
       ENDDO
     ENDDO

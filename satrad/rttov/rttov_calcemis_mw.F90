@@ -452,7 +452,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',1,ZHOOK_HANDLE)
         ! Test input FASTEM land coefficients
         ! only coefs 1-3 are checked
         If ( Any( prof % skin % fastem(1:3) == 0.0_JPRB ) ) Then
-           Write( errMessage, '( "some profile fastem(1:3) values are 0.0 " )' )
+           Write( errMessage, '( "some profile fastem(1:3) values are 0.0 ",3(I3,1x) )' ) &
+            & coef%id_platform, coef%id_sat, coef%id_inst
            Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
            errorstatus(:) = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',1,ZHOOK_HANDLE)

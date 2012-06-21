@@ -1,4 +1,5 @@
 #!/bin/ksh
+trap 'echo "Received signal, aborting ..." >&2; wait; exit 1' 1 2 3 15 
 #
 # A script to compile DDL-file(s)
 #
@@ -6,11 +7,13 @@
 #        odbcomp [flags] -c              LAYOUT.ddl    # No shareable object creation
 #        odbcomp [flags] -w    -l LAYOUT viewfile.sql  # SQL of view(s)
 #        odbcomp [flags] -w -c -l LAYOUT viewfile.sql  # No shareable object creation
+#        odbcomp [flags] -z -c           LAYOUT.ddl    # Compile and provide dummy objects for empty tables
 #
-# Author: Sami Saarinen, ECMWF, 1998-2003
+# Author: Sami Saarinen, ECMWF, 1998-2006
 #
 
-usage="head -9 $0 | tail -8"
+usage="head -10 $0 | tail -9"
+TMPDIR=${TMPDIR:=/tmp}
 
 if [[ $# -lt 1 ]] ; then
   eval $usage >&2
@@ -18,18 +21,14 @@ if [[ $# -lt 1 ]] ; then
 fi
 
 #-- gprof style profiling on ? Set this externally to "-pg" to enable gprof
-ODB_GPROF=${ODB_GPROF:=""}
+export ODB_GPROF=${ODB_GPROF:=""}
 
-if [[ "$ODB_ARCH" = @(rs6000|ibm_power4) ]] ; then
-  paral=5
-#  paral=3
-elif [[ "ODB_$ARCH" = sgimips ]] ; then
-  paral=2
-elif [[ "$ODB_ARCH" = @(linux*) ]] || [[ "$ODB_ARCH" = @(*g95*) ]] ; then
-  paral=3
-else
-  paral=2
-fi
+export ODB_CREATE_IOASSIGN=${ODB_CREATE_IOASSIGN:=1}
+
+export ODB_PARAL=${ODB_PARAL:=4}
+paral=${ODB_PARAL}
+
+cc_compile_error=$TMPDIR/cc_compile_error.$$
 
 function cc_compile {
   [[ $# -lt 1 ]] && return
@@ -38,11 +37,8 @@ function cc_compile {
   do
     if [[ -s $f ]] ; then
       cmd="$ODB_CC $ODB_GPROF -c $f"
-      echo $cmd
-      eval $cmd || {
-        echo "***Error in compiling $f"
-        touch cc_compile_error
-      }
+      echo $cmd >&2
+      eval $cmd >&2 || (echo "***Error in compiling $f" >> $cc_compile_error)
     fi
   done
 }
@@ -50,12 +46,12 @@ function cc_compile {
 set +u
 
 if [[ "$ODB_SYSPATH" = "" ]] ; then
-  echo "***Error: ODB_SYSPATH is not defined; Please enter 'use odb'"
+  echo "***Error: ODB_SYSPATH is not defined; Please enter 'use odb'" >&2
   exit 1
 fi
 
 views=$(echo "$*" | perl -pe 's/^.*\s*-w\b.*/1/')
-#echo "**views=$views"
+#echo "**views=$views" >&2
 
 [[ "$views" = "1" ]] || views=0
 dbname=$(echo "$*" | perl -ne 'print $1 if (/.*-l\s*(\w+).*/);')
@@ -129,6 +125,17 @@ if [[ "$dbname" = "" ]] ; then
   dbname=$(basename $file | perl -pe 's/(\w+)\..*/uc($1)/e;')
 fi
 
+# A big thanks to ttl 24/04/2006 added for the idea of including -I$ODB_SRCPATH_<dbname> !!
+testvar=ODB_SRCPATH_${dbname}
+testvalue=$(eval echo \$$testvar 2>/dev/null || :)
+if [[ "$testvalue" != "" && -d "$testvalue" ]] ; then
+  export ODB_CC="${ODB_CC:=cc} -I$testvalue"
+  addargs="$addargs -I$testvalue"
+  libname=$testvalue/lib$dbname.a
+else
+  libname=lib$dbname.a
+fi
+
 if [[ ! -s "$IOASSIGN" ]] ; then
   rm -f *IOASSIGN*
   create_ioassign -l $dbname
@@ -154,9 +161,9 @@ if [[ -f "$file" ]] ; then
     addargs="$addargs -w"
     views=1 
   fi
-#  echo ">>viewnames=$viewnames"
-#  echo ">>views=$views"
-#  echo ">>addargs=$addargs"
+#  echo ">>viewnames=$viewnames" >&2
+#  echo ">>views=$views" >&2
+#  echo ">>addargs=$addargs" >&2
   if [[ $views -eq 0 ]] ; then
     setup_file=$dbname.setup
   fi
@@ -181,15 +188,28 @@ fi
 if [[ "$ODB_STATIC_LINKING" -eq 1 ]] ; then
   addargs="$addargs -s -S -C"
 fi
+
+# Prefer back-end compilation over front-end ?
+export RUN_FE_DIRECT=${RUN_FE_DIRECT:=0}
+if [[ $RUN_FE_DIRECT -eq 1 && -x $ODB_BINPATH/odb98be.x ]] ; then
+  ODB_COMPILER=$(echo "${ODB_COMPILER}" | perl -pe 's/\bodb98\b/odb98be/')
+  echo "***Note: Using back-end ODB/SQL-compiler" >&2
+fi
+
 cmd="${ODB_COMPILER} -I $ODB_SYSPATH $addargs $args"
 
 if [[ -r ${dbname}.flags ]] ; then
   export ODB_COMPILER_FLAGS=${dbname}.flags
 fi
 
-echo "$cmd"
- eval $cmd >$file.list 2>&1 || {
-   cat $file.list
+if [[ $views -eq 0 ]] ; then
+  rm -f ${dbname}.c ${dbname}.h ${dbname}_T_*.c
+fi
+
+echo "$cmd" >&2
+ eval $cmd  >$file.list 2>&1 || {
+   set -x
+   cat $file.list >&2
    exit 1
  }
 egrep -v 'was already set ; previous value retained' $file.list
@@ -201,7 +221,7 @@ fi
 
 if [[ ! -f "$IOASSIGN" ]] && [[ "$setup_file" != "/dev/null" ]] ; then
   if [[ -f "$setup_file" ]] ; then
-    echo "*** Running IOASSIGN-setup file '$setup_file' ..."
+    echo "*** Running IOASSIGN-setup file '$setup_file' ..." >&2
     $setup_file >/dev/null 2>&1
   fi
 fi
@@ -211,7 +231,8 @@ if [[ "$ODB_STATIC_LINKING" -eq 1 ]] ; then
     create_odbglue $dbname
     create_ioassign -l $dbname
     create_static_stubb $dbname /dev/null
-    filelist=$(\ls ${dbname}.c ${dbname}_T_*.c ${dbname}_Sstatic.c)
+    rm -f $libname # a fresh library will be created
+    filelist=$(\ls ${dbname}.c ${dbname}_T_*.c ${dbname}_Sstatic.c 2>/dev/null || :)
   else
     create_static_stubb $dbname $file
     if [[ -s ${dbname}_Sstatic.c ]] ; then
@@ -227,46 +248,67 @@ if [[ "$ODB_STATIC_LINKING" -eq 1 ]] ; then
       fi
     done
   fi
-  # Order filelist by size of the file, largest file first
-  filelist=$(\ls -lg $filelist | sort -nr +3 | awk '{print $NF}')
 
-  rm -f cc_compile_error
-  subproc="&"
-  [[ $paral -gt 1 ]] || subproc=""
-  n=0
+  # Order filelist by size of the file, largest file first
+  filelist=$(\ls -lg $filelist 2>/dev/null | sort -nr +3 | awk '{print $NF}')
+
+  rm -f $cc_compile_error
+#  subproc="&"
+#  [[ $paral -gt 1 ]] || subproc=""
+#  n=0
+#  for f in $filelist
+#  do
+#    eval "(cc_compile $f) $subproc"
+#    ((n+=1))
+#    [[ $((n%$paral)) -eq 0 ]] && wait
+#  done
+
+#  wait
+
+  cmdfile=$TMPDIR/cmdfile.$$
+  cat /dev/null > $cmdfile
+  cat /dev/null > $cc_compile_error
   for f in $filelist
   do
-    eval "(cc_compile $f) $subproc"
-    ((n+=1))
-    [[ $((n%$paral)) -eq 0 ]] && wait
+    echo "$ODB_CC $ODB_GPROF -c $f || (echo '***Error in compiling '$f >> $cc_compile_error)" >> $cmdfile
   done
+  objlist=$(echo $filelist | sed 's/\.c/.o/g')
+  rm -f $objlist
 
-  wait
+  if [[ $paral -gt 1 ]] ; then
+    #-- The following command compiles C-files in OpenMP-parallel loop
+    nmaxcmd=$(wc -l $cmdfile)
+    env ODB_PARAL=$paral $ODB_BINPATH/fscheduler.x $nmaxcmd $cmdfile >&2
+  else
+    (set -ex; $ODB_CC $ODB_GPROF -c $filelist || (echo '***Error(s) in compilation' >> $cc_compile_error))
+  fi
+  rm -f $cmdfile
 
-  if [[ -f cc_compile_error ]] ; then
-    echo "***Error: C-compilation has failed"
+  if [[ -s $cc_compile_error ]] ; then
+    echo "***Error: C-compilation has failed" >&2
+    cat $cc_compile_error >&2
+    rm -f $cc_compile_error
     exit 1
   fi
+  rm -f $cc_compile_error
 
-  libfile=lib$dbname.a
-  objlist=$(echo $filelist | sed 's/\.c/.o/g')
-  if [[ ! -f $libfile ]] ; then
-    ar q $libfile $objlist
+  if [[ ! -f $libname ]] ; then
+    ar q $libname $objlist || exit 3
   else
-    ar r $libfile $objlist
+    ar r $libname $objlist || exit 3
   fi
   if [[ -f $ODB_SYSPATH/SHLIB && "$ODB_LD_SHARED" != none ]] ; then
   # Create shared lib
     libso=lib$dbname.$ODB_LD_SHARED_SFX
     rm -f $libso
-    $ODB_LD_SHARED -o $libso `ar t $libfile` || {
+    $ODB_LD_SHARED -o $libso `ar t $libname` || {
       mkdir _tmpdir.$$
       cd _tmpdir.$$
-      ar x ../$libfile
-      $ODB_LD_SHARED -o ../$libso `ar t ../$libfile` || {
-        echo "***Error: Unable to create shareable library '$libso'"
-        echo "          Retry with 'export ODB_LD_SHARED=none' in Korn-shell or"
-        echo "                     'setenv ODB_LD_SHARED none' in C-shell"
+      ar x ../$libname
+      $ODB_LD_SHARED -o ../$libso `ar t ../$libname` || {
+        echo "***Error: Unable to create shareable library '$libso'" >&2
+        echo "          Retry with 'export ODB_LD_SHARED=none' in Korn-shell or" >&2
+        echo "                     'setenv ODB_LD_SHARED none' in C-shell" >&2
         cd .. ; rm -rf _tmpdir.$$
         exit 2
       }

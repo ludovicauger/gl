@@ -5,10 +5,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYPROC   ,NSTA     ,NONL     ,&
- & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NPRCIDS  
+ & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NPRCIDS ,NGPSET2PE
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
-USE YOMCT0   , ONLY :     NPRGPNS  ,NPRGPEW  ,NPRINTLEV
+USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS ,NPRINTLEV
 USE MPL_MODULE
 
 #ifdef DOC
@@ -72,7 +72,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "set2pe.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -103,9 +102,9 @@ IF (KIND == 1) THEN
 
 !     KIOPROC receives gridpoint field
 
-  DO JB=1,NPRGPEW
-    DO JA=1,NPRGPNS
-      CALL SET2PE(IRCV,JA,JB,0,0)
+  DO JA=1,N_REGIONS_NS
+    DO JB=1,N_REGIONS(JA)
+      IRCV=NGPSET2PE(JA,JB)
       ITAG=MTAGDISTGP+KNUM
       ILENB=NGPTOTMX
       IF (IRCV /= KIOPROC) THEN

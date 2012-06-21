@@ -46,6 +46,7 @@ SUBROUTINE RTTOV_EC &
 !        18/01/2002  Thread safe (D.Salmond)
 !        01/12/2002  Keep compatibility with RTTOV8 (P Brunel)
 !        12/05/2004  Allocate arrays automatically - for perfomance (J Hague)
+!        17/05/2006  Fix bug in polarisation indexing (N Bormann)
 !        24/08/2006  Change input_emissivity dimension to nfrequencies" in
 !                    order to match incoming pemis shape (E Sevault)
 !        25/08/2006  Extract test/loop for target assigment for NEC (E Sevault)
@@ -83,6 +84,7 @@ SUBROUTINE RTTOV_EC &
   & njpncv   ,   &! No. of cloud variables
   & q_mixratio_to_ppmv  ,&
   & o3_mixratio_to_ppmv ,&
+  & co2_mixratio_to_ppmv ,&
   & coef 
   !
   Use parkind1, Only : jpim     ,jprb
@@ -266,7 +268,7 @@ SUBROUTINE RTTOV_EC &
        if(njpnav < 5) then
          profiles(j) % co2  (:) = 377.0_JPRB
        else
-         profiles(j) % co2  (:) = pav(:,5,j)
+         profiles(j) % co2  (:) = pav(:,5,j) * co2_mixratio_to_ppmv
        endif
      endif
      profiles(j) % ozone_data = .true.
@@ -316,8 +318,8 @@ SUBROUTINE RTTOV_EC &
 
      ! Build the list of channels/profiles indices
   input_emissivity(:) = pemis(:)
-  Call rttov_setupindex (knch ,knpf ,nfrequencies,nchannels,nbtout,coef(ksat ),&
-   & input_emissivity,lprofiles,channels,polarisations,emissivity)
+  Call rttov_setupindex_ec (nfrequencies, kchan, nchannels, coef(ksat ),  &
+   & input_emissivity,polarisations,emissivity)
   !
 
   ! save input values of emissivities for all calculations

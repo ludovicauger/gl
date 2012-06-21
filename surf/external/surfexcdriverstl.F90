@@ -1,8 +1,8 @@
 SUBROUTINE SURFEXCDRIVERSTL  ( &
  &   KIDIA , KFDIA, KLON, KLEVS, KTILES, KSTEP &
- & , PTSTEP, PRVDIFTS, LDNOPERT &
+ & , PTSTEP, PRVDIFTS, LDNOPERT, LDKPERT &
 ! input data, non-tiled - trajectory
- & , KTVL  , KTVH &
+ & , KTVL  , KTVH, PCVL, PCVH  &
  & , PUMLEV5, PVMLEV5 , PTMLEV5, PQMLEV5, PAPHMS5, PGEOMLEV5, PCPTGZLEV5 &
  & , PSST   , PTSKM1M5, PCHAR  , PSSRFL5, PTICE5 , PTSNOW5  &
  & , PWLMX5 &
@@ -83,9 +83,12 @@ USE SURFEXCDRIVERSTL_CTL_MOD
 !  Reals (In):
 !      PTSTEP   :    Timestep
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
+!      PCVL     :    Low vegetation fraction
+!      PCVH     :    High vegetation fraction
 
 !  Logical:
 !      LDNOPERT :    TRUE when no perturbations is required for surface arrays
+!      LDKPERT  :    TRUE when pertubations of exchange coefficients are used
 
 !*      Reals with tile index (In): 
 !  Trajectory  Perturbation  Description                               Unit
@@ -187,9 +190,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
 LOGICAL           ,INTENT(IN)    :: LDNOPERT
+LOGICAL           ,INTENT(IN)    :: LDKPERT
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV5(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV5(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV5(:)
@@ -280,6 +286,14 @@ ENDIF
 
 IF(UBOUND(KTVH,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVERSTL: KTVH TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PCVL,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVER: PCVL TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PCVH,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVER: PCVH TOO SHORT!')
 ENDIF
 
 IF(UBOUND(PUMLEV5,1) < KLON) THEN
@@ -720,8 +734,8 @@ ENDIF
 
 CALL SURFEXCDRIVERSTL_CTL( &
  &   KIDIA    , KFDIA, KLON, KLEVS, KTILES, KSTEP &
- & , PTSTEP   , PRVDIFTS, LDNOPERT &
- & , KTVL     , KTVH &
+ & , PTSTEP   , PRVDIFTS, LDNOPERT, LDKPERT &
+ & , KTVL     , KTVH    , PCVL   , PCVH &
  & , PUMLEV5  , PVMLEV5 , PTMLEV5, PQMLEV5 , PAPHMS5, PGEOMLEV5, PCPTGZLEV5 &
  & , PSST     , PTSKM1M5, PCHAR  , PSSRFL5 , PTICE5 , PTSNOW5  &
  & , PWLMX5   &

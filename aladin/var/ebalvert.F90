@@ -1,4 +1,4 @@
-SUBROUTINE EBALVERT(PSPZZP)
+SUBROUTINE EBALVERT(PSPZZP,YDSPEC)
 
 !      EBALVERT - Recombine balanced and unbalanced fields
 
@@ -53,21 +53,23 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,NSMAX    ,NMSMAX
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
-USE YOMSPJB  , ONLY : SPDIVJB  ,SPTJB    ,SPSPJB  ,SPQJB
 USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM , N_SPJB_VARS, SPJB_VARS_INFO
-USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
+USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V, NPSP
+USE SPECTRAL_FIELDS
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPZZP(NFLSUR,NSPEC2) 
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IKSTAR, IM, IN, JSP , IRANKQ
 REAL(KIND=JPRB) :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZHUM(NFLEVG)
 REAL(KIND=JPRB) :: ZIN(2*NFLEVG),ZIH(3*NFLEVG+1)
+REAL(KIND=JPRB) :: ZSP(NSPEC2)
 REAL(KIND=JPRB) :: ZSZPG(NFLEVG,NSPEC2V)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
 REAL(KIND=JPRB) :: ZSDIVG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,1), ZGFL(NFLEVG,NSPEC2V,1)
@@ -92,15 +94,15 @@ IF (LHOOK) CALL DR_HOOK('EBALVERT',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 IRANKQ=1 !rank of Q among GFL, old YQ%MPSPJB
-ZGFL(:,:,IRANKQ)=SPQJB
+ZGFL(:,:,IRANKQ)=YDSPEC%HUM
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
 ! ky: has to be changed by CALL ETRMTOS in the future!!
 ! bc only Q in gfl, to be modified if this changes. (see for trstom at the end too)
-CALL TRMTOS(&
- & PSPVOR=PSPZZP,PSPDIV=SPDIVJB,PSPT=SPTJB,PSPGFL=ZGFL,PSPSP=SPSPJB,&
+CALL TRMTOS (PSPVOR=PSPZZP,PSPDIV=YDSPEC%DIV, PSPT=YDSPEC%TEM, &
+           & PSPGFL=ZGFL, PSPSP=ZSP, &
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG)
 
 !  2.    Convert from P and unbalanced fields to full fields
@@ -154,9 +156,10 @@ CALL GSTATS(1090,1)
 !  bc, in this case, only Q is in gfl.
 CALL TRSTOM(&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG,&
- & PSPDIV=SPDIVJB,PSPT=SPTJB,PSPGFL=ZGFL,PSPSP=SPSPJB)
+ & PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%TEM,PSPGFL=ZGFL,PSPSP=ZSP)
 
-SPQJB(:,:)=ZGFL(:,:,IRANKQ)
+YDSPEC%HUM(:,:)=ZGFL(:,:,IRANKQ)
+IF (NPSP==1) YDSPEC%SPR=ZSP
 
 !     ------------------------------------------------------------------
 

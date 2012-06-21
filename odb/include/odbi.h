@@ -1,7 +1,7 @@
 #ifndef _ODBI_H_
 #define _ODBI_H_
 
-#ifdef __cplusplus
+#if defined(__cplusplus)
 extern "C" {
 #endif
 
@@ -157,7 +157,7 @@ extern "C" {
   extern double ODBI_timer
   (const double *reftime);
 
-#ifdef __cplusplus
+#if defined(__cplusplus)
 }
 #endif
 

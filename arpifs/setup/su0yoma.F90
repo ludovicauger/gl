@@ -5,10 +5,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC
-USE MPL_MODULE
-
-#ifdef DOC
+USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC&
+                    &,NCONF
+USE MPL_MODULE,ONLY : MPL_BARRIER
 
 !**** *SU0YOMA*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 1)
 
@@ -111,8 +110,8 @@ USE MPL_MODULE
 !        T.Kovacic     :04-03-01 Diagnostics on physical tendencies setup
 !        R. El Khatib  : 04-08-05 suedim moved inside sudim2
 !        15-Mar-2005 R. El Khatib SUJFH
+!        C. Temperton  : 06-09-05 avoid calling SUJB if NCONF=201
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -137,7 +136,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufpc.intfb.h"
 #include "sufpd.intfb.h"
 #include "sugfl.intfb.h"
-#include "sugpprp.intfb.h"
 #include "suiomi.intfb.h"
 #include "sujb.intfb.h"
 #include "sulun.intfb.h"
@@ -154,6 +152,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suvar.intfb.h"
 #include "suvwrk.intfb.h"
 #include "sujfh.intfb.h"
+#include "su_surf_flds.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU0YOMA',0,ZHOOK_HANDLE)
@@ -237,9 +236,15 @@ WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
 CALL SUVWRK(NULOUT)
 CALL GSTATS(1934,1)
 
+!*    Initialize Nudging
+WRITE(NULOUT,*) '------ Set up Nudging ',CLINE
+CALL SUNUD(NULOUT)
+
 !*    Initialize dimensions (part 1)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 1)  ------',CLINE
 CALL SUDIM1
+
+CALL SU_SURF_FLDS
 
 CALL GSTATS(1934,0)
 WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields'
@@ -253,13 +258,12 @@ CALL SUAFN
 WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
 CALL SUFPC(' ')
 
-!*    Initialize Nudging
-WRITE(NULOUT,*) '------ Set up Nudging ',CLINE
-CALL SUNUD(NULOUT)
-
 !*    Initialize Jb parameters
 WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
-CALL SUJB
+! Dirty fix! 
+IF (NCONF /= 201) THEN
+  CALL SUJB
+ENDIF
 
 !*    Initialize dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 2)  ------',CLINE
@@ -289,9 +293,6 @@ ENDIF
 WRITE(NULOUT,*) '------ Set up gridpoint diagnostics ----',CLINE
 CALL SUECHK
 
-!*    Initialize relative pointers for physics arrays
-WRITE(NULOUT,*) '------ Set up physics array pointers ---',CLINE
-CALL SUGPPRP
 
 !*    Initialize diagnostics on physical tendencies
 WRITE(NULOUT,*) '------ Set up diagnostics on phys. tendencies -',CLINE

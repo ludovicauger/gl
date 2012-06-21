@@ -37,6 +37,7 @@ cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 
 thisdir=$(pwd)
 cd $thisdir
+export WDIR=${WDIR:=$thisdir}
 
 maxdiffs=2147483647
 recomp=0
@@ -149,17 +150,17 @@ if [[ $recomp -eq 1 ]] || \
   odbdup -i $refpath -o $REF -l REF -F -D
   cd $REF
   if [[ ! -d dca ]] ; then
-    dcagen -F -n >$thisdir/1.$out 2>&1 &
+    dcagen -F -n -z >$thisdir/1.$out 2>&1 &
   fi
-  newodb REF >$thisdir/2.$out 2>&1 &
+  newodb -z REF >$thisdir/2.$out 2>&1 &
 
   cd $thisdir
   odbdup -i $cmppath -o $CMP -l CMP -F -D
   cd $CMP
   if [[ ! -d dca ]] ; then
-    dcagen -F -n >$thisdir/3.$out 2>&1 &
+    dcagen -F -n -z >$thisdir/3.$out 2>&1 &
   fi
-  newodb CMP >$thisdir/4.$out 2>&1 &
+  newodb -z CMP >$thisdir/4.$out 2>&1 &
   echo "*** Waiting for subprocesses to finish ..."
   wait
   for n in 1 2 3 4
@@ -196,7 +197,7 @@ if [[ $hassql -eq 1 ]] ; then # Recompile SQL
   echo "*** The following SQL is in concern (database=REF at $(pwd)):"
   cat $sqlfile
   echo " "
-  odbcomp -lREF $sqlfile
+  odbcomp -z -lREF $sqlfile
 
   cd $CMP
   if [[ $where_fiddle -eq 1 ]] ; then
@@ -213,7 +214,7 @@ if [[ $hassql -eq 1 ]] ; then # Recompile SQL
   echo "*** The following SQL is in concern (database=CMP at $(pwd)):"
   cat $sqlfile
   echo " "
-  odbcomp -lCMP $sqlfile
+  odbcomp -z -lCMP $sqlfile
 else
   echo "*** The following TABLE is in concern: $viewname"
 fi

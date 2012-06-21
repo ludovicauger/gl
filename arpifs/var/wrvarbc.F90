@@ -70,11 +70,13 @@ IF (myproc==ioproc) THEN
   OPEN(nultmp,file=trim(cdfname),form='formatted',status='replace',iostat=ios)
   IF (ios/=0) CALL ABOR1('WRVARBC: Cannot open file '//trim(cdfname))
   
+  WRITE(nultmp,'(A)') 'VARBC_cycle.version001'
   WRITE(nultmp,*) cnmexp(1:4), nandat, nantim
   WRITE(nultmp,*) kngroup, knparam
   DO jg = 1, kngroup
     WRITE(nultmp,*) ydvarbc(jg)%nbufrid, &
                   & ydvarbc(jg)%nsensor, &
+                  & ydvarbc(jg)%ncodetype, &
                   & ydvarbc(jg)%nchannl, &
                   & ydvarbc(jg)%nparam, &
                   & ydvarbc(jg)%ncount  
@@ -93,6 +95,7 @@ IF (myproc==ioproc) THEN
   DO jg = 1, kngroup
     WRITE(nultmp,*) ydvarbc(jg)%nbufrid, &
                   & ydvarbc(jg)%nsensor, &
+                  & ydvarbc(jg)%ncodetype, &
                   & ydvarbc(jg)%nchannl, &
                   & ydvarbc(jg)%nparam, &
                   & ydvarbc(jg)%ncount  

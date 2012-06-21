@@ -3,6 +3,9 @@ MODULE YOMANEB
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
+USE YOM_YGFL, ONLY : JPGHG, JPGRG
+
+USE YOMJG, ONLY : JPAEROCV
 
 IMPLICIT NONE
 
@@ -27,6 +30,8 @@ SAVE
 ! NANEBV10              : locates 10M v-component errors in buffer
 ! NANEBT2               : locates 2M temperature errors in buffer
 ! NANEBO3               : locates ozone errors in buffer
+! NANEBGRG              : locates GRG in buffer
+! NANEBAERO             : locates AERO in buffer
 ! NANEBTO3              : locates total column ozone errors in buffer
 ! NANEBSP               : locates surface pressure errors in buffer
 ! NANEVARS              : number of analysis error variables
@@ -47,6 +52,9 @@ INTEGER(KIND=JPIM) :: NANEBU10
 INTEGER(KIND=JPIM) :: NANEBV10
 INTEGER(KIND=JPIM) :: NANEBT2
 INTEGER(KIND=JPIM) :: NANEBO3
+INTEGER(KIND=JPIM), DIMENSION(JPGHG) :: NANEBGHG
+INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NANEBGRG
+INTEGER(KIND=JPIM), DIMENSION(JPAEROCV) :: NANEBAERO
 INTEGER(KIND=JPIM) :: NANEBTO3
 INTEGER(KIND=JPIM) :: NANEBSP
 INTEGER(KIND=JPIM) :: NANEVARS

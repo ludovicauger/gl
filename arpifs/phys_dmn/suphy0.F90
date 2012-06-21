@@ -84,6 +84,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        P. Marquet & F.Bouyssel : 2004-08-18 (Lopez)
 !        F.Bouyssel : 2005-07-18 (new defaults and new parameters for Lopez)
 !        F.Bouyssel : 2006-01-25 (new defaults for Lopez!)
+!        F. Vana    : 2006-01-30 tunables for pTKE.
 !        R.Brozkova : 2006-03-03 : tuning constants for mixing lengths and Charnock formulae
 !        A.Alias    : 2006-03-10 renaming KDN in RKDN
 !        Modified by GMGEC/EAC  : 2006-05 list of modif.
@@ -96,6 +97,8 @@ SUBROUTINE SUPHY0(KULOUT)
 !                    A. Alias   : 2005-06-23 (param. for ACCVIMPGDY)
 !        E. Bazile & P. Marquet : 2006-04-11 AGRE1,AGRERICR,AJBUMIN,RCOFLM 
 !                                  for LPBLE.
+!        M. Bellus  : 03-Oct-2006 : ALARO-0 phasing (defaults for prognostic
+!                                   convection, pTKE and PIL microphysics)
 !        A.Alias     : 2006-07   FEVAPC added for ACCVIMPGY (JF Gueremy)
 ! ------------------------------------------------------------------------
 
@@ -106,7 +109,7 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LSMOOTHD ,LSMOOTHA
 USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS   ,LCVRA    ,LMPHYS   ,LCONDWT  ,&
- & LPROCLD  ,LNEBCO   ,LNEBR    ,LECT     ,LNEBGR   ,LCVRAV3
+ & LPROCLD  ,LNEBCO   ,LNEBR    ,LECT     ,LNEBGR   ,LCVRAV3 ,LPIL
 USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & AERCS5   ,ALMAV    ,BEDIFV   ,ECMNP    ,EDB      ,EDC      ,&
  & EDD      ,EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
@@ -140,6 +143,12 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & AJ1PEPS  ,AJ1MEPS  ,NAJITER  ,&
  & ALFX     ,TCTC     ,TVFC     ,GAMAP1   ,RKDN      ,&
  & VVN      ,VVX      ,FENTRT   ,HCMIN    ,FQLIC    ,FNEBC    ,&
+ & NUPTKE   ,GAMTKE   ,RCOLL    ,RFALLL   ,TDDBU    ,&
+ & TDDFR    ,TUDBU    ,TUDFR    ,GCVACHI  ,GCVALMX  ,GCVADMW  ,&
+ & GCVBEE   ,GCVEEX   ,ECMNPI   ,GFRIC    ,GCVSQDN  ,GCVSQDR  ,&
+ & GCVSQDCX ,GRRINTE  ,GRRMINA  ,GDDBETA  ,GDDEVF   ,GDDWPF   ,&
+ & TENTRD   ,RDPHIC   ,GWBFAUT  ,RWBF1    ,RWBF2    ,RAUITN   ,&
+ & RAUITX   ,RAUIUSTE ,RSMDNEBX ,RSMDTX   ,NSMTPA   ,NSMTPB   ,&
  & FEVAPC
 
 
@@ -150,6 +159,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
+#include "surhcri.intfb.h"
 
 #include "namphy0.h"
 
@@ -314,6 +324,57 @@ TFVR=5.0_JPRB
 TFVS=0.6_JPRB
 GRHCMOD=0.3_JPRB
 
+
+!--------------------------
+! PIL MICROPHYSICS
+!--------------------------
+RDPHIC=10000._JPRB
+GWBFAUT=15._JPRB
+! two constants for ACPLUIE_PROG:
+RWBF1=300._JPRB
+RWBF2=4._JPRB
+!
+RAUITN=233.15_JPRB
+RAUITX=263.15_JPRB
+RAUIUSTE=0.025_JPRB
+RSMDNEBX=0.2_JPRB
+RSMDTX=1.0_JPRB
+NSMTPA=2
+NSMTPB=3
+RCOLL=6.9E-03_JPRB
+RFALLL=1.0_JPRB
+!--------------------------
+! Prognostic convection physical parameters
+!--------------------------
+TUDBU=0.5_JPRB
+TDDBU=0.5_JPRB
+TUDFR=0.0012_JPRB
+TDDFR=0.0006_JPRB
+GCVALMX=0.95_JPRB
+! Pas d'activite historique: defaut tres haut,
+! pour que KUO joue tout seul:
+GCVACHI=1.E9_JPRB
+GCVADMW =0
+! Explicit entrainment:
+GCVBEE=0._JPRB ! 0.2_JPRB
+GCVEEX=1._JPRB
+ECMNPI=3000._JPRB
+GFRIC=-1.0_JPRB !1.E-3_JPRB
+! Sqeezing:
+GCVSQDN=0.01_JPRB
+GCVSQDR=0.8_JPRB
+GCVSQDCX=1.0_JPRB ! No squeezing
+! PRECIPITATING AREA PARAMETERS (aplpar):
+GRRINTE=2._JPRB
+GRRMINA=1.E-5_JPRB
+! DD explicit detrainment:
+GDDBETA=0.2_JPRB
+! ACMODO DD PARAMETERS:
+GDDEVF=0.5_JPRB
+GDDWPF=0._JPRB
+! DD ENTRAINMENT RATE:
+TENTRD=1.E-4_JPRB
+
 !     - - - - - - - -
 !     For TKE scheme :
 !     - - - - - - - -
@@ -365,6 +426,12 @@ AGRE2=15._JPRB
 AGREF=0.8_JPRB
 AGREKE=5.0_JPRB
 AGRERICR=50._JPRB
+
+! Pseudo prognostic TKE scheme
+NUPTKE=0.52_JPRB
+GAMTKE=0.5_JPRB
+
+
 
 !     - - - - - - -
 !     For ACCVIMPGY :
@@ -554,6 +621,49 @@ WRITE(UNIT=KULOUT,FMT='( '' ALFX    = '',E11.4  &
  & ALFX, TCTC, TVFC, GAMAP1, RKDN, VVN, VVX, FENTRT, &
  & HCMIN, FQLIC, FNEBC, FEVAPC
 
+
+WRITE(UNIT=KULOUT,FMT='(''  Pseudo prognostic TKE scheme  '')')
+WRITE(UNIT=KULOUT,FMT='( '' NUPTKE = '',E11.4  &
+ &'' GAMTKE = '',E11.4)') NUPTKE,GAMTKE
+
+WRITE(KULOUT,'(/'' PIL MICROPHYSICS : '')')
+WRITE(UNIT=KULOUT,FMT='('' RAUIUSTE = '',E10.4  &
+ &,'' RAUITN = '',F8.3,'' RAUITX = '',F8.3  &
+ &,'' RDPHIC = '',F8.2   &
+ &,'' GWBFAUT = '',F5.2 &
+ &,'' RWBF1 = '',F5.2,'' RWBF2 = '',F5.2 &
+ &,'' RSMDNEBX = '',F5.2 &
+ &,'' RSMDTX = '',F5.2 &
+ &,'' NSMTPA = '',I2 &
+ &,'' NSMTPB = '',I2 &
+ &,'' RCOLL = '',E11.4 &
+ &,'' RFALLL = '',E11.4 &
+ &    )') &
+ &RAUIUSTE,RAUITN,RAUITX,RDPHIC,GWBFAUT,RWBF1,RWBF2,&
+ &RSMDNEBX, RSMDTX, NSMTPA, NSMTPB, RCOLL, RFALLL
+!----------------------------------------
+WRITE(KULOUT,'(/'' PROGNOSTIC CONVECTION '')')
+WRITE(KULOUT,&
+ &'('' TUDBU='',E16.6,'' TUDFR='',E16.6,'' TDDBU='',E16.6,'' TDDFR='', &
+ & E16.6,&
+ & '' GCVALMX='',G10.4,'' GCVACHI='',E16.6,&
+ & '' GCVADMW='',G10.4,&
+ & '' GCVEEX ='',G10.4,&
+ & '' GCVBEE ='',G10.4,&
+ & '' GCVSQDN ='',G10.4,&
+ & '' GCVSQDR ='',G10.4,&
+ & '' GCVSQDCX ='',G10.4,&
+ & '' ECMNPI ='',G10.4,&
+ & '' GFRIC ='',G10.4&
+ & )')TUDBU,TUDFR,TDDBU,TDDFR,GCVALMX,GCVACHI,&
+ &    GCVADMW,GCVEEX,GCVBEE, &
+ &    GCVSQDN, GCVSQDR, GCVSQDCX, ECMNPI,GFRIC
+WRITE(KULOUT,&
+ &'('' GDDEVF='',G10.4,'' GDDWPF='',G10.4,'' GDDBETA='',G10.4)')&
+ & GDDEVF, GDDWPF, GDDBETA
+WRITE(KULOUT,&
+ & '('' GRRINTE ='',G10.4,'' GRRMINA ='',G10.4&
+ & )') GRRINTE, GRRMINA
 !     ------------------------------------------------------------------
 
 !*       4.    Check consistency between logical and real namelist inputs.
@@ -583,6 +693,13 @@ IF ((LMPHYS.OR.LSIMPH).AND.(LSMOOTHD.OR.LSMOOTHA)) THEN
     CALL ABOR1('PHYSICS AND SMOOTHING IMPLY RNLCURV /= ZERO')
   ENDIF
 
+ENDIF
+IF (LPIL) THEN
+! Setup RHCRI profile(s)
+! (for LAM case... GAW set up by suecuv, called before suphy)
+! (For Not LAM, SULEG called by sugem called before suphy)
+  CALL SURHCRI(KULOUT)
+! CALL SULOCST(KULOUT)
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUPHY0',1,ZHOOK_HANDLE)

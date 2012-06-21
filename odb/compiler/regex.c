@@ -1,6 +1,6 @@
 #include "defs.h"
 
-#ifdef LINUX
+#if defined(LINUX) || defined(SUN4)
 /* Watch for this; This GNU-thing may now be okay for other systems, too */
 #include <regex.h>
 #define REGEX_DEF(p)      regex_t p
@@ -16,7 +16,7 @@
 #endif
 
 int 
-ODB_regex(const char *s, ODB_Table **from, int nfrom)
+ODB_regex(const char *s, ODB_Table **from, const int *from_attr, int nfrom)
 {
   int count = 0;
   int len;
@@ -59,6 +59,9 @@ ODB_regex(const char *s, ODB_Table **from, int nfrom)
     /* fprintf(stderr,"$$$ regex-analyzing '%s'; nfrom=%d\n",s,nfrom); */
     for (j=0; j<nfrom; j++) {
       ODB_Table *pfrom = from[j];
+      int flag = from_attr[j];
+      /* Ignore auto-inserted tables, since these were not tables that user intended to have */
+      if ((flag & ODB_FROM_ATTR_INSERT) == ODB_FROM_ATTR_INSERT) continue;
       if (pfrom && pfrom->expname) {
 	int k;
 	for (k=0; k<pfrom->nsym; k++) {

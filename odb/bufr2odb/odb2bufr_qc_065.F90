@@ -594,7 +594,7 @@ do jhdr=1,nrows_hdr
 
         if(i == 1) then
           if(body(jbody,j_obsvalue) /= rvind) then
-            values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.8065_JPRB
+            values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.80665_JPRB
             i_010195=i_010195+3
             values(i_033yyy+iptsub)=qc_val
             i_033yyy=i_033yyy+1

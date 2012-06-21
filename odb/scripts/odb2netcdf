@@ -109,7 +109,7 @@ if [[ ! -f lib$dbname.a ]] || \
    [[ ! -f ${dbname}.h  ]] || \
    [[ $ODB_BINPATH/odb98.x -nt $dbname.ddl_ ]] || \
    [[ $dbname.ddl -nt $dbname.ddl_ ]] ; then
-  newodb $dbname
+  newodb -z $dbname
   reuse=0
 fi
 
@@ -121,9 +121,6 @@ do
   prefix=$(basename $sql | sed 's/\..*//')
   sql=$(dirname $sql)/${prefix}.sql
   if [[ -f $sql ]] ; then
-    consider=`egrep -i FROM $sql | \
-perl -ne 's/^.*\bFROM\b\s*//i; s#(\bsort|\border|\bwhere|//|;).*##i; s/\s+//g; s#,#/#g; if ($_ ne "*") { print "/$_\n"; } else { print "*"; }' | sort -u`"/"
-    consider=$(echo "$consider" | perl -pe 'tr/A-Z/a-z/; s|/| |g;')
     views="$views -v $prefix"
     if [[ -f $Exe && $sql -nt $Exe ]] ; then
       reuse=0
@@ -150,16 +147,29 @@ if [[ $reuse -eq 0 ]] ; then
   fi
 fi
 
+if [[ "$consider" = "" ]] ; then
+  # the following hassle defines you the ODB_CONSIDER_TABLES (part#1)
+  export ODB_CONSIDER_TABLES=""
+  for cf in $(\ls -C1 ${dbname}_[a-z]*.c 2>/dev/null || :)
+  do
+    eval `fgrep '#define ODB_CONSIDER_TABLES' $cf | awk '{print "export",$2"="$3}'`
+    ODB_CONSIDER_TABLES=$(echo "$ODB_CONSIDER_TABLES" | perl -pe 'tr/A-Z/a-z/; s|/| |g;')
+    consider="$consider $ODB_CONSIDER_TABLES"
+  done
+  unset ODB_CONSIDER_TABLES
+fi
+
 if [[ "$consider" != "" ]] ; then
   star=$(echo "$consider" | perl -pe 's/^.*\*.*/*/')
-  if [[ "$star" = "*" ]] ; then
-    export ODB_CONSIDER_TABLES="*"
+  if [[ "$star" = '*' ]] ; then
+    export ODB_CONSIDER_TABLES='*'
   else
+    # the following hassle defines you the ODB_CONSIDER_TABLES (part#2)
     export ODB_CONSIDER_TABLES=$(echo "$consider" | perl -pe 's/\s*(\w+)\b/$1\n/g;' |\
                                  sort -u | perl -pe 's/\n//g; s#\s*(\w+)\b#/$1#g; END {print "/";}')
   fi
 else
-  export ODB_CONSIDER_TABLES="*"
+  export ODB_CONSIDER_TABLES='*'
 fi
 
 echo "==> ODB_CONSIDER_TABLES=$ODB_CONSIDER_TABLES"
@@ -219,10 +229,10 @@ if [[ $reuse -eq 0 ]] ; then
 fi
 
 if [[ $io_method -eq 5 ]] ; then
-  if [[ "$ODB_CONSIDER_TABLES" = "*" ]] ; then
+  if [[ "$ODB_CONSIDER_TABLES" = '*' ]] ; then
     tables=""
   else
-    tables=$(echo $ODB_CONSIDER_TABLES | perl -pe 's#/(\w+)# -t $1#g; s#/##g;')
+    tables=$(echo "$ODB_CONSIDER_TABLES" | perl -pe 's#/(\w+)# -t $1#g; s#/##g;')
   fi
   dbdir=.
   if [[ ! -d $dbdir/dca ]] ; then

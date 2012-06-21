@@ -21,7 +21,7 @@ MODULE YOMVARBC
 !   Dick Dee    2005/12/16 : Slight adjustment of normalization of p5, p6
 !------------------------------------------------------------------------
 
-USE PARKIND1, ONLY : JPIM, JPRB
+USE PARKIND1, ONLY : JPIM, JPRB, JPIB
 
 USE PARCMA  , ONLY : JPMXTOCH 
 USE YOMTVRAD, ONLY : MXSENSOR
@@ -38,10 +38,12 @@ INTEGER(KIND=JPIM)          :: NBUFRID      ! buffer code for this satellite
 INTEGER(KIND=JPIM)          :: NSENSOR      ! sensor id
 INTEGER(KIND=JPIM)          :: NCHANNL      ! channel number
 INTEGER(KIND=JPIM)          :: NCOUNT       ! active data count
+INTEGER(KIND=JPIM)          :: NCODETYPE    ! codetype
 REAL(KIND=JPRB)             :: OBSERR       ! rms obs error std dev
 INTEGER(KIND=JPIM), POINTER :: NPREDCS(:)   ! list of predictors
 REAL(KIND=JPRB), POINTER    :: APARAMS(:)   ! bias parameters
 REAL(KIND=JPRB), POINTER    :: APARCOM(:,:) ! component of bias parameters
+INTEGER(KIND=JPIB), POINTER :: IPARCOM(:,:) ! component of bias parameters
 REAL(KIND=JPRB), POINTER    :: APARAM0(:)   ! background parameters
 REAL(KIND=JPRB), POINTER    :: APARAM5(:)   ! trajectory parameters
 REAL(KIND=JPRB), POINTER    :: BKGERR(:)    ! background error std dev
@@ -51,7 +53,7 @@ END TYPE type_varbc
 
 TYPE(type_varbc), ALLOCATABLE :: YVARBC(:)
 
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNGROUP = 1000 ! maximum number of bias groups
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNGROUP = 2000 ! maximum number of bias groups
 INTEGER(KIND=JPIM), PARAMETER :: NBINS = 200  ! maximum number of bins for histograms
 REAL(KIND=JPRB)   , PARAMETER :: AOMF  = 10.  ! maximum absolute value for FG departure 
 REAL(KIND=JPRB)               :: ZBIN  = 2*AOMF / NBINS
@@ -67,7 +69,7 @@ REAL(KIND=JPRB)    :: AFJPCOST = 0.0_JPRB  ! background contribution to cost fun
 !   CPREDDESC   predictor descriptions (for printing)
 !   PPREDNORM   predictor normalization: global mean, stdv
 
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNPRED = 10
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNPRED = 11
 INTEGER(KIND=JPIM), PARAMETER :: JPMXNPARAM = JPMXNPRED + 1
 CHARACTER(LEN=21),  PARAMETER :: CPREDDESC(0:JPMXNPRED) = &
                                & (/ '1 (constant)         ', &
@@ -80,7 +82,8 @@ CHARACTER(LEN=21),  PARAMETER :: CPREDDESC(0:JPMXNPRED) = &
                                &    'surface wind speed   ', &
                                &    'nadir viewing angle  ', &
                                &    'nadir view angle **2 ', &
-                               &    'nadir view angle **3 ' /)
+                               &    'nadir view angle **3 ', &
+                               &    'nadir view angle **4 ' /)
 REAL(KIND=JPRB),    PARAMETER :: PPREDNORM(2,0:JPMXNPRED) = &
                                & RESHAPE(                         &
                                & (/     1.0_JPRB,    0.0_JPRB,    &
@@ -93,7 +96,8 @@ REAL(KIND=JPRB),    PARAMETER :: PPREDNORM(2,0:JPMXNPRED) = &
                                &        6.0_JPRB,    3.6_JPRB,    &
                                &        5.5_JPRB,   28.7_JPRB,    &
                                &      853.0_JPRB,  744.0_JPRB,    &
-                               &     9300.0_JPRB,46700.0_JPRB /), &
+                               &     9300.0_JPRB,46700.0_JPRB,    &
+                               &  1540000.0_JPRB,2799000.0_JPRB /), &
                                & (/ 2, JPMXNPARAM /) )
 
 !   arrays for computing predictor statistics
@@ -104,13 +108,16 @@ REAL(KIND=JPRB)    :: APREDMEAN(0:JPMXNPRED)
 REAL(KIND=JPRB)    :: APREDXCOV(0:JPMXNPRED,0:JPMXNPRED)
 REAL(KIND=JPRB), ALLOCATABLE :: APREDMEAN_COMP(:,:) ! APREDMEAN partial sum
 REAL(KIND=JPRB), ALLOCATABLE :: APREDXCOV_COMP(:,:,:) ! APREDXCOV ""    ""
+INTEGER(KIND=JPIB), ALLOCATABLE :: IPREDMEAN_COMP(:,:) ! APREDMEAN partial sum
+INTEGER(KIND=JPIB), ALLOCATABLE :: IPREDXCOV_COMP(:,:,:) ! APREDXCOV ""    ""
 INTEGER(KIND=JPIM) :: MPREDXHST(JPMXNGROUP,NBINS)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MPREDXHST_COMP(:,:,:) ! MPREDXHST partial sum
 ! Group definitions
 ! -----------------
-LOGICAL :: LBC_HIRS, LBC_MSU, LBC_SSU, LBC_AMSUA, LBC_AMSUB
+LOGICAL :: LBC_HIRS, LBC_MSU, LBC_SSU, LBC_AMSUA, LBC_AMSUB,LBC_MHS
 LOGICAL :: LBC_SSMI, LBC_METEOSAT, LBC_GOESIMG, LBC_AIRS
 LOGICAL :: LBC_FY2 , LBC_MTSATIMG, LBC_MSG
+LOGICAL :: LBC_SSMIS, LBC_AMSRE, LBC_TMI
 LOGICAL :: LBC_RAD1C(0:MXSENSOR,JPMXTOCH)          
 LOGICAL :: LBC_PRED_RAD1C(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED)
 
@@ -119,6 +126,7 @@ LOGICAL :: LBC_PRED_RAD1C(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED)
 LOGICAL            :: LCOLDSTART  ! force a cold start on all parameters
 LOGICAL            :: LCS_STRICT  ! do not allow choice of predictors to 
                                   ! change on the fly
+LOGICAL            :: LCS(JPMXNGROUP) ! cold-start flag
 INTEGER(KIND=JPIM) :: NCS_CONFIG  ! cold start configuration options:
                                   !   0: set cold-start parameters to zero
                                   !   1: use predictor coefficients
@@ -129,9 +137,10 @@ INTEGER(KIND=JPIM) :: NCS_CONFIG  ! cold start configuration options:
 ! ----------------------
 LOGICAL            :: LBGCONSTR
 INTEGER(KIND=JPIM) :: NBG_HIRS, NBG_MSU, NBG_SSU
-INTEGER(KIND=JPIM) :: NBG_AMSUA, NBG_AMSUB, NBG_SSMI
+INTEGER(KIND=JPIM) :: NBG_AMSUA, NBG_AMSUB, NBG_MHS, NBG_SSMI
 INTEGER(KIND=JPIM) :: NBG_METEOSAT, NBG_GOESIMG, NBG_AIRS
 INTEGER(KIND=JPIM) :: NBG_MSG     , NBG_MTSATIMG, NBG_FY2
+INTEGER(KIND=JPIM) :: NBG_AMSRE, NBG_SSMIS, NBG_TMI
 INTEGER(KIND=JPIM) :: NBG_RAD1C(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED)
 
 ! Cloud cover switch & maximum percentage 

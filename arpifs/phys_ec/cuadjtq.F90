@@ -146,6 +146,7 @@ IF (.NOT.LPHYLIN) THEN
 !     2.           CALCULATE CONDENSATION AND ADJUST T AND Q ACCORDINGLY
 !                  -----------------------------------------------------
 
+
   IF (KCALL == 1 ) THEN
 
 !DIR$    IVDEP
@@ -206,6 +207,7 @@ IF (.NOT.LPHYLIN) THEN
 
 !DIR$    IVDEP
 !OCL NOVREC
+
     DO JL=KIDIA,KFDIA
       ZQP    =1.0_JPRB/PSP(JL)
       ZQSAT=FOEEWM(PT(JL,KK))*ZQP    

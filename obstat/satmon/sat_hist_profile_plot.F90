@@ -35,7 +35,7 @@ PROGRAM sat_hist_profile_plot
 !            20021015   Antje Dethof: Change sat_hist_plot.f90 into     
 !							sat_hist_profile_plot.f90
 !            20030429   Jonathan Smith :  use of mod_sat_common added 
-!
+!  
 !===============================================================================
 !
 ! Declarations:
@@ -207,11 +207,12 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !            Define panel legends (corresponding field selection is done
 !                                  in plot section below, see plotarray(...)= )
 !-------------------------------------------------------------------------------
-  IF (TRIM(mode) /= 'o3' .AND. TRIM(mode) /= 'o3knmi' .AND. TRIM(mode) /= 'temp' .AND. TRIM(mode) /= 'pwc') THEN
-     PRINT*,'sat_hist_profile_plot.f90 currently only designed for modes o3, temp, pwc'
-     PRINT*,'You try to use it for mode= ',TRIM(mode)
-     PRINT*,'Check the source code and modify for mode ',TRIM(mode)
-     CALL EXIT(1)
+  IF (TRIM(mode) /= 'o3' .AND. TRIM(mode) /= 'o3knmi'  .AND. &
+     TRIM(mode) /= 'temp' .AND. TRIM(mode) /= 'pwc') THEN
+       PRINT*,'sat_hist_profile_plot.f90 currently only designed for modes o3, temp, pwc'
+       PRINT*,'You try to use it for mode= ',TRIM(mode)
+       PRINT*,'Check the source code and modify for mode ',TRIM(mode)
+       CALL EXIT(1)
   ENDIF
 
   SELECT CASE(TRIM(curves))

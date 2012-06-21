@@ -5,6 +5,7 @@
 #            [-s suffix]
 #            [-u "ar_update_cmd"]
 #            [-i comma_separated_list_of_shlibs_to_be_created]
+#            [-r]  # invoke ranlib
 #            [additional_object_file(s)]
 #
 
@@ -23,15 +24,17 @@ lib=libnone.a
 shlib=
 arupd="ar -r"
 ilist=""
+ranlib=0
 
 errflg=0
-while getopts c:i:l:s:u:  option
+while getopts c:i:l:rs:u:  option
 do
   case $option in
 	c) shcmd="$OPTARG";;
 	i) ilist="${ilist},${OPTARG},";;
 	l) lib="$OPTARG";;
-	s) shsfx="$OPTARG";;
+	r) ranlib=1;;
+ 	s) shsfx="$OPTARG";;
 	u) arupd="$OPTARG";;
 	\?) errflg=1;;
   esac
@@ -49,6 +52,7 @@ if [[ $errflg -eq 0 ]] ; then
     cmd="$arupd $lib $objs"
     echo "$cmd"
           $cmd
+    [[ $ranlib -eq 0 ]] || ranlib $lib 
   fi
 fi
 

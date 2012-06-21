@@ -34,10 +34,10 @@ real    :: zverco(ilen)     ! vertical coordinate of each datum
 real zpress,zpress2         ! pressure of datum
 integer iexcept,idatapart,ico,iflag,iva,ibadflag,idxdep,iinst
 real zrepyea,zrepmon,zrepday,zrephou,zrepmin, &
-       zsatid,zsensor,zcloud,zrepsoe,zmethod,zqi,zscanline
+       zsatid,zsensor,zcloud,zrepsoe,zradcurv,zmethod,zqi,zscanline,zfov
 real zacarid,zwmoblk,zstatid    ! used to decode station ID
 character(len=10) :: cstatid
-real zva,ztyperr,zv5,zv6
+real zva,ztyperr,zv5,zv6,zmult
 real zu1,zu2,zv1,zv2
 integer jj,jk,k1,k2,k3,ioffset,idx,iyyyymmdd
 real ztime
@@ -84,6 +84,8 @@ zfreqchan=rindef
 zqi=rindef
 zcloud=rindef
 zrepsoe=rindef
+zradcurv=rindef
+zfov=rindef
 zmethod=rindef
 zstatid=rindef
 zacarid=rindef
@@ -107,6 +109,7 @@ do jj=1,ibox
   if (((ico==6001).or.(ico==6002)).and.(zreplon==rindef))  zreplon=zva
   if (ico==1007)  zsatid=zva
   if (ico==2048)  zsensor=zva
+  if (zsensor==11 .AND. zsatid /= 209)  zsensor=15  ! MHS is 15 in IFS
   if (ico==2019)  zsensor=zva
   if (ico==2197)  zfreqchan=zva
   if (ico==2022)  zcloud=zva
@@ -125,6 +128,8 @@ do jj=1,ibox
   if ((ico==4005).and.(zrepmin==rindef))  zrepmin=zva
   if ((ico==5041).and.(zrepmin==rindef))  zscanline=zva
   if (ico==7022) zrepsoe=zva
+  if (ico==10035) zradcurv=zva
+  !!!LILILI  if (ico==????) zfov=zva
   if ((ico==33220).or.(ico==33200))  zrepevt=zva       ! 33200 for OI
   if (ico==33232)  zrepblk=zva
   if ((ico>=33221).and.(ico<=33230))  zrepspe=zva
@@ -142,6 +147,8 @@ do jj=1,ibox
   if ((ico==12062).and.(ioffset==-999).and.(idatapart==1)) ioffset=jj-1
   ! AIRS channel number are just before the Tb values (12063 for AIRS)
   if ((ico==12063).and.(ioffset==-999).and.(idatapart==1)) ioffset=1
+  ! GPSRO impact height is just before the Bending Angle values (15037)
+  if ((ico==15037).and.(ioffset==-999).and.(idatapart==1)) ioffset=1
   ! if a known parameter is found, allocate a list entry for it
   if (any(ico==iparcode(:,ndatabase)).and.(idatapart==1).and.(zva/=rindef)) then
     nbmess=nbmess+1
@@ -171,8 +178,8 @@ if (iverb>2) then
                       ireptyp,zreplat,zreplon,zrepsta,zrepevt,zrepblk,zrepspe
   print*,'buxtract: col1(date):year,month,day,hour,min,yyyymmdd=', &
                       zrepyea,zrepmon,zrepday,zrephou,zrepmin,iyyyymmdd
-  print*,'buxtract: col1(optional):satid,sensor,freqchan,cloud,zrepsoe,method,nbmess=', &
-                      zsatid,zsensor,zfreqchan,zcloud,zrepsoe,zmethod,nbmess
+  print*,'buxtract: col1(optional):satid,sensor,freqchan,cloud,zrepsoe,zradcurv,zfov,method,nbmess=', &
+                      zsatid,zsensor,zfreqchan,zcloud,zrepsoe,zradcurv,zfov,zmethod,nbmess
   print*,'buxtract: col1 statid=',zstatid
   print*,'buxtract: col1 data offset=',ioffset
   print*,'buxtract: col1 datum indices=',(idxdat(jj),jj=1,nbmess)
@@ -220,6 +227,8 @@ elseif (ireptyp==89 .or. ireptyp==189) then                     ! cy21r2 geostat
   iinst=nint(zsatid)
 elseif (ireptyp==206) then                     ! reo3 type o3, q, T retrievals
   iinst=1000000*nint(zsatid)+1000*nint(zsensor)+nint(zmethod)
+elseif (ireptyp==250) then
+  iinst= 1000.*nint(zsatid) + nint(zsensor)  ! for gpsro
 elseif (any(ireptyp==(/122,127,136,137,65/))) then ! scat,ssm/i,satem
   iinst=nint(zsatid) ! for scat, ssm/i and satem.
 elseif (any(ireptyp==(/82,83,85,86,87/))) then ! old-style satobs
@@ -287,8 +296,11 @@ do jj=1,nbmess
   rfbmess(jj,irlat)=zreplat
   rfbmess(jj,irlon)=zreplon
   rfbmess(jj,idval)=zval(idxdat(jj),1)
+  ! gpsro: redefine vertical coordinate to kilometre above ground
+  if (ireptyp==250 .and. zverco(jj) /= rindef) zverco(jj)=nint((zverco(jj)-zradcurv)*0.001)
   rfbmess(jj,idpre)=zverco(jj)
   rfbmess(jj,isoe)=zrepsoe
+  rfbmess(jj,ifov)=zfov
   if (rfbmess(jj,idval)==rindef) then
     iret=iret+1
     print*,'buxtract error: missing data value'
@@ -514,6 +526,21 @@ else
           ,nbmess,ictdata,ictrep
 endif
 
+! Rescale gpsro measurements by a factor 10^6
+if (ireptyp==250) then
+  do jj=1,nbmess
+    zmult=1000000.
+    if (rfbmess(jj,ifgdp)/=rindef) rfbmess(jj,ifgdp)=rfbmess(jj,ifgdp)*zmult
+    if (rfbmess(jj,iandp)/=rindef) rfbmess(jj,iandp)=rfbmess(jj,iandp)*zmult
+    if (rfbmess(jj,idval)/=rindef) rfbmess(jj,idval)=rfbmess(jj,idval)*zmult
+    if (rfbmess(jj,iober)/=rindef) rfbmess(jj,iober)=rfbmess(jj,iober)*zmult
+    if (rfbmess(jj,ifger)/=rindef) rfbmess(jj,ifger)=rfbmess(jj,ifger)*zmult
+    if (rfbmess(jj,il1dp)/=rindef) rfbmess(jj,il1dp)=rfbmess(jj,il1dp)*zmult
+    if (rfbmess(jj,ih1dp)/=rindef) rfbmess(jj,ih1dp)=rfbmess(jj,ih1dp)*zmult
+    if (rfbmess(jj,il2dp)/=rindef) rfbmess(jj,il2dp)=rfbmess(jj,il2dp)*zmult
+    if (rfbmess(jj,ibcor)/=rindef) rfbmess(jj,ibcor)=rfbmess(jj,ibcor)*zmult
+  enddo
+endif
 
 !  Here are some snippets of useful debugging hacks
 if (1==0) then

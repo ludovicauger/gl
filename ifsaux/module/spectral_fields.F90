@@ -39,6 +39,7 @@ PUBLIC SPECTRAL_FIELD, SETUP_SPEC, ALLOCATE_SPEC, DEALLOCATE_SPEC, &
      & SELF_ADD, SELF_SUB, SELF_MUL, INQ_SPEC,  RANDOM_SPECTRAL_FIELD, &
      & DOT_PRODUCT, SPECTRAL_NORM, SPECTRAL_NORM_LEVS, SPECTRAL_MAX_LEVS
 
+
 ! ------------------------------------------------------------------
 CONTAINS
 ! ------------------------------------------------------------------
@@ -111,6 +112,10 @@ INTEGER(KIND=JPIM) :: idum1,idum2(0:ksmax),idum3,idum4, &
            & imdim,il,ik,ind,ipos,ikm,isc3
 INTEGER(KIND=JPIM) :: indd, indv, indt, indq, indo, inds
 INTEGER(KIND=JPIM) :: IKNTMP(0:kmsmax),IKMTMP(0:ksmax),icpl4m(0:kmsmax)
+
+INTERFACE
+#include "ini_spec_dist.h"
+END INTERFACE
 
 IF (LELAM) THEN
   CALL ELLIPS(ksmax,kmsmax,IKNTMP,IKMTMP)
@@ -197,9 +202,9 @@ ELSE
     ydsp%nasm0g(jm+1) = ydsp%nasm0g(jm) + 2*(ksmax-jm+1)
   ENDDO
 
-  CALL SUWAVEDI(ksmax,ksmax,NPRTRW,MYSETW, &
-            & ydsp%nasm0,idum1,idum2,ydsp%numpp, &
-            & idum3,ydsp%nspec2,idum4,idum5,idum6)
+  CALL INI_SPEC_DIST(KSMAX,KSMAX,&
+   & NPRTRW,MYSETW,KASM0=ydsp%nasm0,KUMPP=ydsp%numpp,&
+   & KSPEC2=ydsp%nspec2)
 ENDIF
 
 ydsp%nump = ydsp%numpp(MYSETW)
@@ -323,6 +328,10 @@ INTEGER(KIND=JPIM) :: idum1,idum2(0:ksmax),idum3,idum4, &
            & imdim,il,ik,ind,ipos,ikm
 INTEGER(KIND=JPIM) :: IKNTMP(0:kmsmax),IKMTMP(0:ksmax),icpl4m(0:kmsmax)
 
+INTERFACE
+#include "ini_spec_dist.h"
+END INTERFACE
+
 IF (LELAM) THEN
   CALL ELLIPS(ksmax,kmsmax,IKNTMP,IKMTMP)
   imaxms=kmsmax/NPRTRW+1
@@ -407,9 +416,9 @@ ELSE
     ydsp%nasm0g(jm+1) = ydsp%nasm0g(jm) + 2*(ksmax-jm+1)
   ENDDO
 
-  CALL SUWAVEDI(ksmax,ksmax,NPRTRW,MYSETW, &
-            & ydsp%nasm0,idum1,idum2,ydsp%numpp, &
-            & idum3,ydsp%nspec2,idum4,idum5,idum6)
+  CALL INI_SPEC_DIST(KSMAX,KSMAX,&
+   & NPRTRW,MYSETW,KASM0=ydsp%nasm0,KUMPP=ydsp%numpp,&
+   & KSPEC2=ydsp%nspec2)
 ENDIF
 
 ydsp%nump = ydsp%numpp(MYSETW)

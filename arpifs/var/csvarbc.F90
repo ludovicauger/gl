@@ -4,9 +4,8 @@ SUBROUTINE csvarbc
 !
 !   Purpose.
 !   --------
-!   This routine deactivates the 'old' air-mass dependent bias 
-!   correction and turns on the variational bias correction instead,
-!   and handles cold-start parameter initialization.
+!   This routine handles cold-start parameter initialization and if 
+!   needed deactivates the 'old' air-mass dependent bias correction.
 !
 !   Interface.
 !   ----------
@@ -30,29 +29,30 @@ SUBROUTINE csvarbc
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!   D.Dee & T. Auligne 19/04/2006 Implement option 2 deferred to fgchk
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : YVARBC, JPMXNPRED, PPREDNORM, NCS_CONFIG
+USE yomvarbc, ONLY : YVARBC, JPMXNPRED, PPREDNORM, NCS_CONFIG, LCS, &
+                   & AOMF, ZBIN, MPREDXHST
 USE yomtvrad, ONLY : satgrp_table, nsatgrp, msensor_airs, airschan, &
-                   & MSENSOR_CHANOFFL 
+                   & MSENSOR_CHANOFFL, CHSENSOR,                    &
+                   & MSENSOR_AMSRE, MSENSOR_TMI, MSENSOR_SSMIS
 USE yomlun  , ONLY : nulout
 USE yomancs , ONLY : rmdi
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: j, ich, ix, jch, ip, jp
+INTEGER(KIND=JPIM) :: j, ich, ix, jch, ip, jp, ichindex
 INTEGER(KIND=JPIM) :: iseries, isatid, isubtype, isensor
 INTEGER(KIND=JPIM) :: ICHOFF
-LOGICAL            :: llprint, llcs
 REAL(KIND=JPRB)    :: zhook_handle
 
 REAL(KIND=JPRB),    ALLOCATABLE :: zbccoef(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: iairsx(:)
 
 #include "abor1.intfb.h"
-#include "prvarbc.intfb.h"
 
 IF (lhook) CALL dr_hook('CSVARBC',0,zhook_handle)
 
@@ -64,7 +64,6 @@ DO ich = 1, SIZE(airschan)
   iairsx(airschan(ich)) = ich
 ENDDO
 
-llprint = .false.
 DO j = 1, nsatgrp
   isensor = satgrp_table(j)%sensor
   DO ich = 1, satgrp_table(j)%nrtchannels
@@ -75,22 +74,28 @@ DO j = 1, nsatgrp
     isatid   = satgrp_table(j)%rtid_ix
     isubtype = satgrp_table(j)%rtsubtype_ix
     jch      = satgrp_table(j)%rtchan_list(ich)
-    if (isensor==MSENSOR_AIRS) jch = iairsx(jch)
+    IF (isensor==MSENSOR_AIRS) THEN
+      ichindex = iairsx(jch)
+    ELSE
+      ichindex = jch
+    ENDIF    
     ICHOFF=MSENSOR_CHANOFFL(ISENSOR)
 
 !   Get predictor coefficients loaded from file and replace them
 !   by zeros - this effectively turns off the air-mass-dependent 
 !   component of GETBIAS
 !   ------------------------------------------------------------ 
-    CALL getbccoef(zbccoef,JPMXNPRED,iseries,isatid,isubtype,jch,ICHOFF)
-    WRITE(nulout,'(a,i4)') &
-     & 'CSVARBC: Zeroing GETBIAS predictor coefficients for group ', ix  
+    IF(      isensor /= MSENSOR_AMSRE .AND. isensor /= MSENSOR_TMI &
+      & .AND. isensor /= MSENSOR_SSMIS)THEN
+      CALL getbccoef(zbccoef,JPMXNPRED,iseries,isatid,isubtype,ichindex,ICHOFF)
+      WRITE(nulout,'(a,i4)') &
+       & 'CSVARBC: Zeroing GETBIAS predictor coefficients for group ', ix 
+    ENDIF 
 
-!   See if any parameters in this group are undefined (RMDI)
-!   --------------------------------------------------------
-    llcs = (ANY(YVARBC(ix)%APARAMS(1:YVARBC(ix)%NPARAM)==RMDI))
+!   See if this group needs to be cold-started
+!   ------------------------------------------
 
-    IF (llcs) THEN
+    IF (lcs(ix) .OR. (ANY(YVARBC(ix)%APARAMS==RMDI)) ) THEN 
 
 !     Cold start for this group
 !     -------------------------
@@ -100,12 +105,17 @@ DO j = 1, nsatgrp
 !       ------------------
         YVARBC(ix)%APARAMS = 0.0_JPRB
         WRITE(nulout,'(a,i4,a,i1)') &
-         & 'CSVARBC: Zeroing bias parameters for group ', ix
+         & 'CSVARBC: Bias parameters set to zero for group ', ix
 
       ELSEIF (NCS_CONFIG==1) THEN
 
 !       Use predictor coefficients returned by GETBCCOEF 
 !       ------------------------------------------------
+
+        IF(isensor == MSENSOR_AMSRE .OR. isensor == MSENSOR_TMI)THEN
+          CALL ABOR1('CSVARBC: No old-style bias files available for '//  &
+           & TRIM(CHSENSOR(isensor)))
+        ENDIF
 
 !       Scale using global mean and stdv of predictors.
 !       This only works if the first predictor is p0 (constant)
@@ -124,6 +134,20 @@ DO j = 1, nsatgrp
         WRITE(nulout,'(a,i4)') &
           & 'CSVARBC: Adopting GETBIAS predictor coefficients for group ', ix
 
+      ELSEIF (NCS_CONFIG==2) THEN
+      
+!       Use the mode of the first-guess departures 
+!       ------------------------------------------     
+        IF (SUM(MPREDXHST(IX,:))>0) THEN   ! Histogram of uncorrected departures is defined
+          YVARBC(ix)%APARAMS(:)   = 0.0_JPRB
+          YVARBC(ix)%APARAMS(1:1) = MAXLOC(MPREDXHST(IX,:))*ZBIN - AOMF 
+          
+          WRITE(nulout,'(a,i4,a,i1)') &
+          & 'CSVARBC: Bias parameters set to the mode of uncorrected departures for group ', ix
+        ELSE
+          YVARBC(ix)%APARAMS(:) = RMDI
+        ENDIF    
+        
       ENDIF
 
 !     quality control
@@ -141,16 +165,10 @@ DO j = 1, nsatgrp
       YVARBC(ix)%APARAM0 = YVARBC(ix)%APARAMS
       YVARBC(ix)%APARAM5 = YVARBC(ix)%APARAMS
 
-      llprint = .true.
-
     ENDIF
 
   ENDDO
 ENDDO
-
-! (Re-)print the table
-
-IF (llprint) CALL prvarbc(1)
 
 IF (lhook) CALL dr_hook('CSVARBC',1,zhook_handle)
 

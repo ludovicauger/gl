@@ -11,6 +11,7 @@ integer jj,ityp,ipar,iins,jk,jl
 real zpophr,zpopuse
 integer idxtpi(inbtpi)            ! index array used to sort tpi classes
 real (kind=8) :: zkeytpi(inbtpi)  ! key value array used to sort tpi classes
+integer isql
 
 character cfmt*80,ctyp*50,cpar*50,cins*50,ctit*11
 
@@ -35,13 +36,15 @@ print*,'nb report parsing failures:',ictnobox
 if (ictdata>0) then
   print*,'  Availability of each feedback data item: (except parsing failures)'
   do jj=1,nbfbk_real+nbfbk_int
+    isql=isqlloc(jj)
     print '(i9,'' ('',f6.2,''%) '',a)', &
        ictitem(jj),float(ictitem(jj))/float(ictdata)*100., &
-           cobit(jj)
+           cobit(isql)
   enddo
   print*,' Global binary OR of all bitmaps :'
   do jj=idsta,idevt
-    print '(a,'' : '',b32.32)',cobit(jj),iorall(jj)
+    isql=isqlloc(jj)
+    print '(a,'' : '',b32.32)',cobit(isql),iorall(jj)
   enddo
   print*,' Occurences of datum status bit combinations : (pas,blk,act,rej)'
   do jj=0,15

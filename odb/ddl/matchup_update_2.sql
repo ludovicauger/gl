@@ -12,8 +12,8 @@ SET $hdr_max = 0; // Here: the number of pools in (output) ECMA-database
 CREATE VIEW matchup_update_2 AS
   SELECT seqno READONLY,            // r/o
          entryno READONLY,          // r/o
-         "*@update[2]"        // update (even if an MDI)
-    FROM timeslot_index, index, hdr, body , update[2]
+         "/.*@update.*/"        // update (even if an MDI)
+    FROM timeslot_index, index, hdr, body , update[min(2,$nmxupd)]
    WHERE target > 0
      AND 1 <= procid - $hdr_min + 1 <= $hdr_max
      AND (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))

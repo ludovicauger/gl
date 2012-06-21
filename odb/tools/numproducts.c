@@ -28,7 +28,7 @@ pbfp(int *handle)
 }
 
 
-main(int argc, char *argv[])
+int main(int argc, char *argv[])
 {
   int rc = 0;
   int ncount = 0;
@@ -63,6 +63,11 @@ main(int argc, char *argv[])
       int dummy = -1;
       fp = fopen(input_file, "r");
       if (fp) {
+	extern void util_numprod_(int *khandle, 
+				  const char *prodname,
+				  int *kret
+				  /* Hidden arguments */
+				  , int prodname_len);
 	fp = pbfp(&dummy);
 	util_numprod_(&dummy, product_name, &ncount, strlen(product_name));
 	fclose(fp);
@@ -75,5 +80,5 @@ main(int argc, char *argv[])
     rc = errflg;
 
   printf("%d\n",ncount/div);
-  exit(rc);
+  return(rc);
 }

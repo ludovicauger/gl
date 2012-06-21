@@ -143,8 +143,8 @@ IF (HDIR=='H') THEN
 !du champ total aladin associé au proc courant
     ALLOCATE(ZGPTOT(NGPTOT,KL2))
 !
+    ZGPTOT(:,:) = 0. 
     DO JP=1,KL2
-      ZGPTOT=0.
       CALL ARORDGP_SURF(CMODE,IGPTOT,ZWORKALD_FULL(:,JP),NGPTOT,ZGPTOT(:,JP),NOFFSET,NLUOUT)
     END DO
     DEALLOCATE(ZWORKALD_FULL)

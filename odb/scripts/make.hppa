@@ -48,9 +48,7 @@ LDFCFLAGS=$(LDCCFLAGS) -Wl,+n +U77 +DAportable
 #-L/usr/local/apps/Magics/current/lib -lmagics \
 #-lMvDevices -lmagics -lgd -lpng -ljpeg -lz -lfreetype \
 #-L/usr/local/apps/newgnu/lib -lstdc++ -lm \
-#-L$(ROOTDIR) -lemos
-
-#-L/usr/local/lib -lemos
+#-L$(ROOTDIR) -lodbemos
 
 #-- Lex & Yacc
 YACC=yacc -d
@@ -65,8 +63,3 @@ MPILIB=$(LIBMPI_SERIAL) -lc -lm -lxnet
 #-- X-windows (disabled for now)
 #XWLIBS=-L/usr/X11/lib -lXm -lXt -lX11
 XWLIBS=
-
-#ECLIB=/usr/local/lib/libec_r8.a
-ECLIB=-L$(ROOTDIR) -lec
-#EMOSLIB=-L/usr/local/lib -lemos_r8
-EMOSLIB=-L$(ROOTDIR) -lemos

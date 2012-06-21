@@ -83,7 +83,7 @@ fi
 #-----------------------------------------------------------------------------
 
 if [[ ! -f lib$dbname.a ]] ; then
-  newodb $dbname
+  newodb -z $dbname
 fi
 
 if [[ ! -f Odb2grads.o ]] || \

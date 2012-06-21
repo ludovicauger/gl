@@ -6,12 +6,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF
 USE YOMCVA   , ONLY : YRSCALPSQRT
-USE YOMLCZ   , ONLY : NLANTYPE ,LNEWNORMT0, LRENORMALIZE
+USE YOMLCZ   , ONLY : NLANTYPE ,LNEWNORMT0, LRENORMALIZE, &
+ & NRITZREAD, NRITZNUMB, NRITZGBH1, NRITZGBH2
 USE YOMJG    , ONLY : LSUBBG
-USE YOMGRB   , ONLY : NSEC1
-USE YOMMP    , ONLY : MYPROC
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
+USE IOSTREAM , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
 
 #ifdef DOC
 
@@ -46,6 +46,7 @@ USE CONTROL_VECTORS
 !        J. Barkmeijer  : adapted from NALAN1 by R. Buizza
 !        Mike Fisher    : 97-11-26 - Distributed memory version
 !        Y.Tremolet     : 02-08-08 - Use control_vectors.
+!        M.Hamrud      01-May-2006 Generalized IO scheme
 !     -----------------------------------------------------------------
 #endif
 
@@ -69,9 +70,10 @@ TYPE (control_vector), DIMENSION(KITER) :: YL_ZV,YL_ZAV,YL_ZBV
 
 !     -----------------------------------------------------------------
 TYPE (control_vector) :: YL_ZVEIG, YL_ZWORK
+TYPE(TYPE_IOSTREAM)  ::  YL_IOSTR_SVIFS
 
-INTEGER(KIND=JPIM) :: i, IBND, IEIGOK, IERR, IINSV, IMSGLVL, IOMASTER,&
- & IRET, IRITZ, IRITZREAD, ITER, ITYPE, J, JEIG, &
+INTEGER(KIND=JPIM) :: i, IBND, IEIGOK, IERR,  IMSGLVL, IOMASTER,&
+ & IRITZ, IRITZREAD, ITER, ITYPE, J, JEIG, &
  & JN, idum  
 
 REAL(KIND=JPRB) ::  ZNORM, ZPREC
@@ -226,15 +228,7 @@ WRITE(NULOUT,'('' >> Sub NALAN2 <<'')')
 !     Open svifs file svifs where SVs(t=0) are going to be written
 
 IOMASTER=1
-IF(MYPROC == IOMASTER) THEN
-  IRET=0
-  CALL PBOPEN(IINSV,'svifs','W',IRET)
-  IF(IRET /= 0) THEN
-    WRITE(NULOUT,'('' >> Sub NALAN2: PBOPEN FAILED on svifs'')')
-    WRITE(NULOUT,'(''                IRET='',I10)') IRET
-    CALL ABOR1('NALAN2: PBOPEN ERROR')
-  ENDIF
-ENDIF
+CALL SETUP_IOSTREAM(YL_IOSTR_SVIFS,'CIO','svifs',CDMODE='w',KIOMASTER=IOMASTER)
 
 !     Define the number of SVs computed and set sector parameter
 
@@ -245,7 +239,7 @@ ENDIF
 
 IRITZREAD=INEIG
 
-NSEC1(44)=IRITZREAD
+NRITZREAD=IRITZREAD
 
 ! From Euclidean space to spectral space
 
@@ -369,16 +363,16 @@ DO JEIG =1,INEIG
 !                    NSEC1(55)=NINT( RITZ/( EXP(LOG(10.)*NSEC1(54) )
 !                    Thus: RITZ=NSEC1(55)*EXP( LOG(10.)*NSEC1(54) )
 
-  NSEC1(42)=JEIG
-  NSEC1(54)=NINT( LOG10(ZRITZ(JEIG))-5 )
-  NSEC1(55)=NINT( ZRITZ(JEIG)/(EXP(LOG(10._JPRB)*NSEC1(54))) )
+  NRITZNUMB=JEIG
+  NRITZGBH1=NINT( LOG10(ZRITZ(JEIG))-5 )
+  NRITZGBH2=NINT( ZRITZ(JEIG)/(EXP(LOG(10._JPRB)*NRITZGBH1)) )
 
 !     Define the SVs number and the 
 
 !     5.2 Write the results in the output file IEV99 changing the output
 !         format (from IFS format to mars format)
 
-  CALL WRTLLCZ(IINSV,YL_ZVEIG)
+  CALL WRTLLCZ(YL_IOSTR_SVIFS,YL_ZVEIG)
 
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
@@ -391,16 +385,7 @@ CALL DEALLOCATE_CTLVEC(YL_ZVEIG)
 
 !     Close svifs file
 
-IOMASTER=1
-IF(MYPROC == IOMASTER) THEN
-  IRET=0
-  CALL PBCLOSE(IINSV,IRET)
-  IF(IRET /= 0) THEN
-    WRITE(NULOUT,'('' >> Sub NALAN2: PBCLOSE FAILED on svifs'')')
-    WRITE(NULOUT,'(''                IRET='',I10)') IRET
-    CALL ABOR1('NALAN1: PBCLOSE ERROR')
-  ENDIF
-ENDIF
+CALL CLOSE_IOSTREAM(YL_IOSTR_SVIFS)
 
 !*    6. Dellocate distributed vectors
 !     --------------------------------

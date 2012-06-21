@@ -7,7 +7,7 @@ SUBROUTINE SW &
  & PCDOWN, PCUP,&
  & PFDNN, PFDNV , PFUPN, PFUPV,&
  & PCDNN, PCDNV , PCUPN, PCUPV,&
- & PSUDU, PUVDF , PPARF , PDIFFS , PDIRFS, &
+ & PSUDU, PUVDF , PPARF, PPARCF, PDIFFS , PDIRFS, &
  & LDDUST, PPIZA_DST,PCGA_DST,PTAUREL_DST &
  & )
 
@@ -65,6 +65,7 @@ SUBROUTINE SW &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Seity  04-11-18 : add two arguments for AROME extern. surface
 !        Y.Seity  05-10-10 : add add 3 optional arg. for dust SW properties
+!        JJMorcrette 20060721 PP of clear-sky PAR
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -116,6 +117,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUPV(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARCF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFFS(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIRFS(KLON,NSW) 
 !     ------------------------------------------------------------------
@@ -185,6 +187,7 @@ DO JL = KIDIA,KFDIA
   ZSUDU1T(JL)=0.0_JPRB
   PUVDF(JL)  =0.0_JPRB
   PPARF(JL)  =0.0_JPRB
+  PPARCF(JL) =0.0_JPRB
 ENDDO
 
 DO JNU = INUVS , INUIR-1
@@ -222,6 +225,7 @@ DO JNU = INUVS , INUIR-1
     ELSEIF (JNU == 3) THEN
       DO JL=KIDIA,KFDIA
         PPARF(JL)=PPARF(JL)+ZFDUVS(JL,1)
+        PPARCF(JL)=PPARCF(JL)+ZCDUVS(JL,1)
       ENDDO
     ENDIF    
   ENDIF  
@@ -291,6 +295,7 @@ DO JL = KIDIA,KFDIA
   PSUDU(JL)=(ZSUDU1T(JL)+ZSUDU2T(JL))*ZFACT(JL)
   PUVDF(JL)=PUVDF(JL)*ZFACT(JL)
   PPARF(JL)=PPARF(JL)*ZFACT(JL)
+  PPARCF(JL)=PPARCF(JL)*ZFACT(JL)
 ENDDO
 
 DO JK = 1 , KLEV+1

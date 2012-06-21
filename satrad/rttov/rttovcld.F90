@@ -80,6 +80,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
    & njpncv   ,   &! No. of cloud variables
    & q_mixratio_to_ppmv  ,&
    & o3_mixratio_to_ppmv , &
+   & co2_mixratio_to_ppmv , &
    & coef 
 
   Use parkind1, Only : jpim     ,jprb
@@ -290,7 +291,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
        if(njpnav < 5) then
          profiles(j) % co2  (:) = 377.0_JPRB
        else
-         profiles(j) % co2  (:) = pav(:,5,j)
+         profiles(j) % co2  (:) = pav(:,5,j) * co2_mixratio_to_ppmv
        endif
      endif
      profiles(j) % ozone_data = .true.

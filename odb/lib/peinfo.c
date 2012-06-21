@@ -15,14 +15,6 @@ typedef struct List {
 PRIVATE uint PEINFO_hashsize = 0;
 PRIVATE List_t **PEINFO_hashtable = NULL;
 
-PRIVATE o_lock_t PEINFO_mylock = 0; /* A specific OMP-lock; initialized only once in
-				       odb/lib/codb.c, routine codb_init_omp_locks_() */
-
-PUBLIC void
-init_PEINFO_lock()
-{
-  coml_init_lockid_(&PEINFO_mylock);
-}
 
 PRIVATE List_t *
 NewEntry() 
@@ -39,8 +31,10 @@ NewEntry()
 PRIVATE void 
 HashInit()
 {
-  coml_set_lockid_(&PEINFO_mylock);
   if (!PEINFO_hashtable) {
+    List_t **tmp_PEINFO_hashtable = NULL;
+    int inumt = get_max_threads_();
+    int it;
     char *p = getenv("ODB_PEINFO_HASHSIZE");
     if (p) {
       PEINFO_hashsize = atoi(p);
@@ -49,20 +43,21 @@ HashInit()
     else {
       PEINFO_hashsize = PEINFO_HASHSIZE;
     }
-    {
-      int inumt = get_max_threads_();
-      int it;
-      List_t **p = NULL;
-      ALLOC(p, inumt);
-      for (it=0; it<inumt; it++) {
-	CALLOC(p[it],PEINFO_hashsize); /* CALLOC implies that p[it]->selected is zero */
-      }
-      PEINFO_hashtable = p;
+    ALLOC(tmp_PEINFO_hashtable, inumt);
+    for (it=0; it<inumt; it++) {
+      /* CALLOC below implies that tmp_PEINFO_hashtable[it]->selected is zero */
+      CALLOC(tmp_PEINFO_hashtable[it],PEINFO_hashsize); 
     }
+    PEINFO_hashtable = tmp_PEINFO_hashtable;
   }
-  coml_unset_lockid_(&PEINFO_mylock);
 }
 
+
+PUBLIC void
+init_PEINFO_lock()
+{
+  HashInit();
+}
 
 PUBLIC void 
 codb_save_peinfo_(const int *vhandle,
@@ -75,7 +70,6 @@ codb_save_peinfo_(const int *vhandle,
   List_t *p;
   uint index;
 
-  if (!PEINFO_hashtable) HashInit();
   index = HASH(*vhandle);
   p = &PEINFO_hashtable[--it][index];
 
@@ -122,7 +116,6 @@ codb_restore_peinfo_(const int *vhandle,
   List_t *p;
   uint index;
 
-  if (!PEINFO_hashtable) HashInit();
   index = HASH(*vhandle);
   p = &PEINFO_hashtable[--it][index];
 

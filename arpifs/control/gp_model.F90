@@ -69,6 +69,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   22-Nov-2005 J. Hague   Clean Load balancing
 !   03-03-2006  R.Brozkova set T1 arrays to zero for security (extension zone problem)
 !   05-04-2006  M. Jidane : CY31 Phasing
+!   01-08-2006  D. Salmond : 4D-Var rain assimilation
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -88,7 +89,8 @@ USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
  & GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM  
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2 ,NSLWIDE 
 USE YOERAD   , ONLY : NRADFR
-USE YOEPHY   , ONLY : LEPHYS   ,LERADI   ,LAGPHY    ,LERAIN  ,NEPHYS_PCFULL
+USE YOEPHY   , ONLY : LEPHYS   ,LERADI   ,LAGPHY    ,LERAIN  ,NEPHYS_PCFULL ,&
+ & LEMWAVE
 USE YOMMP    , ONLY : NSLCORE  ,NASLB1   ,NSLPROCS ,NSLPAD   ,&
  & NSLMPBUFSZ,NSLRPT  ,NSLSPT   ,NSLSENDPOS,&
  & NSLRECVPOS,NSENDPTR,NRECVPTR ,NSLCOMM   ,&
@@ -104,9 +106,11 @@ USE YOM_YGFL , ONLY : YGFL
 USE YOMOML   , ONLY : OML_MAX_THREADS  
 USE YOMCPG   , ONLY : LCPG_SPLIT
 USE YOM_PTR_SSMI , ONLY : LERAIN_ACTIVE
+USE YOMMWAVE , ONLY : LEMWAVE_ACTIVE
 USE YOMPHY   , ONLY : LMPHYS
 USE YOM_SSMI , ONLY : RAIN_2DCHAN_GP
 USE YOMONEDVAR , ONLY : LERAIN_LEV, LERAIN_LB
+USE PARMWAVE , ONLY : NCHAN_SSMI
 USE MPL_MODULE , ONLY : MPL_BARRIER, MPL_ALLGATHERV
 
 !     ------------------------------------------------------------------
@@ -143,6 +147,14 @@ CHARACTER(LEN=1) :: CLCONF
 INTEGER(KIND=JPIM) :: ICNTA(NPROC)
 INTEGER(KIND=JPIM) :: J,ICNT,ITIME,IFIRST=0
 
+REAL(KIND=JPRB) :: ZMWAVE_OBS_BUF(NGPTOT,NCHAN_SSMI)
+REAL(KIND=JPRB) :: ZMWAVE_TB_BUF(NGPTOT,NCHAN_SSMI)
+REAL(KIND=JPRB) :: ZMWAVE_OERR_BUF(NGPTOT,NCHAN_SSMI)
+REAL(KIND=JPRB) :: ZMWAVE_BIAS_BUF(NGPTOT,NCHAN_SSMI)
+INTEGER(KIND=JPIM):: IMWAVE_BUF(NGPTOT)
+INTEGER(KIND=JPIM):: IMWAVE_SATID_BUF(NGPTOT)
+INTEGER(KIND=JPIM):: IMWAVE_FOV_BUF(NGPTOT)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -153,9 +165,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cpg2.intfb.h"
 #include "cpg2lag.intfb.h"
 #include "cpglag.intfb.h"
+#include "define_pointers_mp9.intfb.h"
 #include "gp_ssmi.intfb.h"
 #include "gp_ssmi_inv.intfb.h"
 #include "gp_ptr_ssmi.intfb.h"
+#include "mwave_get.intfb.h"
+#include "mwave_put.intfb.h"
 #include "onedvar_raintb_hlp.intfb.h"
 #include "ec_phys_drv.intfb.h"
 ! #include "surfext.intfb.h"
@@ -239,6 +254,10 @@ ZSLBUF2(:,:,:)=0.0_JPRB
 !     -----------------------------------------------------------------
 
 ! THIS HAS BEEN MOVED UNDER APL_AROME IN THE NPROMA LOOP
+
+IF(LPC_FULL.AND.LTWOTL.AND.LEPHYS)THEN
+  CALL DEFINE_POINTERS_MP9
+ENDIF
 
 !     ------------------------------------------------------------------
 !*       3.    DYNAMICS
@@ -362,6 +381,14 @@ IF (.NOT.LL2D) THEN
   CALL GSTATS(8,2)
   CALL GSTATS(10,0)
 
+IF(CDCONF(6:6) == 'V' .AND. LEMWAVE)THEN
+  LEMWAVE_ACTIVE=.TRUE.
+  CALL MWAVE_GET(ZMWAVE_OBS_BUF,IMWAVE_SATID_BUF,IMWAVE_FOV_BUF)
+  IMWAVE_BUF=0
+ELSE
+  LEMWAVE_ACTIVE=.FALSE.
+ENDIF
+
 IF(CDCONF(6:6) == 'V' .AND. LERAIN .AND. NUPTRA == 0)THEN
   LERAIN_ACTIVE=.TRUE.
   CALL GP_PTR_SSMI
@@ -393,7 +420,9 @@ ENDIF
     CLCONF=CDCONF(4:4)
     IF(CDCONF(4:4)=='S')CLCONF='A'
     CALL EC_PHYS_DRV(CLCONF,ZSLBUF2,ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9, &
-      &   LERAIN_LB)
+      &   LERAIN_LB, &
+      &   ZMWAVE_OBS_BUF,ZMWAVE_TB_BUF,ZMWAVE_OERR_BUF,ZMWAVE_BIAS_BUF,&
+      &   IMWAVE_BUF,IMWAVE_SATID_BUF,IMWAVE_FOV_BUF)
   ENDIF
 
   IF(LERAIN_ACTIVE) THEN
@@ -427,6 +456,10 @@ ENDIF
   IF(LSLAG.AND.LSLPHY)THEN
     DEALLOCATE (ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9)
   ENDIF
+
+IF(CDCONF(6:6) == 'V' .AND. LEMWAVE)THEN
+  CALL MWAVE_PUT(ZMWAVE_TB_BUF,ZMWAVE_OERR_BUF,ZMWAVE_BIAS_BUF,IMWAVE_BUF)
+ENDIF
 
 IF(CDCONF(6:6) == 'V' .AND. LERAIN .AND. NUPTRA == 0)THEN
   CALL GP_SSMI_INV

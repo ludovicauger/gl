@@ -60,7 +60,7 @@ do jj=1,knbdata
   endif
 
   ! generic real items: just a loop
-  do jk=irlat,ipval
+  do jk=1,nbfbk_real
     print*,cobit(jk),' : ',pfbk(jj,jk)
   enddo
   jk=ibcor 

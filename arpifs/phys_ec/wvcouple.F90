@@ -250,7 +250,8 @@ ENDIF
 !*        4.   DEALLOCATE UNUSED ARRAYS
 !              ---------- ------ ------
 
-CALL WVDEALLOC
+!  Consider not deallocating to save serial time on large numbers of processors	
+   CALL WVDEALLOC
 
 !     ------------------------------------------------------------------
 

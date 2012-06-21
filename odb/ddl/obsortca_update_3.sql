@@ -10,8 +10,8 @@ SET $all = 1;
 SET $pe = 0;
 
 CREATE VIEW obsortca_update_3 AS
-  SELECT target, "*@update[3]"
-  FROM index, hdr, update[3], body
+  SELECT target, "/.*@update.*/"
+  FROM index, hdr, update[min(3,$nmxupd)], body
   WHERE ($all >= 1 OR status.active@hdr = 1)
     AND ($all >= 1 OR status.active@body = 1)
     AND (tslot = 4) AND (obstype NOT IN ($satem,$scatt))

@@ -15,22 +15,27 @@ SUBROUTINE WEAK_CONSTRAINT
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMGFL  , ONLY: GFL
+USE YOMSP   , ONLY: SPA3, SPA2
 USE YOMGMV  , ONLY: GMV, GMVS
+USE YOMGFL  , ONLY: GFL
 USE YOMCT0  , ONLY: LIFSTRAJ, LIFSMIN
 USE YOMVAR  , ONLY: NUPTRA, MUPTRA
 USE YOMCT3  , ONLY: NSTEP
-USE YOMDIM  , ONLY: NPROMA, NGPBLKS, NFLEVG
+USE YOMDIM  , ONLY: NSPEC2, NFLEVL, NPROMA, NGPBLKS, NFLEVG
 USE YOMGEM  , ONLY: NGPTOT
 USE YOMLUN  , ONLY: NULOUT
-USE MODEL_ERROR, ONLY: NTYPE_MODERR, MSTEPERR, GPMODERR, GPFGMODERR, &
-                     & MERRGFL, MERRGMV, MERRGMVS, NPRTMODERR, &
-                     & NVE3D, NVE2D, NGRBMERRGP, LOVERLAPPING4D
+USE MODEL_ERROR, ONLY: NTYPE_MODERR, MSTEPERR, SPMODERR, GPMODERR, &
+                     & LFGMODERR, SPFGMODERR, GPFGMODERR, &
+                     & MERRSP3, MERRSP2, MERRGFL, MERRGMV, MERRGMVS, &
+                     & NVE3GP, NVE2GP, NGRBMERRGP, LOVERLAPPING4D, &
+                     & NVE3SP, NVE2SP, NGRBMERRSP, NSERR, NPRTMODERR
 USE GRIDPOINT_FIELDS
+USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 
 TYPE(GRIDPOINT_FIELD) :: YLGRID
+TYPE(SPECTRAL_FIELD) :: YLSPEC
 INTEGER(KIND=JPIM) :: ic,jj,jf,jl,jb,jg,ilen
 LOGICAL :: LLFG
 CHARACTER(LEN=14) :: clfile
@@ -57,7 +62,8 @@ IF (ic>0) THEN
 ! but one would have to get through the CDCONF/STEPO firewall...
 
   IF (LIFSTRAJ) THEN
-    CALL ALLOCATE_GRID(YLGRID,NVE3D,NVE2D,NGRBMERRGP)
+    CALL ALLOCATE_GRID(YLGRID,NVE3GP,NVE2GP,NGRBMERRGP)
+    CALL ALLOCATE_SPEC(YLSPEC,NSERR,0,NVE3SP,NVE2SP,0,NGRBMERRSP)
 
     IF (NUPTRA>0.OR.LOVERLAPPING4D(ic)) THEN
       LLFG=.true.
@@ -67,14 +73,15 @@ IF (ic>0) THEN
       write(clfile(11:12),'(I2.2)')NUPTRA-1
       write(clfile(13:14),'(I2.2)')ic
       WRITE(NULOUT,*)'WEAK_CONSTRAINT: Reading model error from ',clfile
-      CALL RDMODERR(clfile,GPMODERR(ic))
+      CALL RDMODERR(clfile,SPMODERR(ic),GPMODERR(ic))
 !     ...and adding the increment if needed.
       IF (NUPTRA>0) THEN
         clfile(1:14)='spmoderrinXXYY'
         write(clfile(11:12),'(I2.2)')NUPTRA-1
         write(clfile(13:14),'(I2.2)')ic
         WRITE(NULOUT,*)'WEAK_CONSTRAINT: Reading model error from ',clfile
-        CALL RDMODERR(clfile,YLGRID)
+        CALL RDMODERR(clfile,YLSPEC,YLGRID)
+        CALL SELF_ADD(SPMODERR(ic),YLSPEC)
         CALL SELF_ADD(GPMODERR(ic),YLGRID)
 !       CALL something like in RDFPINC for supersaturation check, etc...
       ENDIF
@@ -84,19 +91,43 @@ IF (ic>0) THEN
 
   ELSEIF (LIFSMIN) THEN
     LLFG=.true.
-    GPMODERR(ic)=GPFGMODERR(ic)
+    IF (LFGMODERR) THEN
+      SPMODERR(ic)=SPFGMODERR(ic)
+      GPMODERR(ic)=GPFGMODERR(ic)
+    ELSE
+      SPMODERR(ic)=0.0_JPRB
+      GPMODERR(ic)=0.0_JPRB
+    ENDIF
 
   ELSE ! forecast
     LLFG=.true.
     clfile(1:14)='spmoderror_YYY'
     write(clfile(12:14),'(I3.3)')ic
     write(nulout,*)'WEAK_CONSTRAINT: Reading model error from ',clfile
-    CALL RDMODERR(clfile,GPMODERR(ic))
+    CALL RDMODERR(clfile,SPMODERR(ic),GPMODERR(ic))
   ENDIF
 
 ! Save M(x_{i-1})
 ! ---------------
   IF (LIFSTRAJ) THEN
+    CALL ABOR1('WEAK_CONSTRAINT: Not ready with SPMODERR')
+
+    DO jf=1,SPMODERR(ic)%NS3D
+      jg=MERRSP3(jf)
+      DO jj=1,NSPEC2
+        DO jl=1,NFLEVL
+          YLSPEC%SP3D(jl,jj,jf) = SPA3(jl,jj,jg)
+        ENDDO
+      ENDDO
+    ENDDO
+
+    DO jf=1,SPMODERR(ic)%NS2D
+      jg=MERRSP2(jf)
+      DO jj=1,NSPEC2
+        YLSPEC%SP2D(jj,jf) = SPA2(jj,jg)
+      ENDDO
+    ENDDO
+
     DO jb=1,NGPBLKS
       ilen=MIN(NPROMA, NGPTOT-(jb-1)*NPROMA)
 
@@ -136,6 +167,23 @@ IF (ic>0) THEN
 ! Apply weak constraint
 ! ---------------------
   IF (LLFG) THEN
+
+    DO jf=1,SPMODERR(ic)%NS3D
+      jg=MERRSP3(jf)
+      DO jj=1,NSPEC2
+        DO jl=1,NFLEVL
+          SPA3(jl,jj,jg) = SPMODERR(ic)%SP3D(jl,jj,jf)
+        ENDDO
+      ENDDO
+    ENDDO
+
+    DO jf=1,SPMODERR(ic)%NS2D
+      jg=MERRSP2(jf)
+      DO jj=1,NSPEC2
+        SPA2(jj,jg) = SPMODERR(ic)%SP2D(jj,jf)
+      ENDDO
+    ENDDO
+
     DO jb=1,NGPBLKS
       ilen=MIN(NPROMA, NGPTOT-(jb-1)*NPROMA)
 
@@ -185,17 +233,18 @@ IF (ic>0) THEN
       write(clfile(11:12),'(I2.2)')NUPTRA
       write(clfile(13:14),'(I2.2)')ic
       IF (NPRTMODERR>=1) WRITE(NULOUT,*)'WEAK_CONSTRAINT: Saving ',clfile
-      CALL WRMODERR(clfile,GPMODERR(ic))
+      CALL WRMODERR(clfile,SPMODERR(ic),GPMODERR(ic))
 
 !     Compute and save M(x_{i-1})-x_i
       IF (NUPTRA<MUPTRA) THEN
+        CALL SELF_SUB(YLSPEC,SPMODERR(ic))
         CALL SELF_SUB(YLGRID,GPMODERR(ic))
 
         clfile(1:14)='spmoderrjqXXYY'
         write(clfile(11:12),'(I2.2)')NUPTRA
         write(clfile(13:14),'(I2.2)')ic
         IF (NPRTMODERR>=1) WRITE(NULOUT,*)'WEAK_CONSTRAINT: Saving ',clfile
-        CALL WRMODERR(clfile,YLGRID)
+        CALL WRMODERR(clfile,YLSPEC,YLGRID)
       ENDIF
     ELSE
 !     Save FG for next min and outer loop
@@ -203,8 +252,9 @@ IF (ic>0) THEN
       write(clfile(11:12),'(I2.2)')NUPTRA
       write(clfile(13:14),'(I2.2)')ic
       IF (NPRTMODERR>=1) WRITE(NULOUT,*)'WEAK_CONSTRAINT: Saving ',clfile
-      CALL WRMODERR(clfile,YLGRID)
+      CALL WRMODERR(clfile,YLSPEC,YLGRID)
     ENDIF
+    CALL DEALLOCATE_SPEC(YLSPEC)
     CALL DEALLOCATE_GRID(YLGRID)
   ENDIF
 

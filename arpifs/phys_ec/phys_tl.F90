@@ -88,10 +88,11 @@ REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC
 REAL (KIND=JPRB) :: ZTSPHY 
 
 REAL (KIND=JPRB), DIMENSION (KLON)      :: ZFACT5, ZFACT25, ZDPH5, ZFACT35
+REAL (KIND=JPRB), DIMENSION (:,:,:), ALLOCATABLE :: ZCEN5, ZTENC5
 
 INTEGER (KIND=JPIM), DIMENSION (KLON) :: IBASC, ITOPC, JTOPC, JBASEC, JBOTSC, JTYPE
 INTEGER (KIND=JPIM) :: ISTEP, ISTART, IIDIA, IFDIA, ITDIA
-INTEGER (KIND=JPIM) :: JL, JK 
+INTEGER (KIND=JPIM) :: JL, JK, ITRAC
      
 LOGICAL, DIMENSION (KLON) :: LLLAND, LLCUM, LLSC 
 LOGICAL :: LLSLPHY, LLRAIN
@@ -164,7 +165,7 @@ ENDDO
 
 CALL SATURTL(IIDIA,IFDIA,KLON,ITDIA,KLEV,PP5, PT5, ZQSAT5, &
                                       &  PP , PT , ZQSAT )
-
+ITRAC=0
 CALL CUCALLN2TL (IIDIA  , IFDIA  , KLON,     ITDIA,   KLEV           , &
               &  ISTEP  , ISTART , LLLAND , LLRAIN                   , &
               &  ZTSPHY                                              , &
@@ -177,14 +178,16 @@ CALL CUCALLN2TL (IIDIA  , IFDIA  , KLON,     ITDIA,   KLEV           , &
               &  ZLU5   , ZLUDE5 , ZMFU5  , ZMFD5                    , &
               &  ZDIFCQ5, ZDIFCS5, ZFHPCL5, ZFHPCN5                  , &
               &  ZFPLCL5, ZFPLCN5, ZSTRCU5, ZSTRCV5, ZFCCQL5, ZFCCQN5, &
+              &  ITRAC  , ZCEN5  , ZTENC5                            , &
               &  PT     , PQ     , ZU ,     ZV                       , &
               &  ZW     , ZDIFTQ , ZDIFTS , PSTRTU , PSTRTV          , &
               &  PPH    , PP     , PPH    , ZGEOM1 , ZGEOMH          , &
               &  PTENT  , PTENQ  , ZTENU  , ZTENV  , ZARPRC          , &
               &  ZLU    , ZLUDE  , ZMFU   , ZMFD                     , &
               &  ZDIFCQ , ZDIFCS , ZFHPCL , ZFHPCN                   , &
-              &  ZFPLCL , ZFPLCN , ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN)
- 
+              &  ZFPLCL , ZFPLCN , ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN , &
+              &  ZCEN5  , ZTENC5)
+	       
 CALL CLOUDSTTL (IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
              &  LLRAIN , ZTSPHY                         , &
              &  PPH5   , PP5    , PQ5    , ZQSAT5 , PT5 , &
@@ -222,7 +225,9 @@ DO JL = 1, KLON
   
   PFLS5 (JL) =  ZFPLSL5 (JL,KLEV+1) + ZFPLSN5 (JL,KLEV+1)
   PFLS  (JL) =  ZFPLSL  (JL,KLEV+1) + ZFPLSN  (JL,KLEV+1)
+
 ENDDO
-     
+
+    
 IF (LHOOK) CALL DR_HOOK ('PHYS_TL',1,ZHOOK_HANDLE)
 END SUBROUTINE PHYS_TL      

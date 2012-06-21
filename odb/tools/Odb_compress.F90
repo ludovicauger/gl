@@ -1,7 +1,7 @@
 PROGRAM odb_compress
 
 !
-! odb_compress.x -i INPUT_DATABASE_NAME -o OUTPUT_DATABASE_NAME [-a]
+! odb_compress.x -i INPUT_DATABASE_NAME -o OUTPUT_DATABASE_NAME [-a] [-k] [-v] [-m membytes]
 !
 ! Copies all matching tables/column entries found in OUTPUT_DATABASE_NAME
 ! from INPUT_DATABASE_NAME to OUTPUT_DATABASE_NAME
@@ -20,6 +20,13 @@ PROGRAM odb_compress
 ! as many new pools will be added as there are in the INPUT_DATABASE_NAME
 ! (= enables incremental creation timeseries database)
 !
+! -k option enables to convert $ODB_LAT (def=lat@hdr) and $ODB_LON (def=lon@hdr) to degrees
+! before writing to output database
+!
+! -v option provides more verbose output
+!
+! -m membytes option limits number of bytes per each ODB_get (default=2147483647)
+!
 ! Poolmask (for input database) can be used to define more fine grained input/output of pools
 !
 ! 02-Dec-2005 : Initial version by Sami Saarinen
@@ -27,51 +34,81 @@ PROGRAM odb_compress
 
 USE PARKIND1  ,ONLY : JPIM,JPRB
 USE odb_module
+USE mpl_module
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: myproc, nproc, jtbl, errflg, ntbl, nra, jp, jcol, ntbl_in
-INTEGER(KIND=JPIM) :: iargc, j, numargs, rc, nrows, old_npools_out, jp_out
+INTEGER(KIND=JPIM) :: j, numargs, rc, nrows, old_npools_out, jp_out
 INTEGER(KIND=JPIM) :: h_in , ncols_in , npools_in , npools_more, poolmask_set
-INTEGER(KIND=JPIM) :: h_out, ncols_out, npools_out
-REAL(KIND=JPRB), allocatable :: x(:,:), z(:,:)
+INTEGER(KIND=JPIM) :: h_out, ncols_out, npools_out, jj, iloop, ilatlon_rad
+INTEGER(KIND=JPIM) :: istart, ilimit, igot, membytes, ncols_max, itotal, itmp
+REAL(KIND=JPRB), allocatable, TARGET :: x(:,:)
+REAL(KIND=JPRB), POINTER :: z(:,:)
 character(len=8)   :: open_mode
 character(len=256) :: a_out, arg, input_db, output_db
 character(len=256), allocatable :: in_names(:), out_names(:), table(:), table_in(:)
-logical :: LLappend
+character(len=256) :: ODB_LAT, ODB_LON, ODB_LATLON_RAD
+logical :: LLappend, LLkonvert, LLidentical, LLverbose
 logical, allocatable :: LLtaken(:), LL_poolmask(:), LLcommon(:)
 INTEGER(KIND=JPIM), allocatable :: take_this(:), pool_list(:)
+REAL(KIND=JPRB) :: RAD2DEG, xx
+REAL(KIND=JPRB) :: RPI, RADIANS, RDEGREE
+RAD2DEG(xx) = RDEGREE * xx
+
+IF (LHOOK) CALL DR_HOOK('ODB_COMPRESS',0,ZHOOK_HANDLE)
+
+!-- Consistent with odb/cma2odb/sunumc1.F90
+RPI    =2.0_JPRB*ASIN(1.0_JPRB)
+RADIANS=RPI/180._JPRB
+RDEGREE=180._JPRB/RPI
 
 rc = ODB_init(myproc=myproc,nproc=nproc)
 
 ! -i input_db
 ! -o output_db
-! -a                    output database will be opened in append_mode
+! -a            output database will be opened in append_mode
+! -k            apply rad2deg() on $ODB_LAT & $ODB_LON and set $ODB_LATLON_RAD values to zero
+! -v            be more verbose
 
 errflg = 0
-numargs = iargc()
-call getarg(0,a_out)
+numargs = MPL_iargc()
+call MPL_getarg(0,a_out)
 
 input_db = ' '
 output_db = ' '
 LLappend = .FALSE.
-j = 0
+LLkonvert = .FALSE.
+LLverbose = .FALSE.
+membytes = 2147483647
 
+j = 0
 do while (j < numargs)
   j = j + 1
-  call getarg(j,arg)
+  call MPL_getarg(j,arg)
   if (arg == '-a') then
     LLappend = .TRUE.
+  else if (arg == '-k') then
+    LLkonvert = .TRUE.
+  else if (arg == '-v') then
+    LLverbose = .TRUE.
   else if (arg == '-i' .and. j < numargs) then
     j = j + 1
-    call getarg(j,arg)
+    call MPL_getarg(j,arg)
     input_db = arg
   else if (arg == '-o' .and. j < numargs) then
     j = j + 1
-    call getarg(j,arg)
+    call MPL_getarg(j,arg)
     output_db = arg
+  else if (arg == '-m' .and. j < numargs) then
+    j = j + 1
+    call MPL_getarg(j,arg)
+    read(arg,'(i20)') membytes
+    membytes = max(1048576,membytes)
   else
-    write(0,*)'***Error: Unrecognized argument "'//trim(arg)//'"'
+    write(0,*)'***Error: Unrecognized option "'//trim(arg)//'"'
     errflg = errflg + 1
   endif
 enddo
@@ -89,6 +126,27 @@ endif
 if (errflg > 0) then ! Abort
   write(0,*)'***Error(s) in argument list : rc=',errflg
   CALL ODB_abort(trim(a_out),'Error(s) in argument list', errflg)
+endif
+
+1000 format(1x,a)
+1001 format(1x,a,i5,a,i5)
+1002 format(1x,a,3i13)
+1003 format(1x,a,i5,a,4i12)
+1004 format(1x,a,i12,a)
+
+if (LLkonvert) then
+  CALL codb_getenv('ODB_LAT',ODB_LAT)
+  if (ODB_LAT == ' ') ODB_LAT = 'lat@hdr'
+  CALL codb_getenv('ODB_LON',ODB_LON)
+  if (ODB_LON == ' ') ODB_LON = 'lon@hdr'
+  write(0,1000)'odb_compress: Converting ('//trim(ODB_LAT)//','//trim(ODB_LON)//') to degrees'
+  CALL codb_getenv('ODB_LATLON_RAD',ODB_LATLON_RAD)
+  if (ODB_LATLON_RAD == ' ') ODB_LATLON_RAD = 'latlon_rad@desc'
+  write(0,1000)'odb_compress: Setting '//trim(ODB_LATLON_RAD)//' entries to zero'
+else
+  CALL codb_getenv('ODB_LATLON_RAD',ODB_LATLON_RAD)
+  if (ODB_LATLON_RAD == ' ') ODB_LATLON_RAD = 'latlon_rad@desc'
+  write(0,1000)'odb_compress: Setting '//trim(ODB_LATLON_RAD)//' entries to one'
 endif
 
 h_in = ODB_open(input_db, 'READONLY', npools_in)
@@ -148,21 +206,28 @@ do j=1,ntbl
 enddo
 
 deallocate(table)
+nullify(z)
+
+if (LLverbose) write(0,1004)'odb_compress: Amount of memory given to ODB_get() = ',membytes,' bytes'
 
 jp_out = old_npools_out
 do jp=1,npools_in ! Loop over input pools
   if (.not.LL_poolmask(jp)) cycle
   jp_out = jp_out + 1
-  write(0,*)'odb_compress: input pool#',jp,' goes to output pool#',jp_out
+  if (LLverbose) write(0,*)
+  write(0,1001)'odb_compress: input pool#',jp,' goes to output pool#',jp_out
 
   TABLE_LOOP: do jtbl=1,ntbl_in 
     ! Note: We loop over the table-names that are common for INPUT *and* OUTPUT databases.
     !    Otherwise (if only OUTPUT/INPUT-table names were used) we could get error messages, like:
-    !       get_forfunc: Unregistered (handle,poolno,it,dataname)=(1,1,0,'@poolmask')
+    !       get_forfunc: Unregistered (handle,dbname,poolno,it,dataname)=(1,'DBNAME',1,0,'@poolmask')
 
     if (.not.LLcommon(jtbl)) cycle TABLE_LOOP
 
     rc = ODB_select(h_in, table_in(jtbl), nrows, ncols_in, nra=nra, poolno=jp)
+
+    if (LLverbose) write(0,1002) 'odb_compress: Input table "'//trim(table_in(jtbl))//'" : nrows,ncols_in,nra=',&
+         &                                                                                 nrows,ncols_in,nra
 
     if (nrows <= 0) cycle TABLE_LOOP
 
@@ -172,6 +237,14 @@ do jp=1,npools_in ! Loop over input pools
     ncols_out = ODB_getnames(h_out, table_in(jtbl), 'name')
     allocate(out_names(ncols_out))
     rc = ODB_getnames(h_out, table_in(jtbl), 'name', out_names)
+
+    LLidentical = (ncols_in == ncols_out)
+    if (LLidentical) LLidentical = ALL(in_names(:) == out_names(:))
+
+    if (LLverbose .and. LLidentical) write(0,*) 'odb_compress: input & output tables are identical'
+
+    if (LLverbose) write(0,1002) 'odb_compress: Output table "'//trim(table_in(jtbl))//'" : nrows,ncols_out,nra=',&
+         &                                                                                  nrows,ncols_out,nra
 
     allocate(take_this(ncols_out))
     take_this(:) = 0
@@ -190,40 +263,130 @@ do jp=1,npools_in ! Loop over input pools
       enddo INNER
     enddo OUTER
 
+    if (LLkonvert) then
+      do jcol=1,ncols_out
+        if (take_this(jcol) > 0) then
+          if (out_names(jcol) == ODB_LAT .or. out_names(jcol) == ODB_LON) then
+            ! reversing the sign triggers rad2deg() conversion
+            take_this(jcol) = -take_this(jcol)
+          endif
+        endif
+      enddo
+    endif
+    
+    ! In the next we assume that ODB_LATLON_RAD never sits in the same table as ODB_LAT or ODB_LON
+    ilatlon_rad = -1
+    if (ALL(take_this(:) >= 0)) then
+       do jcol=1,ncols_out
+          if (take_this(jcol) > 0) then
+             if (out_names(jcol) == ODB_LATLON_RAD) then
+                ! reversing the sign enforces values at latlon_rad@desc to be 0
+                take_this(jcol) = -take_this(jcol)
+                if (LLkonvert) then
+                   ilatlon_rad = 0
+                else
+                   ilatlon_rad = 1
+                endif
+                exit
+             endif
+          endif
+       enddo
+    endif
+  
+    if (ilatlon_rad /= -1) then
+       rc = ODB_setval(h_out,'$latlon_rad',ilatlon_rad)
+    endif
+
     deallocate(in_names)
     deallocate(out_names)
 
-    allocate(x(nra,0:ncols_in))
-    rc = ODB_get(h_in, table_in(jtbl), x, nrows, ncols_in, colget=LLtaken, poolno=jp)
-    deallocate(LLtaken)
+    ncols_max = max(ncols_in, ncols_out) + 1
+!   ilimit * ncols_max * 8 <= membytes  ==> ilimit = max(1,membytes / (ncols_max * 8))
+    ilimit = max(1,membytes / (ncols_max * 8))
+    ilimit = min(ilimit, nrows)
+    nra = ODB_lda(ilimit) ! nra re-defined
 
-    if (ODB_io_method(h_in) /= 4) then
-      rc = ODB_swapout(h_in, table_in(jtbl), poolno=jp)
+    if (LLverbose) write(0,*) 'odb_compress: Allocating space for input-array x'
+    allocate(x(nra,0:ncols_in))
+
+    if (LLidentical) then
+      if (LLverbose) write(0,*) 'odb_compress: Input-array x shares space with output-array z'
+      z => x
+    else
+      if (LLverbose) write(0,*) 'odb_compress: Allocating space for output-array z'
+      allocate(z(nra,0:ncols_out))
     endif
 
-    allocate(z(nra,0:ncols_out))
-    do jcol=1,ncols_out
-      if (take_this(jcol) > 0) then
-        j = take_this(jcol)
-        z(1:nrows,jcol) = x(1:nrows,j)
-      else
-        z(1:nrows,jcol) = 0 ! usual default; could be NMDI or RMDI ! need to know the type, anyway
-      endif
-    enddo
-    deallocate(x)
+    istart = 1
+    itotal = 0
+    iloop = 0
+    GET_LOOP: do while (ilimit > 0)
+       igot = 0
+       iloop = iloop + 1
+       if (LLverbose) write(0,1003) 'odb_compress: GET_LOOP#',iloop,'> istart,ilimit,itotal,nrows=',&
+            &                                                          istart,ilimit,itotal,nrows
 
+       itmp = ilimit
+       igot = ODB_get(h_in, table_in(jtbl), x, itmp, ncols_in, &
+            &         colget=LLtaken, colfree=LLtaken, poolno=jp, &
+            &         start=istart, limit=ilimit)
+
+       itotal = itotal + igot
+       ilimit = min(ilimit, nrows - itotal)
+
+       if (LLverbose) write(0,1003) 'odb_compress: GET_LOOP#',iloop,'<   igot,ilimit,itotal,nrows=',&
+            &                                                            igot,ilimit,itotal,nrows
+
+       if (igot == 0) exit GET_LOOP
+
+       do jcol=1,ncols_out
+          if (take_this(jcol) > 0) then
+             j = take_this(jcol)
+             if (.not.LLidentical) z(1:igot,jcol) = x(1:igot,j)
+          else if (take_this(jcol) < 0) then ! i.e. apply "konvert" for this column !!
+             j = -take_this(jcol)
+             if (ilatlon_rad /= -1) then
+                z(1:igot,jcol) = 0 ! Values (usually) at 'latlon_rad@desc'
+             else
+                do jj=1,igot
+                   z(jj,jcol) = rad2deg(x(jj,j)) ! Usually 'lat@hdr' and/or 'lon@hdr'
+                enddo
+             endif
+          else
+             z(1:igot,jcol) = 0 ! usual default; could be NMDI or RMDI ! need to know the type, anyway
+          endif
+       enddo
+
+       itmp = igot
+       rc = ODB_put(h_out, table_in(jtbl), z, itmp, ncols_out, poolno=jp_out)
+
+       istart = istart + igot
+    enddo GET_LOOP ! do while (ilimit > 0)
+
+    rc = ODB_swapout(h_in, table_in(jtbl), poolno=jp)
+
+    if (.not.LLidentical) then
+      deallocate(x)
+      if (LLverbose) write(0,*) 'odb_compress: Input-array x de-allocated'
+      deallocate(z)
+      if (LLverbose) write(0,*) 'odb_compress: Output-array z de-allocated'
+    else
+      deallocate(x)
+      if (LLverbose) write(0,*) 'odb_compress: Input-array x de-allocated'
+    endif
+    nullify(z)
+    
+    deallocate(LLtaken)
     deallocate(take_this)
-    
-    rc = ODB_put(h_out, table_in(jtbl), z, nrows, ncols_out, poolno=jp_out)
-    deallocate(z)
-    
-    rc = ODB_pack(h_out, table_in(jtbl), poolno=jp_out)
 
+    if (ODB_io_method(h_out) /= 4) then
+      rc = ODB_swapout(h_out, table_in(jtbl), save = .TRUE., poolno=jp_out)
+    else
+      rc = ODB_pack(h_out, table_in(jtbl), poolno=jp_out)
+    endif
+
+    if (LLverbose) write(0,1002) 'odb_compress: table "'//trim(table_in(jtbl))//'" done.'
   enddo TABLE_LOOP ! do jtbl=1,ntbl_in
-
-  if (ODB_io_method(h_out) /= 4) then
-    rc = ODB_swapout(h_out, '*', save = .TRUE., poolno=jp_out)
-  endif
 
   rc = ODB_release(h_in, poolno=jp)
 enddo
@@ -232,13 +395,14 @@ deallocate(table_in)
 deallocate(LLcommon)
 deallocate(LL_poolmask)
 
-write(0,*)'odb_compress: closing databases ...'
+write(0,1000)'odb_compress: closing databases ...'
 
 rc = ODB_close(h_out, save = .TRUE.)
 rc = ODB_close(h_in)
 
-write(0,*)'odb_compress: all processing done'
+write(0,1000)'odb_compress: all processing done'
 
 rc = ODB_end()
 
+IF (LHOOK) CALL DR_HOOK('ODB_COMPRESS',1,ZHOOK_HANDLE)
 END PROGRAM odb_compress

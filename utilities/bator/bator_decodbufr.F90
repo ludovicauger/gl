@@ -9,6 +9,7 @@
 !     bator_lbufr_geowind
 !     bator_lbufr_sev
 !     bator_lbufr_qscat
+!     bator_lbufr_gpsro
 !========================================================================
 
 
@@ -19,7 +20,6 @@
 !  arguments : jobs, jw = derniere obs et dernier wagon remplis
 !=============================================================
  
-
 SUBROUTINE bator_lbufr_aqua(nomfic,kobs,kw)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -31,7 +31,7 @@ implicit none
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
 CHARACTER(len=13),  INTENT(IN)    :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
-INTEGER(KIND=JPIM)                :: i_fov,i_scl,isaut,i
+INTEGER(KIND=JPIM)                :: i_fov,i_scl,isaut
 INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(6)
 REAL(KIND=JPRB)                   :: vlat, vlon
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
@@ -354,7 +354,7 @@ implicit none
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
 CHARACTER(len=13),  INTENT(IN)    :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
-INTEGER(KIND=JPIM)                :: i_fov,i_scl,i,isaut
+INTEGER(KIND=JPIM)                :: i_fov,i_scl,isaut
 INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(6)
 REAL(KIND=JPRB)                   :: vlat, vlon
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
@@ -524,7 +524,7 @@ implicit none
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
 CHARACTER(len=13),  INTENT(IN)    :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
-INTEGER(KIND=JPIM)                :: i_fov,i_scl,i,isaut
+INTEGER(KIND=JPIM)                :: i_fov,i_scl,isaut
 INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(6)
 REAL(KIND=JPRB)                   :: vlat, vlon
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
@@ -694,7 +694,7 @@ implicit none
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
 CHARACTER(len=13),  INTENT(IN)    :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
-INTEGER(KIND=JPIM)                :: i_fov,i_scl,isaut,i
+INTEGER(KIND=JPIM)                :: i_fov,i_scl,isaut
 INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(6)
 REAL(KIND=JPRB)                   :: vlat, vlon
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
@@ -1014,7 +1014,7 @@ iret=0
   go to 100
 
 200 continue
-write(NULOUT,*); write(NULOUT,*) '*** AIRS Nb d''obs selectionnees :',kobs-iobs0
+write(NULOUT,*); write(NULOUT,*) '*** AIRS Nb d''obs selectionnees :',kobs-iobs0,'  Saut = ',isaut
 if(iterr(1)>0) write(NULOUT,'(a29,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
 if(iterr(2)>0) write(NULOUT,'(a29,i8)') 'WARNING - num sat /= 784 :   ',iterr(2)
 write(NULOUT,'(a29,i8)') 'Rejets cover >5 et <100 :    ',iterr(3)
@@ -1516,6 +1516,11 @@ END SUBROUTINE bator_lbufr_qscat
 !========================================================================
 ! gpsro :  D. Puech / P. Poli    04/2006
 ! arguments : kobs, kw = derniere obs et dernier wagon remplis
+! Modifications:
+! Poli. Modified on 24/08/2006. Added gross QC checks on all variables,
+!                               each level = one observation with one body
+! Poli. Modified on 07/09/2006. Added reading of refractivity and height,
+!                               geoid undulation, and QC flag
 !========================================================================
 
 SUBROUTINE bator_lbufr_gpsro(nomfic,kobs,kw)
@@ -1529,18 +1534,22 @@ implicit none
 
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
 CHARACTER(len=13), INTENT(IN) :: nomfic
-INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc, jf, nmxlevels, nblevels, nbfreqs
-INTEGER(KIND=JPIM) :: iw0, iw00, j0, ilev, iobs0, iterr(6)
-REAL(KIND=JPRB) :: vlat, vlon, zff, zdd, zu, zv, vmean
+INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc, jf, jd, je, nmxlevels, &
+                    & nblevels, nblevels_bending, nblevels_refrac, nbfreqs
+INTEGER(KIND=JPIM) :: iw0, iw00, jw, j0, j1, jinc, iobs0, iobs00, iterr(13), isoundingid
+INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE :: jc_pointer_obs, &
+                                               & jc_pointer_wagon
+REAL(KIND=JPRB) :: vlat, vlon, fmean, zgeoid_undulation
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_GPSRO',0,ZHOOK_HANDLE)
 
-iterr(:)=0 
-nmxlevels=300 ! nb max de niveaux par obs 
+iterr(:)=0
+nmxlevels=300 ! nb max de niveaux par obs
 iobs0=kobs
+isoundingid=0
 
-! Read in bufr file 
+! Read in bufr file
 !-----------------
 iret=0
 call pbopen(NULOBI,trim(nomfic),'r',iret)
@@ -1562,7 +1571,8 @@ iret=0
   if(iret /= 0) then
     write(NULOUT,803); STOP 1
   endif
-  if(ksup(6) == 0) then 
+
+  if(ksup(6) == 0) then
     iterr(1)=iterr(1)+1
     go to 100
   endif
@@ -1577,63 +1587,187 @@ iret=0
 
   subset : do j=1,ksup(6)
 
-! controle nblevels
-    nblevels=values((j-1)*kel+38)
-    if (nblevels .gt. nmxlevels) then
-      iterr(1)=iterr(1)+1
-      cycle subset
+    ! get and QC nblevels_bending
+    nblevels_bending=INT(values((j-1)*kel+38))
+    nblevels=MIN(nblevels_bending,nmxlevels)
+    if (nblevels .eq. nmxlevels) &
+     & iterr(3)=iterr(3)+(nblevels_bending-nmxlevels)
+    if (nblevels .lt. 1) then
+       iterr(10)=iterr(10)+1
+       cycle subset
     endif
 
-! controle lat/lon
+    ! QC lat/lon
     vlat=values((j-1)*kel+39)
     vlon=values((j-1)*kel+40)
     if ((abs(vlat) > 90.).or.(abs(vlon) > 180.)) then
-      iterr(1)=iterr(1)+1 
-      cycle subset
-    endif
-! controle date
-    call bator_verifdate(int(values((j-1)*kel+7:(j-1)*kel+12)),iret)
-    if (iret /= 0) then
-      iterr(1)=iterr(1)+1 
+      iterr(4)=iterr(4)+1
       cycle subset
     endif
 
-    kobs=kobs+1
-    ZENT(kobs,NCIOTP)=10
-    ZENT(kobs,NCIRFL)=11111
-    ZENT(kobs,NCIOCH)=250
-    write(CLSID(kobs),'(5x,i3.3)') int(values((j-1)*kel+1)) ! ident
-    ZENT(kobs,NCIDAT)=values((j-1)*kel+7)*10000+values((j-1)*kel+8)*100+values((j-1)*kel+9)
-    ZENT(kobs,NCIETM)=values((j-1)*kel+10)*10000+values((j-1)*kel+11)*100+values((j-1)*kel+12)
-    ZENT(kobs,NCILAT)=vlat
-    ZENT(kobs,NCILON)=vlon
-    ZENT(kobs,NCIRLN)=ktdlst(1) ! type de codage bufr
-    ZENTSUP(kobs,1)=values((j-1)*kel+35)  ! rayon de courbure
-    ZENTSUP(kobs,2)=values((j-1)*kel+41)  ! azimuth
-    ilev=0
-    iw00=kw
+    ! QC date
+    call bator_verifdate(int(values((j-1)*kel+7:(j-1)*kel+12)),iret)
+    if (iret /= 0) then
+      iterr(2)=iterr(2)+1
+      cycle subset
+    endif
+
     j0=0
-    wagons : do jc=1,nblevels
-      nbfreqs=values((j-1)*kel+j0+42)  ! recherche mean=0
+    iobs00=kobs
+    iw00=kw
+
+    ! new sounding
+    isoundingid = isoundingid + 1
+
+    allocate(jc_pointer_obs(nblevels_bending), &
+           & jc_pointer_wagon(nblevels_bending))
+    levels : do jc=1,nblevels_bending
+
+      nbfreqs=INT(values((j-1)*kel+j0+42))
+      jinc=nbfreqs*7+4
+
+      if (jc.gt.nblevels) then
+         j0=j0+jinc
+         cycle levels
+      endif
+
+      kobs=kobs+1
+
+      ! save level number associated with obs number kobs
+      jc_pointer_obs(kobs-iobs00)=jc
+
+      ! save isoundingid and quality flag
+      ZENTSUP(kobs,3)=real(isoundingid,JPRB)
+      ZENTSUP(kobs,4)=values((j-1)*kel+13)
+
+      ! save satid, date, time
+      ZENT(kobs,NCIOTP)=10
+      ZENT(kobs,NCIRFL)=11111
+      ZENT(kobs,NCIOCH)=250
+      write(CLSID(kobs),'(5x,i3.3)') int(values((j-1)*kel+1)) ! ident
+      ZENT(kobs,NCIDAT)= &
+    & values((j-1)*kel+7)*10000+values((j-1)*kel+8)*100+values((j-1)*kel+9)
+      ZENT(kobs,NCIETM)= &
+    & values((j-1)*kel+10)*10000+values((j-1)*kel+11)*100+values((j-1)*kel+12)
+      ZENT(kobs,NCIRLN)=ktdlst(1) ! type de codage bufr
+
+      ! save and QC Earth local curvature radius and geoid undulation
+      ZENTSUP(kobs,1)=values((j-1)*kel+35)  ! rayon de courbure
+      zgeoid_undulation=values((j-1)*kel+37)  ! geoid height above
+                                              ! WGS-84 ellipsoid
+      if (ZENTSUP(kobs,1) .lt. 6250.e3 .or. ZENTSUP(kobs,1) .gt. 6450.e3 .or. &
+        & zgeoid_undulation .lt. -200. .or. zgeoid_undulation .gt. 200.) then
+        iterr(6)=iterr(6)+1
+        kobs=kobs-1
+        j0=j0+jinc
+        cycle levels
+      endif
+      ZENTSUP(kobs,1)=ZENTSUP(kobs,1)+zgeoid_undulation
+
+      ! save and QC lat, lon
+      vlat=values((j-1)*kel+39+j0)
+      vlon=values((j-1)*kel+40+j0)
+      if ((abs(vlat) > 90.).or.(abs(vlon) > 180.)) then
+        iterr(5)=iterr(5)+1
+        kobs=kobs-1
+        j0=j0+jinc
+        cycle levels
+      endif
+      ZENT(kobs,NCILAT)=vlat
+      ZENT(kobs,NCILON)=vlon
+
+      ! save azimuth
+      ZENTSUP(kobs,2)=values((j-1)*kel+41+j0)  ! azimuth
+
+      ! QC nbfreqs
+      if (nbfreqs .lt. 1) then
+         iterr(11)=iterr(11)+1
+         kobs=kobs-1
+         j0=j0+jinc
+         cycle levels
+      endif
+
       iw0=kw
+
       freq : do jf=1,nbfreqs
-        vmean=values((j-1)*kel+j0+43+((jf-1)*6)) 
-        if (vmean == 0.) then ! recuperation des donnees
+        fmean=values((j-1)*kel+j0+43+((jf-1)*6))
+        if (fmean == 0.) then ! retain ionospheric-corrected frequency
+                              ! (other frequencies are L1 and L2)
           kw=kw+1
+
+         ! save level number associated with wagon number kw
+         jc_pointer_wagon(kw-iw00)=jc
+
           ZWAGON(kw,1)=162
-          ZWAGON(kw,3)= values((j-1)*kel+j0+44+((jf-1)*6)) ! impact parameter
-          ZWAGON(kw,2)=ZWAGON(kw,3)-ZENTSUP(kobs,1)
+
+          ! save and QC impact parameter
+          ZWAGON(kw,6)= values((j-1)*kel+j0+44+((jf-1)*6)) ! impact parameter
+          if (ZWAGON(kw,6) .lt. 6200.e3 .or. ZWAGON(kw,6) .gt. 6600.e3) then
+             iterr(7)=iterr(7)+1
+             kw=kw-1
+             cycle freq
+          endif
+          ZWAGON(kw,3)=zgeoid_undulation
+
+          ! save and QC bending angle
           ZWAGON(kw,4)= values((j-1)*kel+j0+45+((jf-1)*6)) ! bending angle
+          if (ZWAGON(kw,4) .le. 0. .or. ZWAGON(kw,4) .gt. 6.e-2) then
+             iterr(8)=iterr(8)+1
+             kw=kw-1
+             cycle freq
+          endif
         endif
       enddo freq
-      j0=j0+nbfreqs*6+5
-      if (kw == iw0) iterr(2)=iterr(2)+1 ! pas de mean=0
-    enddo wagons
-    if (kw == iw00) then  ! aucun wagon
-      iterr(3)=iterr(3)+1 
-      kobs=kobs-1 
+
+      j0=j0+jinc
+
+      ! save number of wagons (should equal one)
+      ZENT(kobs,NCINLV)=kw-iw0
+
+      ! QC no good data found
+      if (kw == iw0) then
+         iterr(9)=iterr(9)+1
+         kobs=kobs-1
+      endif
+
+    enddo levels
+
+    ! get refractivity and height profiles
+    if (kw .gt. iw00) then
+
+       j1=38+j0
+
+       ! get and QC nblevels_refrac
+       nblevels_refrac=INT(values((j-1)*kel+j1+1))
+       if (nblevels_refrac .lt. 1) then
+          iterr(12)=iterr(12)+1
+          cycle subset
+       endif
+       if (nblevels_refrac .ne. nblevels_bending) then
+          iterr(13)=iterr(13)+1
+          cycle subset
+      endif
+
+      ! loop on wagons
+      do jw = iw00+1,kw
+
+         ! find level number for wagon number kw
+         jd=jc_pointer_obs(jw-iw00)
+         je=jc_pointer_wagon(jw-iw00)
+         if (jd .ne. je) then
+            print *,'error: jc_pointer_obs and jc_pointer_wagon do not match'
+            print *,'jc_pointer_obs',jd
+            print *,'jc_pointer_wagon',je
+            print *,'iw00, jw',iw00,jw
+         endif
+
+         ZWAGON(jw,7)=values((j-1)*kel+j1+3+(jd-1)*6) ! refractivity
+         ZWAGON(jw,2)=values((j-1)*kel+j1+2+(jd-1)*6) ! height above geoid
+
+      enddo
+
     endif
-    ZENT(kobs,NCINLV)=kw-iw00
+    deallocate(jc_pointer_obs,jc_pointer_wagon)
 
   enddo subset
 
@@ -1643,12 +1777,36 @@ iret=0
 if(kobs-iobs0 == 0) then
   write(NULOUT,*) 'WARNING - GPSRO pas de donnees'
 else
-  write(NULOUT,*); write(NULOUT,*) '*** GPSRO Nb d''obs selectionnees :',kobs-iobs0
+  write(NULOUT,*); write(NULOUT,*) &
+  & '*** GPSRO Nb d''obs selectionnees :',kobs-iobs0
 endif
 
-if(iterr(1)>0) write(NULOUT,'(a35,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
-if(iterr(2)>0) write(NULOUT,'()') 'WARNING - Pb mean/=0 : ',iterr(2)
-if(iterr(3)>0) write(NULOUT,'()') 'WARNING - observations vides : ',iterr(3)
+if (iterr(1)>0)  write(NULOUT,804) &
+ & 'Pb de bases sur BUFR         : ', iterr(1)
+if (iterr(2)>0)  write(NULOUT,804) &
+ & 'Profiles with invalid date   : ', iterr(2)
+if (iterr(3)>0)  write(NULOUT,804) &
+ & 'Levels not read(>nmxlevels)  : ', iterr(3)
+if (iterr(4)>0)  write(NULOUT,804) &
+ & 'Profiles with invalid lat/lon: ', iterr(4)
+if (iterr(5)>0)  write(NULOUT,804) &
+ & 'Levels with invalid lat/lon  : ', iterr(5)
+if (iterr(6)>0)  write(NULOUT,804) &
+ & 'Levels with invalid radcurv  : ', iterr(6)
+if (iterr(7)>0)  write(NULOUT,804) &
+ & 'Levels with invalid imp par  : ', iterr(7)
+if (iterr(8)>0)  write(NULOUT,804) &
+ & 'Levels with invalid ben ang  : ', iterr(8)
+if (iterr(9)>0)  write(NULOUT,804) &
+ & 'Levels with no good data     : ', iterr(9)
+if (iterr(10)>0) write(NULOUT,804) &
+ & 'Profiles with nblevels_bend<1: ', iterr(10)
+if (iterr(11)>0) write(NULOUT,804) &
+ & 'Levels with nbfreqs<1        : ', iterr(11)
+if (iterr(12)>0) write(NULOUT,804) &
+ & 'Profiles with nblevels_refr<1: ', iterr(12)
+if (iterr(13)>0) write(NULOUT,804) &
+ & 'Profiles with nlev_b /= nlevr: ', iterr(13)
 call pbclose(NULOBI, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_GPSRO',1,ZHOOK_HANDLE)
@@ -1659,6 +1817,7 @@ RETURN
 801 format(/,'ERR : lecbufr_gpsro  Pb ouverture ',/)
 802 format(/,'ERR : lecbufr_gpsro  Pb lecture pbbufr ',/)
 803 format(/,'ERR : lecbufr_gpsro  Pb lecture bus012 ',/)
+804 format('WARNING: lecbufr_gpsro : ',A41,I8)
 
 END SUBROUTINE bator_lbufr_gpsro
 

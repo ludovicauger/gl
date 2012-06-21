@@ -2,11 +2,14 @@
 #include <stdlib.h>
 #include <limits.h>
 #include <signal.h>
+#include "raise.h"
+#include "drhook.h"
 
 /* ecqsort_() : Fortran-callable quick-sort */
 
 /* 
    by Sami Saarinen, ECMWF, 7/7/2005 : Interface derived from rsort32.c & rsort64.c
+                            4/9/2006 : Dr.Hook call for kwiksort_u64_index
 */
 
 /* 
@@ -63,7 +66,7 @@ extern void __free(void *vptr);   /* getcurheap.c */
    x = malloc(bytes); \
    if (!x) { fprintf(stderr, \
 		     "malloc() of %s (%d bytes) failed in file=%s, line=%d\n", \
-		     #x, bytes, __FILE__, __LINE__); raise(SIGABRT); } }
+		     #x, bytes, __FILE__, __LINE__); RAISE(SIGABRT); } }
 
 #define FREE(x)           if (x) { free(x); x = NULL; }
 
@@ -73,25 +76,38 @@ extern void __free(void *vptr);   /* getcurheap.c */
 
 #define CVMGM(a,b,c) ( ((c) & SIGNBIT32) ? (a) : (b) )
 
-#define swap(T, v, i, j) { T temp = v[i]; v[i] = v[j]; v[j] = temp; }
+#if 1
+#define swap(T, v, i, j) { register T temp = v[i]; v[i] = v[j]; v[j] = temp; }
 #define swap_index(idx, i, j) swap(int, idx, i, j)
+#else
+#define swap_inplace(v, i, j) { v[i] ^= v[j]; v[j] ^= v[i]; v[i] ^= v[j]; }
+//#define swap_inplace(v, i, j) { v[i] += v[j]; v[j] = v[i] - v[j]; v[i] = v[j] - v[i]; }
+//#define swap_inplace(v, i, j) { v[i] -= v[j] = (v[i] += v[j]) - v[j]; }
+#define swap_index(idx, i, j) swap_inplace(idx, i, j)
+#endif
 
 static void
-kwiksort_u64_index(const Uint64 v[], int left, int right, int index[], const int offset)
+kwiksort_u64_index(const Uint64 v[], int left, int right, int index[], 
+		   const int offset, const int recur)
 {
-  int i, last;
-  if (left >= right) return;
-  swap_index(index, left, (left+right)/2);
-  last = left;
-  for (i=left+1; i<=right; i++) {
-    if (v[index[i]+offset] < v[index[left]+offset]) {
-      ++last;
-      swap_index(index, last, i);
+  if (left < right) {
+    int i, last, lrdiv2, n;
+    DRHOOK_START_RECUR(kwiksort_u64_index,recur);
+    n = right - left + 1;
+    lrdiv2 = (left+right)/2;
+    swap_index(index, left, lrdiv2);
+    last = left;
+    for (i=left+1; i<=right; i++) {
+      if (v[index[i]+offset] < v[index[left]+offset]) {
+	++last;
+	swap_index(index, last, i);
+      }
     }
+    swap_index(index, left, last);
+    kwiksort_u64_index(v, left  , last-1, index, offset, recur+1);
+    kwiksort_u64_index(v, last+1,  right, index, offset, recur+1);
+    DRHOOK_END_RECUR(n,recur);
   }
-  swap_index(index, left, last);
-  kwiksort_u64_index(v, left  , last-1, index, offset);
-  kwiksort_u64_index(v, last+1,  right, index, offset);
 }
 
 void 
@@ -279,7 +295,7 @@ ecqsort_(const    int *Mode,
 
   if (alloc_data) FREE(data);
 
-  kwiksort_u64_index(sort_array, 0, n-1, index, -index_adj);
+  kwiksort_u64_index(sort_array, 0, n-1, index, -index_adj, 0);
 
   FREE(sort_array);
 

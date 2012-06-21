@@ -11,6 +11,8 @@ logical llbufr
 
 print*,'inisoftst: initializing hard-coded softstat'
 
+llbufr= (cobsformat=='BUFR')
+
 insdef=1
 allocate(sta(insdef))
 ! def soft stat : rms airep-T omb/oma, N of 20N

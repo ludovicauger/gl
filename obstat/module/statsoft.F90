@@ -119,9 +119,11 @@ real, allocatable :: zrmstop(:),zrmsbot(:) !pressure bin bounds of rms plots
 
 integer, allocatable :: ipointer_set2(:)
 
-integer, allocatable :: mairsindex(:) ! index to the available AIRS channels
-real,    allocatable :: airsfreq(:)   ! Frequency of available AIRS channels
-
+integer, allocatable :: mairsindex(:)   ! index to the available AIRS channels
+integer, allocatable :: mairschannel(:) ! channel number of the available AIRS channels
+real,    allocatable :: airsfreq(:)     ! Frequency of available AIRS channels
+logical lrsmaskfile                     ! .T. if radio_sonde mask is available and read in
+integer              :: irsmask(360,181) ! Mask (0/1)of the radiosondes locations
 end module statsoft
 
 !----------------------------------------------------------------

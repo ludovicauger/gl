@@ -3,13 +3,20 @@ SUBROUTINE GPMKTEND(KST,KEND,PTSPHY,&
  & PGFLT1,&
  & PUT9,PVT9 ,PTT9,&
  & PGFL,&
+ & PLISUM,&
  & CDLOCK)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC, YL, YI
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R
+USE YOMCST   , ONLY : RLVTT    ,RLSTT    ,RTT
+USE YOMSLPHY , ONLY : LSLPHY
 
 #ifdef DOC
 !**** *GPMKTEND - Convert t+dt values to tendencies 
@@ -49,6 +56,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !      Modified 98-01-09 by E. Holm : Introduced spectral ozone
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad and D. Salmond (Feb 2006): adapt to LPC_FULL.
+!      N. Wedi and D. Salmond 06-05-01 : liquid water and ice split moved from callpar
 !     ------------------------------------------------------------------
 #endif
 
@@ -65,19 +73,19 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLISUM(NPROMA,NFLEVG) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IYGFLC_MP9(YGFL%NUMFLDS)
 INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL
-REAL(KIND=JPRB) :: ZTS_R
+REAL(KIND=JPRB) :: ZTS_R, ZALFAW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "define_pointers_mp9.intfb.h"
+#include "fcttre.h"
 
 !     ------------------------------------------------------------------
 
@@ -87,7 +95,6 @@ IF (LHOOK) CALL DR_HOOK('GPMKTEND',0,ZHOOK_HANDLE)
 
 IF(CDLOCK /= 'GPMKTEND') CALL ABOR1('GPMKTEND WRONG NUMBER OF ARGUMENTS')
 
-CALL DEFINE_POINTERS_MP9(KYGFLC_MP9=IYGFLC_MP9)
 
 ZTS_R=1.0_JPRB/PTSPHY
 DO JLEV=1,NFLEVG
@@ -103,11 +110,23 @@ DO JGFL=1,YGFL%NUMFLDS
     DO JLEV=1,NFLEVG
       DO JROF=KST,KEND
         PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=(PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)-&
-         & PGFL(JROF,JLEV,IYGFLC_MP9(JGFL)))*ZTS_R  
+         & PGFL(JROF,JLEV,YGFLC(JGFL)%MP9_PH))*ZTS_R  
       ENDDO
     ENDDO
   ENDIF
 ENDDO
+
+IF ( LSLPHY ) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KEND
+      ZALFAW = FOEALFA(PTT9(JROF,JLEV)+PTSPHY*PTT1(JROF,JLEV))
+      IF (YL%LT1) PGFLT1(JROF,JLEV,YL%MP1) = &
+        & (ZALFAW*PLISUM(JROF,JLEV)-PGFL(JROF,JLEV,YL%MP9_PH) )*ZTS_R
+      IF (YI%LT1) PGFLT1(JROF,JLEV,YI%MP1) = &
+        & ((1.0_JPRB-ZALFAW)*PLISUM(JROF,JLEV)-PGFL(JROF,JLEV,YI%MP9_PH ))*ZTS_R
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 

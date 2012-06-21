@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 
 #include "PBGroutines.h"
 
@@ -19,6 +20,8 @@ void copyName(_fcd * , _fcd , fortint );
 fortint readgrib(FILE * file, unsigned char * buffer, fortint * prod_len);
 
 void pbgindx(fortint);
+
+void dsgnbt_(integer *, integer *, integer *, integer *);
 
 void gribdata( unsigned char * header,
                integer number_of_fields,
@@ -622,6 +625,7 @@ integer status, eight = 8, sixteen = 16, twentyFour = 24;
 /*
 // Extra information for tubes
 */
+
   if( type[index] == TUBETYPE ) {
     tcNumber[index]    = header[SEC1+TUBENUMBER];
     tcTotal[index]     = header[SEC1+TUBETOTAL];

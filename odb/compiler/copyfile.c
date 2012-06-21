@@ -73,7 +73,7 @@ ODB_grepfile(FILE *fpout, const char *pattern, const char *file,
 	     Boolean backslash_dblquote)
 {
   int rc = 0;
-  char *truefile = (fpout && file && pattern) ? IOtruename(file) : NULL;
+  char *truefile = (fpout && file && pattern) ? IOtruename(file,NULL) : NULL;
   if (truefile) {
     FILE *fp = NULL;
     char *cmd = NULL;
@@ -95,6 +95,7 @@ ODB_grepfile(FILE *fpout, const char *pattern, const char *file,
     }
     FREE(cmd);
     FREE(egrep);
+    FREE(truefile);
   }
   return rc;
 }

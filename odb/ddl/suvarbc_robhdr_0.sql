@@ -11,6 +11,7 @@ CREATE VIEW suvarbc_robhdr_0 AS
          body.len  READONLY,           // r/o
          satid@sat,                    // r/o
          sensor,                       // r/o
+         codetype@hdr,                 // r/o
   FROM   index, hdr, sat
   WHERE  obstype = $satem
 ;

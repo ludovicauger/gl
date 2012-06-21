@@ -75,7 +75,7 @@ C
 C
       IF(KSIZE.GT.KBPW) THEN
          KERR=13
-         WRITE(KNTN,*)' BUUNPS :'
+         WRITE(0,*)' BUUNPS :'
          CALL BUERR(KERR)
       END IF
 C

@@ -3,10 +3,10 @@
 #
 # odbclean removes all non-associated files from database directory
 #
-# odbclean [-f]   : force to clean objects etc.
+# odbclean [-f]   : force to clean objects, .c, .h-files etc., but retain .sql
 #          [-F]   ; the same as -f
 #          [-i]   : ask before removing anything (the default)
-#          [-c]   : retain other files like .c, .h, .jpg, .rpt, .sql etc. (by default: also removed)
+#          [-c]   : retain other files like .c, .h, .jpg, .rptetc. (by default: also removed)
 #          [file(s)]
 #
 # Author: Sami Saarinen, ECMWF, 03-Jan-2006 : Initial version
@@ -31,7 +31,7 @@ do
   c)	retain=1;;
   f|F)	enforce=1;;
   i)	enforce=0;;
-  \?)	abort=yes; break;;
+  *)	abort=yes; break;;
   esac
 done
 
@@ -54,13 +54,13 @@ else
   alias rmfile='\rm -i'
 fi
 
-for f in $(ls -C1 *.o *.ddl_ *.a *.so *.x *~ _* core core.* */core */core.* $files 2>/dev/null || :)
+for f in $(ls -C1 *.o *.ddl_ *.a *.so *.x *.lst fort.0 *~ core core.* */core */core.* $files 2>/dev/null || :)
 do
   rmfile $f || :
 done
 
 if [[ $retain -eq 0 ]] ; then
-  for f in $(ls -C1 *.h *.c *.sql *.rpt *.jpg *.png 2>/dev/null || :)
+  for f in $(ls -C1 *.h *.c *.rpt *.jpg *.png *.obs *.ps 2>/dev/null || :)
   do
     rmfile $f || :
   done

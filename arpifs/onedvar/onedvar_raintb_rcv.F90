@@ -1,6 +1,23 @@
+!****-------------------------------------------------------------------
+!**** *ONEDVAR_RAINTB_RCV* - ONEDVAR LOAD BALANCING
+!****-------------------------------------------------------------------
+!     Purpose.      Receives 1D Var output where processing has
+!                   been done by helper processes
+!
+!     Externals.
+!     ----------
+!       Called from EC_PHYS
+!
+!     Modifications.
+!     --------------
+!        A. Geer       22-Mar-2006  Include analysed 10m wind
+!     ------------------------------------------------------------------
+
 SUBROUTINE ONEDVAR_RAINTB_RCV( kstart, kend, KCOPROC, KT, &
  &      kid_dv     , &   ! out: q/c indicator                         
- &      kit_dv     , &   ! out: no. of iterations    
+ &      kit_dv     , &   ! out: no. of iterations  
+ &      pu_10m_an  , &   ! out: 2-d 10m u wind, AN
+ &      pv_10m_an  , &   ! out: 2-d 10m v wind, AN  
  &      prst_fg    , &   ! out: 2-d strat. precip. @ sfc, FG
  &      prco_fg    , &   ! out: 2-d conv.  precip. @ sfc, FG
  &      prst_an    , &   ! out: 2-d strat. precip. @ sfc, AN
@@ -28,6 +45,8 @@ integer (kind=jpim), intent (inout), dimension (nproma)   :: kid_dv
 integer (kind=jpim), intent (  out), dimension (nproma)   :: kit_dv
 
 real (kind=jprb), intent (out), dimension (nproma) :: &
+    & pu_10m_an  , &    ! out: 2-d 10m u wind, AN
+    & pv_10m_an  , &    ! out: 2-d 10m v wind, AN  
     & ptcwv_fg   , &    ! out: 2-d TCWV, FG
     & ptcwv_an   , &    ! out: 2-d TCWV, AN
     & ptcwv_fg_er, &    ! out: 2-d TCWV, FG-Error
@@ -46,7 +65,7 @@ real (kind=jprb), intent (out), dimension (nproma,M_SSMI_CHAN) :: &
 
 
 INTEGER(KIND=JPIM) :: ISTJ, IEND, ILEN, IOFF, ICH
-REAL(KIND=JPRB)    :: ZRBF(4+8*NPROMA+5*NPROMA*M_SSMI_CHAN)
+REAL(KIND=JPRB)    :: ZRBF(4+10*NPROMA+5*NPROMA*M_SSMI_CHAN)
 INTEGER(KIND=JPIM) :: IRBF(2*NPROMA)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -61,6 +80,10 @@ IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_RCV',0,ZHOOK_HANDLE)
     IOFF=IOFF+NPROMA
     kit_dv(ISTJ:IEND)          = IRBF(IOFF:IOFF+ILEN)
     IOFF=4
+    pu_10m_an(ISTJ:IEND)       = ZRBF(IOFF:IOFF+ILEN)
+    IOFF=IOFF+NPROMA
+    pv_10m_an(ISTJ:IEND)       = ZRBF(IOFF:IOFF+ILEN)
+    IOFF=IOFF+NPROMA
     prst_fg(ISTJ:IEND)         = ZRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
     prco_fg(ISTJ:IEND)         = ZRBF(IOFF:IOFF+ILEN)

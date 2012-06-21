@@ -210,7 +210,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RETV,&
 USE YOMCT0   , ONLY : LSPRT    ,LPC_OLD  ,LPC_FULL ,LNHDYN   ,LRFRIC
 USE YOMDYN   , ONLY : BETADT   ,SITRA    ,NCURRENT_ITER,&
  & LIMPF   ,LSIDG    ,RKRF
-USE YOMGEM   , ONLY : RSTRET   ,VETAH
+USE YOMGEM   , ONLY : RSTRET   ,VETAH, VBH
 USE YOMCVER  , ONLY : LVERTFE
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
@@ -497,7 +497,8 @@ IF( NCURRENT_ITER == 0 )THEN
         !   atmosphere pressure:
         !   "STPRE(JLEV) < (a threshold defined in NAMDYN/YOMDYN or YOMCVER)"
         !   because what we want is to apply this filter in the high atmosphere.
-        IF(JLEV > 1 .AND. JLEV < 20) THEN
+!        IF(JLEV > 1 .AND. JLEV < 20) THEN
+        IF(VBH(JLEV) < 1.E-5_JPRB .AND. JLEV > 1 .AND. JLEV < NFLEVG) THEN
           ZEVEL=(1._JPRB-2*ZEPS)*PEVEL(JROF,JLEV)+ZEPS*(PEVEL(JROF,JLEV-1)+&
           & PEVEL(JROF,JLEV+1))
         ELSE

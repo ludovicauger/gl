@@ -30,7 +30,6 @@ FUNCTION gpserf(P_X)
 !     Sean Healy      2004/10/26 : Original
 !     -------------------------------------------------------------------------
 
-
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -38,37 +37,40 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 IMPLICIT NONE
 
 REAL(KIND=JPRB), INTENT(IN) :: P_X
-REAL(KIND=JPRB) :: Z_T,Z_ERF1,Z_ERF
+REAL(KIND=JPRB) :: Z_T
 REAL(KIND=JPRB) :: gpserf
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GPSERF',0,ZHOOK_HANDLE)
-IF (ABS(P_X) > 5.0_JPRB) THEN
 
-  gpserf=SIGN(1.0_JPRB,P_X) 
-
+Z_T = 0.0 
+      
+IF (ABS(P_X) < 9.0_JPRB ) THEN
+      
+   IF (P_X == 0.0_JPRB ) THEN 
+      
+       GPSERF = 0.0_JPRB 
+      
+   ELSE IF (P_X > 0.0_JPRB ) THEN
+      
+     Z_T=1.0_JPRB/(1.0_JPRB+0.47047_JPRB*P_X)
+     GPSERF=1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*Z_T)*Z_T)*Z_T*EXP(-(P_X*P_X))
+    
+            
+   ELSE   !(X < 0.0)!
+      
+      Z_T=1.0_JPRB/(1.0 -0.47047_JPRB*P_X)
+     GPSERF=(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*Z_T)*Z_T)*Z_T*EXP(-(P_X*P_X))-1.0_JPRB
+     
+   ENDIF   
+      	 	 
 ELSE
+  
+   GPSERF = SIGN(1.0_JPRB,P_X) 
+         
+ENDIF 
 
-  IF (ABS(P_X) < 1.0E-10_JPRB) THEN   
 
-    gpserf=0.0_JPRB   !     Z_ERF(0.0) = 0.0
-
-  ELSE
-
-    Z_T=1.0_JPRB/(1.0_JPRB+0.3275911_JPRB*ABS(P_X))
-
-    Z_ERF1= &
-     & 1.0_JPRB-Z_T*(0.254829592_JPRB+Z_T*(-0.284496736_JPRB+Z_T* &
-     & (1.421413741_JPRB+Z_T*(-1.453152027_JPRB+Z_T*1.061405429_JPRB)))) &
-     & *EXP(-(P_X*P_X))  
-
-! correct sign.
-
-    gpserf=SIGN(Z_ERF1,P_X)
-
-  ENDIF 
-
-ENDIF
 
 IF (LHOOK) CALL DR_HOOK('GPSERF',1,ZHOOK_HANDLE)
 

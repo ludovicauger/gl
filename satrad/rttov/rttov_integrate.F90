@@ -346,7 +346,6 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE',0,ZHOOK_HANDLE)
   
   rad % total(:) = rad%clear(:) + cfraction(:) * ( rad%cloudy(:) - rad%clear(:) )
 
-
   If ( addcloud ) Then
      auxrad%down_cloud(:,:) = rad_down_cloud(:,:)
   End If

@@ -141,6 +141,7 @@ pcma_21to29_driver(int method,
   int prec = method - 20;
   int lenextra, lenpower, lenfrac;  
   Packbuf powerbuf, fracbuf;
+  DRHOOK_START(pcma_21to29_driver);
 
   if (prec < 1) {
     prec = 1;
@@ -278,6 +279,7 @@ pcma_21to29_driver(int method,
  finish:
   if (!pbuf) FREE(packed_data);
 
+  DRHOOK_END(0);
   return rc;
 }
 
@@ -301,6 +303,7 @@ upcma_21to29_driver(int method,
   int rc = 0;
   int nwrt = 0;
   int replen;
+  DRHOOK_START(upcma_21to29_driver);
 
   replen = lencma;
   if (fp_out) { /* backward compatibility */
@@ -432,5 +435,6 @@ upcma_21to29_driver(int method,
 
   if (fp_out) nwrt = fwrite(cma, sizeof(double), lencma, fp_out);
 
+  DRHOOK_END(0);
   return rc;
 }

@@ -186,7 +186,7 @@
   INTEGER  :: icount_bl = 0
   INTEGER  :: icount_act = 0
   INTEGER  :: icount_used = 0
-  INTEGER  :: ifsflag(max_channels),obs_date,obs_time,ISAT,irtype,jrtype
+  INTEGER  :: ifsflag(max_channels),obs_date,obs_time,ISAT,irtype
 !---------------------------------------------------------------------------
 ! NAMELIST INPUT
 
@@ -499,8 +499,7 @@ getdata:&
 
 
   irtype=vals(14)
-  jrtype=vals(14)
-  if(irtype < 0 .or. irtype > 8 ) cycle
+  if(irtype < 0 .or. irtype > 11 ) cycle
   IF( IRTYPE == 0 ) OBS_CHAN=20
   IF( IRTYPE == 1 ) OBS_CHAN=4
   IF( IRTYPE == 2 ) OBS_CHAN=3 
@@ -510,10 +509,14 @@ getdata:&
   IF( IRTYPE == 7 ) OBS_CHAN=8
   IF( IRTYPE == 8 ) OBS_CHAN=8
             outunit=-1
-  IF( IRTYPE == 7 )IRTYPE = 0
-  IF( IRTYPE == 8 )IRTYPE = 0
+  IF( IRTYPE == 7 .OR. IRTYPE == 8 ) IRTYPE = 0
+  IF( IRTYPE == 11 ) THEN    ! 11=BUFR code 2048 for MHS  -> 15 in IFS
+    IRTYPE = 15
+    vals(14) = 15
+    OBS_CHAN=5
+  ENDIF
   DO i=1,numsats
-   IF(isat == sats(i) .and. jrtype == irtypes(i) ) outunit = 19 + i
+   IF(isat == sats(i) .and. irtype == irtypes(i) ) outunit = 19 + i
   ENDDO
 
 
@@ -815,7 +818,7 @@ col4dvar:&
 !     if (  IMCIDAS == 1 .and. input_tovs%lat > -5. .and. input_tovs%lat < 10.  ) then
 !   if (  IMCIDAS == 1 ) then
 !
- ids=isat*10
+ ids=isat*100
  write(ids +irtype,'(2i2.2,i4,3(1x,i5) ,3(1x,f7.1),20(1x,i6,1x,i6,3(1x,f7.2)))')    &
               input_tovs%month,input_tovs%day,input_tovs%hour,isat,        &
 !             int( input_tovs%scan_pos),input_tovs%land,input_tovs%T_skin,input_tovs%lat,mclon,       &

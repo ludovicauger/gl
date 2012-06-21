@@ -21,16 +21,16 @@ character(len=*), intent(in) :: cdname_in, cdname_out
 INTEGER(KIND=JPIM), intent(in) :: kall, kandat, kantim, knmxupd, kpes
 
 INTEGER(KIND=JPIM), parameter :: imult = 100
-INTEGER(KIND=JPIM) :: n, ntables, j, j2, jloop, j2loop, imyproc
+INTEGER(KIND=JPIM) :: n, ntables, ntables_in, j, j2, jloop, j2loop, imyproc
 INTEGER(KIND=JPIM) :: ihandle_in, ihandle_out, itype, iobt, icdt, iret
 character(len=80) ::  target, body(2 + knmxupd)
 INTEGER(KIND=JPIM) :: nsatparent, nsatchild
 character(len=80) satparent(7), satchild(2)
 INTEGER(KIND=JPIM) :: nsatobt(size(satparent)), nsatcdt(size(satparent))
-character(len=80), allocatable :: ctables(:)
+character(len=80), allocatable :: ctables(:), ctables_in(:)
 INTEGER(KIND=JPIM), allocatable :: mypoolids(:)
 INTEGER(KIND=JPIM) :: nidxin, nidxout, nmypools
-logical :: LLRET, LLeCMA, LLCCMA
+logical :: LLRET, LLeCMA, LLCCMA, LLfound
 logical, allocatable :: LLdone(:)
 INTEGER(KIND=JPIM), external :: isopendb
 CHARACTER (LEN = 9) ::  obsort_
@@ -46,7 +46,7 @@ satparent(3) = 'reo3'  ; nsatobt(3) = NSATEM ; nsatcdt(3) = NSTRO3
 satparent(4) = 'scatt' ; nsatobt(4) = NSCATT ; nsatcdt(4) = -1 ! i.e. any
 satparent(5) = 'satob' ; nsatobt(5) = NSATOB ; nsatcdt(5) = -1 ! i.e. any
 satparent(6) = 'limb'  ; nsatobt(6) = NLIMB  ; nsatcdt(6) = -1 ! i.e. any
-satparent(7) = 'radar' ; nsatobt(7) = NRADAR ; nsatcdt(7) = NRADA1 ! i.e. any
+satparent(7) = 'radar' ; nsatobt(7) = NRADAR ; nsatcdt(7) = NRADA1
 
 nsatchild = size(satchild)
 satchild(1) = 'body'
@@ -88,32 +88,54 @@ ntables = ODB_getnames(ihandle_out, '*', 'table', ctables)
 allocate(LLdone(ntables))
 LLdone(:) = .FALSE.
 
+!== Find also out info about incoming tables
+!   For older input databases it is possible that table is *ONLY* in output database ;-(
+!   If that is the case, we do not process such (output) table at all
+
+ntables_in = ODB_getnames(ihandle_in, '*', 'table')
+allocate(ctables_in(ntables_in))
+ntables_in = ODB_getnames(ihandle_in, '*', 'table', ctables_in)
+
+do j=1,ntables
+  LLfound = .FALSE.
+  do j2=1,ntables_in
+    if (ctables_in(j2) == ctables(j)) then
+      LLfound = .TRUE.
+      exit
+    endif
+  enddo
+  if (.not.LLfound) then
+    LLdone(j) = .TRUE. ! pretend that this output table has already been processed
+    write(0,*) '***Warning: Table "'//trim(ctables(j))//&
+      &        '" not in input database "'//trim(cdname_in)//&
+      &        '" --> skipped'
+  endif
+enddo
+
+deallocate(ctables_in)
+
 !== Do not accidentally update these tables here at all
 
 target = 'desc'
-j = table_lookup(target)
+j = table_lookup(target, LLdone)
 if (j > 0) LLdone(j) = .true.
 
 target = 'ddrs'
-j = table_lookup(target)
+j = table_lookup(target, LLdone)
 if (j > 0) LLdone(j) = .true.
 
 target = 'poolmask'
-j = table_lookup(target)
+j = table_lookup(target, LLdone)
 if (j > 0) LLdone(j) = .true.
 
 target = 'timeslot_index'
-j = table_lookup(target)
+j = table_lookup(target, LLdone)
 if (j > 0) LLdone(j) = .true.
-
-!x target = 'radar_station'
-!x j = table_lookup(target)
-!x if (j > 0) LLdone(j) = .true.
 
 !== HDR-table
 
 target = 'hdr'
-j = table_lookup(target)
+j = table_lookup(target, LLdone)
 if (j > 0) then
   itype = 0
   CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
@@ -126,7 +148,7 @@ endif
 !== INDEX-table (must come after the HDR-table)
 
 target = 'index'
-j = table_lookup(target)
+j = table_lookup(target, LLdone)
 if (j > 0) then
   itype = 0
   CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
@@ -148,7 +170,7 @@ enddo
 
 do jloop=1,n
   target = body(jloop)
-  j = table_lookup(target)
+  j = table_lookup(target, LLdone)
   if (j > 0) then
     itype = 0
     CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
@@ -165,7 +187,7 @@ if (L_canari) goto 100
 !== SAT-table
 
 target = 'sat'
-j = table_lookup(target)
+j = table_lookup(target, LLdone)
 if (j > 0) then
   itype = 0
   CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
@@ -179,7 +201,7 @@ endif
 
 do jloop=1,nsatparent
   target = satparent(jloop)
-  j = table_lookup(target)
+  j = table_lookup(target, LLdone)
   if (j > 0) then
     iobt = nsatobt(jloop)
     icdt = nsatcdt(jloop)
@@ -195,7 +217,7 @@ do jloop=1,nsatparent
 
     do j2loop=1,nsatchild
       target = trim(satparent(jloop))//'_'//satchild(j2loop)
-      j2 = table_lookup(target)
+      j2 = table_lookup(target, LLdone)
       if (j2 > 0) then
         CALL xchangedatadb('sat'//satchild(j2loop),    &! cdwhat
          & '@'//target,                &! cdtable
@@ -211,20 +233,9 @@ do jloop=1,nsatparent
     enddo
 
     if (iobt == NRADAR) then
-      target = 'radar_station'
-      j2 = table_lookup(target)
-      if (j2 > 0) then
-	itype=iobt
-        CALL xchangedatadb('sathdr',  &
-	 & '@'//target,                   &! cdtable
-         & trim(obsort_)//target,         &! cdview
-	 & cdname_in, cdname_out,         &
-         & ihandle_in, ihandle_out,       &
-	 & kall, itype, nmypools, mypoolids, kpes)
-      endif
-      LLdone(j2) = .true.
+      call copie_radsta(cdname_in, cdname_out,nmypools, mypoolids)
       if (L_swapout) then
-        iret = ODB_swapout(ihandle_in, ctables(j2), poolno=-1)
+	iret = ODB_swapout(ihandle_in,'@radar_station', poolno=-1)
       endif
     endif
 
@@ -258,20 +269,21 @@ IF (LHOOK) CALL DR_HOOK('SHUFFLEDB',1,ZHOOK_HANDLE)
 
 CONTAINS
 
-FUNCTION table_lookup(cdtable)
+FUNCTION table_lookup(cdtable, LDdone) RESULT(rc)
 implicit none
 character(len=*), intent(in) :: cdtable
-INTEGER(KIND=JPIM) :: table_lookup, jj
+logical, intent(in) :: LDdone(:)
+INTEGER(KIND=JPIM) :: rc, jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TABLE_LOOKUP',0,ZHOOK_HANDLE)
-table_lookup = 0
-do jj=1,ntables
+rc = 0
+LYP: do jj=1,ntables
   if (cdtable == ctables(jj)(2:)) then
-    table_lookup = jj
-    IF (LHOOK) CALL DR_HOOK('TABLE_LOOKUP',1,ZHOOK_HANDLE)
-    return
+    if (.not.LLdone(jj)) rc = jj
+    exit LYP
   endif
-enddo
+enddo LYP
+!write(0,*) '>>table_lookup=',rc,' for '//trim(cdtable)
 IF (LHOOK) CALL DR_HOOK('TABLE_LOOKUP',1,ZHOOK_HANDLE)
 END FUNCTION table_lookup
 

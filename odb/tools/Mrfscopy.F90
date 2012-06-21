@@ -69,7 +69,7 @@
 
 
 
-      CALL mpl_init
+      CALL mpl_init(LDINFO=.FALSE.)
       nproc  = MPL_NUMPROC
       myproc = MPL_RANK
       vnproc = nproc

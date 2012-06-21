@@ -1,14 +1,14 @@
 //
-//-- ODB/SQL file 'obsort_update.sql'
+//-- ODB/SQL file 'obsort_update.sql' (obsolete)
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  20-Jul-2006
 //
 
 SET $all = 1;
 SET $pe = 0;
 
 CREATE VIEW obsort_update AS
-  SELECT target, "*@update"
+  SELECT target, seqno, "*@update"
     FROM index, hdr, update, body
    WHERE (   ($all = 1)
 	  OR ($all = 0 AND status.active@hdr = 1 AND status.active@body = 1)

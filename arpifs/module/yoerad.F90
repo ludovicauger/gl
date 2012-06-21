@@ -41,6 +41,7 @@ INTEGER(KIND=JPIM) :: NPERTAER
 INTEGER(KIND=JPIM) :: NPERTOZ
 INTEGER(KIND=JPIM) :: NSCEN
 INTEGER(KIND=JPIM) :: NHINCSOL
+INTEGER(KIND=JPIM) :: NMCICA
 
 LOGICAL :: LERAD1H
 LOGICAL :: LERADHS
@@ -164,5 +165,8 @@ REAL(KIND=JPRB) :: RLWINHF, RSWINHF
 ! NSCEN  : INTEGER : 21st CENTURY SCENARIO FOR GHG (1=A1B, 2=A2, 3=B1)
 ! RRe2De : REAL    : CONVERSION FACTOR BETWWEN EFFECTIVE RADIUS AND PARTICLE SIZE
 !                    FOR ICE
+! NMCICA : INTEGER :  0: NO McICA
+!                     1: McICA w maximum-random in cloud generator
+!                     2: McICA w generalized overlap in cloud generator
 !     ------------------------------------------------------------------
 END MODULE YOERAD

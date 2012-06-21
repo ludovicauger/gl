@@ -1,7 +1,7 @@
-SUBROUTINE addviewdb(cdname, cdview, ldenforce, kvhandle)
+SUBROUTINE addviewdb(cdname, cdview, ldabort, ldenforce, kvhandle)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE odb, only : ODB_addview
+USE odbgetput, only : ODB_addview
 USE odbmp
 USE yomdb
 implicit none
@@ -10,7 +10,7 @@ INTERFACE
 END INTERFACE
 
 character(len=*), intent(in) :: cdname, cdview
-logical  , intent(in)  :: ldenforce
+logical  , intent(in)  :: ldabort, ldenforce
 INTEGER(KIND=JPIM), intent(out) :: kvhandle
 
 TYPE :: viewlist_t
@@ -62,7 +62,7 @@ if (.not. LLfound) then
   vlast => pv
 
   pv%handle = ihandle
-  pv%vhandle = ODB_addview(ihandle, cdview)
+  pv%vhandle = ODB_addview(ihandle, cdview, abort=ldabort)
   pv%view = cdview
   pv%dbname = cdname
   nullify(pv%next)

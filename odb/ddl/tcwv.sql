@@ -10,5 +10,5 @@ status.active@body, status.passive@body, status.rejected@body, status.blackliste
 FROM
 hdr, body, sat, ssmi
 WHERE
-obstype@hdr=7 AND codetype=215 AND varno@body=9 AND failure_1dvar>=0
+obstype@hdr=7 AND codetype=215 AND varno@body=9 AND failure_1dvar!=1
 ;

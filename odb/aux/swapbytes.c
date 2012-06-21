@@ -5,6 +5,12 @@
 #include "swapbytes.h"
 
 PUBLIC void
+swap1bytes_(void *v, const int *vlen)
+{
+  /* does nothing; for convenience */
+}
+
+PUBLIC void
 swap2bytes_(void *v, const int *vlen)
 {
   unsigned short int *u = v;

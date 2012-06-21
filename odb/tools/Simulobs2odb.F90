@@ -2,18 +2,12 @@ PROGRAM Simulobs2odb
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 use odb_module
-#ifdef NAG
-use f90_unix_env,  only: getarg, iargc
-use f90_unix_proc, only: sleep
-#endif
+use mpl_module
 implicit none
 
 INTEGER(KIND=JPIM) :: myproc,nproc,pid,rc,h,errflg,io,width
 INTEGER(KIND=JPIM) :: i,j,k,narg,nfiles,npools,jf,jp,jtbl,jcol
 INTEGER(KIND=JPIM) :: ilen, ilenvar,ncols_all,nra,thinning,nrows,ncols
-#ifndef NAG
-INTEGER(KIND=JPIM), external :: iargc
-#endif
 logical :: LL_error, LL_const
 character(len=512), allocatable :: carg(:),input_file(:)
 character(len=20) copen
@@ -47,14 +41,14 @@ nfiles = 0
 copen = 'UNKNOWN'
 npools = nproc
 
-narg=iargc()
+narg=MPL_iargc()
 allocate(carg(narg))
 allocate(input_file(narg))
 LL_error = (narg < 2)
 
 narg = min(narg,size(carg))
 do  j=1,narg
-  call getarg(j,carg(j))
+  call MPL_getarg(j,carg(j))
 end do
 
 copen='UNKNOWN'
@@ -327,7 +321,7 @@ if (myproc == 1) then
   write(0,*)'      -n          -- new db created, default=unknown'
   write(0,*)'      db          -- data base name, default=ECMA'
 else
-  call sleep(20)
+  call codb_sleep(20)
 endif
 END SUBROUTINE usage
 

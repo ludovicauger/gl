@@ -29,7 +29,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    NINTERPTRAJ, NINTERPINCR     ,LSCREEN_OPENMP,&
  &                    NINTERPINCRORDER,  NINTERPINCRLIMIT, &
  &                    NINTERPTRAJORDER,  NINTERPTRAJLIMIT, &
- &                    NFRCORM,LSFORC, &
+ &                    NFRCORM,LSFORC,LSCMEC, &
  &                    LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
@@ -160,6 +160,7 @@ USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 !    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !    - adapt option LTRAJHR to METEO-FRANCE configurations.
 !   16-Jan-2006 A. Alias Init. CLIMATE (NFRCORM)
+!   06-Jun-2006 M. Ko"hler  Single Column Model option (LSCMEC) 
 !   15-May-2006 K. Yessad: ABOR1 when LSPRT with EUL scheme.
 ! End Modifications
 !------------------------------------------------------------------
@@ -244,6 +245,9 @@ ENDIF
 
 ! AROME key
 LAROME=.FALSE.
+
+! ECMWF Single Column Model off by default
+LSCMEC=.FALSE.
 
 !     Quadrature
 NQUAD =1
@@ -771,8 +775,9 @@ IF (LFDBOP) THEN
 ENDIF
 
 IF (.NOT.LSLAG) THEN
-  LTWOTL=.FALSE.
-!  LVERTFE=.FALSE.
+  IF (.NOT.LSCMEC) THEN
+    LTWOTL=.FALSE.
+  ENDIF
   LVSPLIP=.FALSE.
   LSLPHY=.FALSE.
   LSLADREP=.FALSE.
@@ -845,6 +850,11 @@ IF (LVERTFE.AND.LSLAG.AND.(.NOT.LTWOTL)) THEN
   WRITE (KULOUT,*) 'SUCT0: LVERTFE is coded only for EUL and SL2TL schemes.'
   CALL ABOR1('SUCT0: ABOR1 CALLED')
 ENDIF
+! * Switch off LVERTFE for Eulerian advection
+IF (LVERTFE.AND..NOT.LSLAG) THEN
+  WRITE (KULOUT,*) 'SUCT0: LVERTFE has been switched off for EUL scheme.'
+  LVERTFE=.FALSE.
+ENDIF
 IF (LVERTFE.AND.LNHDYN) THEN
   WRITE (KULOUT,*) 'SUCT0: LVERTFE is coded only for hydrostatic model.'
   CALL ABOR1('SUCT0: ABOR1 CALLED')
@@ -909,6 +919,7 @@ ENDIF
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMCT0B '')')
 WRITE(UNIT=KULOUT,FMT='('' LECMWF = '',L2)') LECMWF
+WRITE(UNIT=KULOUT,FMT='('' LSCMEC = '',L2)') LSCMEC
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMCT0 '')')
 WRITE(UNIT=KULOUT,FMT='('' LNF    = '',L2,'' LFDBOP = '',L2,'' LGRBOP = '',L2 &
  & ,'' LFBDAP = '',L2)')&

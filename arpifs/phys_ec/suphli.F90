@@ -41,7 +41,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOETHF   , ONLY : RTWAT    ,RTICE
-USE YOEPHLI  , ONLY : LPHYLIN   ,LENOPERT ,LEPPCFLS, &
+USE YOEPHLI  , ONLY : LPHYLIN  ,LEPPCFLS, &
  & LRAISANEN,&
  & RLPTRC   ,RLPAL1   ,RLPAL2   ,RLPBB    ,&
  & RLPCC    ,RLPDD    ,RLPMIXL  ,RLPBETA  ,&
@@ -69,12 +69,7 @@ LTLEVOL = .FALSE.
 CALL POSNAM(NULNAM,'NAMTLEVOL')
 READ(NULNAM,NAMTLEVOL)
 
-!*         1.1 No perturbation of surface arrays
-!          -------------------------------------
-
-LENOPERT = .TRUE.
-
-!*         1.2 Processing of surface fields activated
+!*         1.1 Processing of surface fields activated
 !          ------------------------------------------
 
 LEPPCFLS = .FALSE.

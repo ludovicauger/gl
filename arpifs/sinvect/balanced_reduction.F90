@@ -43,6 +43,7 @@ subroutine balanced_reduction (pkappa,kmaxit,kmaxevecs)
 !       Original      2003/03/25  (Based on CONGRAD)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        M.Hamrud      01-May-2006 Generalized IO scheme
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,13 +51,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT
 USE YOMLUN   , ONLY : NULOUT
-USE YOMLCZ   , ONLY : L_SOS, L_EOFS
-USE YOMMP    , ONLY : MYPROC
-USE YOMGRB   , ONLY : NSEC1
+USE YOMLCZ   , ONLY : L_SOS, L_EOFS, NRITZREAD, NRITZNUMB, NRITZGBH1, NRITZGBH2
 USE YOMCT0   , ONLY : LOPDIS
 USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
+USE IOSTREAM , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
 USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL
 
 USE CONTROL_VECTORS
@@ -70,13 +70,14 @@ REAL(KIND=JPRB) :: Z_DLA
 
 type(control_vector) :: YL_ZV(kmaxit+1),YL_ZZ(kmaxit+1),YL_ZW
 type(control_vector), allocatable :: YL_ZY(:), YL_ZX(:)
+TYPE(TYPE_IOSTREAM)  :: YL_IOSTR_SVEVO, YL_IOSTR_SVIFS
 
 REAL(KIND=JPRB) :: z_beta(kmaxit+1), z_alpha(kmaxit), zbnds(kmaxit), &
  & zritz(kmaxit), zwork(kmaxit,4), ztheta(kmaxit), zsstwrk(2*kmaxit), &
  & z_ev_matrix(kmaxit,kmaxit)  
 
 INTEGER(KIND=JPIM) :: iter, j, jm, imaxevecs, ing, itheta1, ingood, ij, jk, iomaster, &
- & i_lun_x, i_lun_y, iret, info  
+ & info  
 
 
 REAL(KIND=JPRB) :: zeta, zbndlm, ztheta1
@@ -364,56 +365,27 @@ call deallocate_ctlvec(YL_ZW)
 !--- Open svifs and svevo files
 
 IOMASTER=1
-IF(MYPROC == IOMASTER) THEN
-  IRET=0
-  CALL PBOPEN(I_LUN_Y,'svifs','W',IRET)
-  IF(IRET /= 0) THEN
-    WRITE(NULOUT,'('' >> BALANCED_REDUCTION: PBOPEN FAILED on svifs'')')
-    WRITE(NULOUT,'(''                IRET='',I10)') IRET
-    CALL ABOR1('BALANCED_REDUCTION: PBOPEN ERROR')
-  ENDIF
-  CALL PBOPEN(I_LUN_X,'svevo','W',IRET)
-  IF(IRET /= 0) THEN
-    WRITE(NULOUT,'('' >> BALANCED_REDUCTION: PBOPEN FAILED on svevo'')')
-    WRITE(NULOUT,'(''                IRET='',I10)') IRET
-    CALL ABOR1('BALANCED_REDUCTION: PBOPEN ERROR')
-  ENDIF
-ENDIF
+CALL SETUP_IOSTREAM(YL_IOSTR_SVIFS,'CIO','svifs',CDMODE='w',KIOMASTER=IOMASTER)
+CALL SETUP_IOSTREAM(YL_IOSTR_SVEVO,'CIO','svevo',CDMODE='w',KIOMASTER=IOMASTER)
 
 !--- Write the vectors Y->svifs, X->svevo
 
-NSEC1(44)=ingood
+NRITZREAD=ingood
 
 DO jm=1,ingood
-  NSEC1(42)=jm
-  NSEC1(54)=NINT( LOG10(ztheta(jm))-5 )
-  NSEC1(55)=NINT( ztheta(jm)/(EXP(LOG(10._JPRB)*NSEC1(54))) )
+  NRITZNUMB=jm
+  NRITZGBH1=NINT( LOG10(ztheta(jm))-5 )
+  NRITZGBH2=NINT( ztheta(jm)/(EXP(LOG(10._JPRB)*NRITZGBH1)) )
 
-  call WRTLLCZ (I_LUN_Y,YL_ZY(jm))
-  call WRTLLCZ (I_LUN_X,YL_ZX(jm))
+  call WRTLLCZ (YL_IOSTR_SVIFS,YL_ZY(jm))
+  call WRTLLCZ (YL_IOSTR_SVEVO,YL_ZX(jm))
 ENDDO
 
 !---  Close the svifs and svevo files
 
 IF (LECMWF) THEN
-  IF(MYPROC == IOMASTER) THEN
-    IRET=0
-    CALL PBCLOSE(I_LUN_Y,IRET)
-    IF(IRET /= 0) THEN
-      WRITE(NULOUT,'('' >> BALANCED_REDUCTION: PBCLOSE FAILED on svifs'')')
-      WRITE(NULOUT,'(''                IRET='',I10)') IRET
-      CALL ABOR1('BALANCED_REDUCTION: PBCLOSE ERROR')
-    ENDIF
-  ENDIF
-  IF(MYPROC == IOMASTER) THEN
-    IRET=0
-    CALL PBCLOSE(I_LUN_X,IRET)
-    IF(IRET /= 0) THEN
-      WRITE(NULOUT,'('' >> BALANCED_REDUCTION: PBCLOSE FAILED on svevo'')')
-      WRITE(NULOUT,'(''                IRET='',I10)') IRET
-      CALL ABOR1('BALANCED_REDUCTION: PBCLOSE ERROR')
-    ENDIF
-  ENDIF
+  CALL CLOSE_IOSTREAM(YL_IOSTR_SVIFS)
+  CALL CLOSE_IOSTREAM(YL_IOSTR_SVEVO)
 ENDIF
 
 !============================================================

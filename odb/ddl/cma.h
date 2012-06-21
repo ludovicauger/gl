@@ -11,23 +11,24 @@
 //      6  |     |     +---> hdr
 //      7  |     |     |     +---> sat
 //      8  |     |     |     |     +---> reo3
-//      9  v     v     v     v     +---> satob
-//     10  |     |     |     |     +---> scatt
-//     11  |     |     |     |     |     +---> scatt_body
-//     12  |     |     |     |     +---> ssmi
-//     13  |     |     |     |     |     +---> ssmi_body
-//     14  |     |     |     |     +---> atovs
-//     15  |     |     |     |     |     +---> atovs_pred
-//     16  |     |     |     |     +---> limb
-//     17  |     |     |     |     +---> radar_station
-//     18  |     |     |     |     +---> radar            
-//     19  |     |     |     |     |     +---> radar_body 
-//     20  |     |     |     +---> bufr
-//     21  |     |     |     +---> body
-//     22  |     |     |     +---> errstat
-//     23  |     |     |     +---> update_1
-//     24  |     |     |     +---> update_2
-//     25  |     |     |     +---> update_3
+//      9  |     |     |     |     |     +---> reo3_body
+//     10  v     v     v     v     +---> satob
+//     11  |     |     |     |     +---> scatt
+//     12  |     |     |     |     |     +---> scatt_body
+//     13  |     |     |     |     +---> ssmi
+//     14  |     |     |     |     |     +---> ssmi_body
+//     15  |     |     |     |     +---> atovs
+//     16  |     |     |     |     |     +---> atovs_pred
+//     17  |     |     |     |     +---> limb
+//     18  |     |     |     |     +---> radar_station
+//     19  |     |     |     |     +---> radar            
+//     20  |     |     |     |     |     +---> radar_body 
+//     21  |     |     |     +---> bufr
+//     22  |     |     |     +---> body
+//     23  |     |     |     +---> errstat
+//     24  |     |     |     +---> update_1
+//     25  |     |     |     +---> update_2
+//     26  |     |     |     +---> update_3
 //
 //  CCMA table hierarchy:
 //
@@ -40,33 +41,31 @@
 //      6  |     |     +---> hdr
 //      7  |     |     |     +---> sat
 //      8  |     |     |     |     +---> reo3
-//      9  |     |     |     |     +---> satob
-//     10  v     v     v     v     +---> atovs
-//     11  |     |     |     |     |     +---> atovs_pred
-//     12  |     |     |     |     +---> limb
-//     13  |     |     |     |     +---> radar_station
-//     14  |     |     |     |     +---> radar            
-//     15  |     |     |     |     |     +---> radar_body 
-//     16  |     |     |     +---> body
-//     17  |     |     |     +---> errstat
-//     18  |     |     |     +---> update_1
-//     19  |     |     |     +---> update_2
-//     20  |     |     |     +---> update_3
+//      9  |     |     |     |     |     +---> reo3_body
+//     10  |     |     |     |     +---> satob
+//     11  v     v     v     v     +---> atovs
+//     12  |     |     |     |     |     +---> atovs_pred
+//     13  |     |     |     |     +---> limb
+//     14  |     |     |     |     +---> radar_station
+//     15  |     |     |     |     +---> radar            
+//     16  |     |     |     |     |     +---> radar_body 
+//     17  |     |     |     +---> body
+//     18  |     |     |     +---> errstat
+//     19  |     |     |     +---> update_1
+//     20  |     |     |     +---> update_2
+//     21  |     |     |     +---> update_3
 //
 // Variables
 //
-#ifndef ECMWF
-SET  $NMXUPD = 3; // Maximum number of updates supported with this layout
-#endif
-#ifdef ECMWF
-SET  $NMXUPD = 10; // Maximum number of updates supported with this layout
-#endif
+
+SET  $NMXUPD = 3; // Maximum number of updates supported with this layout (min = 1 & max = 10)
+
 SET  $NUMAUX = 2; // No. of auxiliary obsvalue's per body; aux1 ==> aux[$NUMAUX]
 SET  $NUMTHBOX = 3; // No. of thinning boxes (see also ifs/module/yomdb.F90)
 
 // Aligned tables (contain the same no. of rows when requested over the @LINK)
 RESET ALIGN;
-ALIGN(body,errstat,update[1:$NMXUPD],scatt_body,ssmi_body,radar_body);
+ALIGN(body,errstat,update[1:$NMXUPD],scatt_body,ssmi_body,radar_body,reo3_body);
 ALIGN(atovs,atovs_pred);
 
 // @LINKs with maximum jump of one ("one-loopers")
@@ -414,8 +413,11 @@ CREATE TABLE hdr AS (
   instspec INSTRM_t,                    // INST. SPEC. WORD POSITIONS
   anemoht pk9real,                      // HEIGHT OF ANEMOMETER
   baroht pk9real,                       // HEIGHT OF BAROMETRE
+  tbflag pk1int,                        // BRIGHTNESS TEMP FLAG
+  ifovnumb pk1int,                      // FOV
   radcurv pk9real,                      // RADIUS OF CURVATURE (sbh 30/09/2003)
   limb_azimuth pk9real,                 // AZIMUTHAL ANGLE OF LIMB (sbh 19/05/2004)
+  undulation pk9real,                   // UNDULATION AT OBS LOCATION (sbh 24/01/2006) 
   sensor pk1int,                        // SATELLITE SENSOR INDICATOR
   numlev pk1int,                        // No. of distinct pressure levels in bodies
   numactiveb pk1int,                    // No. of active body entries (i.e. status.active@body == 1)
@@ -456,15 +458,16 @@ CREATE TABLE sat AS (
   reo3  @LINK,  
   satob @LINK,  
   limb  @LINK,
+  ssmi @LINK,
 #ifdef ECMA
   scatt @LINK,
-  ssmi @LINK,
 #endif //* ECMA *//
   radar_station @LINK,
   radar @LINK,
 );
 
-
+-- The following depends on reo3 data, so watch for it!
+SET $mx_ak = 35;                        // depends on jpmx_ak in module/parcma !!
 CREATE TABLE reo3 AS (
   instrument_type pk1int,               // SATELLITE INSTRUMENT
   product_type pk1int,                  // PRODUCT TYPE FOR RETRIEVED ATMOSPHERIC GASES
@@ -476,8 +479,20 @@ CREATE TABLE reo3 AS (
   cloud_top_press pk9real,              // PRESSURE AT TOP OF CLOUD
   quality_retrieval pk1int,             // QUALITY OF RETRIEVAL
   number_layers pk1int,                 // NUMBER OF RETRIEVED LAYERS
+  reo3_body @LINK,
+  solar_zenith pk9real,                 // SOLAR ZENITH ANGLE 
+  solar_azimuth pk9real,                // SOLAR AZIMUTH ANGLE 
+  satellite_zenith pk9real,             // SATELLITE ZENITH ANGLE 
+  satellite_azimuth pk9real,            // SATELLITE AZIMUTH ANGLE 
+  snow_ice_indicator pk1int,            // SNOW/ICE INDICATOR 
+  surface_type_indicator pk1int,        // SURFACE TYPE 
 );
 
+CREATE TABLE reo3_body AS (
+  nak pk1int,                           // number of averaging kernel elements
+  wak[$mx_ak] pk9real,                 // averaging kernel weights
+  pak[$mx_ak] pk9real,                 // averaging kernel pressures
+);
 
 -- The following depends on RTTOV, so watch for it!
 SET $mx_satob_weight = 43;
@@ -569,27 +584,27 @@ CREATE TABLE scatt AS (
 #endif //* ECMA *//
 
 
-#ifdef ECMA
 CREATE TABLE ssmi AS (
-  orbit pk1int,            // ORBIT NO.
   scanline pk1int,         // SCAN LINE NO.
   scanpos pk1int,          // POSITION NUMBER ALONG SCAN
-  typesurf pk1int,         // TYPE OF SURFACE
-  vertsign pk1int,         // VERTICAL SIGNIFICANCE
   zenith pk9real,          // ZENITH ANGLE
+  orbit pk1int,            // ORBIT NO.
+  typesurf pk1int,         // TYPE OF SURFACE
+#ifdef ECMA
+  vertsign pk1int,         // VERTICAL SIGNIFICANCE
   iterno_conv_1dvar pk1int,// NO. OF ITERATIONS 
   failure_1dvar pk1int,    // FAILURE INDICATOR
 
   surfpress[1] pk9real,    // from slev, SFC PRESSURE
   skintemp[1] pk9real,     // from slev, SKIN TEMPERATURE
-  u10m[1] pk9real,         // from slev, U-WIND 10M
-  v10m[1] pk9real,         // from slev, V-WIND 10M
+  u10m[2] pk9real,         // from slev, U-WIND 10M
+  v10m[2] pk9real,         // from slev, V-WIND 10M
   prec_st[2] pk9real,      // new      , SFC STRAT. PRECIP.
   prec_cv[2] pk9real,      // new      , SFC CONV. PRECIP.
   
   ssmi_body @LINK,  
-);
 #endif //* ECMA *//
+);
 
 CREATE TABLE radar_station AS (
   ident          pk1int,          // identificateur du radar
@@ -638,6 +653,9 @@ CREATE TABLE body AS (
   press pk9real,                        // VERTICAL COORDINATE REFERENCE 1
   press_rl pk9real,                     // VERTICAL COORDINATE REFERENCE 2
   obsvalue pk9real,                     // OBSERVED VARIABLE
+  tbvalue pk9real,                      // BRIGHTNESS TEMP
+  tbvaluetl pk9real,                    // BRIGHTNESS TEMP
+  tbvaluead pk9real,                    // BRIGHTNESS TEMP
   aux[$NUMAUX] pk9real,                 // Auxiliary obsvalues; 
                                         //   say aux[1:2] := (ff,dd) foreach u or v,
                                         //   or aux_1 i.e. aux[1] could be Td for T & vice versa

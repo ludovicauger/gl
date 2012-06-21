@@ -5,6 +5,7 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,CNMEXP,CFCLASS,CTYPE,CNPPATH,CFDIRLST &
               &,NCONF &
               &,LSLAG,LAPRXPK,LTWOTL &
+              &,LSCMEC &
               &,LSITRIC,LFPOS &
               &,NSTOP ,N2DINI &
               &,NSPPR, N3DINI &

@@ -7,13 +7,17 @@ PRIVATE boolean trace_atexit_done = 0;
 PRIVATE int trace_flush_freq = 0;
 PRIVATE int trace_proc = -1;
 
+PRIVATE o_lock_t PBAR_mylock = 0; /* A specific OMP-lock; initialized only once in
+				    odb/lib/codb.c, routine codb_init_omp_locks_() */
+
 /* from libifsaux.a */
 extern double util_walltime_();        /* Wall clock time in seconds */
 extern double util_cputime_();         /* CPU-times (user+system+child(s)) in seconds */
 extern int util_ihpstat_(int *option); /* Peak memory usage in 8 byte words */
 
-#define KILO 1024U
-#define MEGA 1048576U
+#define KILO 1024.0
+#define MEGA 1048576.0
+#define GIGA 1073741824.0
 
 #ifdef VPP
 PRIVATE long long
@@ -87,7 +91,17 @@ trace_stat(boolean final_call)
   wall = util_walltime_();
   cpu = util_cputime_();
 
-  if (hwm > MEGA || maxrss > MEGA || rssnow > MEGA || stack > MEGA) {
+  if (hwm > GIGA || maxrss > GIGA || rssnow > GIGA || stack > GIGA) {
+    sprintf(buf,"%.1fG\t%.1fG\t%.1fG\t%.1fG\t%.0f\t%.2f\t%.2f",
+	    hwm/GIGA, 
+	    maxrss/GIGA, 
+	    rssnow/GIGA, 
+	    stack/GIGA,
+	    paging,
+	    wall,
+	    cpu);
+  }
+  else if (hwm > MEGA || maxrss > MEGA || rssnow > MEGA || stack > MEGA) {
     sprintf(buf,"%.1fM\t%.1fM\t%.1fM\t%.1fM\t%.0f\t%.2f\t%.2f",
 	    hwm/MEGA, 
 	    maxrss/MEGA, 
@@ -115,12 +129,16 @@ PUBLIC void
 codb_trace_begin_()
 {
   if (fp_trace) {
-    const char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
-    int myproc, tid, pid;
-    codb_procdata_(&myproc, NULL, &pid, &tid, NULL);
-    fprintf(fp_trace,"%s: ",dtbuf);
-    fprintf(fp_trace, "%s : Tracing started on PE#%d, pid=%d [thread#%d].\n", 
-	    trace_stat(0), myproc, pid, tid);
+    coml_set_lockid_(&PBAR_mylock);
+    {
+      const char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
+      int myproc, tid, pid;
+      codb_procdata_(&myproc, NULL, &pid, &tid, NULL);
+      fprintf(fp_trace,"%s: ",dtbuf);
+      fprintf(fp_trace, "%s : Tracing started on PE#%d, pid=%d [thread#%d].\n", 
+	      trace_stat(0), myproc, pid, tid);
+    }
+    coml_unset_lockid_(&PBAR_mylock);
   }
 }
 
@@ -128,15 +146,19 @@ PUBLIC void
 codb_trace_end_()
 {
   if (fp_trace) {
-    const char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
-    int myproc, tid, pid;
-    codb_procdata_(&myproc, NULL, &pid, &tid, NULL);
-    fprintf(fp_trace,"%s: ",dtbuf);
-    fprintf(fp_trace, "%s : Tracing finished on PE#%d, pid=%d [thread#%d].\n",
-	    trace_stat(1), myproc, pid, tid);
-    fflush(fp_trace);
-    if (fp_trace != stderr && fp_trace != stdout) fclose(fp_trace);
-    fp_trace = NULL;
+    coml_set_lockid_(&PBAR_mylock);
+    {
+      const char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
+      int myproc, tid, pid;
+      codb_procdata_(&myproc, NULL, &pid, &tid, NULL);
+      fprintf(fp_trace,"%s: ",dtbuf);
+      fprintf(fp_trace, "%s : Tracing finished on PE#%d, pid=%d [thread#%d].\n",
+	      trace_stat(1), myproc, pid, tid);
+      fflush(fp_trace);
+      if (fp_trace != stderr && fp_trace != stdout) fclose(fp_trace);
+      fp_trace = NULL;
+    }
+    coml_unset_lockid_(&PBAR_mylock);
   }
 }
 
@@ -151,51 +173,50 @@ codb_trace_(const int  *handle,
 	    int msg_len)
 {
   if (fp_trace) {
-    const char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
-    int tid = get_thread_id_();
-    static int numtabs = 0;
-    int Handle = *handle;
-    int Mode = *mode;
-    int j, Numargs = MIN(*numargs, MAXTRACEARGS);
-    unsigned char ch;
-    DECL_FTN_CHAR(msg);
+    coml_set_lockid_(&PBAR_mylock);
+    {
+      const char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
+      int tid = get_thread_id_();
+      int Handle = *handle;
+      int Mode = *mode;
+      int j, Numargs = MIN(*numargs, MAXTRACEARGS);
+      unsigned char ch;
+      DECL_FTN_CHAR(msg);
+      
+      ALLOC_FTN_CHAR(msg);
+      
+      fprintf(fp_trace,"%s: [#%d] ",dtbuf, tid);
+      
+      ch = ':';
+      if (Mode == 1) ch = '>';
+      else if (Mode == 0) ch = '<';
+      
+      if (Handle >= 0) {
+	fprintf(fp_trace,
+		"%s %c %d %s", 
+		trace_stat(0), 
+		ch, Handle, p_msg);
+      }
+      else {
+	fprintf(fp_trace,
+		"%s %c %s", 
+		trace_stat(0), 
+		ch, p_msg);
+      }
 
-    ALLOC_FTN_CHAR(msg);
+      for (j=0; j<Numargs; j++) fprintf(fp_trace," %d",args[j]);
+      
+      fprintf(fp_trace,"\n");
 
-    if (Mode == 1) numtabs++;
-    fprintf(fp_trace,"%s: [#%d] ",dtbuf, tid);
-    /* for (j=0; j<numtabs; j++) fprintf(fp_trace,"  "); */
+      FREE_FTN_CHAR(msg);
 
-    ch = ':';
-    if (Mode == 1) ch = '>';
-    else if (Mode == 0) ch = '<';
-
-    if (Handle >= 0) {
-      fprintf(fp_trace,
-	      "%s %c %d %s", 
-	      trace_stat(0), 
-	      ch, Handle, p_msg);
+      if (trace_flush_freq > 0) {
+	static uint callno = 0;
+	callno++;
+	if (callno%trace_flush_freq == 0) fflush(fp_trace);
+      }
     }
-    else {
-      fprintf(fp_trace,
-	      "%s %c %s", 
-	      trace_stat(0), 
-	      ch, p_msg);
-    }
-
-    for (j=0; j<Numargs; j++) fprintf(fp_trace," %d",args[j]);
-	
-    fprintf(fp_trace,"\n");
-
-    FREE_FTN_CHAR(msg);
-
-    if (trace_flush_freq > 0) {
-      static uint callno = 0;
-      callno++;
-      if (callno%trace_flush_freq == 0) fflush(fp_trace);
-    }
-
-    if (Mode == 0) numtabs--;
+    coml_unset_lockid_(&PBAR_mylock);
   }
 }
 
@@ -261,23 +282,116 @@ codb_trace_init_(int *trace_on)
   } /* if (proceed) */
 }
 
+
 PUBLIC FILE *
 ODB_trace_fp()
 {
   return fp_trace;
 }
 
-PUBLIC int
-ODB_debug_print_index()
+
+PUBLIC void
+ODB_debug_print_index(FILE *fp, const char *View, int poolno, int n, int ntbl, ...)
 {
   static int rc = 0;
   static int first_time = 1;
+
   if (first_time) {
     char *p = getenv("ODB_DEBUG_PRINT_INDEX");
     if (p) rc = atoi(p);
     first_time = 0;
   }
-  return rc;
+
+  if (!rc) 
+    return;
+  else if (fp && n > 0) {
+    int jtbl;
+    int myproc = 0;
+    int it = 0;
+    va_list ap;
+    va_start(ap, ntbl);
+    
+    codb_procdata_(&myproc, NULL, NULL, &it, NULL);
+    for (jtbl=0; jtbl<ntbl; jtbl++) {
+      const char *Table = va_arg(ap, const char *);
+      const int *Index_Table = va_arg(ap, const int *);
+      const void *Table_addr = va_arg(ap, const void *);
+      int Nrows = va_arg(ap, int);
+      int j, jnext, newline;
+      fprintf(fp,
+	      "\nDEBUG_PRINT :: myproc,it,poolno=<%d;%d;%d> ; View=%s ;"
+	      " Index_%s[0:n=%d) at 0x%x ;"
+	      " Nrows(table %s at 0x%x)=%d\n",
+	      myproc, it, poolno, View, 
+	      Table, n, Index_Table, 
+	      Table, Table_addr, Nrows);
+      fflush(fp);
+      for (j=0; j<n; j++) {
+	if (j%10 == 0) fprintf(fp,"<%d;%d;%d>", myproc, it, poolno);
+	jnext = j + 1;
+	newline = (jnext%10 == 0 || jnext == n) ? 1 : 0;
+	fprintf(fp,"%12d%s", Index_Table[j], newline ? "\n" : "");
+	if (newline) fflush(fp);
+      }
+      fflush(fp);
+    }
+    va_end(ap);
+  } /* if (rc && fp && n > 0) */
+}
+
+static int PBAR_iounit = 0;
+static int PBAR_maxpool = 0;
+static int PBAR_totalrows = 0;
+static double PBAR_totwtime = 0;
+
+void init_PBAR_lock()
+{
+  INIT_LOCKID_WITH_NAME(&PBAR_mylock,"tracing.c:PBAR_mylock");
+  PBAR_totwtime = util_walltime_(); /* Initialize wall clock timer */
+}
+
+PUBLIC void
+codb_set_progress_bar_(const char *param,
+		       const int *value
+		       /* Hidden arguments */
+		       , int param_len)
+{
+  /* Preset semi-permanent values for use by codb_progress_bar_() */
+  if (param && value) {
+    coml_set_lockid_(&PBAR_mylock);
+    if (strncaseequ(param,"iounit",param_len)) {
+      PBAR_iounit = *value;
+    }
+    else if (strncaseequ(param,"maxpool",param_len)) {
+      PBAR_maxpool = *value;
+    }
+    else if (strncaseequ(param,"totalrows",param_len)) {
+      PBAR_totalrows = *value;
+    }
+    coml_unset_lockid_(&PBAR_mylock);
+  }
+}
+
+PUBLIC void
+codb_get_progress_bar_(const char *param,
+		       int *value
+		       /* Hidden arguments */
+		       , int param_len)
+{
+  /* Get current semi-permanent values for use by codb_progress_bar_() */
+  if (param && value) {
+    coml_set_lockid_(&PBAR_mylock);
+    if (strncaseequ(param,"iounit",param_len)) {
+      *value = PBAR_iounit;
+    }
+    else if (strncaseequ(param,"maxpool",param_len)) {
+      *value = PBAR_maxpool;
+    }
+    else if (strncaseequ(param,"totalrows",param_len)) {
+      *value = PBAR_totalrows;
+    }
+    coml_unset_lockid_(&PBAR_mylock);
+  }
 }
 
 PUBLIC void
@@ -292,28 +406,52 @@ codb_progress_bar_(const int *iounit,
 		   /* Hidden arguments */
 		   , int dtname_len)
 {
-  FILE *fp = stderr;
-  double pc = (*curpool > 0 && *maxpool > 0) ? (double)(*curpool)/(*maxpool) : 0;
-  int j, ipc;
-  DECL_FTN_CHAR(dtname);
-
-  ALLOC_FTN_CHAR(dtname);
-
-  if (*iounit == 6) fp = stdout;
-  pc *= 100;
-  pc = MAX(0,pc);
-  ipc = pc/10;
-  if (*newline) { ipc = 10; pc = 100; }
-  ipc = MIN(ipc,10);
-  pc = MIN(pc,100);
-  fprintf(fp,"%8d/%8d rows, %4d/%4d pools in %7.3f secs : +",
-	  *currows, *totalrows, *curpool, *maxpool, *wtime);
-  for (j=0; j<ipc; j++) fprintf(fp,"=");
-  for (j=ipc; j<10; j++) fprintf(fp," ");
-  fprintf(fp,"+ : %5.1f%%%c",pc,(*newline) ? '\n' : '\r');
-  fflush(fp);
-  
-  FREE_FTN_CHAR(dtname);
+  coml_set_lockid_(&PBAR_mylock);
+  {
+    int tid = get_thread_id_();
+    extern long long int gethwm_();
+    double hwm = gethwm_();
+    FILE *fp = stderr;
+    int Iounit = iounit ? *iounit : PBAR_iounit;
+    int Maxpool = maxpool ? *maxpool : PBAR_maxpool;
+    int Totalrows = totalrows ? *totalrows : PBAR_totalrows + (*currows);
+    static double maxhwm = 0;
+    double totwtime;
+    double pc = (*curpool > 0 && Maxpool > 0) ? (double)(*curpool)/(Maxpool) : 0;
+    int j, ipc;
+    static const int maxipc = 20;
+    static const char propel[4] = { '-', '\\', '|', '/' };
+    static const char blanks[] = " \t";
+    static int npropel = 0;
+    if (Iounit == 6) fp = stdout;
+    if (hwm > maxhwm) maxhwm = hwm;
+    /* if (tid != 1) fp = NULL; */
+    pc *= 100;
+    pc = MAX(0,pc);
+    ipc = maxipc * (pc/100);
+    if (newline && *newline) { ipc = maxipc; pc = 100; }
+    ipc = MIN(ipc,maxipc);
+    pc = MIN(pc,100);
+    if (fp) {
+      fprintf(fp,"%*.*s #%d: %8d/%8d rows, %6d/%6d pools : %c",
+	      dtname_len, dtname_len, dtname,
+	      tid,
+	      *currows, Totalrows, *curpool, Maxpool, 
+	      ((ipc == maxipc) || (newline && *newline)) ? '+'  : propel[npropel]);
+      if (++npropel >= 4) npropel = 0;
+      for (j=0; j<ipc; j++) fprintf(fp,"#");
+      for (j=ipc; j<maxipc; j++) fprintf(fp," ");
+    }
+    totwtime = util_walltime_() - PBAR_totwtime;
+    if (fp) {
+      fprintf(fp,": %5.1f%% (%.3f/%.3fs,%.0f/%.0fMB)%s",
+	      pc,*wtime,totwtime,hwm/MEGA,maxhwm/MEGA,blanks);
+      fprintf(fp,"%c",(newline && *newline) ? '\n' : '\r');
+      fflush(fp);
+    }
+    if (!totalrows) PBAR_totalrows = Totalrows;
+  }
+  coml_unset_lockid_(&PBAR_mylock);
 }
 
 

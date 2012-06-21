@@ -123,18 +123,18 @@ if (lhook) call dr_hook('hlcldia',0,zhook_handle)
         do jl=kstart,kstop
           zvlow = zsigvlow*phalf(jl,knlev)
           zlow  = zsiglow *phalf(jl,knlev)
-	  zmed  = zsigmed *phalf(jl,knlev)
+          zmed  = zsigmed *phalf(jl,knlev)
           zhig  = zsighig *phalf(jl,knlev)
 !
           if( (pf(jl,jk) < zvlow).and. (indexvl(jl) ==0) ) then 
             ikvlow(jl) =jk
             indexvl(jl)=1_jpim
-	  endif 
+          endif
 !
           if( (pf(jl,jk) < zlow).and. (indexl(jl) ==0) ) then
             iklow(jl) =jk
             indexl(jl)=1_jpim
-	  endif
+          endif
 !
           if( (pf(jl,jk) < zmed).and. (indexm(jl) ==0) ) then
             ikmed(jl) =jk
@@ -146,7 +146,7 @@ if (lhook) call dr_hook('hlcldia',0,zhook_handle)
             indexh(jl)=1_jpim
           endif
 !
-	enddo  
+        enddo
       enddo 
 !
         do jl=kstart,kstop

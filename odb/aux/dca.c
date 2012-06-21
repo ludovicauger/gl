@@ -8,13 +8,14 @@
 #include "magicwords.h"
 #include "swapbytes.h"
 #include "pcma_extern.h"
+#include "cdrhook.h"
 
 #define NIBUF 14  /* Do not change and keep consistent with tools/dcagen.c's value */
 #define NDBUF_MAX 50
 
 PRIVATE int dca_debug = -1;
 
-#define DCA_DEBUG(hex) ((dca_debug > 0) && (dca_debug & (hex)))
+#define DCA_DEBUG(hex) ((dca_debug > 0) && ((dca_debug & (hex)) == hex))
 
 PRIVATE dca_chain_t *dca_chain = NULL;
 PRIVATE dca_chain_t *dca_chain_last = NULL;
@@ -26,6 +27,16 @@ extern void ODB_monitor_memory_addr(const void *p, const char *pwhat, const char
 
 extern void ODB_check_memory_overwrite(const char *file, int linenum);
 #define CHKMEMOWR() ODB_check_memory_overwrite(__FILE__, __LINE__)
+
+PRIVATE o_lock_t DCA_mylock = 0; /* A specific OMP-lock; initialized only once in
+				    odb/lib/codb.c, routine codb_init_omp_locks_() */
+
+PUBLIC void
+init_DCA_lock()
+{
+  INIT_LOCKID_WITH_NAME(&DCA_mylock,"dca.c:DCA_mylock");
+}
+
 
 PRIVATE uint 
 HashIs(const char *s)
@@ -49,6 +60,7 @@ DCA_Trace(int mode,
 {
   if (pdca && pchain) {
     FILE *do_trace = ODB_trace_fp();
+    coml_set_lockid_(&DCA_mylock);
     if (do_trace) {
       char msg[65536]; /* Enough ? */
       ODB_Trace TracE;
@@ -70,14 +82,15 @@ DCA_Trace(int mode,
       TracE.numargs = 12; 
       TracE.mode = mode;
       sprintf(TracE.msg,
-	      "%s(%s): %s:%s@%s, (min,max,avg,card)=(%.15g,%.15g,%.15g,%d)",
-	      name, pdca->filename,
+	      "%s(%s)[it#%d]: %s:%s@%s, (min,max,avg,card)=(%.15g,%.15g,%.15g,%d)",
+	      name, pdca->filename, pchain->it,
 	      pdca->dtname, pdca->colname, pchain->tblname,
 	      pdca->min,pdca->max,pdca->avg,pdca->ncard);
       codb_trace_(&TracE.handle, &TracE.mode,
 		  TracE.msg, TracE.args, 
 		  &TracE.numargs, TracE.msglen);
     } /* if (do_trace) */
+    coml_unset_lockid_(&DCA_mylock);
   }
 }
   
@@ -85,6 +98,7 @@ DCA_Trace(int mode,
 PRIVATE void
 IODCA_close(iodca_t *iodca)
 {
+  DRHOOK_START(IODCA_close);
   if (iodca) {
     if (iodca->unit != -1) {
       int iret;
@@ -100,6 +114,7 @@ IODCA_close(iodca_t *iodca)
     iodca->can_rewind = 0;
     FREE(iodca->file);
   }
+  DRHOOK_END(0);
 }
 
 
@@ -108,6 +123,7 @@ IODCA_open(const char *file,
 	   iodca_t *iodca)
 {
   int rc = 0;
+  DRHOOK_START(IODCA_open);
   IODCA_close(iodca);
   if (file) {
     int unit,iret;
@@ -124,7 +140,7 @@ IODCA_open(const char *file,
 	int tid = get_thread_id_();
 	IOcma *pcmaio = &cmaio[tid][index];
 	if (pcmaio && pcmaio->io.is_inuse) {
-	  iodca->can_rewind = (pcmaio->io.scheme == external) ? 0 : 1;
+	  iodca->can_rewind = ((pcmaio->io.scheme & external) == external) ? 0 : 1;
 	}
 	else {
 	  iodca->can_rewind = 0;
@@ -135,6 +151,7 @@ IODCA_open(const char *file,
       }
     }
   }
+  DRHOOK_END(0);
   return rc;
 }
 
@@ -154,6 +171,7 @@ IODCA_getpos(const char *file,
     if (iodca->unit == -1 || 
 	(!iodca->can_rewind && offset < iodca->offset) ||
 	!strequ(iodca->file,file)) {
+      int thesame = strequ(iodca->file,file);
       if (DCA_DEBUG(0x1)) {
 	fprintf(stderr,
 		"IODCA_getpos[file='%s' for %s@%s, pool#%d, cur.off=%d, off:len=%d:%d, chain=0x%x]\n",
@@ -164,7 +182,8 @@ IODCA_getpos(const char *file,
       rc = IODCA_open(file,iodca);
       if (DCA_DEBUG(0x4)) {
 	fprintf(stderr,
-		">IODCA_getpos[Just (re?)opened='%s', unit=%d, rewind=%d : rc=%d]\n",
+		">IODCA_getpos[Just %sopened='%s', unit=%d, rewindable=%d : rc=%d]\n",
+		thesame ? "re-" : "",
 		iodca->file, iodca->unit, iodca->can_rewind, rc);
       }
     }
@@ -176,24 +195,29 @@ IODCA_getpos(const char *file,
 PRIVATE dca_chain_t *
 Next_Free()
 {
-  dca_chain_t *pchain = dca_chain;
-  while (pchain) {
-    if (pchain->handle < 1) {
-      break; /* Found an unused slot */
+  dca_chain_t *pchain = NULL;
+  coml_set_lockid_(&DCA_mylock);
+  {
+    pchain = dca_chain;
+    while (pchain) {
+      if (pchain->handle < 1) {
+	break; /* Found an unused slot */
+      }
+      pchain = pchain->next;
+    } /* while (pchain) */
+    if (!pchain) {
+      CALLOC(pchain,1);
+      if (!dca_chain) {
+	dca_chain = dca_chain_last = pchain;
+      }
+      else {
+	dca_chain_last->next = pchain;
+	dca_chain_last = dca_chain_last->next;
+      }
+      pchain->next = NULL;
     }
-    pchain = pchain->next;
-  } /* while (pchain) */
-  if (!pchain) {
-    CALLOC(pchain,1);
-    if (!dca_chain) {
-      dca_chain = dca_chain_last = pchain;
-    }
-    else {
-      dca_chain_last->next = pchain;
-      dca_chain_last = dca_chain_last->next;
-    }
-    pchain->next = NULL;
   }
+  coml_unset_lockid_(&DCA_mylock);
   return pchain;
 }
 
@@ -208,8 +232,8 @@ DCA_alloc(int handle,
   int rc = 0;
   dca_chain_t *pchain = NULL;
   char *dcafile = NULL;
+  DRHOOK_START(DCA_alloc);
   if (tblname && *tblname == '@') tblname++;
-
   if (handle > 0 && dbname && tblname) {
     int dcafile_len = strlen(dbname) + 1 + strlen(tblname) + 1 + 3 + 1;
     if (dca_debug < 0) {
@@ -224,6 +248,7 @@ DCA_alloc(int handle,
     pchain->iodca->can_rewind = 0;
     pchain->iodca->file = NULL;
     pchain->handle = 0; /* Not yet allocated (but ok'ayed) */
+    pchain->it = get_thread_id_();
     pchain->dbname = NULL;
     pchain->tblname = NULL;
     ALLOC(dcafile,dcafile_len);
@@ -250,10 +275,6 @@ DCA_alloc(int handle,
   if (pchain) {
     int unit, iret;
     FILE *fp = NULL;
-    void (*old_perror)(const char *s) = NULL;
-
-    old_perror = cma_perror;
-    cma_perror = NULL; /* Temporarely disable error messages from cma_-routines */
 
     cma_open_(&unit, dcafile, "r", &iret,
 	      strlen(dcafile), 1);
@@ -356,7 +377,8 @@ DCA_alloc(int handle,
 	    poolno = ibuf[0];
 	    lens = &ibuf[1];
 	    if (poolno > 0 &&
-		fast_physproc(poolno,nproc) == myproc) {
+		fast_physproc(poolno,nproc) == myproc &&
+		ODB_in_permanent_poolmask(handle,poolno)) {
 	      if (iter == 1) rc++; else pdca = &pchain->dca[j];
 	    }
 
@@ -457,12 +479,14 @@ DCA_alloc(int handle,
 	      if (iter == 1) {
 		if (nelem == 18 && 
 		    pdca->poolno > 0 &&
-		    fast_physproc(pdca->poolno,nproc) == myproc) rc++;
+		    fast_physproc(pdca->poolno,nproc) == myproc &&
+		    ODB_in_permanent_poolmask(handle,pdca->poolno)) rc++;
 	      }
 	      else { /* iter == 2 */
 		if (nelem == 18 && 
 		    pdca->poolno > 0 &&
-		    fast_physproc(pdca->poolno,nproc) == myproc) {
+		    fast_physproc(pdca->poolno,nproc) == myproc &&
+		    ODB_in_permanent_poolmask(handle,pdca->poolno)) {
 		  char *at = strchr(colname,'@');
 		  if (at) *at = '\0';
 		  pdca->hash     = HashIs(colname);
@@ -490,6 +514,7 @@ DCA_alloc(int handle,
       if (rc > 0 && j == rc) { /* now all ok */
 	dca_t *pdca = pchain->dca;
 	pchain->handle = handle;
+	pchain->it = get_thread_id_();
 	pchain->dbname = STRDUP(dbname);
 	pchain->tblname = STRDUP(tblname);
 	pchain->dcafile = STRDUP(dcafile);
@@ -510,7 +535,6 @@ DCA_alloc(int handle,
 	}
       }
     } /* if (fp) */
-    cma_perror = old_perror; /* Restore error output in cma_-routines */
   } /* if (pchain) */
   FREE(dcafile);
 
@@ -534,6 +558,7 @@ DCA_alloc(int handle,
 		  &Ncols,
 		  NULL,
 		  NULL,
+		  NULL,
 		  /* Hidden arguments */
 		  len);
     FREEX(at_tblname);
@@ -542,6 +567,7 @@ DCA_alloc(int handle,
     }
     if (Ncols > 0) {
       pchain->handle = handle;
+      pchain->it = get_thread_id_();
       pchain->dbname = STRDUP(dbname);
       pchain->tblname = STRDUP(tblname);
       pchain->dcafile = STRDUP(dcafile);
@@ -549,11 +575,11 @@ DCA_alloc(int handle,
       rc = 1;
     }
   }
-
   if (retcode) *retcode = rc;
   if (DCA_DEBUG(0x1)) {
     fprintf(stderr, ">DCA_alloc(pchain=0x%x : rc=%d)\n", pchain, rc);
   }
+  DRHOOK_END(0);
   return (rc > 0) ? pchain : NULL;
 }
 
@@ -562,6 +588,8 @@ PUBLIC int
 DCA_free(int handle)
 {
   int num_freed = 0;
+  DRHOOK_START(DCA_free);
+  coml_set_lockid_(&DCA_mylock);
   if (dca_chain) {
     if (DCA_DEBUG(0x8)) {
       fprintf(stderr,"DCA_free: handle=%d\n",handle);
@@ -592,11 +620,13 @@ DCA_free(int handle)
 	  FREE(pchain->dca);
 	  pchain->dcalen = 0;
 	  num_freed++;
-	} /* if (pchain->handle == handle) */
+	} /* if (pchain->handle == handle && pchain->it == it) */
 	pchain = pchain->next;
       } /* while (pchain) */
     } /* if (handle > 0) */
   }
+  coml_unset_lockid_(&DCA_mylock);
+  DRHOOK_END(0);
   return num_freed;
 }
 
@@ -612,11 +642,16 @@ DCA_getsize(int handle,
   int found = 0;
   int Nrows = 0;
   int Ncols = 0;
+  DRHOOK_START(DCA_getsize);
   if ((nrows || ncols) && handle > 0 && dbname && tblname) {
-    dca_chain_t *pchain = dca_chain;
+    int it = get_thread_id_();
+    dca_chain_t *pchain = NULL;
     if (*tblname == '@') tblname++;
+    coml_set_lockid_(&DCA_mylock);
+    pchain = dca_chain;
     while (pchain) {
       if (pchain->handle == handle &&
+	  pchain->it == it &&
 	  strequ(pchain->dbname, dbname) &&
 	  strequ(pchain->tblname, tblname)) {
 	break;
@@ -629,6 +664,7 @@ DCA_getsize(int handle,
 	      handle, dbname?dbname:NIL, tblname?tblname:NIL,
 	      poolno, pchain);
     }
+    coml_unset_lockid_(&DCA_mylock);
     if (pchain && 
 	poolno >= pchain->min_poolno && poolno <= pchain->max_poolno) { /* found */
       dca_t *pdca = pchain->dca;
@@ -654,6 +690,7 @@ DCA_getsize(int handle,
   }
   if (nrows) *nrows = Nrows;
   if (ncols) *ncols = Ncols;
+  DRHOOK_END(0);
   return found;
 }
 
@@ -665,6 +702,7 @@ Fetch_Raw_Data(const char *dbname,
 	       dca_chain_t *pchain)
 {
   int rc = 0;
+  DRHOOK_START(Fetch_Raw_Data);
   if (dbname && ptr && pchain && pdca &&
       pdca->filename && pdca->length > 0) {
     char *filename = NULL;
@@ -712,7 +750,8 @@ Fetch_Raw_Data(const char *dbname,
 
       if (DCA_DEBUG(0x2)) {
 	fprintf(stderr,
-      "Fetch_Raw_Data[db=%s, var=%s:%s%s%s, pool#%d, file=%s, off=%llu, len=%d, nrows=%d]\n",
+		"Fetch_Raw_Data[db=%s, var=%s:%s%s%s, pool#%d, file=%s, "
+		"off=%llu, len=%d, nrows=%d]\n",
 		dbname,
 		pdca->dtname, pdca->colname,
 		(pchain && pchain->tblname) ? "@" : "",
@@ -749,11 +788,13 @@ Fetch_Raw_Data(const char *dbname,
     error_processing:
       if (errflg) {
 	fprintf(stderr,
-"***Error: Unable to fetch data column='%s%s%s' of pool#%d from file='%s' : last iret=%d, errflg=%d\n",
+		"***Error: Unable to fetch data column='%s%s%s'"
+		" of pool#%d from file='%s' : last iret=%d, errflg=%d\n",
 		pdca->colname, 
 		(pchain && pchain->tblname) ? "@" : "",
 		(pchain && pchain->tblname) ? pchain->tblname : "",
 		pdca->poolno, filename, iret, errflg);
+	DRHOOK_END(0);
 	return errflg;
       }
     }
@@ -779,6 +820,7 @@ Fetch_Raw_Data(const char *dbname,
       FREE(filename);
     } /* if (allocated_filename) */
   }
+  DRHOOK_END(0);
   return rc;
 }
 
@@ -874,7 +916,7 @@ Byte_Swap(void *data,
 	      "***Fatal error in Byte_Swap[%s:%d]: Unsupported type; dtnum=0x%x for %s:%s@%s\n",
 	      __FILE__,__LINE__,dtnum,
 	      dtname,colname,tblname);
-      raise(SIGABRT);
+      RAISE(SIGABRT);
     }
   }
   return data;
@@ -927,6 +969,7 @@ Data_Conv(int fill_zeroth_cma,
 	  const char *tblname)
 {
   void *out_ptr = NULL;
+  DRHOOK_START(Data_Conv);
   if (nrows > 0) {
     double *data = Data ? &Data[fill_zeroth_cma] : NULL;
     int j;
@@ -980,12 +1023,14 @@ Data_Conv(int fill_zeroth_cma,
     }
     else {
       fprintf(stderr,
-  "***Fatal error in Data_Conv[%s:%d]: Unsupported datatype; dtnum=0x%x for %s:%s@%s\n",
+	      "***Fatal error in Data_Conv[%s:%d]: Unsupported"
+	      " datatype; dtnum=0x%x for %s:%s@%s\n",
 	      __FILE__,__LINE__,dtnum,
 	      dtname,colname,tblname);
-      raise(SIGABRT);
+      RAISE(SIGABRT);
     }
   }
+  DRHOOK_END(nrows);
   return out_ptr;
 }
 
@@ -997,6 +1042,7 @@ IsConst(const dca_t *pdca,
 {
   int rc = 0;
   double Value = 0;
+  DRHOOK_START(IsConst);
   if (pdca && pchain) {
     if (pdca->nrows > 0) {
       FILE *do_trace = ODB_trace_fp();
@@ -1023,6 +1069,7 @@ IsConst(const dca_t *pdca,
     } /* if (pdca->nrows > 0) */
   }
   if (value) *value = Value;
+  DRHOOK_END(0);
   return rc;
 }
 
@@ -1042,16 +1089,22 @@ DCA_fetch(int handle,
   void *ptr = NULL;
   int Nrows = 0;
   int Nbytes = 0;
+  DRHOOK_START(DCA_fetch);
   if (handle > 0 && dbname && tblname && colname) {
-    dca_chain_t *pchain = dca_chain;
+    int it = get_thread_id_();
+    dca_chain_t *pchain = NULL;
+    coml_set_lockid_(&DCA_mylock);
+    pchain = dca_chain;
     while (pchain) {
       if (pchain->handle == handle &&
+	  pchain->it == it &&
 	  strequ(pchain->dbname, dbname) &&
 	  strequ(pchain->tblname, tblname)) {
 	break;
       }
       pchain = pchain->next;
     }
+    coml_unset_lockid_(&DCA_mylock);
     if (pchain && 
 	poolno >= pchain->min_poolno && 
 	poolno <= pchain->max_poolno) { /* poolno range found */
@@ -1077,7 +1130,8 @@ DCA_fetch(int handle,
 	      if (idx && idxlen > 0) Nrows = idxlen;
 	      if (DCA_DEBUG(0x2)) {
 		fprintf(stderr,
-"IsConst[db=%s, var=%s:%s%s%s, pool#%d, value=%.15g, nrows=%d, idx=0x%x, idxlen=%d] : ptr=0x%x (dtnum=0x%x)\n",
+			"IsConst[db=%s, var=%s:%s%s%s, pool#%d, value=%.15g, "
+			"nrows=%d, idx=0x%x, idxlen=%d] : ptr=0x%x (dtnum=0x%x)\n",
 			dbname,
 			pdca->dtname, pdca->colname,
 			(pchain && pchain->tblname) ? "@" : "",
@@ -1102,8 +1156,8 @@ DCA_fetch(int handle,
 		goto error_processing;
 	      }
 	      if (chptr && Nrows > 0) {
-		extern int is_little_endian();
-		int i_am_little = is_little_endian();
+		extern int ec_is_little_endian();
+		int i_am_little = ec_is_little_endian();
 		if (unpack) { /* unpack data into type-specific array */
 		  /* the "logic" borrowed from ../tools/dcagen.c */
 		  void *vptr = NULL;
@@ -1139,14 +1193,20 @@ DCA_fetch(int handle,
 		    const int fill_zeroth_cma = 0;
 		    ALLOC(cma,lencma);
 		    if (do_trace) DCA_Trace(1,"pcma2cma_",pdca,pchain,lencma);
-		    pcma2cma_(&can_swp_data,
-			      (const unsigned int *)chptr,
-			      &Nbytes,
-			      idx, &idxlen, &fill_zeroth_cma,
-			      cma,
-			      &lencma,
-			      &packed_count,
-			      &iret);
+		    {
+		      DRHOOK_START(DCA_fetch:pcma2cma_);
+		      coml_set_lockid_(&DCA_mylock);
+		      pcma2cma_(&can_swp_data,
+				(const unsigned int *)chptr,
+				&Nbytes,
+				idx, &idxlen, &fill_zeroth_cma,
+				cma,
+				&lencma,
+				&packed_count,
+				&iret);
+		      coml_unset_lockid_(&DCA_mylock);
+		      DRHOOK_END(Nbytes);
+		    }
 		    if (do_trace) DCA_Trace(0,"pcma2cma_",pdca,pchain,packed_count);
 		    FREE(chptr);
 		    if (iret < 0) {
@@ -1165,7 +1225,8 @@ DCA_fetch(int handle,
 		    if (DCA_DEBUG(0x32)) {
 		      int jj, jjmax = MIN(3,Nrows);
 		      fprintf(stderr,
-			      "Start of cma[] follows for %s:%s@%s at pool#%d (dtnum=0x%x): nrows=%d, lencma=%d\n\tcma[jj]/swap=",
+			      "Start of cma[] follows for %s:%s@%s at pool#%d "
+			      "(dtnum=0x%x): nrows=%d, lencma=%d\n\tcma[jj]/swap=",
 			      pdca->dtname,pdca->colname,pchain->tblname,pdca->poolno,
 			      pdca->dtnum,Nrows,lencma);
 		      for (jj=0; jj<=jjmax; jj++) {
@@ -1186,7 +1247,8 @@ DCA_fetch(int handle,
 			double *dptr = vptr;
 			int jj, jjmax = MIN(3,Nrows);
 			fprintf(stderr,
-"Start of vptr[]@0x%x (cma@0x%x) follows for %s:%s@%s at pool#%d (REAL8:dtnum=0x%x): nrows=%d, idxlen=%d\n\tvptr[jj]/swap=",
+				"Start of vptr[]@0x%x (cma@0x%x) follows for %s:%s@%s at pool#%d "
+				"(REAL8:dtnum=0x%x): nrows=%d, idxlen=%d\n\tvptr[jj]/swap=",
 				vptr, cma,
 				pdca->dtname,pdca->colname,pchain->tblname,pdca->poolno,
 				pdca->dtnum,Nrows,idxlen);
@@ -1202,7 +1264,8 @@ DCA_fetch(int handle,
 			int *dptr = vptr;
 			int jj, jjmax = MIN(3,Nrows);
 			fprintf(stderr,
-"Start of vptr[]@0x%x (cma@0x%x) follows for %s:%s@%s at pool#%d (INT4:dtnum=0x%x): nrows=%d, idxlen=%d\n\tvptr[jj]/swap=",
+				"Start of vptr[]@0x%x (cma@0x%x) follows for %s:%s@%s at pool#%d "
+				"(INT4:dtnum=0x%x): nrows=%d, idxlen=%d\n\tvptr[jj]/swap=",
 				vptr, cma,
 				pdca->dtname,pdca->colname,pchain->tblname,pdca->poolno,
 				pdca->dtnum,Nrows,idxlen);
@@ -1234,13 +1297,14 @@ DCA_fetch(int handle,
       error_processing:
 	if (errflg) {
 	  fprintf(stderr,"***Error in DCA_fetch: errflg = %d\n",errflg);
-	  raise(SIGABRT);
+	  RAISE(SIGABRT);
 	}
       } /* if (pchain->dca && pchain->dcalen > 0) */
     } /* if (pchain) */
   }
   if (nrows)  *nrows  = Nrows;
   if (nbytes) *nbytes = Nbytes;
+  DRHOOK_END(Nbytes);
   return ptr;
 }
 
@@ -1254,16 +1318,21 @@ DCA_debugprt(FILE *fp,
 	     int poolno)
 {
   if (fp && handle > 0 && dbname && tblname) {
-    dca_chain_t *pchain = dca_chain;
+    int it = get_thread_id_();
+    dca_chain_t *pchain = NULL;
     if (*tblname == '@') tblname++;
+    coml_set_lockid_(&DCA_mylock);
+    pchain = dca_chain;
     while (pchain) {
       if (pchain->handle == handle &&
+	  pchain->it == it &&
 	  strequ(pchain->dbname, dbname) &&
 	  strequ(pchain->tblname, tblname)) {
 	break;
       }
       pchain = pchain->next;
     }
+    coml_unset_lockid_(&DCA_mylock);
     if (pchain) { /* found it !! */
       int j;
       dca_t *pdca = pchain->dca;
@@ -1283,8 +1352,8 @@ DCA_debugprt(FILE *fp,
 		  pdca->pmethod, pdca->pmethod_actual,
 		  pdca->nrows, pdca->nmdis);
 	  fprintf(fp,
-		  "\t(avg,min,max)=(%.15g,%.15g,%.15g), is little-endian ? %s\n",
-		  pdca->avg, pdca->min, pdca->max, 
+		  "\t(avg,min,max,card)=(%.15g,%.15g,%.15g,%d), is little-endian ? %s\n",
+		  pdca->avg, pdca->min, pdca->max, pdca->ncard, 
 		  pdca->is_little ? "yes" : "no");
 	}
 	pdca++;
@@ -1304,15 +1373,16 @@ codb_detect_dcadir_(const char *dbname,
 		    , int dbname_len)
 {
   int iom = *io_method_env;
-  if (iom != 5 && iom > 0) {
+  if (iom > 0) {
     /* by setting ODB_IO_METHOD (or ODB_IO_METHOD_<dbname>) <= 0
        you avoid using dcadir-check altogether */
     const char base[] = "ODB_SRCPATH";
     int i, baselen = strlen(base);
+    int found = 0;
     DECL_FTN_CHAR(dbname);
     ALLOC_FTN_CHAR(dbname);
     
-    for (i=1; i<=3 && iom != 5; i++) {
+    for (i=1; i<=3 && !found; i++) {
       int len;
       char *env, *path;
 
@@ -1320,25 +1390,13 @@ codb_detect_dcadir_(const char *dbname,
 	/* (1) Try with "$ODB_SRCPATH_<dbname>/dca" */
 	len = baselen + 1 + strlen(p_dbname) + 1;
 	ALLOC(env,len);
-#ifdef VPP5000
-	sprintf(env,"%s_%s",base,p_dbname);
-#else
 	snprintf(env,len,"%s_%s",base,p_dbname);
-#endif
 	path = getenv(env);
 	FREE(env); 
       }
       else if (i == 2) {
 	/* (2) Try with "$ODB_SRCPATH/dca" */
-	len = baselen + 1;
-	ALLOC(env,len);
-#ifdef VPP5000
-	sprintf(env,"%s",base);
-#else
-	snprintf(env,len,"%s",base);
-#endif
-	path = getenv(env);
-	FREE(env); 
+	path = getenv(base);
       }
       else if (i == 3) {
 	/* (3) Try with "./dca" */
@@ -1350,11 +1408,7 @@ codb_detect_dcadir_(const char *dbname,
 	char *dcadir;
 	len = strlen(path) + 4 + 1;
 	ALLOC(dcadir, len);
-#ifdef VPP5000
-	sprintf(dcadir,"%s/dca",path);
-#else
 	snprintf(dcadir,len,"%s/dca",path);
-#endif
 	/*
 	fprintf(stderr,
 		"codb_detect_dcadir_(%s,%d): Checking dcadir='%s'\n",
@@ -1366,13 +1420,16 @@ codb_detect_dcadir_(const char *dbname,
 	     I/O-method = 5 can be used ;
 	     In doubt --> set I/O-method for this database to 0 !! */
 	  iom = 5;
+	  found = 1;
 	}
 	FREE(dcadir);
       }
 
-    } /* for (i=1; i<=3 && iom != 5; i++) */
+    } /* for (i=1; i<=3 && !found; i++) */
 
+    if (iom == 5 && !found) iom = -5; /* Using I/O-method#5 in this case would be wrong */
     *io_method_env = iom;
+
     /*
     fprintf(stderr,
 	    "codb_detect_dcadir_(%s,%d) finished.\n",

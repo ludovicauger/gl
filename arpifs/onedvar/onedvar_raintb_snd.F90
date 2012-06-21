@@ -23,8 +23,8 @@ SUBROUTINE ONEDVAR_RAINTB_SND( kstart, kend, KCOPROC, KT, &
  &      pslat_obs  , &   ! in:  2-d sin latitude
  &      pclon_obs  , &   ! in:  2-d cos longitude
  &      pslon_obs  , &   ! in:  2-d sin longitude
- &      psat_obs   , &   ! in:  2-d satellite ID !! not used,wrong type/MH
- &      pifov_obs  , &   ! in:  2-d IFOV number  !! not used,wrong type/MH
+ &      ksat_obs   , &   ! in:  2-d satellite ID 
+ &      kfov_obs  , &    ! in:  2-d IFOV number  
  &      pzen_obs     )   ! in:  2-d zenith angle
 
 USE PARKIND1     ,ONLY : JPIM     ,JPRB
@@ -59,9 +59,9 @@ real (kind=jprb), intent (in), dimension (nproma,M_SSMI_CHAN) :: ptb_obs
 real (kind=jprb), intent (in), dimension (nproma)       ::    pslat_obs , &
                                                             & pslon_obs , & 
                                                             & pclon_obs , & 
-                                                            & psat_obs  , & 
-                                                            & pifov_obs , & 
                                                             & pzen_obs 
+
+integer (kind=jpim), intent (in), dimension (nproma) :: ksat_obs, kfov_obs
 
 INTEGER (KIND=JPIM) :: ISTJ, IEND, ILEN, ILEV, IOFF, ICH
 REAL(KIND=JPRB)     :: ZSBF(4+6*NPROMA*NFLEVG+19*NPROMA+NPROMA*M_SSMI_CHAN)
@@ -135,9 +135,9 @@ IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',0,ZHOOK_HANDLE)
     IOFF=IOFF+NPROMA
     ZSBF(IOFF:IOFF+ILEN)=pslon_obs(ISTJ:IEND)         !SINE OF LONGITUDE
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=psat_obs(ISTJ:IEND)      ! not done yet???? 
+    ZSBF(IOFF:IOFF+ILEN)=ksat_obs(ISTJ:IEND) 
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=pifov_obs(ISTJ:IEND)      ! not done yet???? 
+    ZSBF(IOFF:IOFF+ILEN)=kfov_obs(ISTJ:IEND)
     IOFF=IOFF+NPROMA
     ZSBF(IOFF:IOFF+ILEN)=pzen_obs(ISTJ:IEND)          !ZENITH ANGLE? 
     CALL MPL_SEND(ZSBF,KTAG=KT,KDEST=KCOPROC,&

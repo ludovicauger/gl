@@ -78,7 +78,7 @@ C
 C
       IF(KSIZE.GT.KBPW) THEN
          KERR= 34
-         WRITE(KNTN,*)  'BUPKS :'
+         WRITE(0,*)  'BUPKS :'
          CALL BUERR(KERR)
          IF (LHOOK) CALL DR_HOOK('BUPKS',1,ZHOOK_HANDLE)
          RETURN

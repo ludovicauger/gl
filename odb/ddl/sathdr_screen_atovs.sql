@@ -15,6 +15,7 @@ CREATE VIEW sathdr_screen_atovs AS
          skintemp[1:$NMXUPD],     // possibly updated
          cldptop[1:3],            // possibly updated
          cldne[1:3],              // possibly updated
+         solar_zenith,            // possibly updated
          co2bg_s,
          co2er_s,
          co2aner_s,

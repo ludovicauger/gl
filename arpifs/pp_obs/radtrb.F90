@@ -89,13 +89,12 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: pbias(kdlen,kmxcount)
 REAL(KIND=JPRB), ALLOCATABLE   :: zpred(:,:)         ! predictor values
 REAL(KIND=JPRB)                :: zbeta(0:JPMXNPRED)   ! predictor coefficients
 INTEGER(KIND=JPIM)             :: ipred(1:JPMXNPRED+1) ! predictor selection
-REAL(KIND=JPRB)                :: zomf(kdlen)
-INTEGER(KIND=JPIM)             :: ibin(kdlen)
 
 ! Etc.
 
-INTEGER(KIND=JPIM) :: ich, ichrt, ipf, ibd, ix, i
+INTEGER(KIND=JPIM) :: ich, ichrt, ipf, ibd, ix
 INTEGER(KIND=JPIM) :: inparam, inpred
+INTEGER(KIND=JPIM) :: ibin
 REAL(KIND=JPRB)    :: zhook_handle
 
 #include "biaspred.intfb.h"
@@ -127,19 +126,6 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
   IF (ix==0) CYCLE        ! no bias correction on this channel
   ichrt = satgrp_table(kgrp)%rtchan_list(ich)  ! RTTOV channel number
   
-  ! Definition of histogram for observation departures
-  ! --------------------------------------------------
-  zomf    = PACK(pomf,MASK=(NINT(ppobs)==ichrt),VECTOR=(/(RMDI,i=1,kdlen)/))
-  ibin(:) = 0
-  WHERE (zomf(:)/=RMDI) ibin(:)=NINT((zomf(:)+aomf)/zbin)
-
-  ! Accumulate statistics (to be finalized in statpred)
-  ! ---------------------------------------------------
-  DO ipf = 1, klen  
-    IF ((ibin(ipf)>0).AND.(ibin(ipf)<=nbins)) &
-    & MPREDXHST_COMP(ix,ibin(ipf),kset)=MPREDXHST_COMP(ix,ibin(ipf),kset)+1 
-  ENDDO  
-     
   DO ibd = 1, kmxcount    ! search ppobs for this channel number    
     DO ipf = 1, klen
       IF (ibd>kcount(ipf)) CYCLE
@@ -156,6 +142,13 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
           pbias(ipf,ibd) = SUM(zbeta(0:inpred)*zpred(0:inpred,ipf))
         ENDIF  
 
+       ! Accumulate statistics for histogram(to be finalized in statpred)
+       ! ----------------------------------------------------------------
+       IF (pomf(ipf,ibd)/=RMDI) THEN
+          ibin = NINT((pomf(ipf,ibd)+aomf)/zbin)
+          IF ((ibin>0).AND.(ibin<=nbins)) MPREDXHST_COMP(ix,ibin,kset) = &
+                                        & MPREDXHST_COMP(ix,ibin,kset) + 1
+        ENDIF  
       ENDIF
     ENDDO
   ENDDO

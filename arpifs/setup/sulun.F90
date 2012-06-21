@@ -21,6 +21,8 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
  & NSCASPE  ,NSCASIG  ,NSCATAB  ,NEGASH   ,NULTRAJHR,NULTRAJBG
 
 
+USE YOMCT0   , ONLY : LSCMEC
+
 #ifdef DOC
 
 !**** *SULUN * - Routine to initialize the common YOMLUN
@@ -97,6 +99,8 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
 !                   V. Guidard    01-Apr-2004 unit number for Jk input
 !                   K. Yessad     13-Sep-2005 add NULTRAJHR.
 !                   K. Yessad     01-Mar-2006 add NULTRAJBG.
+!                   C. Larsson    08-May-2006 Added unit for xmlstats
+!                   M. Ko"hler    06-Jun-2006 Single Column Model option (LSCMEC) 
 !     ------------------------------------------------------------------
 #endif
 
@@ -128,7 +132,11 @@ NULSTAT    =  1
 !     NULNAM is set in sumpini.F to JPNULNAM defined in pardim.h  
 
 KULOUT   =  20
-CALL SUMPOUT(KULOUT)
+! KULOUT.XML => LUN=40, OPENS IN GSTAT !
+
+IF (.NOT. LSCMEC) THEN
+  CALL SUMPOUT(KULOUT)
+ENDIF
 
 NSCRTCH    =  8
 NULFP10    =  9

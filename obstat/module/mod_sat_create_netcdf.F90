@@ -41,7 +41,9 @@ MODULE mod_sat_create_netcdf
 !            20050127   Gerald van der Grijn: added flag dim. for hov and geo netCDF
 !            200503     Gerald van der Grijn: added mode 'tcwv'
 !            200504     Gerald van der Grijn: added mode 'dmsprainy'
-!            200508     Vanda Costa Bechtold: added o3msg mode 
+!            200508     Vanda Costa Bechtold: added mode 'o3msg' 
+!            200604     Gerald van der Grijn: added mode 'gpsro'
+!            200604     Niels Bormann           Added new modes 'amsre','tmi','ssmis'
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -199,10 +201,12 @@ IMPLICIT NONE
     file_net   ,&! name of netcdf file
     title      ,&! title of netcdf file
     datatype   ,&! datatype info in netcdf file
-    cunit        ! character string for units of field    
-
+    cunit      ,&! character string for units of field
+    cunit_dep    ! character string for units of departures
+  
   CHARACTER (LEN=240) :: &
-    cname      ,&! name of field    
+    cname      ,&! name of field
+    cname2     ,&! addendum to the above    
     cdummy       ! string for whatever usage
   
   INTEGER, ALLOCATABLE, DIMENSION(:) :: &
@@ -225,7 +229,7 @@ IMPLICIT NONE
   title='Title'
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos','airs')
+  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
@@ -251,6 +255,8 @@ IMPLICIT NONE
      title='Statistics for Total Column Water Vapour from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('dmsprainy')
      title='Statistics for Rain Affected Microwave Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('gpsro')
+     title='Statistics for Bending Angles from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   END SELECT
 
 !-------------------------------------------------------------------------------
@@ -278,7 +284,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2a: enter define mode
 !-------------------------------------------------------------------------------
-  iret = nf_create(file_net, NF_CLOBBER, ncid)  
+  iret = nf_create(TRIM(file_net), NF_CLOBBER, ncid)  
   call check_err(iret)
 
 !-------------------------------------------------------------------------------
@@ -325,11 +331,11 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2c: define dimensions
 !-------------------------------------------------------------------------------
-  iret = nf_def_dim(ncid, 'lat', nlat_h, id_lat) 
+  iret = nf_def_dim(ncid, 'lat', nlat_h, id_lat)
   call check_err(iret)
-  iret = nf_def_dim(ncid, 'level', nselect, id_level)  
+  iret = nf_def_dim(ncid, 'level', nselect, id_level)
   call check_err(iret)
-  iret = nf_def_dim(ncid, 'flag', nflag, id_flag)  
+  iret = nf_def_dim(ncid, 'flag', nflag, id_flag)
   call check_err(iret)
   iret = nf_def_dim(ncid, 'time', time_len, id_time)
   call check_err(iret)
@@ -428,18 +434,32 @@ IMPLICIT NONE
   SELECT CASE (TRIM(mode))
   CASE ('o3','o3knmi','o3msg','pwc','tcwv')
     cunit = 'kg/m2'
+    cunit_dep = 'kg/m2'
+    cname2 = ''
   CASE ('temp')
     cunit = 'K'
-  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears')
+    cunit_dep = 'K'
+    cname2 = ''
+  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','amsre','tmi','ssmis')
     cunit = 'K'
+    cunit_dep = 'K'
+    cname2 = ''
   CASE ('amv_speed','amv_vd','amv_u','amv_v')
     cunit = 'm/s'
+    cunit_dep = 'm/s'
+    cname2 = ''
   CASE ('amv_dir')
     cunit = 'deg'
+    cunit_dep = 'deg'
+    cname2 = ''
+  CASE ('gpsro')
+    cunit = 'none'
+    cunit_dep = 'none'
+    cname2 = '(normalised)'
   END SELECT
 
   IF (lhov_obs) THEN
-    cname='Zonal mean observation'
+    cname='Zonal mean observation '//TRIM(cname2)
 
     iret = nf_def_var(ncid, 'obs', NF_REAL, nvdims_field, vdims_field, varid_obs)
     call check_err(iret)
@@ -454,13 +474,13 @@ IMPLICIT NONE
   ENDIF
 
   IF (lhov_fg_dep) THEN
-    cname='Zonal mean first guess departure (OBS-FG)'
+    cname='Zonal mean first guess departure (OBS-FG) '//TRIM(cname2)
 
     iret = nf_def_var(ncid, 'fg_dep', NF_REAL, nvdims_field, vdims_field, varid_fg_dep)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_fg_dep, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
-    iret = nf_put_att_text(ncid, varid_fg_dep, 'units', LEN_TRIM(cunit), cunit)
+    iret = nf_put_att_text(ncid, varid_fg_dep, 'units', LEN_TRIM(cunit_dep), cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_dep, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
@@ -469,13 +489,13 @@ IMPLICIT NONE
   ENDIF
 
   IF (lhov_an_dep) THEN
-    cname='Zonal mean analysis departure (OBS-AN)'
+    cname='Zonal mean analysis departure (OBS-AN) '//TRIM(cname2)
 
     iret = nf_def_var(ncid, 'an_dep', NF_REAL, nvdims_field, vdims_field, varid_an_dep)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_an_dep, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
-    iret = nf_put_att_text(ncid, varid_an_dep, 'units', LEN_TRIM(cunit), cunit)
+    iret = nf_put_att_text(ncid, varid_an_dep, 'units', LEN_TRIM(cunit_dep), cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_an_dep, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
@@ -484,7 +504,7 @@ IMPLICIT NONE
   ENDIF
 
   IF (lhov_bcor) THEN
-    cname='Zonal mean bias correction'
+    cname='Zonal mean bias correction '//TRIM(cname2)
 
     iret = nf_def_var(ncid, 'bcor', NF_REAL, nvdims_field, vdims_field, varid_bcor)
     call check_err(iret)
@@ -499,7 +519,7 @@ IMPLICIT NONE
   ENDIF
 
    IF (lhov_obs_rms) THEN
-    cname='STDV of Observation'
+    cname='STDV of Observation '//TRIM(cname2)
 
     iret = nf_def_var(ncid, 'obs_stdv', NF_REAL, nvdims_field, vdims_field, varid_obs_rms)
     call check_err(iret)
@@ -514,13 +534,13 @@ IMPLICIT NONE
   ENDIF
 
   IF (lhov_fg_rms) THEN
-    cname='STDV of First Guess Departures (OBS-FG)'
+    cname='STDV of First Guess Departures (OBS-FG) '//TRIM(cname2)
 
     iret = nf_def_var(ncid, 'fg_stdv', NF_REAL, nvdims_field, vdims_field, varid_fg_rms)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_fg_rms, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
-    iret = nf_put_att_text(ncid, varid_fg_rms, 'units', LEN_TRIM(cunit), cunit)
+    iret = nf_put_att_text(ncid, varid_fg_rms, 'units', LEN_TRIM(cunit_dep), cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_rms, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
@@ -529,13 +549,13 @@ IMPLICIT NONE
   ENDIF
 
   IF (lhov_an_rms) THEN
-    cname='STDV of Analysis Departures (OBS-AN)'
+    cname='STDV of Analysis Departures (OBS-AN) '//TRIM(cname2)
 
     iret = nf_def_var(ncid, 'an_stdv', NF_REAL, nvdims_field, vdims_field, varid_an_rms)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_an_rms, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
-    iret = nf_put_att_text(ncid, varid_an_rms, 'units', LEN_TRIM(cunit), cunit)
+    iret = nf_put_att_text(ncid, varid_an_rms, 'units', LEN_TRIM(cunit_dep), cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_an_rms, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
@@ -544,7 +564,7 @@ IMPLICIT NONE
   ENDIF
 
   IF (lhov_bcor_rms) THEN
-    cname='STDV of Bias Correction'
+    cname='STDV of Bias Correction '//TRIM(cname2)
 
     iret = nf_def_var(ncid, 'bcor_stdv', NF_REAL, nvdims_field, vdims_field, varid_bcor_rms)
     call check_err(iret)
@@ -716,10 +736,12 @@ IMPLICIT NONE
     file_net   ,&! name of netcdf file
     datatype   ,&! datatype info in netcdf file
     title      ,&! title of netcdf file
-    cunit        ! character string for units of fields
+    cunit      ,&! character string for units of fields
+    cunit_dep    ! character string for units of departures
 
   CHARACTER (LEN=240) :: &
     cname      ,&! title of field to write to netcdf file
+    cname2     ,&! addendum to the above
     cdummy       ! string for whatever usage
     
   INTEGER :: &  
@@ -769,7 +791,7 @@ IMPLICIT NONE
   ierr = 0
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos','airs')
+  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)   
@@ -795,6 +817,8 @@ IMPLICIT NONE
      title='Statistics for Total Column Water Vapour from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('dmsprainy')
      title='Statistics for Rain Affected Microwave Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('gpsro')
+     title='Statistics for Bending Angles from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   END SELECT   
 
 !-------------------------------------------------------------------------------
@@ -806,7 +830,7 @@ IMPLICIT NONE
   PRINT *,'Datatype :',TRIM(datatype)
   PRINT *,'Title    :',TRIM(title)
 
-  iret = nf_create(file_net, NF_CLOBBER, ncid)  
+  iret = nf_create(TRIM(file_net), NF_CLOBBER, ncid)  
   call check_err(iret)
 
 !-------------------------------------------------------------------------------
@@ -1017,18 +1041,32 @@ IMPLICIT NONE
   SELECT CASE (TRIM(mode))
   CASE ('o3','o3knmi','o3msg','pwc','tcwv')
     cunit = 'kg/m2'
+    cunit_dep = 'kg/m2'
+    cname2 = ''
   CASE ('temp')
     cunit = 'K'
-  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears')
+    cunit_dep = 'K'
+    cname2 = ''
+  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','amsre','tmi','ssmis')
     cunit = 'K'
+    cunit_dep = 'K'
+    cname2 = ''
   CASE ('amv_speed','amv_vd','amv_u','amv_v')
     cunit = 'm/s'
+    cunit_dep = 'm/s'
+    cname2 = ''
   CASE ('amv_dir')
     cunit = 'deg'
+    cunit_dep = 'deg'
+    cname2 = ''
+  CASE ('gpsro')
+    cunit = 'none'
+    cunit_dep = 'none'    
+    cname2 = '(normalised)'
   END SELECT
 
   IF (lgeo_obs) THEN
-    cname='Mean Observation'     
+    cname='Mean Observation '//cname2    
     
     iret = nf_def_var(ncid, 'obs', NF_REAL, nvdims_field, vdims_field, varid_obs)
     call check_err(iret)
@@ -1043,13 +1081,13 @@ IMPLICIT NONE
   ENDIF
 
   IF (lgeo_fg_dep) THEN
-    cname='Mean First Guess Departure (OBS-FG)'     
+    cname='Mean First Guess Departure (OBS-FG) '//cname2     
     
     iret = nf_def_var(ncid, 'fg_dep', NF_REAL, nvdims_field, vdims_field, varid_fg_dep)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_fg_dep, 'long_name', LEN_TRIM(cname),cname)
     call check_err(iret)
-    iret = nf_put_att_text(ncid, varid_fg_dep, 'units', LEN_TRIM(cunit),cunit)
+    iret = nf_put_att_text(ncid, varid_fg_dep, 'units', LEN_TRIM(cunit_dep),cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_dep, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
@@ -1058,13 +1096,13 @@ IMPLICIT NONE
   ENDIF
 
   IF (lgeo_an_dep) THEN
-    cname='Mean Analysis Departure (OBS-ANA)'     
+    cname='Mean Analysis Departure (OBS-ANA) '//cname2
     
     iret = nf_def_var(ncid, 'an_dep', NF_REAL, nvdims_field, vdims_field, varid_an_dep)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_an_dep, 'long_name', LEN_TRIM(cname),cname)
     call check_err(iret)
-    iret = nf_put_att_text(ncid, varid_an_dep, 'units', LEN_TRIM(cunit),cunit)
+    iret = nf_put_att_text(ncid, varid_an_dep, 'units', LEN_TRIM(cunit_dep),cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_an_dep, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
@@ -1073,7 +1111,7 @@ IMPLICIT NONE
   ENDIF
 
   IF (lgeo_bcor) THEN
-    cname='Mean Bias Correction'     
+    cname='Mean Bias Correction '//TRIM(cname2)
     
     iret = nf_def_var(ncid, 'bcor', NF_REAL, nvdims_field, vdims_field, varid_bcor)
     call check_err(iret)
@@ -1088,7 +1126,7 @@ IMPLICIT NONE
   ENDIF
 
   IF (lgeo_obs_rms) THEN
-    cname='STDV of Observations'
+    cname='STDV of Observations '//cname2
     
     iret = nf_def_var(ncid, 'obs_stdv', NF_REAL, nvdims_field, vdims_field, varid_obs_rms)
     call check_err(iret)
@@ -1104,14 +1142,14 @@ IMPLICIT NONE
   ENDIF
 
   IF (lgeo_fg_rms) THEN
-    cname='STDV of First Guess Departures'
+    cname='STDV of First Guess Departures '//cname2
     
     iret = nf_def_var(ncid, 'fg_stdv', NF_REAL, nvdims_field, vdims_field, varid_fg_rms)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_fg_rms, 'long_name', LEN_TRIM(cname),cname)
     call check_err(iret)
     cname='not normalized yet, i.e.: SUM_over_number [ (OBS-FG)**2 ]'
-    iret = nf_put_att_text(ncid, varid_fg_rms, 'units', LEN_TRIM(cunit),cunit)
+    iret = nf_put_att_text(ncid, varid_fg_rms, 'units', LEN_TRIM(cunit_dep),cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_rms, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
@@ -1120,14 +1158,14 @@ IMPLICIT NONE
   ENDIF
 
   IF (lgeo_an_rms) THEN
-    cname='STDV of Analysis Departures'
+    cname='STDV of Analysis Departures '//cname2
     
     iret = nf_def_var(ncid, 'an_stdv', NF_REAL, nvdims_field, vdims_field, varid_an_rms)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_an_rms, 'long_name', LEN_TRIM(cname),cname)
     call check_err(iret)
     cname='not normalized yet, i.e.: SUM_over_number [ (OBS-ANA)**2 ]'
-    iret = nf_put_att_text(ncid, varid_an_rms, 'units', LEN_TRIM(cunit),cunit)
+    iret = nf_put_att_text(ncid, varid_an_rms, 'units', LEN_TRIM(cunit_dep),cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_an_rms, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
@@ -1136,7 +1174,7 @@ IMPLICIT NONE
   ENDIF
 
   IF (lgeo_bcor_rms) THEN
-    cname='STDV of Bias Correction'
+    cname='STDV of Bias Correction '//TRIM(cname2)
     
     iret = nf_def_var(ncid, 'bcor_stdv', NF_REAL, nvdims_field, vdims_field, varid_bcor_rms)
     call check_err(iret)
@@ -1391,8 +1429,10 @@ IMPLICIT NONE
     title           ,&! title for netcdf file
     datatype        ,&! datatype info in netcdf file
     cdummy          ,&! string for whatever usage...
-    cname           ,&! name of field    
-    cunit             ! character string for units of field    
+    cname           ,&! name of field
+    cname2          ,&! addendum to the above   
+    cunit           ,&! character string for units of field
+    cunit_dep         ! character string for units of departures 
 
   INTEGER, ALLOCATABLE, DIMENSION(:) :: &
     area            ,&!data variables
@@ -1414,7 +1454,7 @@ IMPLICIT NONE
   title='Title'
 
   SELECT CASE (TRIM(mode))
-  CASE ('noaa','dmsp','geos','airs')
+  CASE ('noaa','dmsp','geos','airs','amsre','tmi','ssmis')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)  
@@ -1440,6 +1480,8 @@ IMPLICIT NONE
      title='Statistics for Total Column Water Vapour from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('dmsprainy')
      title='Statistics for Rain Affected Microwave Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('gpsro')
+     title='Statistics for Bending Angles from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   END SELECT   
 
 !-------------------------------------------------------------------------------
@@ -1475,7 +1517,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2a: enter define mode
 !-------------------------------------------------------------------------------
-  iret = nf_create(file_net, NF_CLOBBER, ncid)  
+  iret = nf_create(TRIM(file_net), NF_CLOBBER, ncid)  
   call check_err(iret)
 
 !-------------------------------------------------------------------------------
@@ -1686,17 +1728,31 @@ IMPLICIT NONE
   SELECT CASE (TRIM(mode))
   CASE ('o3','o3knmi','o3msg','pwc','tcwv')
     cunit = 'kg/m2'
+    cunit_dep = 'kg/m2'
+    cname2 = ''
   CASE ('temp')
     cunit = 'K'
-  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears')
+    cunit_dep = 'K'
+    cname2 = ''
+  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','amsre','tmi','ssmis')
     cunit = 'K'
+    cunit_dep = 'K'
+    cname2 = ''
   CASE ('amv_speed','amv_vd','amv_u','amv_v')
     cunit = 'm/s'
+    cunit_dep = 'm/s'
+    cname2 = ''
   CASE ('amv_dir')
     cunit = 'deg'
+    cunit_dep = 'deg'
+    cname2 = ''
+  CASE ('gpsro')
+    cunit = 'none'
+    cunit_dep = 'none'
+    cname2 = '(normalised)'
   END SELECT
 
-  cname='Mean observation'
+  cname='Mean observation '//cname2
   iret = nf_def_var(ncid, 'obs', NF_REAL, nvdims_field, vdims_field, varid_obs)
   call check_err(iret)
   iret = nf_put_att_text(ncid, varid_obs, 'long_name', LEN_TRIM(cname), cname)
@@ -1708,7 +1764,7 @@ IMPLICIT NONE
   iret = nf_put_att_real(ncid, varid_obs, 'scale_factor', NF_FLOAT, 1, 1.)
   call check_err(iret)
 
-  cname='Standard deviation of observation'
+  cname='Standard deviation of observation '//cname2
   iret = nf_def_var(ncid, 'obs_std', NF_REAL, nvdims_field, vdims_field, varid_obs_std)
   call check_err(iret)
   iret = nf_put_att_text(ncid, varid_obs_std, 'long_name', LEN_TRIM(cname), cname)
@@ -1720,7 +1776,7 @@ IMPLICIT NONE
   iret = nf_put_att_real(ncid, varid_obs_std, 'scale_factor', NF_FLOAT, 1, 1.)
   call check_err(iret)
 
-  cname='Mean bias correction'
+  cname='Mean bias correction '//TRIM(cname2)
   iret = nf_def_var(ncid, 'bcor', NF_REAL, nvdims_field, vdims_field, varid_bcor)
   call check_err(iret)
   iret = nf_put_att_text(ncid, varid_bcor, 'long_name', LEN_TRIM(cname), cname)
@@ -1732,7 +1788,7 @@ IMPLICIT NONE
   iret = nf_put_att_real(ncid, varid_bcor, 'scale_factor', NF_FLOAT, 1, 1.)
   call check_err(iret)
 
-  cname='Standard deviation of bias correction'
+  cname='Standard deviation of bias correction '//TRIM(cname2)
   iret = nf_def_var(ncid, 'bcor_std', NF_REAL, nvdims_field, vdims_field, varid_bcor_std)
   call check_err(iret)
   iret = nf_put_att_text(ncid, varid_bcor_std, 'long_name', LEN_TRIM(cname), cname)
@@ -1746,38 +1802,38 @@ IMPLICIT NONE
 
   IF(lh_fg_dep) THEN
      
-    cname='Mean first guess departure (OBS-FG)'
+    cname='Mean first guess departure (OBS-FG) '//cname2
     iret = nf_def_var(ncid, 'fg_dep', NF_REAL, nvdims_field, vdims_field, varid_fg_dep)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_fg_dep, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
-    iret = nf_put_att_text(ncid, varid_fg_dep, 'units', LEN_TRIM(cunit), cunit)
+    iret = nf_put_att_text(ncid, varid_fg_dep, 'units', LEN_TRIM(cunit_dep), cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_dep, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_dep, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)
 
-    cname='Mean bias corrected first guess departure'
+    cname='Mean bias corrected first guess departure '//cname2
     iret = nf_def_var(ncid, 'fg_dep_cor', NF_REAL, nvdims_field, vdims_field, &
            varid_fg_dep_cor)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_fg_dep_cor, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
-    iret = nf_put_att_text(ncid, varid_fg_dep_cor, 'units', LEN_TRIM(cunit), cunit)
+    iret = nf_put_att_text(ncid, varid_fg_dep_cor, 'units', LEN_TRIM(cunit_dep), cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_dep_cor, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_dep_cor, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)
 
-    cname='Standard deviation of bias corrected first guess departure'
+    cname='Standard deviation of bias corrected first guess departure '//cname2
     iret = nf_def_var(ncid, 'fg_dep_cor_std', NF_REAL, nvdims_field, vdims_field, &
            varid_fg_dep_cor_std)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_fg_dep_cor_std, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
-    iret = nf_put_att_text(ncid, varid_fg_dep_cor_std, 'units', LEN_TRIM(cunit), cunit)
+    iret = nf_put_att_text(ncid, varid_fg_dep_cor_std, 'units', LEN_TRIM(cunit_dep), cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_dep_cor_std, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
@@ -1788,25 +1844,25 @@ IMPLICIT NONE
 
   IF(lh_an_dep) THEN
      
-    cname='Mean analysis departure (OBS-AN)'
+    cname='Mean analysis departure (OBS-AN) '//cname2
     iret = nf_def_var(ncid, 'an_dep', NF_REAL, nvdims_field, vdims_field, varid_an_dep)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_an_dep, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
-    iret = nf_put_att_text(ncid, varid_an_dep, 'units', LEN_TRIM(cunit), cunit)
+    iret = nf_put_att_text(ncid, varid_an_dep, 'units', LEN_TRIM(cunit_dep), cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_an_dep, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_an_dep, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)
 
-    cname='Mean bias corrected analysis departure'
+    cname='Mean bias corrected analysis departure '//cname2
     iret = nf_def_var(ncid, 'an_dep_cor', NF_REAL, nvdims_field, vdims_field, &
            varid_an_dep_cor)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_an_dep_cor, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
-    iret = nf_put_att_text(ncid, varid_an_dep_cor, 'units', LEN_TRIM(cunit), cunit)
+    iret = nf_put_att_text(ncid, varid_an_dep_cor, 'units', LEN_TRIM(cunit_dep), cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_an_dep_cor, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
@@ -1814,13 +1870,13 @@ IMPLICIT NONE
     call check_err(iret)
 
 
-    cname='Standard deviation of bias corrected analysis departure'
+    cname='Standard deviation of bias corrected analysis departure '//cname2
     iret = nf_def_var(ncid, 'an_dep_cor_std', NF_REAL, nvdims_field, vdims_field, &
            varid_an_dep_cor_std)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_an_dep_cor_std, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
-    iret = nf_put_att_text(ncid, varid_an_dep_cor_std, 'units', LEN_TRIM(cunit), cunit)
+    iret = nf_put_att_text(ncid, varid_an_dep_cor_std, 'units', LEN_TRIM(cunit_dep), cunit_dep)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_an_dep_cor_std, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)

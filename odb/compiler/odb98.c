@@ -1,8 +1,16 @@
 #include "defs.h"
+#include "magicwords.h"
+#include "cdrhook.h"
 
-static char vers[] = "v1.05Jan2006";
+static char vers[] = "v1.14Sep2006";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
+
+static char *main_prog = NULL;
+
+#if !defined(SERIOUS)
+#define SERIOUS 1
+#endif
 
 #ifdef SGI
 #define SYSTEM_NAME "(Silicon Graphics)"
@@ -20,7 +28,7 @@ static char time_str[] = __TIME__;
 #define SYSTEM_NAME "(Fujitsu VPP) [native]"
 #endif
 
-#if defined(SX4) || defined(NECSX)
+#if defined(NECSX)
 #define SYSTEM_NAME "(NEC SX series [cross compiler])"
 #endif
 
@@ -33,7 +41,15 @@ static char time_str[] = __TIME__;
 #endif
 
 #ifdef LINUX
+#if defined(NECTX)
+#define SYSTEM_NAME "(LINUX/NEC FRONT-END)"
+#elif defined(CYGWIN)
+#define SYSTEM_NAME "(WINDOWS/CYGWIN)"
+#elif defined(SUN4)
+#define SYSTEM_NAME "(Sun/Linux)"
+#else
 #define SYSTEM_NAME "(LINUX)"
+#endif
 #endif
 
 #ifdef ALPHA
@@ -64,18 +80,35 @@ static Boolean check_syntax_only = 0;
 Boolean debug = 0;
 Boolean verbose = 0;
 static Boolean print_version = 0;
-int optlevel = 2;
+int optlevel = 3; /* this used to be 2 until 2-Mar-2006/SS; now we don't need to specify -O3 anymore */
 int genstatic = 0;
 int incremental = 0;
 int merge_table_indices = 0;
-int reorder_tables = 1;
+int reorder_tables = 1; /* the default can be overridden via 'export ODB_REORDER_TABLES=0' in ksh */
+int insert_tables = 1;  /* the default can be overridden via 'export ODB_INSERT_TABLES=0' in ksh */
 int Ccompile_Sstatic_stubb = 1;
 char *one_tables = NULL;
-Boolean safeguard = 0;
+int safeGuard = 0; /* the default can be overridden via 'export ODB_SAFEGUARD=1' in ksh */
 Boolean reset_align_issued = 0;
 Boolean reset_onelooper_issued = 0;
 Boolean readonly_mode = 0;
-Boolean insert_drhook = 0;
+Boolean insert_drhook = 1;
+int latlon_rad = -1; /* 
+			Assumptions about (lat,lon) [or $ODB_LAT / $ODB_LON]
+			Check value of environment $ODB_LATLON_RAD
+			-1 : Not initialized
+			 1 : (lat,lon) in radians
+			 0 : (lat,lon) in degrees
+			 This has impact on new functions 
+			 lat_degrees & lon_degrees  and
+			 lat_radians & lon_radians
+			 Instead of _radians/_degrees you can use _deg2rad/_rad2deg, too
+		     */
+
+PRIVATE Boolean empty_tables = 0;
+PRIVATE char *table_list = NULL;
+PRIVATE int n_table_list = 0;
+PRIVATE char delim_table_list = 0;
 
 char ARGH[65536];
 
@@ -100,20 +133,23 @@ set_signals()
 {
   static Boolean done = 0;
   if (!done) {
-    signal(SIGBUS, ODB_exit);
-    signal(SIGSEGV, ODB_exit);
-    signal(SIGILL, ODB_exit);
-#if !defined(LINUX)
-    signal(SIGEMT, ODB_exit);
+    signal(SIGBUS, ODB_sigexit);
+    signal(SIGSEGV, ODB_sigexit);
+    signal(SIGILL, ODB_sigexit);
+#if defined(SIGEMT)
+    signal(SIGEMT, ODB_sigexit);
 #endif
-    /* signal(SIGFPE, ODB_exit); */
-    signal(SIGTRAP, ODB_exit);
-    signal(SIGINT, ODB_exit);
-    signal(SIGQUIT, ODB_exit);
-    signal(SIGTERM, ODB_exit);
-    signal(SIGIO, ODB_exit);
-    signal(SIGABRT, ODB_exit);
-    signal(SIGXCPU, ODB_exit);
+#if defined(SIGSTKFLT)
+    signal(SIGSTKFLT,ODB_sigexit); /* Stack fault */
+#endif
+    /* signal(SIGFPE, ODB_sigexit); */
+    signal(SIGTRAP, ODB_sigexit);
+    signal(SIGINT, ODB_sigexit);
+    signal(SIGQUIT, ODB_sigexit);
+    signal(SIGTERM, ODB_sigexit);
+    signal(SIGIO, ODB_sigexit);
+    signal(SIGABRT, ODB_sigexit);
+    signal(SIGXCPU, ODB_sigexit);
     /* signal(SIGCHLD, SIG_IGN); */
     done = 1;
   }
@@ -123,11 +159,12 @@ PRIVATE void
 fixenv(const char *name, const char *value)
 {
   char *env;
-  int len = strlen(name) + strlen(value) + 2;
+  int len = strlen(name) + 1 + strlen(value) + 1;
   ALLOC(env, len);
   sprintf(env,"%s=%s",name,value);
   /* fprintf(stderr,"fixenv: %s\n",env); */
   putenv(env);
+  /* env is purposely NOT freed; space internally allocated & used by char **environ */
 }
 
 
@@ -189,10 +226,67 @@ cma_prt_stat_(const int *ftn_unit, const int *cma_unit,
   return;
 }
 
+int drhook_lhook = 0; /* dummy; to satisfy externals */
+
+void
+Dr_Hook(const char *name, int option, double *handle, 
+	const char *filename, int sizeinfo,
+	int name_len, int filename_len)
+{ 
+  /* A dummy Dr.Hook -call to satisfy externals */ 
+}
+
 #ifdef RS6K
 PUBLIC void /* Just a dummy ; due to the new RAISE(sig)-macro in alloc.h */
 xl__trbk_() { }
 #endif
+
+#if defined(VPP5000) || defined(VPP)
+
+/* Fujitsu VPP doesn't have snprintf, so we created one */
+/* The same code sits in ifsaux/support/endian.c */
+
+int snprintf(char *str, size_t size, const char *format, ...)
+{
+  int rc;
+  va_list ap;
+  va_start(ap, format);
+  rc = vsprintf(str, format, ap);
+  va_end(ap);
+  return rc;
+}
+
+#endif
+
+/* A dummy in case macro ALLOCA gets used */
+ll_t getstk_() { return 0; }
+
+/* A copy of odb/tools/abor1.c */
+
+void abor1_(const char *s, int slen)
+{
+  if (s && slen > 0 && slen < 1024) {
+    fprintf(stderr,"***Error in abor1_: %*s\n",slen,s);
+  }
+  else {
+    fprintf(stderr,"***Error in abor1_: Aborting ...\n");
+  }
+  raise(SIGABRT);
+  _exit(1); /* Should never end up here */
+}
+
+void abor1fl_(const char *filename, const int *linenum, 
+	      const char *s, 
+	      int filenamelen, int slen)
+{
+  if (filename && filenamelen > 0 && linenum && *linenum > 0) {
+    fprintf(stderr,
+	    "***Error: abor1fl_ has been called at %*s:%d\n",
+	    filenamelen, filename, *linenum);
+  }
+  abor1_(s,slen);
+  _exit(1); /* Should never end up here */
+}
 
 PUBLIC FILE *
 ODB_trace_fp(void)
@@ -202,6 +296,7 @@ ODB_trace_fp(void)
 }
 
 /* More dummies to patch gaps due to thread safe implementation of CMA I/O */
+PUBLIC void coml_init_lockid_with_name_(o_lock_t *mylock, const char *name, int name_len) { }
 PUBLIC void coml_init_lockid_(o_lock_t *mylock) { }
 PUBLIC void coml_set_lockid_(o_lock_t *mylock)  { }
 PUBLIC void coml_unset_lockid_(o_lock_t *mylock) { }
@@ -452,19 +547,37 @@ ODB_getenv()
 
   p = getenv("ODB_READONLY");
   if (p) readonly_mode = atoi(p);
+
+  p = getenv("ODB_LATLON_RAD");
+  if (p) {
+    latlon_rad = atoi(p);
+    if (latlon_rad != -1 &&
+	latlon_rad !=  0 && 
+	latlon_rad !=  1) latlon_rad = -1; /* i.e. as if undefined */
+  }
+
+  p = getenv("ODB_REORDER_TABLES");
+  if (p) reorder_tables = atoi(p);
+
+  p = getenv("ODB_INSERT_TABLES");
+  if (p) insert_tables = atoi(p);
+
+  p = getenv("ODB_SAFEGUARD");
+  if (p) safeGuard = atoi(p);
 }
 
 
 void 
-yyerror(char *errormsg) 
+odb_warn(char *errormsg, int rc) 
 { 
-  int rc = 1;
   extern int ODB_ncmds;
   extern char yytext[];
 
   if (ODB_ncmds > 0 || strlen(yytext) > 0) {
     extern int ODB_lineno;
-    fprintf(stderr,"*** Error in \"%s\":%d near '%s'\n",odb_source,ODB_lineno,yytext);
+    fprintf(stderr,"*** %s in \"%s\":%d near or before token '%s'\n",
+	    (rc == 0) ? "Warning" : "Error", 
+	    odb_source,ODB_lineno,yytext);
     if (errormsg) {
       fprintf(stderr,"%s\n",errormsg);
     }
@@ -490,15 +603,21 @@ yyerror(char *errormsg)
     fprintf(stderr,"Input file '%s' contains no statements\n",odb_source);
 
   /* sleep(5); */
-
-  exit(rc);
 }
+
+void 
+yyerror(char *errormsg) 
+{
+  odb_warn(errormsg, 1);
+  exit(1);
+}
+
 
 PUBLIC int
 ODB_fprintf(FILE *fp, const char *format, ...)
 {
-  /* The same as fprintf(), but does nothing when fp points to NULL */
-  if (!fp) return 0;
+  /* The same as fprintf(), but does nothing when fp points to NULL or fpdevnull */
+  if (!fp || fp == fpdevnull) return 0;
   else {
     int n;
     va_list args;
@@ -520,7 +639,113 @@ ODB_hash(int kind, const char *s) /* taken from ioassign_hash.c */
   return hashval%hashsize;
 }
 
-#define FLAGS "1:A:cCdD:f:GhHiI:l:mO:o:rRsSU:wvV"
+PRIVATE void
+Check_Env(const char *prefix, const char *dbname)
+{
+  if (prefix && dbname) {
+    char *long_env, *short_env;
+    char *long_name = NULL;
+    const char *short_name = prefix;
+    int len;
+
+    len = strlen(prefix) + 1 + strlen(dbname) + 1;
+    ALLOC(long_name, len);
+    sprintf(long_name,"%s_%s", prefix, dbname);
+    long_env = getenv(long_name);
+
+    short_env = getenv(short_name);
+    
+    if (long_env) {
+      if (!short_env) fixenv(short_name, long_env);
+    }
+    else if (short_env) {
+      fixenv(long_name, short_env);
+    }
+
+    long_env = getenv(long_name);
+    if (!long_env) fixenv(long_name, ".");
+    FREE(long_name);
+
+    short_env = getenv(short_name);
+    if (!short_env) fixenv(short_name, ".");
+  }
+}
+
+PRIVATE void
+Check_Empty_Tables(const char *dbname)
+{
+  FREE(table_list);
+  n_table_list = 0;
+  delim_table_list = 0;
+  if (dbname && empty_tables) {
+    char *ddfile = NULL;
+    int len = strlen(dbname) + strlen(".dd") + 1;
+    ALLOC(ddfile,len);
+    snprintf(ddfile,len,"%s.dd",dbname);
+    if (!file_exist_(ddfile)) {
+      /* This was completely fresh database w/o any data ==> compile all tables */
+      empty_tables = 0;
+      goto finish;
+    }
+    /* Read from Unix-pipe those files i.e. table names, which have got some data
+       and save the list to the 'table_list' */
+    {
+      const char cmd[] = "find [0-9]* -type f -follow -print | perl -pe 's|^.*/||' | sort -u";
+      FILE *fp = popen(cmd,"r");
+      /* fprintf(stderr,"||| cmd='%s' : fp=0x%x\n",cmd,fp); */
+      if (fp) { /* Success */
+	char line[MAXLINE];
+	char *p;
+	init_list(NULL);
+	while ( (p = fgets(line, MAXLINE, fp)) != NULL ) {
+	  while (isspace(*p)) p++;
+	  if (*p) {
+	    char *nl = strchr(p,'\n');
+	    if (nl) *nl = '\0';
+	    (void) add_list(p);
+	  }
+	  if (feof(fp)) break;
+	}
+	n_table_list = get_list_elemcount();
+	p = get_list();
+	/* fprintf(stderr,"||| n_table_list=%d\n",n_table_list); */
+	table_list = STRDUP(p);
+	/* fprintf(stderr,"||| table_list='%s'\n",table_list); */
+	delim_table_list = get_list_delim();
+	/* fprintf(stderr,"||| delim_table_list=%c\n",delim_table_list); */
+	destroy_list();
+	pclose(fp);
+      }
+      else { /* And error, but ignored ==> compile all tables */
+	empty_tables = 0;
+	goto finish;
+      }
+    }
+  finish:
+    FREE(ddfile);
+    return;
+  }
+  if (!table_list || n_table_list == 0) {
+    empty_tables = 0; /* Did not satisfy boundary conditions ==> compile all tables */
+  }
+  /* fprintf(stderr,"||| empty_tables=%d\n",(int)empty_tables); */
+}
+
+
+PUBLIC Boolean
+is_dummy_table(const char *name)
+{
+  Boolean dummy_table = empty_tables; /* By default no table is considered dummy i.e. as if -z was NOT specified */
+  if (empty_tables) { /* -z was supplied */
+    if (in_mylist(name, table_list, delim_table_list)) dummy_table = 0;
+  }
+  if (dummy_table && verbose) 
+    fprintf(stderr,"**Warning: table '%s' is considered empty --> minimal code generated\n",name);
+  return dummy_table;
+}
+
+
+#define FLAGS "1:A:cCdD:f:GhHiI:l:mO:o:rRsSU:vVwz"
 #define USAGE \
   "Usage: %s\n" \
   "       [-c (compile_only)]\n" \
@@ -540,8 +765,9 @@ ODB_hash(int kind, const char *s) /* taken from ioassign_hash.c */
   "       [-m(erge_table_indices)]\n" \
   "       [-G (turn safeGuard-tests in views' C-code back on)]\n" \
   "       [-f filter_command]\n" \
-  "       [-r]\n" \
-  "       [-H (insert Dr.Hook-calls)] \n" \
+  "       [-r (generate read/only-code)]\n" \
+  "       [-H (do *NOT* insert Dr.Hook-calls)] \n" \
+  "       [-z (dummy code for empty tables)]\n" \
   "       DDL-file | SQL-file(s)\n"
 
 /* Supported flags:
@@ -574,6 +800,11 @@ ODB_hash(int kind, const char *s) /* taken from ioassign_hash.c */
    -S               ! Suppress C-compilation of static stubb (xxx_Sstatic.c)
    -G               ! Turn safeGuard-tests in views' C-code back on (default is off)
    -r               ! Generate read/only-code by default (as if READONLY; was given in SQL)
+   -z               ! Provides dummy routines for non-existent (empty) tables to both
+                    ! reduce compilation time and and size of object library.
+                    ! "Emptyness" is checked by the odb98.x compile by help of command
+                    ! 'find [0-9]* -type f -follow -print | xargs -n1 basename | sort -u'
+                    ! (However we are using substantially faster perl-version instead of xargs)
 
   Typically for tables :  odb98.x dbase.ddl
             for view(s):  odb98.x -w -l dbase myview.sql
@@ -581,6 +812,7 @@ ODB_hash(int kind, const char *s) /* taken from ioassign_hash.c */
 	    no .so-file:  odb98.x -c -w -l dbase myview.sql
 
   In addition defaults may be read from $ODB_COMPILER_FLAGS (if present)
+  If not present, then set to "/dev/null", otherwise odb98.x may hang forever (29-Jun-2006/SS)
 
  */
 
@@ -595,6 +827,12 @@ get_default_args(int *numargs, int *errflg)
   char **args = NULL;
   int nargs = 0;
   char *env = getenv("ODB_COMPILER_FLAGS");
+
+  if (!env) {
+    /* To prevent further hanging */
+    fixenv("ODB_COMPILER_FLAGS", "/dev/null");
+    env = getenv("ODB_COMPILER_FLAGS");
+  }
 
   if (env) {
     FILE *fp = fopen(env,"r");
@@ -762,6 +1000,9 @@ PRIVATE void Compile(const char *cmd, int retry)
   else if (verbose) {
     fprintf(stderr,"## Compilation: %s\n",cmd);
   }
+  else {
+    fprintf(stderr,"%s\n",cmd);
+  }
   system(cmd);
 }
 
@@ -784,6 +1025,8 @@ main(int cmdline_argc, char *cmdline_argv[])
   char **def_argv = NULL;
   int k,j;
   char *tmpfile = NULL;
+
+  main_prog = cmdline_argv[0];
 
   (void) ODB_std_mem_alloc(1); /* Always enforce standard memory alloc
 				  since some yacc/lex malloc()'s are out
@@ -887,12 +1130,21 @@ main(int cmdline_argc, char *cmdline_argv[])
       debug = 1;
       strcat(ARGH,"\n\t -d");
       break;
+    case 'f':
+      filter_cmd = STRDUP(optarg);
+      strcat(ARGH,"\n\t -f");
+      strcat(ARGH,filter_cmd);
+      break;
+    case 'G':
+      safeGuard = 1;
+      strcat(ARGH,"\n\t -G");
+      break;
     case '?':
     case 'h':
       print_help = 1;
       break;
     case 'H':
-      insert_drhook = 1;
+      insert_drhook = 0; /* Note: changed meaning (04-Feb-2006) */
       strcat(ARGH,"\n\t -H");
       break;
     case 'i':
@@ -970,14 +1222,9 @@ main(int cmdline_argc, char *cmdline_argv[])
       views_only = 1;
       strcat(ARGH,"\n\t -w");
       break;
-    case 'G':
-      safeguard = 1;
-      strcat(ARGH,"\n\t -G");
-      break;
-    case 'f':
-      filter_cmd = STRDUP(optarg);
-      strcat(ARGH,"\n\t -f");
-      strcat(ARGH,filter_cmd);
+    case 'z':
+      empty_tables = 1;
+      strcat(ARGH,"\n\t -z");
       break;
     default:
       errflg++;
@@ -997,16 +1244,17 @@ main(int cmdline_argc, char *cmdline_argv[])
   if (merge_table_indices) strcat(ARGH,"\n\t -m");
 
   if (verbose) {
-    Pwd = "pwd;";
+    Pwd = "\npwd;";
   }
 
   if (print_version) {
-    fprintf(stderr,"ECMWF ODB/SQL Compiler, Revision %s, %s, %s   %s\n",
-	    vers, date_str, time_str,
+    fprintf(stderr,"ECMWF ODB/SQL Compiler, Revision %s [%s], %s, %s   %s\n",
+	    vers, codb_versions_(NULL, NULL),
+	    date_str, time_str,
 	    system_name);
 #ifdef SERIOUS
     fprintf(stderr,"Copyright (c) 1998-2006 ECMWF. All Rights Reserved. ");
-    fprintf(stderr,"Author: Sami Saarinen.\n");
+    fprintf(stderr,"Contact author: sami.saarinen@ecmwf.int\n");
 #else
     fprintf(stderr,"Copyleft (l) 1998-2006 Early Closing Monday-Wednesday-Friday (0xECMWF). ");
     fprintf(stderr,"Ghost author: Les Moore.\n");
@@ -1111,6 +1359,14 @@ main(int cmdline_argc, char *cmdline_argv[])
   ALLOC(p, strlen(odb_label) + 3);
   sprintf(p, "%s.c", odb_label);
 
+  /* Make sure env-variable ODB_SRCPATH_<dbname>/ODB_SRCPATH is available */
+  Check_Env("ODB_SRCPATH", odb_label);
+
+  /* Make sure env-variable ODB_DATAPATH_<dbname>/ODB_DATAPATH is available */
+  Check_Env("ODB_DATAPATH", odb_label);
+
+  Check_Empty_Tables(odb_label); /* Only applicable, if "-z" option was supplied */
+
   /* fpdevnull = FOPEN(DEVNULL, "w"); */
   fpdevnull = NULL; /* NULL accepted, since we use our own ODB_fprintf(), not fprinf() */
 
@@ -1161,7 +1417,6 @@ main(int cmdline_argc, char *cmdline_argv[])
       FCLOSE(fpsrc);
       fpsrc = NULL;
     }
-
     ODB_link_massage();
   }
 
@@ -1291,7 +1546,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 	    500);
 
       sprintf(cmd,
-	      "\n\t%s\n\t/bin/rm -f %s;\n\t%s -c -I %s %s",
+	      "%s/bin/rm -f %s;\n%s -c -I %s %s",
 	      Pwd, o_file, 
 	      odb_cc, odb_syspath, c_file);
 
@@ -1302,7 +1557,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 	/* Try to recover from unknown problems (especially with VPP700 cross compilation) */
 	/* Re-try #1 */
 	sprintf(cmd,
-		"\n\t%s\n\t/bin/rm -f %s;export TMPDIR=.;\n\t%s -c -I %s -DK0_lo_const %s",
+		"%s/bin/rm -f %s;export TMPDIR=.;\n%s -c -I %s -DK0_lo_const %s",
 		Pwd, o_file, 
 		odb_cc, odb_syspath, c_file);
 	Compile(cmd,1);
@@ -1312,7 +1567,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 	else {
 	  /* Re-try #2 */
 	  sprintf(cmd,
-		  "\n\t%s\n\t/bin/rm -f %s;export TMPDIR=.;\n\t%s -c -I %s -DK0_lo_var %s",
+		  "%s/bin/rm -f %s;export TMPDIR=.;\n%s -c -I %s -DK0_lo_var %s",
 		  Pwd, o_file, 
 		  odb_cc, odb_syspath, c_file);
 	  Compile(cmd,2);
@@ -1443,6 +1698,71 @@ ODB_exit(int status)
 #if defined(SGI) || defined(VPPCX)
   if (status != 0) errtra_();
 #endif
+  if (status != 0) fprintf(stderr,"***Error: Exiting with status = %d\n",status);
+  /* else fprintf(stderr,"\nExiting with status = %d\n",status); */
   exit(status);
+}
+
+/* GNU-debugger traceback */
+
+#if !defined(GNUDEBUGGER)
+#define GNUDEBUGGER /usr/bin/gdb
+#endif
+
+#define PRETOSTR(x) #x
+#define TOSTR(x) PRETOSTR(x)
+
+PUBLIC
+int gdb_trbk()
+{
+  int invoked = 0;
+  char *gdb = getenv("GNUDEBUGGER");
+  /* fprintf(stderr,"[1] gdb_trbk(): gdb = '%s'\n",gdb ? gdb : NIL); */
+  if (!gdb) gdb = "1";
+  /* fprintf(stderr,"[2] gdb_trbk(): gdb = '%s' (exe=%s)\n",gdb ? gdb : NIL, TOSTR(GNUDEBUGGER)); */
+  if (gdb && (access(TOSTR(GNUDEBUGGER),X_OK) != 0)) gdb = NULL;
+  /* fprintf(stderr,"[3] gdb_trbk(): gdb = '%s'\n",gdb ? gdb : NIL); */
+  if (gdb && 
+      (strequ(gdb,"1")    || 
+       strequ(gdb,"true") || 
+       strequ(gdb,"TRUE"))) {
+    char gdbcmd[65536];
+    pid_t pid = getpid();
+    const char *a_out = main_prog ? main_prog : "./odb98.x";
+    fprintf(stderr,
+	    "[gdb_trbk] : Invoking %s ...\n",
+	    TOSTR(GNUDEBUGGER));
+    snprintf(gdbcmd,sizeof(gdbcmd),
+	     "set +e; /bin/echo '"
+	     "set watchdog 1\n"
+	     "set confirm off\n"
+	     "set pagination off\n"
+	     "set print elements 16\n"
+	     "set print repeats 3\n"
+	     "set print sevenbit-strings on\n"
+	     "where\n"
+	     "quit\n' > ./gdb_trbk.%d ; "
+	     "%s -x ./gdb_trbk.%d -q -n -f -batch %s %d < /dev/null ; "
+	     "/bin/rm -f ./gdb_trbk.%d"
+	     , pid
+	     , TOSTR(GNUDEBUGGER), pid, a_out, pid
+	     , pid);
+    
+    /* fprintf(stderr,"%s\n",gdbcmd); */
+    fflush(NULL);
+    system(gdbcmd);
+    fflush(NULL);
+    invoked = 1;
+  }
+  return invoked;
+}
+
+PUBLIC void
+ODB_sigexit(int signum)
+{
+  fprintf(stderr,"***Error: Received signal#%d\n",signum);
+  if (!gdb_trbk()) { }
+  /* else if (!dbx_tbrk();) { } */
+  ODB_exit(signum);
 }
 

@@ -15,8 +15,8 @@ SAVE
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: MFLDS_1D,&
-         &      M_P0,M_T0,M_U1,M_V1,M_PS_FG,M_PC_FG,M_PS_AN,M_PC_AN,&
-         &      M_WV_FG,M_WV_AN,M_ER_FG,M_ER_AN,&
+         &      M_P0,M_T0,M_U10_FG,M_V10_FG,M_PS_FG,M_PC_FG,M_PS_AN,M_PC_AN,&
+         &      M_WV_FG,M_WV_AN,M_ER_FG,M_ER_AN,M_U10_AN,M_V10_AN,&
          &      MFLDS_2DLEV,&
          &      M_P_FG,&
          &      M_T_FG,M_Q_FG,M_R_FG,M_S_FG,M_W_FG,M_I_FG,M_C_FG,&

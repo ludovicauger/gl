@@ -47,6 +47,7 @@ SUBROUTINE SUEOPH
 !        M.Hamrud     : 01-Oct-2003 CY28 Cleaning
 !        JD. Gril     : 10-02-2005 add LMRT (mercator rotated/tilted flag)
 !        JD. Gril     : 03-feb-2006 : default NCADFORM=1
+!        A.Bogatchev  : 06-10-18 : replace NGP with NSURFL
 !     ------------------------------------------------------------------
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +73,7 @@ USE YEMGEO   , ONLY : ERPK     ,&
  & ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
  & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP     ,LMRT
 USE YOMLUN   , ONLY : NULNAM   ,NULOUT
-USE YOMDPHY  , ONLY : NGP
+USE SURFACE_FIELDS   , ONLY : NSURFL
 USE YOMCFU   , ONLY : NFDCFU
 USE YOMXFU   , ONLY : NFDXFU
 USE YOMFPC   , ONLY : NFP3DF   ,NFP2DF  ,NFPPHY   ,NFPCFU   ,NFPXFU
@@ -101,7 +102,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUEOPH',0,ZHOOK_HANDLE)
 IF(LARPEGEF) THEN
   MAXFIELD=MAX(NS3D+(YGFL%NUMFLDS-YGFL%NUMSPFLDS),NFP3DF)*JPMXLE&
-   & +MAX(NS2D,NFP2DF)  +MAX(NGP,NFPPHY)&
+   & +MAX(NS2D,NFP2DF)  +MAX(NSURFL,NFPPHY)&
    & +MAX(NFDCFU,NFPCFU)+MAX(NFDXFU,NFPXFU)  
   CALL SUARPIO(1)
 ENDIF

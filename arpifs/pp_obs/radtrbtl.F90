@@ -98,16 +98,14 @@ REAL(KIND=JPRB), ALLOCATABLE   :: zpred(:,:)           ! predictor values
 REAL(KIND=JPRB)                :: zbeta(0:JPMXNPRED)   ! predictor coefficients
 INTEGER(KIND=JPIM)             :: ipred(1:JPMXNPRED+1) ! predictor selection
 LOGICAL                        :: LLMASK(0:JPMXNPRED)  ! mask on bias update
-REAL(KIND=JPRB)                :: zomf(kdlen)          ! first-guess departures
 
 ! Etc.
 
-INTEGER(KIND=JPIM) :: ich, ichrt, ipf, ibd, ix, i
+INTEGER(KIND=JPIM) :: ich, ichrt, ipf, ibd, ix
 INTEGER(KIND=JPIM) :: isensor, ichannl, inparam, inpred
 REAL(KIND=JPRB)    :: zhook_handle
-REAL(KIND=JPRB)    :: znormalize
-INTEGER(KIND=JPIM) :: ibin(kdlen)
-REAL(KIND=JPRB)    :: zalpha(kdlen) 
+REAL(KIND=JPRB)    :: znormalize, zalpha
+INTEGER(KIND=JPIM) :: ibin
 
 #include "biaspred.intfb.h"
 
@@ -137,26 +135,7 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
   ix = satgrp_table(kgrp)%varbc_ix(ich)
   IF (ix==0) CYCLE        ! no bias correction on this channel
   ichrt = satgrp_table(kgrp)%rtchan_list(ich)  ! RTTOV channel number
-
-  ! Definition of normalized histogram for observation departures
-  ! -------------------------------------------------------------
-  isensor = YVARBC(ix)%NSENSOR
-  ichannl = YVARBC(ix)%NCHANNL
-  IF (LMODE(isensor,ichannl)) THEN
-    ibin(:)   = 0
-    zalpha(:) = 1.0_JPRB
-    zomf   =PACK(pomf,MASK=(NINT(ppobs)==ichrt),VECTOR=(/(RMDI,i=1,kdlen)/))
-    WHERE (zomf(:)/=RMDI) ibin(:)=NINT((zomf(:)+aomf)/zbin)
-    IF (SUM(MPREDXHST(ix,:))>0) THEN
-      znormalize=float(SUM(MPREDXHST(ix,:)**2))/float(SUM(MPREDXHST(ix,:)))
-      WHERE ((ibin>0).AND.(ibin<=nbins)) 
-        zalpha(:) = MPREDXHST(ix,ibin(:))/znormalize
-      ELSEWHERE
-        zalpha(:) = 0.0_JPRB
-      END WHERE
-    ENDIF    
-  ENDIF
-  
+ 
   DO ibd = 1, kmxcount    ! search ppobs for this channel number
     DO ipf = 1, klen
       IF (ibd>kcount(ipf)) CYCLE
@@ -166,24 +145,40 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
         inparam                 = YVARBC(ix)%NPARAM
         ipred(1:inparam)        = YVARBC(ix)%NPREDCS(1:inparam)
         zbeta(ipred(1:inparam)) = YVARBC(ix)%APARAMS(1:inparam)
-	
+        isensor                 = YVARBC(ix)%NSENSOR
+        ichannl                 = YVARBC(ix)%NCHANNL
+
         ! Masking
-	!--------
+        !--------
         LLMASK(:) = .TRUE.
-        !! Constant bias correction !!	
+        !! Constant bias correction !!
         WHERE (LCONSTANT_VARBC(isensor,ichannl,:)) LLMASK(:)=.FALSE.
         !! AIRS VISNIR cloud cover mask !!
         WHERE ((LCLDCOVER_AIRS(isensor,ichannl,:)) .AND. & 
              & (kvisnir(ipf) > NCLDCOVER_AIRS)) &
              & LLMASK(:) = .FALSE.
-	!! Radio-sonde mask !!
+        !! Radio-sonde mask !!
         WHERE ((LMASKRS(isensor,ichannl,:)) .AND. &
              & (IMASKRS(MOD(NINT(plon(ipf)),360)+1,NINT(90.0-plat(ipf))+1) == 0)) &
              & LLMASK(:) = .FALSE.
-	
+        
         pbias(ipf,ibd) = SUM(zbeta(0:inpred)*zpred(0:inpred,ipf),MASK=LLMASK)
         
-        IF (LMODE(isensor,ichannl)) pbias(ipf,ibd) = pbias(ipf,ibd) * zalpha(ipf)
+        ! Weighting with normalized histogram of departures
+        ! -------------------------------------------------
+        IF (LMODE(isensor,ichannl)) THEN
+          IF ((pomf(ipf,ibd)/=RMDI) .AND. (SUM(MPREDXHST(ix,:))>0)) THEN
+            ibin=NINT((pomf(ipf,ibd)+aomf)/zbin)         
+            IF ((ibin>0).AND.(ibin<=nbins)) THEN
+              znormalize=float(SUM(MPREDXHST(ix,:)**2)) &
+                     & / float(SUM(MPREDXHST(ix,:)))
+              zalpha = MPREDXHST(ix,ibin)/znormalize
+            ELSE
+              zalpha = 0.0_JPRB
+            ENDIF
+            pbias(ipf,ibd) = pbias(ipf,ibd) * zalpha
+          ENDIF            
+        ENDIF  
 
       ENDIF
     ENDDO

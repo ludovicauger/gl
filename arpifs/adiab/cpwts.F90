@@ -52,7 +52,7 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 !       CONSTANTES UNIVERSELLES = COMMON /YOMCST /: RTT
 !       PROPRIETES DU SOL       = COMMON /YOMPHY1/: OMTPRO,OMWPRO,TMERGL
 !       CLIMAT                  = COMMON /YOMMCC/ : LMCCO2
-!       NOMBRE DE CHAMPS 2D     = COMMON /YOMDPHY/: NVCLIP
+!       NOMBRE DE CHAMPS 2D     = YSD_VPD%NUMFLDS
 
 !     SORTIES
 !     -------
@@ -81,11 +81,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RTT
-USE YOMDPHY  , ONLY : NVCLIP
+USE SURFACE_FIELDS  , ONLY : YSD_VPD
 USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,LVGSN   
 USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,OMTPRO   ,OMWPRO   ,&
  & RHOMAX   ,RHOMIN   ,NTVGLA  
 USE YOMMCC   , ONLY : LMCC02
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -118,15 +120,22 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWL1(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSNS1(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALBNS1(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRHONS1(KPROMA) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ITVGLAM, JCSS, JROF
 
 REAL(KIND=JPRB) :: ZEPSN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!*    ------------------------------------------------------------------
-!     1.- CALCUL DES EVOLUTIONS
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPWTS',0,ZHOOK_HANDLE)
+
+!*    ------------------------------------------------------------------
+
+!     1.- CALCUL DES EVOLUTIONS
+
 ZEPSN=1.E-3_JPRB
 DO JCSS = 1,KCSS
   DO JROF = KSTART,KPROF
@@ -145,7 +154,7 @@ DO JROF = KSTART,KPROF
 
 !        TEMPERATURE PROFONDE
 !        --------------------
-  IF (NVCLIP  >=  1) THEN
+  IF (YSD_VPD%NUMFLDS  >=  1) THEN
     PTP1(JROF,KCSS) = PTP1(JROF,KCSS) +&
      & PDT * PITM(JROF) * OMTPRO * (PTPCLI(JROF)-PTP1(JROF,KCSS))  
   ENDIF
@@ -168,7 +177,7 @@ IF (LSOLV) THEN
 !        RESERVOIR PROFOND
 !        -----------------
     PWP1(JROF) = PWP1(JROF) + PDT * PTDWP(JROF)
-    IF(NVCLIP >= 2) THEN
+    IF(YSD_VPD%NUMFLDS >= 2) THEN
       PWP1(JROF) = PWP1(JROF) +&
        &PDT * PITM(JROF) * OMWPRO * (PWPCLI(JROF)-PWP1(JROF))
     ENDIF
@@ -189,7 +198,7 @@ ELSE
 !        RESERVOIR PROFOND
 !        -----------------
     PWP1(JROF) = PWP1(JROF) + PDT * PTDWP(JROF)
-    IF (NVCLIP  >=  2) THEN
+    IF (YSD_VPD%NUMFLDS  >=  2) THEN
       PWP1(JROF) = PWP1(JROF) +&
        & PDT * PITM(JROF) * OMWPRO * (PWPCLI(JROF)-PWP1(JROF))  
     ENDIF
@@ -245,6 +254,8 @@ IF (LMCC02.AND. LSOLV) THEN
     ENDIF
   ENDDO
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPWTS',1,ZHOOK_HANDLE)
 END SUBROUTINE CPWTS

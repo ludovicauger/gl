@@ -36,7 +36,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     Author.
 !     -------
 
-!          M. Dragosavac    *ECMWF*       
+!          M. Dragosavac    *ECMWF*
 
 
 !     Modifications.
@@ -83,7 +83,7 @@ INTEGER(KIND=JPIM)                  :: ival
 INTEGER(KIND=JPIM)                  :: i_004001, i_004002
 INTEGER(KIND=JPIM)                  :: i_004003, i_004004, i_004005, i_005001
 INTEGER(KIND=JPIM)                  :: i_006001
-INTEGER(KIND=JPIM)                  :: i_010051, i_010195 
+INTEGER(KIND=JPIM)                  :: i_010051, i_010195
 INTEGER(KIND=JPIM)                  :: i_225000, i_236000, i_031031, i_001031
 INTEGER(KIND=JPIM)                  :: i_001032, i_008024, i_225255, i_033210
 INTEGER(KIND=JPIM)                  :: i_033211
@@ -91,7 +91,6 @@ INTEGER(KIND=JPIM)                  :: i_012001
 INTEGER(KIND=JPIM)                  :: i_237000
 INTEGER(KIND=JPIM)                  :: i_237000old, i_225255old, i_008024old, i_225000old
 INTEGER(KIND=JPIM)                  :: i_033210old, i_033211old
-
 
 !   Local variable
 
@@ -113,7 +112,6 @@ INTEGER(KIND=JPIM)                  :: isubs
 
 REAL(KIND=JPRB)                    :: dep_val
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 
 !-------------------------------------------------------------------------------
 ! subroutine interface
@@ -147,155 +145,6 @@ end subroutine create_bitmap
 end interface
 
 !-----------------------------------------------------------------------
-
-!-- Get ODBtable components indices for hdr
-
-IF (LHOOK) CALL DR_HOOK('ODB2BUFR_DEP_164',0,ZHOOK_HANDLE)
-hdrname=' '
-hdrname( 1)='subtype@hdr'
-hdrname( 2)='bufrtype@hdr'
-hdrname( 3)='date@hdr'
-hdrname( 4)='time@hdr'
-hdrname( 5)='statid@hdr'
-hdrname( 6)='rdbflag@hdr'
-hdrname( 7)='lat@hdr'
-hdrname( 8)='lon@hdr'
-hdrname( 9)='numlev@hdr'
-hdrname(10)='varno_presence@hdr'
-hdrname(11)='linkoffset(bufr)@hdr'
-hdrname(12)='linkoffset(body)@hdr'
-hdrname(13)='seqno@hdr'
-hdrname(14)='subsetno@hdr'
-hdrname(15)='stalt@hdr'
-hdrname(16)='anemoht@hdr'
-hdrname(17)='linkoffset(errstat)@hdr'
-
-rc = ODB_varindex(h, 'fb_gethdr',hdrname(1:hdrlen), hdridx(1:hdrlen))
-
-i_subtype       = hdridx(1)
-i_bufrtype      = hdridx(2)
-i_date          = hdridx(3)
-i_time          = hdridx(4)
-i_statid        = hdridx(5)
-i_rdbflag       = hdridx(6)
-i_lat           = hdridx(7)
-i_lon           = hdridx(8)
-i_numlev        = hdridx(9)
-i_varno_presence= hdridx(10)
-i_bufr          = hdridx(11)
-i_body          = hdridx(12)
-i_seqno         = hdridx(13)
-i_subsetno      = hdridx(14)
-i_stalt         = hdridx(15)
-i_anemoht       = hdridx(16)
-i_errstat       = hdridx(17)
-
-
-!-- Get ODBtable components indices for body
-
-bodyname=' '
-bodyname( 1)='varno@body'
-bodyname( 2)='vertco_type@body'
-bodyname( 3)='rdbflag@body'
-bodyname( 4)='anflag@body'
-bodyname( 5)='status@body'
-bodyname( 6)='event1@body'
-bodyname( 7)='blacklist@body'
-bodyname( 8)='entryno@body'
-bodyname( 9)='press@body'
-bodyname(10)='press_rl@body'
-bodyname(11)='obsvalue@body'
-bodyname(12)='aux_1@body'
-bodyname(13)='event2@body'
-bodyname(14)='ppcode@body'
-bodyname(15)='level@body'
-bodyname(16)='an_depar@body'
-bodyname(17)='fg_depar@body'
-bodyname(18)='fg_check_1@body'
-bodyname(19)='fg_check_2@body'
-
-rc = ODB_varindex(h, 'fb_getbody', bodyname(1:bodylen), bodyidx(1:bodylen))
-
-j_varno      =bodyidx( 1)
-j_vertco_type=bodyidx( 2)
-j_rdbflag    =bodyidx( 3)
-j_anflag     =bodyidx( 4)
-j_status     =bodyidx( 5)
-j_event1     =bodyidx( 6)
-j_blacklist  =bodyidx( 7)
-j_entryno    =bodyidx( 8)
-j_press      =bodyidx( 9)
-j_press_rl   =bodyidx(10)
-j_obsvalue   =bodyidx(11)
-j_aux_1      =bodyidx(12)
-j_event2     =bodyidx(13)
-j_ppcode     =bodyidx(14)
-j_level      =bodyidx(15)
-j_an_depar   =bodyidx(16)
-j_fg_depar   =bodyidx(17)
-j_fg_check_1 =bodyidx(18)
-j_fg_check_2 =bodyidx(19)
-
-!-- Get ODBtable components for errstat
-
-errstatname=' '
-errstatname( 1)='final_obs_error@errstat'
-errstatname( 2)='obs_error@errstat'
-errstatname( 3)='repres_error@errstat'
-errstatname( 4)='pers_error@errstat'
-errstatname( 5)='fg_error@errstat'
-
-rc = ODB_varindex(h, 'fb_geterrstat', errstatname(1:errstatlen), errstatidx(1:errstatlen))
-
-m_final_obs_error = errstatidx( 1)
-m_obs_error       = errstatidx( 2)
-m_repres_error    = errstatidx( 3)
-m_pers_error      = errstatidx( 4)
-m_fg_error        = errstatidx( 5)
-
-!-- Get ODBtable components for update
-
-update_1name=' '
-update_1name( 1)='initial@update_1'
-update_1name( 2)='hires@update_1'
-update_1name( 3)='lores@update_1'
-update_1name( 4)='final@update_1'
-
-rc = ODB_varindex(h, 'fb_getupdate_1', update_1name(1:update_1len), update_1idx(1:update_1len))
-
-k_initial= update_1idx(1)
-k_hires  = update_1idx(2)
-k_lores  = update_1idx(3)
-k_final  = update_1idx(4)
-
-update_2name=' '
-update_2name( 1)='initial@update_2'
-update_2name( 2)='hires@update_2'
-update_2name( 3)='lores@update_2'
-update_2name( 4)='final@update_2'
-
-rc = ODB_varindex(h, 'fb_getupdate_2', update_2name(1:update_2len), update_2idx(1:update_2len))
-
-l_initial= update_2idx(1)
-l_hires  = update_2idx(2)
-l_lores  = update_2idx(3)
-l_final  = update_2idx(4)
-
-update_3name=' '
-update_3name( 1)='initial@update_3'
-update_3name( 2)='hires@update_3'
-update_3name( 3)='lores@update_3'
-update_3name( 4)='final@update_3'
-
-rc = ODB_varindex(h, 'fb_getupdate_3', update_3name(1:update_3len), update_3idx(1:update_3len))
-
-n_initial= update_3idx(1)
-n_hires  = update_3idx(2)
-n_lores  = update_3idx(3)
-n_final  = update_3idx(4)
-
-
-!--------------------------------------------------------------------------------
 
 jbufr = 0
 bufr_offset = -1
@@ -524,7 +373,7 @@ do jhdr=1,nrows_hdr
 
   iptsub=(isubs-1)*kel
 
- 
+
   isubtype=hdr(jhdr,i_subtype)
 
   datum  =nint(hdr(jhdr,i_date))
@@ -616,11 +465,11 @@ do jhdr=1,nrows_hdr
 !                            Height
       values(i_010195+iptsub)=rvind
       if(body(jbody,j_obsvalue) /= rvind) then
-        values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.8065_JPRB
+        values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.80665_JPRB
       ENDIF
       values(i_225255+1+iptsub)=rvind
       if(body(jbody,j_fg_depar) /= rvind) then
-        values(i_225255+1+iptsub)=body(jbody,j_fg_depar)/9.8065_JPRB
+        values(i_225255+1+iptsub)=body(jbody,j_fg_depar)/9.80665_JPRB
       ENDIF
 
     case default
@@ -669,84 +518,16 @@ do jhdr=1,nrows_hdr
 
         case (  110 )
 !                            Pressure
-          if(ii == 1 ) then   ! update number
-            if(i == 1 ) then
-              dep_val=update_1(jbody,k_initial)
-            elseif(i == 2 ) then
-              dep_val=update_1(jbody,k_hires)
-            elseif(i == 3 ) then
-              dep_val=update_1(jbody,k_lores)
-            elseif(i == 4 ) then
-              dep_val=update_1(jbody,k_final)
-            ENDIF
-
-          elseif(ii == 2 ) then
-            if(i == 1 ) then
-              dep_val=update_2(jbody,l_initial)
-            elseif(i == 2 ) then
-              dep_val=update_2(jbody,l_hires)
-            elseif(i == 3 ) then
-              dep_val=update_2(jbody,l_lores)
-            elseif(i == 4 ) then
-              dep_val=update_2(jbody,l_final)
-            ENDIF
-
-          elseif(ii == 3 ) then
-            if(i == 1 ) then
-              dep_val=update_3(jbody,n_initial)
-            elseif(i == 2 ) then
-              dep_val=update_3(jbody,n_hires)
-            elseif(i == 3 ) then
-              dep_val=update_3(jbody,n_lores)
-            elseif(i == 4 ) then
-              dep_val=update_3(jbody,n_final)
-            ENDIF
-
-          ENDIF
-
+          dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+iptsub)=dep_val
         case (    1 )
 !                            Height
 
 
-          if(ii == 1 ) then   ! update number
-            if(i == 1 ) then
-              dep_val=update_1(jbody,k_initial)
-            elseif(i == 2 ) then
-              dep_val=update_1(jbody,k_hires)
-            elseif(i == 3 ) then
-              dep_val=update_1(jbody,k_lores)
-            elseif(i == 4 ) then
-              dep_val=update_1(jbody,k_final)
-            ENDIF
-
-          elseif(ii == 2 ) then
-            if(i == 1 ) then
-              dep_val=update_2(jbody,l_initial)
-            elseif(i == 2 ) then
-              dep_val=update_2(jbody,l_hires)
-            elseif(i == 3 ) then
-              dep_val=update_2(jbody,l_lores)
-            elseif(i == 4 ) then
-              dep_val=update_2(jbody,l_final)
-            ENDIF
-
-          elseif(ii == 3 ) then
-            if(i == 1 ) then
-              dep_val=update_3(jbody,n_initial)
-            elseif(i == 2 ) then
-              dep_val=update_3(jbody,n_hires)
-            elseif(i == 3 ) then
-              dep_val=update_3(jbody,n_lores)
-            elseif(i == 4 ) then
-              dep_val=update_3(jbody,n_final)
-            ENDIF
-
-          ENDIF
-
+          dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+1+iptsub)=rvind
           if(dep_val /= rvind) then
-            values(i_225255+1+iptsub)=dep_val/9.8065_JPRB
+            values(i_225255+1+iptsub)=dep_val/9.80665_JPRB
           ENDIF
 
         case default
@@ -795,7 +576,7 @@ do jhdr=1,nrows_hdr
 !                            Height
       values(i_225255+1+iptsub)=rvind
       if(body(jbody,j_an_depar) /= rvind) then
-        values(i_225255+1+iptsub)=body(jbody,j_an_depar)/9.8065_JPRB
+        values(i_225255+1+iptsub)=body(jbody,j_an_depar)/9.80665_JPRB
       ENDIF
     case default
     end select
@@ -895,7 +676,7 @@ do jhdr=1,nrows_hdr
     kbufl=jbufl
     call bufren( ksec0,ksec1,ksec2,ksec3,ksec4, &
      & ktdlen,ktdlst,kdleng,kdata,kel, &
-     & kvals,values,cvals,kbufl,kbufr,ierr) 
+     & kvals,values,cvals,kbufl,kbufr,ierr)
     if(ierr > 0) then
       call bexit(2)
     elseif(ierr < 0) then
@@ -913,7 +694,7 @@ do jhdr=1,nrows_hdr
     first=1
 
   ENDIF
- 
+
 
 enddo ! do jhdr=1,nrows_hdr
 
@@ -921,3 +702,4 @@ enddo ! do jhdr=1,nrows_hdr
 IF (LHOOK) CALL DR_HOOK('ODB2BUFR_DEP_164',1,ZHOOK_HANDLE)
 
 end subroutine odb2bufr_dep_164
+

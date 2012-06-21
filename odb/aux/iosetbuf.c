@@ -1,5 +1,10 @@
 #include "iostuff.h"
 
+#if !defined(IO_BUFSIZE_DEFAULT)
+#define IO_BUFSIZE_DEFAULT 1048576
+#endif
+const int min_io_bufsize = IO_BUFSIZE_DEFAULT;
+
 int
 IOsetbuf(      FILE *fp,
 	 const char *filename,
@@ -17,7 +22,8 @@ IOsetbuf(      FILE *fp,
 
     rc = IOgetsize(filename, &file_size, &blk_size);
     
-    if (iostuff_debug) fprintf(stderr," : filesize=%d",file_size);
+    if (iostuff_debug) fprintf(stderr," : filesize=%d, blksize=%d",
+			       file_size, blksize);
     
     if (iobuf->len > 0 || iobuf->len == -1) {
       /* Adjust buflen to prevent buffer becoming too excessive in size 
@@ -27,7 +33,10 @@ IOsetbuf(      FILE *fp,
 	iobuf->len = MIN(iobuf->len, file_size);
       }
     }
-    
+
+    /* Do not allow too small buffers */
+    iobuf->len = MAX(iobuf->len, min_io_bufsize);
+
     if (iobuf->len > 0) {
       SETBUF(iobuf);
       if (iostuff_debug) {
@@ -38,6 +47,9 @@ IOsetbuf(      FILE *fp,
   }
   else {
     /* WRITE-ONLY files */
+
+    /* Do not allow too small buffers */
+    iobuf->len = MAX(iobuf->len, min_io_bufsize);
 
     if (iobuf->len > 0) {
       SETBUF(iobuf);

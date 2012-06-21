@@ -1,5 +1,5 @@
 SUBROUTINE update_obsdb(klog_io, dbname_in, dbname_out, LDtransform, &
- & KANDAT, KANTIM, knmxupd, kpools, knumtsl) 
+ & KANDAT, KANTIM, knmxupd, kpools, knumtsl, LDfeedback) 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -26,9 +26,12 @@ INTERFACE
 #include "uniquenumdb.h"
 #include "map_ssmi_rain.h"
 END INTERFACE
+
 character(len=*), intent(in) :: dbname_in, dbname_out
 logical, intent(out)  :: LDtransform
 INTEGER(KIND=JPIM), intent(in) :: klog_io, KANDAT, KANTIM, knmxupd, kpools, knumtsl
+logical, intent(in)  :: LDfeedback
+
 INTEGER(KIND=JPIM), parameter :: imult = 100
 INTEGER(KIND=JPIM) :: iret, iversion, i, j, irows, icols, rc, itype
 INTEGER(KIND=JPIM) :: istart_pool, iend_pool
@@ -160,7 +163,7 @@ do jpool=istart_pool,iend_pool
       if (.not.LLsimulated_present) then ! Simulated obs may define these already; do not zero
         ROBHDR(J, MDB_CODETYPE_AT_HDR) = 0
         ROBHDR(J, MDB_INSTTYPE_AT_HDR) = 0
-        ROBHDR(J, MDB_RETRTYPE_AT_HDR) = 0
+!!!        ROBHDR(J, MDB_RETRTYPE_AT_HDR) = 0 (Changes for GPSRO - Sean Healy 17-03-2006)
         ROBHDR(J, MDB_AREATYPE_AT_HDR) = 0
       endif
       !! Do NOT alter seqno@hdr since it is dealth with later on
@@ -222,7 +225,8 @@ do jpool=istart_pool,iend_pool
       ROBHDR(j, MDBOTP) = iobstype
       ROBHDR(J, MDB_CODETYPE_AT_HDR) = icodetype
       ROBHDR(J, MDB_INSTTYPE_AT_HDR) = 0
-      ROBHDR(J, MDB_RETRTYPE_AT_HDR) = 0
+      IF (icodetype /= 250) ROBHDR(J, MDB_RETRTYPE_AT_HDR) = 0  ! We now use this for GPSRO so don't zero it. 
+                                                                ! SBH (17-03-2006)
       ROBHDR(J, MDB_AREATYPE_AT_HDR) = 0
     enddo
   endif
@@ -296,7 +300,8 @@ do jpool=1,nmypools
     rc = ODB_pack(ihandle, '@errstat', poolno=ipoolno)
   endif
 
-  do jup=1,imxupd
+  if (.not.LDfeedback) then
+   do jup=1,imxupd
     CALL append_num(CLtblname, '@update_', jup)
     rc = ODB_remove(ihandle, CLtblname, poolno=ipoolno)
     INFO(1) = irows
@@ -305,7 +310,8 @@ do jpool=1,nmypools
     CALL PUTATDB('@UPDATE', jup, INFO, 2)
 !!    rc = ODB_swapout(ihandle, CLtblname, poolno=ipoolno, save=.TRUE.)
     rc = ODB_pack(ihandle, CLtblname, poolno=ipoolno)
-  enddo
+   enddo
+  endif
 
   do jup=imxupd+1,imxupd_db
     CALL append_num(CLtblname, '@update_', jup)

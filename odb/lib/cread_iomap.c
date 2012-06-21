@@ -5,6 +5,16 @@
 
 #define MAXLEN 512
 
+typedef const int cint_t;
+extern void create_iomap_( /* A Fortran routine in "odb/lib/create_iomap.F90" */
+    cint_t *khandle, cint_t *kfirst_call, cint_t *kmaxpools,
+    cint_t *kpoff, cint_t *kfblk, const char *cdfile, cint_t *kgrpsize,
+    cint_t *ktblno, const char *cdtbl,
+    cint_t *kpoolno, cint_t *kfileno, cint_t *koffset, cint_t *klength, cint_t *krows, cint_t *kcols,
+    int *kret
+    /* Hidden arguments */
+    , int cdfile_len, int cdtbl_len);
+
 PUBLIC void
 cread_iomap_(const int *handle,
 	     const char *file,
@@ -30,7 +40,7 @@ cread_iomap_(const int *handle,
 
   ALLOC_FTN_CHAR(file);
   io = -1;
-  if (myproc == 1) fprintf(stderr, "Opening IOMAP-file='%s' for reading\n", p_file);
+  if (myproc == 1) fprintf(stderr, "Opening IOMAP-file='%s' for reading\n",p_file);
   cma_open_(&io, p_file, "r", &rc, file_len, strlen("r"));
   if (rc != 1) goto finish;
 
@@ -50,7 +60,7 @@ cread_iomap_(const int *handle,
       Fblk++;
       if (myproc == 1) {
 	fprintf(stderr, 
-	"\tFile block#%d: tables=%d, maxpools=%d, grpsize=%d, pad=%d, io_method=%d lenmult=%d\n",
+	"\tFile block#%d: tables=%d, maxpools=%d, grpsize=%d, pad=%d, io_method=%d, lenmult=%d\n",
 	   Fblk, maxtables, maxpools, grpsize, pad, io_method, length_multiplier);
       }
       for (;;) { /* TABLE_LOOP */

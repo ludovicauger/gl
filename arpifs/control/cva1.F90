@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMVAR   , ONLY : LAVCGL   ,L3DFGAT
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LOBS     ,&
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LOBS     ,NPRINTLEV, &
  & LOBSREF    
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
@@ -16,7 +16,7 @@ USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2 ,LENCLD2
 USE YOMVRTL  , ONLY : L131TL   ,LDRYTL
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
  & LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD  ,&
- & LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP   ,LPROCLD  
+ & LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP   
 USE YOMPHY0  , ONLY :    ECMNP  
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
@@ -121,6 +121,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sucos.intfb.h"
 #include "suobs.intfb.h"
 #include "suswn.intfb.h"
+#include "suvazx.intfb.h"
+
 !     Note : the call to bgvecs has been moved to su0yomb
 !     ------------------------------------------------------------------
 
@@ -149,7 +151,7 @@ IF (LOBS) CALL SUOBS
 WRITE(NULOUT,*) '--- Variational job : setup initial fields ',&
  & '----------------------------'  
 
-CALL SU1YOM     ! Calls SUVAZX
+CALL SU1YOM  ! Does not call SUVAZX
 
 !     ------------------------------------------------------------------
 
@@ -257,7 +259,15 @@ IF(NCONF == 131) THEN
     GFL(:,:,YL%MP,:) = 0.0_JPRB
     GFL(:,:,YI%MP,:) = 0.0_JPRB
   ENDIF
+
+  CALL SUVAZX
+  IF (NPRINTLEV >=2) THEN
+    WRITE(NULOUT,*) ' CVA1: SUVAZX called '
+    CALL FLUSH(NULOUT)
+  ENDIF
+
 ENDIF
+
 !     ------------------------------------------------------------------
 
 !      5.  Do the job

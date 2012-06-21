@@ -15,6 +15,7 @@
 #include "alloc.h"
 #include "swapbytes.h"
 #include "pcma_extern.h"
+#include "cdrhook.h"
 
 #define PCMA_NEW_VERSION(h) ((*(h+1))%MAXSHIFT == 0) ? (PCMA_HDRLEN-HDRLEN) : 0
 
@@ -22,13 +23,13 @@
    Also keep track which is/has the max at any given moment by moving around
    the comment "The current MAXPACKFUNC minus 1" */
 
-#define MAXPACKFUNC 9
+#define MAXPACKFUNC 10
 
 #if defined(PCMA_C) || defined(UPCMA_C)
 #define BAD_IDX 0x8B8B8B8B
 static const int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; including zero i.e. no packing */] = 
 {
-  BAD_IDX, /* method#0, undefined (since means no packing) */
+  BAD_IDX, /* method#0 : undefined (since means no packing) */
 
   0, /* method#1 */
   1, /* method#2 */
@@ -38,13 +39,13 @@ static const int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; includ
 
   3, /* method#5 */
 
-  BAD_IDX, /* method#6, undefined */
-  BAD_IDX, /* method#7, undefined */
-  BAD_IDX, /* method#8, undefined */
+  BAD_IDX, /* method#6 : undefined */
+  BAD_IDX, /* method#7 : undefined */
+  BAD_IDX, /* method#8 : undefined */
 
   4, /* method#9 */
 
-  BAD_IDX, /* method#10, undefined */
+  BAD_IDX, /* method#10 : undefined */
 
   /* methods #11..19 map to the same method routine ; significant digits => 10 + sign_digits */
 
@@ -58,12 +59,18 @@ static const int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; includ
      10^exponent is saved separately; a merger of method#1 & method#11..19 for unnormalized
      reals */
 
-  6, 6, 6, 6, 6, 6, 6, 6, 6,
+           6, 6, 6, 6, 6, 6, 6, 6, 6,
 
-  /* methods #30..93 */
+  /* method #30 : undefined */
 
   BAD_IDX,
-  BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
+
+  /* methods #31..39 : Similar to #21..29, but retain full accuracy of 4-byte integers */
+
+           9, 9, 9, 9, 9, 9, 9, 9, 9,    /* The current MAXPACKFUNC minus 1 */
+
+  /* methods #40..93 */
+
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
@@ -73,12 +80,13 @@ static const int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; includ
 
   /* method #94 (pseudo) */
 
-                             8,  /* The current MAXPACKFUNC minus 1 */
+                             8,
 
-  /* methods #95..100 */
+  /* methods #95..100 : undefined  */
 
                                       BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
-  /* methods #101..200 */
+
+  /* methods #101..200  : undefined */
 
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
@@ -91,7 +99,7 @@ static const int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; includ
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
 
-  /* methods #201..254 */
+  /* methods #201..254 : undefined */
 
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
@@ -100,7 +108,7 @@ static const int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; includ
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, 
 
-  /* method#255 */
+  /* method#255  : undefined */
 
   BAD_IDX
 };
@@ -143,9 +151,6 @@ static const unsigned int pwr2[32+1] =
 #define MINLEN ((int)((HDRLEN+1)*sizeof(unsigned int)))
 
 #define ZERO  0
-
-#define RMDI   -2147483647
-#define NMDI    2147483647
 
 #define SWAP_DATA_BACK(swp,can_swap_data,cma,lencma) \
 if (swp && !can_swp_data && lencma > 1) { /* swap data back */ \
@@ -242,7 +247,7 @@ pcma_9_driver(          int method,
 	           Packbuf *pbuf);
 
 extern int
-pcma_11to19_driver(         int method,
+pcma_11to19_driver(      int method,
 	              FILE *fp_out,
 	      const double  cma[],
                        int  lencma,
@@ -251,7 +256,16 @@ pcma_11to19_driver(         int method,
 	           Packbuf *pbuf);
 
 extern int
-pcma_21to29_driver(         int method,
+pcma_21to29_driver(     int method,
+	              FILE *fp_out,
+	      const double  cma[],
+                       int  lencma,
+	            double  nmdi,
+	            double  rmdi,
+	           Packbuf *pbuf);
+
+extern int
+pcma_31to39_driver(     int method,
 	              FILE *fp_out,
 	      const double  cma[],
                        int  lencma,
@@ -359,6 +373,20 @@ upcma_11to19_driver(int method,
 
 extern int
 upcma_21to29_driver(int method,
+		    int swp, int can_swp_data,
+		    int new_version,
+		    const unsigned int  packed_data[],
+		                   int  len_packed_data,	
+		                   int  msgbytes,
+		                double  nmdi,
+		                double  rmdi,
+		                  FILE *fp_out, 
+		             const int  idx[], int  idxlen,
+		                   int  fill_zeroth_cma,
+		                double  cma[], int lencma);
+
+extern int
+upcma_31to39_driver(int method,
 		    int swp, int can_swp_data,
 		    int new_version,
 		    const unsigned int  packed_data[],

@@ -72,6 +72,7 @@ PROGRAM sat_hist_plot
 !            20030807   Matt Szyndel : Bug fix on array_num = array_num_in 
 !            20040729   Antje Dethof : added new mode o3knmi
 !            20050323   Matt_Szyndel : added MTSAT
+!            20060926   Rossana Dragani : added new mode o3msg
 !
 !===============================================================================
 !
@@ -270,7 +271,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !-------------------------------------------------------------------------------
 
   SELECT CASE(TRIM(mode))
-    CASE('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
+    CASE('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
+     &  'amsre','tmi','ssmis')
       PRINT*,'Swapping axis parameters'
       DO ii=1,maxchan
 
@@ -321,14 +323,13 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     cfieldname(5) = 'an_dep'
 
    SELECT CASE(TRIM(mode))
-    CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
+    CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
+     &    'amsre','tmi','ssmis')
   ! 1st panel
   !-----------
     ncurves(1) = 2
     clegend(1,1) = 'OBS-FG'       ; ccolor(1,1)='BLUE'    ; cstyle(1,1)='SOLID'
     clegend(1,2) = 'OBS-AN'       ; ccolor(1,2)='RED'      ; cstyle(1,2)='SOLID'
-!    clegend(1,3) = 'bcor OBS-FG'  ; ccolor(1,3)='BLUE'     ; cstyle(1,3)='DOT'
-!    clegend(1,4) = 'bcor OBS-AN'  ; ccolor(1,4)='RED'  ; cstyle(1,4)='DOT'
 
   ! 2nd panel
   !-----------
@@ -362,13 +363,13 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     clegend(1,1) = 'OBS'          ; ccolor(1,1)='KELLY_GREEN' ; cstyle(1,1)='SOLID'
     clegend(1,2) = 'FG'           ; ccolor(1,2)='BLUE'; cstyle(1,2)='SOLID'
     clegend(1,3) = 'ANA'          ; ccolor(1,3)='RED'  ; cstyle(1,3)='SOLID'
+
   ! 2nd panel
   !-----------
     ncurves(2) = 2
     clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='BLUE'    ; cstyle(2,1)='SOLID'
     clegend(2,2) = 'OBS-AN'       ; ccolor(2,2)='RED'      ; cstyle(2,2)='SOLID'
-!    clegend(2,3) = 'bcor OBS-FG'  ; ccolor(2,3)='BLUE'     ; cstyle(2,3)='DOT'
-!    clegend(2,4) = 'bcor OBS-AN'  ; ccolor(2,4)='RED'  ; cstyle(2,4)='DOT'
+
   ! 3rd panel
   !-----------
     ncurves(3) = 3
@@ -399,7 +400,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     cfieldname(5) = 'an_dep'
    
    SELECT CASE(TRIM(mode))
-   CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
+   CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
+     &   'amsre','tmi','ssmis')
 
      ! 1st panel
      !-----------
@@ -474,7 +476,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     cfieldname(3) = 'fg_dep'
   
    SELECT CASE(TRIM(mode))
-   CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
+   CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
+     &   'amsre','tmi','ssmis')
 
   ! 1st panel
   !-----------
@@ -537,7 +540,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
    SELECT CASE(TRIM(mode))
 
-   CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
+   CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
+     &   'amsre','tmi','ssmis')
 
   ! 1st panel
   !-----------
@@ -700,22 +704,20 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
   ncurves(4) = 2
   IF (ANY(isel_flag == 2)) THEN
      ncurves(4) = ncurves(4) + 1
-!    clegend(4,3) = clr_active
   ENDIF
   IF (ANY(isel_flag == 3)) THEN
-     ncurves(4) = ncurves(4) + 1
-!    clegend(4,4) = 'n_used'
+      ncurves(4) = ncurves(4) + 1
   ENDIF
-    IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. &
-     TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc') THEN
+  IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. TRIM(mode) == 'o3msg' &
+     .or. TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc' .or. &
+     TRIM(mode) == 'gpsro') THEN
      IF (ANY(isel_flag == 4)) THEN
         ncurves(4) = ncurves(4) + 1
-!       clegend(4,5) = 'n_not_active
      ENDIF
      WRITE(cdate_end,'(i10)') times(ndates)
      WRITE(cdate_start,'(i10)') times(1)
      ctext=TRIM(ctext)//', Data Period = '//cdate_start//' - '//cdate_end
-  ENDIF
+   ENDIF
 
 ! set index where to find field for selected plot_flag in array_num
 !---------------------------------------------------------
@@ -753,11 +755,6 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 ! Section 3.2: Fill selection dependant titles 
 !-------------------------------------------------------------------------------
 ! ozone version .... generalise using satellite/sensor identification....
-     pres_tt=pres_t(ichan)/100. ! channel read from netCDF in selected order
-     pres_bb=pres_b(ichan)/100.
-     WRITE(ctop,'(F7.2)') pres_tt
-     WRITE(cbot,'(F7.2)') pres_bb
-     chpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
      
      WRITE(ctitle2,'(i6)') isel
      ctitle2='Channel = '//TRIM(ADJUSTL(ctitle2))//',  '//TRIM(cdata)
@@ -793,13 +790,28 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
           IF(isel == 4) write(ctitle2,'(a)')'Channel = IR13.3'
         ENDIF
         ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
-     CASE('o3','o3knmi','pwc')
-        WRITE(ctitle2,'(a,i2,a)') 'Layer = ',isel,', '//TRIM(chpres)
+     CASE('o3','o3knmi','pwc','o3msg')
+        pres_tt=pres_t(ichan)/100.
+        pres_bb=pres_b(ichan)/100.
+        WRITE(ctop,'(F7.2)') pres_tt
+        WRITE(cbot,'(F7.2)') pres_bb
+        chpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
+        WRITE(ctitle2,'(a,i2,a)') 'Level = ',isel,', '//TRIM(chpres)
+        ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
+     CASE('gpsro')
+        WRITE(ctitle2,'(a,i2,a)') 'Level = ',isel,' '//'km'
         ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
      CASE('temp')
+        pres_tt=pres_t(ichan)/100.
+        WRITE(ctop,'(F7.2)') pres_tt
         WRITE(ctitle2,'(a,i2,a)') 'Level = ',isel,', '//TRIM(ctop)//' hPa'
         ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
      CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
+        pres_tt=pres_t(ichan)/100.
+        pres_bb=pres_b(ichan)/100.
+        WRITE(ctop,'(F7.2)') pres_tt
+        WRITE(cbot,'(F7.2)') pres_bb
+        chpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
         WRITE(ctitle2,'(a,a)') 'Level = ',TRIM(chpres)
         ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
      END SELECT
@@ -821,7 +833,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
        SELECT CASE(TRIM(mode))
 
-       CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
+       CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
+     &       'amsre','tmi','ssmis')
 
            plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
            plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,5)    ! an_dep
@@ -860,7 +873,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
            IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
 
            IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. &
-             TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc') THEN
+             TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc' .or. &
+	     TRIM(mode) == 'gpsro') THEN
 
               IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
            ENDIF
@@ -874,7 +888,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
       fill_obs_fg_an_bcor : DO jj=1,ndates
 
        SELECT CASE(TRIM(mode))
-         CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
+         CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
+          &    'amsre','tmi','ssmis')
 
            plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
            plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,5)    ! an_dep
@@ -916,8 +931,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
            IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
            IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
 
-           IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. &
-             TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc') THEN
+           IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. TRIM(mode) == 'o3msg' .or. &
+             TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc' .or. &
+	     TRIM(mode) == 'gpsro') THEN
               IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
            ENDIF
 
@@ -932,7 +948,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
       SELECT CASE(TRIM(mode))
 
-       CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')  
+       CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
+        &    'amsre','tmi','ssmis')  
 
         plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,3)    ! fg_dep
         plotarray(jj,2,1)=array_cor(ichan,iarea,isurf,jj,3) ! bcor fg_dep
@@ -949,8 +966,6 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
         IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
         IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
-!       IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
-
         
         CASE DEFAULT
  
@@ -968,7 +983,6 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
         IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
         IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
-!       IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
 
        END SELECT
 
@@ -979,7 +993,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
       fill_obs_fg : DO jj=1,ndates
 
        SELECT CASE(TRIM(mode))
-       CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')   
+       CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
+        &    'amsre','tmi','ssmis')   
 
            plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,3)    ! fg_dep
 
@@ -1012,8 +1027,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
            IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
            IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
 
-           IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. &
-             TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc') THEN
+           IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. TRIM(mode) == 'o3msg' .or. &
+             TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc' .or. &
+	     TRIM(mode) == 'gpsro') THEN
               IF (ANY(isel_flag == 7)) plotarray(jj,5,4)=array_num(ichan,iarea,isurf,7,jj)  ! not active
            ENDIF
 
@@ -2417,11 +2433,15 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
         .OR. (TRIM(MODE) == 'airs') &
         .OR. (TRIM(MODE) == 'dmsp') &
 	.OR. (TRIM(MODE) == 'dmsprainy') &
+        .OR. (TRIM(MODE) == 'amsre') &
+        .OR. (TRIM(MODE) == 'tmi') &
+        .OR. (TRIM(MODE) == 'ssmis') &
 	.OR. (TRIM(MODE) == 'tcwv') &
 	.OR. (TRIM(MODE) == 'pwc') &
         .OR. (TRIM(MODE) == 'temp') &
         .OR. (TRIM(MODE) == 'o3knmi') &
-        .OR. (TRIM(MODE) == 'o3'))  THEN
+        .OR. (TRIM(MODE) == 'o3') &
+	.OR. (TRIM(MODE) == 'gpsro'))  THEN
       CALL PSETC('GRAPH_MISSING_DATA_MODE','IGNORE')  ! set missing data to white 
                                                       !   space in radiance departures
                                                       !   for geos only

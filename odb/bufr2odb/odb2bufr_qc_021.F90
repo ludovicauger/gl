@@ -663,7 +663,7 @@ do jhdr=1,nrows_hdr
 !                            Height
         if(i == 1) then
           if(body(jbody,j_obsvalue) /= rvind) then
-            values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.8065_JPRB
+            values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.80665_JPRB
           ENDIF
           if(values(i_010195+iptsub) /= rvind) then
             values(i_033yyy+3+iptsub)= qc_val

@@ -1,6 +1,7 @@
 MODULE YOMGRB
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOM_YGFL  , ONLY : JPGHG, JPGRG , JPTRAC
 
 IMPLICIT NONE
 
@@ -34,7 +35,12 @@ SAVE
 ! NGRB...  - GRIB codes according to ECMWF local Code Table 2
 
 ! NGRBTH   -   3 Potential Temperature
-! NGRBPV   -  60 Potential Vorticity
+! NGRBALUVP-  15 MODIS albedo UV-vis parallel radiation
+! NGRBALUVD-  16 MODIS albedo UV-vis diffuse radiation
+! NGRBALNIP-  17 MODIS albedo Near-IR parallel radiation
+! NGRBALNID-  18 MODIS albedo Near-IR diffuse radiation
+! NGRBSPARC-  20 surface clear-sky PARadiation
+
 ! NGRBCVL  -  27 Low vegetation cover
 ! NGRBCVH  -  28 High vegetation cover
 ! NGRBTVL  -  29 Low vegetation type
@@ -56,22 +62,31 @@ SAVE
 ! NGRB10FG -  49 gust at 10 m level
 ! NGRBLSPF -  50 large scale precipitation fraction 
 
+! NGRBMONT - 053 Montgomery Geopotential
+! NGRBPTHPV- 054 Pressure on Theta and PV surfaces
+
 ! NGRBSPAR -  57 surface PARadiation
 ! NGRBSUVB -  58 surface UV-B radiation
 ! NGRBCAPE -  59 convect.avail.potential energy
+! NGRBPV   -  60 Potential Vorticity
 
-! NGRBAERPR - 72 aerosol precursor
-! NGRBAERSM - 73 small aerosols
-! NGRBAERLG - 74 large aerosols
+! NGRBSDFOR - 74 standard deviation of a filtered orography
+! NGRBSF6  -  210185 SF6 - anthropogenic emissions
 
 ! NGRBTCLW -  78 Total column liquid water
 ! NGRBTCIW -  79 Total column ice water
+! NGRBSPD  -  80 !! 80 and 81 extra grib code introduced to 
+! NGRBSVD  -  81 !! introduce extra fields for NH
 
-! NGRBSPD - 80 !! 80 and 81 extra grib code introduced to 
-! NGRBSVD - 81 !! introduce extra fields for NH
+! NGRB082 to NGRB117 reserved for extra fields. Do not use for permanent post-processed fields
+
+! NGRBTCTRAC(JPTRAC)  - 210184 Total column TRAC2: Sulfure hexaFluoride
+!                     - 210183 Total column TRAC1: Radon
 
 ! Codes for 2D and 3D extra fields
 ! NGRBMINXTRA  to NGRBMAXXTRA
+
+! NGRBEMIS - 124 Surface Longwave emissivity # has replaced NGRB212
 
 ! NGRBAT   - 127 Atmospheric tide
 ! NGRBBV   - 128 Budget values
@@ -155,22 +170,24 @@ SAVE
 ! NGRBTTRC - 209 Top thermal radiation clear sky
 ! NGRBSSRC - 210 Surface solar radiation clear sky
 ! NGRBSTRC - 211 Surface thermal radiation clear sky
-! NGRB212  - 212 Not used
-! NGRB213  - 213 Not used
-! NGRB214  - 214 Not used
-! NGRB215  - 215 Not used
-! NGRB216  - 216 Not used
-! NGRB217  - 217 Not used
-! NGRB218  - 218 Not used
-! NGRB219  - 219 Not used
-! NGRB220  - 210 Not used
+
+! NGRBSTINC- 212 TOA incident solar radiation
+
+!-- bunch of codes, confusing in their use ...
+! NGRB214  - 214 PROFPROP.RMAX.EA
+! NGRB215  - 215 SURFPROP.RMAX.EA
+! NGRB216  - 216 RELAPROP.RMAX.EA
+! NGRB217  - 217 PROFRESERV.EAU
+! NGRB218  - 218 INTSURFTEMPERATU
+! NGRB219  - 219 PROFTEMPERATURE
+
 ! NGRB221  - 221 Not used
 ! NGRB222  - 222 Not used
 ! NGRB223  - 223 Not used
-! NGRB224  - 224 Not used
-! NGRB225  - 225 Not used
+! NGRB224  - 224 used in suafn1
+! NGRB225  - 225 used in suafn1
 ! NGRB226  - 226 Not used
-! NGRB227  - 227 Not used
+! NGRB227  - 227 used in suafn1
 ! NGRBTP   - 228 Total precipitation
 ! NGRBIEWS - 229 Intantaneous X-surface stress
 ! NGRBINSS - 230 Intantaneous Y-surface stress
@@ -190,8 +207,96 @@ SAVE
 ! NGRBCLWC - 246 Cloud liquid water content
 ! NGRBCIWC - 247 Cloud ice water content
 ! NGRBCC   - 248 Cloud cover
-! NGRBMONT - 053 Montgomery Geopotential
-! NGRBPTHPV- 054 Pressure on Theta and PV surfaces
+
+
+
+!-- aerosols in Table 210 -------------------------
+! NGRBAERMR01 - 001 aerosol mixing ratio 1
+! NGRBAERMR02 - 002 aerosol mixing ratio 2
+! NGRBAERMR03 - 003 aerosol mixing ratio 3
+! NGRBAERMR04 - 004 aerosol mixing ratio 4
+! NGRBAERMR05 - 005 aerosol mixing ratio 5
+! NGRBAERMR06 - 006 aerosol mixing ratio 6
+! NGRBAERMR07 - 007 aerosol mixing ratio 7
+! NGRBAERMR08 - 008 aerosol mixing ratio 8
+! NGRBAERMR09 - 009 aerosol mixing ratio 9
+! NGRBAERMR10 - 010 aerosol mixing ratio 10
+! NGRBAERMR11 - 011 aerosol mixing ratio 11
+! NGRBAERMR12 - 012 aerosol mixing ratio 12
+! NGRBAERMR13 - 013 aerosol mixing ratio 13
+! NGRBAERMR14 - 014 aerosol mixing ratio 14
+! NGRBAERMR15 - 015 aerosol mixing ratio 15
+! NGRBAERGN01 - 016 aerosol gain acc. 1		2D
+! NGRBAERGN02 - 017 aerosol gain acc. 2		2D
+! NGRBAERGN03 - 018 aerosol gain acc. 3		2D
+! NGRBAERGN04 - 019 aerosol gain acc. 4		2D
+! NGRBAERGN05 - 020 aerosol gain acc. 5		2D
+! NGRBAERGN06 - 021 aerosol gain acc. 6		2D
+! NGRBAERGN07 - 022 aerosol gain acc. 7		2D
+! NGRBAERGN08 - 023 aerosol gain acc. 8		2D
+! NGRBAERGN09 - 024 aerosol gain acc. 9		2D
+! NGRBAERGN10 - 025 aerosol gain acc. 10	2D
+! NGRBAERGN11 - 026 aerosol gain acc. 11	2D
+! NGRBAERGN12 - 027 aerosol gain acc. 12	2D
+! NGRBAERGN13 - 028 aerosol gain acc. 13	2D
+! NGRBAERGN14 - 029 aerosol gain acc. 14	2D
+! NGRBAERGN15 - 030 aerosol gain acc. 15	2D
+! NGRBAERLS01 - 031 aerosol loss acc. 1		2D
+! NGRBAERLS02 - 032 aerosol loss acc. 2		2D
+! NGRBAERLS03 - 033 aerosol loss acc. 3		2D
+! NGRBAERLS04 - 034 aerosol loss acc. 4		2D
+! NGRBAERLS05 - 035 aerosol loss acc. 5		2D
+! NGRBAERLS06 - 036 aerosol loss acc. 6		2D
+! NGRBAERLS07 - 037 aerosol loss acc. 7		2D
+! NGRBAERLS08 - 038 aerosol loss acc. 8		2D
+! NGRBAERLS09 - 039 aerosol loss acc. 9		2D
+! NGRBAERLS10 - 040 aerosol loss acc. 10	2D
+! NGRBAERLS11 - 041 aerosol loss acc. 11	2D
+! NGRBAERLS12 - 042 aerosol loss acc. 12	2D
+! NGRBAERLS13 - 043 aerosol loss acc. 13	2D
+! NGRBAERLS14 - 044 aerosol loss acc. 14	2D
+! NGRBAERLS15 - 045 aerosol loss acc. 15	2D
+! NGRBAERPR   - 046 aerosol precursor mixing ratio 
+! NGRBAERSM   - 047 small aerosols mixing ratio 
+! NGRBAERLG   - 048 large aerosols mixing ratio 
+! NGRBAODPR   - 049 aerosol precursor opt.depth 2D
+! NGRBAODSM   - 050 small aerosols opt. depth	2D
+! NGRBAODLG   - 051 large aerosols opt. depth	2D
+! NGRBAERDEP  - 052 dust emission potential clim2D 
+! NGRBAERLTS  - 053 lifting threshold speed clim2D
+! NGRBAERSCC  - 054 soli clay content       clim2D
+
+!---------------------------------------------------
+
+! NGRBGHG(JPGHG)   - 210061 GHG1: Carbon dioxide
+!                  - 210062 GHG2: Methane
+!                  - 210063 GHG3: Nitrous oxide
+! NGRBTCGHG(JPGHG) - 210064 Total column GHG1: Carbon Dioxide
+!                  - 210065 Total column GHG2: Methane
+!                  - 210066 Total column GHG3: Nitrous Oxide
+
+!---------------------------------------------------
+! NGRBCO2O         - 210067 CO2 - ocean flux
+! NGRBCO2B         - 210068 CO2 - biosphere flux
+! NGRBCO2A         - 210069 CO2 - anthropogenic emissions
+!
+!---------------------------------------------------
+! NGRBGRG(JPGRG)   - 210121 GRG1: Nitrogen dioxide
+!                  - 210122 GRG2: Sulphur dioxide
+!                  - 210123 GRG3: Carbon monoxide
+!                  - 210124 GRG4: Formaldehyde
+
+! NGRBTCGRG(JPGRG) - 210125 Total column GRG1: Nitrogen dioxide
+!                  - 210126 Total column GRG2: Sulphur dioxide
+!                  - 210127 Total column GRG3: Carbon monoxide
+!                  - 210128 Total column GRG4: Formaldehyde
+
+!                  - 210203 GRG5: Ozone
+!                  - 210206 Total column GRG5: GEMS Ozone
+
+! NGRBTRAC(JPTRAC)  - 210182 TRAC2: SF6
+!                   - 210181 TRAC1: Radon
+
 
 ! NGRBSP2, NGRBSP3 - Grib codes for fields in SPA2 and SPA3
 ! NGRBGP2, NGRBGP3 - Grib codes for grid point fields
@@ -261,6 +366,11 @@ INTEGER(KIND=JPIM) :: MJITER
 INTEGER(KIND=JPIM) :: NLEG
 
 INTEGER(KIND=JPIM) :: NGRBTH   =  3
+INTEGER(KIND=JPIM) :: NGRBALUVP= 15
+INTEGER(KIND=JPIM) :: NGRBALUVD= 16
+INTEGER(KIND=JPIM) :: NGRBALNIP= 17
+INTEGER(KIND=JPIM) :: NGRBALNID= 18
+INTEGER(KIND=JPIM) :: NGRBSPARC= 20
 INTEGER(KIND=JPIM) :: NGRB21   = 21
 INTEGER(KIND=JPIM) :: NGRB22   = 22
 INTEGER(KIND=JPIM) :: NGRB23   = 23
@@ -284,13 +394,16 @@ INTEGER(KIND=JPIM) :: NGRBES   = 44
 INTEGER(KIND=JPIM) :: NGRBSMLT = 45
 INTEGER(KIND=JPIM) :: NGRB10FG = 49
 INTEGER(KIND=JPIM) :: NGRBLSPF = 50
+
+INTEGER(KIND=JPIM) :: NGRBMONT = 53
+INTEGER(KIND=JPIM) :: NGRBPTHPV= 54
+
 INTEGER(KIND=JPIM) :: NGRBSPAR = 57
 INTEGER(KIND=JPIM) :: NGRBSUVB = 58
 INTEGER(KIND=JPIM) :: NGRBCAPE = 59
 INTEGER(KIND=JPIM) :: NGRBPV   = 60
-INTEGER(KIND=JPIM) :: NGRBAERPR= 72
-INTEGER(KIND=JPIM) :: NGRBAERSM= 73
-INTEGER(KIND=JPIM) :: NGRBAERLG= 74
+
+INTEGER(KIND=JPIM) :: NGRBSDFOR= 74
 INTEGER(KIND=JPIM) :: NGRBTCLW = 78
 INTEGER(KIND=JPIM) :: NGRBTCIW = 79
 ! LARPEGE
@@ -300,8 +413,10 @@ INTEGER(KIND=JPIM) :: NGRBSVD = 81
 INTEGER(KIND=JPIM) :: NGRB080 = 80
 INTEGER(KIND=JPIM) :: NGRB081 = 81
 
+INTEGER(KIND=JPIM) :: NGRBSF6  = 210185
 INTEGER(KIND=JPIM) :: NGRBMINXTRA  = 082
 INTEGER(KIND=JPIM) :: NGRBMAXXTRA  = 117
+
 INTEGER(KIND=JPIM) :: NGRB082  = 082
 INTEGER(KIND=JPIM) :: NGRB083  = 083
 INTEGER(KIND=JPIM) :: NGRB084  = 084
@@ -338,9 +453,12 @@ INTEGER(KIND=JPIM) :: NGRB114  = 114
 INTEGER(KIND=JPIM) :: NGRB115  = 115
 INTEGER(KIND=JPIM) :: NGRB116  = 116
 INTEGER(KIND=JPIM) :: NGRB117  = 117
+
 INTEGER(KIND=JPIM) :: NGRB118  = 118
 INTEGER(KIND=JPIM) :: NGRB119  = 119
 INTEGER(KIND=JPIM) :: NGRB120  = 120
+
+INTEGER(KIND=JPIM) :: NGRBEMIS = 124
 
 INTEGER(KIND=JPIM) :: NGRBAT   = 127
 INTEGER(KIND=JPIM) :: NGRBBV   = 128
@@ -424,16 +542,17 @@ INTEGER(KIND=JPIM) :: NGRBTSRC = 208
 INTEGER(KIND=JPIM) :: NGRBTTRC = 209
 INTEGER(KIND=JPIM) :: NGRBSSRC = 210
 INTEGER(KIND=JPIM) :: NGRBSTRC = 211
-INTEGER(KIND=JPIM) :: NGRB212  = 212
-INTEGER(KIND=JPIM) :: NGRB213  = 213
+
 INTEGER(KIND=JPIM) :: NGRB214  = 214
 INTEGER(KIND=JPIM) :: NGRB215  = 215
 INTEGER(KIND=JPIM) :: NGRB216  = 216
 INTEGER(KIND=JPIM) :: NGRB217  = 217
 INTEGER(KIND=JPIM) :: NGRB218  = 218
 INTEGER(KIND=JPIM) :: NGRB219  = 219
-INTEGER(KIND=JPIM) :: NGRB220  = 220
-INTEGER(KIND=JPIM) :: NGRB221  = 221
+
+INTEGER(KIND=JPIM) :: NGRBSTINC= 212
+INTEGER(KIND=JPIM) :: NGRBVIMD = 213
+
 INTEGER(KIND=JPIM) :: NGRB222  = 222
 INTEGER(KIND=JPIM) :: NGRB223  = 223
 INTEGER(KIND=JPIM) :: NGRB224  = 224
@@ -466,8 +585,88 @@ INTEGER(KIND=JPIM) :: NGRB252  = 252
 INTEGER(KIND=JPIM) :: NGRB253  = 253
 INTEGER(KIND=JPIM) :: NGRB254  = 254
 INTEGER(KIND=JPIM) :: NGRB255  = 255
-INTEGER(KIND=JPIM) :: NGRBMONT = 053
-INTEGER(KIND=JPIM) :: NGRBPTHPV= 054
+
+
+!-- aerosols -- Table 210 --------------------------
+INTEGER(KIND=JPIM) :: NGRBAERMR01=210001
+INTEGER(KIND=JPIM) :: NGRBAERMR02=210002
+INTEGER(KIND=JPIM) :: NGRBAERMR03=210003
+INTEGER(KIND=JPIM) :: NGRBAERMR04=210004
+INTEGER(KIND=JPIM) :: NGRBAERMR05=210005
+INTEGER(KIND=JPIM) :: NGRBAERMR06=210006
+INTEGER(KIND=JPIM) :: NGRBAERMR07=210007
+INTEGER(KIND=JPIM) :: NGRBAERMR08=210008
+INTEGER(KIND=JPIM) :: NGRBAERMR09=210009
+INTEGER(KIND=JPIM) :: NGRBAERMR10=210010
+INTEGER(KIND=JPIM) :: NGRBAERMR11=210011
+INTEGER(KIND=JPIM) :: NGRBAERMR12=210012
+INTEGER(KIND=JPIM) :: NGRBAERMR13=210013
+INTEGER(KIND=JPIM) :: NGRBAERMR14=210014
+INTEGER(KIND=JPIM) :: NGRBAERMR15=210015
+
+INTEGER(KIND=JPIM) :: NGRBAERGN01=210016
+INTEGER(KIND=JPIM) :: NGRBAERGN02=210017
+INTEGER(KIND=JPIM) :: NGRBAERGN03=210018
+INTEGER(KIND=JPIM) :: NGRBAERGN04=210019
+INTEGER(KIND=JPIM) :: NGRBAERGN05=210020
+INTEGER(KIND=JPIM) :: NGRBAERGN06=210021
+INTEGER(KIND=JPIM) :: NGRBAERGN07=210022
+INTEGER(KIND=JPIM) :: NGRBAERGN08=210023
+INTEGER(KIND=JPIM) :: NGRBAERGN09=210024
+INTEGER(KIND=JPIM) :: NGRBAERGN10=210025
+INTEGER(KIND=JPIM) :: NGRBAERGN11=210026
+INTEGER(KIND=JPIM) :: NGRBAERGN12=210027
+INTEGER(KIND=JPIM) :: NGRBAERGN13=210028
+INTEGER(KIND=JPIM) :: NGRBAERGN14=210029
+INTEGER(KIND=JPIM) :: NGRBAERGN15=210030
+
+INTEGER(KIND=JPIM) :: NGRBAERLS01=210031
+INTEGER(KIND=JPIM) :: NGRBAERLS02=210032
+INTEGER(KIND=JPIM) :: NGRBAERLS03=210033
+INTEGER(KIND=JPIM) :: NGRBAERLS04=210034
+INTEGER(KIND=JPIM) :: NGRBAERLS05=210035
+INTEGER(KIND=JPIM) :: NGRBAERLS06=210036
+INTEGER(KIND=JPIM) :: NGRBAERLS07=210037
+INTEGER(KIND=JPIM) :: NGRBAERLS08=210038
+INTEGER(KIND=JPIM) :: NGRBAERLS09=210039
+INTEGER(KIND=JPIM) :: NGRBAERLS10=210040
+INTEGER(KIND=JPIM) :: NGRBAERLS11=210041
+INTEGER(KIND=JPIM) :: NGRBAERLS12=210042
+INTEGER(KIND=JPIM) :: NGRBAERLS13=210043
+INTEGER(KIND=JPIM) :: NGRBAERLS14=210044
+INTEGER(KIND=JPIM) :: NGRBAERLS15=210045
+
+INTEGER(KIND=JPIM) :: NGRBAERPR  =210046
+INTEGER(KIND=JPIM) :: NGRBAERSM  =210047
+INTEGER(KIND=JPIM) :: NGRBAERLG  =210048
+INTEGER(KIND=JPIM) :: NGRBAODPR  =210049
+INTEGER(KIND=JPIM) :: NGRBAODSM  =210050
+INTEGER(KIND=JPIM) :: NGRBAODLG  =210051
+INTEGER(KIND=JPIM) :: NGRBAERDEP =210052
+INTEGER(KIND=JPIM) :: NGRBAERLTS =210053
+INTEGER(KIND=JPIM) :: NGRBAERSCC =210054
+!---------------------------------------------------
+INTEGER(KIND=JPIM) :: NGRBCO2O = 210067
+INTEGER(KIND=JPIM) :: NGRBCO2B = 210068
+INTEGER(KIND=JPIM) :: NGRBCO2A = 210069
+
+!---------------------------------------------------
+
+INTEGER(KIND=JPIM), DIMENSION(JPGHG) :: NGRBGHG = (/&
+ & 210061, 210062, 210063/)
+INTEGER(KIND=JPIM), DIMENSION(JPTRAC) :: NGRBTRAC = (/&
+ & 210181, 210182/)
+
+INTEGER(KIND=JPIM), DIMENSION(JPGHG) :: NGRBTCGHG = (/&
+ & 210064, 210065, 210066/)
+INTEGER(KIND=JPIM), DIMENSION(JPTRAC) :: NGRBTCTRAC = (/&
+ & 210183, 210184/)
+
+INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBGRG = (/&
+ & 210121, 210122, 210123, 210124, 210203/)
+
+INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBTCGRG = (/&
+ & 210125, 210126, 210127, 210128, 210206/)
 
 !     ------------------------------------------------------------------
 END MODULE YOMGRB

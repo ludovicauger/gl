@@ -1,28 +1,24 @@
 PROGRAM mpi_scheduler
 #ifdef NAG
-use f90_unix_env,  only: getarg, iargc
 use f90_unix_proc, only: exit
 #endif
 use mpl_module
 implicit none
 integer numargs
-#ifndef NAG
-integer iargc
-#endif
 character(len=8192), allocatable :: argv(:)
 character(len=8192) allargs
 integer rc, j, nproc, myproc
 character(len=80) errmsg
 
-CALL MPL_INIT()
+CALL MPL_INIT(LDINFO=.FALSE.)
 myproc = MPL_MYRANK()
 nproc = MPL_NPROC()
 
-numargs = iargc()
+numargs = MPL_iargc()
 if (numargs > 0) then
   allocate(argv(numargs))
   do j=1,numargs
-    call getarg(j, argv(j))
+    call MPL_getarg(j, argv(j))
   enddo
   allargs = argv(1)
   do j=2,numargs

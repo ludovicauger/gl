@@ -225,9 +225,9 @@ LLP = .FALSE.
       DO ISERIES = 1, NSERIES
         NSATID(ISERIES) = NSATID1(ISERIES)
         NSUBTYPE(ISERIES) = NSUBTYPE1(ISERIES)
+        KSERIES(ISERIES) = KSERIES1(ISERIES)
         DO ISATID = 1, NSATID(ISERIES)       
           DO ISUBTYPE = 1, NSUBTYPE(ISERIES)
-            KSERIES(ISERIES) = KSERIES1(ISERIES)
             KSATID(ISERIES,ISATID) = KSATID1(ISERIES,ISATID)
             KSUBTYPE(ISERIES,ISUBTYPE) = KSUBTYPE1(ISERIES,ISUBTYPE) 
           END DO
@@ -311,7 +311,9 @@ LLP = .FALSE.
         SERIES = KSERIES(ISERIES)
 
         IF (SERIES == 2) CYCLE SERIES_LOOP1   ! Exclude DMSP so far
-        IF (SERIES == 17) CYCLE SERIES_LOOP1   ! Exclude NASA so far
+        IF (SERIES == 7) CYCLE SERIES_LOOP1   ! Exclude TRMM so far
+        IF (SERIES == 9) CYCLE SERIES_LOOP1   ! Exclude EOS so far
+        IF (SERIES == 10) CYCLE SERIES_LOOP1  ! Exclude METOP so far
         IF (SERIES == 3 .OR. SERIES == 4 .OR. SERIES == 6 .OR. SERIES == 15) CYCLE SERIES_LOOP1 
                                       ! Exclude METEOSAT, MSG, GOES, MTSAT, FY-2
         CALL MRFSFILE(RMTBERR_FILE(SERIES), filename)
@@ -365,7 +367,6 @@ LLP = .FALSE.
         END DO
 
         SATID_LOOP1 : DO ISATID = 1, NSATID(ISERIES)
-
           SATID   = KSATID(ISERIES,ISATID)
           ERR_MSSG = 'TOVSCODE: '//trim(filename)//&
          ' SATID > NO_SATID + OFFSET'
@@ -422,7 +423,9 @@ LLP = .FALSE.
         SERIES = KSERIES(ISERIES)
 
         IF (SERIES == 2) CYCLE SERIES_LOOP2  ! Exclude DMSP so far
-        IF (SERIES == 17) CYCLE SERIES_LOOP2  ! Exclude NASA so far
+        IF (SERIES == 7) CYCLE SERIES_LOOP2  ! Exclude TRMM so far
+        IF (SERIES == 9) CYCLE SERIES_LOOP2  ! Exclude EOS so far
+        IF (SERIES == 10) CYCLE SERIES_LOOP2 ! Exclude METOP so far
         IF (SERIES == 3 .OR. SERIES == 4 .OR. SERIES == 6 .OR. SERIES == 15) CYCLE SERIES_LOOP2 
                                       ! Exclude METEOSAT, MSG, GOES, MTSAT, FY-2
 
@@ -492,7 +495,9 @@ LLP = .FALSE.
         SERIES = KSERIES(ISERIES)
 
         IF (SERIES == 2) CYCLE SERIES_LOOP3  ! Exclude DMSP so far
-        IF (SERIES == 17) CYCLE SERIES_LOOP3  ! Exclude NASA so far
+        IF (SERIES == 7) CYCLE SERIES_LOOP3  ! Exclude TRMM so far
+        IF (SERIES == 9) CYCLE SERIES_LOOP3  ! Exclude EOS so far
+        IF (SERIES == 10) CYCLE SERIES_LOOP3 ! Exclude METOP so far
         IF (SERIES == 3 .OR. SERIES == 4 .OR. SERIES == 6 .OR. SERIES == 15) CYCLE SERIES_LOOP3
                                       ! Exclude METEOSAT, MSG, GOES, MTSAT, FY-2
 
@@ -626,9 +631,10 @@ LLP = .FALSE.
         SERIES = KSERIES(ISERIES)
 
 !       IF (SERIES == 2) CYCLE SERIES_LOOP4  ! Exclude DMSP so far
-        IF ((SERIES == 17) .AND. (.NOT. LECMWF)) CYCLE SERIES_LOOP4  ! Exclude NASA so far
+        IF ((SERIES == 7)) CYCLE SERIES_LOOP4  ! Exclude TRMM so far
+        IF ((SERIES == 9) .AND. (.NOT. LECMWF)) CYCLE SERIES_LOOP4  ! Exclude EOS so far
         !IF ((SERIES == 3) .AND. (.NOT. LECMWF)) CYCLE SERIES_LOOP4  ! Exclude MSG/METEOSAT
-        IF (SERIES == 17) write(nulout,*)'NASA BIAS CORRECTION NOW ON:',JPTCHAN 
+        IF (SERIES == 9) write(nulout,*)'EOS BIAS CORRECTION NOW ON:',JPTCHAN 
 
         CALL MRFSFILE(BCOR_FILE(SERIES), filename)
 
@@ -782,11 +788,23 @@ LLP = .FALSE.
               LLALLOTMP5(J,K)=.TRUE.
               IF (LLP) WRITE(NULOUT,9) 'TMP5   ',SIZE(TMP5),SHAPE(TMP5)
               DO L = 1, NO_CHAN(J,K)
+
+! ssmis 
+               IF(JPSCANX == 60 )THEN
+                 DO IB=1, JS
+                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:15,IB)
+                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,16:30,IB)
+                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,31:45,IB)
+                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,46:60,IB)
+                END DO
+
+                ELSE 
                 DO IB=1, JS
                   READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:JPSCAN2,IB)
                  IF(JPSCANX.GT.18)&
                 READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX,IB)
                 END DO
+               ENDIF
               END DO
             END IF
 
@@ -804,6 +822,10 @@ LLP = .FALSE.
         SATID_LOOP4 : DO ISATID = 1,NSATID(ISERIES)
 
           SATID   = KSATID(ISERIES,ISATID)
+
+          IF(KSERIES(ISERIES) == 2 .AND. SATID > 15) CYCLE ! No H&K bias files
+                                                         ! for DMSP-16 onwards
+
           ERR_MSSG = 'TOVSCODE: '//trim(filename)//&
          ' SATID > NO_SATID + OFFSET'
           IF (SATID > NO_SATID + OFFSET) CALL ABOR1(trim(ERR_MSSG))
@@ -879,7 +901,7 @@ LLP = .FALSE.
             END IF
 
             IF (NS(ISERIES,ISATID,ISUBTYPE) == -1) THEN
-              DO J2=1,JPSCAN
+              DO J2=1,JPSCANX
                 DO J1=1,NO_CHAN(SATID - OFFSET, SUBTYPE)
                   IF(.NOT.SCCOEF(J1,J2,J3)%MSETUPSCC == JPSETUPS) &
                   CALL ALLOSCCOEF(J1,J2,1,JPTSERIES_USED,&  
@@ -891,7 +913,7 @@ LLP = .FALSE.
             ELSE IF ((NS(ISERIES,ISATID,ISUBTYPE) >= 0) .AND.&
                     (NS(ISERIES,ISATID,ISUBTYPE) /= 999)) THEN
               DO J3=1,NS(ISERIES,ISATID,ISUBTYPE)
-               DO J2=1,JPSCAN
+               DO J2=1,JPSCANX
                 DO J1=1,NO_CHAN(SATID - OFFSET, SUBTYPE)
                   IF(.NOT.SCCOEF(J1,J2,J3)%MSETUPSCC == JPSETUPS) &
                   CALL ALLOSCCOEF(J1,J2,J3,JPTSERIES_USED,&  

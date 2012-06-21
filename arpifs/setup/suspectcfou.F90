@@ -11,7 +11,7 @@ USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N &
  & ,RFORAT4C ,RFORAT5C ,RFORAT1N ,RFORAT2N ,RFORAT3N &
  & ,RFORAT4N ,RFORAT5N ,RFOCOR   ,RFOAC  
 USE YOMLUN   , ONLY : NTCSR    ,NULOUT
-USE YOMMP    , ONLY : MYSETA   ,MYPROC   ,NFRSTLAT ,NLSTLAT
+USE YOMMP    , ONLY : MYSETA   ,MYPROC   ,NFRSTLAT ,NLSTLAT ,NGPSET2PE
 USE YOMTAG   , ONLY : MTAGDISTFO
 USE YOMGEM   , ONLY : RC2P1    ,RC2M1    ,RSTRET
 USE YOMLEG   , ONLY : RW       ,RMU
@@ -38,7 +38,7 @@ USE YOMLEG   , ONLY : RW       ,RMU
 !     Externals.
 !     ----------
 !       Calls some LFI routines.
-!       Calls SET2PE, DISFOU.
+!       Calls DISFOU.
 !       Calls FOUTCNORM.
 
 !     Reference.
@@ -122,7 +122,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "disfou.intfb.h"
 #include "foutcnorm.intfb.h"
-#include "set2pe.intfb.h"
 
 ! ------------------------------------------------------------------
 
@@ -140,7 +139,7 @@ INARFIELDS=18
 INAR=INARFRAME+INARFIELDS
 LLIMST=.FALSE.
 INIMES=1
-CALL SET2PE(IIOPROC,1,1,0,0)
+IIOPROC=NGPSET2PE(1,1)
 LLIOPROC=(IIOPROC == MYPROC)
 IFRSTLAT=MAX(NDGUNG,NFRSTLAT(MYSETA))
 ILSTLAT=MIN(NDGUXG,NLSTLAT(MYSETA))

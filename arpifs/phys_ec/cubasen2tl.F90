@@ -5,7 +5,7 @@ SUBROUTINE CUBASEN2TL &
  & PTEN5,    PQEN5,    PQSEN5,   PGEO5,&
  & PUEN5,    PVEN5,&
  & PTU5,     PQU5,     PLU5,     PUU5,     PVU5,&
- & pbuoh5,   pwubase5, PLGLAC5,  PQPRCV5,&
+ & PBUOH5,   PWUBASE5, PLGLAC5,  PQPRCV5,&
  & KTYPE,    KLAB,     LDCUM,    LDSC,&
  & KCBOT,    KBOTSC,   KCTOP,    KSTUP,&
  & PTENH,    PQENH,    PGEOH,    PAPH,&
@@ -13,7 +13,7 @@ SUBROUTINE CUBASEN2TL &
  & PTEN,     PQEN,     PQSEN,    PGEO,&
  & PUEN,     PVEN,&
  & PTU,      PQU,      PLU,      PUU,      PVU,&
- & pbuoh,    pwubase,  PLGLAC,   PQPRCV )  
+ & PBUOH,    PWUBASE,  PLGLAC,   PQPRCV )  
 
 !          THIS ROUTINE CALCULATES CLOUD BASE FIELDS
 !          CLOUD BASE HEIGHT AND CLOUD TOP HEIGHT
@@ -39,8 +39,7 @@ SUBROUTINE CUBASEN2TL &
 
 !          METHOD.
 !          --------
-!          LIFT SURFACE AIR DRY-ADIABATICALLY TO CLOUD TOP
-!          (ENTRAINING PLUME, WITH ENTRAINMENT PROPORTIONAL TO (1/Z))
+!          LIFT SURFACE AIR DRY-ADIABATICALLY TO CLOUD TOP.
 
 !     PARAMETER     DESCRIPTION                                   UNITS
 !     ---------     -----------                                   -----
@@ -133,12 +132,11 @@ SUBROUTINE CUBASEN2TL &
 
 !          EXTERNALS
 !          ---------
-!          *CUADJTQSTL* FOR ADJUSTING T AND Q DUE TO CONDENSATION IN ASCENT
 !          *CUPDRATL*   FOR COMPUTING CHARACTERISTICS OF UPDRAFT
 
 !          MODIFICATIONS
 !          -------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!          P.Lopez      01-Oct-2005 New version of linearized convection
 
 !----------------------------------------------------------------------
 
@@ -147,7 +145,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RCPD, RETV, RD, RG
 USE YOEVDF   , ONLY : RKAP
-USE YOECUMF  , ONLY : LMFDUDV, LMFMID
+USE YOECUMF2 , ONLY : LMFDUDV2, LMFMID2, RDEPTHS2, NJKT12
 USE YOMCUMFS , ONLY : LREGCV
 
 IMPLICIT NONE
@@ -214,14 +212,55 @@ REAL(KIND=JPRB)                  :: PQPRCV(KLON,KLEV) ! UNDETERMINED INTENT
 !             LOCAL STORAGE
 !             ----- -------
 
-LOGICAL ::   LL_LDBASE(KLON),  LLGO_ON(KLON),  LLMID(KLON), LL_LDO_ASC
+LOGICAL :: LLGO_ON(KLON),  LLMID(KLON), LL_LDO_ASC
 
-INTEGER(KIND=JPIM) :: IKSTART, JK, JL, IKB
+INTEGER(KIND=JPIM) :: IKSTART, JK, JL, IKB, JKK, JKT1
 
 REAL(KIND=JPRB)    :: ZSENH5(KLON,KLEV+1),  ZSUH5(KLON,KLEV),&
- & ZWU2H5(KLON,KLEV)  
+                    & ZWU2H5(KLON,KLEV)  
 REAL(KIND=JPRB)    :: ZSENH(KLON,KLEV+1),   ZSUH(KLON,KLEV),&
- & ZWU2H(KLON,KLEV)  
+                    & ZWU2H(KLON,KLEV) 
+ 
+REAL(KIND=JPRB)     :: ZTU5(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZQU5(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZLU5(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZUU5(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZVU5(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZBUOH5(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZLGLAC5(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZQPRCV5(KLON,KLEV)
+REAL(KIND=JPRB)     :: ZZWU2H5(KLON,KLEV)
+REAL(KIND=JPRB)     :: ZZSUH5(KLON,KLEV)  
+
+REAL(KIND=JPRB)     :: ZTU05(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZQU05(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZUU05(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZVU05(KLON,KLEV) 
+
+INTEGER(KIND=JPIM)  :: ILAB(KLON,KLEV) 
+INTEGER(KIND=JPIM)  :: ICBOT(KLON) 
+INTEGER(KIND=JPIM)  :: IBOTSC(KLON) 
+INTEGER(KIND=JPIM)  :: ICTOP(KLON) 
+INTEGER(KIND=JPIM)  :: ISTUP(KLON)
+LOGICAL             :: LLCUM(KLON) 
+LOGICAL             :: LLSC(KLON) 
+LOGICAL             :: LLFOUND_CV(KLON) 
+
+REAL(KIND=JPRB)     :: ZTU(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZQU(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZLU(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZUU(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZVU(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZBUOH(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZLGLAC(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZQPRCV(KLON,KLEV)
+REAL(KIND=JPRB)     :: ZZWU2H(KLON,KLEV)
+REAL(KIND=JPRB)     :: ZZSUH(KLON,KLEV) 
+
+REAL(KIND=JPRB)     :: ZTU0(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZQU0(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZUU0(KLON,KLEV) 
+REAL(KIND=JPRB)     :: ZVU0(KLON,KLEV) 
 
 REAL(KIND=JPRB) :: ZRHO        ! DENSITY AT SURFACE            (KG/M^3) 
 REAL(KIND=JPRB) :: ZUST        ! U_STAR                  (M/S)
@@ -231,9 +270,12 @@ REAL(KIND=JPRB) :: ZQEXC        ! HUMIDITY    EXCESS AT LOWEST MODEL HALFLEVEL  
 REAL(KIND=JPRB) :: ZTEXC        ! TEMPERATURE EXCESS AT LOWEST MODEL HALFLEVEL    (K)
 REAL(KIND=JPRB) :: ZTVENH    ! ENVIRONMENT VIRTUAL TEMPERATURE AT HALF LEVELS (K)  
 REAL(KIND=JPRB) :: ZTVUH     ! UPDRAFT VIRTUAL TEMPERATURE AT HALF LEVELS     (K)
-REAL(KIND=JPRB) :: ZRHO5, ZUST5, ZKHVFL5, ZWS5, ZQEXC5, ZTEXC5,&
+REAL(KIND=JPRB) :: ZDEPTH5, ZRHO5, ZUST5, ZKHVFL5, ZWS5, ZQEXC5, ZTEXC5,&
  & ZTVENH5,ZTVUH5,ZFACT3,ZFACT4,ZFACT5,&
- & ZFACT6,ZFACT7  
+ & ZFACT6,ZFACT7
+REAL(KIND=JPRB) :: ZWORK15, ZWORK25
+REAL(KIND=JPRB) :: ZWORK1, ZWORK2
+REAL(KIND=JPRB) :: ZRCPD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include  "cupdratl.intfb.h"
@@ -244,26 +286,30 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUBASEN2TL',0,ZHOOK_HANDLE)
+
+JKT1=NJKT12
+ZRCPD=1.0_JPRB/RCPD
+
 DO JL=KIDIA,KFDIA
   LLGO_ON(JL)=.FALSE.
   LLMID(JL)=.FALSE.
 ENDDO
  
-do jl=kidia,kfdia
-  pwubase5(jl)=0.0_JPRB
-  pwubase(jl)=0.0_JPRB
-enddo
+DO JL=KIDIA,KFDIA
+  PWUBASE5(JL)=0.0_JPRB
+  PWUBASE(JL)=0.0_JPRB
+ENDDO
 
-do jk=1,klev
-  do jl=kidia,kfdia
-    pbuoh5(jl,jk)=0.0_JPRB
-    pbuoh(jl,jk)=0.0_JPRB
-    pqprcv5(jl,jk)=0.0_JPRB
-    pqprcv(jl,jk)=0.0_JPRB
-    plglac5(jl,jk)=0.0_JPRB
-    plglac(jl,jk)=0.0_JPRB
-  enddo
-enddo
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PBUOH5 (JL,JK)=0.0_JPRB
+    PBUOH  (JL,JK)=0.0_JPRB
+    PQPRCV5(JL,JK)=0.0_JPRB
+    PQPRCV (JL,JK)=0.0_JPRB
+    PLGLAC5(JL,JK)=0.0_JPRB
+    PLGLAC (JL,JK)=0.0_JPRB  
+  ENDDO
+ENDDO
 
 !----------------------------------------------------------------------
 !       -----------------------------------------------------------
@@ -273,12 +319,20 @@ enddo
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    zsuh5(jl,jk) =0.0_JPRB
-    zsuh(jl,jk)  =0.0_JPRB
-    zwu2h5(jl,jk)=0.0_JPRB
-    zwu2h(jl,jk) =0.0_JPRB
-    zsenh5(jl,jk)= rcpd*ptenh5(jl,jk)+pgeoh5(jl,jk)
-    zsenh(jl,jk) = rcpd*ptenh(jl,jk)+pgeoh(jl,jk)
+    ZSUH5(JL,JK)=0.0_JPRB
+    ZSUH (JL,JK)=0.0_JPRB
+    ZWU2H5(JL,JK)=0.0_JPRB
+    ZWU2H (JL,JK)=0.0_JPRB
+    ZSENH5(JL,JK)=RCPD*PTENH5(JL,JK)+PGEOH5(JL,JK)
+    ZSENH (JL,JK)=RCPD*PTENH (JL,JK)+PGEOH (JL,JK)
+    ZTU05(JL,JK)=PTU5(JL,JK)
+    ZTU0 (JL,JK)=PTU (JL,JK)
+    ZQU05(JL,JK)=PQU5(JL,JK)
+    ZQU0 (JL,JK)=PQU (JL,JK)
+    ZUU05(JL,JK)=PUU5(JL,JK)
+    ZUU0 (JL,JK)=PUU (JL,JK)
+    ZVU05(JL,JK)=PVU5(JL,JK)
+    ZVU0 (JL,JK)=PVU (JL,JK)
   ENDDO
 ENDDO
 
@@ -289,9 +343,43 @@ KCTOP  (:)  =-1      ! cloud top for convection (-1 if not found)
 KTYPE  (:)  =0       ! convection type (0 if no convection)
 LDCUM  (:)  =.FALSE. ! on exit: true if cloudbase=found
 LDSC   (:)  =.FALSE. ! on exit: true if cloudbase=found
-LL_LDBASE (:)  =.FALSE. ! on exit: true if cloudbase=found
 
-DO JK=KLEV-1,3,-1
+LLFOUND_CV(:)=.FALSE.
+
+DO JK=KLEV-1,JKT1,-1
+
+! Initialize local arrays
+  ICBOT(:)=-1
+  ISTUP(:)=-1
+  IBOTSC(:)=-1
+  ICTOP(:)=-1
+  LLCUM(:)=.FALSE.
+  LLSC(:)=.FALSE.
+
+  DO JKK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZBUOH5 (JL,JKK)=0.0_JPRB
+      ZBUOH  (JL,JKK)=0.0_JPRB
+      ZQPRCV5(JL,JKK)=0.0_JPRB
+      ZQPRCV (JL,JKK)=0.0_JPRB
+      ZLGLAC5(JL,JKK)=0.0_JPRB  
+      ZLGLAC (JL,JKK)=0.0_JPRB  
+      ZTU5   (JL,JKK)=ZTU05(JL,JKK)
+      ZTU    (JL,JKK)=ZTU0 (JL,JKK)
+      ZQU5   (JL,JKK)=ZQU05(JL,JKK)
+      ZQU    (JL,JKK)=ZQU0 (JL,JKK)
+      ZUU5   (JL,JKK)=ZUU05(JL,JKK)
+      ZUU    (JL,JKK)=ZUU0 (JL,JKK)
+      ZVU5   (JL,JKK)=ZVU05(JL,JKK)
+      ZVU    (JL,JKK)=ZVU0 (JL,JKK)
+      ZLU5   (JL,JKK)=0.0_JPRB
+      ZLU    (JL,JKK)=0.0_JPRB
+      ZZWU2H5(JL,JKK)=0.0_JPRB
+      ZZWU2H (JL,JKK)=0.0_JPRB    
+      ZZSUH5 (JL,JKK)=0.0_JPRB
+      ZZSUH  (JL,JKK)=0.0_JPRB   
+    ENDDO
+  ENDDO
 
   IF (JK == KLEV-1) THEN
 
@@ -319,9 +407,9 @@ DO JK=KLEV-1,3,-1
       ZUST5 = 0.1_JPRB
       ZUST = 0.0_JPRB
 
-      ZKHVFL5 = (PAHFS5(JL,KLEV+1)/RCPD &
+      ZKHVFL5 = (PAHFS5(JL,KLEV+1)*ZRCPD &
        & + RETV*PTEN5(JL,KLEV)*PQHFL5(JL,KLEV+1))/ZRHO5  
-      ZKHVFL  = (PAHFS(JL,KLEV+1)/RCPD &
+      ZKHVFL  = (PAHFS(JL,KLEV+1)*ZRCPD &
        & + RETV*(PTEN(JL,KLEV)*PQHFL5(JL,KLEV+1) &
        & + PTEN5(JL,KLEV)*PQHFL(JL,KLEV+1)) &
        & - ZKHVFL5*ZRHO) / ZRHO5  
@@ -338,7 +426,6 @@ DO JK=KLEV-1,3,-1
          & / PTEN5(JL,KLEV))  
 ! Reduce perturbation of w* if required
         IF (LREGCV .AND. ABS(ZWS5) < 0.5_JPRB) THEN
-!LOP          ZWS = ZWS*0.35_JPRB
           ZWS = 0.0_JPRB
         ENDIF
       ELSE
@@ -347,7 +434,7 @@ DO JK=KLEV-1,3,-1
 
       IF (ZWS5  >  0.0_JPRB) THEN
         LLGO_ON(JL)  = .TRUE.
-        KLAB(JL,KLEV)= 1
+        ILAB(JL,KLEV)= 1
         ZFACT4=-1.5_JPRB*PAHFS5(JL,KLEV+1)/(ZRHO5*ZWS5*RCPD)
         ZTEXC5 = MAX(ZFACT4,0.0_JPRB)
         IF (ZFACT4 > 0.0_JPRB) THEN
@@ -364,38 +451,38 @@ DO JK=KLEV-1,3,-1
         ELSE
           ZQEXC = 0.0_JPRB
         ENDIF
-        PQU5(JL,KLEV) = PQENH5(JL,KLEV) + ZQEXC5
-        PQU (JL,KLEV) = PQENH(JL,KLEV)  + ZQEXC
-        ZSUH5(JL,KLEV)= ZSENH5(JL,KLEV) + RCPD*ZTEXC5
-        ZSUH (JL,KLEV)= ZSENH(JL,KLEV)  + RCPD*ZTEXC
-        PTU5(JL,KLEV) = (ZSENH5(JL,KLEV)-PGEOH5(JL,KLEV))/RCPD + ZTEXC5
-        PTU (JL,KLEV) = (ZSENH(JL,KLEV)-PGEOH(JL,KLEV))/RCPD + ZTEXC
-        ZWU2H5(JL,KLEV)= ZWS5*ZWS5
-        ZWU2H(JL,KLEV) = 2.0_JPRB*ZWS*ZWS5
+        ZQU5(JL,KLEV) = PQENH5(JL,KLEV) + ZQEXC5
+        ZQU (JL,KLEV) = PQENH(JL,KLEV)  + ZQEXC
+        ZZSUH5(JL,KLEV)= ZSENH5(JL,KLEV) + RCPD*ZTEXC5
+        ZZSUH (JL,KLEV)= ZSENH(JL,KLEV)  + RCPD*ZTEXC
+        ZTU5(JL,KLEV) = (ZSENH5(JL,KLEV)-PGEOH5(JL,KLEV))*ZRCPD + ZTEXC5
+        ZTU (JL,KLEV) = (ZSENH(JL,KLEV)-PGEOH(JL,KLEV))*ZRCPD + ZTEXC
+        ZZWU2H5(JL,KLEV)= ZWS5*ZWS5
+        ZZWU2H(JL,KLEV) = 2.0_JPRB*ZWS*ZWS5
 
 !  determine buoyancy at lowest half level
 
         ZTVENH5=(1.0_JPRB+RETV*PQENH5(JL,KLEV)) &
-         & * (ZSENH5(JL,KLEV)-PGEOH5(JL,KLEV))/RCPD  
+         & * (ZSENH5(JL,KLEV)-PGEOH5(JL,KLEV))*ZRCPD  
         ZTVENH=(RETV*PQENH(JL,KLEV)*(ZSENH5(JL,KLEV)-PGEOH5(JL,KLEV)) &
          & + (1.0_JPRB+RETV*PQENH5(JL,KLEV))*(ZSENH(JL,KLEV)-PGEOH(JL,KLEV))) &
-         & / RCPD  
-        ZTVUH5 = (1.0_JPRB+RETV*PQU5(JL,KLEV))*PTU5(JL,KLEV)
-        ZTVUH  = RETV*PQU(JL,KLEV)*PTU5(JL,KLEV) &
-         & + (1.0_JPRB+RETV*PQU5(JL,KLEV))*PTU(JL,KLEV)  
-        PBUOH5(JL,KLEV) = (ZTVUH5-ZTVENH5)*RG/ZTVENH5
-        PBUOH(JL,KLEV) = RG*(ZTVUH*ZTVENH5-ZTVUH5*ZTVENH)/(ZTVENH5**2)
+         & * ZRCPD  
+        ZTVUH5 = (1.0_JPRB+RETV*ZQU5(JL,KLEV))*ZTU5(JL,KLEV)
+        ZTVUH  = RETV*ZQU(JL,KLEV)*ZTU5(JL,KLEV) &
+         & + (1.0_JPRB+RETV*ZQU5(JL,KLEV))*ZTU(JL,KLEV)  
+        ZBUOH5(JL,KLEV) = (ZTVUH5-ZTVENH5)*RG/ZTVENH5
+        ZBUOH(JL,KLEV) = RG*(ZTVUH*ZTVENH5-ZTVUH5*ZTVENH)/(ZTVENH5**2)
 
 ! Reduce buoyancy perturbation if required
         IF (LREGCV) THEN
-          PBUOH(JL,KLEV) = PBUOH(JL,KLEV)*0.35_JPRB
+          ZBUOH(JL,KLEV) = ZBUOH(JL,KLEV)*0.35_JPRB
         ENDIF
       ELSE
         LLGO_ON(JL)=.FALSE.    ! non-convective point
       ENDIF
     ENDDO
 
-  ELSEIF (LMFMID) THEN
+  ELSE
 
 !        -------------------------------------------------
 !        1.3    CHECK FOR "MID-LEVEL" CONVECTION 
@@ -407,48 +494,85 @@ DO JK=KLEV-1,3,-1
 
     DO JL=KIDIA,KFDIA
  
-      IF (.NOT.LDCUM(JL) .AND. PGEOH5(JL,JK+1) < 1.5E+05_JPRB .AND.&
-         & PQEN5(JL,JK) > 0.8_JPRB*PQSEN5(JL,JK) ) THEN  
+      IF (.NOT.LLFOUND_CV(JL) .AND. PGEOH5(JL,JK+1) < 1.5E+05_JPRB) THEN
  
         LLGO_ON(JL)=.TRUE.
-        LLMID(JL)=.TRUE.
-        KLAB(JL,JK+1)=1
  
-        PTU5(JL,JK+1)=PTEN5(JL,JK)+(PGEO5(JL,JK)-PGEOH5(JL,JK+1))/RCPD
-        PTU(JL,JK+1)=PTEN(JL,JK)+(PGEO(JL,JK)-PGEOH(JL,JK+1))/RCPD
-        PQU5(JL,JK+1)=PQEN5(JL,JK)
-        PQU(JL,JK+1)=PQEN(JL,JK)
-        ZSUH5(JL,JK+1)=RCPD*PTU5(JL,JK+1)+PGEOH5(JL,JK+1)
-        ZSUH(JL,JK+1)=RCPD*PTU(JL,JK+1)+PGEOH(JL,JK+1)
-        PLU5(JL,JK+1)=0.0_JPRB
-        PLU(JL,JK+1)=0.0_JPRB
-        ZWU2H5(JL,JK+1)=1.0_JPRB
-        ZWU2H(JL,JK+1)=0.0_JPRB
+        ZTEXC5=0.2_JPRB
+        ZTEXC =0.0_JPRB
+        ZQEXC5=1.E-04_JPRB
+        ZQEXC =0.0_JPRB
+        ZQU5(JL,JK+1)=PQENH5(JL,JK+1) + ZQEXC5
+        ZQU (JL,JK+1)=PQENH (JL,JK+1) + ZQEXC
+        ZZSUH5(JL,JK+1)=ZSENH5(JL,JK+1) + RCPD*ZTEXC5
+        ZZSUH (JL,JK+1)=ZSENH (JL,JK+1) + RCPD*ZTEXC
+        ZTU5(JL,JK+1)=(ZSENH5(JL,JK+1)-PGEOH5(JL,JK+1))*ZRCPD + ZTEXC5
+        ZTU (JL,JK+1)=(ZSENH (JL,JK+1)-PGEOH (JL,JK+1))*ZRCPD + ZTEXC
+        ZLU5(JL,JK+1)=0.0_JPRB
+        ZLU (JL,JK+1)=0.0_JPRB
+        ZZWU2H5(JL,JK+1)=1.0_JPRB
+        ZZWU2H (JL,JK+1)=0.0_JPRB
+        ILAB(JL,JK+1)=1
+
+! construct mixed layer for parcels emanating in lowest 60 hPa
+        IF (PAPH5(JL,KLEV+1)-PAPH5(JL,JK)<60.E2_JPRB) THEN
+          ZQU5(JL,JK+1)  =0.0_JPRB
+          ZQU (JL,JK+1)  =0.0_JPRB
+          ZZSUH5(JL,JK+1)=0.0_JPRB
+          ZZSUH (JL,JK+1)=0.0_JPRB
+          ZWORK15        =0.0_JPRB
+          ZWORK1         =0.0_JPRB
+          DO JKK=JK+2,JK,-1
+            IF( ZWORK15 < 50.E2_JPRB ) THEN
+              ZWORK25=PAPH5(JL,JKK)-PAPH5(JL,JKK-1)
+              ZWORK2 =PAPH (JL,JKK)-PAPH (JL,JKK-1)
+              ZWORK15      =ZWORK15+ZWORK25
+              ZWORK1       =ZWORK1 +ZWORK2
+              ZQU5(JL,JK+1)=ZQU5(JL,JK+1) +PQENH5(JL,JKK)*ZWORK25
+              ZQU (JL,JK+1)=ZQU (JL,JK+1) +PQENH (JL,JKK)*ZWORK25 &
+                                        & +PQENH5(JL,JKK)*ZWORK2
+              ZZSUH5(JL,JK+1)=ZZSUH5(JL,JK+1)+ZSENH5(JL,JKK)*ZWORK25
+              ZZSUH (JL,JK+1)=ZZSUH (JL,JK+1)+ZSENH (JL,JKK)*ZWORK25 &
+                                        &    +ZSENH5(JL,JKK)*ZWORK2
+            ENDIF
+          ENDDO
+          ZQU (JL,JK+1)  =(ZQU(JL,JK+1)-ZWORK1*ZQU5(JL,JK+1)/ZWORK15)/ZWORK15 &
+                       & + ZQEXC
+          ZQU5(JL,JK+1)  = ZQU5(JL,JK+1)/ZWORK15 + ZQEXC5
+          ZZSUH (JL,JK+1)=(ZZSUH (JL,JK+1)-ZWORK1*ZZSUH5(JL,JK+1)/ZWORK15)/ZWORK15 &
+                       & + RCPD*ZTEXC
+          ZZSUH5(JL,JK+1)= ZZSUH5(JL,JK+1)/ZWORK15 + RCPD*ZTEXC5
+          ZTU5(JL,JK+1)  =(ZZSUH5(JL,JK+1)-PGEOH5(JL,JK+1))*ZRCPD + ZTEXC5
+          ZTU (JL,JK+1)  =(ZZSUH (JL,JK+1)-PGEOH (JL,JK+1))*ZRCPD + ZTEXC
+        ENDIF
  
-        IF(LMFDUDV) THEN
-          PUU5(JL,JK+1)=PUEN5(JL,JK)
-          PUU (JL,JK+1)=PUEN (JL,JK)
-          PVU5(JL,JK+1)=PVEN5(JL,JK)
-          PVU (JL,JK+1)=PVEN (JL,JK)
+        IF(LMFDUDV2) THEN
+          ZUU5(JL,JK+1)=PUEN5(JL,JK)
+          ZUU (JL,JK+1)=PUEN (JL,JK)
+          ZVU5(JL,JK+1)=PVEN5(JL,JK)
+          ZVU (JL,JK+1)=PVEN (JL,JK)
         ENDIF
  
 !  determine buoyancy 
  
         ZTVENH5 = (1.0_JPRB+RETV*PQENH5(JL,JK+1)) &
-         & *(ZSENH5(JL,JK+1)-PGEOH5(JL,JK+1))/RCPD  
+         & *(ZSENH5(JL,JK+1)-PGEOH5(JL,JK+1))*ZRCPD  
         ZTVENH = ( RETV*PQENH(JL,JK+1)*(ZSENH5(JL,JK+1)-PGEOH5(JL,JK+1)) &
          & + (1.0_JPRB+RETV*PQENH5(JL,JK+1)) &
-         & * (ZSENH(JL,JK+1)-PGEOH(JL,JK+1)) )/RCPD  
-        ZTVUH5 = (1.0_JPRB+RETV*PQU5(JL,JK+1))*PTU5(JL,JK+1)
-        ZTVUH = RETV*PQU(JL,JK+1)*PTU5(JL,JK+1) &
-         & + (1.0_JPRB+RETV*PQU5(JL,JK+1))*PTU(JL,JK+1)  
-        PBUOH5(JL,JK+1) = (ZTVUH5-ZTVENH5)*RG/ZTVENH5
-        PBUOH(JL,JK+1) = RG*(ZTVUH*ZTVENH5-ZTVUH5*ZTVENH)/(ZTVENH5**2)
+         & * (ZSENH(JL,JK+1)-PGEOH(JL,JK+1)) )*ZRCPD  
+        ZTVUH5 = (1.0_JPRB+RETV*ZQU5(JL,JK+1))*ZTU5(JL,JK+1)
+        ZTVUH = RETV*ZQU(JL,JK+1)*ZTU5(JL,JK+1) &
+         & + (1.0_JPRB+RETV*ZQU5(JL,JK+1))*ZTU(JL,JK+1)  
+        ZBUOH5(JL,JK+1) = (ZTVUH5-ZTVENH5)*RG/ZTVENH5
+        ZBUOH(JL,JK+1) = RG*(ZTVUH*ZTVENH5-ZTVUH5*ZTVENH)/(ZTVENH5**2)
 
 ! Reduce buoyancy perturbation if required
         IF (LREGCV) THEN
-          PBUOH(JL,JK+1) = PBUOH(JL,JK+1)*0.35_JPRB
+          ZBUOH(JL,JK+1) = ZBUOH(JL,JK+1)*0.35_JPRB
         ENDIF
+
+      ELSE
+        LLGO_ON(JL)=.FALSE.
       ENDIF
 
     ENDDO
@@ -473,22 +597,57 @@ DO JK=KLEV-1,3,-1
     CALL CUPDRATL &
      & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
      & IKSTART,  LLGO_ON,&
-     & PQENH5,   PGEOH5,   PAPH5,&
-     & PQHFL5,   PAHFS5,&
-     & PQEN5,    PGEO5,&
+     & PQENH5,   PGEOH5,   PAPH5,    PGEO5,&
      & PUEN5,    PVEN5,&
-     & PTU5,     PQU5,     PLU5,     PUU5,      PVU5,&
-     & ZSENH5,   ZWU2H5,   ZSUH5,&
-     & pbuoh5,   pwubase5, PLGLAC5,  PQPRCV5,&
-     & KLAB,     LDCUM,    LDSC,     KCBOT,&
-     & KBOTSC,   KCTOP,    KSTUP,&
-     & PQENH,    PGEOH,    PAPH,&
-     & PQHFL,    PAHFS,&
-     & PQEN,     PGEO,&
+     & ZTU5,     ZQU5,     ZLU5,     ZUU5,      ZVU5,&
+     & ZSENH5,   ZZWU2H5,  ZZSUH5,&
+     & ZBUOH5,   ZLGLAC5,  ZQPRCV5,&
+     & ILAB,     LLCUM,    LLSC,     ICBOT,&
+     & IBOTSC,   ICTOP,    ISTUP,&
+     & PQENH,    PGEOH,    PAPH,     PGEO,&
      & PUEN,     PVEN,&
-     & PTU,      PQU,      PLU,      PUU,      PVU,&
-     & ZSENH,    ZWU2H,    ZSUH,&
-     & pbuoh,    pwubase,  PLGLAC,   PQPRCV )  
+     & ZTU,      ZQU,      ZLU,      ZUU,      ZVU,&
+     & ZSENH,    ZZWU2H,   ZZSUH,&
+     & ZBUOH,    ZLGLAC,   ZQPRCV ) 
+ 
+    DO JL=KIDIA,KFDIA
+      IF (LLCUM(JL)) THEN
+        ZDEPTH5=(PAPH5(JL,ICBOT(JL))-PAPH5(JL,ICTOP(JL)))
+        IF ((IKSTART == KLEV-1 .AND. ZDEPTH5 <  RDEPTHS2) .OR. &
+          & (IKSTART  < KLEV-1 .AND. ZDEPTH5 >= RDEPTHS2)) THEN
+          DO JKK=1,KLEV
+            PTU5(JL,JKK)=ZTU5(JL,JKK)
+            PTU (JL,JKK)=ZTU (JL,JKK)
+            PQU5(JL,JKK)=ZQU5(JL,JKK)
+            PQU (JL,JKK)=ZQU (JL,JKK)
+            PLU5(JL,JKK)=ZLU5(JL,JKK)
+            PLU (JL,JKK)=ZLU (JL,JKK)
+            PUU5(JL,JKK)=ZUU5(JL,JKK)
+            PUU (JL,JKK)=ZUU (JL,JKK)
+            PVU5(JL,JKK)=ZVU5(JL,JKK)
+            PVU (JL,JKK)=ZVU (JL,JKK)
+            ZWU2H5(JL,JKK)=ZZWU2H5(JL,JKK)
+            ZWU2H (JL,JKK)=ZZWU2H (JL,JKK)
+            ZSUH5(JL,JKK)=ZZSUH5(JL,JKK)
+            ZSUH (JL,JKK)=ZZSUH (JL,JKK)
+            PBUOH5(JL,JKK)=ZBUOH5(JL,JKK)
+            PBUOH (JL,JKK)=ZBUOH (JL,JKK)
+            PLGLAC5(JL,JKK)=ZLGLAC5(JL,JKK)
+            PLGLAC (JL,JKK)=ZLGLAC (JL,JKK)
+            PQPRCV5(JL,JKK)=ZQPRCV5(JL,JKK)
+            PQPRCV (JL,JKK)=ZQPRCV (JL,JKK)
+            KLAB(JL,JKK)=ILAB(JL,JKK)
+          ENDDO
+          LDCUM(JL)=LLCUM(JL)
+          LDSC(JL)=LLSC(JL)
+          KCBOT(JL)=ICBOT(JL)
+          KBOTSC(JL)=IBOTSC(JL)
+          KCTOP(JL)=ICTOP(JL)
+          KSTUP(JL)=ISTUP(JL)
+          IF (IKSTART < KLEV-1) LLFOUND_CV(JL)=.TRUE.
+        ENDIF
+      ENDIF
+    ENDDO
 
     LL_LDO_ASC=.FALSE.
 
@@ -500,7 +659,7 @@ ENDDO
 
 ! Set flag for mid-level convection in simplified scheme
 
-IF (LMFMID) THEN
+IF (LMFMID2) THEN
   DO JL=KIDIA,KFDIA
     IF (LDCUM(JL).AND.LLMID(JL)) KTYPE(JL)=3
   ENDDO

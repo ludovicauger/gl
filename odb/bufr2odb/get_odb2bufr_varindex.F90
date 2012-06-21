@@ -47,11 +47,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odb_module
 USE odb2bufr_varindex_module
+USE init_module
 
 implicit none
 
 INTEGER(KIND=JPIM), intent(in)  :: h
-
+INTEGER(KIND=JPIM)              :: i
+CHARACTER(LEN=4)                :: c_up_no
 INTEGER(KIND=JPIM)              :: rc
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -89,6 +91,7 @@ hdrname(25)='satname_1@hdr'
 hdrname(26)='satname_2@hdr'
 
 
+
 rc = ODB_varindex(h, 'fb_gethdr',hdrname(1:hdrlen), hdridx(1:hdrlen))
 
 i_subtype       = hdridx(1)
@@ -117,7 +120,6 @@ i_sensor        = hdridx(23)
 i_satinst       = hdridx(24)
 i_satname_1     = hdridx(25)
 i_satname_2     = hdridx(26)
-
 
 
 
@@ -190,44 +192,20 @@ m_fg_error        = errstatidx( 5)
 
 !-- Get ODBtable components for update
 
-update_1name=' '
-update_1name( 1)='initial@update_1'
-update_1name( 2)='hires@update_1'
-update_1name( 3)='lores@update_1'
-update_1name( 4)='final@update_1'
-
-rc = ODB_varindex(h, 'fb_getupdate_1', update_1name(1:update_1len), update_1idx(1:update_1len))
-
-k_initial= update_1idx(1)
-k_hires  = update_1idx(2)
-k_lores  = update_1idx(3)
-k_final  = update_1idx(4)
-
-update_2name=' '
-update_2name( 1)='initial@update_2'
-update_2name( 2)='hires@update_2'
-update_2name( 3)='lores@update_2'
-update_2name( 4)='final@update_2'
-
-rc = ODB_varindex(h, 'fb_getupdate_2', update_2name(1:update_2len), update_2idx(1:update_2len))
-
-l_initial= update_2idx(1)
-l_hires  = update_2idx(2)
-l_lores  = update_2idx(3)
-l_final  = update_2idx(4)
-
-update_3name=' '
-update_3name( 1)='initial@update_3'
-update_3name( 2)='hires@update_3'
-update_3name( 3)='lores@update_3'
-update_3name( 4)='final@update_3'
-
-rc = ODB_varindex(h, 'fb_getupdate_3', update_3name(1:update_3len), update_3idx(1:update_3len))
-
-n_initial= update_3idx(1)
-n_hires  = update_3idx(2)
-n_lores  = update_3idx(3)
-n_final  = update_3idx(4)
+ updatename=' '
+ do i=1,number_of_updates
+  c_up_no=' '
+  write(c_up_no,'(i4)') i
+  updatename(1,i)='initial@update_'//trim(adjustl(c_up_no))
+  updatename(2,i)='hires@update_'//trim(adjustl(c_up_no))
+  updatename(3,i)='lores@update_'//trim(adjustl(c_up_no))
+  updatename(4,i)='final@update_'//trim(adjustl(c_up_no))
+  rc = ODB_varindex(h, 'fb_getupdate_'//trim(adjustl(c_up_no)),updatename(1:updatelen,i),updateidx(1:updatelen,i))
+  m_update(1,i)=updateidx(1,i)
+  m_update(2,i)=updateidx(2,i)
+  m_update(3,i)=updateidx(3,i)
+  m_update(4,i)=updateidx(4,i)
+ end do
 
 
 !   satobname=' '

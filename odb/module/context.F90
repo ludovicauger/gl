@@ -42,29 +42,31 @@ INTEGER(KIND=JPIM), parameter :: JPMAX_TSTAMP = 4
 TYPE context_t
 !--  SEQUENCE
   CHARACTER(len=maxvarlen) :: name            ! the view name
-  INTEGER(KIND=JPIM)                :: handle          ! the unique view handle (when implemented)
+  INTEGER(KIND=JPIM)       :: handle          ! the unique view handle (when implemented)
   logical                  :: execute         ! will the view be really executed (SELECTed)
   logical                  :: processed       ! has data been collected for this view ?
   logical                  :: putdb           ! flag whether to put data back to database at all
   logical                  :: swapout         ! after use, swapout tables associated with the view 
   logical                  :: swapout_save    ! If .T., will also save the swapped out data
-  INTEGER(KIND=JPIM)                :: get_count       ! No. of ODB_get()'s performed
-  INTEGER(KIND=JPIM)                :: put_count       ! No. of ODB_put()'s performed
-  INTEGER(KIND=JPIM)                :: mlnkh2b         ! create MLNKH2B-vector with a view specified here
-  INTEGER(KIND=JPIM)                :: ncase           ! array to be allocated (ROBHDR, MOBHDR, ...)
-  INTEGER(KIND=JPIM)                :: nra             ! current no. of rows allocated
-  INTEGER(KIND=JPIM)                :: nrows           ! current no. of rows in use (<= nra)
-  INTEGER(KIND=JPIM)                :: ncols           ! current no. of cols in use
-  INTEGER(KIND=JPIM)                :: nghost          ! Additional "ghost" columns that are not part of the view
-  INTEGER(KIND=JPIM)                :: kset            ! kset
-  INTEGER(KIND=JPIM)                :: tslot           ! time slot
-  INTEGER(KIND=JPIM)                :: obstype         ! obs. type
-  INTEGER(KIND=JPIM)                :: codetype        ! code type
-  INTEGER(KIND=JPIM)                :: sensor          ! sensor number
-  INTEGER(KIND=JPIM)                :: hdr_min         ! minimum hdr row (#hdr)
-  INTEGER(KIND=JPIM)                :: hdr_max         ! maximum hdr row (#hdr)
-  INTEGER(KIND=JPIM)                :: all             ! all = 1 : ECMASCR => ECMA ; all=0 : ECMA => CCMA
-  REAL(KIND=JPRB), POINTER          :: mdbaddr(:)      ! Fixed addresses to the MDB-pointers
+  logical                  :: addview_abort   ! If .F., will NOT abort in ODB_addview, when SQL is missing
+  logical                  :: create_mbodyjobs! Create / do not create MBODYJOBS-vector (default = .FALSE.)
+  INTEGER(KIND=JPIM)       :: get_count       ! No. of ODB_get()'s performed
+  INTEGER(KIND=JPIM)       :: put_count       ! No. of ODB_put()'s performed
+  INTEGER(KIND=JPIM)       :: mlnkh2b         ! create MLNKH2B-vector with a view specified here
+  INTEGER(KIND=JPIM)       :: ncase           ! array to be allocated (ROBHDR, MOBHDR, ...)
+  INTEGER(KIND=JPIM)       :: nra             ! current no. of rows allocated
+  INTEGER(KIND=JPIM)       :: nrows           ! current no. of rows in use (<= nra)
+  INTEGER(KIND=JPIM)       :: ncols           ! current no. of cols in use
+  INTEGER(KIND=JPIM)       :: nghost          ! Additional "ghost" columns that are not part of the view
+  INTEGER(KIND=JPIM)       :: kset            ! kset
+  INTEGER(KIND=JPIM)       :: tslot           ! time slot
+  INTEGER(KIND=JPIM)       :: obstype         ! obs. type
+  INTEGER(KIND=JPIM)       :: codetype        ! code type
+  INTEGER(KIND=JPIM)       :: sensor          ! sensor number
+  INTEGER(KIND=JPIM)       :: hdr_min         ! minimum hdr row (#hdr)
+  INTEGER(KIND=JPIM)       :: hdr_max         ! maximum hdr row (#hdr)
+  INTEGER(KIND=JPIM)       :: all             ! all = 1 : ECMASCR => ECMA ; all=0 : ECMA => CCMA
+  REAL(KIND=JPRB), POINTER :: mdbaddr(:)      ! Fixed addresses to the MDB-pointers
   logical, POINTER         :: colget(:)       ! get only the column (indices) that have value of .TRUE.
   logical, POINTER         :: colput(:)       ! put back only the column (indices) that have value of .TRUE.
   CHARACTER(len=maxvarlen), POINTER :: fetch_col(:)  ! Columns to be fetched; say 'seqno@hdr' (default=ALL)
@@ -77,17 +79,17 @@ END TYPE context_t
 
 TYPE ctx_t
 !--  SEQUENCE
-  INTEGER(KIND=JPIM)                :: master         ! Master view no. (normally #1)
-  INTEGER(KIND=JPIM)                :: hashid         ! Hash id returned by the ctxreg()
-  INTEGER(KIND=JPIM)                :: version        ! Version no. (say NUPTRA etc. or 1,2,3th version)
+  INTEGER(KIND=JPIM)       :: master         ! Master view no. (normally #1)
+  INTEGER(KIND=JPIM)       :: hashid         ! Hash id returned by the ctxreg()
+  INTEGER(KIND=JPIM)       :: version        ! Version no. (say NUPTRA etc. or 1,2,3th version)
   character(len=dbnamelen) :: dbname         ! Database in concern
   character(len=maxvarlen) :: retrieval      ! Retrieval in concern
   character(len=maxvarlen) :: PEvar          ! PE-variable in some rare cases
   logical                  :: activated      ! Has addview been executed ?
   logical                  :: needs_poolmask ! Whether poolmasking is applicable at all
-  INTEGER(KIND=JPIM)                :: poolno         ! Pool number in concern (typically -1)
-  INTEGER(KIND=JPIM)                :: replicate_PE   ! Data replication across PEs
-  INTEGER(KIND=JPIM)                :: numview        ! No. of views in retrieval
+  INTEGER(KIND=JPIM)       :: poolno         ! Pool number in concern (typically -1)
+  INTEGER(KIND=JPIM)       :: replicate_PE   ! Data replication across PEs
+  INTEGER(KIND=JPIM)       :: numview        ! No. of views in retrieval
   TYPE(context_t), POINTER :: view(:)        ! List of contexts
 END TYPE ctx_t
 

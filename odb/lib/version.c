@@ -3,16 +3,22 @@
 
 /* Keeps track of ODB-version */
 
-#include "odb.h"
+#include "alloc.h"
+#include "magicwords.h"
 
-PUBLIC const char *
+#define VERSION_MAJOR 32     /* A positive integer; Number(s) after possible decimal point are ignored */
+#define VERSION_MINOR 0.000  /* Four digits precision (e.q. 2.068) here, please */
+			     /* Please make also sure the last digit is between 1 and 9 i.e. not 0 */
+
+const char *
 codb_versions_(double *major, double *minor)
 {
-  /* Keep the following consistent with the 2 following values below, please !! */
-  static const char cycle_str[] = "CY31R0.0"; 
-  const double Version_Major = 31;
-  const double Version_Minor = 0.0; /* Two digits precision (X.Y) here, please !! */
-  if (major) *major = Version_Major;
-  if (minor) *minor = Version_Minor;
-  return cycle_str;
+  static char *cycle_str = NULL;
+  if (!cycle_str) { /* first time */
+    ALLOC(cycle_str, 20);
+    sprintf(cycle_str, "CY%.0fR%.4g", (double)VERSION_MAJOR, (double)VERSION_MINOR);
+  }
+  if (major) *major = (int)VERSION_MAJOR;
+  if (minor) *minor = VERSION_MINOR;
+  return (const char *)cycle_str;
 }

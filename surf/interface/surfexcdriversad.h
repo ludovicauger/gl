@@ -1,8 +1,8 @@
 SUBROUTINE SURFEXCDRIVERSAD  ( &
  &   KIDIA, KFDIA, KLON, KLEVS, KTILES, KSTEP &
- & , PTSTEP, PRVDIFTS, LDNOPERT &
+ & , PTSTEP, PRVDIFTS, LDNOPERT, LDKPERT &
 ! input data, non-tiled
- & , KTVL, KTVH &
+ & , KTVL, KTVH, PCVL, PCVH &
  & , PUMLEV5, PVMLEV5 , PTMLEV5, PQMLEV5, PAPHMS5, PGEOMLEV5, PCPTGZLEV5 &
  & , PSST   , PTSKM1M5, PCHAR  , PSSRFL5, PTICE5 , PTSNOW5  &
  & , PWLMX5 &
@@ -74,9 +74,12 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !    Reals (In):
 !      PTSTEP   :    Timestep
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
+!      PCVL     :    Low vegetation fraction
+!      PCVH     :    High vegetation fraction
 
 !  Logical:
 !      LDNOPERT :    TRUE when no perturbations is required for surface arrays
+!      LDKPERT  :    TRUE when pertubations of exchange coefficients are used
 
 !*      Reals with tile index (In): 
 !  Trajectory  Perturbation  Description                               Unit
@@ -178,10 +181,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
 LOGICAL           ,INTENT(IN)    :: LDNOPERT
+LOGICAL           ,INTENT(IN)    :: LDKPERT
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
-
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV5(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV5(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV5(:)

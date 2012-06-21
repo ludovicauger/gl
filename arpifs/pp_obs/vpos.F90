@@ -7,7 +7,9 @@ SUBROUTINE VPOS(CDCONF,KST,KEND,KSTGLO,                                   &
  & LDI,   PI,   LDIDER,   PIL,  PIM,  LDA,   PA,   LDADER,   PAL,  PAM,   &
  & LDS,   PS,   LDSDER,   PSL,  PSM,  LDR,   PR,   LDRDER,   PRL,  PRM,   &
  & LDGR,  PGR,  LDGRDER,  PGRL, PGRM, LDTKE, PTKE, LDTKEDER, PTKEL,PTKEM, &
- & LDO3,  PO3,  LDO3DER,  PO3L, PO3M, LDAERO,PAERO,LDEXT,    PEXT, LDEXTDER,&
+ & LDO3,  PO3,  LDO3DER,  PO3L, PO3M, &
+ & LDUD, PUAL,    PUOM,   LDDD, PDAL,  PDOM, LDUEN, PUEN, LDUNEBH,PUNEBH, & 
+ & LDAERO,PAERO,LDGRG,PGRG,LDGHG,PGHG,LDTRAC,PTRAC,LDEXT, PEXT, LDEXTDER, &
  & PEXTL, PEXTM,POROG,PRCORI,PGM,POROGL,POROGM)  
 
 !**** *VPOS*  - VERTICAL POST-PROCESSING - FULL POS
@@ -69,8 +71,22 @@ SUBROUTINE VPOS(CDCONF,KST,KEND,KSTGLO,                                   &
 ! PO3          : Ozone
 ! LDO3DER      : .TRUE. if ozone derivatives present
 ! PO3L,PO3M    : Ozone longitudinal/x and meridional/y derivatives
+! LDUD         : .TRUE. if prognostic updraught 
+! PUOM, PUAL   : ud velocity and mesh fraction
+! LDDD         : .TRUE. if prognostic downdraught 
+! PUOM, PUAL   : dd velocity and mesh fraction
+! LDUEN        : .T. if updraught prognostic entrainment
+! PUEN         : updraught prognostic entrainment
+! LDUNEBH      : .T. if updraught pseudo historic cloud fraction
+! PUNEBH       :  updraught pseudo historic cloud fraction
 ! LDAERO       : .TRUE. if aerosols present
 ! PAERO        : Aerosols
+! LDGRG        : .TRUE. if GRG  present
+! PGRG         : GEMS GRG 
+! LDGHG        : .TRUE. if greenhouse gases present
+! PGHG         : Greenhouse Gases
+! LDTRAC       : .TRUE. if diagnostic tracers present
+! PTRAC        : Diagnostic tracers
 ! LDEXT        : .TRUE. if extra fields present
 ! PEXT         : Extra fields
 ! LDEXTDER     : .TRUE. if extra fields derivatives present
@@ -120,35 +136,38 @@ SUBROUTINE VPOS(CDCONF,KST,KEND,KSTGLO,                                   &
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      R. Engelen      15-Mar-2005 Greenhouse Gases
 !        A. Untch      15-Mar-2005 Aerosols
+!        J. Flemming   11-Apr-2005 Aerosol replaced with GRG
 !    G. Hello     : 05-01-26 arome gfl
 !    R. El Ouaraini & R. El Khatib : 05-07-28 Full-pos of CUF fields
+!    M. Bellus    : 29-Sep-2006 Prognostic convection and MAC scheme (ALARO-0)
+!    S. Serrar    : 07-09-2006 include tracers used for diagnostics only (GEMS)
+!        M.Hamrud      01-Jul-2006 Revised surface fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LFPART2
-USE YOMDIM   , ONLY :    NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB
-USE YOMDPHY  , ONLY : NGP      ,NVRS     ,NVSF     ,NVEXTR   ,NCEXTR
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMPHY   , ONLY : LMPHYS
-USE YOMGPPB  , ONLY : GPPBUF
-USE PTRGP0   , ONLY : MRESVR0  ,MTRENU0  ,MFSNNU0  ,MWRENU0
 USE YOMCST   , ONLY : RG
 USE YOMSTA   , ONLY : RDTDZ1   ,NLEXTRAP
 USE YOMGEM   , ONLY : VBH      ,VAH
-USE PTRGPD   , ONLY : MVVHV    ,MVFZ0F   ,MVVSAB   ,&
- & MVFITM   ,MVVZ0H   ,MVFVEG   ,MVVIVEG  ,MVVARG   ,MVVD2 ,&
- & MVARSF   ,MVEXTRA  
 USE YOMXFUB  , ONLY : XFUBUF
 USE YOMXFU   , ONLY : NFDXFU
 USE PTRXFU   , ONLY : MXRHCLS   ,MXTCLS  ,MXUCLS   ,MXVCLS
 USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
 USE YOMVPOS  , ONLY : XFPLEV   ,NXFPLEV
 USE YOMOMPDIST , ONLY : GPP
-USE YOM_YGFL , ONLY : NGFL_EXT, NAERO
+USE YOM_YGFL , ONLY : NGFL_EXT, NAERO, NGHG, NGRG, NTRAC
+USE SURFACE_FIELDS , ONLY : SP_RR, YSP_RR,&
+ & SD_VF, YSD_VF, SD_VV, YSD_VV, SD_XA, SP_SG, YSP_SG
 USE YOMMCUF  , ONLY : RMCUFGP1  ,RMCUFGP2  ,RMCUFGP3  ,RMCUFGP4  ,RMCUFGP5
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -216,8 +235,24 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(NPROMA,NFLEVG)
 LOGICAL                          :: LDO3DER ! Argument NOT used
 REAL(KIND=JPRB)                  :: PO3L(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PO3M(NPROMA,NFLEVG) ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDUD
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUAL(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUOM(NPROMA,NFLEVG)
+LOGICAL           ,INTENT(IN)    :: LDDD
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDAL(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDOM(NPROMA,NFLEVG)
+LOGICAL           ,INTENT(IN)    :: LDUEN
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN(NPROMA,NFLEVG)
+LOGICAL           ,INTENT(IN)    :: LDUNEBH
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUNEBH(NPROMA,NFLEVG)
 LOGICAL           ,INTENT(IN)    :: LDAERO(NAERO)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERO(NPROMA,NFLEVG,NAERO)
+LOGICAL           ,INTENT(IN)    :: LDGRG(NGRG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGRG(NPROMA,NFLEVG,NGRG)
+LOGICAL           ,INTENT(IN)    :: LDGHG(NGHG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGHG(NPROMA,NFLEVG,NGHG)
+LOGICAL           ,INTENT(IN)    :: LDTRAC(NTRAC)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRAC(NPROMA,NFLEVG,NTRAC)
 LOGICAL           ,INTENT(IN)    :: LDEXT(NGFL_EXT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXT(NPROMA,NFLEVG,NGFL_EXT)
 LOGICAL           ,INTENT(IN)    :: LDEXTDER(NGFL_EXT) ! Argument NOT used
@@ -228,14 +263,16 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KEND)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KEND) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KEND) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(KEND) 
-INTEGER(KIND=JPIM) :: IEXTPTR, JROF, IMSFROST0, IPCT, IBL
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: JROF, IPCT, IBL
 
 REAL(KIND=JPRB) :: ZDTDZSG    ! dT/g.dZ
 
 REAL(KIND=JPRB) :: ZTSO(NPROMA)           ! Output surface temperature
 REAL(KIND=JPRB) :: ZIOROG(NPROMA)         ! Interpolated surface geopotential
 REAL(KIND=JPRB) :: ZTSI(NPROMA)           ! Interpolated surface temperature
-REAL(KIND=JPRB) :: ZGPP(NPROMA,0:NGP)     ! Surface gripoint fields
 REAL(KIND=JPRB) :: ZXFU(NPROMA,0:NFDXFU)  ! Instantaneous fields
 REAL(KIND=JPRB) :: ZAUX(NPROMA,NFPAUXB)   !
 REAL(KIND=JPRB) :: ZOROG(NPROMA),ZOROGL(NPROMA),ZOROGM(NPROMA)
@@ -243,6 +280,8 @@ REAL(KIND=JPRB) :: ZRCORI(NPROMA),ZGM(NPROMA)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZIPH(:,:), ZIPF(:,:), ZTSEA(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "ctstar.intfb.h"
 #include "gppre.intfb.h"
@@ -253,20 +292,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('VPOS',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    PREPARATIONS
 !              ------------
 
-IF (LHOOK) CALL DR_HOOK('VPOS',0,ZHOOK_HANDLE)
 IPCT=1
 
 IBL=(KSTGLO-1)/NPROMA+1
 
-IEXTPTR=1
 ZDTDZSG=RDTDZ1/RG
 
-IF (NGP > 0) THEN
-  CALL SC2RDG(GPPBUF,IPCT,KSTGLO,KST,KEND,ZGPP(1:NPROMA,1:NGP))
-ENDIF
 
 DO JROF=KST,KEND
   ZOROG (JROF)=POROG (JROF)
@@ -275,7 +313,7 @@ DO JROF=KST,KEND
   ZOROGL(JROF)=POROGL(JROF)
   ZOROGM(JROF)=POROGM(JROF)
   IF (LFPART2) THEN
-    ZIOROG(JROF)=ZGPP(JROF,MVARSF-1+NVSF)
+    ZIOROG(JROF)=SD_VF(JROF,YSD_VF%YFP1%MP,IBL)
   ELSE
     ZIOROG(JROF)=ZOROG(JROF)
   ENDIF
@@ -284,11 +322,11 @@ ENDDO
 IF (LMPHYS) THEN
   DO JROF=KST,KEND
     IF (LFPART2) THEN
-      ZTSI(JROF)=ZGPP(JROF,MRESVR0-1+NVRS)
+      ZTSI(JROF)=SP_RR(JROF,YSP_RR%YFP1%MP0,IBL)
     ELSE
-      ZTSI(JROF)=ZGPP(JROF,MTRENU0)
+      ZTSI(JROF)=SP_RR(JROF,YSP_RR%YT%MP0,IBL)
     ENDIF
-    ZTSO(JROF)=ZGPP(JROF,MTRENU0)
+    ZTSO(JROF)=SP_RR(JROF,YSP_RR%YT%MP0,IBL)
   ENDDO
 ELSE
 ! ECMWF: only one T profile
@@ -312,10 +350,6 @@ ELSE
   DEALLOCATE(ZTSEA)
 ENDIF
 
-IF ( NVEXTR > 0.AND.NCEXTR > 0 ) THEN
-  IEXTPTR=MVEXTRA
-ENDIF
-
 IF (NFDXFU > 0) THEN
   CALL SC2RDG(XFUBUF,IPCT,KSTGLO,KST,KEND,ZXFU(1:NPROMA,1:NFDXFU))
 ENDIF
@@ -326,20 +360,25 @@ ENDIF
 CALL POS(CDCONF,KST,KEND,XFPLEV,NXFPLEV,KSTGLO,FPVALH,FPVBH,NFPLEV,ZIOROG,ZTSI,ZTSO, &
  & PU,PUL,PVID,PV,PVL,PVOR,PT,PTL,PTM,LDQ,PQ,LDQDER,PQL,PQM,LDL,PL,LDI,PI,    &
  & LDS,PS,LDR,PR,LDGR,PGR,LDTKE,PTKE,&
- & PSP,PSPL,PSPM,LDEXT,PEXT,LDEXTDER,PEXTL,PEXTM,LDA,PA,LDO3,PO3,LDAERO,PAERO,&
+ & PSP,PSPL,PSPM,LDEXT,PEXT,LDEXTDER,PEXTL,PEXTM,LDA,PA,LDO3,PO3,&
+ & LDUD, PUAL, PUOM, LDDD, PDAL, PDOM, LDUEN, PUEN, LDUNEBH, PUNEBH,&
+ & LDAERO,PAERO,LDGHG,PGHG,LDTRAC,PTRAC,LDGRG,PGRG,&
  & PSPD,PSVD,PEV,ZOROG,ZRCORI,ZGM,ZOROGL,ZOROGM,GPP(1,1,IBL),NFPGT1,ZAUX,     &
- & NFPAUXB,ZGPP(1,IEXTPTR),RMCUFGP1(KSTGLO),RMCUFGP2(KSTGLO),RMCUFGP3(KSTGLO),&
+ & NFPAUXB,SD_XA(1,1,1,IBL),RMCUFGP1(KSTGLO),RMCUFGP2(KSTGLO),RMCUFGP3(KSTGLO),&
  & RMCUFGP4(KSTGLO),RMCUFGP5(KSTGLO))  
 
 !*       5.    PERFORM PHYSICO-DYNAMIC POST-PROCESSING OVER THE MODEL SURFACE
 !              --------------------------------------------------------------
 
-IMSFROST0=MWRENU0+2
 CALL PHYMFPOS(NPROMA,KST,KEND,ZOROG,ZGM,PU,PV,PT,LDQ,PQ,LDL,PL,LDI,PI,LDR, &
- & PR,LDS,PS,LDGR,PGR,PSP,ZGPP(1,MTRENU0),ZGPP(1,MFSNNU0),ZGPP(1,MWRENU0), &
- & ZGPP(1,IMSFROST0),ZGPP(1,MVVHV),  ZGPP(1,MVFZ0F), ZGPP(1,MVFITM),       &
- & ZGPP(1,MVVZ0H),ZGPP(1,MVFVEG), ZGPP(1,MVVIVEG),ZGPP(1,MVVARG),          &
- & ZGPP(1,MVVD2),ZGPP(1,MVVSAB),ZXFU(1,MXTCLS),ZXFU(1,MXRHCLS),            &
+ & PR,LDS,PS,LDGR,PGR,PSP,SP_RR(1,YSP_RR%YT%MP0,IBL),&
+ & SP_SG(1,YSP_SG%YF%MP0,IBL),SP_RR(1,YSP_RR%YW%MP0,IBL), &
+ & SP_RR(1,YSP_RR%YRR(4)%MP0,IBL),SD_VV(1,YSD_VV%YHV%MP,IBL),  &
+ & SD_VF(1,YSD_VF%YZ0F%MP,IBL), SD_VF(1,YSD_VF%YITM%MP,IBL),       &
+ & SD_VV(1,YSD_VV%YZ0H%MP,IBL),SD_VF(1,YSD_VF%YVEG%MP,IBL), &
+ & SD_VV(1,YSD_VV%YIVEG%MP,IBL),SD_VV(1,YSD_VV%YARG%MP,IBL),          &
+ & SD_VV(1,YSD_VV%YD2%MP,IBL),SD_VV(1,YSD_VV%YSAB%MP,IBL),&
+ & ZXFU(1,MXTCLS),ZXFU(1,MXRHCLS),            &
  & ZXFU(1,MXUCLS), ZXFU(1,MXVCLS),ZAUX,NFPAUXB,GPP(1,1,IBL),NFPGT1)  
 
 !*       6.    WRITE OUT GRIDPOINT FIELDS INTO BUFFERS/WORKFILES

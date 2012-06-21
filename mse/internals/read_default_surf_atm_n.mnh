@@ -36,7 +36,7 @@
 USE MODE_POS_SURF
 !
 USE MODI_GET_LUOUT
-USE MODI_GET_DEFAULT_NAM_n
+USE MODI_OPEN_NAMELIST
 !
 USE MODN_SURF_ATM_n
 USE MODN_CHS_ORILAM
@@ -58,7 +58,7 @@ INTEGER           :: ILUDES         ! .des file logical unit
 !-------------------------------------------------------------------------------
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
-CALL GET_DEFAULT_NAM_n(HPROGRAM,'READ ',ILUDES)
+CALL OPEN_NAMELIST(HPROGRAM,'READ  ',ILUDES)
 !
 IF (ILUDES==0) RETURN
 !

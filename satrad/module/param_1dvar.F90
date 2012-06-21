@@ -27,7 +27,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
                    8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0/),(/JPTSERIES,JPTSUBTYPE/))
 
       ! Maximum number of satellite series used
-      INTEGER(KIND=JPIM), PARAMETER :: JPTSERIES_USED = 6
+      INTEGER(KIND=JPIM), PARAMETER :: JPTSERIES_USED = 10
       ! Maximum number of satellites used per series
       INTEGER(KIND=JPIM), PARAMETER :: JPTSATID_USED   = 10
       ! Maximum number of subtypes used per series
@@ -47,7 +47,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       INTEGER(KIND=JPIM), PARAMETER :: JPTNPWC = 3    ! Number of PWC layers
       INTEGER(KIND=JPIM), PARAMETER :: JPRED   = 8    ! Maximum number of bias predictors+1
       INTEGER(KIND=JPIM), PARAMETER :: JBAND   = 18   ! Max number of scan bands
-      INTEGER(KIND=JPIM), PARAMETER :: JPSCAN  = 30   ! Max number of scan positions
+      INTEGER(KIND=JPIM), PARAMETER :: JPSCAN  = 60   ! Max number of scan positions
       INTEGER(KIND=JPIM), PARAMETER :: N1DIN   = 110  ! Length of 1DVAR input vector(data)
       INTEGER(KIND=JPIM), PARAMETER :: N1DOUT  = 450  ! Length of 1DVAR output vector
       INTEGER(KIND=JPIM), PARAMETER :: IOFS    = JPRTLEV*3 ! Offset to surface values

@@ -19,6 +19,7 @@ MODULE TRAJECTORY
 !        G. Desroziers and K. Yessad (sept 2005):
 !         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !         - adapt option LTRAJHR to METEO-FRANCE configurations.
+!        M.Hamrud      01-Jul-2006  Revised surface fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -32,10 +33,9 @@ USE YOMNMIA,ONLY: NITNMI
 USE YOMDYN, ONLY: TSTEP
 USE YOMVAR, ONLY: MUPTRA, NUPTRA
 USE YOMLUN, ONLY: NULOUT
-USE YOMGRB, ONLY: NGRBSTL1, NGRBSTL2, NGRBSTL3, NGRBSTL4, &
- & NGRBSWL1, NGRBSWL2, NGRBSWL3, NGRBSWL4, &
- & NGRBSD, NGRBASN, NGRBRSN, NGRBTSN, NGRBSKT, NGRBSRC, &
- & NGRBQ, NGRBO3, NGRBLNSP  
+USE YOM_YGFL , ONLY : YGFL,YGFLC
+USE SURFACE_FIELDS, ONLY : NSTRAJGRIB
+USE YOMGRB, ONLY:  NGRBLNSP  
 USE grib_header_def
 
 USE TRAJ_DATA, ONLY: LTRAJSAVE, LTRAJSLAG, LTRAJPHYS, LTRAJCST,&
@@ -61,7 +61,7 @@ PUBLIC LTRAJSAVE, LTRAJSLAG, LTRAJPHYS, LTRAJCST, &
  & ALLOCATE_TRAJECTORY, DEALLOCATE_TRAJECTORY, &
  & READ_TRAJECTORY, &
  & STORE_TRAJ_MAIN, GET_TRAJ_SPEC, GET_TRAJ_GRID, &
- & STORE_TRAJ_SFC, STORE_TRAJ_CST, GET_TRAJ_SFC, &
+ & STORE_TRAJ_SFC, STORE_TRAJ_CST, GET_TRAJ_SFC, FORCE_SFC_TRAJ,&
  & STORE_TRAJ_PHYS, GET_TRAJ_PHYS, &
  & STORE_TRAJ_SLAG, GET_TRAJ_SLAG, &
  & NGP5, MTRAJSFC, NTRAJ_CST, MTRAJCST, LPRTTRAJ, LTRAJRESET
@@ -187,6 +187,7 @@ END SUBROUTINE READ_TRAJECTORY
 SUBROUTINE INIT_TRAJECTORY
 
 INTEGER(KIND=JPIM) :: itsteplr,itstephr,itime,i,jupdate,ifirst,ilast
+INTEGER(KIND=JPIM) :: JGFL, IFLDS3D
 CHARACTER(LEN=9) :: CL_CFILE
 CHARACTER(LEN=11) :: clupd_file
 CHARACTER(LEN=2) :: clupdate
@@ -227,11 +228,6 @@ IF (LTRAJHR) THEN
 
   IF (LTRAJHR_SURF.AND.(.NOT.LARPEGEF_TRAJHR)) THEN
 
-    ! ky: this part seems to match the list of surface fields
-    !     required in the ECMWF physics (and present in the ECMWF
-    !     GRIB files), but it has to be updated in the future for the list
-    !     of fields used in the MF physics and present in the ARPEGE files.
-
     CALL allocate_grib_header(traj_grib)
 
     !   Headers for grid point fields
@@ -240,24 +236,11 @@ IF (LTRAJHR) THEN
     CL_CFILE='lowres_gg'
     CALL init_grib_header(CL_CFILE,.true.,traj_grib)
 
-    ALLOCATE(mtype_surf_traj(14))
-    mtype_surf_traj( 1)=NGRBSTL1 ! for MTSLNU5 (Surface temperature level 1)
-    mtype_surf_traj( 2)=NGRBSTL2
-    mtype_surf_traj( 3)=NGRBSTL3
-    mtype_surf_traj( 4)=NGRBSTL4
-    mtype_surf_traj( 5)=NGRBSWL1 ! for MQLINU5 (Volumetric soil water layer 1)
-    mtype_surf_traj( 6)=NGRBSWL2
-    mtype_surf_traj( 7)=NGRBSWL3
-    mtype_surf_traj( 8)=NGRBSWL4
-    mtype_surf_traj( 9)=NGRBSD   ! for MFSNNU5 (Snow depth)
-    mtype_surf_traj(10)=NGRBASN  ! for MASNU5  (Snow albedo)
-    mtype_surf_traj(11)=NGRBRSN  ! for MRSNU5  (Snow density)
-    mtype_surf_traj(12)=NGRBTSN  ! for MTSNU5  (Temperature of snow layer)
-    mtype_surf_traj(13)=NGRBSKT  ! for MTRENU5 (Skin temperature)
-    mtype_surf_traj(14)=NGRBSRC  ! for MWRENU5 (Skin reservoir content)
-
+    ALLOCATE(mtype_surf_traj(NGP5))
+    mtype_surf_traj(:) = NSTRAJGRIB(1:NGP5)
   ENDIF
 
+! BEN - LTRAJHR_ALTI=.true. by default when LECMWF=.true.
   IF (LTRAJHR_ALTI) THEN
 
     IF (.NOT.LARPEGEF_TRAJHR) THEN
@@ -292,11 +275,29 @@ IF (LTRAJHR) THEN
     !==================================================================
 
     IF (.NOT.LARPEGEF_TRAJHR) THEN
-      ALLOCATE(mtype_main3_traj(2))
+
       ALLOCATE(mtype_main2_traj(1)) 
-      mtype_main3_traj(1)=NGRBQ  
-      mtype_main3_traj(2)=NGRBO3  
       mtype_main2_traj(1)=NGRBLNSP  
+
+      IFLDS3D=0
+      DO JGFL=1,YGFL%NUMFLDS
+        IF ( YGFLC(JGFL)%LTRAJIO ) THEN
+          IFLDS3D=IFLDS3D+1
+        ENDIF
+      ENDDO
+
+      WRITE(NULOUT,*) 'TRAJECTORY: NUMBER OF GRIB CODES', IFLDS3D
+      ALLOCATE(mtype_main3_traj(IFLDS3D))
+
+      IFLDS3D=0
+      DO JGFL=1,YGFL%NUMFLDS
+        IF ( YGFLC(JGFL)%LTRAJIO ) THEN
+          IFLDS3D= IFLDS3D+1
+          mtype_main3_traj(IFLDS3D) = YGFLC(JGFL)%IGRBCODE
+          WRITE(NULOUT,*) 'TRAJECTORY: GRIB CODES', mtype_main3_traj(IFLDS3D)
+        ENDIF
+      ENDDO
+
     ENDIF
 
   ENDIF 

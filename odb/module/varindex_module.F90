@@ -1,12 +1,13 @@
 
  MODULE varindex_module
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE init_module
 
   implicit none
 
 !   hdr table
 !   ---------
-    INTEGER(KIND=JPIM), parameter :: hdrlen=28
+    INTEGER(KIND=JPIM), parameter :: hdrlen=36+MAX_number_of_updates
 
     character(len=64) , dimension(hdrlen)  :: hdrname
     INTEGER(KIND=JPIM)           , dimension(hdrlen)  :: hdridx
@@ -19,7 +20,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                                :: i_sonde_type, i_baroht, i_sat, i_sensor
     INTEGER(KIND=JPIM)                                :: i_satinst, i_satname_1, i_satname_2
     INTEGER(KIND=JPIM)                                :: i_satem_instdata, i_satem_dataproc
-
+    INTEGER(KIND=JPIM)                                :: i_event1, i_blacklist, i_event2, i_status
+    INTEGER(KIND=JPIM)                                :: i_retrtype, i_radcurv, i_limb_azimuth, i_undulation
+    INTEGER(KIND=JPIM), dimension(MAX_number_of_updates)  :: i_update
 !   body table
 !   ----------
 
@@ -45,6 +48,16 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
     INTEGER(KIND=JPIM)                                     :: m_final_obs_error, m_obs_error, m_repres_error
     INTEGER(KIND=JPIM)                                     :: m_pers_error, m_fg_error
+
+!   update table
+!   --------------
+
+    INTEGER(KIND=JPIM), parameter :: updatelen=4
+    INTEGER(KIND=JPIM), parameter :: nxupd=99
+    character(len=64) , dimension(updatelen,nxupd) :: updatename
+    INTEGER(KIND=JPIM), dimension(updatelen,nxupd) :: updateidx
+    INTEGER(KIND=JPIM), dimension(updatelen,nxupd) :: m_update
+    INTEGER(KIND=JPIM), dimension(nxupd)           :: im_update
 
 !   Sat table
 !   ---------

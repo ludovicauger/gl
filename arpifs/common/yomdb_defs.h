@@ -27,6 +27,7 @@
 #define ROBODY o_(it)%robody
 #define ROBSU o_(it)%robsu
 #define MLNKH2B o_(it)%mlnkh2b
+#define MBODYJOBS o_(it)%mbodyjobs
 #define ROBDDR o_(it)%robddr
 !*** Dynamic MDB-pointers to address obs. array columns
 #define MDB_DDRNO_AT_DDRS o_(it)%mdb_ddrno_at_ddrs
@@ -250,6 +251,12 @@
 #define   MDBRO3CP  o_(it)%mdbro3cp 
 #define   MDBRO3QR  o_(it)%mdbro3qr 
 #define   MDBRO3NL  o_(it)%mdbro3nl
+#define MDBAERSOZ   o_(it)%mdbaersoz
+#define MDBAERSOA   o_(it)%mdbaersoa
+#define MDBAERSTZ   o_(it)%mdbaerstz
+#define MDBAERSTA   o_(it)%mdbaersta
+#define MDBAERSII   o_(it)%mdbaersii
+#define MDBAERSTF   o_(it)%mdbaerstf
 #define MDB_SOURCE_AT_DESC    o_(it)%mdb_source_at_desc   
 #define MDB_VERSION_AT_DESC   o_(it)%mdb_version_at_desc  
 #define MDB_ACL_AT_DESC       o_(it)%mdb_acl_at_desc      
@@ -372,10 +379,6 @@
 #define MDB_RAD_BIAS_AT_SSMI_BODY o_(it)%mdb_rad_bias_at_ssmi_body
 !*** checksum@hdr-word added to get over reproducibility problems for good [18/3/04 SS]
 #define MDB_CHECKSUM_AT_HDR o_(it)%mdb_checksum_at_hdr
-!*** New item added for radio occultation SBH [27/10/2004]
-#define MDBRADCURV                        o_(it)%mdbradcurv
-!*** New item added for limb measurements SBH [27/10/2004]
-#define MDB_LIMB_AZIMUTH o_(it)%mdb_limb_azimuth
 #define MDB_ANAPROP_AT_RADAR_BODY o_(it)%mdb_anaprop_at_radar_body
 #define MDB_ANTENHT_AT_RADAR_STATION o_(it)%mdb_antenht_at_radar_station
 #define MDB_BEAMWIDTH_AT_RADAR_STATION o_(it)%mdb_beamwidth_at_radar_station
@@ -408,10 +411,17 @@
 #define MDB_RAD_BIAS_AT_SSMI_BODY o_(it)%mdb_rad_bias_at_ssmi_body
 !*** checksum@hdr-word added to get over reproducibility problems for good [18/3/04 SS]
 #define MDB_CHECKSUM_AT_HDR o_(it)%mdb_checksum_at_hdr
+#define MDBTBV o_(it)%mdbtbv
+#define MDBTBVTL o_(it)%mdbtbvtl
+#define MDBTBVAD o_(it)%mdbtbvad
+#define MDBTB_FLAG o_(it)%mdbtb_flag
+#define MDB_IFOV_NUMB o_(it)%mdb_ifov_numb
 !*** New item added for radio occultation SBH [27/10/2004]
 #define MDBRADCURV                        o_(it)%mdbradcurv
 !*** New item added for limb measurements SBH [27/10/2004]
 #define MDB_LIMB_AZIMUTH o_(it)%mdb_limb_azimuth
+!*** New item added for radio occulation SBH [21/01/2006]
+#define MDB_UNDULATION o_(it)%mdb_undulation
 !*** New items for radar table
 #define MDB_QMOD_AT_RADAR o_(it)%mdb_qmod_at_radar
 #define MDB_ZSIMP_AT_RADAR o_(it)%mdb_zsimp_at_radar
@@ -442,3 +452,8 @@
 #define MDB_ENDA_COUNT_AT_BODY         o_(it)%mdb_enda_count_at_body
 !*** Dialing country code for the future speedup of SELECT ... WHERE inside(lat,lon,'country_name') [28/09/2005/SS]
 #define MDBCCODE o_(it)%mdbccode
+!*** Averaging kernels for reo3 data by Antje Dethof [20/02/2006]
+#define MDB_NAK_AT_REO3_BODY o_(it)%mdb_nak_at_reo3_body
+#define MDB_PAK_AT_REO3_BODY o_(it)%mdb_pak_at_reo3_body
+#define MDB_WAK_AT_REO3_BODY o_(it)%mdb_wak_at_reo3_body
+#define MLNK_REO32REO3_BODY  o_(it)%mlnk_reo32reo3_body

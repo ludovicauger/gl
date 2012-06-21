@@ -12,7 +12,8 @@ SUBROUTINE CUCALLN2 &
  & PLU,      PLUDE,    PMFU,     PMFD,&
  & PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN,&
  & PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF,&
- & PMFUDE_RATE ,       PMFDDE_RATE ,      PCAPE )  
+ & PMFUDE_RATE ,       PMFDDE_RATE ,      PCAPE,&
+ & KTRAC,    PCM1,     PTENC )  
 
 !          *CUCALLN2* - MASTER ROUTINE - PROVIDES INTERFACE FOR:
 !                      *CUMASTRN2* (CUMULUS PARAMETERIZATION)
@@ -46,6 +47,7 @@ SUBROUTINE CUCALLN2 &
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
 !    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
+!    *KTRAC*        NUMBER OF CHEMICAL TRACERS
 !    *KSTEP*        CURRENT TIME STEP INDEX
 !    *KSTART*       FIRST STEP OF MODEL 
 
@@ -60,6 +62,7 @@ SUBROUTINE CUCALLN2 &
 !    *PQM1*         SPECIFIC HUMIDITY (T-1)                       KG/KG
 !    *PUM1*         X-VELOCITY COMPONENT (T-1)                    M/S
 !    *PVM1*         Y-VELOCITY COMPONENT (T-1)                    M/S
+!    *PCM1*         CHEMICAL TRACERS (T-1)                        KG/KG
 !    *PVERVEL*      VERTICAL VELOCITY                             PA/S
 !    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)     KG/(SM2)
 !    *PAHFS*        SENSIBLE HEAT FLUX                            W/M2
@@ -77,6 +80,7 @@ SUBROUTINE CUCALLN2 &
 !    *PTENQ*        MOISTURE TENDENCY                           KG/(KG S)
 !    *PTENU*        TENDENCY OF U-COMP. OF WIND                  M/S2
 !    *PTENV*        TENDENCY OF V-COMP. OF WIND                  M/S2 
+!    *PTENC*        TENDENCY OF CHEMICAL TRACERS                 1/S
 !    *PARPRC*       ACCUMULATED PRECIPITATION AMMOUNT           KG/(M2*S)
 !                   FOR RADIATION CALCULATION
 
@@ -132,8 +136,9 @@ SUBROUTINE CUCALLN2 &
 !          MODIFICATIONS
 !          -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P. Lopez      14-02-2006  Added transport of tracers by mass flux
 
-!----------------------------------------------------------------------
+!-------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -146,7 +151,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
  & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
  & RTICECU, RTWAT_RTICECU_R, RTWAT_RTICE_R  
-USE YOEPHY   , ONLY : LEPCLD
+USE YOECUMF2 , ONLY : NJKT22
+USE YOEPHY   , ONLY : LEPCLD   ,LMFTRAC
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 USE YOPHNC   , ONLY : LENCLD2
 
@@ -154,6 +160,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM)               :: KLON! UNDETERMINED INTENT 
 INTEGER(KIND=JPIM)               :: KLEV! UNDETERMINED INTENT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC 
 INTEGER(KIND=JPIM)               :: KIDIA ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KFDIA ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KTDIA ! UNDETERMINED INTENT
@@ -167,6 +174,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCM1(KLON,KLEV,KTRAC) 
 REAL(KIND=JPRB)                  :: PVERVEL(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PQHFL(KLON,KLEV+1) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PAHFS(KLON,KLEV+1) ! UNDETERMINED INTENT
@@ -181,6 +189,7 @@ REAL(KIND=JPRB)                  :: PTENT(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PTENQ(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PTENU(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PTENV(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PARPRC(KLON) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KTOPC(KLON) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KBASEC(KLON) 
@@ -214,6 +223,9 @@ REAL(KIND=JPRB) ::     ZTP1(KLON,KLEV),        ZQP1(KLON,KLEV),&
  & ZUP1(KLON,KLEV),        ZVP1(KLON,KLEV),&
  & ZTU(KLON,KLEV),         ZQU(KLON,KLEV),&
  & ZQSAT(KLON,KLEV),       ZRAIN(KLON)         
+
+REAL(KIND=JPRB) :: ZCP1(KLON,KLEV,KTRAC)
+
 !-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZQEA(KLON,KLEV)&
@@ -223,7 +235,7 @@ REAL(KIND=JPRB) :: ZQEA(KLON,KLEV)&
  & ,  ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)  
 REAL(KIND=JPRB) :: ZCONDFLL(KLON),ZCONDFLN(KLON)
 
-INTEGER(KIND=JPIM) :: IFLAG, JK, JL
+INTEGER(KIND=JPIM) :: IFLAG, JK, JL, JN
 
 REAL(KIND=JPRB) :: ZALFAW, ZCP, ZGDPH
 
@@ -274,8 +286,20 @@ IF ( LDSLPHY ) THEN
       ZQP1(JL,JK)=PQM1(JL,JK)
       ZUP1(JL,JK)=PUM1(JL,JK)
       ZVP1(JL,JK)=PVM1(JL,JK)
+      ZQSAT(JL,JK)=ZQP1(JL,JK)
     ENDDO
   ENDDO
+  IF(KTRAC>0 .AND. LMFTRAC) THEN
+    DO JN=1,KTRAC
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+! attention: transport is for positive definite quantities only
+!          ZCP1(JL,JK,JN)=MAX(0._JPRB,PCM1(JL,JK,JN))
+          ZCP1(JL,JK,JN)=PCM1(JL,JK,JN)
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
 ELSE
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
@@ -283,12 +307,24 @@ ELSE
       ZQP1(JL,JK)=PQM1(JL,JK)+PTENQ(JL,JK)*PTSPHY
       ZUP1(JL,JK)=PUM1(JL,JK)+PTENU(JL,JK)*PTSPHY
       ZVP1(JL,JK)=PVM1(JL,JK)+PTENV(JL,JK)*PTSPHY
+      ZQSAT(JL,JK)=ZQP1(JL,JK)
     ENDDO
   ENDDO
+  IF(KTRAC>0 .AND. LMFTRAC) THEN
+    DO JN=1,KTRAC
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+! attention: transport is for positive definit quantities only
+!          ZCP1(JL,JK,JN)=MAX(0._JPRB,PCM1(JL,JK,JN)+PTENC(JL,JK,JN)*PTSPHY)
+          ZCP1(JL,JK,JN)=PCM1(JL,JK,JN)+PTENC(JL,JK,JN)*PTSPHY
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
 ENDIF
 
 IFLAG=1
-CALL SATUR (KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
+CALL SATUR (KIDIA , KFDIA , KLON  , NJKT22 , KLEV,&
  & PAP   , ZTP1  , ZQSAT , IFLAG  )  
 
 DO JL=KIDIA,KFDIA
@@ -307,7 +343,7 @@ CALL CUMASTRN2 &
  & KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,&
  & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
- & psstru,   psstrv,&
+ & PSSTRU,   PSSTRV,&
  & PAP,      PAPH,     PGEO,     PGEOH,&
  & PTENT,    PTENQ,    PTENU,    PTENV,&
  & LDCUM,    KTYPE,    KCBOT,    KCTOP,&
@@ -315,7 +351,8 @@ CALL CUMASTRN2 &
  & ZTU,      ZQU,      PLU,      PLUDE,&
  & ZENTHD,   PFPLCL,   PFPLCN,   ZRAIN,&
  & PMFU,     PMFD,&
- & pmfude_rate,        pmfdde_rate,    pcape )  
+ & PMFUDE_RATE,        PMFDDE_RATE,    PCAPE,&
+ & KTRAC,    ZCP1,     PTENC )  
 
 !----------------------------------------------------------------------
 !-----------------------------------------------------------------------

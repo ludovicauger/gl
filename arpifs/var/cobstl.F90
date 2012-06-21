@@ -64,7 +64,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(NASLB1,NFLDOBB1) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 ! * INPUT-TEST:
-!!!REAL_B :: ZGP(NPROMA,NGP)
 INTEGER(KIND=JPIM) :: ISLCORE(KPROF)
 
 INTEGER(KIND=JPIM) :: IEND, IENDC, &
@@ -145,17 +144,12 @@ ENDIF
 !*       2.3   READ SURFACE FIELDS
 
 !               TL/AD note :
-!      The gridpoint fields are not yet part of the control variable.
+!      The surface gridpoint fields are not yet part of the control variable.
 !      However they are allocated and (should be) processed as if the gridpoint
 !      perturbations were actually used in the observation operators.
 !      Here the gridpoint perturbations are set to zero (TL of constants).
-!      In the future they should be read from some 'perturbed gridpoint'
-!      buffers using a SC2RDG (hence written using an additive SC2WRG
-!      in the AD like in the comment below.        (F.B.)
+!      (F.B./MM)
 
-!CC         CALL SC2RDG(GPPBUF,IPCT,???,ISTC,IENDC,ZGP)
-
-!!!ZGP(:,:)=_ZERO_
 
 !    -------------------------------------------------------------------
 !*       3.    FILL OBBUFFERS.
@@ -229,48 +223,6 @@ DO JROF = IST , IEND
   PB1(IROF,IOBB1DM) = PGNORDM(JROF)
 ENDDO
 
-!!!!OCL NOVREC
-!  DO JROF = IST , IEND
-!          Note: there is no TL code for Canari obs, nor for LSOLV fields
-!    IROF = ISLCORE(JROF)
-!    PB1(IROF,IOBB1TS) = ZGP(JROF,MTRENU0 )
-!    PB1(IROF,IOBB1WS) = ZGP(JROF,MQLINU0 )
-!    PB1(IROF,IOBB1SN) = ZGP(JROF,MFSNNU0 )
-!    PB1(IROF,IOBB1Z0) = ZGP(JROF,MVFZ0F  )
-
-!          Note: WL,ALBF,EMISF,FITM and FVEG are constants
-!    PB1(IROF,IOBB1WL) = _ZERO_
-!     WARNING here we put their TRAJECTORY values because there is no
-!     clean separation between traj/pert arrays in SLINT for those fields
-!    PB1(IROF,IOBB1AL) = ZGP(JROF,MVFALBF5 )
-!    PB1(IROF,IOBB1EM) = ZGP(JROF,MVFEMISF5)
-!    PB1(IROF,IOBB1LS) = ZGP(JROF,MVFITM5  )
-
-!    PB1(IROF,IOBB1AL) = _ZERO_
-!    PB1(IROF,IOBB1EM) = _ZERO_
-!    PB1(IROF,IOBB1LS) = ZGP(JROF,MVFITM5  )
-
-!    IF (LECMWF) THEN
-!      PB1(IROF,IOBB1CI) = ZGP(JROF,MVFCI5)
-!      PB1(IROF,IOBB1CVH) = ZGP(JROF,MVFCVH5)
-!      PB1(IROF,IOBB1CVL) = ZGP(JROF,MVFCVL5)
-!      PB1(IROF,IOBB1TVH) = ZGP(JROF,MVFTVH5)
-!      PB1(IROF,IOBB1TVL) = ZGP(JROF,MVFTVL5)
-!    ELSE
-!      PB1(IROF,IOBB1VG) = ZGP(JROF,MVFVEG5  )
-!    ENDIF
-!    IF ( LSOLV ) THEN
-!      PB1(IROF,IOBB1ARG) = ZGP(JROF,MVVARG5)
-!      PB1(IROF,IOBB1SAB) = ZGP(JROF,MVVSAB5)
-!      PB1(IROF,IOBB1HV ) = ZGP(JROF,MVVHV5)
-!      IF (NVCLIV >= 8) THEN
-!        PB1(IROF,IOBB1Z0H) = ZGP(JROF,MVVZ0H5)
-!      ENDIF
-!      IF (LFGEL) THEN
-!        PB1(IROF,IOBB1SAB) = ZGP(JROF,MWRENU5+2)
-!      ENDIF
-!    ENDIF
-!  ENDDO
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('COBSTL',1,ZHOOK_HANDLE)

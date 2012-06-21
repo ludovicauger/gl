@@ -60,6 +60,7 @@ SUBROUTINE THINNER_NO_SQ(KLEN,PBOXSZ,CD_MODE,&
 !     08/02/2005  CHRISTOPHE PAYAN  MF    use of QI1 for SATAM thinning if LMFSCREEN + cleaning IDPTU
 !     23/3/2005   Matthew Szyndel ECMWF Add thinning for MTSAT and FY-2
 !     01/2/05     A Collard ECMWF Thin for AIRS based on number of used channels 
+!     14/07/2006  Niels Bormann   ECMWF   Move HIRS cloud detection to HRETR 
 !
 !     ------------------------------------------------------------------
 
@@ -106,11 +107,11 @@ INTEGER(KIND=JPIM) :: ITIME_DIFF, ISENSOR, ISAZA, ICHAN, &
  & IRET, ICDTYPE, ICLD, IOBRTM, IND_PRESS, ITHINNED  
 INTEGER(KIND=JPIM) :: IRSTA(KLEN,4),IBOX(KLEN),ITIME_UNITS(KLEN),INADA,ICV(KLEN)
 INTEGER(KIND=JPIM) :: IWIN_CHAN(0:MXSENSOR)
-INTEGER(KIND=JPIM) :: JBODY,JOBS,JACTIVE,J,ICHANC,ICHC
+INTEGER(KIND=JPIM) :: JBODY,JOBS,JACTIVE,J
 REAL(KIND=JPRB)    :: ZTIME_UNIT,ZSTDEV,ZCLEAR,ZCLEAR_WIN,ZOBPPP,ZPRESS_DIFF,ZOBQI
 REAL(KIND=JPRB)    :: ZWINTB,ZBGDEP,ZOBS,ZNOCLR
-REAL(KIND=JPRB) ,DIMENSION(20)   :: ZVBGDEP
-INTEGER(KIND=JPIM)  ,DIMENSION(20)   :: ICHLA
+!REAL(KIND=JPRB) ,DIMENSION(20)   :: ZVBGDEP
+!INTEGER(KIND=JPIM)  ,DIMENSION(20)   :: ICHLA
 INTEGER(KIND=JPIM) :: IDBDAT, IDBETM
 CHARACTER(LEN=8) :: CL_CDSENSOR
 
@@ -123,7 +124,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "findl.intfb.h"
 #include "gersta_v.intfb.h"
-#include "hirs_cld.intfb.h"
 #include "ngenada.intfb.h"
 #include "reftim.intfb.h"
 #include "thibox.intfb.h"
@@ -160,7 +160,7 @@ ELSEIF(CD_MODE == 'RAD1C') THEN
   IWIN_CHAN(MSENSOR_VTPR1) = 8
   IWIN_CHAN(MSENSOR_VTPR2) = 8
   LLBGDEP=KSENSOR_RQ == MSENSOR_MSU .OR. KSENSOR_RQ == MSENSOR_AMSUA
-  LLNUMUSED = KSENSOR_RQ == MSENSOR_AIRS
+  LLNUMUSED = KSENSOR_RQ == MSENSOR_AIRS 
 ELSEIF(CD_MODE == 'GEOS') THEN
   IWIN_CHAN(:)=0
   IWIN_CHAN(MSENSOR_METEOSAT) = 2
@@ -367,14 +367,13 @@ ELSEIF(CD_MODE == 'RAD1C') THEN
 
       ICHAN=NINT(ROBODY(JBODY,MDBPPP))
 
-      IF(LLNUMUSED) THEN
-         !  Test if channel is not rejected already and, if so, add one to 
-         ! count for current ob
-         IF (.NOT.( BTEST(NINT(ROBODY(JBODY,MDBDSTA)),1) .OR. &
-&              BTEST(NINT(ROBODY(JBODY,MDBDSTA)),2)      .OR. &
-&              BTEST(NINT(ROBODY(JBODY,MDBDSTA)),3) ))        &
-&              ZNOCLR = ZNOCLR + 1._JPRB 
-      ELSEIF(ICHAN == IWIN_CHAN(KSENSOR_RQ)) THEN
+      !  Test if channel is not rejected already and, if so, add one to 
+      ! count for current ob
+      IF (.NOT.( BTEST(NINT(ROBODY(JBODY,MDBDSTA)),1) .OR. &
+&           BTEST(NINT(ROBODY(JBODY,MDBDSTA)),2)      .OR. &
+&           BTEST(NINT(ROBODY(JBODY,MDBDSTA)),3) ))        &
+&           ZNOCLR = ZNOCLR + 1._JPRB 
+      IF(ICHAN == IWIN_CHAN(KSENSOR_RQ)) THEN
         IF(LLBGDEP) THEN
           ZBGDEP= ROBODY(JBODY,MDBOMF)
           IF(ZBGDEP /= RMDI) ZWINTB=MIN(ABS(ZBGDEP),100._JPRB)
@@ -386,12 +385,22 @@ ELSEIF(CD_MODE == 'RAD1C') THEN
 
     ENDDO
 
-    IF(LLNUMUSED .AND. ZNOCLR /= RMDI) ZWINTB=1000._JPRB-ZNOCLR
-
 !*          5.2.6 SORTING KEYS
 
     ZKEY(JACTIVE,ibx) = IBOX(IOBS)
-    ZKEY(JACTIVE,itm) = NINT(ZWINTB)
+    IF(LLNUMUSED .AND. ZNOCLR /= RMDI)THEN 
+      ZKEY(JACTIVE,itm) = NINT(1000._JPRB-ZNOCLR)
+    ELSE
+      IF(KSENSOR_RQ == MSENSOR_HIRS)THEN
+        IF(ZNOCLR > 0.0_JPRB)THEN
+          ZKEY(JACTIVE,itm) = NINT(ZWINTB)-100._JPRB ! Favour data with some spots not passive
+        ELSE
+          ZKEY(JACTIVE,itm) = NINT(ZWINTB)
+        ENDIF
+      ELSE
+        ZKEY(JACTIVE,itm) = NINT(ZWINTB)
+      ENDIF
+    ENDIF
   ENDDO
 
 !*          5.3   SORTING KEY - geos
@@ -585,70 +594,6 @@ IF(KVNM_RQ == -1 ) THEN
       ROBHDR(IOBS,MDBREV1) = ZCHEV1(ROBHDR(IOBS,MDBREV1),NR1EVENT(10))
     ENDIF
   ENDDO
-
-!*          6.4.2 REJECT THE INDIVIDUAL DATUM
-
-  IF(KSENSOR_RQ == MSENSOR_HIRS)THEN
-    WRITE(NULOUT,'('' THINNER_NO_SQ; REJECT CLOUDY DATA'')')
-    CALL FLUSH(NULOUT)
-    DO J = 1,ICOUNT
-      IOBS = ZKEY(J,ijo)
-
-!*          6.4.2.0 REJECT THE INDIVIDUAL HIRS CLOUDY DATUM
-
-      IF(LL_ACTIVE(IOBS)) THEN
-        IF(LL_PRINT) THEN
-          WRITE(NULOUT,'('' '',I10,1X,2(I5,1x),1X,2(F15.2,1X))') &
-           & INT(ROBHDR(IOBS,MDBONM)),&
-           & J,IOBS,&
-           & ROBHDR(IOBS,MDBLAT)*RDEGREES,ROBHDR(IOBS,MDBLON)*RDEGREES  
-        ENDIF
-        ICHANC=0
-        ICHLA(:)=0
-        DO JBODY=MLNKH2B(IOBS),MLNKH2B(IOBS+1)-1
-          IF(ROBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
-          ICHAN=NINT(ROBODY(JBODY,MDBPPP))
-          IF(ICHAN >= 1 .AND. ICHAN <= 15) THEN
-            ZVBGDEP(ICHAN)= ROBODY(JBODY,MDBOMF)
-            ICHANC=ICHANC+1
-          ENDIF
-
-!            if all channels there and chan 15
-
-          IF(ICHANC == 15 .AND. ICHAN == 15)THEN
-            CALL HIRS_CLD(ZVBGDEP,ICHC,ICHLA)
-            IF(LL_PRINT) THEN
-              WRITE(NULOUT,'('' CALL HIRS_CLD'',I5,1X,2(F15.2,1x))') &
-               & NINT(ROBODY(JBODY,MDBPPP)),&
-               & ROBODY(JBODY,MDBVAR),ROBODY(JBODY,MDBOMF)  
-              WRITE(NULOUT,'('' '',20(I2,1x))') ICHLA
-            ENDIF
-          ENDIF
-        ENDDO
-        DO JBODY = MLNKH2B(IOBS),MLNKH2B(IOBS+1)-1
-          IF(ROBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
-          ICHAN=NINT(ROBODY(JBODY,MDBPPP))
-          IF(ICHAN < 1 ) CYCLE
-          IF(ICHAN > 15 ) CYCLE
-
-!  reject cloudy data
-
-          IF(ICHLA(ICHAN) == 1 )THEN
-            IF(LL_PRINT) THEN
-              WRITE(NULOUT,'('' '',I10,1X,I5,1X,2(F15.2,1X),I5,1X,F15.2)') &
-               & INT(ROBHDR(IOBS,MDBONM)),&
-               & J,&
-               & ROBHDR(IOBS,MDBLAT)*RDEGREES,ROBHDR(IOBS,MDBLON)*RDEGREES,&
-               & NINT(ROBODY(JBODY,MDBPPP)),&
-               & ROBODY(JBODY,MDBVAR)  
-            ENDIF
-            ROBODY(JBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(JBODY,MDBDSTA))
-            ROBODY(JBODY,MDBDEV1) = ZCHEV1( ROBODY(JBODY,MDBDEV1),ND1EVENT(13))
-          ENDIF
-        ENDDO 
-      ENDIF
-    ENDDO
-  ENDIF
 
 !       6.4.2.1 Thinning of INDIVIDUAL DATUM, if KVNM_RQ set
 ELSE

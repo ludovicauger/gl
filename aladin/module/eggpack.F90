@@ -1,6 +1,6 @@
 MODULE EGGPACK
 !
-! Version 2005.1118 by JD GRIL
+! Version 2004.1026 by JD GRIL
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! DOC !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !
@@ -282,7 +282,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   END TYPE XY
 
   TYPE PARAM_PROJ
-     SEQUENCE
      TYPE (LOLA) :: REF_PT,TZO_PT
      REAL(KIND=JPRB) :: KL, R_EQUATEUR, POLE
      CHARACTER(LEN=1) :: TYPE_PJ
@@ -910,7 +909,7 @@ CONTAINS
           PT_COORD2 = METILROT(P_PJ%REF_PT,P_PJ%TZO_PT,PT_COORD)
           PT_XY%X = PT_COORD2%LON*P_PJ%R_EQUATEUR
        ELSE
-           PT_XY%X = (PT_COORD%LON-P_PJ%REF_PT%LON)*P_PJ%R_EQUATEUR
+          PT_XY%X = PT_XY%X-(P_PJ%REF_PT%LON*P_PJ%R_EQUATEUR)
        ENDIF
        PT_XY%Y = -P_PJ%R_EQUATEUR*LOG(TAN((TPI/4.0_JPRB)-(PT_COORD2%LAT/2.0_JPRB)))
     ENDIF
@@ -973,7 +972,7 @@ CONTAINS
           PT_COORD2(:) = METILROT(P_PJ%REF_PT,P_PJ%TZO_PT,PT_COORD(:))
           PT_XY(:)%X = PT_COORD2(:)%LON*P_PJ%R_EQUATEUR
        ELSE
-           PT_XY(:)%X = (PT_COORD(:)%LON-P_PJ%REF_PT%LON)*P_PJ%R_EQUATEUR
+          PT_XY(:)%X = PT_XY(:)%X-(P_PJ%REF_PT%LON*P_PJ%R_EQUATEUR)
        ENDIF
        PT_XY(:)%Y = -P_PJ%R_EQUATEUR*LOG(TAN((TPI/4.0_JPRB)-(PT_COORD2(:)%LAT/2.0_JPRB)))
     ENDIF
@@ -1137,8 +1136,9 @@ CONTAINS
 ! ******************* subroutine to make grid domain ****************************
 !
 ! -------------------------------------------------------------------------------
-  SUBROUTINE MAKDO(YD_REF_COORD,YD_CENTER_COORD,YD_PDEL,YD_NB_PTS,YD_GRID_COORD,P_GRID_MF, &
-                   YD_GRID_PGN,YD_GRID_INFO,YD_ERR_CODE,LD_LIP,LD_AUTO_STOP,PI,P_RA,KOUT,LD_LMRT)
+  SUBROUTINE MAKDO(YD_REF_COORD,YD_CENTER_COORD,YD_PDEL,YD_NB_PTS,  &
+    & YD_GRID_COORD,P_GRID_MF,YD_GRID_PGN,YD_GRID_INFO,YD_ERR_CODE, &
+    & LD_LIP,LD_AUTO_STOP,PI,P_RA,KOUT,LD_LMRT)
     ! Input Coordinates are in -+Degrees, output in 0+Radians excepted in YD_GRID_INFO : 0+D sauf Ref & Cen -+D
     TYPE (LOLA), INTENT(INOUT)                                            :: YD_REF_COORD, YD_CENTER_COORD
     TYPE (DELTA), INTENT(IN)                                              :: YD_PDEL
@@ -1267,7 +1267,7 @@ CONTAINS
       CASE('L')
          ! Validation of Lambert projection
          IF ((ABS(YD_GRID_INFO%RF_COORD%LAT) < 20.0_JPRB).OR.(ABS(YD_GRID_INFO%RF_COORD%LAT) > 70.0_JPRB)) &
-         YD_ERR_CODE = YL_TAB_ERR_DEF(4_JPIM)
+         &  YD_ERR_CODE = YL_TAB_ERR_DEF(4_JPIM)
          TEST_6: IF (RETURN_PRINT(YD_ERR_CODE,6_JPIM,LL_TAS,I_TKOUT)) THEN
                      IF (LHOOK) CALL DR_HOOK('EGGPACK:MAKDO',1,ZHOOK_HANDLE) 
                      RETURN
@@ -1320,3 +1320,4 @@ CONTAINS
   END SUBROUTINE MAKDO
 ! -------------------------------------------------------------------------------
 END MODULE EGGPACK
+

@@ -15,7 +15,9 @@ CREATE VIEW robhdr_gp_put_ssmi AS
          surfpress_1@ssmi,        //     MDB1BPS  ssmi
          skintemp_1@ssmi,         //     MDB1BSTS ssmi
          u10m_1@ssmi,             //     MDB1BSUS ssmi
+         u10m_2@ssmi,             //     
          v10m_1@ssmi,             //     MDB1BSVS ssmi
+         v10m_2@ssmi,             //     
          prec_st_1@ssmi,      //     MDB_PREC_ST_AT_SSMI
          prec_cv_1@ssmi,      //     MDB_PREC_CV_AT_SSMI
          prec_st_2@ssmi,      //     MDB_PREC_ST_AT_SSMI

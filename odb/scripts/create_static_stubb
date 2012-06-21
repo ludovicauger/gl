@@ -3,14 +3,29 @@
 # Generates database specific static stubb file from
 # the given SQL filenames
 #
-# Usage: odb_create_static_stubb.ksh database_name
+# Usage: odb_create_static_stubb.ksh [-c] database_name [sql_files]
 #
 # Output file is called : <database_name>_Sstatic.c
 #
+# If -c option is used (MUST BE the first arg), 
+#    then the created C-code will be compiled with $ODB_CC (if ODB_CC is defined)
+#    If compilation successful, then the object will be put into lib<dbname>.a (if available)
+#
 
 if [[ $# -lt 1 ]] ; then
-  echo "Usage: $0 database_name [sql_files]" >&2
+  echo "Usage: $0 [-c] database_name [sql_files]" >&2
   exit 1
+fi
+
+compile=0
+if [[ "$1" = "-c" ]] ; then
+  compile=1
+  shift
+fi
+
+if [[ $# -lt 1 ]] ; then
+  echo "Usage: $0 [-c] database_name [sql_files]" >&2
+  exit 2
 fi
 
 db=$1
@@ -22,7 +37,12 @@ else
   sql_files=$(\ls [a-z]*.sql 2>/dev/null || :)
 fi
 
-stubb_file=${db}_Sstatic.c
+if [[ $compile -eq 1 ]] ; then
+  stubb_file=${db}_Sstatic.c
+else
+  stubb_file=${db}_Sstatic.c.new
+fi
+stubb_obj=${db}_Sstatic.o
 
 cat > $stubb_file <<EOF
 #define ODB_GENCODE 0
@@ -36,7 +56,9 @@ for sql in $sql_files
 do
   if [[ -r "$sql" && "$sql" != "/dev/null" ]] ; then
 #    s=$(basename $sql .sql)
-    set -A v $(cat $sql | perl -ne 'print "\L$1 " if (/CREATE\s+VIEW\s+(\w+)/i);')
+#    set -A v $(\cat $sql | perl -ne 'print "\L$1 " if (/CREATE\s+VIEW\s+(\w+)/i);')
+    set -A v $(perl -ne 'print "\L$1\n" if(/^\s*CREATE\s*VIEW\s+(\S+)/i);' $sql |\
+               perl -pe 's/(\w+)\s*\[\s*(-?\d+)\s*\].*/$1_$2/; s/-/_/g;')
 #    echo "v=${v[*]}"
 #    echo "no. of v=${#v[*]}"
     if [[ ${#v[*]} -gt 0 ]] ; then
@@ -48,7 +70,7 @@ do
       s=$(basename $sql .sql | perl -pe 'tr/A-Z/a-z/')
       echo "ODB_ANCHOR_VIEW(${db}, $s );" >> $stubb_file
       # count number of selects. if more than 1, make also views _tmp_1, _tmp_2, etc.
-      n=$(cat $sql | perl -ne 'BEGIN {$n=0} $n++ if (m/^.*\bselect\b.*/i); END {print $n}')
+      n=$(\cat $sql | perl -ne 'BEGIN {$n=0} $n++ if (m/^.*\bselect\b.*/i); END {print $n}')
       if [[ $n -gt 1 ]] ; then
         j=1;
         while [[ $j -lt $n ]] # < $n, since first view is already per .sql-file basename
@@ -63,4 +85,39 @@ done
 
 echo '}' >> $stubb_file
 
-exit 0
+if [[ $compile -eq 1 ]] ; then
+  export ODB_CC=${ODB_CC:=""}
+  rc=0
+  libname=lib$db.a
+  if [[ "$ODB_CC" != "" ]] ; then
+    testvar=ODB_SRCPATH_${db}
+    testvalue=$(eval echo \$$testvar 2>/dev/null || :)
+    if [[ "$testvalue" != "" && -d "$testvalue" ]] ; then
+      export ODB_CC="${ODB_CC:=cc} -I$testvalue"
+      libname=$testvalue/lib$db.a
+    fi
+    echo "$ODB_CC -c $stubb_file" >&2
+          $ODB_CC -c $stubb_file  >&2 || rc=$?
+    if [[ $rc -eq 0 && -f $stubb_obj && -f $libname ]] ; then
+      ar r $libname $stubb_obj || rc=$?
+    fi
+  fi
+else # Create the final stubb-file only if it
+     # (1) does not exist already or
+     # (2) new differs from the existing one
+  rename=0
+  true_stubb_file=${db}_Sstatic.c
+  if [[ -f $true_stubb_file ]] ; then
+    diff -q $true_stubb_file $stubb_file 2>/dev/null || rename=1
+  else
+    rename=1
+  fi
+  if [[ $rename -eq 1 ]] ; then
+    \rm -f $true_stubb_file
+    \mv $stubb_file $true_stubb_file
+  else
+    \rm -f $stubb_file
+  fi
+fi
+
+exit $rc

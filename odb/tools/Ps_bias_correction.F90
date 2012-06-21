@@ -43,12 +43,13 @@ PROGRAM Ps_bias_correction
 !---------------------------------------------------------------------------
 
 use odb_module
+use mpl_module
 use PsBIAS_table_var_index
 use PsBIAS_view_var_index
 IMPLICIT NONE
 
 INTEGER(4) :: myproc,nproc,npools, iout
-INTEGER(4) :: ic, narg, jarg, jarg1, iargc, ipool_rq
+INTEGER(4) :: ic, narg, jarg, jarg1, ipool_rq
 INTEGER(4) :: bias_days_limit, valid_date, sample_size
 INTEGER(4) :: AB_no_stat
 
@@ -121,7 +122,7 @@ WRITE(IOUT,'('' ****************************************************************
 
 !*        1.1      NO OF INPUT ARGUMENTS
 
-narg=iargc()
+narg=MPL_iargc()
 if(narg > 30) THEN
   WRITE(IOUT,'('' TOO MANY INPUT ARGUMENTS: '',I10)') narg
   CALL ODB_abort(' Ps_bias_correctiont>',' too many input arguments')
@@ -199,8 +200,8 @@ WRITE(IOUT,'('' ****************************************************************
 WRITE(IOUT,'('' *                                                                    * '')')
 WRITE(IOUT,'('' * SUPPLIED ARGUMENTS:                                                * '')')
 do jarg = 1,narg,2
-  CALL getarg(jarg  ,CL_ARGUMENT(jarg  ))
-  CALL getarg(jarg+1,CL_ARGUMENT(jarg+1))
+  CALL MPL_getarg(jarg  ,CL_ARGUMENT(jarg  ))
+  CALL MPL_getarg(jarg+1,CL_ARGUMENT(jarg+1))
   WRITE(iout,'('' INPUT (pair) ARGUMENTAS: '',A,1x,A)') &
        &trim(CL_ARGUMENT(jarg)),trim(CL_ARGUMENT(jarg+1))
 ENDDO

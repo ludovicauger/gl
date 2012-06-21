@@ -1,6 +1,6 @@
 #include "odb.h"
 
-#ifdef LINUX
+#if defined(LINUX) || defined(SUN4)
 /* Watch for this; This GNU-thing may now be okay for other systems, too */
 #include <regex.h>
 #define REGEX_DEF(p)      regex_t p
