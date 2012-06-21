@@ -1,0 +1,16 @@
+!     ######spl
+      MODULE MODI_GET_VAR_NATURE_n
+!     ###########################
+INTERFACE
+      SUBROUTINE GET_VAR_NATURE_n(HPROGRAM,KI,PQS,PSNG,PSNV)
+!
+CHARACTER(LEN=6),     INTENT(IN)     :: HPROGRAM
+INTEGER,              INTENT(IN)     :: KI      ! number of points
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PQS     ! surface humidity
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PSNG    ! snow fraction over ground
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PSNV    ! snow fraction over vegetation
+!
+END SUBROUTINE GET_VAR_NATURE_n
+!
+END INTERFACE
+END MODULE MODI_GET_VAR_NATURE_n

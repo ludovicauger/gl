@@ -200,11 +200,20 @@
 
 !    set missing data and bad data to missing
      DO jx=1,ichan   
-       IF(input_tovs%brig_temp(jx) < 150. .or. input_tovs%brig_temp(jx) > 400. ) THEN
-          input_tovs%brig_temp(jx)    = RVIND
-          input_tovs%deviation(jx)    = RVIND
-          input_tovs%an_deviation(jx) = RVIND
-          input_tovs%bias_corr(jx)    = RVIND
+       IF(input_tovs%sensor == 6) THEN          !    for ssmi
+         IF(input_tovs%brig_temp(jx) < 50. .or. input_tovs%brig_temp(jx) > 350. ) THEN
+           input_tovs%brig_temp(jx)    = RVIND
+           input_tovs%deviation(jx)    = RVIND
+           input_tovs%an_deviation(jx) = RVIND
+           input_tovs%bias_corr(jx)    = RVIND
+         ENDIF
+       ELSE                                     !    for other sensors
+         IF(input_tovs%brig_temp(jx) < 150. .or. input_tovs%brig_temp(jx) > 400. ) THEN
+           input_tovs%brig_temp(jx)    = RVIND
+           input_tovs%deviation(jx)    = RVIND
+           input_tovs%an_deviation(jx) = RVIND
+           input_tovs%bias_corr(jx)    = RVIND
+         ENDIF
        ENDIF
      ENDDO
 

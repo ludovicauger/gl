@@ -58,6 +58,7 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
 !   08-Feb-2005 K. Yessad     SI scheme for ARPEGE NH model
 !   08-Feb-2005 K. Yessad     Mass correction moved in SPCMASCOR
 !   17-Jul-2005 R. Brozkova   Move old VDAUX to SPNHX structure ("X" term) 
+!   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -78,7 +79,7 @@ REAL(KIND=JPRB) ::  Z
 
 LOGICAL :: LLONEM
 
-INTEGER(KIND=JPIM) :: IEND, IM, ISTA, JMLOCF
+INTEGER(KIND=JPIM) :: IEND, IM, IMLOC, ISTA, JMLOCF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -145,10 +146,10 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
           IEND=ISTA+2*(NSMAX+1-IM)-1
           CALL SPCMASCOR(CDCONF,IM,ISTA,IEND,LLONEM,ZSPSPG)  
           IF (LNHDYN) THEN
-            CALL SPNHSI(CDCONF,IM,ISTA,IEND,LLONEM,&
+            CALL SPNHSI(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
           ELSE
-            CALL SPCSI(CDCONF,IM,ISTA,IEND,LLONEM,&
+            CALL SPCSI(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)  
           ENDIF
         ENDDO
@@ -161,12 +162,13 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
 
         IF (NSPEC2V > 0) THEN
           IM=-999
+          IMLOC=-999
           CALL SPCMASCOR(CDCONF,IM,1,NSPEC2V,LLONEM,ZSPSPG)  
           IF (LNHDYN) THEN
-            CALL SPNHSI(CDCONF,IM,1,NSPEC2V,LLONEM,&
+            CALL SPNHSI(CDCONF,IM,IMLOC,1,NSPEC2V,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
           ELSE
-            CALL SPCSI(CDCONF,IM,1,NSPEC2V,LLONEM,&
+            CALL SPCSI(CDCONF,IM,IMLOC,1,NSPEC2V,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)  
           ENDIF
         ENDIF

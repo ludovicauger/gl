@@ -8,7 +8,7 @@
                        PRR, PSR, PZENITH, PSW_RAD, PLW_RAD,                    &
                        PVMOD,                                                  &
                        PVEG,  PLAI, PWRMAX_CF, PRSMIN, PGAMMA, PCV, PRGL,      &
-                       PRUNOFFD, PEMIS, PALB, PZ0_WITH_SNOW, PZ0_O_Z0H,        &
+                       PRUNOFFD, PEMIS, PALB, PZ0_WITH_SNOW, PZ0H_WITH_SNOW,   &
                        PZ0EFF,                                                 &
                        PRUNOFFB, PWDRAIN,                                      &
                        PCGSAT, PC1SAT, PC2REF, PC3,                            &
@@ -44,7 +44,7 @@
                        PTG, PWG, PWGI,                                         &
                        PWFC, PWWILT, PWSAT, PBCOEF, PCONDSAT, PMPOTSAT,        &
                        PHCAPSOIL, PCONDDRY, PCONDSLD, PEMIST, PALBT, PIACAN,   &
-                       PRE25, PHV, PSNOWFREE_ALB_VEG, PPSNV_A )
+                       PRE25, PHV, PSNOWFREE_ALB_VEG, PPSNV_A, PQS )
 !     ##########################################################################
 !
 !
@@ -103,6 +103,7 @@
 !!      (P. LeMoigne) 03/2004 computation of QSAT 
 !!      (P. LeMoigne) 10/2004 halstead coefficient as diagnostic for isba
 !!      (A. Bogatchev)09/2005 EBA snow option
+!!      (P. LeMoigne) 02/2006 z0h and snow
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -245,7 +246,6 @@ REAL, DIMENSION(:), INTENT(IN)  :: PCV        ! 2*sqrt(pi/day)/sqrt(Cveg*hveg)
 !                                             ! of the vegetation
 REAL, DIMENSION(:), INTENT(IN)  :: PRUNOFFD   ! depth over which sub-grid runoff computed (m)
 REAL, DIMENSION(:), INTENT(IN)  :: PALB       ! albedo of vegetation
-REAL, DIMENSION(:), INTENT(IN)  :: PZ0_O_Z0H  ! ratio of momentum to heat roughness lengths
 REAL, DIMENSION(:), INTENT(IN)  :: PWRMAX_CF  ! coefficient for maximum water interception 
 !                                             ! storage capacity on the vegetation (-)
 REAL, DIMENSION(:), INTENT(IN)    :: PVEG     ! fraction of vegetation of the
@@ -258,7 +258,9 @@ REAL, DIMENSION(:), INTENT(IN)    :: PLAI     ! LAI as a function of time:
 REAL, DIMENSION(:), INTENT(IN)    :: PEMIS    ! emissivity of natural surfaces
 !                                             ! (without prognostic snow)
 REAL, DIMENSION(:), INTENT(IN)    :: PZ0_WITH_SNOW ! roughness length for momentum
-!                                             ! (with snow taken intoi account)
+!                                             ! (with snow taken into account)
+REAL, DIMENSION(:), INTENT(IN)    :: PZ0H_WITH_SNOW ! roughness length for heat
+!                                             ! (with snow taken into account)
 !
 !* ISBA-Ags (with LAI evolution) parameters
 !  ----------------------------------------
@@ -401,6 +403,7 @@ REAL, DIMENSION(:), INTENT(OUT)     :: PCHSNOW    ! drag coefficient for heat ov
 REAL, DIMENSION(:), INTENT(OUT)     :: PTS_RAD    ! effective radiative temperature 
 !                                                   of the natural surface (K)
 REAL, DIMENSION(:), INTENT(OUT)     :: PHV        ! Halstead coefficient
+REAL, DIMENSION(:), INTENT(OUT)     :: PQS        ! surface humidity (kg/kg)
 REAL, DIMENSION(:,:), INTENT(OUT)   :: PSNOWTEMP  ! snow layer temperatures (K)
 REAL, DIMENSION(:,:), INTENT(OUT)   :: PSNOWLIQ   ! snow layer liquid water content (m)
 REAL, DIMENSION(:,:), INTENT(OUT)   :: PSNOWDZ    ! snow layer thickness (m)
@@ -621,7 +624,7 @@ CALL SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, PTSTEP,                           
                  PTG(:,1), PCG, PCT, ZSOILCONDZ(:,1),                                 &
                  PPS, PTA, PSW_RAD, PQA, ZVMOD, PLW_RAD, PRR, PSR,                    &
                  PRHOA, PUREF, PEXNS,  PDIRCOSZW,                                     & 
-                 PZREF, PZ0_WITH_SNOW, PZ0EFF, PZ0_O_Z0H, PALB, PD_G(:,1),            & 
+                 PZREF, PZ0_WITH_SNOW, PZ0EFF, PZ0H_WITH_SNOW, PALB, PD_G(:,1),       & 
                  ZSNOW_THRUFAL, PGRNDFLUX, ZEVAPCOR,                                  & 
                  PRNSNOW, PHSNOW, PGFLUXSNOW, PHPSNOW, ZLES3L, ZLEL3L, ZEVAP3L,       &
                  PUSTARSNOW,                                                          &
@@ -681,10 +684,10 @@ ENDIF
 !
 CALL DRAG(HISBA, HSNOW_ISBA, HCPSURF,                                                 &
           PTG(:,1), PWG(:,1), PWGI(:,1), PEXNS, PEXNA, PTA, ZVMOD, PQA,               &
-          PPS, PRS, PVEG, PZ0_WITH_SNOW, PZ0EFF, PZ0_O_Z0H,                           &
+          PPS, PRS, PVEG, PZ0_WITH_SNOW, PZ0EFF, PZ0H_WITH_SNOW,                      &
           PWFC(:,1), PWSAT(:,1), PPSNG, PPSNV, PZREF, PUREF,                          &
           PDIRCOSZW, ZDELTA, PRESA,                                                   &
-          PCH, PCD, PCDN, PRI, PHUG, ZHUGI, PHV, PHU, ZCPS                            )
+          PCH, PCD, PCDN, PRI, PHUG, ZHUGI, PHV, PHU, ZCPS, PQS                       )
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !

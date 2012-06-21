@@ -53,7 +53,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMNH  ,&
  & NPROMVC  ,NFGPNH    
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LNHDYN   ,LVERCOR  ,&
- & LRUBC , LPC_OLD, LPC_FULL ,LTENC    ,LRPLANE
+ & LRUBC , LPC_OLD, LPC_FULL ,LTENC    ,LRPLANE, LSFORC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RD       ,RV
 USE YOMDYN   , ONLY : LADVFW   ,LPC_XIDT ,NCURRENT_ITER
@@ -61,7 +61,7 @@ USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV   ,LRDBBC
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,RSTRET  
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMGPPB  , ONLY : GPPBUF   ,GPARBUF
-USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI,YR, YS, YG, YO3,YA
+USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI,YR, YS, YG, YO3,YA, YFORC
 USE YOMGNHB  , ONLY : GPNHBUF
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG
 USE YOMSNU   , ONLY : XPNUDG
@@ -70,7 +70,7 @@ USE YOMMASS  , ONLY : LMASCOR
 USE YOMSIMPHL, ONLY : LSIMPH
 USE YOEPHY   , ONLY : LEO3CH
 USE YOPHLC   , ONLY : LSPHLC
-USE YOMPHY   , ONLY : LCONDWT  ,LPROCLD
+USE YOMPHY   , ONLY : LCONDWT  ,LPROCLD  
 USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NCSS     ,NVCLIS   ,NTOZ1D   ,&
  & NTOZ2D   ,NTOZ3D  
 USE YOMCVER  , ONLY : LVERTFE
@@ -83,8 +83,9 @@ USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFITM   ,MVVIVEG  ,&
 USE PTRSLB2  , ONLY : MSLB2VVEL,MSLB2VCVWEI
 USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
 USE YOMGMV   , ONLY : YT0,YT9,YT1,NDIMGMV,NDIMGMVS
-USE YOMARPHY , ONLY : LARPHY
-USE YOMMNH  ,  ONLY : NGPAR
+USE YOMARPHY , ONLY : LMPA, LMSE
+USE YOMARAR  , ONLY : NGPAR
+USE YOMLSFORC, ONLY : LSW_FRC
 
 #ifdef DOC
 !**** *CPG_GP* - Grid point calculations:
@@ -311,8 +312,11 @@ USE YOMMNH  ,  ONLY : NGPAR
 !       (rain, snow and graupel),read surface fields for AROME
 !       (via PGPAR and GPARBUF)
 !   06-Jan-2005 K. Yessad: clearer rewriting of the NH model.
-!        M.Hamrud  15-Jan-2006  Revised GPRCP
+
+!   15-Jan-2006 M.Hamrud  Revised GPRCP
 !   25-Jan-2006 F. Bouyssel: add security on YS if LPROCLD
+!   06-Mar-2006 R. Zaaboul Add LMSE when reading PGPAR for Arome
+!   06-Jun-2006 S. Malardel: add vertical velocity forcing (CALL GPCTY_FORC)
 ! End Modifications
 !------------------------------------------------------------------
 #endif
@@ -581,6 +585,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "updsst.intfb.h"
 #include "writtrajm.intfb.h"
 #include "wrnhtrajm.intfb.h"
+#include "gpcty_forc.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -747,8 +752,8 @@ IF (NCURRENT_ITER == 0) THEN
   ENDIF
 
   ! for AROME   
-  IF (LARPHY.AND.NGPAR/=0) THEN
-    CALL SC2RDG(GPARBUF,KPCT,KSTGLO,KSTC,KENDC,PGPAR,1,NGPAR)
+  IF ((LMPA.OR.LMSE).AND.NGPAR/=0) THEN
+    CALL SC2RDG(GPARBUF,KPCT,KSTGLO,KSTC,KENDC,PGPAR)
   ENDIF
 
 !*     1.7   SEMI-LAGRANGIAN MASS FIX.
@@ -947,6 +952,15 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PEVEL0,PVVEL0,PSDIV0,PSDVBC0,PDIVP0,ZRPRE0F,&
    & 'GPCTY')  
   PSDFI0(KST:KEND,0:NFLEVG)=PSDVBC0(KST:KEND,0:NFLEVG)
+
+  ! Overwrite PEVEL0 and PVVEL0 with large scale forced values in case of 1D model (SCUM)
+  ! (in SCUM,  PEVEL0 and PVVEL0 = 0 in GPCTY)
+  IF ( LSFORC .AND. LSW_FRC ) THEN 
+    CALL GPCTY_FORC(KST, KEND, PGFL(1,1,YFORC(1)%MP), &
+     & PRE0F, PGMV(1,1,YT0%MT), PR0, &
+     & PEVEL0, PVVEL0)
+  ENDIF
+
   IF (LVERCOR) THEN
     CALL GPVCW(NPROMVC,KST,KEND,NFLEVG,PVCTS0F,PVVEL0,PVCW0F,'GPVCW')
   ELSE
@@ -1000,7 +1014,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
     ! * this part is not yet coded for lvertfe=true.
     !   Currently we need it:
-    !   - in the hydrostatic model if LARPHY=T
+    !   - in the hydrostatic model if LMPA=T
     !   - in the NH model.
     !   for lvertfe=true the half level winds must not be computed,
     !    only the surface winds must be computed.
@@ -1071,9 +1085,8 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     ! * calculation of X is not yet properly coded for lvertfe=T
     !   (in this case must use grad(gz) and (U,V) at full levels only).
     !   Currently we need it:
-    !   - in the hydrostatic model if LARPHY=T
+    !   - in the hydrostatic model if LMPA=T
     !   - in the NH model.
-
     CALL GPXX( &
      ! --- INPUT -------------------------------------------------------------
      & NFLEVG,NPROMA,KST,KEND,PGPHL,PGPHM, &
@@ -1093,7 +1106,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     !   of X (in PNHXT0) required to compute ZDVER0 in some cases is not yet
     !   available for lvertfe=true.
     !   Currently we need it:
-    !   - in the hydrostatic model if LARPHY=T
+    !   - in the hydrostatic model if LMPA=T
     !   - in the NH model.
 
     IF (LNHDYN) THEN
@@ -1149,10 +1162,10 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     ! * the following code is also OK for lvertfe=true, but the calculation
     !   of ZDVER0 in some cases is not yet available for lvertfe=true.
     !   Currently we need it:
-    !   - in the hydrostatic model if LARPHY=T
+    !   - in the hydrostatic model if LMPA=T
     !   - in the NH model.
 
-    LLGWF0=LTWOTL.AND.LARPHY
+    LLGWF0=LTWOTL.AND.LMPA
     CALL GPGW( &
      ! --- INPUT -------------------------------------------------------------
      & NFLEVG,NPROMA,KST,KEND,LLGWF0, &
@@ -1373,7 +1386,7 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
     ! * calculation of X is not yet properly coded for lvertfe=T
     !   (in this case must use grad(gz) and (U,V) at full levels only).
     !   Currently we need it:
-    !   - in the hydrostatic model if LARPHY=T
+    !   - in the hydrostatic model if LMPA=T
     !   - in the NH model.
 
     ! caution: must use "R" and "pre/prehyd" at time t.
@@ -1396,7 +1409,7 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
     !   of X (in PNHXT9) required to compute ZDVER9 in some cases is not yet
     !   available for lvertfe=true.
     !   Currently we need it:
-    !   - in the hydrostatic model if LARPHY=T
+    !   - in the hydrostatic model if LMPA=T
     !   - in the NH model.
 
     IF (LNHDYN) THEN
@@ -1444,10 +1457,10 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
     ! * the following code is also OK for lvertfe=true, but the calculation
     !   of ZDVER0 in some cases is not yet available for lvertfe=true.
     !   Currently we need it:
-    !   - in the hydrostatic model if LARPHY=T
+    !   - in the hydrostatic model if LMPA=T
     !   - in the NH model.
 
-    LLGWF9=(.NOT.LTWOTL).AND.LARPHY
+    LLGWF9=(.NOT.LTWOTL).AND.LMPA
     CALL GPGW( &
      ! --- INPUT -------------------------------------------------------------
      & NFLEVG,NPROMA,KST,KEND,LLGWF9, &

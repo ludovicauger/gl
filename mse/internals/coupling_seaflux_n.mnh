@@ -134,6 +134,8 @@ REAL, DIMENSION(SIZE(PTA))  :: ZRI    ! Richardson number
 REAL, DIMENSION(SIZE(PTA))  :: ZHU    ! Near surface relative humidity
 REAL, DIMENSION(SIZE(PTA))  :: ZRESA_SEA  ! aerodynamical resistance
 REAL, DIMENSION(SIZE(PTA))  :: ZUSTAR ! friction velocity (m/s)
+REAL, DIMENSION(SIZE(PTA))  :: ZZ0H   ! heat roughness length over sea
+REAL, DIMENSION(SIZE(PTA))  :: ZQSAT  ! humidity at saturation
 
 INTEGER                     :: ILUOUT ! output listing logical unit
 !-------------------------------------------------------------------------------------
@@ -172,24 +174,24 @@ SELECT CASE (CSEA_FLUX)
     CALL WATER_FLUX(XZ0,                                            &
                     PTA, ZEXNA, PRHOA, XSST, ZEXNS, PQA,            &
                     ZWIND, PZREF, PUREF,                            &
-                    PPS,                                            &
+                    PPS, ZQSAT,                                     &
                     PSFTH, PSFTQ, ZUSTAR,                           &
-                    ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA                  )
+                    ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA, ZZ0H            )
   CASE ('ITERAT')
     CALL MR98      (XZ0,                                            &
                     PTA, ZEXNA, PRHOA, XSST, ZEXNS, PQA,            &
                     ZWIND, PZREF, PUREF,                            &
-                    PPS,                                            &
+                    PPS, ZQSAT,                                     &
                     PSFTH, PSFTQ, ZUSTAR,                           &
-                    ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA                  )
+                    ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA, ZZ0H            )
 
   CASE ('COARE2')
     CALL CAMPAIGN_WATER_FLUX(XZ0,                                   &
                     PTA, ZEXNA ,PRHOA, XSST, ZEXNS, PQA,            &
                     ZWIND, PZREF, PUREF,                            &
-                    PPS,                                            &
+                    PPS, ZQSAT,                                     &
                     PSFTH, PSFTQ, ZUSTAR,                           &
-                    ZCD, ZCDN, ZCH, ZCE, ZRI, ZRESA_SEA, PRAIN      )
+                    ZCD, ZCDN, ZCH, ZCE, ZRI, ZRESA_SEA, PRAIN, ZZ0H)
 END SELECT
 !                
 !-------------------------------------------------------------------------------------
@@ -261,7 +263,7 @@ ENDIF
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 CALL DIAG_INLINE_SEAFLUX_n(PTA, XSST, PQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF, &
-                           ZCD, ZCDN, ZCH, ZCE, ZRI, ZHU, XZ0,                    &
+                           ZCD, ZCDN, ZCH, ZCE, ZRI, ZHU, XZ0, ZZ0H, ZQSAT,       &
                            PSFTH, PSFTQ, PSFU, PSFV,                              &
                            PDIR_SW, PSCA_SW, PLW,                                 &
                            PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                       )

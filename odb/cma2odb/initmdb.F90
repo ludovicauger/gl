@@ -47,7 +47,7 @@ do it = 1, inumt
   !-- Note: If database CCMA/ECMA/ECMASCR, then aux1 is now found under aux_1 [23/1/04 SS]
   CALL cmdb_REG('aux1@body', 'MDB_aux1_AT_body', MDB_AUX1_AT_BODY, it, rc)
   CALL cmdb_REG('azimuth@scatt_body', 'MDBSCBAA', MDBSCBAA, it, rc)
-  CALL cmdb_REG('azimuth@radar_body', 'MDB_azimuth_AT_radar_body', MDB_AZIMUTH_AT_RADAR_BODY, it, rc)
+  CALL cmdb_REG('azimuth@radar_body', 'MDB_azimuth_AT_radar_body',MDB_AZIMUTH_AT_RADAR_BODY, it, rc)
   CALL cmdb_REG('bandwidth@ssmi_body', 'MDBSSCBW', MDBSSCBW, it, rc)
   CALL cmdb_REG('baroht@hdr', 'MDBHOBAD', MDBHOBAD, it, rc)
   CALL cmdb_REG('baroht@hdr', 'MDBHOBAP', MDBHOBAP, it, rc)
@@ -377,6 +377,7 @@ do it = 1, inumt
   CALL cmdb_VECREG('prec_cv@ssmi','MDB_prec_cv_AT_ssmi',MDB_PREC_CV_AT_SSMI,1,2,it,rc)
   CALL cmdb_VECREG('prec_st@ssmi','MDB_prec_st_AT_ssmi',MDB_PREC_ST_AT_SSMI,1,2,it,rc)
   CALL cmdb_VECREG('ptan@limb','MDB_ptan_AT_limb',MDB_PTAN_AT_LIMB,1,JPMX_LIMB_TAN,it,rc)
+  CALL cmdb_VECREG('qmod@radar','MDB_qmod_AT_radar',MDB_QMOD_AT_RADAR,1,JPMX_RADAR_NIV,it,rc)
   CALL cmdb_VECREG('rain@ssmi_body','MDB_rain_AT_ssmi_body',MDB_RAIN_AT_SSMI_BODY,1,2,it,rc)
   CALL cmdb_VECREG('satname@hdr', 'MDB_satname_AT_hdr', MDB_SATNAME_AT_HDR, 1, 4, it, rc)
   CALL cmdb_VECREG('skintemp@atovs_pred', 'MDB1BCPTS1', MDB1BCPTS1, 1, KNMXUPD, it, rc)
@@ -386,6 +387,7 @@ do it = 1, inumt
   CALL cmdb_VECREG('uwi_esa@scatt', 'MDB_uwi_esa_AT_scatt', MDB_UWI_ESA_AT_SCATT, 1, 2, it, rc)
   CALL cmdb_VECREG('weight@satob','MDB_weight_AT_satob',MDB_WEIGHT_AT_SATOB,1,JPMX_SATOB_WEIGHT, it, rc)
   CALL cmdb_VECREG('window_rad@limb','MDB_window_rad_AT_limb',MDB_WINDOW_RAD_AT_LIMB,1,JPMX_LIMB_TAN,it,rc)
+  CALL cmdb_VECREG('zsimp@radar','MDB_zsimp_AT_radar',MDB_ZSIMP_AT_RADAR,1,JPMX_RADAR_NIV,it,rc)
   CALL cmdb_VECREG('ztan@limb','MDB_ztan_AT_limb',MDB_ZTAN_AT_LIMB,1,JPMX_LIMB_TAN,it,rc)
 
 !-----------------------------------------------

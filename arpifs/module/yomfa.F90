@@ -52,9 +52,12 @@ TYPE(FAD) :: YFACLF  ! Cloud fraction
 TYPE(FAD) :: YFACPF  ! Convective precipitation flux
 TYPE(FAD) :: YFASPF  ! Stratiform precipitation flux
 TYPE(FAD) :: YFACVGQ ! CVGQ for French physics
+TYPE(FAD) :: YFASDSAT ! Standard deviation of the Saturation Depression
+TYPE(FAD) :: YFACVV  ! Convective Vertical Velocity
 
 ! Filtered surface ln Ps for monitoring coupling updates:
 TYPE(FAD) :: YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  ,YFAFSP5
 TYPE(FAD) :: YFASRC  ! Second order flux for Arome Turb. Scheme
+TYPE(FAD) :: YFAQVA  ! Total humidity amplitude variation of Q+L+I
 !     ------------------------------------------------------------------
 END MODULE YOMFA

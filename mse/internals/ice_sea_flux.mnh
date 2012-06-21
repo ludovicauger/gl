@@ -1,10 +1,10 @@
 !     ######spl
-      SUBROUTINE ICE_SEA_FLUX(PZ0SEA,                                         &
+      SUBROUTINE ICE_SEA_FLUX(PZ0SEA,                                       &
                             PTA, PEXNA, PRHOA, PSST, PEXNS, PQA,            &
                             PVMOD, PZREF, PUREF,                            &
-                            PPS,                                            &
+                            PPS, PQSAT,                                     &
                             PSFTH, PSFTQ, PUSTAR,                           &
-                            PCD, PCDN, PCH, PRI, PRESA                      )
+                            PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             )
 !     #######################################################################
 !
 !
@@ -42,6 +42,7 @@
 !!      (V.Masson)    01/02/00  detection of sea ice
 !!      (P. Tulet)    01/10/03  aerodynamical resistance output
 !!      (P. LeMoigne) 29/03/04  bug in the heat flux computation
+!!      (P. LeMoigne) 09/02/06  Z0H as output
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -83,11 +84,13 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PSFTQ ! water flux (kg/m2/s)
 REAL, DIMENSION(:), INTENT(OUT)      :: PUSTAR! friction velocity (m/s)
 !
 ! diagnostics
+REAL, DIMENSION(:), INTENT(OUT)      :: PQSAT ! humidity at saturation
 REAL, DIMENSION(:), INTENT(OUT)      :: PCD   ! heat drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCDN  ! momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCH   ! neutral momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PRI   ! Richardson number
 REAL, DIMENSION(:), INTENT(OUT)      :: PRESA     ! aerodynamical resistance
+REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA   ! heat roughness length
 !
 !
 !*      0.2    declarations of local variables
@@ -95,10 +98,8 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PRESA     ! aerodynamical resistance
 !
 REAL, DIMENSION(SIZE(PTA)) :: ZVMOD     ! wind modulus
 REAL, DIMENSION(SIZE(PTA)) :: ZQA       ! humidity (kg/kg)
-REAL, DIMENSION(SIZE(PTA)) :: ZZ0SEAH   ! roughness length for heat
 REAL, DIMENSION(SIZE(PTA)) :: ZUSTAR2   ! square of friction velocity
 REAL, DIMENSION(SIZE(PTA)) :: ZAC       ! Aerodynamical conductance
-REAL, DIMENSION(SIZE(PTA)) :: ZQSAT     ! specific hymidity at saturation
 REAL, DIMENSION(SIZE(PTA)) :: ZDIRCOSZW ! orography slope cosine (=1 on water!)
 !
 !-------------------------------------------------------------------------------
@@ -122,7 +123,7 @@ PRESA(:)=XUNDEF
 !       1.1    Saturated specified humidity near the water surface
 !              ---------------------------------------------------
 !
-ZQSAT(:) = QSAT(PSST(:),PPS(:))
+PQSAT(:) = QSAT(PSST(:),PPS(:))
 !
 !       1.2    Set a minimum value to wind
 !              ---------------------------
@@ -144,18 +145,18 @@ ZQA(:) = PQA(:) / PRHOA(:)
 !              -----------------
 !
 
-CALL SURFACE_RI(PSST,ZQSAT,PEXNS,PEXNA,PTA,ZQA,  &
+CALL SURFACE_RI(PSST,PQSAT,PEXNS,PEXNA,PTA,ZQA,  &
                 PZREF, PUREF, ZDIRCOSZW,ZVMOD,PRI)
 !
 !       2.2    Z0 for  sea ice
 !              --------------------
 !
-ZZ0SEAH(:) = XZ0HSN
+PZ0HSEA(:) = XZ0HSN
 !
 !       2.3    Drag coefficient
 !              ----------------
 !
-CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0SEA, ZZ0SEAH, PCD, PCDN)
+CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0SEA, PZ0HSEA, PCD, PCDN)
 !
 !-------------------------------------------------------------------------------
 !
@@ -173,7 +174,7 @@ PZ0SEA (:) = XZ0SN
 !       4.     Drag coefficient for heat and aerodynamical resistance
 !              -------------------------------------------------------
 !
-CALL SURFACE_AERO_COND(PRI, PZREF, PUREF, ZVMOD, PZ0SEA, ZZ0SEAH, ZAC)
+CALL SURFACE_AERO_COND(PRI, PZREF, PUREF, ZVMOD, PZ0SEA, PZ0HSEA, ZAC)
 !
 PCH(:) = ZAC(:) / ZVMOD(:)
 !
@@ -185,7 +186,7 @@ PRESA(:) = 1. / ZAC(:)
 !              ----------
 !
 PSFTH (:) =  XCPD * PRHOA(:) * PCH(:) * ZVMOD(:) * ( PSST(:) -PTA(:) * PEXNS(:) / PEXNA(:) ) / PEXNS(:)
-PSFTQ (:) =  PRHOA(:) * PCH(:) * ZVMOD(:) * ( ZQSAT(:)-ZQA(:) )
+PSFTQ (:) =  PRHOA(:) * PCH(:) * ZVMOD(:) * ( PQSAT(:)-ZQA(:) )
 PUSTAR(:) = SQRT(ZUSTAR2(:))
 !
 !

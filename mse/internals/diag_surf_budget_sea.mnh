@@ -1,8 +1,11 @@
 !     ######spl
-       SUBROUTINE DIAG_SURF_BUDGET_SEA (PTICE, PTS, PRHOA, PSFTH, PSFTQ,     &
-                                         PDIR_SW, PSCA_SW, PLW,              &
-                                         PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,   &
-                                         PRN, PH, PLE, PGFLUX                )
+       SUBROUTINE DIAG_SURF_BUDGET_SEA (PTICE, PTS, PRHOA, PSFTH, PSFTQ,       &
+                                         PDIR_SW, PSCA_SW, PLW,                &
+                                         PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
+                                         PSFZON, PSFMER,                       &
+                                         PRN, PH, PLE, PGFLUX,                 &
+                                         PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU, &
+                                         PFMU, PFMV                            )
 !     ###############################################################################
 !
 !!****  *DIAG_SURF_BUDGET_WATER * - Computes diagnostics over water
@@ -50,18 +53,27 @@ REAL, DIMENSION(:), INTENT(IN) :: PTRAD     ! radiative temperature             
 REAL, DIMENSION(:,:),INTENT(IN):: PDIR_ALB  ! direct albedo for each spectral band  (-)
 REAL, DIMENSION(:,:),INTENT(IN):: PSCA_ALB  ! diffuse albedo for each spectral band (-)
 REAL, DIMENSION(:), INTENT(IN) :: PEMIS     ! emissivity                            (-)
+REAL, DIMENSION(:), INTENT(IN) :: PSFZON    ! zonal friction
+REAL, DIMENSION(:), INTENT(IN) :: PSFMER    ! meridional friction
 !
 REAL, DIMENSION(:), INTENT(OUT):: PRN       ! net radiation                         (W/m2)
 REAL, DIMENSION(:), INTENT(OUT):: PH        ! sensible heat flux                    (W/m2)
 REAL, DIMENSION(:), INTENT(OUT):: PLE       ! latent heat flux                      (W/m2)
 REAL, DIMENSION(:), INTENT(OUT):: PGFLUX    ! storage flux                          (W/m2)
 !
+REAL, DIMENSION(:,:), INTENT(OUT):: PSWBD  ! incoming short wave radiation by spectral band (W/m2)
+REAL, DIMENSION(:,:), INTENT(OUT):: PSWBU  ! upward  short wave radiation by spectral band (W/m2)
+REAL, DIMENSION(:), INTENT(OUT):: PSWD     ! total incoming short wave radiation (W/m2)
+REAL, DIMENSION(:), INTENT(OUT):: PSWU     ! total upward short wave radiation (W/m2)
+REAL, DIMENSION(:), INTENT(OUT):: PLWD     ! Downward long wave radiation (W/m2)
+REAL, DIMENSION(:), INTENT(OUT):: PLWU     ! upward long wave radiation (W/m2)
+REAL, DIMENSION(:), INTENT(OUT):: PFMU     ! zonal wind stress
+REAL, DIMENSION(:), INTENT(OUT):: PFMV     ! meridian wind stress
+!
 !*      0.2    declarations of local variables
 !
 INTEGER                      :: ISWB ! number of SW bands
 INTEGER                      :: JSWB ! loop counter on number of SW bands
-REAL, DIMENSION(SIZE(PTRAD)) :: ZSWD ! downwards shortwave
-REAL, DIMENSION(SIZE(PTRAD)) :: ZSWU ! upwards shortwave
 REAL, DIMENSION(SIZE(PTRAD)) :: ZLV  ! latente heat
 !-------------------------------------------------------------------------------------
 !
@@ -70,16 +82,26 @@ ISWB = SIZE(PDIR_SW,2)
 ! 
 !* total incoming and outgoing SW
 !
-ZSWD(:) = 0.
-ZSWU(:) = 0.
 DO JSWB=1,ISWB
-  ZSWD(:) = ZSWD(:) + PDIR_SW(:,JSWB)                    + PSCA_SW(:,JSWB)
-  ZSWU(:) = ZSWU(:) + PDIR_SW(:,JSWB) * PDIR_ALB(:,JSWB) + PSCA_SW(:,JSWB) * PSCA_ALB(:,JSWB) 
-END DO
+  PSWBD(:,JSWB) = PDIR_SW(:,JSWB)                    + PSCA_SW(:,JSWB)
+  PSWBU(:,JSWB) = PDIR_SW(:,JSWB) * PDIR_ALB(:,JSWB) + PSCA_SW(:,JSWB) * PSCA_ALB(:,JSWB) 
+ENDDO
+!
+PSWD(:) = 0.
+PSWU(:) = 0.
+DO JSWB=1,ISWB
+   PSWD(:)=PSWD(:)+PSWBD(:,JSWB)
+   PSWU(:)=PSWU(:)+PSWBU(:,JSWB)
+ENDDO
+!
+!*incoming outgoing LW
+!
+PLWD(:)=PEMIS(:)*PLW(:)
+PLWU(:)=PEMIS(:)*XSTEFAN*PTRAD(:)**4
 !
 !* net radiation
 !
-PRN    =   ZSWD(:) - ZSWU(:) + PEMIS(:) * (PLW(:) - XSTEFAN * PTRAD(:)**4)
+PRN    =   PSWD(:) - PSWU(:) + PLWD(:) - PLWD(:)
 !
 !* sensible heat flux
 !
@@ -97,6 +119,12 @@ END WHERE
 !* storage flux
 !
 PGFLUX = PRN - PH - PLE
+!
+!* wind stress
+!
+PFMU = PSFZON
+!
+PFMV = PSFMER
 !
 !-------------------------------------------------------------------------------------
 !

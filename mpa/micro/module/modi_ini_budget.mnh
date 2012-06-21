@@ -1,11 +1,13 @@
-!     ######spl
       MODULE MODI_INI_BUDGET
 !     ###################### 
 INTERFACE
-      SUBROUTINE INI_BUDGET(HLUOUT,PTSTEP,KSV,KRR,                    &
-      ONUMDIFF,OHORELAX_UVWTH,OHORELAX_RV,OHORELAX_RC,OHORELAX_RR,    &
-      OHORELAX_RI,OHORELAX_RS, OHORELAX_RG, OHORELAX_RH,OHORELAX_TKE, & 
-      OHORELAX_SV,OVE_RELAX,OCHTRANS,HRAD,HDCONV,HTURB,HTURBDIM,HCLOUD)
+      SUBROUTINE INI_BUDGET(HLUOUT,PTSTEP,KSV,KRR,                     &
+      ONUMDIFF,OHORELAX_UVWTH,OHORELAX_RV,OHORELAX_RC,OHORELAX_RR,     &
+      OHORELAX_RI,OHORELAX_RS, OHORELAX_RG, OHORELAX_RH,OHORELAX_TKE,  & 
+      OHORELAX_SV,OVE_RELAX,OCHTRANS,HRAD,HDCONV,HTURB,HTURBDIM,HCLOUD,&
+      KULOUT)
+!  Modifications:
+!     2006-04-16 T. Kovacic: AROME DDH.
 !
 CHARACTER (LEN=*), INTENT(IN) :: HLUOUT ! name of output listing
 REAL, INTENT(IN) :: PTSTEP              ! time step
@@ -43,6 +45,8 @@ CHARACTER (LEN=*), INTENT(IN) :: HTURB  ! type of the turbulence scheme
 CHARACTER (LEN=*), INTENT(IN) :: HTURBDIM! dimensionnality of the turbulence 
                                         ! scheme
 CHARACTER (LEN=*), INTENT(IN) :: HCLOUD ! type of microphysical scheme
+
+INTEGER, INTENT(IN) :: KULOUT           ! output unit number
 !
       END SUBROUTINE INI_BUDGET
 !

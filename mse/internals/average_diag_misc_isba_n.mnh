@@ -35,12 +35,18 @@
 !               ------------
 !
 !
-USE MODD_ISBA_n,           ONLY : XPATCH
-USE MODD_DIAG_MISC_ISBA_n, ONLY : XHV, XAVG_HV, LSURF_MISC_BUDGET
+USE MODD_ISBA_n,           ONLY : XPATCH, NGROUND_LAYER
+USE MODD_DIAG_MISC_ISBA_n, ONLY : LSURF_MISC_BUDGET,      &
+                                  XHV  , XAVG_HV   ,      &
+                                  XSWI , XAVG_SWI  ,      &
+                                  XPSNG, XAVG_PSNG ,      &
+                                  XPSNV, XAVG_PSNV ,      &
+                                  XPSN , XAVG_PSN
 !
 IMPLICIT NONE
 !
 INTEGER                         :: JPATCH    ! tile loop counter
+INTEGER                         :: JLAYER    ! layer loop counter
 REAL, DIMENSION(:), ALLOCATABLE :: ZSUMPATCH
 !
 !-------------------------------------------------------------------------------
@@ -59,7 +65,11 @@ END DO
 !
 IF (LSURF_MISC_BUDGET) THEN
 !
-   XAVG_HV(:) = 0.
+   XAVG_HV  (:)   = 0.
+   XAVG_PSNG(:)   = 0.
+   XAVG_PSNV(:)   = 0.
+   XAVG_PSN (:)   = 0.
+   XAVG_SWI (:,:) = 0.
 !
   DO JPATCH=1,SIZE(XPATCH,2)
 !
@@ -69,7 +79,25 @@ IF (LSURF_MISC_BUDGET) THEN
 !
       XAVG_HV(:) = XAVG_HV(:) + XPATCH(:,JPATCH) * XHV(:,JPATCH)
 !
+!     Snow fractions
+!
+      XAVG_PSNG(:) = XAVG_PSNG(:) + XPATCH(:,JPATCH) * XPSNG(:,JPATCH)
+      XAVG_PSNV(:) = XAVG_PSNV(:) + XPATCH(:,JPATCH) * XPSNV(:,JPATCH)
+      XAVG_PSN (:) = XAVG_PSN (:) + XPATCH(:,JPATCH) * XPSN (:,JPATCH)
+!
     END WHERE
+!
+!   Soil Wetness Index profile
+!
+    DO JLAYER = 1, NGROUND_LAYER
+!
+      WHERE (ZSUMPATCH(:) > 0.)
+!
+        XAVG_SWI(:,JLAYER) = XAVG_SWI(:,JLAYER) + XPATCH(:,JPATCH) * XSWI(:,JLAYER,JPATCH)
+!
+      END WHERE
+!        
+    ENDDO
 !
   END DO
 !

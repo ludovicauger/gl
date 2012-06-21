@@ -55,5 +55,4 @@
  ZFACT(:)  = 0.6**(1./(1.+ALOG10(ZKOTM(:)/ZKINFT(:))**2 ))
  TROE(:)   = PCOEF*(ZKOTM(:)/(1.+ZKOTM(:)/ZKINFT(:)))*ZFACT(:)
  !
-
  END FUNCTION TROE

@@ -298,7 +298,7 @@
      &         NINT( Z_DONNEES( 9,JO) )
         IETM = NINT( Z_DONNEES(10,JO) ) * 10000  +
      &         NINT( Z_DONNEES(11,JO) ) * 100    +
-     &         NINT( Z_DONNEES(12,JO) )
+     &         FLOOR( Z_DONNEES(12,JO) )
         INOSAT = 3
         IF ( Z_DONNEES(1,JO).NE.RABSI ) THEN
           IINDIC = NINT( Z_DONNEES(1,JO) )

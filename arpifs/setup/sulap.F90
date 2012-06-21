@@ -52,6 +52,7 @@ SUBROUTINE SULAP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
+!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,12 +60,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOUTPUT  ,LALLOPR  ,LELAM      
 USE YOMCST   , ONLY : RA
 USE YOMDIM   , ONLY : NSMAX    ,NSEFRE   ,NCMAX    ,&
- & NTMAX    ,NUMP     ,NUMCP    ,NUMTP
+ & NTMAX    ,NUMP     ,NUMCP    ,NUMTP    ,NSPEC
 USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
  & NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
  & NASM0G   ,NASRN    ,NATM0    ,NVALUE   ,NCVALUE  ,&
  & NTVALUE  ,NSTREL   ,MYMS     ,NSPINDX  ,NSPINDXG ,&
- & NSPZERO  ,NSE0     ,NSPNSUM  ,&
+ & NSPZERO  ,NSE0L    ,NSPNSUM  ,&
  & RLAPDI   ,RLAPIN   ,RCAPDI   ,RCAPIN   ,RTAPDI   ,RTAPIN
 USE YOMMP    , ONLY : MYSETW   ,NPROCM    
 USE YOMLUN   , ONLY : NULOUT
@@ -87,6 +88,8 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -116,9 +119,18 @@ DO JN=0,NSMAX
   NASRN(JN)=JN
 ENDDO
 
-DO JM=0,NSMAX
-  NSE0(JM)=(NSMAX+1)*(NSMAX+2)/2-(NSMAX+1-JM)*(NSMAX+2-JM)/2
-ENDDO
+IF (.NOT.LELAM) THEN
+  ! k.y.: not allocated in SUALLO because NUMP is not yet known in SUALLO.
+  ALLOCATE(NSE0L(NUMP))
+  IF(LLP)WRITE(IU,9) 'NSE0L    ',SIZE(NSE0L    ),SHAPE(NSE0L    )
+  IC=0
+  DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    NSE0L(JMLOC)=IC
+    IC=IC+(NSMAX+1-IM)
+  ENDDO
+  IF (IC /= NSPEC) CALL ABOR1('SULAP: IC /= NSPEC')
+ENDIF
 
 !  NATLM0 is initialized in surinc.F. It will be moved to sump.F later.
 
@@ -134,8 +146,10 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(UNIT=NULOUT,FMT='('' NASN0,NASRN'')')
   WRITE(UNIT=NULOUT,FMT='(16(1X,I6))')NASN0
   WRITE(UNIT=NULOUT,FMT='(16(1X,I6))')NASRN
-  WRITE(UNIT=NULOUT,FMT='('' NSE0 '')')
-  WRITE(UNIT=NULOUT,FMT='(16(1X,I6))')NSE0
+  IF (.NOT.LELAM) THEN
+    WRITE(UNIT=NULOUT,FMT='('' NSE0L '')')
+    WRITE(UNIT=NULOUT,FMT='(16(1X,I6))')NSE0L
+  ENDIF
 ENDIF
 
 !      -----------------------------------------------------------------

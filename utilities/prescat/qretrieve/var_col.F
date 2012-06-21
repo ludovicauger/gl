@@ -40,7 +40,7 @@ c       triplet corresponding to v=vel
           ixtheta = nint(  (theta(ibeam) - ThetaMin)/ThetaStep ) + 1
           ixtheta = min(max(1,ixtheta),nThetaStep)
           do idirav = 1,4
-                dir = amod( ((idirav-1)*90.-az(ibeam)) + 36180. , 
+                dir = mod( ((idirav-1)*90.-az(ibeam)) + 36180. , 
      &           360. ) - 180.
                 ixdir = nint( ( dir - WdMin )/WdStep ) + 1
                 tripaux(idirav) = Table(ixws,ixdir,ixtheta,npol(ibeam))

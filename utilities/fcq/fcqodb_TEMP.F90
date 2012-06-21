@@ -19,7 +19,9 @@ INTEGER(KIND=JPIM) :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(4), jdata
 INTEGER(KIND=JPIM) :: idatobs, iheurobs, iamend, I_NBM, inivt, inbniv, jw0
 INTEGER(KIND=JPIM) :: ivnm, iflg, idsta, icln, icql, icu, ipass
 REAL(KIND=JPRB) :: zinfo, zlat, zlon, zprl, znivp
-character :: CL_CENTETE*54, clindic*8, cdata*20(4)
+CHARACTER(LEN=54) :: CL_CENTETE
+CHARACTER(LEN=8)  :: clindic
+CHARACTER(LEN=20) :: cdata(3)
  
 INTEGER(KIND=JPIM) , allocatable :: itabniv (:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

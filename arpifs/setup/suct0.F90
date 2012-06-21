@@ -29,7 +29,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    NINTERPTRAJ, NINTERPINCR     ,LSCREEN_OPENMP,&
  &                    NINTERPINCRORDER,  NINTERPINCRLIMIT, &
  &                    NINTERPTRAJORDER,  NINTERPTRAJLIMIT, &
- &                    NFRCORM
+ &                    NFRCORM,LSFORC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
 USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
@@ -159,6 +159,7 @@ USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 !    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !    - adapt option LTRAJHR to METEO-FRANCE configurations.
 !   16-Jan-2006 A. Alias Init. CLIMATE (NFRCORM)
+!   15-May-2006 K. Yessad: ABOR1 when LSPRT with EUL scheme.
 ! End Modifications
 !------------------------------------------------------------------
 #endif
@@ -202,7 +203,10 @@ LSLAG=.TRUE.
 LPC_FULL=.FALSE.
 LPC_NESC=.FALSE.
 LPC_OLD =.FALSE.
-
+!
+!     Forcing
+LSFORC=.FALSE.
+!
 !     Model
 IF (LFPART2) THEN
   LELAM=(CFPFMT == 'LELAM').OR.(CFPFMT == 'LALON')
@@ -863,12 +867,21 @@ ENDIF
 IF (LARPEGEF_TRAJHR.AND.(.NOT.LARPEGEF)) THEN
   WRITE (KULOUT,*) &
    & 'SUCT0: if LARPEGEF_TRAJHR=.TRUE., LARPEGEF must be set to .TRUE.'
+  CALL ABOR1('SUCT0: ABOR1 CALLED')
 ENDIF
 
 ! * Use LARPEGEF_TRAJBG=T when LARPEGEF=F?
 IF (LARPEGEF_TRAJBG.AND.(.NOT.LARPEGEF)) THEN
   WRITE (KULOUT,*) &
    & 'SUCT0: if LARPEGEF_TRAJBG=.TRUE., LARPEGEF must be set to .TRUE.'
+  CALL ABOR1('SUCT0: ABOR1 CALLED')
+ENDIF
+
+! * Use LSPRT=T with an Eulerian advection scheme?
+IF (LSPRT.AND.(.NOT.LSLAG)) THEN
+  WRITE (KULOUT,*) &
+   & 'SUCT0: LSPRT=T coded for semi-Lagrangian scheme only'
+  CALL ABOR1('SUCT0: ABOR1 CALLED')
 ENDIF
 
 ! * Save T9 arrays in I/O buffer is mandatory in NHS tl ad models

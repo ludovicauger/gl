@@ -58,7 +58,8 @@ SUBROUTINE WRSPECA
 !        P.Termonia: 03-09-01 writing RMCUFFP
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !      Y. Bouteloup : 05-10-18 YCVGQ not write even it is spectral
-
+!      Y. Seity     : 23-06 2006: remove YCVGQ specificities and replace by more
+!                     general tests on LREQOUT
 !     ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,7 +83,7 @@ USE YOMVAR   , ONLY : LTWGRA
 USE YOMDYNA  , ONLY : NVDVAR, LGWADV
 USE YOMSENS  , ONLY : LGRVOL
 USE YOMGEM   , ONLY : NGPTOT   ,VP00
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YCVGQ
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC   
 USE YOMSP    , ONLY : SP5SP    ,SPDIV    ,SPGFL    ,SPOR     ,SPSP     ,&
  & SPSPD    ,SPSVD    ,SPVOR    ,SPT      ,SPUB     ,&
  & SPVB  
@@ -194,10 +195,14 @@ ENDIF
 IF (NVDVAR == 4 .AND. .NOT.LGWADV) THEN
   IFLDSPG = IFLDSPG - NFLEVG
 ENDIF
-! Take out YCVGQ when set spectral
-IF (YCVGQ%LSP) THEN
-   IFLDSPG = IFLDSPG - NFLEVG
-ENDIF   
+! Remore Spectral GFL not Required in output
+DO JGFL=1, YGFL%NUMFLDS
+  IF (YGFLC(JGFL)%LSP) THEN
+    IF (.NOT. YGFLC(JGFL)%LREQOUT) THEN
+      IFLDSPG=IFLDSPG-NFLEVG
+    ENDIF   
+  ENDIF
+ENDDO
 
 !*       2. WRITE TO FILE
 !           -------------
@@ -296,7 +301,7 @@ IF (IFLDSPG > 0) THEN
 !     Other prognostic variables :
       DO JGFL=1, YGFL%NUMFLDS
         IF (YGFLC(JGFL)%LSP) THEN
-          IF (YGFLC(JGFL)%CNAME /= 'CVGQ            ') THEN
+          IF (YGFLC(JGFL)%LREQOUT) THEN
              CLSUFF(IPT+1:IPT+NFLEVG)=YGFLC(JGFL)%CNAME(1:12)
              IPT=IPT+NFLEVG
           ENDIF   

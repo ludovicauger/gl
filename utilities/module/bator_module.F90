@@ -18,6 +18,7 @@ INTEGER(KIND=JPIM) :: iaction,iotp,icodmes,iprod,ivarno
 character :: cident*8, code*4
 REAL(KIND=JPRB) :: vref(20)
 END TYPE TAB_LN
+INTEGER(KIND=JPIM), PARAMETER :: NBLLOC=100  ! nb ligne listeloc 
 
 ! definition reference radar
 TYPE REF_RADAR

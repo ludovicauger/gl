@@ -150,11 +150,13 @@ semcall(int semid, int op)
   }
 }
 
+#ifndef DARWIN
 union semun {
   int val;
   struct semid_ds *buf;
   ushort *array;
 };
+#endif
 
 typedef struct shmpool {
   char *poolname;    /* poolname */

@@ -2,7 +2,7 @@
 SUBROUTINE ACMICRO( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT -
- & PNEBST, PT  , PQC   , PTS , PNEIJ , PITM,&
+ & PNEBST, PT  , PQL , PQI , PTS , PNEIJ , PITM,&
  ! - OUTPUT -
  & PAUTOL, PAUTOI )
 
@@ -40,8 +40,10 @@ SUBROUTINE ACMICRO( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !            : STRATIFORM FRACTIONAL CLOUDINESS.
 ! PT         : TEMPERATURE.
 !            : TEMPERATURE.
-! PQC        : CONTENU EN CONDENSAT NUAGEUX (LIQUIDE + SOLIDE).
-!            : CLOUD WATER (LIQUID + SOLID).
+! PQL        : CONTENU EN CONDENSAT NUAGEUX LIQUIDE.
+!            : CLOUD WATER LIQUID.
+! PQI        : CONTENU EN CONDENSAT NUAGEUX SOLIDE.
+!            : CLOUD WATER SOLID.
 
 ! - 1D (1:KLON) .
                                                                                 
@@ -80,17 +82,18 @@ SUBROUTINE ACMICRO( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !      2005-07, F. Bouyssel : Modification of ice autoconvertion thresholds
 !                             over snow and sea ice (RQICRSN)
 !      2006-01, F. Bouyssel : Remove ZSURF
+!      2006-04, F. Bouyssel : Replace PQC by PQL,PQI
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY0   , ONLY : RDTFAC,RAUTEFR,RAUTEFS,RAUTSBET,RQLCR,&
+USE YOMPHY0   , ONLY : RAUTEFR,RAUTEFS,RAUTSBET,RQLCR,&
  & RQICRMAX,RQICRMIN,RQICRT1,RQICRT2,RQICRSN
 USE YOMPHY1   , ONLY : TMERGL
 USE YOMPHY2   , ONLY : TSPHY 
-USE YOMCST    , ONLY : RTT    , RDT  
+USE YOMCST    , ONLY : RTT
 
 IMPLICIT NONE
 
@@ -101,22 +104,21 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEBST(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT    (KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQC   (KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQL   (KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQI   (KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS   (KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEIJ (KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM  (KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAUTOL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAUTOI(KLON,KLEV) 
 
-REAL(KIND=JPRB) :: ZICE,ZQC,ZQL,ZQI,ZCAUT,&
+REAL(KIND=JPRB) :: ZQL,ZQI,ZCAUT,&
  & ZALPH,ZDUM,ZQCR,ZARG1,ZARG2,ZBETA,ZFACICE
 
 REAL(KIND=JPRB) :: ZAUTOL(KLON,KLEV), ZAUTOI(KLON,KLEV) &
  & , ZDELT(KLON,KLEV) , ZEFFA(KLON,KLEV)  
 INTEGER(KIND=JPIM) :: JLON,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "fctdoi.h"
 
 !     ------------------------------------------------------------------
 
@@ -154,18 +156,11 @@ ENDDO
 DO JLEV=KTDIA,KLEV
   DO JLON=KIDIA,KFDIA
 
-! Fraction of cloud ice
-! ---------------------
-
-    ZICE = FONICE(PT(JLON,JLEV)) 
-
 ! Compute in-cloud values
 ! -----------------------
 
-    ZQC = PQC(JLON,JLEV) / PNEBST(JLON,JLEV)
-
-    ZQL = MAX(0.0_JPRB,ZQC * (1.0_JPRB - ZICE))
-    ZQI = MAX(0.0_JPRB,ZQC * ZICE)
+    ZQL = MAX(0.0_JPRB,PQL(JLON,JLEV)/PNEBST(JLON,JLEV))
+    ZQI = MAX(0.0_JPRB,PQI(JLON,JLEV)/PNEBST(JLON,JLEV))
 
 ! AUTOCONVERSION OF CLOUD LIQUID WATER INTO RAIN
 ! ----------------------------------------------

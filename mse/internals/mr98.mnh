@@ -2,9 +2,9 @@
       SUBROUTINE MR98      (PZ0SEA,                                         &
                             PTA, PEXNA, PRHOA, PSST, PEXNS, PQA,            &
                             PVMOD, PZREF, PUREF,                            &
-                            PPS,                                            &
+                            PPS, PQSAT,                                     &
                             PSFTH, PSFTQ, PUSTAR,                           &
-                            PCD, PCDN, PCH, PRI, PRESA                      )
+                            PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             )
 !     #######################################################################
 !
 !
@@ -73,11 +73,13 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PSFTQ ! water flux (kg/m2/s)
 REAL, DIMENSION(:), INTENT(OUT)      :: PUSTAR! friction velocity (m/s)
 !
 ! diagnostics
+REAL, DIMENSION(:), INTENT(OUT)      :: PQSAT ! humidity at saturation
 REAL, DIMENSION(:), INTENT(OUT)      :: PCD   ! heat drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCDN  ! momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCH   ! neutral momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PRI   ! Richardson number
 REAL, DIMENSION(:), INTENT(OUT)      :: PRESA     ! aerodynamical resistance
+REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA   ! roughness length for heat
 !                                         
 !
 !
@@ -86,8 +88,7 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PRESA     ! aerodynamical resistance
 !
 REAL, DIMENSION(SIZE(PTA)) :: ZZ0SEAH,   &     !roughness length heat
                               ZZ0SEAQ,   &     !roughness length moisture
-                              ZTHVI,     &
-                              ZQSAT
+                              ZTHVI
 !
 REAL, DIMENSION(SIZE(PTA)) :: ZQA, ZQSA, ZTHA, ZDU, ZDT, ZDQ, ZNU, ZWG
 !                             ZQA= specific humidity (kg/kg)
@@ -150,6 +151,7 @@ PRI(:) = XUNDEF
 PCH(:) = XUNDEF
 PCD(:) = XUNDEF
 PCDN(:) = XUNDEF
+PRESA(:) = XUNDEF
 !
 PSFTH(:) =XUNDEF
 PSFTQ(:)=XUNDEF
@@ -174,7 +176,7 @@ PUSTAR(:)=XUNDEF
 !
 ZQA(:) = PQA(:) / PRHOA(:)
 !
-ZQSAT(:) = QSAT(PSST(:),PPS(:))
+PQSAT(:) = QSAT(PSST(:),PPS(:))
 !
 !-------------------------------------------------------------------------------
 !
@@ -192,7 +194,7 @@ ZZBL=650.
 ZSTAND=15.         
 ZBETA = 0.6
 !
-  ZQSA(:)  = 0.98 * ZQSAT(:)
+  ZQSA(:)  = 0.98 * PQSAT(:)
   ZTHA(:)  = PTA(:) / PEXNA(:)
   ZTHVI(:) = ( 1 + 0.61 * ZQA(:) ) * ZTHA(:)
 !
@@ -318,6 +320,7 @@ ZBETA = 0.6
 !
   END DO
 !
+PZ0HSEA = ZZ0SEAH
 !-------------------------------------------------------------------------------
 !
 !        3.3  here are the fluxes of iterative case

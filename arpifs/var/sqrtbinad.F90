@@ -15,6 +15,7 @@ SUBROUTINE SQRTBINAD(YD_PCV)
 !        M.Fisher      17-Mar-2004 Pass a control vector rather than an array
 !        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
 !        R. El khatib  04-08-05 Simplified interface to ebalbetaad
+!	 G. Faure      20-Jan-2006 Non linear and omega balances
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -24,8 +25,7 @@ USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
  & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
  & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE, &
  & LJBBALBETA, LJB_UNIVARIATE
-USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPA1JB, &
-                    & SPVORJB, SPDIVJB, SPTJB, SP7VOR, SP7T
+USE YOMSPJB  , ONLY : SPVORJB, SPDIVJB, SPTJB, SPA3JB, SPA2JB, SPA1JB, SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
@@ -47,7 +47,10 @@ INTEGER(KIND=JPIM) :: ISCALE
 #include "ebalbetaad.intfb.h"
 #include "ebalstatad.intfb.h"
 #include "ebalvertad.intfb.h"
+!#include "stepoad.intfb.h"
 #include "cvargpad.intfb.h"
+#include "ebalnonlinad.intfb.h"
+#include "ebalomegaad.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -61,8 +64,14 @@ IF (.NOT.LJB_UNIVARIATE .AND. .NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
 !         Infer balanced part of (T,ps) and divergence from vorticity
 
   IF (LELAM) THEN
+    IF (LJB_OMEGA_BALANCE) THEN
+      ZDIV(:,:) = SPDIVJB(:,:)
+      CALL EBALOMEGAAD (SPVORJB,SPTJB,SP7VOR,SP7T,ZDIV)
+    ENDIF
     CALL EBALVERTAD(ZZP)
-    IF (LJBBALBETA) THEN
+    IF (LJB_NONLINEAR_BALANCE) THEN
+      CALL EBALNONLINAD (SPVORJB,SP7VOR,ZZP)
+    ELSEIF (LJBBALBETA) THEN
       CALL EBALBETAAD(SPVORJB,ZZP)
     ELSE
       CALL EBALSTATAD(NMSMAX,NESM0,NSPEC2,SPVORJB,ZZP,BFACT)
@@ -76,14 +85,15 @@ IF (.NOT.LJB_UNIVARIATE .AND. .NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
     IF (LJB_NONLINEAR_BALANCE) THEN
       CALL BALNONLINAD (SPVORJB,SP7VOR,ZZP)
     ELSE
-      CALL BALSTATAD (NFLEVL,NSMAX,NASM0,NSPEC2,SPVORJB,SPDIVJB, &
-                    & ZZP,BFACT1,BFACT2)
+      CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVORJB,SPDIVJB, &
+                   & ZZP,BFACT1,BFACT2)
     ENDIF
   ENDIF
 ENDIF
 
 !     2.5   Interpolate from Jb vertical coordinate to model levels
 
+!IF (L_JBVCOORD) CALL STEPOAD ('0AA00MAA0')
 ISCALE=0
 IF (L_JBVCOORD) CALL CVARGPAD('M',ISCALE,SPA3JB,SPA2JB,SPA1JB)
 

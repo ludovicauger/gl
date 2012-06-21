@@ -64,6 +64,7 @@ SUBROUTINE GPXYBTL(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 2003-12 J. Hague:  Replace divides with reciprocal
 !        Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
+!        Modified : 10-Apr-2006 by K. YESSAD: PRTGR and PALPH also for LVERTFE=T
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -104,7 +105,7 @@ INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON
 
 REAL(KIND=JPRB) :: ZPRESF, ZPRESF5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB) :: ZPRESF5D
+REAL(KIND=JPRB) :: ZPRESFD, ZPRESF5D
 
 !     ------------------------------------------------------------------
 
@@ -136,13 +137,19 @@ IF(NDLNPR == 0) THEN
   IF(LVERTFE) THEN
     DO JLEV=1,KFLEV
       DO JLON=KSTART,KPROF
-        PDELP(JLON,JLEV)=PVDELB(JLEV)*PRES(JLON,KFLEV)
-        PRDELP(JLON,JLEV)=-PDELP(JLON,JLEV)/PDELP5(JLON,JLEV)**2
+        ! Trajectory:
         ZPRESF5=VAF(JLEV) + VBF(JLEV)*PRES5(JLON,KFLEV)
         ZPRESF5D=1.0_JPRB/ZPRESF5
+        ! TL:
+        PDELP(JLON,JLEV)=PVDELB(JLEV)*PRES(JLON,KFLEV)
+        PRDELP(JLON,JLEV)=-PDELP(JLON,JLEV)/PDELP5(JLON,JLEV)**2
         ZPRESF=VBF(JLEV)*PRES(JLON,KFLEV)
+        ZPRESFD=-(ZPRESF5D*ZPRESF5D)*ZPRESF
         PLNPR(JLON,JLEV)=PDELP(JLON,JLEV)*ZPRESF5D &
          & -PDELP5(JLON,JLEV)*ZPRESF*ZPRESF5D**2  
+        PRTGR(JLON,JLEV)=VBF(JLEV)*ZPRESFD
+        PALPH(JLON,JLEV)=(PRES5(JLON,JLEV)-ZPRESF5)*ZPRESFD &
+         & +(PRES(JLON,JLEV)-ZPRESF)*ZPRESF5D
       ENDDO
     ENDDO
 

@@ -31,10 +31,10 @@ SAVE
 !                    variables and spectral state variables
 !  NSPINDXG        : Global version of NSPINDX
 !  NSPZERO(0:NSMAX): Index for the imaginary m=0 values
-!  NSE0(0:NSMAX)   : Index array, used for example in Helmholtz operator and
+!  NSE0L(NUMP)     : Index array, used for example in Helmholtz operator and
 !                    horizontal diffusion operator, to find the first element
 !                    of the non-zero diagonals of these operators for each
-!                    zonal wave number m.
+!                    zonal wave number m. DM-local
 !  NSPNSUM(0:NSMAX): Spectral coeffients up to and incl. a total wavenumber
 !  NATCM0(0:NTCMAX): address in a spectral array of (m, n=m) corresponding
 !                    to truncation NTCMAX (transmission coefficients).
@@ -62,7 +62,7 @@ INTEGER(KIND=JPIM),ALLOCATABLE,TARGET:: MYMS(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NSPINDX(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NSPINDXG(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NSPZERO(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NSE0(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSE0L(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NSPNSUM(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NATCM0(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NTCINDX(:)

@@ -131,8 +131,9 @@ ZFCO(:) = 0.
 IF ((LCO2PM).AND.(PRESENT(PFCO))) THEN
 !ZVALBC=2.748549E-02  ! CO / BC conversion factor
 !ZVALOC=4.947248E-02  ! CO / POM conversion factor
-ZVALBC= 0.6E-10 / 0.4E-8  ! CO / BC conversion factor
-ZVALOC= 0.3E-10 / 0.4E-8  ! CO / POM conversion factor
+ZVALBC= 5.* 0.6E-10 / 0.4E-8  ! CO / BC conversion factor
+ZVALOC= 5.* 0.3E-10 / 0.4E-8  ! CO / POM conversion factor
+
 ZFCO(:) = PFCO(:)
 END IF
 
@@ -153,9 +154,9 @@ PFLUX(:,I_CH_BCj) =  ZMI(JP_AER_BC) * PFLUX(:,I_CH_BCj)
   PFLUX(:,I_CH_H2Oi) = PFLUX(:,I_CH_H2Oi) / PCONVERSION(:)
   PFLUX(:,I_CH_H2Oj) = PFLUX(:,I_CH_H2Oj) / PCONVERSION(:)
   PFLUX(:,I_CH_OCi)  = (PFLUX(:,I_CH_OCi) + ZFCO(:) * ZVALOC / 2.) / PCONVERSION(:) 
-  PFLUX(:,I_CH_OCj)  = (PFLUX(:,I_CH_OCj) + ZFCO(:) * ZVALOC / 2.) / PCONVERSION(:)
+  PFLUX(:,I_CH_OCj)  = (PFLUX(:,I_CH_OCj) + ZFCO(:) * ZVALOC ) / PCONVERSION(:)
   PFLUX(:,I_CH_BCi)  = (PFLUX(:,I_CH_BCi) + ZFCO(:) * ZVALBC / 2.) / PCONVERSION(:) 
-  PFLUX(:,I_CH_BCj)  = (PFLUX(:,I_CH_BCj) + ZFCO(:) * ZVALBC / 2.) / PCONVERSION(:)
+  PFLUX(:,I_CH_BCj)  = (PFLUX(:,I_CH_BCj) + ZFCO(:) * ZVALBC ) / PCONVERSION(:)
 
 
 !*       1.0    transfer aerosol mass from gas to aerosol variables

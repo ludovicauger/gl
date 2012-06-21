@@ -1,3 +1,3 @@
 !    ------------------------------------------------------------------
-NAMELIST/NAMARPHY/LARPHY,LMICRO,LTURB,LGROUND,LKFBCONV,LKFBD,LKFBS,LUSECHEM,LORILAM, LRDUST
+NAMELIST/NAMARPHY/LMPA,LMICRO,LTURB,LMSE,LKFBCONV,LKFBD,LKFBS,LUSECHEM,LORILAM, LRDUST,LBUFLUX
 !       ------------------------------------------------------------------

@@ -73,7 +73,6 @@ INTEGER :: JCOVER  ! loop counter on cover types
 INTEGER :: JLAYER  ! loop counter on layers
 INTEGER :: JPATCH  ! loop counter on tiles
 !
-INTEGER :: IVERSION, IBUGFIX
 !-------------------------------------------------------------------------------
 !
 !* 1D physical dimension
@@ -234,17 +233,7 @@ END IF
 !*       4.     Physiographic data fields not to be computed by ecoclimap
 !               ---------------------------------------------------------
 !
-YRECFM='VERSION'
-CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
-YRECFM='BUG'
-CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
-!
-IF (IVERSION<1 .OR. IVERSION==1 .AND. IBUGFIX==0) THEN
-  LECOCLIMAP=.TRUE.
-ELSE
-  YRECFM='ECOCLIMAP'
-  CALL READ_SURF(HPROGRAM,YRECFM,LECOCLIMAP,IRESP)
-END IF
+CALL READ_LECOCLIMAP(HPROGRAM,LECOCLIMAP)
 !
 IF (.NOT. LECOCLIMAP) CALL READ_PGD_ISBA_PAR_n(HPROGRAM)
 !

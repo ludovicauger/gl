@@ -124,7 +124,7 @@ CALL SUFGLIM
 
 !*          1.4   INITIALIZE BLACKLISTING INTERFACE
 
-IF ( .NOT.LMFSCREEN ) CALL BLINIT
+CALL BLINIT
 
 !*          1.6   Read in FG error (moved to /ifs/setup/SU0YOMB to have it before trajectory, PB)
 

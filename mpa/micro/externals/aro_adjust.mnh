@@ -64,6 +64,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    10/03/03
+!!      T. Kovacic  11-05-05, Call to budgets for NEGA1_
 !!                                  
 !-------------------------------------------------------------------------------
 !
@@ -74,8 +75,11 @@ USE MODD_CONF
 USE MODD_CST
 USE MODD_PARAMETERS
 USE MODD_RAIN_ICE_DESCR
+USE MODD_BUDGET
+USE MODDB_BUDGET     !**** for AROME
 !
 USE MODI_ICE_ADJUST
+USE MODI_BUDGET
 !
 IMPLICIT NONE
 !
@@ -121,7 +125,7 @@ REAL, DIMENSION(KLON,1,KLEV+2), INTENT(INOUT)   :: PCLDFR! Cloud fraction
 !
 !*       0.2   Declarations of local variables :
 
-CHARACTER(LEN=4)            :: HCLOUD   ! kind of cloud
+CHARACTER(LEN=4)          :: HCLOUD   ! kind of cloud
                                                    ! paramerization
 
 INTEGER                   :: KMI      ! Model index 
@@ -138,8 +142,6 @@ LOGICAL                   :: OCLOSE_OUT ! Conditional closure of
 INTEGER :: JRR           ! Loop index for the moist and scalar variables             
 INTEGER :: IKB           ! Define the physical domain
 INTEGER :: IKE           !
-!
-!
 !
 REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZT,ZLV,ZLS,ZCPH
 REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZCOR 
@@ -281,6 +283,14 @@ SELECT CASE ( HCLOUD )
 !
 END SELECT
 !
+!
+!*       3.3  STORE THE BUDGET TERMS 
+!            ----------------------
+!
+IF (LBUDGET_RV) CALL BUDGET (PRS(:,:,:,1) * PRHODJ(:,:,:), 6,'NEGA1_BU_RRV')
+IF (LBUDGET_RC) CALL BUDGET (PRS(:,:,:,2) * PRHODJ(:,:,:), 7,'NEGA1_BU_RRC')
+IF (LBUDGET_RI) CALL BUDGET (PRS(:,:,:,4) * PRHODJ(:,:,:) ,9,'NEGA1_BU_RRI')
+IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA1_BU_RTH')
 
 !
 !-------------------------------------------------------------------------------
@@ -288,7 +298,6 @@ END SELECT
 
 !*       9.     MIXED-PHASE MICROPHYSICAL SCHEME (WITH 3 ICE SPECIES)
 !               -----------------------------------------------------
-!
 !
 !
 !*       9.2    Perform the saturation adjustment over cloud ice and cloud water
@@ -302,8 +311,7 @@ END SELECT
                     PRVS=PRS(:,:,:,1), PRCS=PRS(:,:,:,2), PRRS=PRS(:,:,:,3), &
                     PRIS=PRS(:,:,:,4), PRSS=PRS(:,:,:,5), PRGS=PRS(:,:,:,6), &
                     PTHS=PTHS, PSRCS=PSRCS, PCLDFR=PCLDFR                    )
-
-
+!
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE ARO_ADJUST

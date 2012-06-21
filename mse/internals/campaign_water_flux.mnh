@@ -1,7 +1,7 @@
 !     ######spl
     SUBROUTINE CAMPAIGN_WATER_FLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,  &
-         & PVMOD,PZREF,PUREF,PPS,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE,PRI,&
-         & PRESA,PRAIN)
+         & PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE,PRI,&
+         & PRESA,PRAIN,PZ0HSEA)
 !     #######################################################################
 !
 !
@@ -36,6 +36,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original     18/03/2005
+!!      P. LeMoigne  09/02/2006 z0h over sea as output
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -70,12 +71,14 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PSFTQ ! water flux (kg/m2/s)
 REAL, DIMENSION(:), INTENT(OUT)      :: PUSTAR! friction velocity (m/s)
 !
 ! diagnostics
+REAL, DIMENSION(:), INTENT(OUT)      :: PQSAT ! humidity at saturation
 REAL, DIMENSION(:), INTENT(OUT)      :: PCD   ! heat drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCDN  ! momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCH   ! neutral momentum drag coefficient
 REAL,  DIMENSION(:), INTENT(OUT)     :: PCE  !transfer coef. for latent heat flux
 REAL, DIMENSION(:), INTENT(OUT)      :: PRI   ! Richardson number
 REAL, DIMENSION(:), INTENT(OUT)      :: PRESA ! aerodynamical resistance
+REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA ! heat roughness length
 
 !
 !
@@ -102,12 +105,14 @@ REAL, DIMENSION(:), ALLOCATABLE      :: ZW_SFTQ ! water flux (kg/m2/s)
 REAL, DIMENSION(:), ALLOCATABLE      :: ZW_USTAR! friction velocity (m/s)
 !
 ! diagnostics
+REAL, DIMENSION(:), ALLOCATABLE      :: ZW_QSAT ! humidity at saturation
 REAL, DIMENSION(:), ALLOCATABLE      :: ZW_CD   ! heat drag coefficient
 REAL, DIMENSION(:), ALLOCATABLE      :: ZW_CDN  ! momentum drag coefficient
 REAL, DIMENSION(:), ALLOCATABLE      :: ZW_CH   ! neutral momentum drag coefficient
 REAL, DIMENSION(:), ALLOCATABLE      :: ZW_CE  !transfer coef. for latent heat flux
 REAL, DIMENSION(:), ALLOCATABLE      :: ZW_RI   ! Richardson number
 REAL, DIMENSION(:), ALLOCATABLE      :: ZW_RESA ! aerodynamical resistance
+REAL, DIMENSION(:), ALLOCATABLE      :: ZW_Z0HSEA ! heat roughness length
 INTEGER                              :: ISIZE_ICE,ISIZE_WATER ! number of points of sea ice 
                                                               ! and of water sea
 REAL, DIMENSION(SIZE(PSST))          :: ZMASK
@@ -149,9 +154,9 @@ IF (ISIZE_WATER > 0 ) THEN
   CALL PACK_SEA_ICE(ISIZE_WATER,IR_WATER)
 !
   CALL COARE25_FLUX(ZW_Z0SEA,ZW_TA,ZW_EXNA,ZW_RHOA,ZW_SST,ZW_EXNS,ZW_QA,  &
-       & ZW_VMOD,ZW_ZREF,ZW_UREF,ZW_PS,ZW_SFTH,ZW_SFTQ,ZW_USTAR,ZW_CD, &
+       & ZW_VMOD,ZW_ZREF,ZW_UREF,ZW_PS,ZW_QSAT,ZW_SFTH,ZW_SFTQ,ZW_USTAR,ZW_CD, &
        & ZW_CDN,ZW_CH,ZW_CE,ZW_RI,&
-       & ZW_RESA,ZW_RAIN)
+       & ZW_RESA,ZW_RAIN,ZW_Z0HSEA)
   
  CALL UNPACK_SEA_ICE(ISIZE_WATER,IR_WATER)
 !
@@ -165,8 +170,8 @@ IF (ISIZE_ICE > 0 ) THEN
   CALL PACK_SEA_ICE(ISIZE_ICE,IR_ICE)
 !
   CALL ICE_SEA_FLUX(ZW_Z0SEA,ZW_TA,ZW_EXNA,ZW_RHOA,ZW_SST,ZW_EXNS,ZW_QA,  &
-       & ZW_VMOD,ZW_ZREF,ZW_UREF,ZW_PS,ZW_SFTH,ZW_SFTQ,ZW_USTAR,ZW_CD, &
-       & ZW_CDN,ZW_CH,ZW_RI,ZW_RESA)
+       & ZW_VMOD,ZW_ZREF,ZW_UREF,ZW_PS,ZW_QSAT,ZW_SFTH,ZW_SFTQ,ZW_USTAR,ZW_CD, &
+       & ZW_CDN,ZW_CH,ZW_RI,ZW_RESA,ZW_Z0HSEA)
 !
  CALL UNPACK_SEA_ICE(ISIZE_ICE,IR_ICE)
 !
@@ -199,8 +204,10 @@ ALLOCATE ( ZW_UREF(KSIZE))
 ALLOCATE ( ZW_SST(KSIZE))
 ALLOCATE ( ZW_EXNS(KSIZE))
 ALLOCATE ( ZW_PS(KSIZE))
+ALLOCATE ( ZW_QSAT(KSIZE))
 ALLOCATE ( ZW_RAIN(KSIZE))
 ALLOCATE ( ZW_Z0SEA(KSIZE))
+ALLOCATE ( ZW_Z0HSEA(KSIZE))
 ALLOCATE ( ZW_SFTH(KSIZE))
 ALLOCATE ( ZW_SFTQ(KSIZE))
 ALLOCATE ( ZW_USTAR(KSIZE))
@@ -222,8 +229,10 @@ DO JJ=1, KSIZE
   ZW_SST(JJ)  = PSST(KMASK(JJ))
   ZW_EXNS(JJ) = PEXNS(KMASK(JJ)) 
   ZW_PS(JJ)   = PPS(KMASK(JJ))
+  ZW_QSAT(JJ) = PQSAT(KMASK(JJ))
   ZW_RAIN(JJ) = PRAIN(KMASK(JJ))
   ZW_Z0SEA(JJ)= PZ0SEA(KMASK(JJ))
+  ZW_Z0HSEA(JJ)= PZ0HSEA(KMASK(JJ))
   ZW_SFTH(JJ) = PSFTH(KMASK(JJ))
   ZW_SFTQ(JJ) = PSFTQ(KMASK(JJ))
   ZW_USTAR(JJ) = PUSTAR(KMASK(JJ))
@@ -252,8 +261,10 @@ DO JJ=1, KSIZE
   PSST(KMASK(JJ))  = ZW_SST(JJ) 
   PEXNS(KMASK(JJ)) = ZW_EXNS(JJ) 
   PPS(KMASK(JJ))   = ZW_PS(JJ)
+  PQSAT(KMASK(JJ))   = ZW_QSAT(JJ)
   PRAIN(KMASK(JJ)) = ZW_RAIN(JJ)
   PZ0SEA(KMASK(JJ))= ZW_Z0SEA(JJ)
+  PZ0HSEA(KMASK(JJ))= ZW_Z0HSEA(JJ)
   PSFTH(KMASK(JJ)) = ZW_SFTH(JJ) 
   PSFTQ(KMASK(JJ)) = ZW_SFTQ(JJ) 
   PUSTAR(KMASK(JJ))= ZW_USTAR(JJ)
@@ -275,8 +286,10 @@ DEALLOCATE ( ZW_UREF )
 DEALLOCATE ( ZW_SST)
 DEALLOCATE ( ZW_EXNS)
 DEALLOCATE ( ZW_PS)
+DEALLOCATE ( ZW_QSAT)
 DEALLOCATE ( ZW_RAIN)
 DEALLOCATE ( ZW_Z0SEA)
+DEALLOCATE ( ZW_Z0HSEA)
 DEALLOCATE ( ZW_SFTH)
 DEALLOCATE ( ZW_SFTQ)
 DEALLOCATE ( ZW_USTAR)

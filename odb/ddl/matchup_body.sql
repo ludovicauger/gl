@@ -22,6 +22,6 @@ CREATE VIEW matchup_body AS
      AND (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
      AND status.active@hdr
      AND status.active@body
-     AND paral($pe, procid - $hdr_min + 1)
+     AND paral($pe, target - $hdr_min + 1)
 ;
 

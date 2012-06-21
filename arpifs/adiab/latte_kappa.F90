@@ -2,6 +2,7 @@ SUBROUTINE LATTE_KAPPA( &
  ! --- INPUT --------------------------------------------------
  & KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
  & PDTS2,PUT0L,PVT0L,PVORT0,PDIVT0,&
+ & PSLHDA,PSLHDD0,&
  ! --- OUTPUT -------------------------------------------------
  & PKAPPA,&
  ! --- INPUT-TEST ---------------------------------------------
@@ -40,6 +41,9 @@ SUBROUTINE LATTE_KAPPA( &
 !          PVT0L       - zonal derivative of V-wind at time t.
 !          PVORT0      - vorticity at time t.
 !          PDIVT0      - divergence at t.
+!          PSLHDA      - Scaling factor of the deformation in f(d) function
+!                        (including the model resolution correction)
+!          PSLHDD0     - Treshold for deformation tensor enhancement
 
 !        OUTPUT:
 !          PKAPPA     - Kappa function ("coefficient of SLHD")
@@ -76,13 +80,14 @@ SUBROUTINE LATTE_KAPPA( &
 !        Modified 03-08-19 by F. Vana : horizontal flow deformation for SLHD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana  04-10-25 : New content of output + DFI fix -> renamed
+!        F. Vana  06-06-08 : SLHDA,SLHDD0 changed to arays P...
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDYN  , ONLY : SLHDA    ,SLHDB    ,SLHDD0   ,SLHDKMAX
+USE YOMDYN  , ONLY : SLHDB    ,SLHDKMAX
 
 !     ------------------------------------------------------------------
 
@@ -99,6 +104,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0L(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0L(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKAPPA(KPROMA,KFLEV) 
 CHARACTER(LEN=11) ,INTENT(IN)    :: CDLOCK 
 
@@ -135,8 +142,8 @@ DO JLEV=1,KFLEV
      & (2.0_JPRB * PVT0L(JROF,JLEV) - PVORT0(JROF,JLEV))**2 &
      & )  
     PKAPPA(JROF,JLEV)= 2.0_JPRB * ZABSDTS2 * &
-         & SLHDA * PKAPPA(JROF,JLEV)* &
-         & ( MAX(1.0_JPRB,PKAPPA(JROF,JLEV)/SLHDD0) )**SLHDB
+         & PSLHDA(JROF) * PKAPPA(JROF,JLEV)* &
+         & ( MAX(1.0_JPRB,PKAPPA(JROF,JLEV)/PSLHDD0(JROF)) )**SLHDB
     PKAPPA(JROF,JLEV)= SLHDKMAX * PKAPPA(JROF,JLEV) / &
          & ( PKAPPA(JROF,JLEV) + 1.0_JPRB )
     

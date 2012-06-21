@@ -136,7 +136,9 @@ if(iarg == 0) then
 	write(*,fmt='(a)') ' '
 	write(*,fmt='(a)') 'Renseignements sur un(plusieurs) fichier(s) de DDH-LFA.'
 	write(*,fmt='(a)') ' '
-	write(*,fmt='(a)') 'Utilisation: ddhr [-i] [-b] [-bq] [-bm] [-bj] [-be] [-ech2] [-e] [-es] [-ej] [-eh] [-ep] [-var] [-d] [-dc] [-ddd] [-n] [-nnn] [-g] F1 [F2 ... Fn]'
+	write(*,fmt='(a)') 'Utilisation: ddhr [-i] [-b] [-bq] [-bm] [-bj] &
+         &[-be] [-ech2] [-e] [-es] [-ej] [-eh] [-ep] [-var] [-d] [-dc] [-ddd] &
+         &[-n] [-nnn] [-g] F1 [F2 ... Fn]'
 	write(*,fmt='(a)') ' '
 	write(*,fmt='(a)') 'avec'
 	write(*,fmt='(a)') '	F1 [F2 ... Fn] nom du(des) fichier(s) de DDH.'

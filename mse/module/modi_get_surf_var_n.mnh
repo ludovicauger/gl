@@ -1,0 +1,35 @@
+!     ######spl
+      MODULE MODI_GET_SURF_VAR_n
+!     ##########################
+INTERFACE
+      SUBROUTINE GET_SURF_VAR_n(HPROGRAM, KI, PSEA, PWATER, PNATURE, PTOWN, &
+                                PT2M, PQ2M, PZ0, PZ0H,                      &
+                                PQS_SEA, PQS_WATER, PQS_NATURE, PQS_TOWN,   &
+                                PPSNG, PPSNV                                )
+!
+CHARACTER(LEN=6),   INTENT(IN)            :: HPROGRAM    
+INTEGER,            INTENT(IN)            :: KI         ! number of points
+!
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PSEA       ! sea fraction
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PWATER     ! water fraction
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PNATURE    ! nature fraction
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PTOWN      ! town fraction
+!
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PT2M       ! Air temperature at 2 meters         (K)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQ2M       ! Air humidity at 2 meters            (kg/kg)
+!
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0        ! surface roughness length            (m)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H       ! surface roughness length for heat   (m)
+!
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_SEA    ! surface humidity over sea           (kg/kg)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_WATER  ! surface humidity over water         (kg/kg)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_NATURE ! surface humidity over nature        (kg/kg)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_TOWN   ! surface humidity over town          (kg/kg)
+!
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PPSNG      ! snow fraction over ground           (-)        
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PPSNV      ! snow fraction over vegetation       (-)    
+!
+END SUBROUTINE GET_SURF_VAR_n
+!
+END INTERFACE
+END MODULE MODI_GET_SURF_VAR_n

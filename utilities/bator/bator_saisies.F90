@@ -49,6 +49,7 @@ boucle_obs : do jobs=1,INBOBS
      & (iotp == NPILOT) ) then  
     ZDATALOC(jobs,3) = itypspe                ! type station
     ZDATALOC(jobs,4) = ZDATALOC(jobs,8)
+    ZDATALOC(jobs,5) = idivers    ! gps sol 
   elseif (iotp == NAIREP ) then
     ZDATALOC(jobs,3) = mod(itypspe,10)  ! systeme de navigation
     ZDATALOC(jobs,4) = itypspe/10       ! phase de vol
@@ -58,13 +59,7 @@ boucle_obs : do jobs=1,INBOBS
   elseif (iotp == NSATEM ) then
     ZDATALOC(jobs,8) = ZENTSUP(jobs,1) ! sensor
     if (CLSID(jobs)(6:8) == '784') ZDATALOC(jobs,8) = 11
-    if (icodmes /= NGTHRB) then
-      ZDATALOC(jobs,3) = mod(itypspe,10)        ! couverture nuageuse
-      ZDATALOC(jobs,4) = mod((itypspe/10),10)   ! technique d'inversion
-      ZDATALOC(jobs,5) = itypspe/100            ! indicateur terre/mer
-    else
-      ZDATALOC(jobs,3) = itypspe     ! code producteur
-    endif
+    ZDATALOC(jobs,3) = itypspe     ! code producteur
   elseif ( icodmes == NTYPHO) then     ! (paob)
     ZDATALOC(jobs,3) = itypspe     ! code producteur
   endif
@@ -93,7 +88,7 @@ USE YOMCOCTP, ONLY : NSYNOP, NAIREP, NSATOB, NDRIBU,  NTEMP, NPILOT, &
  & NATSHS, NSYRCD, NAIRCD, NAMDAR, NACARS, NSTBCD, NSTB86, NDRBCD,   &
  & NBATHY, NTESAC, NLDTCD, NSHTCD, NMBTMP, NTDROP, NLDPCD, NSHPCD,   &
  & NSTMCD, NGTHRB, NWPPCD, NEWPPCD, NMBPLT, NRADOH, NSTB87, NRADAR,  &
- & NSSMI
+ & NSSMI, NLIMB, NPGPS
 USE YOMCMDDR
 USE PARDIMO, ONLY : JPNOTP
 USE PARCMA, ONLY : JPXSATS
@@ -130,6 +125,8 @@ boucle_obs_1 : do jobs=1,INBOBS
       KTNBDATA(ipool,NSYNOP,4) = KTNBDATA(ipool,NSYNOP,4) + 1
     elseif (icodmes == NRADOH ) then
       KTNBDATA(ipool,NSYNOP,5) = KTNBDATA(ipool,NSYNOP,5) + 1
+    elseif (icodmes == NPGPS ) then
+      KTNBDATA(ipool,NSYNOP,6) = KTNBDATA(ipool,NSYNOP,6) + 1
     endif
 
 ! - 1.2 - traitement des NAIREP
@@ -238,6 +235,11 @@ boucle_obs_1 : do jobs=1,INBOBS
   elseif (iotp == NRADAR) then
     KTNBDATA(ipool,NRADAR,1) = KTNBDATA(ipool,NRADAR,1) + 1
 
+! - 1.11 - traitement des NLIMB 
+!.............................................................
+  elseif (iotp == NLIMB) then
+    KTNBDATA(ipool,NLIMB,1) = KTNBDATA(ipool,NLIMB,1) + 1
+
   endif
 
 enddo boucle_obs_1
@@ -276,24 +278,7 @@ do jotp=1,JPNOTP
     itnbtot(jotp,j)=sum(KTNBDATA(1:INBPOOL,jotp,j))
   enddo
 enddo
-write(NULOUT,220) &
- & itnbtot(NSYNOP,2),itnbtot(NSYNOP,3),itnbtot(NSYNOP,4),  &
- & itnbtot(NSYNOP,5),itnbtot(NSYNOP,1),                    &
- & itnbtot(NAIREP,2),itnbtot(NAIREP,3),itnbtot(NAIREP,4),  &
- & itnbtot(NAIREP,1),                                      &
- & itnbtot(NSATOB,2),itnbtot(NSATOB,3),itnbtot(NSATOB,4),  &
- & itnbtot(NSATOB,1),                                      &
- & itnbtot(NDRIBU,2),itnbtot(NDRIBU,3),itnbtot(NDRIBU,4),  &
- & itnbtot(NDRIBU,1),                                      &
- & itnbtot( NTEMP,2),itnbtot( NTEMP,3),itnbtot( NTEMP,4),  &
- & itnbtot( NTEMP,5),itnbtot( NTEMP,1),                    &
- & itnbtot(NPILOT,2),itnbtot(NPILOT,3),itnbtot(NPILOT,6),  &
- & itnbtot(NPILOT,5),itnbtot(NPILOT,4),itnbtot(NPILOT,1),  &
- & itnbtot(NSATEM,2),itnbtot(NSATEM,3),itnbtot(NSATEM,4),  &
- & sum(itnbtot(NSATEM,2:4)),                               &
- & itnbtot(NSCATT,1),itnbtot(NSCATT,1),                    &
- & itnbtot(NRADAR,1),itnbtot(NRADAR,1),                    &
- & sum(itnbtot(1:JPNOTP,1))  
+call bator_imprdata(itnbtot)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIEDDR',1,ZHOOK_HANDLE)
 RETURN
@@ -301,32 +286,12 @@ RETURN
 ! Formats
 !----------------------------------------------------------
 210 format(7x,I3,5x,4I10,I12)
-211 format(/,15x,4I10,I12)
 212 format(//,'  observations TOVS-brut de la categorie NSATEM',/,1x, &
  & 70('-'),/,4x,'indicatif',4x,'nb d''observations')    
 213 format(//,'  observations AIRS de la categorie NSATEM',/,1x, &
  & 70('-'),/,4x,'indicatif',4x,'nb d''observations')    
 214 format(//,'  observations SSMI de la categorie NSATEM',/,1x, &
  & 70('-'),/,4x,'indicatif',4x,'nb d''observations')    
-220 format(//,5x,'Nombres de messages copies',50x,'total cat.',//,  &
- & ' SYNOP',6x,':',i6.0,'  SHIP',8x,':',i6.0,'  SYNOR',6x,':',i6.0, &
- & '  RADOME',5x,':',i6.0,3x,i6.0,/,                                &
- & ' AIREP',6x,':',i6.0,'  AMDAR',7x,':',i6.0,'  ACAR',7x,':',i6.0, &
- & 23x,i6.0,/,                                                      &
- & ' SATOB',6x,':',i6.0,'  SATGEO',6x,':',i6.0,'  AMV',8x,':',i6.0, &
- & 23x,i6.0,/,                                                      &
- & ' BUOY',7x,':',i6.0,'  BATHY',7x,':',i6.0,'  TESAC',6x,':',i6.0, &
- & 23x,i6.0,/,                                                      &
- & ' TEMP',7x,':',i6.0,'  TEMPSHIP    :',i6.0,                      &
- & '  TEMPDROP   :',i6.0,'  TEMPMOBIL  :',i6.0, 3x,i6.0,/,          &
- & ' PILOT',6x,':',i6.0,'  PILOTSHIP   :',i6.0,                     &
- & '  PILOTMOBIL :',i6.0,/,' EUROPROFIL :',i6.0,                    &
- & '  PROFILER    :',i6.0, 43x,i6.0,/,                              &
- & ' TOVS_brut  :',i6.0,'  AIRS       :',i6.0,                     &
- & '  SSMI        :',i6.0, 23x,I6.0,/,                               &
- & ' ERS1UWI    :',i6.0,  63x,i6.0,/,                               &
- & ' RADAR      :',i6.0,  63x,i6.0,/,                               &
- & /,' nombre total d''observations copiees  : ',i6.0,//)  
 
 END SUBROUTINE bator_saisieddr
 
@@ -477,7 +442,7 @@ USE BATOR_MODULE
 
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(OUT) :: ktlnloc(50) 
+INTEGER(KIND=JPIM), INTENT(OUT) :: ktlnloc(NBLLOC) 
 INTEGER(KIND=JPIM), INTENT(IN) :: kotp, kcodmes, kprod
 CHARACTER (LEN = 8), INTENT(IN) :: kcsid
 
@@ -535,7 +500,7 @@ implicit none
 
 INTEGER(KIND=JPIM), INTENT(OUT) :: klnlocw
 REAL(KIND=JPRB), INTENT(IN) :: vppp
-INTEGER(KIND=JPIM), INTENT(IN) :: ktlnloc(50), kvnm, kobs
+INTEGER(KIND=JPIM), INTENT(IN) :: ktlnloc(NBLLOC), kvnm, kobs
 INTEGER(KIND=JPIM) :: j, iln, ilnpos, inb, jl, ilnw
 REAL(KIND=JPRB) :: zlat, zlon
 LOGICAL, SAVE :: print=.true.
@@ -545,7 +510,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOCW',0,ZHOOK_HANDLE)
 klnlocw=-999
-do jl=1,50
+do jl=1,NBLLOC
   if (ktlnloc(jl) == 0) then
     if(LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOCW',1,ZHOOK_HANDLE)
     RETURN
@@ -623,12 +588,14 @@ do jl=1,50
     endif
   end select
 
-  if (ilnw /= -999) then
+  if (ilnw /= -999) then     ! gestion des actions 
     if (klnlocw == -999) then
       klnlocw = ilnw
     else
-      if ((klnlocw /= ilnw).and.(print)) then
-        write(NULOUT,801) iln
+      if (klnlocw /= ilnw) then   ! 2 actions differentes 
+        klnlocw=min(klnlocw,ilnw)
+        !  si forcage  write(NULOUT,802) iln
+        if (print) write(NULOUT,801) kvnm,abs(ilnpos)+5
         print=.false.
       endif
     endif
@@ -639,7 +606,8 @@ enddo
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOCW',1,ZHOOK_HANDLE)
 RETURN
 
-801  format(/,' Warning : Incoherence sur LISTE_LOC : ',i3,/)
+801  format(/,' Warning : double action sur LISTE_LOC : varno ',i3,' ligne ',i3,/)
+802  format(/,' Warning : Incoherence sur LISTE_LOC : ',i3,/)
 
 END SUBROUTINE bator_saisielnlocw
 

@@ -3,12 +3,12 @@ SUBROUTINE SUNHHEG
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC    ,NUMP
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
 USE YOMDYN   , ONLY : SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,&
  & SIHEGB   ,SIHEGB2  ,SITR     ,&
  & BETADT   ,SITIME   ,VESL     ,XIDT     ,LSIDG
-USE YOMLAP   , ONLY : NSE0     ,RLAPDI   ,RLAPIN
+USE YOMLAP   , ONLY : NSE0L    ,RLAPDI   ,RLAPIN   ,MYMS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
 
@@ -52,6 +52,7 @@ USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
 
 !     Modifications.
 !     --------------
+!     K. Yessad 15-May-2006: memory optimisations for stretched geometry
 
 !     ------------------------------------------------------------------
 #endif
@@ -66,7 +67,7 @@ REAL(KIND=JPRB) :: ZFS(NFLEVG,0:NSMAX)
 
 REAL(KIND=JPRB) :: ZCDEU,ZMUL
 
-INTEGER(KIND=JPIM) :: ILUX, IS0, ISE, JL, JM, JN, JSE
+INTEGER(KIND=JPIM) :: ILUX, IS0, ISE, JL, JN, JSE, IM, JMLOC
 
 REAL(KIND=JPRB) :: ZBETADT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -97,7 +98,7 @@ WRITE(NULOUT,*) ' SUNHHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
 
 !        1.1 Initial settings.
 
-ILUX=(NSMAX+1)*(NSMAX+2)/2
+ILUX=NSPEC
 
 IF (LSLAG) THEN
   IF (LTWOTL) THEN
@@ -110,13 +111,6 @@ ELSE
 ENDIF
 
 DO JL=1,NFLEVG
-  DO JSE=1,NSMAX+1
-    SIHEG2(JL,JSE,2)=0.0_JPRB
-    SIHEG2(JL,JSE,3)=0.0_JPRB
-  ENDDO
-ENDDO
-
-DO JL=1,NFLEVG
   DO JSE=1,ILUX
     SIHEG(JL,JSE,1)=0.0_JPRB
     SIHEG(JL,JSE,2)=0.0_JPRB
@@ -124,58 +118,75 @@ DO JL=1,NFLEVG
   ENDDO
 ENDDO
 
-!        1.2 Case m=0.
+DO JMLOC=1,NUMP
 
-! Calculation of I - sivp M**2 grad'**2 zbetadt**2 Dt**2.
-! Remark: the only difference with what is coded in SUHEG is the fact
-! that the matricial product is now M**2 grad'**2 and not grad'**2 M**2.
-! These two matricial operators do not commute but M**2 grad'**2
-! is simply the transposition of grad'**2 M**2: compared to SUHEG,
-! ZD remains unchanged, ZE and ZES are exchanged, ZF and ZFS are exchanged.
+  IM=MYMS(JMLOC)
 
-IS0=NSE0(0)
-DO JL=1,NFLEVG
-  DO JN=0,NSMAX
-    ISE=IS0+JN+1
-    ZD(JL,JN)=1.0_JPRB &
-     & -SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,1)*(ZBETADT*SITIME*0.5_JPRB)**2  
-  ENDDO
-  DO JN=0,NSMAX-1
-    ISE=IS0+JN+1
-    ZES(JL,JN)=-SIVP(JL)*RLAPDI(JN+1)*SCGMAP(ISE,2)&
-     & *(ZBETADT*SITIME*0.5_JPRB)**2  
-    ZE(JL,JN)=-SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,2)&
-     & *(ZBETADT*SITIME*0.5_JPRB)**2  
-  ENDDO
-  DO JN=0,NSMAX-2
-    ISE=IS0+JN+1
-    ZFS(JL,JN)=-SIVP(JL)*RLAPDI(JN+2)*SCGMAP(ISE,3)&
-     & *(ZBETADT*SITIME*0.5_JPRB)**2  
-    ZF(JL,JN)=-SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,3)&
-     & *(ZBETADT*SITIME*0.5_JPRB)**2  
-  ENDDO
-ENDDO
-CALL SUHER(NSMAX+1,NFLEVG,NFLEVG,ZD(1,0),ZE(1,0),ZES(1,0),&
- & ZF(1,0),ZFS(1,0),SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),&
- & SIHEG(1,IS0+1,3),SIHEG2(1,1,2),SIHEG2(1,1,3))  
+  IF (IM == 0) THEN
 
-!        1.3 Case m>0 (code identical to the corresponding one in SUHEG).
+    !        1.2 Case m=0.
 
-! Calculation of grad'**(-2) - C**2 M**2 zbetadt**2 Dt**2.
+    ! Calculation of I - sivp M**2 grad'**2 zbetadt**2 Dt**2.
+    ! Remark: the only difference with what is coded in SUHEG is the fact
+    ! that the matricial product is now M**2 grad'**2 and not grad'**2 M**2.
+    ! These two matricial operators do not commute but M**2 grad'**2
+    ! is simply the transposition of grad'**2 M**2: compared to SUHEG,
+    ! ZD remains unchanged, ZE and ZES are exchanged, ZF and ZFS are exchanged.
 
-DO JM=1,NSMAX
-  IS0=NSE0(JM)
-  DO JL=1,NFLEVG
-    DO JN=JM,NSMAX
-      ISE=IS0+JN+1-JM
-      ZD(JL,JN)=RLAPIN(JN)&
-       & -SIVP(JL)*SCGMAP(ISE,1)*(ZBETADT*SITIME*0.5_JPRB)**2  
-      ZE(JL,JN)=-SIVP(JL)*SCGMAP(ISE,2)*(ZBETADT*SITIME*0.5_JPRB)**2
-      ZF(JL,JN)=-SIVP(JL)*SCGMAP(ISE,3)*(ZBETADT*SITIME*0.5_JPRB)**2
+    DO JL=1,NFLEVG
+      DO JSE=1,NSMAX+1
+        SIHEG2(JL,JSE,2)=0.0_JPRB
+        SIHEG2(JL,JSE,3)=0.0_JPRB
+      ENDDO
     ENDDO
-  ENDDO
-  CALL SUHES(NSMAX+1-JM,NFLEVG,NFLEVG,ZD(1,JM),ZE(1,JM),ZF(1,JM),&
-   & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3))  
+
+    IS0=NSE0L(JMLOC)
+    DO JL=1,NFLEVG
+      DO JN=0,NSMAX
+        ISE=IS0+JN+1
+        ZD(JL,JN)=1.0_JPRB &
+         & -SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,1)*(ZBETADT*SITIME*0.5_JPRB)**2  
+      ENDDO
+      DO JN=0,NSMAX-1
+        ISE=IS0+JN+1
+        ZES(JL,JN)=-SIVP(JL)*RLAPDI(JN+1)*SCGMAP(ISE,2)&
+         & *(ZBETADT*SITIME*0.5_JPRB)**2  
+        ZE(JL,JN)=-SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,2)&
+         & *(ZBETADT*SITIME*0.5_JPRB)**2  
+      ENDDO
+      DO JN=0,NSMAX-2
+        ISE=IS0+JN+1
+        ZFS(JL,JN)=-SIVP(JL)*RLAPDI(JN+2)*SCGMAP(ISE,3)&
+         & *(ZBETADT*SITIME*0.5_JPRB)**2  
+        ZF(JL,JN)=-SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,3)&
+         & *(ZBETADT*SITIME*0.5_JPRB)**2  
+      ENDDO
+    ENDDO
+    CALL SUHER(NSMAX+1,NFLEVG,NFLEVG,ZD(1,0),ZE(1,0),ZES(1,0),&
+     & ZF(1,0),ZFS(1,0),SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),&
+     & SIHEG(1,IS0+1,3),SIHEG2(1,1,2),SIHEG2(1,1,3))  
+
+  ELSE
+
+    !        1.3 Case m>0 (code identical to the corresponding one in SUHEG).
+
+    ! Calculation of grad'**(-2) - C**2 M**2 zbetadt**2 Dt**2.
+
+    IS0=NSE0L(JMLOC)
+    DO JL=1,NFLEVG
+      DO JN=IM,NSMAX
+        ISE=IS0+JN+1-IM
+        ZD(JL,JN)=RLAPIN(JN)&
+         & -SIVP(JL)*SCGMAP(ISE,1)*(ZBETADT*SITIME*0.5_JPRB)**2  
+        ZE(JL,JN)=-SIVP(JL)*SCGMAP(ISE,2)*(ZBETADT*SITIME*0.5_JPRB)**2
+        ZF(JL,JN)=-SIVP(JL)*SCGMAP(ISE,3)*(ZBETADT*SITIME*0.5_JPRB)**2
+      ENDDO
+    ENDDO
+    CALL SUHES(NSMAX+1-IM,NFLEVG,NFLEVG,ZD(1,IM),ZE(1,IM),ZF(1,IM),&
+     & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3))  
+
+  ENDIF
+
 ENDDO
 
 !     ------------------------------------------------------------------
@@ -190,13 +201,6 @@ ZCDEU=RD*SITR*(RCPD/RCVD)
 ZMUL=ZCDEU*(ZBETADT*SITIME*0.5_JPRB)**2
 
 DO JL=1,NFLEVG
-  DO JSE=1,NSMAX+1
-    SIHEGB2(JL,JSE,2)=0.0_JPRB
-    SIHEGB2(JL,JSE,3)=0.0_JPRB
-  ENDDO
-ENDDO
-
-DO JL=1,NFLEVG
   DO JSE=1,ILUX
     SIHEGB(JL,JSE,1)=0.0_JPRB
     SIHEGB(JL,JSE,2)=0.0_JPRB
@@ -204,47 +208,64 @@ DO JL=1,NFLEVG
   ENDDO
 ENDDO
 
-!        2.2 Case m=0.
+DO JMLOC=1,NUMP
 
-! Calculation of I - C**2 grad'**2 M**2 zbetadt**2 Dt**2.
+  IM=MYMS(JMLOC)
 
-IS0=NSE0(0)
-DO JL=1,NFLEVG
-  DO JN=0,NSMAX
-    ISE=IS0+JN+1
-    ZD(JL,JN)=1.0_JPRB-RLAPDI(JN)*SCGMAP(ISE,1)*ZMUL
-  ENDDO
-  DO JN=0,NSMAX-1
-    ISE=IS0+JN+1
-    ZE(JL,JN)=-RLAPDI(JN+1)*SCGMAP(ISE,2)*ZMUL
-    ZES(JL,JN)=-RLAPDI(JN)*SCGMAP(ISE,2)*ZMUL
-  ENDDO
-  DO JN=0,NSMAX-2
-    ISE=IS0+JN+1
-    ZF(JL,JN)=-RLAPDI(JN+2)*SCGMAP(ISE,3)*ZMUL
-    ZFS(JL,JN)=-RLAPDI(JN)*SCGMAP(ISE,3)*ZMUL
-  ENDDO
-ENDDO
-CALL SUHER(NSMAX+1,NFLEVG,NFLEVG,ZD(1,0),ZE(1,0),ZES(1,0),&
- & ZF(1,0),ZFS(1,0),SIHEGB(1,IS0+1,1),SIHEGB(1,IS0+1,2),&
- & SIHEGB(1,IS0+1,3),SIHEGB2(1,1,2),SIHEGB2(1,1,3))  
+  IF (IM == 0) THEN
 
-!        2.3 Case m>0 (code identical to the corresponding one in SUHEG).
+    !        2.2 Case m=0.
 
-! Calculation of grad'**(-2) - C**2 M**2 zbetadt**2 Dt**2.
+    ! Calculation of I - C**2 grad'**2 M**2 zbetadt**2 Dt**2.
 
-DO JM=1,NSMAX
-  IS0=NSE0(JM)
-  DO JL=1,NFLEVG
-    DO JN=JM,NSMAX
-      ISE=IS0+JN+1-JM
-      ZD(JL,JN)=RLAPIN(JN)-SCGMAP(ISE,1)*ZMUL
-      ZE(JL,JN)=-SCGMAP(ISE,2)*ZMUL
-      ZF(JL,JN)=-SCGMAP(ISE,3)*ZMUL
+    DO JL=1,NFLEVG
+      DO JSE=1,NSMAX+1
+        SIHEGB2(JL,JSE,2)=0.0_JPRB
+        SIHEGB2(JL,JSE,3)=0.0_JPRB
+      ENDDO
     ENDDO
-  ENDDO
-  CALL SUHES(NSMAX+1-JM,NFLEVG,NFLEVG,ZD(1,JM),ZE(1,JM),ZF(1,JM),&
-   & SIHEGB(1,IS0+1,1),SIHEGB(1,IS0+1,2),SIHEGB(1,IS0+1,3))  
+
+    IS0=NSE0L(JMLOC)
+    DO JL=1,NFLEVG
+      DO JN=0,NSMAX
+        ISE=IS0+JN+1
+        ZD(JL,JN)=1.0_JPRB-RLAPDI(JN)*SCGMAP(ISE,1)*ZMUL
+      ENDDO
+      DO JN=0,NSMAX-1
+        ISE=IS0+JN+1
+        ZE(JL,JN)=-RLAPDI(JN+1)*SCGMAP(ISE,2)*ZMUL
+        ZES(JL,JN)=-RLAPDI(JN)*SCGMAP(ISE,2)*ZMUL
+      ENDDO
+      DO JN=0,NSMAX-2
+        ISE=IS0+JN+1
+        ZF(JL,JN)=-RLAPDI(JN+2)*SCGMAP(ISE,3)*ZMUL
+        ZFS(JL,JN)=-RLAPDI(JN)*SCGMAP(ISE,3)*ZMUL
+      ENDDO
+    ENDDO
+    CALL SUHER(NSMAX+1,NFLEVG,NFLEVG,ZD(1,0),ZE(1,0),ZES(1,0),&
+     & ZF(1,0),ZFS(1,0),SIHEGB(1,IS0+1,1),SIHEGB(1,IS0+1,2),&
+     & SIHEGB(1,IS0+1,3),SIHEGB2(1,1,2),SIHEGB2(1,1,3))  
+
+  ELSE
+
+    !        2.3 Case m>0 (code identical to the corresponding one in SUHEG).
+
+    ! Calculation of grad'**(-2) - C**2 M**2 zbetadt**2 Dt**2.
+
+    IS0=NSE0L(JMLOC)
+    DO JL=1,NFLEVG
+      DO JN=IM,NSMAX
+        ISE=IS0+JN+1-IM
+        ZD(JL,JN)=RLAPIN(JN)-SCGMAP(ISE,1)*ZMUL
+        ZE(JL,JN)=-SCGMAP(ISE,2)*ZMUL
+        ZF(JL,JN)=-SCGMAP(ISE,3)*ZMUL
+      ENDDO
+    ENDDO
+    CALL SUHES(NSMAX+1-IM,NFLEVG,NFLEVG,ZD(1,IM),ZE(1,IM),ZF(1,IM),&
+     & SIHEGB(1,IS0+1,1),SIHEGB(1,IS0+1,2),SIHEGB(1,IS0+1,3))  
+
+  ENDIF
+
 ENDDO
 
 !     ------------------------------------------------------------------

@@ -28,7 +28,9 @@ REAL(KIND=JPRB) , allocatable :: zspecg(:,:),zspec2(:,:),znorm(:)
 REAL(KIND=JPRB) , allocatable :: znorm1t(:),znorm2t(:)
 REAL(KIND=JPRB) , allocatable :: znorm1d(:),znorm2d(:)
 REAL(KIND=JPRB) , allocatable :: znorm1v(:),znorm2v(:),zsend(:)
-REAL(KIND=JPRB) , allocatable :: zg(:,:,:),zgg(:,:),zvorg(:,:),zdivg(:,:),zmeanu(:),zmeanv(:),zmeanug(:),zmeanvg(:),zzmeanuvg(:,:),zzmeanuv(:)
+REAL(KIND=JPRB) , allocatable :: zg(:,:,:),zgg(:,:),zvorg(:,:),zdivg(:,:)
+REAL(KIND=JPRB) , allocatable :: zmeanu(:),zmeanv(:),zmeanug(:),zmeanvg(:)
+REAL(KIND=JPRB) , allocatable :: zzmeanuvg(:,:),zzmeanuv(:)
 INTEGER(KIND=JPIM) :: ifrom(1000),ivset(1000),ibset
 
 CHARACTER (LEN = 6) ::  clname
@@ -191,7 +193,8 @@ write(I_NOUT,*) I_MYPROC,'after setup_trans0'
 
 Z_EXWN=0.3926377e-05
 Z_EYWN=0.5453301e-05
-call esetup_trans(KMSMAX=I_NMSMAX,KSMAX=I_NSMAX,KDGL=I_NDGL,KDGUX=I_NDGUX,KLOEN=I_NLOEN,LDSPLIT=lsplit,KAPSETS=0,pexwn=Z_EXWN,peywn=Z_EYWN)
+call esetup_trans(KMSMAX=I_NMSMAX,KSMAX=I_NSMAX,KDGL=I_NDGL,KDGUX=I_NDGUX, &
+ & KLOEN=I_NLOEN,LDSPLIT=lsplit,KAPSETS=0,pexwn=Z_EXWN,peywn=Z_EYWN)
 write(0,*) I_MYPROC,'after esetup_trans'
 call etrans_inq(kspec2=I_NSPEC2,kgptot=I_NGPTOT,kgptotg=I_NGPTOTG)
 write(0,*) 'I_NGPTOTG=',I_NGPTOTG

@@ -1,0 +1,183 @@
+SUBROUTINE SUPARAR(KULOUT)
+
+!**** *SUPARAR*   - Initialize common parameters used in physics for AROME and SURFEX
+
+!     Purpose.
+!     --------
+!           Initialize MODD_PARAMETERS, MODD_CST, MODD_CONF,
+!           MODD_RAIN_ICE_DESCR, MODD_RAIN_ICE_PARAM, MODD_BUDGET  
+!           parameters used in meso_NH Physics and aladin/meso_NH physics
+!           interface 
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUPARAR(KULOUT)
+
+!        Explicit arguments :
+!        --------------------
+!        KULOUT : Logical unit for the output
+
+!        Implicit arguments :
+!        --------------------
+!        COMMON YOMPHY2
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        Documentation AROME 
+
+!     Author.
+!     -------
+!        R. Zaaboul
+
+!     Modifications.
+!     --------------
+!        Original : 28-Feb-2006
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMARAR, ONLY : NRR,NRRL,NRRI,NSWB_MNH,NGPAR,MINPRR,MACPRR,&
+ &MINPRS,MACPRS,MINPRG,MACPRG,MALBDIR,MALBSCA,MVTS,MVEMIS,MSWDIR,MSWDIF,&
+ &XSW_BANDS,LOSUBG_COND,LOSUBG_AUCV,LOWARM,LOSIGMAS,LSQUALL,NREFROI1,NREFROI2,&
+ &VSQUALL,NPTP,NPRINTFR,NDIAGFR,LDIAGWMAX,NDIAGWMAX,NDTCHEM,LAROBU_ENABLE
+
+USE YOMDIM,ONLY : NPROMA,NUNDEFLD
+USE YOMARPHY, ONLY :  LMPA,LMSE
+USE YOMIOS, ONLY : NPCKFGP 
+USE YOMLUN, ONLY : NULNAM
+USE YOMGPPB, ONLY : GPARBUF
+USE GRIDPOINT_BUFFERS , ONLY : ALLOCATE_GRIDPOINT_BUFFER  
+USE YOMGEM, ONLY : NGPTOT
+
+
+IMPLICIT NONE
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM)               :: KULOUT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM) ::INDEF,J
+
+REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR   
+REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR2   
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
+
+!     ------------------------------------------------------------------
+#include "namparar.h"
+!     ------------------------------------------------------------------
+!         1. Set implicit default values for YOMARAR
+!  certaines à mettre en namelist ?
+! for microphysics
+IF (LHOOK) CALL DR_HOOK('SUPARAR',0,ZHOOK_HANDLE)
+NRR=6
+NRRL=2
+NRRI=3
+LOSUBG_COND=.FALSE.
+LOSUBG_AUCV=.FALSE.
+LOSIGMAS=.FALSE.
+NSWB_MNH=6
+NPRINTFR=3600*36
+! for squall line academic case
+LSQUALL=.FALSE.
+NREFROI1=1
+NREFROI2=1 
+VSQUALL=0._JPRB 
+NPTP=1
+NDIAGFR=-1
+LDIAGWMAX=.FALSE.
+NDIAGWMAX=1
+LOWARM=.TRUE.
+! default value for chemical time step factor
+NDTCHEM=1_JPIM
+! default value for Budget
+LAROBU_ENABLE=.FALSE.
+
+!read namelist for parametrisations
+CALL POSNAM(NULNAM,'NAMPARAR')
+READ (NULNAM,NAMPARAR)
+
+!       3.Initialisation du buffer contenant les variables pseudo-historiques
+
+! initialisation de la dimension du buffer
+IF (LMPA) THEN
+    NGPAR=6
+ELSE
+    NGPAR=0
+ENDIF
+
+INDEF=NUNDEFLD
+! initialisation des pointeurs
+IF (NGPAR /= 0) THEN
+  MINPRR=1
+  MACPRR=2
+  MINPRS=3
+  MACPRS=4
+  MINPRG=5
+  MACPRG=6
+  IF (LMSE) THEN
+     NGPAR=NGPAR+2+4*NSWB_MNH
+     MALBDIR=7
+     MALBSCA=7+NSWB_MNH
+     MVTS=MALBSCA+NSWB_MNH
+     MVEMIS=MVTS+1
+     MSWDIR=MVEMIS+1
+     MSWDIF=MSWDIR+NSWB_MNH
+  ENDIF
+ELSE
+  MINPRR=INDEF
+  MACPRR=INDEF
+  MINPRS=INDEF
+  MACPRS=INDEF
+  MINPRG=INDEF
+  MACPRG=INDEF
+  IF (LMSE) THEN
+     MALBDIR=INDEF
+     MALBSCA=INDEF
+     MVTS=INDEF
+     MVEMIS=INDEF
+     MSWDIR=INDEF
+     MSWDIF=INDEF
+  ENDIF
+ENDIF
+
+! allocation du buffer 
+IF (NGPAR /= 0) THEN
+  CALL ALLOCATE_GRIDPOINT_BUFFER ('GPARBUF',GPARBUF,NGPAR,NPCKFGP)
+  ALLOCATE (ZGPAR(NGPTOT,NGPAR))
+  ALLOCATE (ZGPAR2(NPROMA,NGPAR))
+  ZGPAR=0.0_JPRB
+  ZGPAR2=0.0_JPRB
+  WRITE (KULOUT,*)'GPARBUF%IFIELDS et GPARBUF%IPACK',GPARBUF%IFIELDS,&
+   & GPARBUF%IPACK  
+ENDIF
+
+!         4. Write in kulout
+WRITE(UNIT=KULOUT,FMT='('' COMMON YOMARAR '')')
+WRITE(UNIT=KULOUT,FMT='('' LOSUBG_COND = '',L5, &
+ & '' LOSUBG_AUCV = '',L5,''LOSIGMAS ='',L5,''LSQUALL = '',L5)')&
+ & LOSUBG_COND, LOSUBG_AUCV,LOSIGMAS,LSQUALL  
+WRITE(UNIT=KULOUT,FMT='('' NREFROI1 = '',I3, &
+ & '' NREFROI2 = '',I3,'' VSQUALL = '',f6.2)')NREFROI1, NREFROI2,VSQUALL  
+WRITE(UNIT=KULOUT,FMT='('' NGPAR = '',I3, &
+ & '' MINPRR = '',I3,'' MACPRR = '',I3,'' MINPRS = '',I3,&
+ & '' MACPRS = '',I3,'' MINPRG = '',I3,'' MACPRG = '',I3)')&
+ & NGPAR,MINPRR,MACPRR,MINPRS,MACPRS,MINPRG,MACPRG  
+WRITE(UNIT=KULOUT,FMT='('' MALBDIR = '',I3, &
+ & '' MALBSCA = '',I3,'' MVTS = '',I3,'' MVEMIS = '',I3,&
+ & ''NSWB_MNH = '',I3,''NPRINTFR = '',I3)')&
+ & MALBDIR,MALBSCA,MVTS,MVEMIS,NSWB_MNH,NPRINTFR,NPTP,NDIAGFR  
+WRITE(UNIT=KULOUT,FMT='('' LDIAGWMAX = '',L5, &
+ & '' NDIAGWMAX = '',I3,'' NDTCHEM = '',I3)')&
+ & LDIAGWMAX, NDIAGWMAX,NDTCHEM  
+
+! -----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUPARAR',1,ZHOOK_HANDLE)
+END SUBROUTINE SUPARAR

@@ -4,14 +4,15 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,LSPT     ,NS3D     ,NFTHER
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,LSPT     ,NS3D     ,NFTHER   ,&
+ & NUMP
 USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,NVDVAR   ,LGWADV
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDIPD    ,RDIVD    , &
  & RDISP    ,GMR      ,RDHI     ,TDT      ,LSTRHD   ,HDTIME_STRHD,&
  & RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMLAP   , ONLY : NSE0
+USE YOMLAP   , ONLY : MYMS     ,NSE0L
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 USE YOM_YGFL , ONLY : YGFL
 
@@ -72,6 +73,7 @@ USE YOM_YGFL , ONLY : YGFL
 !        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
 !        F. Vana     Feb 2005: Split of the global LSLHD key.
 !        K.YESSAD (Dec 2005): Diffusion for NH variables.
+!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 #endif
 
@@ -85,7 +87,8 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZD(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZES(:,:)
 
-INTEGER(KIND=JPIM) :: IL, ILEVG, IS0, ISE, IVTH, IVTHS, JSPGFL, JL, JM, JN
+INTEGER(KIND=JPIM) :: IL, ILEVG, IS0, ISE, IVTH, IVTHS, JSPGFL, JL, JN
+INTEGER(KIND=JPIM) :: IM, JMLOC
 
 REAL(KIND=JPRB) :: ZDT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -125,21 +128,22 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
 
   ! * Definite computation of ZD,ZE,ZES, then call to SUHERT.
 
-  WAVE_LOOP_HDI : DO JM=0,NSMAX
-    IS0=NSE0(JM)
+  WAVE_LOOP_HDI : DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    IS0=NSE0L(JMLOC)
 
     !     1.1.1   VORTICITY, DIVERGENCE.
 
     DO JL=1,NFLEVL
 
-      DO JN=JM,NSMAX
-        ISE=IS0+JN+1-JM
+      DO JN=IM,NSMAX
+        ISE=IS0+JN+1-IM
         ZD(JL       ,JN)=1.0_JPRB+GMR(ISE,1)*RDIVOR(JL,JN)*ZDT
         ZD(JL+NFLEVL,JN)=1.0_JPRB+GMR(ISE,1)*RDIDIV(JL,JN)*ZDT
       ENDDO
 
-      DO JN=JM,NSMAX-1
-        ISE=IS0+JN+1-JM
+      DO JN=IM,NSMAX-1
+        ISE=IS0+JN+1-IM
         ZES(JL       ,JN)=GMR(ISE,2)*RDIVOR(JL,JN+1)*ZDT
         ZES(JL+NFLEVL,JN)=GMR(ISE,2)*RDIDIV(JL,JN+1)*ZDT
         ZE(JL       ,JN)=GMR(ISE,2)*RDIVOR(JL,JN)*ZDT
@@ -160,12 +164,12 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
       IL=NFLEVL*(2+IVTH-1)
       DO JL=1,NFLEVL
         ILEVG=NPTRLL(MYSETV)-1+JL
-        DO JN=JM,NSMAX
-          ISE=IS0+JN+1-JM
+        DO JN=IM,NSMAX
+          ISE=IS0+JN+1-IM
           ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDITG(ILEVG,JN)*ZDT
         ENDDO
-        DO JN=JM,NSMAX-1
-          ISE=IS0+JN+1-JM
+        DO JN=IM,NSMAX-1
+          ISE=IS0+JN+1-IM
           ZES(JL+IL,JN)=GMR(ISE,2)*RDITG(ILEVG,JN+1)*ZDT
           ZE(JL+IL,JN)=GMR(ISE,2)*RDITG(ILEVG,JN)*ZDT
         ENDDO
@@ -180,12 +184,12 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
       IVTH=IVTH+1
       IL=NFLEVL*(2+IVTH-1)
       DO JL=1,NFLEVL
-        DO JN=JM,NSMAX
-          ISE=IS0+JN+1-JM
+        DO JN=IM,NSMAX
+          ISE=IS0+JN+1-IM
           ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDIPD(JL,JN)*ZDT
         ENDDO
-        DO JN=JM,NSMAX-1
-          ISE=IS0+JN+1-JM
+        DO JN=IM,NSMAX-1
+          ISE=IS0+JN+1-IM
           ZES(JL+IL,JN)=GMR(ISE,2)*RDIPD(JL,JN+1)*ZDT
           ZE(JL+IL,JN)=GMR(ISE,2)*RDIPD(JL,JN)*ZDT
         ENDDO
@@ -200,12 +204,12 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
       IVTH=IVTH+1
       IL=NFLEVL*(2+IVTH-1)
       DO JL=1,NFLEVL
-        DO JN=JM,NSMAX
-          ISE=IS0+JN+1-JM
+        DO JN=IM,NSMAX
+          ISE=IS0+JN+1-IM
           ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDIVD(JL,JN)*ZDT
         ENDDO
-        DO JN=JM,NSMAX-1
-          ISE=IS0+JN+1-JM
+        DO JN=IM,NSMAX-1
+          ISE=IS0+JN+1-IM
           ZES(JL+IL,JN)=GMR(ISE,2)*RDIVD(JL,JN+1)*ZDT
           ZE(JL+IL,JN)=GMR(ISE,2)*RDIVD(JL,JN)*ZDT
         ENDDO
@@ -220,12 +224,12 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
       IVTH=IVTH+1
       IL=NFLEVL*(2+IVTH-1)
       DO JL=1,NFLEVL
-        DO JN=JM,NSMAX
-          ISE=IS0+JN+1-JM
+        DO JN=IM,NSMAX
+          ISE=IS0+JN+1-IM
           ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDIVD(JL,JN)*ZDT
         ENDDO
-        DO JN=JM,NSMAX-1
-          ISE=IS0+JN+1-JM
+        DO JN=IM,NSMAX-1
+          ISE=IS0+JN+1-IM
           ZES(JL+IL,JN)=GMR(ISE,2)*RDIVD(JL,JN+1)*ZDT
           ZE(JL+IL,JN)=GMR(ISE,2)*RDIVD(JL,JN)*ZDT
         ENDDO
@@ -250,12 +254,12 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
       IVTH=IVTH+1
       IL=NFLEVL*(2+IVTH-1)
       DO JL=1,NFLEVL
-        DO JN=JM,NSMAX
-          ISE=IS0+JN+1-JM
+        DO JN=IM,NSMAX
+          ISE=IS0+JN+1-IM
           ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDIGFL(JL,JN,JSPGFL)*ZDT
         ENDDO
-        DO JN=JM,NSMAX-1
-          ISE=IS0+JN+1-JM
+        DO JN=IM,NSMAX-1
+          ISE=IS0+JN+1-IM
           ZES(JL+IL,JN)=GMR(ISE,2)*RDIGFL(JL,JN+1,JSPGFL)*ZDT
           ZE(JL+IL,JN)=GMR(ISE,2)*RDIGFL(JL,JN,JSPGFL)*ZDT
         ENDDO
@@ -266,13 +270,13 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
 
     IL=NFLEVL*NS3D+1
 
-    DO JN=JM,NSMAX
-      ISE=IS0+JN+1-JM
+    DO JN=IM,NSMAX
+      ISE=IS0+JN+1-IM
       ZD(IL,JN)=1.0_JPRB+GMR(ISE,1)*RDISP(JN)*ZDT
     ENDDO
 
-    DO JN=JM,NSMAX-1
-      ISE=IS0+JN+1-JM
+    DO JN=IM,NSMAX-1
+      ISE=IS0+JN+1-IM
       ZES(IL,JN)=GMR(ISE,2)*RDISP(JN+1)*ZDT
       ZE(IL,JN)=GMR(ISE,2)*RDISP(JN)*ZDT
     ENDDO
@@ -281,7 +285,7 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
 
     IL=NFLEVL*NS3D+1
 
-    CALL SUHERT(NSMAX+1-JM,IL,IL,ZD(1,JM),ZE(1,JM),ZES(1,JM),&
+    CALL SUHERT(NSMAX+1-IM,IL,IL,ZD(1,IM),ZE(1,IM),ZES(1,IM),&
      & RDHI(1,IS0+1,1),RDHI(1,IS0+1,2),RDHI(1,IS0+1,3))  
 
   ENDDO WAVE_LOOP_HDI
@@ -314,8 +318,9 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
 
     ! * Definite computation of ZD,ZE,ZES, then call to SUHERT.
 
-    WAVE_LOOP_HDS : DO JM=0,NSMAX
-      IS0=NSE0(JM)
+    WAVE_LOOP_HDS : DO JMLOC=1,NUMP
+      IM=MYMS(JMLOC)
+      IS0=NSE0L(JMLOC)
       IVTHS=0
 
       !     1.2.1   VORTICITY, DIVERGENCE.
@@ -327,12 +332,12 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
         IVTHS=IVTHS+1
         IL=NFLEVL*(IVTHS-1)
         DO JL=1,NFLEVL
-          DO JN=JM,NSMAX
-            ISE=IS0+JN+1-JM
+          DO JN=IM,NSMAX
+            ISE=IS0+JN+1-IM
             ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDSVOR(JL,JN)*ZDT
           ENDDO
-          DO JN=JM,NSMAX-1
-            ISE=IS0+JN+1-JM
+          DO JN=IM,NSMAX-1
+            ISE=IS0+JN+1-IM
             ZES(JL+IL,JN)=GMR(ISE,2)*RDSVOR(JL,JN+1)*ZDT
             ZE(JL+IL,JN)=GMR(ISE,2)*RDSVOR(JL,JN)*ZDT
           ENDDO
@@ -343,12 +348,12 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
         IVTHS=IVTHS+1
         IL=NFLEVL*(IVTHS-1)
         DO JL=1,NFLEVL
-          DO JN=JM,NSMAX
-            ISE=IS0+JN+1-JM
+          DO JN=IM,NSMAX
+            ISE=IS0+JN+1-IM
             ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDSDIV(JL,JN)*ZDT
           ENDDO
-          DO JN=JM,NSMAX-1
-            ISE=IS0+JN+1-JM
+          DO JN=IM,NSMAX-1
+            ISE=IS0+JN+1-IM
             ZES(JL+IL,JN)=GMR(ISE,2)*RDSDIV(JL,JN+1)*ZDT
             ZE(JL+IL,JN)=GMR(ISE,2)*RDSDIV(JL,JN)*ZDT
           ENDDO
@@ -365,12 +370,12 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
         IVTHS=IVTHS+1
         IL=NFLEVL*(IVTHS-1)
         DO JL=1,NFLEVL
-          DO JN=JM,NSMAX
-            ISE=IS0+JN+1-JM
+          DO JN=IM,NSMAX
+            ISE=IS0+JN+1-IM
             ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDSVD(JL,JN)*ZDT
           ENDDO
-          DO JN=JM,NSMAX-1
-            ISE=IS0+JN+1-JM
+          DO JN=IM,NSMAX-1
+            ISE=IS0+JN+1-IM
             ZES(JL+IL,JN)=GMR(ISE,2)*RDSVD(JL,JN+1)*ZDT
             ZE(JL+IL,JN)=GMR(ISE,2)*RDSVD(JL,JN)*ZDT
           ENDDO
@@ -385,12 +390,12 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
         IVTHS=IVTHS+1
         IL=NFLEVL*(IVTHS-1)
         DO JL=1,NFLEVL
-          DO JN=JM,NSMAX
-            ISE=IS0+JN+1-JM
+          DO JN=IM,NSMAX
+            ISE=IS0+JN+1-IM
             ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDSVD(JL,JN)*ZDT
           ENDDO
-          DO JN=JM,NSMAX-1
-            ISE=IS0+JN+1-JM
+          DO JN=IM,NSMAX-1
+            ISE=IS0+JN+1-IM
             ZES(JL+IL,JN)=GMR(ISE,2)*RDSVD(JL,JN+1)*ZDT
             ZE(JL+IL,JN)=GMR(ISE,2)*RDSVD(JL,JN)*ZDT
           ENDDO
@@ -402,7 +407,7 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
 
       IL=IVTHS*NFLEVL
 
-      CALL SUHERT(NSMAX+1-JM,IL,IL,ZD(1,JM),ZE(1,JM),ZES(1,JM),&
+      CALL SUHERT(NSMAX+1-IM,IL,IL,ZD(1,IM),ZE(1,IM),ZES(1,IM),&
        & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),RDHS(1,IS0+1,3))  
 
     ENDDO WAVE_LOOP_HDS

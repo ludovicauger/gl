@@ -29,6 +29,8 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMFPG   , ONLY : LFPEZO
 USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
+USE YOMARAR  , ONLY : NDIAGFR
+USE YOMARPHY , ONLY : LMSE
 USE YOMCOAPHY   , ONLY : NPHYINT
 
 #ifdef DOC
@@ -148,6 +150,7 @@ USE YOMCOAPHY   , ONLY : NPHYINT
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   08-Feb-2005 K. Yessad  NH model in ARPEGE 
+!   16-Feb-2006 R. Zaaboul call to surfex diagnotstics
 !   22-Nov-2005 D.Salmond & M.Hortal  Mods for coarser/finer physics
 ! End Modifications
 !------------------------------------------------------------------------------
@@ -200,6 +203,7 @@ END INTERFACE
 #include "transdirh.intfb.h"
 #include "transinvh.intfb.h"
 #include "updobs.intfb.h"
+#include "aro_surf_diagh.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -380,6 +384,15 @@ LLCALL_POSDDH=(NCONF == 1)&
  &.AND.(LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP)&
  &.AND.(NCURRENT_ITER == 0 .AND. NPHYINT == 0)
 IF (LLCALL_POSDDH) CALL POSDDH
+
+!* Surfex Diagnostics
+
+IF (LMSE) THEN
+  IF ((NDIAGFR >= 0).AND.(MOD(NSTEP+1,NDIAGFR) == 0 )&
+     &.AND.(NCURRENT_ITER == 0)) THEN
+     CALL ARO_SURF_DIAGH
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -241,13 +241,29 @@
 
 
     WRITE(iutmp,*) 'HEADER'
-    WRITE(iutmp,200) isat, isub, nchan,float( yy(isat,isub+jsub_off)),float( mm(isat,isub+jsub_off))  &
-          , float(dd(isat,isub+jsub_off)), vers, NX(isat,isub+jsub_off)
-    200 FORMAT(1X,I2,',',I2,',',I3,',',F7.0,',',F4.0,',',F4.0,',',I3,',',I4)
+! ATOVS
+    if( (zsat >= 200 .and. zsat < 211) .or. zsat == 222) then
+       WRITE(iutmp,200) isat, isub, nchan,float( yy(isat,isub+jsub_off)),float( mm(isat,isub+jsub_off))  &
+                      , float(dd(isat,isub+jsub_off)), vers, NX(isat,isub+jsub_off)
+    endif
+! SSMI
+    if (zsat >= 211 .and. zsat < 700 .and. zsat /= 222) then
+       WRITE(iutmp,200) isat, isub, nchan,float( yy(isat,isub+jsub_off)),float( mm(isat,isub+jsub_off))  &
+                      , float(dd(isat,isub+jsub_off)), vers, 4
+    endif
+
+200 FORMAT(1X,I2,',',I2,',',I3,',',F7.0,',',F4.0,',',F4.0,',',I3,',',I4)
 
     WRITE(iutmp,*) 'BIAS COEFFICIENTS'
     DO i=1,nchan           
-      WRITE(iutmp,201) i, bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)
+! ATOVS
+      if( (zsat >= 200 .and. zsat < 211) .or. zsat == 222) then
+         WRITE(iutmp,201) i, bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)
+      endif
+! SSMI
+      if (zsat >= 211 .and. zsat < 700 .and. zsat /= 222) then
+         WRITE(iutmp,201) i, 0.0,bccoef(i,1:4,isat,isub+jsub_off)
+      endif
 !   print * ,'bccoefxx i,1:NX(isat,isub)+1,isat,isub ',i,isat,isub+jsub_off
 !   if(isat == 13 )&
 !                print * ,i, bccoef(i,1:NX(isat,isub)+1,isat,ksub),NX(isat,isub)+1,isat,isub

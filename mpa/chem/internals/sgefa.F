@@ -44,12 +44,12 @@ c     cleve moler, university of new mexico, argonne national lab.
 c
 c     subroutines and functions
 c
-c     blas saxpy,sscal,isamax
+c     blas saxpy,sscal,ichsamx
 c
 c     internal variables
 c
       real t
-      integer isamax,j,k,kp1,l,nm1
+      integer ichsamx,j,k,kp1,l,nm1
 c
 c
 c     gaussian elimination with partial pivoting
@@ -62,7 +62,7 @@ c
 c
 c        find l = pivot index
 c
-         l = isamax(n-k+1,a(k,k),1) + k - 1
+         l = ichsamx(n-k+1,a(k,k),1) + k - 1
          ipvt(k) = l
 c
 c        zero pivot implies this column already triangularized

@@ -1,6 +1,6 @@
 SUBROUTINE SPNHSI(&
  ! --- INPUT -----------------------------------------------------------------
- & CDCONF,KM,KSTA,KEND,LDONEM, &
+ & CDCONF,KM,KMLOC,KSTA,KEND,LDONEM, &
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG,PSPSPDG,PSPSVDG)  
 
@@ -16,7 +16,7 @@ USE YOMDYN   , ONLY : SCGMAP   ,SIMO     ,SIMI     ,SIFACI   ,&
  & SIHEGB   ,SIHEGB2  ,&
  & TDT      ,BETADT   ,VESL     ,LSIDG    ,XIDT     ,&
  & LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF  
-USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
+USE YOMLAP   , ONLY : NVALUE   ,NSE0L    ,RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : RSTRET
 
 #ifdef DOC
@@ -35,6 +35,7 @@ USE YOMGEM   , ONLY : RSTRET
 !        * INPUT:
 !          CDCONF      - configuration (see doc.)
 !          KM          - Zonal wavenumber 
+!          KMLOC       - Zonal wavenumber (DM-local numbering)
 !          KSTA        - First column processed
 !          KEND        - Last column processed
 !          LDONEM      - T if only one m if processed
@@ -63,6 +64,7 @@ USE YOMGEM   , ONLY : RSTRET
 !     Modifications.
 !     --------------
 !        Original : 09-Dec-2004
+!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 #endif
 
@@ -70,6 +72,7 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMLOC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 LOGICAL           ,INTENT(IN)    :: LDONEM 
@@ -190,7 +193,7 @@ IF (LLDOSI) THEN
 
   IF (LSIDG) THEN
     II=MIN(KM,1)+1
-    IS0=NSE0(KM)
+    IS0=NSE0L(KMLOC)
     IS02=0
   ENDIF
 

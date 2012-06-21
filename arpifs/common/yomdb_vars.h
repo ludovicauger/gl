@@ -448,6 +448,9 @@ INTEGER(KIND=JPIM) :: mdb_type_at_radar_station
 INTEGER(KIND=JPIM) :: mlnk_sat2radar_station(2)
 INTEGER(KIND=JPIM) :: mlnk_sat2radar(2)
 INTEGER(KIND=JPIM) :: mlnk_radar2radar_body(2)
+!*** New item for radar
+INTEGER(KIND=JPIM) :: mdb_qmod_at_radar(jpmx_radar_niv)     ! 'qmod@radar'
+INTEGER(KIND=JPIM) :: mdb_zsimp_at_radar(jpmx_radar_niv)    ! 'zsimp@radar'
 !*** New item for radio occultation SBH [27/10/2004]
 INTEGER(KIND=JPIM) :: mdb_ntan_at_limb      ! 'ntan@limb'
 INTEGER(KIND=JPIM) :: mdb_ztan_at_limb(jpmx_limb_tan) ! 'ztan@limb'

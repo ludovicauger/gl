@@ -9,9 +9,9 @@ INTERFACE
       SUBROUTINE WATER_FLUX(PZ0SEA,                                         &
                             PTA, PEXNA, PRHOA, PSST, PEXNS, PQA,            &
                             PVMOD, PZREF, PUREF,                            &
-                            PPS,                                            &
+                            PPS, PQSAT,                                     &
                             PSFTH, PSFTQ, PUSTAR,                           &
-                            PCD, PCDN, PCH, PRI, PRESA                      )
+                            PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             )
 !
 !                                        
 REAL, DIMENSION(:), INTENT(IN)       :: PTA   ! air temperature at atm. level
@@ -34,11 +34,13 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PSFTQ ! water flux (kg/m2/s)
 REAL, DIMENSION(:), INTENT(OUT)      :: PUSTAR! friction velocity (m/s)
 !
 ! diagnostics
+REAL, DIMENSION(:), INTENT(OUT)      :: PQSAT ! humidity at saturation
 REAL, DIMENSION(:), INTENT(OUT)      :: PCD   ! heat drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCDN  ! momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCH   ! neutral momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PRI   ! Richardson number
-REAL, DIMENSION(:), INTENT(OUT)      :: PRESA     ! aerodynamical resistance
+REAL, DIMENSION(:), INTENT(OUT)      :: PRESA ! aerodynamical resistance
+REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA! heat roughness length over the ocean
 !
 !
 END SUBROUTINE WATER_FLUX

@@ -1,7 +1,8 @@
 !     ######spl
-SUBROUTINE DIAG_INLAND_WATER_n(HPROGRAM,                                      &
-                      PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,               &
-                      PT2M, PQ2M, PZON10M, PMER10M )
+SUBROUTINE DIAG_INLAND_WATER_n(HPROGRAM,                                          &
+                               PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,          &
+                               PZ0, PZ0H, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,    &
+                               PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU, PFMU, PFMV   )
 !     ###############################################################################
 !
 !!****  *DIAG_INLAND_WATER_n * - Chooses the surface schemes for lakes diagnostics
@@ -29,7 +30,6 @@ SUBROUTINE DIAG_INLAND_WATER_n(HPROGRAM,                                      &
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_SURF_ATM_n, ONLY : CWATER
-USE MODD_DIAG_WATFLUX_n, ONLY : LCOEF, XCD, XCH, XCE
 
 USE MODI_DIAG_WATFLUX_n
 ! 
@@ -47,10 +47,21 @@ REAL, DIMENSION(:), INTENT(OUT) :: PRI      ! Richardson number   (-)
 REAL, DIMENSION(:), INTENT(OUT) :: PCD      ! drag coefficient    (W/s2)
 REAL, DIMENSION(:), INTENT(OUT) :: PCH      ! transf. coef heat   (W/s)
 REAL, DIMENSION(:), INTENT(OUT) :: PCE      ! transf. coef vapor  (W/s/K)
+REAL, DIMENSION(:), INTENT(OUT) :: PZ0      ! rough. length wind  (m)
+REAL, DIMENSION(:), INTENT(OUT) :: PZ0H     ! rough. length heat  (m)
 REAL, DIMENSION(:), INTENT(OUT) :: PT2M     ! temperature at 2m   (K)
 REAL, DIMENSION(:), INTENT(OUT) :: PQ2M     ! humidity at 2m      (kg/kg)
+REAL, DIMENSION(:), INTENT(OUT) :: PHU2M    ! relative humidity at 2m (-)
 REAL, DIMENSION(:), INTENT(OUT) :: PZON10M  ! zonal wind at 10m    (m/s)
 REAL, DIMENSION(:), INTENT(OUT) :: PMER10M  ! meridian wind at 10m (m/s)
+REAL, DIMENSION(:), INTENT(OUT) :: PSWD     ! incoming short wave radiation (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PSWU     ! outgoing short wave radiation (W/m2)
+REAL, DIMENSION(:,:), INTENT(OUT) :: PSWBD  ! incoming short wave radiation by spectral band(W/m2)
+REAL, DIMENSION(:,:), INTENT(OUT) :: PSWBU  ! outgoing short wave radiation by spectral band(W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PLWD     ! incoming long wave radiation (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PLWU     ! outgoing long wave radiation (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PFMU     ! zonal friction
+REAL, DIMENSION(:), INTENT(OUT) :: PFMV     ! meridian friction
 !
 !
 !*      0.2    declarations of local variables
@@ -58,13 +69,10 @@ REAL, DIMENSION(:), INTENT(OUT) :: PMER10M  ! meridian wind at 10m (m/s)
 !-------------------------------------------------------------------------------------
 !
 IF (CWATER=='WATFLX') THEN
-  CALL DIAG_WATFLUX_n(HPROGRAM,                                                 &
-                      PRN, PH, PLE, PGFLUX, PRI, PT2M, PQ2M, PZON10M, PMER10M   )
-  IF (LCOEF) THEN
-     PCD      = XCD
-     PCH      = XCH
-     PCE      = XCE
-  ENDIF
+  CALL DIAG_WATFLUX_n(HPROGRAM,                                         &
+                      PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,         &
+                      PZ0, PZ0H, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,   &
+                      PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV  )
 ELSE IF (CWATER=='FLUX  ' .OR. CWATER=='NONE  ') THEN
   PRN      = XUNDEF
   PH       = XUNDEF
@@ -74,10 +82,21 @@ ELSE IF (CWATER=='FLUX  ' .OR. CWATER=='NONE  ') THEN
   PCD      = XUNDEF
   PCH      = XUNDEF
   PCE      = XUNDEF
+  PZ0      = XUNDEF
+  PZ0H     = XUNDEF
   PT2M     = XUNDEF
   PQ2M     = XUNDEF
+  PHU2M    = XUNDEF
   PZON10M  = XUNDEF
   PMER10M  = XUNDEF
+  PSWD     = XUNDEF
+  PSWU     = XUNDEF
+  PSWBD    = XUNDEF
+  PSWBU    = XUNDEF
+  PLWD     = XUNDEF
+  PLWU     = XUNDEF
+  PFMU     = XUNDEF
+  PFMV     = XUNDEF
 END IF
 !
 !-------------------------------------------------------------------------------------

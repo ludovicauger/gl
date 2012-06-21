@@ -26,6 +26,7 @@
 !        JMA 17/10/02 ajout pour previ PEACE indice sous-centre ISCIZ
 !        JMA 29/11/05  test changement echeance pour CTPINI numod 174 173
 !        JMA 31/01/06  changement prevision/analyse pour CTPINI numod 174 173
+!        JMA 20/03/06  changement pour vraie oh pour CTPINI numod 174 173
 !-------------------------------------------------------------------
         IMPLICIT NONE    
 !
@@ -126,11 +127,11 @@
 
              KDATE(4)=KDATE(4) - KHCTPI
              KDATE(7)=KDATE(7) + KHCTPI    
-               IF(KDATE(9).NE.0) KDATE(9)=0
+             IF(KDATE(9).NE.0.AND.KHCTPI.NE.0) KDATE(9)=0
 !            passage prevision forcee
 
              WRITE(*,*) '**************************************'
-             WRITE(*,*) ' CAUTION changement heure echeance'
+             WRITE(*,*) ' CAUTION changement heure ech possible'
              WRITE(*,*) '**************************************'
              WRITE(*,*) ' CAUSE NUMERO MODELE  : ',KNUMOD
              WRITE(*,*) 'HEURE : ',KDATE(4),' ECH : ',KDATE(7)

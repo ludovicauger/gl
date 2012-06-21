@@ -17,7 +17,6 @@ SUBROUTINE LATTEXAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,&
  & PUSI,PVSI,PTSI,&
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LATTEXAD* Semi-Lagrangian scheme.  (adjoint version)
 !                Computation of the t and t-dt useful quantities
 !                 at grid-points. Equations for tri-dimensional
@@ -25,29 +24,12 @@ SUBROUTINE LATTEXAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,&
 
 !     Purpose.
 !     --------
-!        * This subroutine computes the equation quantities to be
-!          interpolated at each grid-point of the colocation grid.
-!          The terms considered here are the explicit terms and
-!          the explicit part of the semi-implicit scheme (terms
-!          previously computed in LASSIE or LANHSI).
-!          Equations considered here are equations for tri-dimensional
-!          variables: momentum, temperature, moisture, liquid water, ice,
-!          cloudiness, passive scalar and anhydrostatic variables
-!          (rescaled pressure departure "P-hat" and rescaled pseudo
-!          vertical divergence "d") equations.
-!        * Remark 1: when an alternate averaging is used for linear terms
-!          in the 2TL SL scheme, the first timestep is treated differently
-!          (first order uncentering), no uncentering is applied to the
-!          total term ("cursive A") and the term saved in P[X]NLT9
-!          is [ (Delta t/2) ("cursive A" - (1 + xidt) beta "cursive B") ]
-!          instead of [ (Delta t/2) ("cursive A" - beta "cursive B") ].
-!        * Remark 2: for lsettls=true, uncentering is applied to
-!          the 'stable' extrapolation if vesl > 0 to avoid instability
-!          in the momentum equation.
-
-!        * Additional remark: some options coded in the TL are not yet coded
-!          in the AD (for ex. l2tlff=.true.) but the corresponding dummy
-!          arguments have been kept even if they are currently useless.
+!       AD of LATTEX: see LATTEX for more information.
+!       Remarks:
+!        - AD of SL3TL not yet coded.
+!        - AD of SL2TL: only K[X]LAG = 2 is coded.
+!        - LATTEXAD is not as modular as LATTEX
+!          (LATTEX_TNT_AD and LATTEX_DNT_AD are not yet coded).
 
 !**   Interface.
 !     ----------
@@ -81,6 +63,7 @@ SUBROUTINE LATTEXAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,&
 !          LDSETTLS- .T./.F.: Stable/Conventional extrapolations for SL2TL.
 !          LDADVF  - .T./.F.: (Rochas implicit)/(No Rochas implicit)
 !                    formulation for Coriolis term.
+!          LD2TLFF - Recalculation of origin point for term 2 Omega wedge r.
 !          PESGP   - (1 + uncentering factor).
 !          PESGM   - (1 - uncentering factor).
 !          PRCORI  - Coriolis parameter "f = 2 Omega sin(theta)".
@@ -176,8 +159,8 @@ SUBROUTINE LATTEXAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,&
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Untch  June-2005: AD of Rayleigh friction
+!        K.Yessad  Mar-2006: minor reorganisation to match better with LATTEX.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -187,9 +170,10 @@ USE YOM_YGFL , ONLY : YGFL    ,YGFLC
 USE YOMCT0   , ONLY : LRFRIC
 USE YOMDYN   , ONLY : RKRF
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSA 
@@ -256,20 +240,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSI(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSI(KPROMA,KFLEV) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * INPUT-TEST:
-!     Variables depending on second-order uncentering "xidt":
-!       - first timestep: ZXIGM=1-xidt; ZXIGP=1+xidt
-!       - other timesteps: ZXIGM=ZXIGP=1+xidt
-!     For a variable X:
-!     * ZMOY1[X] is the total RHS term at time t, match with the notation
-!       [ (Delta t/2) "cursive" A ] of the documentation.
-!     * ZMOY[X]NL (used only for 2TL SL scheme) is the non linear term
-!       - extrapolated at t+dt/2 if lsettls=false
-!       - a combination of the t and t-dt contributions for interpolation
-!         at the origin point if lsettls=true
-!     * Z[X]NLT0 (used only for 2TL SL scheme with lsettls=true) is the non
-!       linear term at t.
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZMOY1U(KPROMA)
 REAL(KIND=JPRB) :: ZMOYUNL(KPROMA)
 REAL(KIND=JPRB) :: ZUNLT0(KPROMA)
@@ -287,16 +260,24 @@ INTEGER(KIND=JPIM) :: JLEV,JGFL
 REAL(KIND=JPRB) :: ZCMSLP, ZXIGM, ZXIGP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LATTEXAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LATTEXAD',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LATTEXAD') CALL ABOR1('LATTEXAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
+
+!*      1.  PRELIMINARY INITIALISATIONS.
+!       --------------------------------
 
 ZCMSLP=PCMSLP0/(PRD*PTSUR)
 IF (KSTEP <= 0) THEN
@@ -307,7 +288,12 @@ ELSE
   ZXIGP=(1.0_JPRB+PXI)
 ENDIF
 
-!*       1.   Momentum equation. 
+!     ------------------------------------------------------------------
+
+!*      2.  TREATMENT OF GMV VARIABLES.
+!       -------------------------------
+
+!*       2.1   Momentum equation.
 
 IF (LDTWOTL) THEN
 
@@ -564,7 +550,7 @@ ELSE         !!! TL/AD OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 
 ENDIF
 
-!*       2.   Temperature equation.
+!*       2.2   Temperature equation.
 
 IF (LDTWOTL) THEN
 
@@ -727,8 +713,28 @@ ELSE         !!! T/L OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 
 ENDIF
 
-!*       3.   Other thermodynamic equations: 
-!             - GFL
+!*       2.3   Anhydrostatic variables equations: "pressure departure".
+
+!NYC-NH IF (LDNHDYN) THEN
+!NYC-NH   AD not yet coded.
+!NYC-NH ENDIF
+
+!*       2.4a  Anhydrostatic variables equations: "vertical divergence".
+
+!NYC-NH IF (LDNHDYN.AND.(.NOT.LGWADV)) THEN
+!NYC-NH   AD not yet coded.
+!NYC-NH ENDIF
+
+!*       2.4b  Anhydrostatic variables equations: "gw".
+
+!NYC-NH IF (LDNHDYN.AND.LGWADV) THEN
+!NYC-NH   AD not yet coded.
+!NYC-NH ENDIF
+
+!     ------------------------------------------------------------------
+
+!*      3.  TREATMENT OF GFL VARIABLES.
+!       --------------------------------
 
 IF (LDTWOTL) THEN
 
@@ -743,13 +749,16 @@ IF (LDTWOTL) THEN
 ELSE    !!! TL/AD OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 
 ENDIF
-IF (LHOOK) CALL DR_HOOK('LATTEXAD',1,ZHOOK_HANDLE)
-
-!*       5.   Anhydrostatic variables equations.
-
-                      !!! T/L NOT DONE !!!
 
 !     ------------------------------------------------------------------
 
+!*      4.  DEALLOCATIONS.
+!       ------------------
+
+! Empty for the time being.
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LATTEXAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LATTEXAD
 

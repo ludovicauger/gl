@@ -14,7 +14,7 @@ INTERFACE
                        PRR, PSR, PZENITH, PSW_RAD, PLW_RAD,                    &
                        PVMOD,                                                  &
                        PVEG,  PLAI, PWRMAX_CF, PRSMIN, PGAMMA, PCV, PRGL,      &
-                       PRUNOFFD, PEMIS, PALB, PZ0_WITH_SNOW, PZ0_O_Z0H,        &
+                       PRUNOFFD, PEMIS, PALB, PZ0_WITH_SNOW, PZ0H_WITH_SNOW,   &
                        PZ0EFF,                                                 &
                        PRUNOFFB, PWDRAIN,                                      &
                        PCGSAT, PC1SAT, PC2REF, PC3,                            &
@@ -49,7 +49,7 @@ INTERFACE
                        PTG, PWG, PWGI,                                         &
                        PWFC, PWWILT, PWSAT, PBCOEF, PCONDSAT, PMPOTSAT,        &
                        PHCAPSOIL, PCONDDRY, PCONDSLD, PEMIST, PALBT, PIACAN,   &
-                       PRE25, PHV, PSNOWFREE_ALB_VEG,PPSNV_A )
+                       PRE25, PHV, PSNOWFREE_ALB_VEG, PPSNV_A, PQS)
 
 !
 !*      0.1    declarations of arguments
@@ -162,7 +162,6 @@ REAL, DIMENSION(:), INTENT(IN)  :: PCV        ! 2*sqrt(pi/day)/sqrt(Cveg*hveg)
 !                                             ! of the vegetation
 REAL, DIMENSION(:), INTENT(IN)  :: PRUNOFFD   ! depth over which sub-grid runoff computed (m)
 REAL, DIMENSION(:), INTENT(IN)  :: PALB       ! albedo of vegetation
-REAL, DIMENSION(:), INTENT(IN)  :: PZ0_O_Z0H  ! ratio of momentum to heat roughness lengths
 REAL, DIMENSION(:), INTENT(IN)  :: PWRMAX_CF  ! coefficient for maximum water interception 
 !                                             ! storage capacity on the vegetation (-)
 REAL, DIMENSION(:), INTENT(IN)    :: PVEG     ! fraction of vegetation of the
@@ -175,7 +174,9 @@ REAL, DIMENSION(:), INTENT(IN)    :: PLAI     ! LAI as a function of time:
 REAL, DIMENSION(:), INTENT(IN)    :: PEMIS    ! emissivity of natural surfaces
 !                                             ! (without prognostic snow)
 REAL, DIMENSION(:), INTENT(IN)    :: PZ0_WITH_SNOW ! roughness length for momentum
-!                                             ! (with snow taken intoi account)
+!                                             ! (with snow taken into account)
+REAL, DIMENSION(:), INTENT(IN)    :: PZ0H_WITH_SNOW ! roughness length for heat
+!                                             ! (with snow taken into account)
 !
 !* ISBA-Ags (with LAI evolution) parameters
 !  ----------------------------------------
@@ -319,6 +320,7 @@ REAL, DIMENSION(:), INTENT(OUT)     :: PCHSNOW    ! drag coefficient for heat ov
 REAL, DIMENSION(:), INTENT(OUT)     :: PTS_RAD    ! effective radiative temperature 
 !                                                   of the natural surface (K)
 REAL, DIMENSION(:), INTENT(OUT)     :: PHV        ! Halstead coefficient
+REAL, DIMENSION(:), INTENT(OUT)     :: PQS        ! surface humidity (kg/kg)
 REAL, DIMENSION(:,:), INTENT(OUT)   :: PSNOWTEMP  ! snow layer temperatures (K)
 REAL, DIMENSION(:,:), INTENT(OUT)   :: PSNOWLIQ   ! snow layer liquid water content (m)
 REAL, DIMENSION(:,:), INTENT(OUT)   :: PSNOWDZ    ! snow layer thickness (m)

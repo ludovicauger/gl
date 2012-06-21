@@ -11,7 +11,7 @@ USE YOMCT0   , ONLY : NCONF    ,NPRTRV
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDISP    ,RCORDIT  ,RDHI     ,LSTRHD   ,&
  & TDT      ,LFREIN  
-USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
+USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,&
  & RLAPDI   ,RLAPIN  
 USE YOMNUD   , ONLY : LNUDG
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
@@ -65,7 +65,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !        K. YESSAD 03-04-16: bug correction in call MXTURHD.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad (Dec 2003): cleaning in horizontal diffusion
-
+!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 #endif
 
@@ -215,7 +215,7 @@ IF (NCONF == 1&
 
           ENDDO
 
-          IS0=NSE0(IM)
+          IS0=NSE0L(JMLOC)
           CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-3,.TRUE.,&
            & RDHI(1,IS0+1,1),RDHI(1,IS0+1,3),ZSPY(1,IM,1),ZSPX(1,IM,1))  
           CALL MXTURHD(NSMAX+1-IM,ILL,ILL,2,.FALSE.,&

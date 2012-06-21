@@ -174,7 +174,7 @@
         IETM = NINT( Z_DONNEES(18,JO) ) * 10000  +
      &         NINT( Z_DONNEES(19,JO) ) * 100
         IF ( Z_DONNEES(39,JO).NE.RABSI )
-     &     IETM = IETM + NINT( Z_DONNEES(39,JO) )
+     &     IETM = IETM + FLOOR( Z_DONNEES(39,JO) )
         IVALCL = NINT( Z_DONNEES(2,JO) )
         INOCL  = IVALCL / 1000
         ILNCL  = MOD( IVALCL , 1000 )

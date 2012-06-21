@@ -1,0 +1,16 @@
+!     ######spl
+MODULE MODI_DIAG_INLINE_SURF_ATM_n
+!#################################
+!
+INTERFACE
+!
+       SUBROUTINE DIAG_INLINE_SURF_ATM_n (PHW, PHT)
+!
+REAL, DIMENSION(:), INTENT(IN)       :: PHW    ! atmospheric level height for wind
+REAL, DIMENSION(:), INTENT(IN)       :: PHT    ! atmospheric level height
+!
+END SUBROUTINE DIAG_INLINE_SURF_ATM_n
+!
+END INTERFACE
+!
+END MODULE MODI_DIAG_INLINE_SURF_ATM_n

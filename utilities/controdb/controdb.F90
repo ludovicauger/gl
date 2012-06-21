@@ -23,7 +23,7 @@ implicit none
 
 ! definitions odb
   character(len=4) :: nombase = 'ECMA'
-  character clig*100, cprod*3
+  character clig*100, cprod*3, ccodmes*3
   character*15 cmess(50),cmess0,nomfic
   character*1 cpr(50,4),cpr0(4)
   INTEGER(KIND=JPIM) :: info(32), ligne, k, ierr, indic, iprod
@@ -98,10 +98,10 @@ implicit none
     do ji=1,lmax
       if (itsum(ji,1) == icdt) then 
         if ((itsum(ji,2) == indic).or.(itsum(ji,2) == 0)) then
-	  if ((itsum(ji,3) == iprod).or.(itsum(ji,3) == 0)) then
-	    inbobs(ji)=inbobs(ji)+1
+          if ((itsum(ji,3) == iprod).or.(itsum(ji,3) == 0)) then
+            inbobs(ji)=inbobs(ji)+1
             ipb=0
-	  endif
+          endif
         endif
       endif
     enddo
@@ -136,12 +136,13 @@ implicit none
   do ji=1,lmax
     icdt=itsum(ji,1); indic=itsum(ji,2); iprod=itsum(ji,3)
     cprod=''; if(iprod /= 0) write(cprod,'(i3)') iprod
+    ccodmes=''; write(ccodmes,'(i3)') icdt
     cmess0=cmess(ji)
-    write(NULOUT,116) cmess0,cprod,inbobs(ji),nbval(ji,iheure/6+1),cpr(ji,iheure/6+1)
+    write(NULOUT,116) cmess0,ccodmes,cprod,inbobs(ji),nbval(ji,iheure/6+1),cpr(ji,iheure/6+1)
     if (cpr(ji,iheure/6+1) == 'T' ) then
       if (inbobs(ji) < nbval(ji,iheure/6+1)) then   ! erreur
         if (ierr == 0) call open_ctr(NULOUT,idate,iheure,ierr)
-        write(11,116) cmess0,cprod,inbobs(ji),nbval(ji,iheure/6+1),cpr(ji,iheure/6+1)
+        write(11,116) cmess0,ccodmes,cprod,inbobs(ji),nbval(ji,iheure/6+1),cpr(ji,iheure/6+1)
       endif
     endif
   enddo
@@ -182,8 +183,8 @@ implicit none
  112  format(' Liste des types de messages indispensables : ',/,1x,42('-'))
  113  format(4x,i3,1x,a15)
  114  format(4x,i3,1x,a15,' prod = ',i3)
- 115  format(/,18x,'centre',/,' type message',4x,'producteur',4x,'nb messages',6x,'nb mini',/,1x,60('-'))
- 116  format(4x,a14,a6,2(9x,i6),1x,a1)
+ 115  format(/,24x,'centre',/,' type message',10x,'producteur',4x,'nb messages',6x,'nb mini',/,1x,60('-'))
+ 116  format(4x,a14,a4,a6,2(9x,i6),1x,a1)
  117  format(' Donnee inconnue - codetype = ',i3,' - indic = ',i3,' - code prod. = ',i3,' - nbval =',i6)
  118  format(//,10x,10('*'),' Fin du controle ',36('*'))
  8001 format(' Warning : pas d''indicatif pour ce type de donnees - ',i3)

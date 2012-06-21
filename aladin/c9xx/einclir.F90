@@ -10,6 +10,7 @@ USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE    ,&
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
  & NDGLG    ,NDLON  
 USE YOMLUN   , ONLY : NULOUT
+USE YOMGC    , ONLY : GM
 
 #ifdef DOC
 !**** *EINCLIR*
@@ -56,6 +57,9 @@ USE YOMLUN   , ONLY : NULOUT
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! S. Ivatek-Sahdan: 04-11-30 Cleaning GOTO pre29
 !        D. Giard 05-04-07 new call to EBICLI
+!     A. Trojakova : 30/05/2006 new argument for ELISLAP
+!                    due to Bf for map factor addressing on multiproc
+! S. Ivatek-Sahdan: 06-07-10 map factor for ELISLAP just for (C+I)
 
 #endif
                           
@@ -74,7 +78,11 @@ PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
 !     JPNCH: Number of fields to be processed.
 #endif
 
+! Output array (C+I+E)
 REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,JPNCH),ZPORT(JPNCH)
+! Smoothing geometry (C+I):
+REAL(KIND=JPRB) :: ZGM((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))
+
 REAL(KIND=JPRB),ALLOCATABLE :: ZFLD(:,:), ZRES(:), ZZLA(:), ZZLO(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZDUM(:), ZURB(:), ZVGX(:), ZITP(:), ZALB(:)
 
@@ -84,7 +92,8 @@ CHARACTER :: CLPRE(JPNCH)*8,CLSUF(JPNCH)*12
 CHARACTER :: CLNOMC*16, CLNOMF*10, CLFORM*12
 
 INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, IMES, INIV, &
- & INUM, IOS, IREP, ITP, ITFING, IXFING, IYFING, J, JF, JJ  
+ & INUM, IOS, IREP, ITP, ITFING, IXFING, IYFING, J, JF, JJ ,JY, &
+ & ISTARTCIE, ISTARTCI, IENDCIE, IENDCI
 
 LOGICAL :: LLIMST, LLDATA, LLOPEN
 
@@ -137,6 +146,17 @@ DO JF=1,JPNCH
   DO J=1,NDLON*NDGLG
     ZS(J,JF)=0.0_JPRB
   ENDDO
+ENDDO
+
+!     Smoothing is allways done on just one CPU
+!     reordering of in this case GM(C+I+E) to ZGM(C+I)
+
+DO JY=1,NDGUXG-NDGUNG+1
+  ISTARTCIE=(JY+NDGUNG-2)*NDLON+NDLUNG
+  IENDCIE=(JY+NDGUNG-2)*NDLON+NDLUXG
+  ISTARTCI=(JY-1)*(NDLUXG-NDLUNG+1)+1
+  IENDCI=JY*(NDLUXG-NDLUNG+1)
+  ZGM(ISTARTCI:IENDCI)=GM(ISTARTCIE:IENDCIE)
 ENDDO
 
 !     Smoothing of aerosols (to be tuned)
@@ -294,7 +314,8 @@ ELSE
 
   DO JF=1,JPNCH
     DO J=1,ILISSE(JF)
-      CALL ELISLAP(ZS(1,JF),IYFING,IXFING,ITFING,ZDUM,SMASK,ZPORT(JF))
+      CALL ELISLAP(ZS(1:ITFING,JF),IYFING,IXFING,ITFING,ZDUM,ZGM, &
+       & SMASK,ZPORT(JF))
     ENDDO
   ENDDO     
 

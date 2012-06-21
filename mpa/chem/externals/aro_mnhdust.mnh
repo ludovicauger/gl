@@ -85,7 +85,7 @@ REAL, ALLOCATABLE, DIMENSION(:,:,:)       ::ZAER            ![-] optical depth o
 REAL, ALLOCATABLE, DIMENSION(:,:,:,:)     ::ZSVDST          ![-] source term for
                                                             ! dust sedimentation 
                                                             !processes
-REAL :: JLEV,JK,JK1
+INTEGER :: JLEV,JK,JK1
 INTEGER :: II
 
 !--------------------------------------------------------------------

@@ -29,7 +29,13 @@
 USE MODI_INIT_IO_SURF_n
 USE MODI_WRITE_SURF
 USE MODI_END_IO_SURF_n
-USE MODD_DIAG_MISC_ISBA_n,ONLY : XHV, XAVG_HV, LSURF_MISC_BUDGET
+USE MODD_ISBA_n,          ONLY : NGROUND_LAYER
+USE MODD_DIAG_MISC_ISBA_n,ONLY : LSURF_MISC_BUDGET,   &
+                                 XHV  , XAVG_HV   ,   &
+                                 XSWI , XAVG_SWI  ,   &
+                                 XPSNG, XAVG_PSNG ,   &
+                                 XPSNV, XAVG_PSNV ,   &
+                                 XPSN , XAVG_PSN
 !
 IMPLICIT NONE
 !
@@ -44,6 +50,12 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
+CHARACTER(LEN=2)  :: YLVL
+CHARACTER(LEN=20) :: YFORM
+!
+INTEGER           :: JLAYER
+!
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK
 !
 !-------------------------------------------------------------------------------
 !
@@ -58,18 +70,89 @@ IF (LSURF_MISC_BUDGET) THEN
 !*       2.     Miscellaneous fields :
 !               ----------------------
 !
+!        2.1    Halstead coefficient
+!               --------------------
+!
 YRECFM='HV_ISBA'
 YCOMMENT='X_Y_'//YRECFM
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_HV(:),IRESP,HCOMMENT=YCOMMENT)
 !
+!        2.2    Snow fractions
+!               --------------
+!
+YRECFM='PSNG_ISBA'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_PSNG(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='PSNV_ISBA'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_PSNV(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='PSN_ISBA'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_PSN(:),IRESP,HCOMMENT=YCOMMENT)
+!
+!        2.3    Soil Wetness Index
+!               ------------------
+!
+DO JLAYER=1,NGROUND_LAYER
+  WRITE(YLVL,'(I2)') JLAYER
+  YRECFM='SWI_ISBA'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+  YFORM='(A12,I1.1,A4)'
+  IF (JLAYER >= 10)  YFORM='(A12,I2.2,A4)'
+  WRITE(YCOMMENT,FMT=YFORM) 'X_Y_SWI',JLAYER,' (-)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWI(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+END DO
+!
 !*       3.     Miscellaneous fields for each patch :
 !               -------------------------------------
 !
-YRECFM='HV_PATCH'
+!        3.2    Snow fractions
+!               --------------
+!
+YRECFM='PSNG'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XPSNG(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='PSNV'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XPSNV(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='PSN'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XPSN(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+!        3.3    Halstead coefficient
+!               --------------------
+!
+YRECFM='HV'
 YCOMMENT='X_Y_'//YRECFM
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XHV(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+!        3.2    Soil Wetness Index
+!               ------------------
+!
+ALLOCATE(ZWORK(SIZE(XSWI,1),SIZE(XSWI,3)))
+!
+DO JLAYER=1,NGROUND_LAYER
+  WRITE(YLVL,'(I2)') JLAYER
+  YRECFM='SWI'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+  YFORM='(A7,I1.1,A4)'
+  IF (JLAYER >= 10)  YFORM='(A7,I2.2,A4)'
+  WRITE(YCOMMENT,FMT=YFORM) 'X_Y_SWI',JLAYER,' (-)'
+  ZWORK=XSWI(:,JLAYER,:)
+  CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HCOMMENT=YCOMMENT)
+END DO
+!
+DEALLOCATE(ZWORK)
 !
 END IF
 !

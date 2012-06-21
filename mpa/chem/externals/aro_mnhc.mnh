@@ -66,7 +66,7 @@
 !!    --------
 USE MODI_CH_METEO_TRANS
 USE MODI_CH_SET_RATES
-USE MODI_CH_SET_PHOTO_RATES_n
+USE MODI_CH_SET_PHOTO_RATES
 USE MODI_CH_SOLVER_n
 USE MODI_CH_AER_SEDIMENTATION_n 
 USE MODI_CH_ORILAM
@@ -74,6 +74,7 @@ USE MODI_CH_INI_ORILAM
 USE MODI_CH_AER_EQM_CORMASS
 !USE MODI_CH_AER_SURF
 USE MODI_CH_AER_INIT
+USE MODI_CH_UPDATE_JVALUES_n
 !
 !
 !!
@@ -301,6 +302,7 @@ ZDTMONITOR = PTSTEP
 ZDTSOLVER = ZDTMONITOR / NCH_SUBSTEPS
 !
 !IF ((CCONF == 'START').AND.(KTCOUNT == 1).AND.(LCH_INIT_FIELD)) THEN
+PRSVS(:,:,:,NSV_CHEMBEG:NSV_CHEMEND) = MAX(PRSVS(:,:,:,NSV_CHEMBEG:NSV_CHEMEND), 1.E-60) 
 IF ((KTCOUNT == 1).AND.(LCH_INIT_FIELD)) THEN
 ! Pour instant initialisation tres grossiere
    PRSVS(:,:,:,:) = 1E-20 / ZDTMONITOR
@@ -311,7 +313,6 @@ IF ((KTCOUNT == 1).AND.(LCH_INIT_FIELD)) THEN
 END IF
 IF (LORILAM) THEN
 PRSVS(:,:,:,NSV_AERBEG:NSV_AEREND) = MAX(PRSVS(:,:,:,NSV_AERBEG:NSV_AEREND), 1.E-60)
-!CALL CH_AER_EQM_CORMASS(PRSVS(:,:,:,NSV_AERBEG:NSV_AEREND))
 ZSVT(:,:,:,:) = PRSVS(:,:,:,:) * ZDTMONITOR
 IF (KTCOUNT == 1) THEN
  CALL CH_AER_INIT(ZSVT(:,:,:,NSV_CHEMBEG:NSV_CHEMEND),&
@@ -387,8 +388,9 @@ END IF
 
 !
 !-------------------------------------------------------------------------------
-WRITE(KLUOUT,*) 'KTCOUNT=',KTCOUNT
-WRITE(KLUOUT,*) 'PTSTEP=',PTSTEP
+!print*,' AROMNH : KTCOUNT =',KTCOUNT
+!WRITE(KLUOUT,*) 'KTCOUNT=',KTCOUNT
+!WRITE(KLUOUT,*) 'PTSTEP=',PTSTEP
 
 !IF ((MOD(KTCOUNT, MAX(1, INT(XCH_TUV_TUPDATE/PTSTEP)) ) .EQ. 0).OR.&
 !    (KTCOUNT .EQ. 1)) THEN
@@ -402,7 +404,7 @@ ZLON(:,:) = PLON(:,:)*(XPI/180.)
 !
 ZTIMERAD     = ZTIME + 0.5*XCH_TUV_TUPDATE
 !WRITE(KLUOUT,*) ' ZTIMERAD=', ZTIMERAD
-ZUT       = AMOD( 24.0+AMOD(ZTIMERAD/3600.,24.0),24.0 )
+ZUT       = MOD( 24.0+MOD(ZTIMERAD/3600.,24.0),24.0 )
 
 INOBIS(:) = (/0,31,59,90,120,151,181,212,243,273,304,334/)
 IBIS(0) = INOBIS(0)
@@ -471,6 +473,15 @@ DO JN = NSV_CHEMBEG,NSV_CHEMEND
     ZCHEM(JM+1,JN-NSV_CHEMBEG+1) = PRSVS(JI,1,JK,JN) * ZDTMONITOR * ZDEN2MOL * ZRHODREF(JI,1,JK) 
   END DO
 END DO
+ZCHEM(:,:) = MAX(ZCHEM(:,:), 0.)
+
+!print*,'================================='
+!DO JN = 1, NSV_CHEM
+!print*,' ap conv ZCHEM ',JN,' =',MINVAL(ZCHEM(:,JN)), MAXVAL(ZCHEM(:,JN))
+!ENDDO
+!print*,'================================='
+
+
 
 IF (LORILAM) THEN
 ZRV(:) = 0.
@@ -509,10 +520,6 @@ END DO
 !* initialize  aerosol surface and aerosol diameter
  ALLOCATE (XSURF(ISVECNPT,JPMODE))
  ALLOCATE (XDP(ISVECNPT,JPMODE))
- ! Compute aerosol surface (in m2 / cc)
- !CALL CH_AER_SURF(ZM, ZRG0, ZSIG0, XSURF)
- !     ! Mean diameter in meter 
- !XDP(:,:) = 2.E-6 * ZRG0(:,:)
 
  IF (KTCOUNT == 1) THEN
 !*       3.4 initialize aerosol parameters and moments of 0th,
@@ -539,13 +546,18 @@ END IF
 !
   CALL CH_SET_RATES (ZTIME, ZCHEM, TZM, 1, KLUOUT, NVERB, ISVECNPT, NEQ)
 
-  CALL CH_SET_PHOTO_RATES_n &
+  CALL CH_SET_PHOTO_RATES &
     (ZTIME, ZCHEM, JL, TZM, 1, KLUOUT, NVERB, ISVECNPT, ISVECMASK, NEQ, ZJVALUES)
 !
 !
 !*       3.4   solve chemical system for the timestep of the monitor
 !
-  ZCHEM(:,:) = MAX(ZCHEM(:,:), 1.E-80)
+ZCHEM(:,:) = MAX(ZCHEM(:,:), 0.)
+!print*,'================================='
+!DO JN = 1, NSV_CHEM
+!print*,' ap solver ZCHEM ',JN,' =',MINVAL(ZCHEM(:,JN)), MAXVAL(ZCHEM(:,JN))
+!ENDDO
+!print*,'================================='
   DO JM = 1, NCH_SUBSTEPS
     CALL CH_SOLVER_n &
           (ZTIME, ZDTSOLVER, ZCHEM, ZNEWCHEM, NEQ, ISVECNPT)
@@ -639,6 +651,7 @@ DEALLOCATE(ZDENAIR)
 DEALLOCATE(ZFRAC)
 DEALLOCATE(ZMI)
 END IF
+
 !
 !-------------------------------------------------------------------------------
 !

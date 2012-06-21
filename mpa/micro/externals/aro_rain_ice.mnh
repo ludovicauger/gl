@@ -66,6 +66,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    10/03/03
+!!      15/05/05 T. Kovacic, budgets for negative correction 
 !!                                  
 !-------------------------------------------------------------------------------
 !
@@ -76,6 +77,10 @@ USE MODD_CONF
 USE MODD_CST
 USE MODD_PARAMETERS
 USE MODD_RAIN_ICE_DESCR
+!
+USE MODD_BUDGET
+USE MODDB_BUDGET
+USE MODI_BUDGET
 !
 USE MODI_ICE_ADJUST
 USE MODI_RAIN_ICE
@@ -107,11 +112,11 @@ REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PEXNREF ! Reference Exner func
 !
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PPABSM  ! abs. pressure at time t-dt
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PTHT    ! Theta at time t
-REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT):: PRT     ! Moist variables at time t
+REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT):: PRT   ! Moist variables at time t
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PSIGS   ! Sigma_s at time t
 !
 !
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) :: PTHS  ! Theta source
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) :: PTHS    ! Theta source
 REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT) :: PRS   ! Moist  variable sources
 !
 !
@@ -276,7 +281,18 @@ SELECT CASE ( HCLOUD )
 !
 END SELECT
 !
-
+!
+!*       3.3  STORE THE BUDGET TERMS
+!            ----------------------
+!
+IF (LBUDGET_RV) CALL BUDGET (PRS(:,:,:,1) * PRHODJ(:,:,:), 6,'NEGA_BU_RRV')
+IF (LBUDGET_RC) CALL BUDGET (PRS(:,:,:,2) * PRHODJ(:,:,:), 7,'NEGA_BU_RRC')
+IF (LBUDGET_RR) CALL BUDGET (PRS(:,:,:,3) * PRHODJ(:,:,:), 8,'NEGA_BU_RRR')
+IF (LBUDGET_RI) CALL BUDGET (PRS(:,:,:,4) * PRHODJ(:,:,:) ,9,'NEGA_BU_RRI')
+IF (LBUDGET_RS) CALL BUDGET (PRS(:,:,:,5) * PRHODJ(:,:,:),10,'NEGA_BU_RRS')
+IF (LBUDGET_RG) CALL BUDGET (PRS(:,:,:,6) * PRHODJ(:,:,:),11,'NEGA_BU_RRG')
+!IF (LBUDGET_RH) CALL BUDGET (PRS(:,:,:,7) * PRHODJ(:,:,:),12,'NEGA_BU_RRH')
+IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
 !
 !-------------------------------------------------------------------------------
 !

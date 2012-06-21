@@ -48,8 +48,9 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,  &
                              CFILETYPE,                     &
                              NBLOCK, NPROMA, NINDX1, NINDX2,&
                              NKPROMA,                       &
-                             NCOUNT, NCOUNT_TOT, XGPG,      &
-                             LCOUNT, LREAD, NGPTOT_CAP
+                             NCOUNTR, NCOUNTR_TOT, XGPGR,   &
+                             LCOUNTR, LREAD, NGPTOT_CAP,    &
+                             LWRITE
 !
 !
 USE MODI_PACK_1D_1D
@@ -87,11 +88,13 @@ REAL, DIMENSION(:),     ALLOCATABLE :: ZGPTOTMX     ! work array read in the fil
 !             ---------------------------------------------------------------
 !
 KRESP = 0
+PFIELD = 0.
+IF (NBLOCK==0) RETURN
 !
 IF (HDIR=='H') THEN
 !
 !
-  IF (LCOUNT) NCOUNT_TOT = NCOUNT_TOT+KL2
+  IF (LCOUNTR) NCOUNTR_TOT = NCOUNTR_TOT+KL2
 !
 !----------------------------------------------------------------------------
   IF (LREAD) THEN
@@ -151,10 +154,10 @@ IF (HDIR=='H') THEN
 !
 ! This is done when counting is finished, so that buffer is allocated.
 !
-    IF (.NOT. LCOUNT) THEN
+    IF (.NOT. LCOUNTR) THEN
       DO JP=1,KL2
-        NCOUNT = NCOUNT + 1
-        XGPG(1:NGPTOT_CAP,NCOUNT) = ZGPTOT(1:NGPTOT_CAP,JP)
+        NCOUNTR = NCOUNTR + 1
+        XGPGR(1:NGPTOT_CAP,NCOUNTR) = ZGPTOT(1:NGPTOT_CAP,JP)
       END DO
     END IF
 !----------------------------------------------------------------------------
@@ -167,8 +170,8 @@ IF (HDIR=='H') THEN
     ALLOCATE(ZGPTOT(NGPTOT,KL2))
     ZGPTOT = 0.
     DO JP=1,KL2
-      NCOUNT = NCOUNT + 1
-      ZGPTOT(1:NGPTOT_CAP,JP) = XGPG(1:NGPTOT_CAP,NCOUNT)  
+      NCOUNTR = NCOUNTR + 1
+      ZGPTOT(1:NGPTOT_CAP,JP) = XGPGR(1:NGPTOT_CAP,NCOUNTR)  
     END DO
 !
 !----------------------------------------------------------------------------
@@ -199,10 +202,41 @@ IF (HDIR=='H') THEN
  DEALLOCATE(ZGPTOTMX)
 !
 !-------------------------------------------------------------------------------
+ELSEIF (HDIR=='A') THEN
+!-------------------------------------------------------------------------------
+!
+!*      5.    Reading of a complete horizontal field
+!             --------------------------------------
+!
+  IF (.NOT. LREAD .AND. .NOT. LWRITE) THEN
+    PFIELD = 0.
+    RETURN
+  END IF
+!
+!* In this case, the entire field is read, there is no splitting distribution on 
+!  processors and no splitting on the NPROMA blocks.
+!
+  ALLOCATE(ZWORK(NI,NJ,SIZE(PFIELD,2)))
+  IF (CFILETYPE=='LFI') THEN
+    CALL READ_IN_LFI_X3(HREC,NI,NJ,KL2,ZWORK,KRESP,HCOMMENT)
+  ELSEIF (CFILETYPE=='LFA') THEN
+    print*, 'ajouter la routine pour lire un champ 3D dans un LFA'
+    STOP
+  END IF
+  !
+  DO JJ=1,NJ
+    DO JI=1,NI
+      PFIELD((JJ-1)*(NI+NEXTI)+JI,:) = ZWORK(JI,JJ,:)
+    END DO
+  END DO
+  DEALLOCATE(ZWORK)
+!
+
+!-------------------------------------------------------------------------------
 ELSE
 !-------------------------------------------------------------------------------
 !
-!*      2.    Reading of any 2D field
+!*      6.    Reading of any 2D field
 !             -----------------------
 !
   IF (CFILETYPE=='LFI') THEN

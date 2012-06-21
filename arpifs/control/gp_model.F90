@@ -64,6 +64,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   29-Jul-2004 R. El Khatib  Security with NRADFR
 !   06-Dec-2004 J. Hague  Load Balancing for Rain Assimilation
 !   17-Feb-2005 J. Hague  Multiple Helpers for Load balancing
+!   15-Feb-2006 R. Zaaboul  Remove call to SURFEXT
 !   22-Nov-2005 D.Salmond & M.Hortal   Mods for coarser/finer physics
 !   22-Nov-2005 J. Hague   Clean Load balancing
 !   03-03-2006  R.Brozkova set T1 arrays to zero for security (extension zone problem)
@@ -107,7 +108,6 @@ USE YOMPHY   , ONLY : LMPHYS
 USE YOM_SSMI , ONLY : RAIN_2DCHAN_GP
 USE YOMONEDVAR , ONLY : LERAIN_LEV, LERAIN_LB
 USE MPL_MODULE , ONLY : MPL_BARRIER, MPL_ALLGATHERV
-USE YOMARPHY , ONLY : LARPHY, LGROUND
 
 !     ------------------------------------------------------------------
 
@@ -158,7 +158,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gp_ptr_ssmi.intfb.h"
 #include "onedvar_raintb_hlp.intfb.h"
 #include "ec_phys_drv.intfb.h"
-#include "surfext.intfb.h"
+! #include "surfext.intfb.h"
 #include "raddrv.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
@@ -238,11 +238,7 @@ ZSLBUF2(:,:,:)=0.0_JPRB
 !*       2.    AROME/ALARO EXTERNALIZED SURFACE
 !     -----------------------------------------------------------------
 
-IF (LMPHYS.AND.LARPHY.AND.LGROUND.AND.(NCURRENT_ITER == 0)) THEN
-  IF (NSTEP /= 0) THEN
-     CALL SURFEXT
-  ENDIF
-ENDIF
+! THIS HAS BEEN MOVED UNDER APL_AROME IN THE NPROMA LOOP
 
 !     ------------------------------------------------------------------
 !*       3.    DYNAMICS

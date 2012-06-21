@@ -17,10 +17,14 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
  & LRAUTOEV ,LRAYPL   ,LCVLIS   ,LCVCAS   ,LVGSN    ,&
  & LNEBNXR  ,LFPCOR   ,LNOIAS   ,CGMIXLEN ,LPRGML   ,LGLT     ,&
  & LNEWD    ,LRTPP    ,LRTDL    ,LDIFCONS ,LECT     ,&
- & LCVPGY   ,LPROCLD  ,LEVAPP   ,LCOLLEC  ,LNSMLIS
-USE YOMARPHY , ONLY : LARPHY    ,LMICRO   ,LTURB    ,&
- & LGROUND  ,LKFBCONV ,LKFBD    ,LKFBS    ,LUSECHEM ,&
- & LORILAM  ,LRDUST  
+ & LCVPGY   ,LPROCLD  ,LEVAPP   ,LCOLLEC  ,LNSMLIS, LPHCDPI, &
+ & NPHY     ,JPHYEC   ,JPHYMF   ,JPHYARO  , & 
+ & LAJUCV   ,LPBLE    ,LNEBGR   ,LNEBGY   ,&
+ & LBCCOND  ,LCVRAV3  ,LZ0HSREL ,LBLVAR   ,&
+ & LPBLE    ,LADJCLD  ,LCVPPKF  ,LECTFL
+USE YOMARPHY , ONLY : LMPA    ,LMICRO   ,LTURB    ,&
+ & LMSE  ,LKFBCONV ,LKFBD    ,LKFBS    ,LUSECHEM ,&
+ & LORILAM  ,LRDUST, LBUFLUX  
 USE YOEPHY   , ONLY : LEPHYS    ,&
  & LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
  & LEOZOC   ,LEQNGT   ,LERADI   ,LERADS   ,&
@@ -147,10 +151,19 @@ USE YOMCOAPHY   , ONLY : NPHYINT
 !        G. Hello : 2005-04-25 Lground initialization (surfex and arome)
 !        Y. Seity : 2005-09-25 LRDUST, LORILAM and LUSECHEM initialisation
 !                 for AROME
+!        T. Kovacic : 2006-03-17 LPHCDPI, NPHY, LBUFLUX; for DDH and BUDGET
 !        Modified by F. Bouyssel  : 2005-01-25 Change default of LNSMLIS
 !        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
 !        R.Brozkova : pre ALARO 0 modset: mixing lengths computation
+!        Modified by GMGEC/EAC   : 2006-03 list of modif.
+!                 P. Marquet  : 99-01-18 Dry Conv. Adj.     (LAJUCV)
+!                 P. Marquet  : 02-02-14 YOMPHY
+!                 P. Marquet  : 02-06-18 LBCCOND (Becht/Chab ACCOND)
+!                 P. Marquet  : 02-08-30 LCVRAV3    (old ACCVIMP_V3)
 !                     and new cloud model : 2006-03-03
+!        Modified by E. Bazile    : 2006-04-11 Add LPBLE in case of LECT
+!        Modified by E. Bazile    : 2006-04-20 Add LADJCLD,LCVPPKF, LECTFL
+!                 JF. Gueremy : LZ0HSREL initialised (used in ACHMT)
 !     ------------------------------------------------------------------
 #endif
 
@@ -201,6 +214,7 @@ LCONDWT=.FALSE.
 LCVCAS=.FALSE.
 LCVLIS=.FALSE.
 LCVPP=.FALSE.
+LCVPPKF=.FALSE.
 LCVDD=.FALSE.
 LHUNEG=.TRUE.
 LNEIGE=.TRUE.
@@ -213,6 +227,8 @@ LGLT=.FALSE.
 LNEWD=.FALSE.
 LDIFCONS=.FALSE.
 LECT=.FALSE.
+LECTFL=.FALSE.
+LPBLE=.FALSE.
 LCVPGY=.FALSE.
 
 LCVRA=.FALSE.
@@ -254,6 +270,10 @@ LVDIF=.FALSE.
 LVGSN=.FALSE.
 LFPCOR=.FALSE.
 LNOIAS=.FALSE.
+LPHCDPI=.FALSE.
+LBLVAR=.FALSE.
+
+LZ0HSREL=.FALSE.
 
 NBITER=2
 NDPSFI=0
@@ -265,21 +285,35 @@ NOIR=0
 ! - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 LPROCLD=.FALSE.
+LADJCLD=.TRUE.
 LEVAPP=.TRUE.
 LCOLLEC=.TRUE.
 LNSMLIS=.TRUE.
 
 !AROME physics
-LARPHY=.FALSE.
+LMPA=.FALSE.
 LMICRO=.FALSE.
 LTURB=.FALSE.
-LGROUND=.FALSE.
+LMSE=.FALSE.
 LKFBCONV=.FALSE.
 LKFBD=.FALSE.
 LKFBS=.FALSE.
 LUSECHEM=.FALSE.
 LORILAM=.FALSE.
 LRDUST=.FALSE.
+LBUFLUX=.TRUE.
+
+! - - - - - - - - - - -
+! Module YOMPHY :
+! - - - - - - - - - - -
+
+LPBLE=.FALSE.
+LAJUCV=.FALSE.
+LNEBGR=.FALSE.
+LNEBGY=.FALSE.
+LBCCOND=.FALSE.
+
+LCVRAV3=.FALSE.
 
 !*    1.1.2  Set default values for simplified physical parametrization
 !            of Meteo-France
@@ -492,6 +526,7 @@ IF (LECMWF) THEN
     ASEAZ0  = 0.0005_JPRB
 
   ENDIF
+  NPHY = JPHYEC
 ELSE
   IF ((NCONF == 1).OR.(NCONF == 131).OR.(NCONF == 401)&
      & .OR.(NCONF == 501).OR.(NCONF == 601)&
@@ -521,6 +556,7 @@ ELSE
     LSTRA=.TRUE.
     LTHERMO=.TRUE.
     LVDIF=.TRUE.
+    NPHY = JPHYMF
     IF(LAROME.AND..NOT.LFPOS) THEN
       !extinction of MF phsic's keys for arome's run
       !lfpos is added for 927 confs for example.
@@ -547,10 +583,10 @@ ELSE
       LSTRAS=.FALSE.
       LVDIF=.FALSE.
       !initialisation of AROME's physic ones
-      LARPHY=.TRUE.
+      LMPA=.TRUE.
       LMICRO=.FALSE.
       LTURB=.FALSE.
-      LGROUND=.FALSE.
+      LMSE=.FALSE.
       LKFBCONV=.FALSE.
       LUSECHEM=.FALSE.
       LKFBD=.FALSE.
@@ -558,6 +594,7 @@ ELSE
       LUSECHEM=.FALSE.
       LORILAM=.FALSE.
       LRDUST=.FALSE.
+      NPHY = JPHYARO 
     ENDIF
   ENDIF
 ENDIF
@@ -572,7 +609,7 @@ READ(NULNAM,NAMPHY)
 
 CALL POSNAM(NULNAM,'NAMARPHY')
 READ(NULNAM,NAMARPHY)
-IF(LGROUND) THEN
+IF(LMSE) THEN
   LSOLV=.FALSE.
   LFGEL=.FALSE.
   LSNV=.FALSE.
@@ -722,13 +759,13 @@ IF(LGWADV .AND. (NDPSFI==1)) THEN
   WRITE(KULOUT,'(1X,A)') '         - LGWADV=.FALSE. '
 ENDIF
 
-! * Use simplified physics with LARPHY=T?
-IF(LARPHY.AND.LSIMPH) THEN
+! * Use simplified physics with LMPA=T?
+IF(LMPA.AND.LSIMPH) THEN
   ! * Simplified physics is not consistent with AROME physics
   !   concerning most of the physical parameterizations.
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,'(1X,A)') ' SU0PHY: LARPHY and LSIMPH cannot be both to T.'
+  WRITE(KULOUT,'(1X,A)') ' SU0PHY: LMPA and LSIMPH cannot be both to T.'
 ENDIF
 
 
@@ -745,17 +782,18 @@ ENDIF
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY '')')
 WRITE(UNIT=KULOUT,FMT='('' LMPHYS= '',L5,'' LREASUR = '',L5)')LMPHYS,LREASUR
 WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,&
+ & '' LCVPPKF = '',L5,&
  & '' LNEIGE = '',L5,'' LRNUMX = '',L5,'' LCLSATUR = '',L5,'' LHUNEG = '',L5,&
  & '' L2PHYS = '',L5,&
  & '' LCVDD = '',L5,'' LCAPE= '',L5,'' LSRCON = '',L5,&
  & '' LCVLIS = '',L5,'' LCVCAS= '',L5,'' LSRCONT= '',L5,'' LO3ABC= '',L5,  &
  & '' LSLC = '',L5,'' LRRGUST= '',L5, &
  & '' LNEWD = '',L5,'' LGLT= '',L5,'' LDIFCONS= '',L5, &
- & '' LECT = '',L5,'' LCVPGY= '',L5  &
+ &,'' LECT = '',L5,'' LECTFL = '',L5,'' LPBLE = '',L5,'' LCVPGY= '',L5 &
  & )')&
- & LCONDWT,LCVPP,LNEIGE,LRNUMX,LCLSATUR,LHUNEG,L2PHYS,LCVDD,&
+ & LCONDWT,LCVPP,LCVPPKF,LNEIGE,LRNUMX,LCLSATUR,LHUNEG,L2PHYS,LCVDD,&
  & LCAPE,LSRCON,LCVLIS,LCVCAS,LSRCONT,LO3ABC,LSLC,LRRGUST,LNEWD,LGLT,LDIFCONS,&
- & LECT,LCVPGY 
+ & LECT,LECTFL,LPBLE,LCVPGY 
 WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 ,'' LFPCOR = '',L5&
  & ,'' LNOIAS = '',L5 &
  & ,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5 &
@@ -780,12 +818,22 @@ WRITE(UNIT=KULOUT,FMT='('' NBITER = '',I2,'' NDPSFI = '',I2,'' NPHYREP = '',I2)'
 WRITE(UNIT=KULOUT,FMT='('' NOIR = '',I2)')NOIR
 WRITE(UNIT=KULOUT,FMT='('' NPHYINT = '',I2)')NPHYINT
 
+WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - - -'')')
+WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY'')')
+WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - - -'')')
+WRITE(UNIT=KULOUT,FMT='(&
+ & '' LECT    = '',L5,'' LAJUCV  = '',L5,/, &
+ & '' LCVRAV3 = '',L5,'' LPBLE   = '',L5, &
+ & '' LNEBGR  = '',L5,'' LNEBGY  = '',L5,'' LBCCOND = '',L5 &
+ & )') LECT,    LAJUCV,  &
+ & LCVRAV3, LPBLE, LNEBGR, LNEBGY, LBCCOND
+
 WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - -'')')
 WRITE(UNIT=KULOUT,FMT='('' MICROPHYSICS KEY '')')
 WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - -'')')
-WRITE(UNIT=KULOUT,FMT='(  '' LPROCLD = '',L5 &
+WRITE(UNIT=KULOUT,FMT='(  '' LPROCLD = '',L5,'' LADJCLD  = '',L5 &
  &,'' LEVAPP  = '',L5,'' LCOLLEC = '',L5,'' LNSMLIS  = '',L5)')&
- &LPROCLD,LEVAPP,LCOLLEC,LNSMLIS
+ &LPROCLD,LADJCLD,LEVAPP,LCOLLEC,LNSMLIS
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMSIMPHL '')')
 WRITE(UNIT=KULOUT,FMT='('' LSIMPH= '',L5,'' LTRAJPS = '',L5 &
@@ -835,12 +883,12 @@ IF (.NOT.LMPHYS.AND..NOT.LEPHYS) THEN
 ENDIF
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMARPHY '')')
-WRITE(UNIT=KULOUT,FMT='('' LARPHY = '',L5, &
+WRITE(UNIT=KULOUT,FMT='('' LMPA = '',L5, &
  & '' LMICRO = '',L5,'' LTURB = '',L5, &
- & '' LGROUND = '',L5,'' LKFBCONV = '',L5,&
+ & '' LMSE = '',L5,'' LKFBCONV = '',L5,&
  & '' LKFBD = '',L5,'' LKFBS = '',L5,&
  & '' LUSECHEM = '',L5,'' LORILAM = '',L5,'' LRDUST = '',L5)')&
- & LARPHY,LMICRO,LTURB,LGROUND,LKFBCONV,LKFBD,LKFBS,LUSECHEM,&
+ & LMPA,LMICRO,LTURB,LMSE,LKFBCONV,LKFBD,LKFBS,LUSECHEM,&
  & LORILAM,LRDUST
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOEPHY '')')

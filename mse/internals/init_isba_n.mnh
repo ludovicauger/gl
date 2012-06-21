@@ -164,6 +164,7 @@ INTEGER           :: I,J,JILU ! lood increment
 INTEGER           :: ILUOUT   ! unit of output listing file
 INTEGER           :: ICH      ! unit of input chemistry file
 !
+INTEGER           :: ISWB     ! number of shortwave spectral bands
 !
 INTEGER           :: IDECADE  ! decade of simulation
 !
@@ -275,6 +276,7 @@ ENDIF
 !
 ILU = SIZE(XCOVER,1)
 !
+ISWB=SIZE(PSW_BANDS)
 !
 !
 !*       2.3    Physiographic data fields from land cover:
@@ -724,7 +726,7 @@ DEALLOCATE(ZTG1)
 !*      10.     ISBA diagnostics initialization
 !               -------------------------------
 !
-CALL DIAG_ISBA_INIT_n(HPROGRAM,ILU)
+CALL DIAG_ISBA_INIT_n(HPROGRAM,ILU,ISWB)
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,3 +1,4 @@
+
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE SUPHY0(KULOUT)
 
@@ -84,7 +85,18 @@ SUBROUTINE SUPHY0(KULOUT)
 !        F.Bouyssel : 2005-07-18 (new defaults and new parameters for Lopez)
 !        F.Bouyssel : 2006-01-25 (new defaults for Lopez!)
 !        R.Brozkova : 2006-03-03 : tuning constants for mixing lengths and Charnock formulae
-!     ------------------------------------------------------------------
+!        A.Alias    : 2006-03-10 renaming KDN in RKDN
+!        Modified by GMGEC/EAC  : 2006-05 list of modif.
+!                    V. Lorant  : 99-01-05 (new mixing length profile).
+!                    M. Deque   : 00-03-21 (new entrainment rate VL  ).
+!                    P. Marquet : 2002-11-05 TRENTRVL=0. if not ACPBLH
+!                    P. Marquet : 2004-05-27 TFVR and TFVS for ADVPRC.
+!                    P. Marquet : 2004-10-13 RAUTEFR for snow (ACMICRO).
+!                    P. Marquet : 2004-10-14 RAUTSBET for snow (ACMICRO).
+!                    A. Alias   : 2005-06-23 (param. for ACCVIMPGDY)
+!        E. Bazile & P. Marquet : 2006-04-11 AGRE1,AGRERICR,AJBUMIN,RCOFLM 
+!                                  for LPBLE.
+! ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -92,7 +104,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LSMOOTHD ,LSMOOTHA
-USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS   ,LCVRA    ,LMPHYS   ,LCONDWT  ,LPROCLD
+USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS   ,LCVRA    ,LMPHYS   ,LCONDWT  ,&
+ & LPROCLD  ,LNEBCO   ,LNEBR    ,LECT     ,LNEBGR   ,LCVRAV3
 USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & AERCS5   ,ALMAV    ,BEDIFV   ,ECMNP    ,EDB      ,EDC      ,&
  & EDD      ,EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
@@ -119,7 +132,14 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & RQICRMAX ,RQICRMIN ,RACCEF   ,RRIMEF   ,RHCRIT1  ,RHCRIT2  ,&
  & RETAMIN  ,TFVR     ,TFVS     ,RAUTEFR  ,RAUTSBET ,GRHCMOD  ,&
  & RQICRT1  ,RQICRT2  ,RQICRSN  ,RQCRNS   ,RFACNSM  ,RAGGEF   ,&
- & A0ML_AU  ,A0ML_AT  ,A0ML_BU  ,A0ML_BT  ,VZIUSTAR0
+ & AGRE1    ,AGRERICR ,AJBUMIN  ,RCOFLM   ,&
+ & A0ML_AU  ,A0ML_AT  ,A0ML_BU  ,A0ML_BT  ,VZIUSTAR0,&
+ & TENTRVL  ,TRENTRV  ,UETEPS   ,UPRECLP  ,&
+ & ARSC2    ,ARSCT    ,AGRE2    ,AGREF    ,&
+ & AJ1PEPS  ,AJ1MEPS  ,NAJITER  ,&
+ & ALFX     ,TCTC     ,TVFC     ,GAMAP1   ,RKDN      ,&
+ & VVN      ,VVX      ,FENTRT   ,HCMIN    ,FQLIC    ,FNEBC
+
 
 IMPLICIT NONE
 
@@ -254,6 +274,12 @@ XWSBLM=7.0_JPRB
 RNEGAT = -7.E-05_JPRB
 RNLCURV = 7.E+04_JPRB
 
+!     - - - - - - - - - - - - - -
+!     The old Convective scheme :
+!     - - - - - - - - - - - - - -
+TRENTRV=1._JPRB
+TENTRVL=-1.0_JPRB
+
 IF ( LCONDWT.AND.LPROCLD ) THEN
   RDTFAC=0.5_JPRB
 ELSE
@@ -309,11 +335,49 @@ ARSCQ=1.2_JPRB
 ARSC1=2.0_JPRB/(3._JPRB*ARSCH*ARSCQ)
 ARSB2=3._JPRB*ARSCH*ARSC1/2.0_JPRB
 ACBRPHIM=2.2_JPRB
-ALMAVE=50._JPRB
+ALMAVE=0._JPRB
 RICRET=0.195_JPRB
 
 STTBMIN=SQRT(3._JPRB)
+! A minimum value for the adimentional jump in boyancy : d(Theta)/Theta
+AJBUMIN=0.005_JPRB
+! The "Master Length" is equal to "RCOFLM*Z_PBL"
+RCOFLM=0.085_JPRB
+
+
+! TKE (P.Marquet)
+UETEPS=1.0_JPRB 
+
+!     - - - - - - - - - - - - - - - -
+!     For dry conv. adjustment scheme :
+!     - - - - - - - - - - - - - - - -
+AJ1MEPS=0.99_JPRB
+AJ1PEPS=10.0_JPRB
+NAJITER=30
+
+!     - - - - - - - - - - - - - - - - - - - - - - -
+!     For Grenier (2000) top-PBL entrainment scheme :
+!     - - - - - - - - - - - - - - - - - - - - - - -
+AGRE1=0.16_JPRB
+AGRE2=15._JPRB
+AGREF=0.8_JPRB
 AGREKE=5.0_JPRB
+AGRERICR=50._JPRB
+
+!     - - - - - - -
+!     For ACCVIMPGY :
+!     - - - - - - -
+ALFX=10.E-02_JPRB
+TCTC=1.60E-04_JPRB
+TVFC=1._JPRB
+GAMAP1=1.5_JPRB
+RKDN=30.E-06_JPRB
+VVN=0.0_JPRB
+VVX=-45._JPRB
+FENTRT=2.5_JPRB
+HCMIN=0.0_JPRB
+FQLIC=2.5_JPRB
+FNEBC=25.0_JPRB
 
 !        1.2 Modify default values according to LECMWF
 
@@ -329,41 +393,49 @@ ENDIF
 CALL POSNAM(NULNAM,'NAMPHY0')
 READ(NULNAM,NAMPHY0)
 
+IF(.NOT.(LNEBCO.AND.(LNEBR.OR.LNEBGR.OR.LECT)) .AND.LCVRAV3) THEN
+  WRITE(UNIT=KULOUT,FMT='(A)') ' '
+  WRITE(UNIT=KULOUT,FMT='(A)') ' !'
+  WRITE(UNIT=KULOUT,FMT='(A)') ' ! TENTRVL is set to 0. in SUPHY0  !!'
+  WRITE(UNIT=KULOUT,FMT='(A)') ' !'
+  WRITE(UNIT=KULOUT,FMT='(A)') ' '
+  TENTRVL = 0.0_JPRB
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       3.    Print final values.
 !              -------------------
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY0 '')')
-WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E10.4,'' AERCS3 = '',E10.4 &
- & ,'' AERCS5 = '',E10.4,'' ALMAV = '',E10.4,'' ECMNP = '',E10.4 &
- & ,'' EDB = '',E10.4,/,'' EDC = '',E10.4,'' EDD = '',E10.4 &
- & ,'' EDK = '',E10.4,'' ETACUT = '',E10.4 &
- & ,'' EVAP = '',E10.4,'' FONT = '',E10.4,'' GWDAMP = '',E10.4 &
- & ,'' GWDSE = '',E10.4,'' GWDBC = '',E10.4,/&
- & ,'' GWDCD = '',E10.4,/&
- & ,'' GWDPROF = '',E10.4,'' GWDVALI = '',E10.4,/&
- & ,'' HUCOE = '',E10.4,'' HUTIL = '',E10.4 ,'' HUTIL1 = '',E10.4 ,'' HUTIL2 = '',E10.4 &
- & ,'' VCHRNK = '',E10.4,'' VKARMN = '',E10.4 &
- & ,'' SNNBCO = '',E10.4,/,'' SPNBCO = '',E10.4 &
- & ,'' SXNBCO = '',E10.4,'' HOBST = '',E10.4,'' NPCLO1 = '',I4 &
- & ,'' NPCLO2 = '',I4,'' RCIN = '',E10.4,'' RCVEVAP = '',E10.4 &
- & ,'' REVGSL = '',E10.4,/&
- & ,'' RTCAPE= '',E10.4,'' GCOMOD= '',E10.4,/&
- & ,'' UHDIFV = '',E10.4,'' VZ0CM = '',E10.4,'' VZIUSTAR0 = '',E10.4 &
- & ,'' XNBMAX = '',E10.4,'' GALP = '',E10.4,'' SENSL = '',E10.4 &
- & ,'' TCA = '',E10.4,/,'' TCT = '',E10.4,'' TCW = '',E10.4 &
- & ,'' TURB = '',E10.4,'' TVF = '',E10.4,/&
- & ,'' TYM = '',5E11.4,'' QSMIN = '',E10.4,/&
- & ,'' QSSC = '',E10.4,'' RPHI0 = '',E10.4,'' RPHIR = '',E10.4 &
- & ,'' BEDIFV = '',E10.4,'' SCO = '',E10.4 &
- & ,'' USDMLT = '',E10.4,/&
- & ,'' GDDEVA = '',E10.4,'' GDDSDE = '',E10.4,/&
- & ,'' GWDCCO = '',E10.4 &
- & ,'' HUCOE2 = '',E10.4,/&
- & ,'' TENTR = '',E10.4,'' TENTRX = '',E10.4 &
- & ,'' TUDGP = '',E10.4,'' TDDGP = '',E10.4 &
- & ,'' GRCVPP = '',E10.4 &
+WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E11.4,'' AERCS3 = '',E11.4 &
+ & ,'' AERCS5 = '',E11.4,'' ALMAV = '',E11.4,'' ECMNP = '',E11.4 &
+ & ,'' EDB = '',E11.4,/,'' EDC = '',E11.4,'' EDD = '',E11.4 &
+ & ,'' EDK = '',E11.4,'' ETACUT = '',E11.4 &
+ & ,'' EVAP = '',E11.4,'' FONT = '',E11.4,'' GWDAMP = '',E11.4 &
+ & ,'' GWDSE = '',E11.4,'' GWDBC = '',E11.4,/&
+ & ,'' GWDCD = '',E11.4,/&
+ & ,'' GWDPROF = '',E11.4,'' GWDVALI = '',E11.4,/&
+ & ,'' HUCOE = '',E11.4,'' HUTIL = '',E11.4 ,'' HUTIL1 = '',E11.4 ,'' HUTIL2 = '',E11.4 &
+ & ,'' VCHRNK = '',E11.4,'' VKARMN = '',E11.4 &
+ & ,'' SNNBCO = '',E11.4,/,'' SPNBCO = '',E11.4 &
+ & ,'' SXNBCO = '',E11.4,'' HOBST = '',E11.4,'' NPCLO1 = '',I4 &
+ & ,'' NPCLO2 = '',I4,'' RCIN = '',E11.4,'' RCVEVAP = '',E11.4 &
+ & ,'' REVGSL = '',E11.4,/&
+ & ,'' RTCAPE= '',E11.4,'' GCOMOD= '',E11.4,/&
+ & ,'' UHDIFV = '',E11.4,'' VZ0CM = '',E11.4,'' VZIUSTAR0 = '',E11.4 &
+ & ,'' XNBMAX = '',E11.4,'' GALP = '',E11.4,'' SENSL = '',E11.4 &
+ & ,'' TCA = '',E11.4,/,'' TCT = '',E11.4,'' TCW = '',E11.4 &
+ & ,'' TURB = '',E11.4,'' TVF = '',E11.4,/&
+ & ,'' TYM = '',5E11.4,'' QSMIN = '',E11.4,/&
+ & ,'' QSSC = '',E11.4,'' RPHI0 = '',E11.4,'' RPHIR = '',E11.4 &
+ & ,'' BEDIFV = '',E11.4,'' SCO = '',E11.4 &
+ & ,'' USDMLT = '',E11.4,/&
+ & ,'' GDDEVA = '',E11.4,'' GDDSDE = '',E11.4,/&
+ & ,'' GWDCCO = '',E11.4 &
+ & ,'' HUCOE2 = '',E11.4,/&
+ & ,'' TENTR = '',E11.4,'' TENTRX = '',E11.4 &
+ & ,'' TUDGP = '',E11.4,'' TDDGP = '',E11.4 &
+ & ,'' GRCVPP = '',E11.4 &
  & )')&
  & AERCS1,AERCS3,AERCS5,ALMAV,ECMNP,EDB,EDC,EDD,EDK,ETACUT,EVAP,FONT,&
  & GWDAMP,GWDSE,GWDBC,GWDCD,GWDPROF,GWDVALI,&
@@ -374,56 +446,57 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E10.4,'' AERCS3 = '',E10.4 &
  & GDDEVA,GDDSDE,GWDCCO,&
  & HUCOE2,&
  & TENTR,TENTRX,TUDGP,TDDGP,GRCVPP  
-WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E10.4,'' USURIC = '',E10.4 &
- & ,'' QSNEBC = '',E10.4,'' QSNEBS = '',E10.4 &
- & ,'' QSSUSC = '',E10.4,'' QSSUSS = '',E10.4,'' QSSUSV = '',E10.4 &
- & ,'' QSUSXC = '',E10.4,'' QSUSXS = '',E10.4 &
- & ,'' GCCSV  = '',E10.4,/&
- & ,'' QXRAL  = '',E10.4,'' QXRDEL = '',E10.4 &
- & ,'' QXRHX  = '',E10.4,'' QXRR   = '',E10.4,'' QXRTGH = '',E10.4,/&
- & ,'' GWDLT  = '',E10.4,'' AHCLPV = '',E10.4,/&
- & ,'' GCVADS = '',E10.4,'' GCVBETA= '',E10.4 &
- & ,'' RICRLM = '',E10.4,'' XBLM   = '',E10.4,'' XKLM = '',E10.4 &
- & ,'' XMINLM = '',E10.4,'' XMAXLM = '',E10.4 &
+WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E11.4,'' USURIC = '',E11.4 &
+ & ,'' QSNEBC = '',E11.4,'' QSNEBS = '',E11.4 &
+ & ,'' QSSUSC = '',E11.4,'' QSSUSS = '',E11.4,'' QSSUSV = '',E11.4 &
+ & ,'' QSUSXC = '',E11.4,'' QSUSXS = '',E11.4 &
+ & ,'' GCCSV  = '',E11.4,/&
+ & ,'' QXRAL  = '',E11.4,'' QXRDEL = '',E11.4 &
+ & ,'' QXRHX  = '',E11.4,'' QXRR   = '',E11.4,'' QXRTGH = '',E11.4,/&
+ & ,'' GWDLT  = '',E11.4,'' AHCLPV = '',E11.4,/&
+ & ,'' GCVADS = '',E11.4,'' GCVBETA= '',E11.4 &
+ & ,'' RICRLM = '',E11.4,'' XBLM   = '',E11.4,'' XKLM = '',E11.4 &
+ & ,'' XMINLM = '',E11.4,'' XMAXLM = '',E11.4 &
  & )')&
  & USUPRC,USURIC,QSNEBC,QSNEBS,QSSUSC,QSSUSS,QSSUSV,QSUSXC,QSUSXS,GCCSV,QXRAL &
  & ,QXRDEL,QXRHX,QXRR,QXRTGH,GWDLT,AHCLPV,GCVADS,GCVBETA,RICRLM,XBLM,XKLM,XMINLM &
  & ,XMAXLM  
-WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E10.4,'' XWSBLM = '',E10.4 &
- & ,'' GCVALFA= '',E10.4,'' GCVPSI = '',E10.4,'' GCVPSIE = '',E10.4 &
- & ,'' USURICL= '',E10.4,'' USURICE= '',E10.4,/ &
- & ,'' USURID= '',E10.4,'' USURIDE= '',E10.4,'' GCVNU= '',E10.4 &
- & ,'' GCVMLT= '',E10.4,'' GPBLHK0= '',E10.4,'' GPBLHRA = '',E10.4 &
- & ,'' UTILGUST= '',E10.4,'' RRGAMMA= '',E10.4,'' RRSCALE = '',E10.4 &
+WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E11.4,'' XWSBLM = '',E11.4 &
+ & ,'' GCVALFA= '',E11.4,'' GCVPSI = '',E11.4,'' GCVPSIE = '',E11.4 &
+ & ,'' USURICL= '',E11.4,'' USURICE= '',E11.4,/ &
+ & ,'' USURID= '',E11.4,'' USURIDE= '',E11.4,'' GCVNU= '',E11.4 &
+ & ,'' GCVMLT= '',E11.4,'' GPBLHK0= '',E11.4,'' GPBLHRA = '',E11.4 &
+ & ,'' UTILGUST= '',E11.4,'' RRGAMMA= '',E11.4,'' RRSCALE = '',E11.4 &
  & )')&
  & XWSALM,XWSBLM,GCVALFA,GCVPSI,GCVPSIE,USURICL,USURICE,USURID,USURIDE,GCVNU,GCVMLT,GPBLHK0 &
  & ,GPBLHRA,UTILGUST,RRGAMMA,RRSCALE  
-WRITE(UNIT=KULOUT,FMT='('' RNEGAT == '',E10.4,'' RNLCURV = '',E10.4 &
+WRITE(UNIT=KULOUT,FMT='('' RNEGAT == '',E11.4,'' RNLCURV = '',E11.4 &
  & )') RNEGAT,RNLCURV  
-WRITE(UNIT=KULOUT,FMT='('' RDTFAC == '',E10.4 )') RDTFAC
-WRITE(UNIT=KULOUT,FMT='(9(5(A,E10.4),/))') 'GCISMIN=',GCISMIN
-WRITE(UNIT=KULOUT,FMT='('' A0ML_AU == '',E10.4,'' A0ML_AT == '',E10.4 &
- &,'' A0ML_BU == '',E10.4,'' A0ML_BT == '',E10.4 )') A0ML_AU,A0ML_AT&
+WRITE(UNIT=KULOUT,FMT='('' RDTFAC == '',E11.4 )') RDTFAC
+WRITE(UNIT=KULOUT,FMT='(9(5(A,E11.4),/))') 'GCISMIN=',GCISMIN
+WRITE(UNIT=KULOUT,FMT='('' A0ML_AU == '',E11.4,'' A0ML_AT == '',E11.4 &
+ &,'' A0ML_BU == '',E11.4,'' A0ML_BT == '',E11.4 )') A0ML_AU,A0ML_AT&
  &,A0ML_BU,A0ML_BT
 
 !     - - - - - - - -
 !     For TKE scheme :
 !     - - - - - - - -
 WRITE(UNIT=KULOUT,FMT='(&
- & '' ADISE   = '',E10.4,'' ADISI   = '',E10.4,/&
- &,'' AECLS3  = '',E10.4,'' AECLS4  = '',E10.4,'' AKN     = '',E10.4,/&
- &,'' ALD     = '',E10.4,'' ALPHAE  = '',E10.4,'' ALPHAT  = '',E10.4,/&
- &,'' ECTMIN  = '',E10.4,'' UCWSTAR = '',E10.4,'' UDECT   = '',E10.4,/&
- &,'' USHEARM = '',E10.4,/&
- &,'' UPRETMIN= '',E10.4,'' UPRETMAX= '',E10.4,'' ARSCH   = '',E10.4,/&
- &,'' ARSCQ   = '',E10.4,'' ARSC1   = '',E10.4,/&
- &,'' ARSB2   = '',E10.4,'' STTBMIN = '',E10.4,/&
- &,'' ACBRPHIM= '',E10.4,'' ALMAVE  = '',E10.4,'' RICRET  = '',E10.4,/&
- &,'' AGREKE  = '',E10.4 &
+ & '' ADISE   = '',E11.4,'' ADISI   = '',E11.4,/&
+ &,'' AECLS3  = '',E11.4,'' AECLS4  = '',E11.4,'' AKN     = '',E11.4,/&
+ &,'' ALD     = '',E11.4,'' ALPHAE  = '',E11.4,'' ALPHAT  = '',E11.4,/&
+ &,'' ECTMIN  = '',E11.4,'' UCWSTAR = '',E11.4,'' UDECT   = '',E11.4,/&
+ &,'' USHEARM = '',E11.4,/&
+ &,'' UPRETMIN= '',E11.4,'' UPRETMAX= '',E11.4,'' ARSCH   = '',E11.4,/&
+ &,'' ARSCQ   = '',E11.4,'' ARSC1   = '',E11.4,/&
+ &,'' ARSB2   = '',E11.4,'' STTBMIN = '',E11.4,/&
+ &,'' ACBRPHIM= '',E11.4,'' ALMAVE  = '',E11.4,'' RICRET  = '',E11.4,/&
+ &,'' UETEPS  = '',E11.4,/&
+ &,'' ABJUMIN = '',E11.4,'' RCOFLM  = '',E11.4,&
      &)')&
  &ADISE,ADISI,AECLS3,AECLS4,AKN,ALD,ALPHAE,ALPHAT,ECTMIN,UCWSTAR,UDECT,&
  &USHEARM,UPRETMIN,UPRETMAX,ARSCH,ARSCQ,ARSC1,ARSB2,STTBMIN,&
- &ACBRPHIM,ALMAVE,RICRET,AGREKE
+ &ACBRPHIM,ALMAVE,RICRET,UETEPS,AJBUMIN,RCOFLM
 
 !       - - - - - - - - - -
 !       Lopez Microphysics :
@@ -447,6 +520,35 @@ WRITE(UNIT=KULOUT,FMT='( '' RAUTEFR = '',E11.4   &
  &RAUTEFR,RAUTEFS,RAUTSBET,RNINTR,RNINTS,RQLCR,RQCRNS,RQICRMIN,RQICRMAX, &
  &RQICRT1,RQICRT2,RQICRSN,RACCEF,RAGGEF,RRIMEF,RHCRIT1,RHCRIT2,RETAMIN, &
  &RFACNSM,TFVR,TFVS,GRHCMOD
+
+!     - - - - - - - - - - -
+!     For Grenier scheme :
+!     - - - - - - - - - - -
+WRITE(UNIT=KULOUT,FMT='(&
+ & '' AGRE1   = '',E11.4,'' AGRE2   = '',E11.4,'' AGREF   = '',E11.4,/ &
+ & ,'' AGRERICR= '',E11.4,'' AGREKE  = '',E11.4, &
+ & )')&
+ & AGRE1,    AGRE2,   AGREF,      AGRERICR, AGREKE
+
+!     - - - - - - - - - - - - - - - -
+!     For dry conv. adjustment scheme :                                -
+!     - - - - - - - - - - - - - - - -
+WRITE(UNIT=KULOUT,FMT='(&
+ & '' AJ1PEPS = '',E11.4,'' AJ1MEPS = '',E11.4,'' NAJITER = '',I3,8X &
+ & )')&
+ & AJ1PEPS, AJ1MEPS, NAJITER
+
+!     - - - - - - -
+!     For ACCVIMPGY :
+!     - - - - - - -
+WRITE(UNIT=KULOUT,FMT='( '' ALFX    = '',E11.4  &
+ &,'' TCTC    = '',E11.4,'' TVFC    = '',F11.6,/ &
+ &,'' GAMAP1  = '',F11.6,'' RKDN    = '',E11.4,/ &
+ &,'' VVN     = '',F11.6,'' VVX     = '',F11.6,/ &
+ &,'' FENTRT  = '',F11.6,'' HCMIN   = '',F11.6  &
+ &,'' FQLIC   = '',F11.6,'' FNEBC   = '',F11.6 )')&
+ & ALFX, TCTC, TVFC, GAMAP1, VVN, VVX, FENTRT, &
+ & HCMIN, FQLIC, FNEBC
 
 !     ------------------------------------------------------------------
 

@@ -152,7 +152,7 @@ print*,'ZTSIDER=', ZTSIDER*3600.
 !*       2.    COMPUTES THE TRUE SOLAR TIME
 !              ----------------------------
 !
-ZUT       = AMOD( 24.0+AMOD(PTIME/3600.,24.0),24.0 )
+ZUT       = MOD( 24.0+MOD(PTIME/3600.,24.0),24.0 )
 !
 ZTUT(:) = ZUT - ZTSIDER + PGELAM(:)*((180./XPI)/15.0)
 

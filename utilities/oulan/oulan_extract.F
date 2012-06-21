@@ -531,6 +531,42 @@
               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
+!  Extraction des donnees SSMI
+!  ---------------------------
+
+            IF ( LSSMI .AND. NBSSMI.GT.0 ) THEN
+              CLTYPM   = 'SSMI      '
+              INBT     = ( ZLATN - ZLATS ) / 90 + 1
+              INBSSMIE = MIN( NBSSMI , 500000 )
+              INBSSMIP = 0
+              DO JSSMI=1,INBT
+                IF ( INBSSMI.GE.NBSSMI ) CYCLE
+                ZLATNP = ZLATN - (JSSMI-1)*90.
+                ZLATSP = ZLATNP - 89.999999
+                IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
+                IF ( NINIT.EQ.0 )
+     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                  POSITION='APPEND',STATUS='UNKNOWN')
+                CALL EXT_SSMI(INBSSMIE,INBSSMIP,CLTYPM,INBWAG,
+     &            ZLATNP,ZLATSP,ZLONO,ZLONE,INBSATEL,IPLEIN(N_SSMI))
+                IF ( INBSSMIP.GT.0 ) THEN
+                  INBSSMI = INBSSMI + INBSSMIP
+                  INBOBS  = INBOBS + INBSSMIP
+                ENDIF
+                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+              ENDDO
+              DO J=1,JP_MAX_NB_SAT
+                CLNBSAT(J) = '        '
+                IF ( INBSATEL(J).NE.0 )
+     &            WRITE (CLNBSAT(J),'(I8.0)') INBSATEL(J)
+              ENDDO
+              WRITE (NULOUT,103) CLNBSAT
+ 103          FORMAT(//,' extraction des donnees SSMI ',/,1X,27('-'),
+     &               //,'   numeros des satellites  :',9X,'F13/246 ',
+     &               '   F14/247    F15/247    autres',//,'   nombr',
+     &               'es de messages extraits  : ',4(A8,3X),/)
+            ENDIF
+
 !  Extraction des AIRSBT
 !  ---------------------
 
@@ -1052,42 +1088,6 @@
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
-!  Extraction des donnees SSMI
-!  ---------------------------
-
-            IF ( LSSMI .AND. NBSSMI.GT.0 ) THEN
-              CLTYPM   = 'SSMI      '
-              INBT     = ( ZLATN - ZLATS ) / 90 + 1
-              INBSSMIE = MIN( NBSSMI , 500000 )
-              INBSSMIP = 0
-              DO JSSMI=1,INBT
-                IF ( INBSSMI.GE.NBSSMI ) CYCLE
-                ZLATNP = ZLATN - (JSSMI-1)*90.
-                ZLATSP = ZLATNP - 89.999999
-                IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
-                IF ( NINIT.EQ.0 )
-     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                  POSITION='APPEND',STATUS='UNKNOWN')
-                CALL EXT_SSMI(INBSSMIE,INBSSMIP,CLTYPM,INBWAG,
-     &            ZLATNP,ZLATSP,ZLONO,ZLONE,INBSATEL,IPLEIN(N_SSMI))
-                IF ( INBSSMIP.GT.0 ) THEN
-                  INBSSMI = INBSSMI + INBSSMIP
-                  INBOBS  = INBOBS + INBSSMIP
-                ENDIF
-                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-              ENDDO
-              DO J=1,JP_MAX_NB_SAT
-                CLNBSAT(J) = '        '
-                IF ( INBSATEL(J).NE.0 )
-     &            WRITE (CLNBSAT(J),'(I8.0)') INBSATEL(J)
-              ENDDO
-              WRITE (NULOUT,103) CLNBSAT
- 103          FORMAT(//,' extraction des donnees SSMI ',/,1X,27('-'),
-     &               //,'   numeros des satellites  :',9X,'F13/246 ',
-     &               '   F14/247    F15/247    autres',//,'   nombr',
-     &               'es de messages extraits  : ',4(A8,3X),/)
-            ENDIF
-
 !  Extraction des donnees SSMICE
 !  -----------------------------
 
@@ -1263,7 +1263,7 @@
       ENDIF
 
       IF ( NINIT .EQ. 0 ) THEN
-        OPEN (NULRFD,FILE='REFDATA',FORM='FORMATTED',ACCESS='APPEND',
+        OPEN (NULRFD,FILE='REFDATA',FORM='FORMATTED',POSITION='APPEND',
      &        STATUS='UNKNOWN')
         WRITE(NULRFD,319) CNAMEOBSOUL,'OBSOUL  ',CNAMEOBSOUL,NDATE,
      &                    NRESO,INBOBS,INBWAG,'5',IB200,CDATDEB(2),

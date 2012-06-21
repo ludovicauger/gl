@@ -71,7 +71,7 @@ END INTERFACE
 !*          1.1   NUMBER OF HEADER AND BODY VARIABLES IN THE INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('BLINIT',0,ZHOOK_HANDLE)
-NBHEAD = 32
+NBHEAD = 33
 NBBODY = 11
 NBDATA = NBHEAD + NBBODY
 
@@ -112,6 +112,7 @@ CLDATA_NAME(29) = 'CLC'      ! cloud cover
 CLDATA_NAME(30) = 'CP'       ! cloud top pressure
 CLDATA_NAME(31) = 'PT'       ! product type       
 CLDATA_NAME(32) = 'SONDE_TYPE' ! sonde type
+CLDATA_NAME(33) = 'SPECIFIC' ! amsua=clwp /
 
 !*             1.3.2   RELATED TO MODEL FIELDS
 

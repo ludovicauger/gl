@@ -134,6 +134,8 @@ REAL, DIMENSION(SIZE(PTA))  :: ZRI    ! Richardson number
 REAL, DIMENSION(SIZE(PTA))  :: ZHU    ! Near surface relative humidity
 REAL, DIMENSION(SIZE(PTA))  :: ZRESA_WATER
 REAL, DIMENSION(SIZE(PTA))  :: ZUSTAR ! friction velocity (m/s)
+REAL, DIMENSION(SIZE(PTA))  :: ZZ0H   ! heat roughness length
+REAL, DIMENSION(SIZE(PTA))  :: ZQSAT  ! humidity at saturation
 
 INTEGER                     :: ILUOUT ! output logical unit
 !-------------------------------------------------------------------------------------
@@ -170,9 +172,9 @@ CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DA
 CALL WATER_FLUX(XZ0,                                            &
                 PTA, ZEXNA, PRHOA, XTS, ZEXNS, PQA,             &
                 ZWIND, PZREF, PUREF,                            &
-                PPS,                                            &
+                PPS, ZQSAT,                                     &
                 PSFTH, PSFTQ, ZUSTAR,                           &
-                ZCD, ZCDN, ZCH, ZRI, ZRESA_WATER                )
+                ZCD, ZCDN, ZCH, ZRI, ZRESA_WATER, ZZ0H          )
 !
 !-------------------------------------------------------------------------------------
 ! Outputs:
@@ -240,7 +242,7 @@ ENDIF
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 CALL DIAG_INLINE_WATFLUX_n(PTA, XTS, PQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,  &
-                           ZCD, ZCDN, ZCH, ZRI, ZHU, XZ0,                         &
+                           ZCD, ZCDN, ZCH, ZRI, ZHU, XZ0, ZZ0H, ZQSAT,            &
                            PSFTH, PSFTQ, PSFU, PSFV,                              &
                            PDIR_SW, PSCA_SW, PLW,                                 &
                            PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                       )

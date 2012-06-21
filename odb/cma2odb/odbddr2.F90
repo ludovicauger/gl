@@ -199,7 +199,7 @@ ENDDO
 IST = KCMDDR2(NCD2IL  )+KCMDDR2(NCD2LFS )+1
 IEND= KCMDDR2(NCD2IL  )+KCMDDR2(NCD2LFS )+KCMDDR2(NCD2LSS )
 DO JRES = IST , IEND
-  read(CL_4H,'(a4)') KCMDDR2(JRES    )
+  read(CL_4H,'(i4)') KCMDDR2(JRES    )
 ENDDO
 !*
 !-----------------------------------------------------------------------

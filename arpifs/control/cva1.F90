@@ -247,7 +247,7 @@ IF(NCONF == 131) THEN
     ENDIF
 
   ENDIF
-  IF(LECMWF.OR.(LPROCLD.AND..NOT.L3DFGAT))THEN
+  IF(LECMWF.OR.(.NOT.L3DFGAT))THEN
     ! TL and AD models do not support cloud fields. yet.
     CALL DEACT_CLOUD_GFL
   ENDIF

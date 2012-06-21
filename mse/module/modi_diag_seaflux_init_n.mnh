@@ -3,9 +3,10 @@
 !     #######################
 INTERFACE
 !
-      SUBROUTINE DIAG_SEAFLUX_INIT_n(KLU)
+      SUBROUTINE DIAG_SEAFLUX_INIT_n(KLU,KSW)
 
 INTEGER, INTENT(IN) :: KLU   ! size of arrays
+INTEGER, INTENT(IN) :: KSW   ! number of SW spectral bands
 
 END SUBROUTINE DIAG_SEAFLUX_INIT_n
 !

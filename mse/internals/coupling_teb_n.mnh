@@ -354,7 +354,9 @@ ENDIF
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 CALL DIAG_INLINE_TEB_n(PTA, PTRAD, PQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF, &
-                       ZCD, ZCDN, ZRI, ZCH,                                    &
+                       ZCD, ZCDN, ZRI, ZCH, XZ0_TOWN,                          &
+                       PTRAD, PEMIS, PDIR_ALB, PSCA_ALB,                       &
+                       PLW, PDIR_SW, PSCA_SW,                                  &
                        PSFTH, PSFTQ, PSFU, PSFV,                               &
                        ZRN, ZH, ZLE, ZGFLUX                                    )
 !

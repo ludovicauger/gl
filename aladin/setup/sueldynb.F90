@@ -36,6 +36,7 @@ SUBROUTINE SUELDYNB
 !        Original : Dec 2003.
 !        F. Vana  : Nov 2004 - new field RDSVDE to allocate
 !        F. Vana  : Feb 2005 - split of LSLHD key
+!        F. Vana 08-Jun-2006 : Two new arrays for SLHD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -44,11 +45,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD
+USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD ,LSLHD
 USE YEMDIM   , ONLY : NSECPLG
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
  & RDIGFLE   ,RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE  ,RDSVDE
+USE YOMDYN   , ONLY : SLHDA    ,SLHDD0
 USE YOM_YGFL , ONLY : YGFL
+USE YOMGEM   , ONLY : NGPTOT
+
 
 !     ------------------------------------------------------------------
 
@@ -97,6 +101,12 @@ ENDIF
 IF(LNHDYN.AND.LSLHD_SVD) THEN
   ALLOCATE(RDSVDE(NFLEVG,NSECPLG))
   WRITE(NULOUT,9990) 'RDSVDE  ',SIZE(RDSVDE  ),SHAPE(RDSVDE  )
+ENDIF
+
+! * SLHD
+IF(LSLHD) THEN
+  ALLOCATE(SLHDA(NGPTOT))
+  ALLOCATE(SLHDD0(NGPTOT))
 ENDIF
 
 !     ------------------------------------------------------------------

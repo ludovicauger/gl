@@ -1,0 +1,149 @@
+SUBROUTINE SUPHMSE(KULOUT)
+
+!**** *SUPHMSE*   - Initialize common meso_NH MODD_ used in physics for AROME
+
+!     Purpose.
+!     --------
+!           Initialize MODD_PARAMETERS, MODD_CST, MODD_CONF,
+!           MODD_RAIN_ICE_DESCR, MODD_RAIN_ICE_PARAM, MODD_BUDGET  
+!           parameters used in meso_NH Physics and aladin/meso_NH physics
+!           interface 
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUPHMSE(KULOUT)
+
+!        Explicit arguments :
+!        --------------------
+!        KULOUT : Logical unit for the output
+
+!        Implicit arguments :
+!        --------------------
+!        COMMON YOMPHY2
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        Documentation AROME 
+
+!     Author.
+!     -------
+!        R. Zaaboul
+
+!     Modifications.
+!     --------------
+!        Original : 28-Feb-2006
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDYN, ONLY : TSTEP
+USE YOMARAR, ONLY : NSV,NSWB_MNH,NGPAR,&
+                  &MALBDIR,MALBSCA,MVTS,MVEMIS,XSW_BANDS
+
+USE YOMCST,ONLY : RMD,RDAY,REA,REPSM 
+USE YOMDIM,ONLY : NPROMA,NDGLG,NDGUXG,NDLON,NDLUXG
+USE YOMARPHY, ONLY :  LMSE
+USE YOMGPPB, ONLY : GPARBUF
+USE YOMRIP, ONLY : RSOVR, RSIDEC, RCODEC,NINDAT,RTIMST,RHGMT,NSSSSS,RDECLI,&
+                &  REQTIM
+USE YOMGC, ONLY : GELAM, GEMU
+USE YOMGEM, ONLY : NGPTOT, NGPTOT_CAP
+USE YOMCT0 ,ONLY : LELAM
+USE YOM_YGFL, ONLY : NGFL_EXT
+
+
+IMPLICIT NONE
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM)   :: KULOUT ! UNDETERMINED INTENT
+
+REAL(KIND=JPRB) :: ZCO2 ,ZTETA
+REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR   
+REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR2   
+INTEGER(KIND=JPIM) :: IIEXT,IJEXT,IENDC,JKGLO,JF,JLON
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "sc2wrg.intfb.h"
+#include "abor1.intfb.h"
+#include "fctast.h"
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUPHMSE',0,ZHOOK_HANDLE)
+
+!     Initialisation of surface scheme
+
+! for surface
+NSV=NGFL_EXT
+
+!initialisation de ZCO2 pour la surface (Il sera écrasé ensuite sous suecrad/surdi)
+ZCO2=360.E-06_JPRB*44.0/RMD
+IF (.NOT.ALLOCATED(XSW_BANDS)) ALLOCATE (XSW_BANDS(NSWB_MNH))
+!  DO J=1,NSWB_MNH
+!    XSW_BANDS(J)=((RLIMIT(J)+RLIMIT(J+1))/2.)*10E-6
+!  ENDDO
+!On initialise en dur pour l'instant xsw_bands, mais il serait mieux de le
+!faire dans le setup du rayonnement (suswn)
+IF(NSWB_MNH==6) THEN
+  XSW_BANDS(1)=0.215_JPRB
+  XSW_BANDS(2)=0.345_JPRB
+  XSW_BANDS(3)=0.565_JPRB
+  XSW_BANDS(4)=0.94_JPRB
+  XSW_BANDS(5)=1.785_JPRB
+  XSW_BANDS(6)=3.19_JPRB
+  XSW_BANDS=XSW_BANDS*0.000001_JPRB
+ELSE
+  CALL ABOR1('SUPHMSE: NSWB_MNH /= 6 not coded in AROME')
+ENDIF
+IF (LMSE) THEN
+! calculation of astronomical parameters needed by ini_surf
+! as it is done in updtim.f90
+  RHGMT=REAL(MOD(NSSSSS,NINT(RDAY)),JPRB) 
+  ZTETA=RTETA(RTIMST)
+  RDECLI=RDS(ZTETA)
+  REQTIM=RET(ZTETA)
+  RSOVR =REQTIM+RHGMT
+  RCODEC=COS(RDECLI)
+  RSIDEC=SIN(RDECLI)
+  IF (LELAM) THEN
+     IJEXT=NDGLG-NDGUXG
+     IIEXT=NDLON-NDLUXG
+  ELSE
+     CALL ABOR1('SUPHMSE: IIEXT and IJEXT not coded for LELAM=.F.')
+  ENDIF
+  ! allocation du buffer
+  IF (NGPAR /= 0) THEN
+     ALLOCATE (ZGPAR(NGPTOT,NGPAR))
+     ALLOCATE (ZGPAR2(NPROMA,NGPAR))
+     ZGPAR=0.0_JPRB
+     ZGPAR2=0.0_JPRB
+  ENDIF
+  CALL AROINI_SURF (NGPTOT,NGPTOT_CAP,NPROMA,NGFL_EXT,NSWB_MNH,IIEXT,IJEXT,ZCO2,GEMU,GELAM,RSOVR,RSIDEC,RCODEC,&
+   & ZGPAR(:,MALBDIR:MALBDIR+NSWB_MNH-1),ZGPAR(:,MALBSCA:MALBSCA+NSWB_MNH-1),&
+   & ZGPAR(:,MVEMIS),ZGPAR(:,MVTS),XSW_BANDS)  
+
+  DO JKGLO=1,NGPTOT,NPROMA
+    IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+    DO JF=1,NGPAR
+      DO JLON=1,IENDC
+        ZGPAR2(JLON,JF)=ZGPAR(JKGLO+JLON-1,JF)
+      ENDDO
+    ENDDO
+ 
+    CALL SC2WRG (GPARBUF,1 ,JKGLO,1 ,IENDC , ZGPAR2, 1,NGPAR )
+  ENDDO
+  DEALLOCATE(ZGPAR)
+  DEALLOCATE(ZGPAR2)
+  
+ENDIF
+
+! -----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUPHMSE',1,ZHOOK_HANDLE)
+END SUBROUTINE SUPHMSE

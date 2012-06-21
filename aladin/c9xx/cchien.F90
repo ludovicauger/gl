@@ -57,15 +57,21 @@ USE YEMGEO   , ONLY : ERPK     ,&
 
 IMPLICIT NONE
 
+!     ------------------------------------------------------------------
+INTEGER(KIND=JPIM), PARAMETER :: JPXGEO=18
+INTEGER(KIND=JPIM), PARAMETER :: JPXIND=1
+INTEGER(KIND=JPIM), PARAMETER :: JPXPAH=8
+!     ------------------------------------------------------------------
+
 CHARACTER(LEN=*), INTENT(IN)     :: CDNOMA
 INTEGER(KIND=JPIM), INTENT(IN)   :: KFILE ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KINF 
 
 !------------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: I2NOZP(NDGLG)
-INTEGER(KIND=JPIM) :: I2NLOP((NDGLG+1)/2)
-REAL(KIND=JPRB) ::    Z2SINLA((NDGLG+1)/2)
+INTEGER(KIND=JPIM) :: I2NOZP(JPXIND)
+INTEGER(KIND=JPIM) :: I2NLOP(JPXPAH)
+REAL(KIND=JPRB) ::    Z2SINLA(JPXGEO)
 
 ! * dimension of ZVALH and ZVBH must be equal to 0:JPMXLE (JPMXLE is in PARDIM)
 REAL(KIND=JPRB) ::    ZVALH(0:200),ZVBH(0:200)

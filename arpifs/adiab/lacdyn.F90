@@ -16,6 +16,7 @@ SUBROUTINE LACDYN( &
  & PRES0 ,&
  & PKAP,&
  & PRDELP,PEVEL ,PVVEL ,PSDVBC,PSGRTL,PSGRTM,&
+ & PSLHDA,PSLHDD0,&
  & PGM   ,PGNORDL,PGNORDM,PRCORI,PRCORIC,POMVRL,POMVRM,&
  & POROG ,POROGL,POROGM,&
  & PTNDPD,PTNDVD,PTNDGW,P3DIVG,PD3Y0,PD3Y9,PDBBC,PRDPHI,PGWT0,PGWT9,&
@@ -145,6 +146,9 @@ SUBROUTINE LACDYN( &
 !                        of (etadot d prehyd/d eta).
 !          PSGRTL      - semi-reduced zonal comp. of the pressure force grad.
 !          PSGRTM      - semi-reduced merid. comp. of the pressure force grad.
+!          PSLHDA      - Scaling factor of the deformation in f(d) function
+!                        (including the model resolution correction)
+!          PSLHDD0     - Treshold for deformation tensor enhancement
 !          PGM         - mapping factor.
 !          PGNORDL     - zonal component ("Gnordl") of the unit vector
 !                        directed towards the true North pole.
@@ -448,6 +452,7 @@ SUBROUTINE LACDYN( &
 !   20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
 !   15-Jan-2005 M.Hamrud   Revised GPRCP
 !   11-Jul-2005 R. Brozkova cleaning d4 subvariants
+!   08-Jun-2006 F. Vana two new arguments to LATTE_KAPPA
 ! End Modifications
 !------------------------------------------------------------------
 #endif
@@ -528,6 +533,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA) 
@@ -887,6 +894,7 @@ IF (LSLHD) THEN
    ! --- INPUT -----------------------------------------------------------
    & NPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
    & ZDTS2,PUT0L,PVT0L,PVORT0,PDIVT0,&
+   & PSLHDA,PSLHDD0,&
    ! --- OUTPUT ----------------------------------------------------------
    & PKAPPA,&
    ! --- INPUT-TEST ------------------------------------------------------

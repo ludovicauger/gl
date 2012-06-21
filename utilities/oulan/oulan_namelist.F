@@ -4,6 +4,7 @@
 !  -----------------
 !  Auteur        : Ph. Caille                                   11/94
 !  Modifications :
+!    15/06/2006 :F Guillaume : blacklistage des GPSSOL
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 
@@ -33,7 +34,7 @@
       CHARACTER   CL_TH_LA*3,CL_TH_BR*3,CL_TH_CEP*3,CL_TH_EUM*3
       CHARACTER   CL_TA_LA_AV*3,CL_TA_BR_AV*3,CL_TA_CE_AV*3
       CHARACTER   CL_TA_EU_AV*3,CL_TH_LA_AV*3,CL_TH_BR_AV*3
-      CHARACTER   CL_TH_CE_AV*3,CL_TH_EU_AV*3
+      CHARACTER   CL_TH_CE_AV*3,CL_TH_EU_AV*3,CL_GPSS_BLK*3
 !      CHARACTER   CL_GW_MVW*3
 !      CHARACTER   CL_GW_IR*3,CL_GW_VIS*3,CL_GW_CLVW*3,CL_GW_CSVW*3
 !      CHARACTER   CL_TB_AIRS*3,CL_TB_AMSUA*3,CL_TB_HSB*3
@@ -625,6 +626,12 @@
         CL_TB_HSB = '.F.'
       ENDIF
 
+      IF ( L_GPSS_BLACK ) THEN
+        CL_GPSS_BLK = '.T.'
+      ELSE
+        CL_GPSS_BLK = '.F.'
+      ENDIF
+
 !      IF ( L_AIRSBT_AMSUA_ECH ) THEN
 !        CL_AIRSBT_AMSUA_ECH = '.T.'
 !      ELSE
@@ -735,6 +742,7 @@
       ENDIF
 
       WRITE (NULOUT,419) CL_TB_HSB
+      WRITE (NULOUT,422) CL_GPSS_BLK
 
       WRITE (NULOUT,413)
       IF ( LSATOB ) THEN
@@ -963,6 +971,7 @@
      &      ' L_THIRS_CEP       = ',A3,5X,' L_THIRS_CEP       = ',A3,/,
      &      80('-'),/)
 ! 421  FORMAT(' L_QUIKSCAT_BUFR   = ',A3,/,' L_QUIKSCAT_OBSOUL = ',A3,/)
+  422  FORMAT(' L_GPS_BLACK      = ',A3,/)
 
 !-----------------------------------------------------------------------
 

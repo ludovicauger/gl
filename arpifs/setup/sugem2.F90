@@ -24,7 +24,8 @@ USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
 USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
  & FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,&
  & FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,&
- & TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL  
+ & TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL     ,&
+ & XPUQ     ,XPVQ     ,FCRFTH   ,FCRFSO
 USE YOMDPHY  , ONLY : NTSSG
 USE YOMSLD   , ONLY : SLHDP
 
@@ -94,6 +95,10 @@ USE YOMSLD   , ONLY : SLHDP
 !          - relaxation of thin layer hypothesis: new geometric
 !            arrays RCORIC,GNORDLCL,GNORDMCL,GNORDMCM
 !        Modified 03-08-25 by F. Vana: Geographical correction for SLHD
+!        Modified 06-06-08 by F. Vana: Consistent setting of SLHDP with LAM
+!        Modified 05-09-12 by A. Alias : GMGEC modif. introduced
+!                     S. Tyteca  - new diagnostics
+!                     P. Marquet - Cloud Forcing diagnostics
 !     ------------------------------------------------------------------
 #endif
 
@@ -222,6 +227,14 @@ IF(NFRCO /= 0) THEN
   IF(LLP)WRITE(IU,9) 'TSTS     ',SIZE(TSTS),SHAPE(TSTS)
   ALLOCATE(TSFL(NGPTOT))
   IF(LLP)WRITE(IU,9) 'TSFL     ',SIZE(TSFL),SHAPE(TSFL)
+  ALLOCATE(XPUQ(NGPTOT))
+  IF(LLP)WRITE(IU,9) 'XPUQ     ',SIZE(XPUQ),SHAPE(XPUQ)
+  ALLOCATE(XPVQ(NGPTOT))
+  IF(LLP)WRITE(IU,9) 'XPVQ     ',SIZE(XPVQ),SHAPE(XPVQ)
+  ALLOCATE(FCRFTH(NGPTOT,0:1))
+  IF(LLP)WRITE(IU,9) 'FCRFTH   ',SIZE(FCRFTH),SHAPE(FCRFTH)
+  ALLOCATE(FCRFSO(NGPTOT,0:1))
+  IF(LLP)WRITE(IU,9) 'FCRFSO   ',SIZE(FCRFSO),SHAPE(FCRFSO)
 ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
@@ -413,9 +426,11 @@ CALL GSTATS(1406,1)
 !*       4.    Resolution correction for SLHD.
 !              -------------------------------
 
-! * This formula will require to be checked for diffusion used with c>1.
+! * This formula should be 2*RPI*SQRT(RA*RA/(NSMAX*(NSMAX+1)))
+! For the consistency reasons with the existing LAM tuning
+! it has been multiplied by SQRT(2.)
 
-SLHDP=2.0_JPRB*RPI*SQRT(RA*RA/(NSMAX*(NSMAX+1)))
+SLHDP=RPI*SQRT(8.0_JPRB*RA*RA/(NSMAX*(NSMAX+1)))
 
 !     ------------------------------------------------------------------
 

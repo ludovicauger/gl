@@ -1,49 +1,108 @@
-SUBROUTINE GPGRPAD(KPROMA,KSTART,KPROF ,KFLEV,PVC   ,PVBH,&
- & PRT5  ,PRT5L  ,PRT5M ,PRE5L ,PRE5M,&
- & PRPRE5,PRPREF5,PRPP5  ,PLNPR5,PALPH5,&
- & PRT   ,PRTL   ,PRTM  ,PREL  ,PREM,&
- & PRPRE ,PRPREF ,PRPP   ,PLNPR ,PALPH,&
- & PSGRTL,PSGRTM,&
- & CDLOCK)  
+!OCL  NOEVAL
+SUBROUTINE GPGRPAD( &
+ ! --- INPUT IN TL -----------------------------------------------------------
+ & LDVERCOR, &
+ & KPROMA, &
+ !NYC-VC & KPROMVC, &
+ & KPROMNH,KSTART,KPROF,KFLEV, &
+ & PRT,PRTL,PRTM, &
+ !NYC-NH & PRDELP, &
+ & PREL,PREM,PRTGR, &
+ & PALPH,PALPHPLL,PALPHPLM, &
+ !NYC-NH & PDELNHPRE,PLNNHPREFL,PLNNHPREFM, &
+ !NYC-NH & PRNHPPI,PQCHAL,PQCHAM, &
+ & PHIHL,PHIHM,PHIFL,PHIFM, &
+ !NYC-VC & PVCTSF,PVCTSFL,PVCTSFM,PVCMUSF,PVCMUSFL,PVCMUSFM, &
+ ! --- OUTPUT IN TL ----------------------------------------------------------
+ & PSGRTL,PSGRTM, &
+ !NYC-NH & PSGRTSL,PSGRTSM, &
+ ! --- INPUT-TRAJECTORY ------------------------------------------------------
+ & PRT5,PRT5L,PRT5M, &
+ !NYC-NH & PRDELP5, &
+ & PRE5L,PRE5M,PRTGR5, &
+ & PALPH5,PALPHPL5L,PALPHPL5M, &
+ !NYC-NH & PDELNHPRE5,PLNNHPREF5L,PLNNHPREF5M, &
+ !NYC-NH & PRNHPPI5,PQCHA5L,PQCHA5M, &
+ & PHIF5L,PHIF5M, &
+ ! --- INPUT-TEST ------------------------------------------------------------
+ & CDLOCK &
+ & )  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+!**** *GPGRPAD* - Computation of the pressure gradient force term used in the
+!               RHS of the horizontal wind equation in both NH and
+!               hydrostatic models.
+!               This term is computed on model layers.
+!               Adjoint code.
 
-USE YOMDYN   , ONLY : NDLNPR
-
-#ifdef DOC
-!**** *GPGRPAD* - Computation of the pressure force
+!               The NH code is not yet completed and is currently commented
+!               with !NYC-NH.
+!               The LVERCOR code is not yet completed and is currently commented
+!               with !NYC-VC.
 
 !     Purpose.
 !     --------
-!               Computaion of the pressure force
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPGRPAD(...
+!        *CALL* *GPGRPAD(...)
 
 !        Explicit arguments :
 !        --------------------
-!     KPROMA                 :  horizontal dimension
-!     KSTART                 :  start of the packet
-!     KPROF                  :  working length
-!     KFLEV                  :  number of levels
-!     PVC            (KFLEV) :  VA(J)*VB(J-1)-VA(J-1)*VB(J)
-!     PVBH         (0:KFLEV) :  VB
-!     PRT   (KPROMA,  KFLEV) :  R(air)*temperature
-!     PRTL  (KPROMA,  KFLEV) :  zonal component of GRAD(RT)
-!     PRTM  (KPROMA,  KFLEV) :  meridional component of GRAD(RT)
-!     PREL  (KPROMA)         :  zonal gradient of surface pressure
-!     PREM  (KPROMA)         :  meridional gradient of surface pressure
-!     PRPRE (KPROMA   KFLEV) :  1./ Pl
-!     PRPP  (KPROMA   KFLEV) :  1./ Pl.Pl-1
-!     PLNPR (KPROMA   KFLEV) :  Log of Pl/Pl-1
-!     PALPH (KPROMA   KFLEV) :  alpha l
-!     POROGL(KPROMA)         :  zonal gradient of orography
-!     POROGM(KPROMA)         :  meridional gradient of orography
-!     PSGRTL(KPROMA,  KFLEV) :  zonal comp. of pressure gradient force
-!     PSGRTM(KPROMA,  KFLEV) :  meridional comp. of pressure gradient force
-!     PRPREF(KPROMA   KFLEV) :  1./ P(full levels)
+!         * INPUT IN TL:
+!           LDVERCOR    : .T./.F.: thin layer hypothesis relaxed/applied
+!           KPROMA      : horizontal dimension
+!           KPROMVC     : hor. dimension for arrays used only if "lvercor=T" (NYC-VC)
+!           KPROMNH     : hor. dimension for arrays used only if "lnhdyn=T"
+!           KSTART      : start of work
+!           KPROF       : working length
+!           KFLEV       : number of levels
+!           PRT         : "R(air)*temperature" on layers
+!           PRTL        : zonal component of "rssavnabla (RT)" on layers
+!           PRTM        : meridian component of "rssavnabla (RT)" on layers
+!           PRDELP      : 1/[Delta prehyd] on layers (NYC-NH)
+!           PREL        : zonal component of "rssavnabla (prehyds)"
+!           PREM        : meridian component of "rssavnabla (prehyds)"
+!           PRTGR       : the ratio between "rssavnabla log(prehyd)"
+!                          and "rssavnabla log(prehyds)", on layers
+!           PALPH       : "alpha" on layers
+!           PALPHPLL    : zonal component of "rssavnabla (alpha + log prehyd)"
+!                          on layers
+!           PALPHPLM    : meridian component "rssavnabla (alpha + log prehyd)"
+!                          on layers
+!           PDELNHPRE   : [Delta pre] on layers (NYC-NH)
+!           PLNNHPREFL  : zonal component of "[rssavnabla pre]/pre" on layers (NYC-NH)
+!           PLNNHPREFM  : merid component of "[rssavnabla pre]/pre" on layers (NYC-NH)
+!           PRNHPPI     : (prehyd/pre) at full levels (NYC-NH)
+!           PQCHAL      : zonal comp of "grad (log(pre/prehyd))" at full levels (NYC-NH)
+!           PQCHAM      : merid comp of "grad (log(pre/prehyd))" at full levels (NYC-NH)
+!           PHIHL       : zonal component of "rssavnabla[gz]" on half levels
+!           PHIHM       : merid component of "rssavnabla[gz]" on half levels
+!           PHIFL       : zonal component of "rssavnabla[gz]" on full levels
+!           PHIFM       : merid component of "rssavnabla[gz]" on full levels
+!           PVCTSF      : reference temperature "Ts" on layers (NYC-VC)
+!           PVCTSFL     : zonal component of "rssavnabla Ts" on layers (NYC-VC)
+!           PVCTSFM     : meridian component of "rssavnabla Ts" on layers (NYC-VC)
+!           PVCMUSF     : "mu_s" on layers (NYC-VC)
+!           PVCMUSFL    : zonal component of "rssavnabla mu_s", on layers (NYC-VC)
+!           PVCMUSFM    : meridian component of "rssavnabla mu_s", on layers (NYC-VC)
+
+!         * OUTPUT IN TL:
+!           PSGRTL      : zonal comp. of pressure (semi-reduced) gradient force
+!           PSGRTM      : merid comp. of pressure (semi-reduced) gradient force
+!           PSGRTSL     : zonal comp. of surf pressure (semi-reduc) grad force (NYC-NH)
+!           PSGRTSM     : merid comp. of surf pressure (semi-reduc) grad force (NYC-NH)
+
+!         * INPUT-TRAJECTORY:
+!           PRT5,PRT5L,PRT5M: cf. PRT,PRTL,PRTM.
+!           PRDELP5     : cf. PRDELP (NYC-NH)
+!           PRE5L,PRE5M,PRTGR5: cf. PREL,PREM,PRTGR.
+!           PDELNHPRE5,PLNNHPREF5L,PLNNHPREF5M: cf. PDELNHPRE,PLNNHPREFL,PLNNHPREFM (NYC-NH)
+!           PRNHPPI5,PQCHA5L,PQCHA5M: cf. PRNHPPI,PQCHAL,PQCHAM (NYC-NH)
+!           PHIF5L,PHIF5M: cf. PHIFL,PHIFM.
+
+!         * INPUT-TEST:
+!           CDLOCK      : contains the name of the current subroutine;
+!                         is used to check the number of dummy arguments.
 
 !        Implicit arguments :   None.
 !        --------------------
@@ -54,12 +113,6 @@ USE YOMDYN   , ONLY : NDLNPR
 
 !     Externals.    None.
 !     ----------
-
-!     Local variables :
-!     -----------------
-
-!          ZGPHL(KFLEV)     : GRAD(PHI) zonal component
-!          ZGPHM(KFLEV)     : GRAD(PHI) meridional component
 
 !     Reference.
 !     ----------
@@ -75,277 +128,406 @@ USE YOMDYN   , ONLY : NDLNPR
 !        Modification: 92-04-10 loop indexes
 !        Modified : 94-10-11 by Radmila Bubnova: correction in the case
 !                            of the other approximation of d (ln p).
-!        Modified : 2000-12  by A. Untch: vertical finite element scheme
-!        Modified : 02-07-09 by C. Fischer: add cdlock
+!        Modified : 99-08-24 by C. Temperton: add PSGRT5L, PSGRT5M.
+!        Modified : 2000-11  by A. Untch: vertical finite elements
+!        Modified : 02-07-09 by C. Fischer: remove PSGRT5L, PSGRT5M.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad         Mar-2006 Complete rewriting according to the new GPGRP.
 !     ------------------------------------------------------------------
-#endif
 
-USE YOMGEM   , ONLY : VDELB,  VBF,  VRDETAH
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : LNHDYN
 USE YOMCVER  , ONLY : LVERTFE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+!NYC_VC INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMVC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMNH
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+LOGICAL           ,INTENT(IN)    :: LDVERCOR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVC(KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT5L(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT5M(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5L(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5M(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRE5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPREF5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRTL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRTM(KPROMA,KFLEV) 
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDELP(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRPRE(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRPREF(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRPP(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLNPR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRTGR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALPH(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALPHPLL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALPHPLM(KPROMA,KFLEV) 
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDELNHPRE(KPROMNH,KFLEV) 
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLNNHPREFL(KPROMNH,KFLEV) 
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLNNHPREFM(KPROMNH,KFLEV) 
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRNHPPI(KPROMNH,KFLEV) 
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQCHAL(KPROMNH,KFLEV) 
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQCHAM(KPROMNH,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHIHL(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHIHM(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHIFL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHIFM(KPROMA,KFLEV) 
+!NYC-VC REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCTSF(KPROMVC,KFLEV) 
+!NYC-VC REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCTSFL(KPROMVC,KFLEV) 
+!NYC-VC REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCTSFM(KPROMVC,KFLEV) 
+!NYC-VC REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCMUSF(KPROMVC,KFLEV) 
+!NYC-VC REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCMUSFL(KPROMVC,KFLEV) 
+!NYC-VC REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCMUSFM(KPROMVC,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTM(KPROMA,KFLEV) 
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTSL(KPROMNH) 
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTSM(KPROMNH) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT5(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT5L(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT5M(KPROMA,KFLEV)
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5L(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5M(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTGR5(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHPL5L(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHPL5M(KPROMA,KFLEV)
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELNHPRE5(KPROMNH,KFLEV)
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNNHPREF5L(KPROMNH,KFLEV)
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNNHPREF5M(KPROMNH,KFLEV)
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PRNHPPI5(KPROMA,KFLEV)
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA5L(KPROMNH,KFLEV)
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA5M(KPROMNH,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIF5L(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIF5M(KPROMA,KFLEV)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT-TEST
+
 !     ------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZGPHL(KPROMA,0:KFLEV), ZGPHM(KPROMA,0:KFLEV)
-REAL(KIND=JPRB) :: ZINL(KPROMA,KFLEV) , ZINM(KPROMA,KFLEV)
+
+!NYC-NH REAL(KIND=JPRB) :: ZDPRESDPREHYD(KPROMNH,KFLEV)
+REAL(KIND=JPRB) :: ZLNPREFL(KPROMA,KFLEV),ZLNPREFM(KPROMA,KFLEV)
+!NYC-NH REAL(KIND=JPRB) :: ZRNHPPI(KPROMNH,KFLEV)
+
+REAL(KIND=JPRB) :: ZDPRESDPREHYD5(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZLNPREF5L(KPROMA,KFLEV),ZLNPREF5M(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZRNHPPI5(KPROMA,KFLEV)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
-REAL(KIND=JPRB) :: ZGT, ZGT5, ZRDELP, ZRDELP5, ZRT, ZRT5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
-#include "verintad.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPGRPAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPGRPAD',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPGRPAD') CALL ABOR1('GPGRPAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
-!*       0.    INITIALISATION OF LOCAL ARRAYS
-!              ------------------------------
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    ZGPHL(JROF,JLEV)=0.0_JPRB
-    ZGPHM(JROF,JLEV)=0.0_JPRB
-  ENDDO
-ENDDO
+!*       2.    INITIAL SET TO ZERO.
+!              --------------------
+
+!NYC-NH ZDPRESDPREHYD(KSTART:KPROF,1:KFLEV)=0.0_JPRB
+ZLNPREFL(KSTART:KPROF,1:KFLEV)=0.0_JPRB
+ZLNPREFM(KSTART:KPROF,1:KFLEV)=0.0_JPRB
+!NYC-NH ZRNHPPI(KSTART:KPROF,1:KFLEV)=0.0_JPRB
+ZDPRESDPREHYD5(KSTART:KPROF,1:KFLEV)=0.0_JPRB
+ZLNPREF5L(KSTART:KPROF,1:KFLEV)=0.0_JPRB
+ZLNPREF5M(KSTART:KPROF,1:KFLEV)=0.0_JPRB
+ZRNHPPI5(KSTART:KPROF,1:KFLEV)=0.0_JPRB
 
 !     ------------------------------------------------------------------
 
-!*       2.    COMPUTATION OF THE GLOBAL TERM
-!              ------------------------------
+!*       1.    COMPUTATION OF THE PRESSURE GRADIENT TERM.
+!              ------------------------------------------
 
-IF(NDLNPR == 0) THEN
+! * In the NH model, PSGRT(L,M) at jlev=KFLEV is copied in PSGRTS(L,M).
+IF (LNHDYN) THEN
+  !!! AD OF LNHDYN NOT YET CODED (following piece of code to be activated later)
+  !NYC-NH DO JROF=KSTART,KPROF
+  !NYC-NH   PSGRTL(JROF,KFLEV)=PSGRTL(JROF,KFLEV)+PSGRTSL(JROF)
+  !NYC-NH   PSGRTM(JROF,KFLEV)=PSGRTM(JROF,KFLEV)+PSGRTSM(JROF)
+  !NYC-NH ENDDO
+ENDIF
 
-  IF(LVERTFE) THEN
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZRT5=PRT5(JROF,JLEV)*VBF(JLEV)*PRPREF5(JROF,JLEV)
-        PREM(JROF)=PREM(JROF)+ZRT5*PSGRTM(JROF,JLEV)
-        ZRT= PSGRTM(JROF,JLEV)*PRE5M(JROF)
-        PREL(JROF)=PREL(JROF)+ZRT5*PSGRTL(JROF,JLEV)
-        ZRT=ZRT+ PSGRTL(JROF,JLEV)*PRE5L(JROF)
-        PRPREF (JROF,JLEV)=PRPREF (JROF,JLEV)&
-         & +PRT5(JROF,JLEV)*VBF(JLEV)*ZRT  
-        PRT (JROF,JLEV)=PRT (JROF,JLEV)&
-         & +ZRT*VBF(JLEV)*PRPREF5(JROF,JLEV)  
-      ENDDO
+! * SOME TRAJECTORY PRE-CALCULATIONS:
+
+IF (LNHDYN) THEN
+  !!! AD OF LNHDYN NOT YET CODED (following piece of code to be activated later)
+  ! * Calculation of "d pre / d prehyd" and "[rssavnabla pre]/pre" on layers:
+  !NYC-NH DO JLEV=1,KFLEV
+  !NYC-NH   DO JROF=KSTART,KPROF
+  !NYC-NH     ZDPRESDPREHYD5(JROF,JLEV)=PDELNHPRE5(JROF,JLEV)*PRDELP5(JROF,JLEV)
+  !NYC-NH     ZLNPREF5L(JROF,JLEV)=PLNNHPREF5L(JROF,JLEV)
+  !NYC-NH     ZLNPREF5M(JROF,JLEV)=PLNNHPREF5M(JROF,JLEV)
+  !NYC-NH     ZRNHPPI5(JROF,JLEV)=PRNHPPI5(JROF,JLEV)
+  !NYC-NH   ENDDO
+  !NYC-NH ENDDO
+ELSE
+  ! * In this case:
+  !   "d pre / d prehyd" is equal to 1.
+  !   "[rssavnabla pre]/pre" is replaced by "rssavnabla (log(prehyd))".
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      ZDPRESDPREHYD5(JROF,JLEV)=1.0_JPRB
+      ZLNPREF5L(JROF,JLEV)=PRTGR5(JROF,JLEV)*PRE5L(JROF)
+      ZLNPREF5M(JROF,JLEV)=PRTGR5(JROF,JLEV)*PRE5M(JROF)
+      ZRNHPPI5(JROF,JLEV)=1.0_JPRB
     ENDDO
-  ELSE
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZRT5= PRT5(JROF,JLEV)*PVBH(JLEV)*PRPRE5(JROF,JLEV)
-        ZGPHM(JROF,JLEV)= ZGPHM(JROF,JLEV)+PSGRTM(JROF,JLEV)
-        PRTM (JROF,JLEV)= PRTM (JROF,JLEV)+PALPH5(JROF,JLEV)*PSGRTM(JROF,JLEV)
-        PREM (JROF     )= PREM (JROF     )+ZRT5 *PSGRTM(JROF,JLEV)
-        PALPH(JROF,JLEV)= PALPH(JROF,JLEV)+PRT5M (JROF,JLEV)*PSGRTM(JROF,JLEV)
-        ZRT= PRE5M(JROF)*PSGRTM(JROF,JLEV)
-        PSGRTM(JROF,JLEV)= 0.0_JPRB
-        ZGPHL(JROF,JLEV)= ZGPHL(JROF,JLEV)+PSGRTL(JROF,JLEV)
-        PRTL (JROF,JLEV)= PRTL (JROF,JLEV)+PALPH5(JROF,JLEV)*PSGRTL(JROF,JLEV)
-        PREL (JROF     )= PREL (JROF     )+ZRT5 *PSGRTL(JROF,JLEV)
-        PALPH(JROF,JLEV)= PALPH(JROF,JLEV)+PRT5L (JROF,JLEV)*PSGRTL(JROF,JLEV)
-        ZRT= ZRT + PRE5L(JROF)*PSGRTL(JROF,JLEV)
-        PSGRTL(JROF,JLEV)= 0.0_JPRB
-        PRPRE(JROF,JLEV)= PRPRE(JROF,JLEV)+PRT5  (JROF,JLEV)*PVBH(JLEV)*ZRT
-        PRT  (JROF,JLEV)= PRT  (JROF,JLEV)+PRPRE5(JROF,JLEV)*PVBH(JLEV)*ZRT
-      ENDDO
-    ENDDO
+  ENDDO
+ENDIF
+
+! * WE NOW COMPUTE THE PRESSURE GRADIENT TERM:
+
+IF (LVERTFE) THEN
+
+  ! * The pressure gradient term is directly computed on layers in
+  !   this case and no quantity at half layers is computed.
+
+  IF (LDVERCOR.AND.(.NOT.LNHDYN)) THEN
+    ! Case HYD + LVERCOR=T + LVERTFE=T: AD NOT CODED.
   ENDIF
 
-ELSEIF(NDLNPR == 1) THEN
+  IF (LNHDYN) THEN
+    !!! AD OF LNHDYN NOT YET CODED (following piece of code to be activated later)
+    !NYC-NH DO JLEV=1,KFLEV
+    !NYC-NH   DO JROF=KSTART,KPROF
+    !NYC-NH     ! zonal
+    !NYC-NH     ZDPRESDPREHYD(JROF,JLEV)=ZDPRESDPREHYD(JROF,JLEV) &
+    !NYC-NH      & +PHIF5L(JROF,JLEV)*PSGRTL(JROF,JLEV)
+    !NYC-NH     ! meridian
+    !NYC-NH     ZDPRESDPREHYD(JROF,JLEV)=ZDPRESDPREHYD(JROF,JLEV) &
+    !NYC-NH      & +PHIF5M(JROF,JLEV)*PSGRTM(JROF,JLEV)
+    !NYC-NH   ENDDO
+    !NYC-NH ENDDO
+  ENDIF
+
+  ! * First transfer
+  !   " rssavnabla[gz] + RT [rssavnabla (log(prehyd))] " (hyd)
+  !   or
+  !   " (d pre/d prehyd) rssavnabla[gz] + RT [rssavnabla pre]/pre " (NH)
+  !   in (PSGRTL,PSGRTM).
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      ! zonal
+      PHIFL(JROF,JLEV)=PHIFL(JROF,JLEV) &
+       & +ZDPRESDPREHYD5(JROF,JLEV)*PSGRTL(JROF,JLEV)
+      ZLNPREFL(JROF,JLEV)=ZLNPREFL(JROF,JLEV)+PRT5(JROF,JLEV)*PSGRTL(JROF,JLEV)
+      PRT(JROF,JLEV)=PRT(JROF,JLEV)+ZLNPREF5L(JROF,JLEV)*PSGRTL(JROF,JLEV)
+      ! meridian
+      PHIFM(JROF,JLEV)=PHIFM(JROF,JLEV) &
+       & +ZDPRESDPREHYD5(JROF,JLEV)*PSGRTM(JROF,JLEV)
+      ZLNPREFM(JROF,JLEV)=ZLNPREFM(JROF,JLEV)+PRT5(JROF,JLEV)*PSGRTM(JROF,JLEV)
+      PRT(JROF,JLEV)=PRT(JROF,JLEV)+ZLNPREF5M(JROF,JLEV)*PSGRTM(JROF,JLEV)
+    ENDDO
+  ENDDO
+
+ELSE
+
+  ! * The pressure gradient term calculation requires some
+  !   calculations on half levels.
+
+  ! * In the hydrostatic model, an accurate way to code this
+  !   is to exhibit the quantity "rssavnabla alpha + log prehyd"
+  !   which is simpler to compute than the separate terms
+  !   "rssavnabla alpha" and "log prehyd"
+  !   (some quantities cancel each other).
+  !   One starts from half level "grad(Phi)" and write:
+  !   [grad(Phi) + RT grad(log(prehyd))]_l
+  !   = [grad(Phi)]_lbar
+  !   + [alpha]_l [grad(RT)]_l
+  !   + [RT]_l [grad(alpha + log(prehyd))]_l
+
+  !   In the NH model, this term writes:
+  !   (delta pre/delta prehyd) grap(Phi) + RT grad(pre) / pre
+  !   For its discretisation we prefer to rewrite it as follows:
+  !   [ grad(Phi) + (prehyd/pre) RT grad(log(prehyd)) ]
+  !   + [ ((delta pre / delta prehyd) - 1) * grad(Phi) ]
+  !   + [ RT grad(log(pre/prehyd)) ]
+  !   + [ RT (1 - prehyd/pre) grad(log(prehyd)) ]
+  !   The three last terms are non-zero only in the NH model.
+  !   The first term [ grad(Phi) + (prehyd/pre) RT grad(log(prehyd)) ]
+  !   looks like the hydrostatic pressure gradient term, but with an
+  !   additional factor "prehyd/pre" and an additional term
+  !   containing " (prehyd/pre) * grad(log(pre/prehyd)) ".
+  !   This way of writing avoids the quasi cancellation of terms
+  !   which have the same magnitude.
+
+  IF (LDVERCOR.AND.(.NOT.LNHDYN)) THEN
+    ! Case HYD + LVERCOR=T + LVERTFE=F: AD NOT CODED.
+  ENDIF
+
+  ! * Calculation of the additional anhydrostatic contributions
+  !   at full levels:
+
+  IF (LNHDYN) THEN
+
+    !!! AD OF LNHDYN NOT YET CODED (following piece of code to be activated later)
+    !NYC-NH DO JLEV=1,KFLEV
+    !NYC-NH   DO JROF=KSTART,KPROF
+    !NYC-NH     ! zonal
+    !NYC-NH     ZDPRESDPREHYD(JROF,JLEV)=ZDPRESDPREHYD(JROF,JLEV)&
+    !NYC-NH      & +PHIF5L(JROF,JLEV)*PSGRTL(JROF,JLEV)
+    !NYC-NH     PHIFL(JROF,JLEV)=PHIFL(JROF,JLEV)&
+    !NYC-NH      & +(ZDPRESDPREHYD5(JROF,JLEV)-1.0_JPRB)*PSGRTL(JROF,JLEV)
+    !NYC-NH     PRT(JROF,JLEV)=PRT(JROF,JLEV) &
+    !NYC-NH      & +PQCHA5L(JROF,JLEV)*PSGRTL(JROF,JLEV)
+    !NYC-NH     PQCHAL(JROF,JLEV)=PQCHAL(JROF,JLEV) &
+    !NYC-NH      & +PRT5(JROF,JLEV)*PSGRTL(JROF,JLEV)
+    !NYC-NH     PRT(JROF,JLEV)=PRT(JROF,JLEV)+(1.0_JPRB-ZRNHPPI5(JROF,JLEV)) &
+    !NYC-NH      & *PRTGR5(JROF,JLEV)*PRE5L(JROF)*PSGRTL(JROF,JLEV)
+    !NYC-NH     ZRNHPPI(JROF,JLEV)=ZRNHPPI(JROF,JLEV)-PRT5(JROF,JLEV) &
+    !NYC-NH      & *PRTGR5(JROF,JLEV)*PRE5L(JROF)*PSGRTL(JROF,JLEV)
+    !NYC-NH     PRTGR(JROF,JLEV)=PRTGR(JROF,JLEV)+PRT5(JROF,JLEV) &
+    !NYC-NH      & *(1.0_JPRB-ZRNHPPI5(JROF,JLEV))*PRE5L(JROF)*PSGRTL(JROF,JLEV)
+    !NYC-NH     PREL(JROF)=PREL(JROF)+PRT5(JROF,JLEV)*PRTGR5(JROF,JLEV) &
+    !NYC-NH      & *(1.0_JPRB-ZRNHPPI5(JROF,JLEV))*PSGRTL(JROF,JLEV)
+    !NYC-NH     ! meridian
+    !NYC-NH     ZDPRESDPREHYD(JROF,JLEV)=ZDPRESDPREHYD(JROF,JLEV)&
+    !NYC-NH      & +PHIF5M(JROF,JLEV)*PSGRTM(JROF,JLEV)
+    !NYC-NH     PHIFM(JROF,JLEV)=PHIFM(JROF,JLEV)&
+    !NYC-NH      & +(ZDPRESDPREHYD5(JROF,JLEV)-1.0_JPRB)*PSGRTM(JROF,JLEV)
+    !NYC-NH     PRT(JROF,JLEV)=PRT(JROF,JLEV) &
+    !NYC-NH      & +PQCHA5M(JROF,JLEV)*PSGRTM(JROF,JLEV)
+    !NYC-NH     PQCHAM(JROF,JLEV)=PQCHAM(JROF,JLEV) &
+    !NYC-NH      & +PRT5(JROF,JLEV)*PSGRTM(JROF,JLEV)
+    !NYC-NH     PRT(JROF,JLEV)=PRT(JROF,JLEV)+(1.0_JPRB-ZRNHPPI5(JROF,JLEV)) &
+    !NYC-NH      & *PRTGR5(JROF,JLEV)*PRE5M(JROF)*PSGRTM(JROF,JLEV)
+    !NYC-NH     ZRNHPPI(JROF,JLEV)=ZRNHPPI(JROF,JLEV)-PRT5(JROF,JLEV) &
+    !NYC-NH      & *PRTGR5(JROF,JLEV)*PRE5M(JROF)*PSGRTM(JROF,JLEV)
+    !NYC-NH     PRTGR(JROF,JLEV)=PRTGR(JROF,JLEV)+PRT5(JROF,JLEV) &
+    !NYC-NH      & *(1.0_JPRB-ZRNHPPI5(JROF,JLEV))*PRE5M(JROF)*PSGRTM(JROF,JLEV)
+    !NYC-NH     PREM(JROF)=PREM(JROF)+PRT5(JROF,JLEV)*PRTGR5(JROF,JLEV) &
+    !NYC-NH      & *(1.0_JPRB-ZRNHPPI5(JROF,JLEV))*PSGRTM(JROF,JLEV)
+    !NYC-NH   ENDDO
+    !NYC-NH ENDDO
+
+  ENDIF
+
+  IF (LNHDYN) THEN
+
+    !!! AD OF LNHDYN NOT YET CODED (following piece of code to be activated later)
+    !NYC-NH DO JLEV=1,KFLEV
+    !NYC-NH   DO JROF=KSTART,KPROF
+    !NYC-NH     ! zonal
+    !NYC-NH     ZRNHPPI(JROF,JLEV)=ZRNHPPI(JROF,JLEV) &
+    !NYC-NH      & +(PALPH5(JROF,JLEV)*PRT5L(JROF,JLEV)&
+    !NYC-NH      & +PALPHPL5L(JROF,JLEV)*PRT5(JROF,JLEV))*PSGRTL(JROF,JLEV) &
+    !NYC-NH      & -PALPH5(JROF,JLEV) &
+    !NYC-NH      & *PRT5(JROF,JLEV)*PQCHA5L(JROF,JLEV)*PSGRTL(JROF,JLEV)
+    !NYC-NH     PALPH(JROF,JLEV)=PALPH(JROF,JLEV)-ZRNHPPI5(JROF,JLEV) &
+    !NYC-NH      & *PRT5(JROF,JLEV)*PQCHA5L(JROF,JLEV)*PSGRTL(JROF,JLEV)
+    !NYC-NH     PRT(JROF,JLEV)=PRT(JROF,JLEV)-ZRNHPPI5(JROF,JLEV) &
+    !NYC-NH      & *PALPH5(JROF,JLEV)*PQCHA5L(JROF,JLEV)*PSGRTL(JROF,JLEV)
+    !NYC-NH     PQCHAL(JROF,JLEV)=PQCHAL(JROF,JLEV)-ZRNHPPI5(JROF,JLEV) &
+    !NYC-NH      & *PALPH5(JROF,JLEV)*PRT5(JROF,JLEV)*PSGRTL(JROF,JLEV)
+    !NYC-NH     ! meridian
+    !NYC-NH     ZRNHPPI(JROF,JLEV)=ZRNHPPI(JROF,JLEV) &
+    !NYC-NH      & +(PALPH5(JROF,JLEV)*PRT5M(JROF,JLEV)&
+    !NYC-NH      & +PALPHPL5M(JROF,JLEV)*PRT5(JROF,JLEV))*PSGRTM(JROF,JLEV) &
+    !NYC-NH      & -PALPH5(JROF,JLEV) &
+    !NYC-NH      & *PRT5(JROF,JLEV)*PQCHA5M(JROF,JLEV)*PSGRTM(JROF,JLEV)
+    !NYC-NH     PALPH(JROF,JLEV)=PALPH(JROF,JLEV)-ZRNHPPI5(JROF,JLEV) &
+    !NYC-NH      & *PRT5(JROF,JLEV)*PQCHA5M(JROF,JLEV)*PSGRTM(JROF,JLEV)
+    !NYC-NH     PRT(JROF,JLEV)=PRT(JROF,JLEV)-ZRNHPPI5(JROF,JLEV) &
+    !NYC-NH      & *PALPH5(JROF,JLEV)*PQCHA5M(JROF,JLEV)*PSGRTM(JROF,JLEV)
+    !NYC-NH     PQCHAM(JROF,JLEV)=PQCHAM(JROF,JLEV)-ZRNHPPI5(JROF,JLEV) &
+    !NYC-NH      & *PALPH5(JROF,JLEV)*PRT5(JROF,JLEV)*PSGRTM(JROF,JLEV)
+    !NYC-NH   ENDDO
+    !NYC-NH ENDDO
+
+  ENDIF
+
+  ! * Calculation of [ grad(Phi) + (prehyd/pre) RT grad(log(prehyd)) ]
+  !   at full levels (cf. what is done in GPGRGEO to compute "grad(Phi)"
+  !   at full levels, but replacing (palphl,palphm) by (palphpll,palphplm)):
 
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
-      ZRDELP5=SQRT(PRPP5(JROF,JLEV))/PLNPR5(JROF,JLEV)
-      ZRT5= PRT5(JROF,JLEV)*(PVBH(JLEV)+(0.5_JPRB*PLNPR5(JROF,JLEV)&
-       & -PALPH5(JROF,JLEV))*PVC(JLEV)*ZRDELP5)*PRPRE5(JROF,JLEV)  
-      ZGPHM(JROF,JLEV)= ZGPHM(JROF,JLEV)+PSGRTM(JROF,JLEV)
-      PRTM (JROF,JLEV)= PRTM (JROF,JLEV)+PALPH5(JROF,JLEV)*PSGRTM(JROF,JLEV)
-      PREM (JROF     )= PREM (JROF     )+ZRT5 *PSGRTM(JROF,JLEV)
-      PALPH(JROF,JLEV)= PALPH(JROF,JLEV)+PRT5M (JROF,JLEV)*PSGRTM(JROF,JLEV)
-      ZRT= PRE5M(JROF)*PSGRTM(JROF,JLEV)
-      PSGRTM(JROF,JLEV)= 0.0_JPRB
-      ZGPHL(JROF,JLEV)= ZGPHL(JROF,JLEV)+PSGRTL(JROF,JLEV)
-      PRTL (JROF,JLEV)= PRTL (JROF,JLEV)+PALPH5(JROF,JLEV)*PSGRTL(JROF,JLEV)
-      PREL (JROF     )= PREL (JROF     )+ZRT5 *PSGRTL(JROF,JLEV)
-      PALPH(JROF,JLEV)= PALPH(JROF,JLEV)+PRT5L (JROF,JLEV)*PSGRTL(JROF,JLEV)
-      ZRT= ZRT + PRE5L(JROF)*PSGRTL(JROF,JLEV)
-      PSGRTL(JROF,JLEV)= 0.0_JPRB
-      PRPRE(JROF,JLEV)= PRPRE(JROF,JLEV)&
-       & +PRT5  (JROF,JLEV)*ZRT*(PVBH(JLEV)+(0.5_JPRB &
-       & *PLNPR5(JROF,JLEV)-PALPH5(JROF,JLEV))&
-       & *PVC(JLEV)*ZRDELP5)  
-      PRT  (JROF,JLEV)= PRT  (JROF,JLEV)&
-       & +PRPRE5(JROF,JLEV)*ZRT*(PVBH(JLEV)+(0.5_JPRB &
-       & *PLNPR5(JROF,JLEV)-PALPH5(JROF,JLEV))&
-       & *PVC(JLEV)*ZRDELP5)  
-      PLNPR(JROF,JLEV)=PLNPR(JROF,JLEV)+ZRT*PRPRE5(JROF,JLEV)&
-       & *PRT5(JROF,JLEV)*0.5_JPRB*PVC(JLEV)*ZRDELP5  
-      PALPH(JROF,JLEV)=PALPH(JROF,JLEV)-ZRT*PRPRE5(JROF,JLEV)&
-       & *PRT5(JROF,JLEV)*PVC(JLEV)*ZRDELP5  
-      ZRDELP=ZRT*PRPRE5(JROF,JLEV)*PRT5(JROF,JLEV)&
-       & *(0.5_JPRB*PLNPR5(JROF,JLEV)-PALPH5(JROF,JLEV))&
-       & *PVC(JLEV)  
-      PLNPR(JROF,JLEV)=PLNPR(JROF,JLEV)-ZRDELP*SQRT(PRPP5(JROF,&
-       & JLEV))&
-       & /PLNPR5(JROF,JLEV)**2  
-      PRPP(JROF,JLEV)=PRPP(JROF,JLEV)+0.5_JPRB*ZRDELP/(PLNPR5(JROF,&
-       & JLEV)&
-       & *SQRT(PRPP5(JROF,JLEV)))  
+      ! zonal
+      PALPH(JROF,JLEV)=PALPH(JROF,JLEV)&
+       & +ZRNHPPI5(JROF,JLEV)*PRT5L(JROF,JLEV)*PSGRTL(JROF,JLEV)
+      PALPHPLL(JROF,JLEV)=PALPHPLL(JROF,JLEV)&
+       & +ZRNHPPI5(JROF,JLEV)*PRT5(JROF,JLEV)*PSGRTL(JROF,JLEV)
+      PRTL(JROF,JLEV)=PRTL(JROF,JLEV)&
+       & +ZRNHPPI5(JROF,JLEV)*PALPH5(JROF,JLEV)*PSGRTL(JROF,JLEV)
+      PRT(JROF,JLEV)=PRT(JROF,JLEV)&
+       & +ZRNHPPI5(JROF,JLEV)*PALPHPL5L(JROF,JLEV)*PSGRTL(JROF,JLEV)
+      ! meridian
+      PALPH(JROF,JLEV)=PALPH(JROF,JLEV)&
+       & +ZRNHPPI5(JROF,JLEV)*PRT5M(JROF,JLEV)*PSGRTM(JROF,JLEV)
+      PALPHPLM(JROF,JLEV)=PALPHPLM(JROF,JLEV)&
+       & +ZRNHPPI5(JROF,JLEV)*PRT5(JROF,JLEV)*PSGRTM(JROF,JLEV)
+      PRTM(JROF,JLEV)=PRTM(JROF,JLEV)&
+       & +ZRNHPPI5(JROF,JLEV)*PALPH5(JROF,JLEV)*PSGRTM(JROF,JLEV)
+      PRT(JROF,JLEV)=PRT(JROF,JLEV)&
+       & +ZRNHPPI5(JROF,JLEV)*PALPHPL5M(JROF,JLEV)*PSGRTM(JROF,JLEV)
     ENDDO
   ENDDO
 
+  ! * First get "rssavnabla[gz]" on half levels.
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PHIHL(JROF,JLEV)=PHIHL(JROF,JLEV)+PSGRTL(JROF,JLEV)
+      PHIHM(JROF,JLEV)=PHIHM(JROF,JLEV)+PSGRTM(JROF,JLEV)
+    ENDDO
+  ENDDO
+
+ENDIF
+
+! * SOME NON-TRAJECTORY PRE-CALCULATIONS:
+
+IF (LNHDYN) THEN
+  !!! AD OF LNHDYN NOT YET CODED (following piece of code to be activated later)
+  ! * Calculation of "d pre / d prehyd" and "[rssavnabla pre]/pre" on layers:
+  !NYC-NH DO JLEV=1,KFLEV
+  !NYC-NH   DO JROF=KSTART,KPROF
+  !NYC-NH     PRDELP(JROF,JLEV)=PRDELP(JROF,JLEV)&
+  !NYC-NH      & +PDELNHPRE5(JROF,JLEV)*ZDPRESDPREHYD(JROF,JLEV)
+  !NYC-NH     PDELNHPRE(JROF,JLEV)=PDELNHPRE(JROF,JLEV)&
+  !NYC-NH      & +PRDELP5(JROF,JLEV)*ZDPRESDPREHYD(JROF,JLEV)
+  !NYC-NH     PLNNHPREFL(JROF,JLEV)=PLNNHPREFL(JROF,JLEV)+ZLNPREFL(JROF,JLEV)
+  !NYC-NH     PLNNHPREFM(JROF,JLEV)=PLNNHPREFM(JROF,JLEV)+ZLNPREFM(JROF,JLEV)
+  !NYC-NH     PRNHPPI(JROF,JLEV)=PRNHPPI(JROF,JLEV)+ZRNHPPI(JROF,JLEV)
+  !NYC-NH   ENDDO
+  !NYC-NH ENDDO
+ELSE
+  ! * In this case:
+  !   "d pre / d prehyd" is equal to 1.
+  !   "[rssavnabla pre]/pre" is replaced by "rssavnabla (log(prehyd))".
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      ! zonal
+      PREL(JROF)=PREL(JROF)+PRTGR5(JROF,JLEV)*ZLNPREFL(JROF,JLEV)
+      PRTGR(JROF,JLEV)=PRTGR(JROF,JLEV)+PRE5L(JROF)*ZLNPREFL(JROF,JLEV)
+      ! meridian
+      PREM(JROF)=PREM(JROF)+PRTGR5(JROF,JLEV)*ZLNPREFM(JROF,JLEV)
+      PRTGR(JROF,JLEV)=PRTGR(JROF,JLEV)+PRE5M(JROF)*ZLNPREFM(JROF,JLEV)
+    ENDDO
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       1.    SUM FOR GRAD(PHI)
-!              -----------------
+!*       0.    FINAL SET TO ZERO.
+!              ------------------
 
-IF(NDLNPR == 0) THEN
-
-  IF(LVERTFE) THEN
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZGPHM(JROF,JLEV-1)=PSGRTM (JROF,JLEV)
-        PSGRTM (JROF,JLEV)=0.0_JPRB
-        ZGPHL(JROF,JLEV-1)=PSGRTL (JROF,JLEV)
-        PSGRTL (JROF,JLEV)=0.0_JPRB
-      ENDDO
-    ENDDO
-    ZGPHL(KSTART:KPROF,KFLEV)=0.0_JPRB
-    ZGPHM(KSTART:KPROF,KFLEV)=0.0_JPRB
-    CALL VERINTAD(KPROMA,KSTART,KPROF,KFLEV,ZINL,ZGPHL,1)
-    CALL VERINTAD(KPROMA,KSTART,KPROF,KFLEV,ZINM,ZGPHM,1)
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZGT5=-PRT5(JROF,JLEV)*(VDELB(JLEV)-PLNPR5(JROF,JLEV)&
-         & *VBF(JLEV))*PRPREF5(JROF,JLEV)  
-
-        PREM (JROF)=PREM (JROF)+ZGT5*ZINM(JROF,JLEV)*VRDETAH(JLEV)
-        PRTM (JROF,JLEV)=PRTM (JROF,JLEV)&
-         & -PLNPR5(JROF,JLEV)*ZINM(JROF,JLEV)*VRDETAH(JLEV)  
-        ZGT=ZINM(JROF,JLEV)*PRE5M(JROF)*VRDETAH(JLEV)
-        PLNPR (JROF,JLEV)=PLNPR (JROF,JLEV)&
-         & -ZINM(JROF,JLEV)*PRT5M(JROF,JLEV)*VRDETAH(JLEV)  
-
-        PREL (JROF)=PREL (JROF)+ZGT5*ZINL(JROF,JLEV)*VRDETAH(JLEV)
-        PRTL (JROF,JLEV)=PRTL (JROF,JLEV)&
-         & -PLNPR5(JROF,JLEV)*ZINL(JROF,JLEV)*VRDETAH(JLEV)  
-        ZGT=ZGT+ZINL(JROF,JLEV)*PRE5L(JROF)*VRDETAH(JLEV)
-        PLNPR (JROF,JLEV)=PLNPR (JROF,JLEV)&
-         & -ZINL(JROF,JLEV)*PRT5L(JROF,JLEV)*VRDETAH(JLEV)  
-
-        PRPREF (JROF,JLEV)=PRPREF (JROF,JLEV)&
-         & -PRT5(JROF,JLEV)*(VDELB(JLEV)-PLNPR5(JROF,JLEV)&
-         & *VBF(JLEV))*ZGT  
-        PLNPR (JROF,JLEV)=PLNPR (JROF,JLEV)&
-         & +PRT5(JROF,JLEV)*ZGT*VBF(JLEV)*PRPREF5(JROF,JLEV)  
-        PRT (JROF,JLEV)=PRT (JROF,JLEV)&
-         & -ZGT*(VDELB(JLEV)-PLNPR5(JROF,JLEV)&
-         & *VBF(JLEV))*PRPREF5(JROF,JLEV)  
-      ENDDO
-    ENDDO
-  ELSE
-    DO JLEV=2,KFLEV
-      DO JROF=KSTART,KPROF
-        ZGT5= PRT5(JROF,JLEV)*PVC(JLEV)*PRPP5(JROF,JLEV)
-        ZGPHM (JROF,JLEV)= ZGPHM(JROF,JLEV) +ZGPHM(JROF,JLEV-1)
-        PRTM  (JROF,JLEV)= PRTM  (JROF,JLEV)&
-         & +PLNPR5(JROF,JLEV)*ZGPHM(JROF,JLEV-1)  
-        PLNPR (JROF,JLEV)= PLNPR (JROF,JLEV)&
-         & +PRT5M (JROF,JLEV)*ZGPHM(JROF,JLEV-1)  
-        PREM  (JROF     )= PREM  (JROF     )-ZGT5*ZGPHM(JROF,JLEV-1)
-        ZGT= - PRE5M(JROF)*ZGPHM(JROF,JLEV-1)
-        ZGPHL (JROF,JLEV)= ZGPHL(JROF,JLEV) +ZGPHL(JROF,JLEV-1)
-        PRTL  (JROF,JLEV)= PRTL  (JROF,JLEV)&
-         & +PLNPR5(JROF,JLEV)*ZGPHL(JROF,JLEV-1)  
-        PLNPR (JROF,JLEV)= PLNPR (JROF,JLEV)&
-         & +PRT5L (JROF,JLEV)*ZGPHL(JROF,JLEV-1)  
-        PREL  (JROF     )= PREL  (JROF     )-ZGT5*ZGPHL(JROF,JLEV-1)
-        ZGT=ZGT- PRE5L(JROF)*ZGPHL(JROF,JLEV-1)
-        PRPP  (JROF,JLEV)= PRPP  (JROF,JLEV)+PVC(JLEV)*PRT5(JROF,JLEV)*ZGT
-        PRT   (JROF,JLEV)= PRT   (JROF,JLEV)+PVC(JLEV)*PRPP5(JROF,JLEV)*ZGT
-      ENDDO
-    ENDDO
-  ENDIF
-
-ELSEIF(NDLNPR == 1) THEN
-
-  DO JLEV=2,KFLEV
-    DO JROF=KSTART,KPROF
-      ZGT5= PRT5(JROF,JLEV)*PVC(JLEV)*PRPP5(JROF,JLEV)*(1.0_JPRB &
-       & +0.5_JPRB*PLNPR5(JROF,JLEV)-PALPH5(JROF,JLEV))  
-      ZGPHM (JROF,JLEV)= ZGPHM(JROF,JLEV) +ZGPHM(JROF,JLEV-1)
-      PRTM  (JROF,JLEV)= PRTM  (JROF,JLEV)&
-       & +PLNPR5(JROF,JLEV)*ZGPHM(JROF,JLEV-1)  
-      PLNPR (JROF,JLEV)= PLNPR (JROF,JLEV)&
-       & +PRT5M (JROF,JLEV)*ZGPHM(JROF,JLEV-1)  
-      PREM  (JROF     )= PREM  (JROF     )-ZGT5*ZGPHM(JROF,JLEV-1)
-      ZGT= - PRE5M(JROF)*ZGPHM(JROF,JLEV-1)
-      ZGPHL (JROF,JLEV)= ZGPHL(JROF,JLEV) +ZGPHL(JROF,JLEV-1)
-      PRTL  (JROF,JLEV)= PRTL  (JROF,JLEV)&
-       & +PLNPR5(JROF,JLEV)*ZGPHL(JROF,JLEV-1)  
-      PLNPR (JROF,JLEV)= PLNPR (JROF,JLEV)&
-       & +PRT5L (JROF,JLEV)*ZGPHL(JROF,JLEV-1)  
-      PREL  (JROF     )= PREL  (JROF     )-ZGT5*ZGPHL(JROF,JLEV-1)
-      ZGT=ZGT- PRE5L(JROF)*ZGPHL(JROF,JLEV-1)
-      PRPP  (JROF,JLEV)= PRPP  (JROF,JLEV)&
-       & +PVC(JLEV)*PRT5(JROF,JLEV)*ZGT &
-       & *(1.0_JPRB+0.5_JPRB*PLNPR5(JROF,JLEV)-PALPH5(JROF,JLEV))  
-      PRT   (JROF,JLEV)= PRT   (JROF,JLEV)&
-       & +PVC(JLEV)*PRPP5(JROF,JLEV)*ZGT &
-       & *(1.0_JPRB+0.5_JPRB*PLNPR5(JROF,JLEV)-PALPH5(JROF,JLEV))  
-      PLNPR(JROF,JLEV)=PLNPR(JROF,JLEV)+0.5_JPRB*ZGT*PVC(JLEV)&
-       & *PRPP5(JROF,JLEV)*PRT5(JROF,JLEV)  
-      PALPH(JROF,JLEV)=PALPH(JROF,JLEV)-ZGT*PVC(JLEV)&
-       & *PRPP5(JROF,JLEV)*PRT5(JROF,JLEV)  
-    ENDDO
-  ENDDO
-
+PSGRTL(KSTART:KPROF,1:KFLEV)=0.0_JPRB
+PSGRTM(KSTART:KPROF,1:KFLEV)=0.0_JPRB
+IF (LNHDYN) THEN
+  !!! AD OF LNHDYN NOT YET CODED (following piece of code to be activated later)
+  !NYC-NH PSGRTSL(KSTART:KPROF)=0.0_JPRB
+  !NYC-NH PSGRTSM(KSTART:KPROF)=0.0_JPRB
 ENDIF
 
-DO JROF=KSTART,KPROF
-  ZGPHL(JROF,KFLEV)=0.0_JPRB
-  ZGPHM(JROF,KFLEV)=0.0_JPRB
-ENDDO
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPGRPAD',1,ZHOOK_HANDLE)

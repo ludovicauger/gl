@@ -49,6 +49,8 @@ SUBROUTINE SUPHMF(KULOUT)
 !        Modified 01-04-02 R. El Khatib setup for CAPE diagnostic
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified 04-11-16 Y. Seity : call suphmnh for AROME physics
+!        R. Zaaboul 28-Feb-2006: call suparar, suphmpa and suphmse (ex suphmnh)
+!        Y. Seity 06-07-10: nfpsurfex and lfpart2 in call suphmse (prepsurfex)  
 !     ------------------------------------------------------------------
 
 !*       1.    Call routines for specific physics' commons setup.
@@ -58,7 +60,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : LSOLV
-USE YOMARPHY   , ONLY : LARPHY
+USE YOMARPHY , ONLY : LMPA, LMSE
+USE YOMCT0   , ONLY : LSFORC, LFPART2
+USE YOMFPC   , ONLY : NFPSURFEX
 
 IMPLICIT NONE
 
@@ -72,7 +76,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suphy3.intfb.h"
 #include "sutoph.intfb.h"
 #include "val923.intfb.h"
-#include "suphmnh.intfb.h"
+#include "suparar.intfb.h"
+#include "suphmpa.intfb.h"
+#include "suphmse.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUPHMF',0,ZHOOK_HANDLE)
 CALL SUPHY0(KULOUT)
@@ -85,10 +91,10 @@ CALL VAL923(LSOLV)
 
 CALL SUCAPE(KULOUT)
 
-! setup for AROME physics
-IF (LARPHY) THEN
-  CALL SUPHMNH (KULOUT)
-ENDIF
+! setup for AROME physics and SURFEX
+CALL SUPARAR(KULOUT)
+IF (LMPA) CALL SUPHMPA(KULOUT)
+IF (LMSE.AND.NFPSURFEX==0.AND.(.NOT.LFPART2)) CALL SUPHMSE(KULOUT)
 
 !     ------------------------------------------------------------------
 

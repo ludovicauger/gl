@@ -11,7 +11,8 @@ USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
  & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFATKE   , &
  & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
- & YFAFSP5  ,YFASRC   ,YFACVGQ
+ & YFAFSP5  ,YFASRC   ,YFACVGQ  ,YFASDSAT ,YFACVV , &
+ & YFACVGQ  ,YFAQVA
 USE YOMARG   , ONLY : NARGS    ,CUNMEXP
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMOP    , ONLY : CFNPL
@@ -72,6 +73,8 @@ USE TYPE_FADS, ONLY : YSUFAD
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !      Y. Bouteloup 05-01-20 add YFAR (atmospheric rain)
 !      F. Bouyssel 05-11-09 Change second descriptor of YSUFAD
+!      B. Sass 01-06-06 Define YFAQVA used with HIRLAM
+!      A. Alias 06-04-03 SDSAT and CVV added
 !     ------------------------------------------------------------------
 #endif
 
@@ -147,6 +150,7 @@ CASE (.TRUE.)
   YFATKE  =YSUFAD('TKE             ',-1)
   YFASRC  =YSUFAD('SRC             ',-1)
   YFACVGQ =YSUFAD('CVGQ            ',-1)
+  YFAQVA  =YSUFAD('QVA_AMPLITUDE   ',-1)
 CASE DEFAULT
   YFAQ    =YSUFAD('HUMI.SPECIFI    ',-1)
   YFAL    =YSUFAD('LIQUID_WATER    ',-1)
@@ -161,6 +165,9 @@ CASE DEFAULT
   YFATKE  =YSUFAD('TKE             ',-1)
   YFASRC  =YSUFAD('SRC             ',-1)
   YFACVGQ =YSUFAD('CVGQ            ',-1)
+  YFAQVA  =YSUFAD('QVA_AMPLITUDE   ',-1)
+  YFASDSAT=YSUFAD('SDSAT           ',-1)
+  YFACVV  =YSUFAD('CVV             ',-1)
 END SELECT
 IF (LAROME) THEN
   YFAQ    =YSUFAD('HUMI.SPECIFI    ',-1)
@@ -231,8 +238,8 @@ WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,I3,'') ''))') &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
  & YFAR     ,YFAS     ,YFAG     ,YFATKE   ,YFASRC   , & 
- & YFAO3    ,YFACLF   ,YFACPF   ,YFASPF   ,YFACVGQ
-
+ & YFAO3    ,YFACLF   ,YFACPF   ,YFASPF   ,YFACVGQ  , &
+ & YFASDSAT ,YFACVV   ,YFAQVA
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFA',1,ZHOOK_HANDLE)

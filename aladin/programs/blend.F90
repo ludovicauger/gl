@@ -512,14 +512,13 @@ LOOP_LIQUID_WATER : DO jlev=1,iniver
 
     write(*,*) 'jlev=',jlev
     write(*,*) 'pb in reading LIQUID_WATER from 11, IREP= ',IREP
-    write(*,*) 'we guess there is no LIQUID_WATER in the file and stop searching for it'
-    EXIT LOOP_LIQUID_WATER
+    write(*,*) 'we guess there is no LIQUID_WATER in the file and put a null field into zgp1'
 
   ENDIF
 
   CALL facile(IREP,12,'S',jlev,'LIQUID_WATER',ZGP2,.FALSE.)
 
-  IF (IREP/=0) THEN
+  IF ((IREP/=0).AND.(Z_NSIGN/=0._JPRB)) THEN
 
     write(*,*) 'jlev=',jlev
     write(*,*) 'pb in reading LIQUID_WATER from 12, IREP= ',IREP
@@ -558,14 +557,13 @@ LOOP_SOLID_WATER : DO jlev=1,iniver
 
     write(*,*) 'jlev=',jlev
     write(*,*) 'pb in reading SOLID_WATER from 11, IREP= ',IREP
-    write(*,*) 'we guess there is no SOLID_WATER in the file and stop searching for it'
-    EXIT LOOP_SOLID_WATER
+    write(*,*) 'we guess there is no LIQUID_WATER in the file and put a null field into zgp1'
 
   ENDIF
 
   CALL facile(IREP,12,'S',jlev,'SOLID_WATER',ZGP2,.FALSE.)
 
-  IF (IREP/=0) THEN
+  IF ((IREP/=0).AND.(Z_NSIGN/=0._JPRB)) THEN
 
     write(*,*) 'jlev=',jlev
     write(*,*) 'pb in reading SOLID_WATER from 12, IREP= ',IREP
@@ -604,14 +602,13 @@ LOOP_RAIN : DO jlev=1,iniver
 
     write(*,*) 'jlev=',jlev
     write(*,*) 'pb in reading RAIN from 11, IREP= ',IREP
-    write(*,*) 'we guess there is no RAIN in the file and stop searching for it'
-    EXIT LOOP_RAIN
+    write(*,*) 'we guess there is no LIQUID_WATER in the file and put a null field into zgp1'
 
   ENDIF
 
   CALL facile(IREP,12,'S',jlev,'RAIN',ZGP2,.FALSE.)
 
-  IF (IREP/=0) THEN
+  IF ((IREP/=0).AND.(Z_NSIGN/=0._JPRB)) THEN
 
     write(*,*) 'jlev=',jlev
     write(*,*) 'pb in reading RAIN from 12, IREP= ',IREP
@@ -650,14 +647,13 @@ LOOP_SNOW : DO jlev=1,iniver
 
     write(*,*) 'jlev=',jlev
     write(*,*) 'pb in reading SNOW from 11, IREP= ',IREP
-    write(*,*) 'we guess there is no SNOW in the file and stop searching for it'
-    EXIT LOOP_SNOW
+    write(*,*) 'we guess there is no LIQUID_WATER in the file and put a null field into zgp1'
 
   ENDIF
 
   CALL facile(IREP,12,'S',jlev,'SNOW',ZGP2,.FALSE.)
 
-  IF (IREP/=0) THEN
+  IF ((IREP/=0).AND.(Z_NSIGN/=0._JPRB)) THEN
 
     write(*,*) 'jlev=',jlev
     write(*,*) 'pb in reading SNOW from 12, IREP= ',IREP

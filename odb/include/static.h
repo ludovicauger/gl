@@ -83,6 +83,7 @@ codb_set_entrypoint_(const char *dbname,
   Static_Init(ECMA);
   Static_Init(ECMASCR);
   Static_Init(CCMA);
+  Static_Init(MTOCOMP);
   Static_Init(PREODB);
 
   FREE_FTN_CHAR(dbname);

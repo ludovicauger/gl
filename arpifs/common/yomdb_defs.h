@@ -412,6 +412,9 @@
 #define MDBRADCURV                        o_(it)%mdbradcurv
 !*** New item added for limb measurements SBH [27/10/2004]
 #define MDB_LIMB_AZIMUTH o_(it)%mdb_limb_azimuth
+!*** New items for radar table
+#define MDB_QMOD_AT_RADAR o_(it)%mdb_qmod_at_radar
+#define MDB_ZSIMP_AT_RADAR o_(it)%mdb_zsimp_at_radar
 !*** New items for limb table
 #define MDB_NTAN_AT_LIMB o_(it)%mdb_ntan_at_limb
 #define MDB_ZTAN_AT_LIMB o_(it)%mdb_ztan_at_limb

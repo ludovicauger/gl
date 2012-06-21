@@ -2,8 +2,8 @@
 MODULE MODI_COARE25_FLUX
   INTERFACE 
     SUBROUTINE COARE25_FLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,  &
-         & PVMOD,PZREF,PUREF,PPS,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE,PRI,&
-         & PRESA,PRAIN)
+         & PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE,PRI,&
+         & PRESA,PRAIN,PZ0HSEA)
 !common with water flux
 REAL, DIMENSION(:), INTENT(IN)       :: PTA   ! air temperature at atm. level (K)
 REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/m3)
@@ -25,12 +25,14 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PSFTQ ! water flux (kg/m2/s)
 REAL, DIMENSION(:), INTENT(OUT)      :: PUSTAR! friction velocity (m/s)
 !
 ! diagnostics
+REAL, DIMENSION(:), INTENT(OUT)      :: PQSAT ! humidity at saturation
 REAL, DIMENSION(:), INTENT(OUT)      :: PCD   ! heat drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCDN  ! momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCH   ! neutral momentum drag coefficient
-REAL,  DIMENSION(:), INTENT(OUT)     :: PCE  !transfer coef. for latent heat flux
+REAL, DIMENSION(:), INTENT(OUT)      :: PCE   !transfer coef. for latent heat flux
 REAL, DIMENSION(:), INTENT(OUT)      :: PRI   ! Richardson number
 REAL, DIMENSION(:), INTENT(OUT)      :: PRESA ! aerodynamical resistance
+REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA ! heat roughness length
 !
 !
 

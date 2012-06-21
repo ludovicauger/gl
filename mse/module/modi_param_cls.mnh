@@ -6,7 +6,7 @@ INTERFACE
 !
        SUBROUTINE PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PH, PHW, &
                             PSFTH, PSFTQ, PSFZON, PSFMER,                     & 
-                            PT2M, PQ2M, PZON10M, PMER10M                      )
+                            PT2M, PQ2M, PHU2M, PZON10M, PMER10M               )
 !
 REAL, DIMENSION(:), INTENT(IN)       :: PTA    ! atmospheric temperature
 REAL, DIMENSION(:), INTENT(IN)       :: PTS    ! surface temperature
@@ -24,6 +24,7 @@ REAL, DIMENSION(:), INTENT(IN)       :: PSFTQ  ! vapor flux (kg/m2/s)
 !
 REAL, DIMENSION(:), INTENT(OUT)      :: PT2M   ! temperature at 2 meters
 REAL, DIMENSION(:), INTENT(OUT)      :: PQ2M   ! specific humidity at 2 meters
+REAL, DIMENSION(:), INTENT(OUT)      :: PHU2M  ! relative humidity at 2 meters
 REAL, DIMENSION(:), INTENT(OUT)      :: PZON10M! zonal wind component at 10 meters
 REAL, DIMENSION(:), INTENT(OUT)      :: PMER10M! meridian wind component at 10 meters
 !

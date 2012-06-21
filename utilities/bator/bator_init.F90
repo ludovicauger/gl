@@ -31,7 +31,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
 USE YOMCOCTP, ONLY : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NRADAR
-USE YOMCMA, ONLY : NRESUPD, NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
+USE YOMCMA, ONLY : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMVNMB, ONLY : NVNUMB
 USE YOMCST, ONLY : RPI, RD, RG
 
@@ -69,7 +69,6 @@ RABSO    = -2147483647_JPRB ! output = rmdi
 RADIANS = RPI / 180.
 
 ! init yomdirs
-NRESUPD = 3
 NO1DVLV = 43; NO1DVVA = 7 ; NO1DVSLV = 16   ! tovs pre-processes
 NO1DVLVS = 40; NO1DVVAS = 7 ; NO1DSLVS = 15 ! ssmi
 
@@ -330,7 +329,7 @@ logical :: LL_FLAG60SEC(INBOBS)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_INITGENE',0,ZHOOK_HANDLE)
-allocate ( ZDATALOC(INBOBS,9) )
+allocate ( ZDATALOC(INBOBS,8) )
 ZDATALOC(:,:)=0
 
 inbp0=(INBOBS/INBPOOL)+1
@@ -419,8 +418,10 @@ open(55,FILE='ficdate')
 do j=0,INBSLOT
   read(55,'(i8,i6)') IT_DATE_SLOT(j,1),IT_DATE_SLOT(j,2)
 enddo
-IDATDEB=IT_DATE_SLOT(0,1)*100+IT_DATE_SLOT(0,2)/10000
-IDATFIN=IT_DATE_SLOT(INBSLOT,1)*100+IT_DATE_SLOT(INBSLOT,2)/10000
+!x IDATDEB=IT_DATE_SLOT(0,1)*100+IT_DATE_SLOT(0,2)/10000
+!x IDATFIN=IT_DATE_SLOT(INBSLOT,1)*100+IT_DATE_SLOT(INBSLOT,2)/10000
+IDATDEB=(IT_DATE_SLOT(0,1)-20000000)*10000+IT_DATE_SLOT(0,2)/100
+IDATFIN=(IT_DATE_SLOT(INBSLOT,1)-20000000)*10000+IT_DATE_SLOT(INBSLOT,2)/100
 
 IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',1,ZHOOK_HANDLE)
 RETURN
@@ -456,5 +457,46 @@ kcd1soh = IBSET(kcd1soh,25)
 
 RETURN
 END SUBROUTINE bator_initsoh
+
+!=============================================================
+
+SUBROUTINE bator_initlong(kdata,kctype,knbw,knbsup)
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
+INTEGER(KIND=JPIM), INTENT(IN) :: kdata
+CHARACTER(len=16),  INTENT(IN) :: kctype
+INTEGER(KIND=JPIM), INTENT(OUT) :: knbw,knbsup
+
+knbw=0
+
+if (kdata == 1) then   ! BUFR
+  select case (kctype)
+    case ('airs')
+      knbw=324 ; knbsup=11
+    case ('aqua', 'amsua')
+      knbw=15 ; knbsup=10
+    case ('amsub')
+      knbw=5 ; knbsup=10
+    case ('hirs')
+      knbw=19 ; knbsup=10
+    case ('geowind')
+      knbw=2 ; knbsup=8
+    case ('sev')
+      knbw=8 ; knbsup=7
+    case ('qscat')
+      knbw=8 ; knbsup=4
+    case ('gpsro')
+      knbw=300 ; knbsup=2
+  end select
+elseif(kdata == 2) then   ! GRIB 
+  select case (kctype)
+    case ('sev')
+      knbw=8 ; knbsup=12
+  end select
+endif
+
+RETURN
+END SUBROUTINE bator_initlong
 
 !=============================================================

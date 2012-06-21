@@ -6,6 +6,7 @@
 !  ---------------   en fonction du type de message
 !  Auteur        : Ph. Caille                                    11/94
 !  Modifications :
+!    15/06/2006 :F Guillaume : blacklistage des GPSSOL
 !-----------------------------------------------------------------------
 
 !  - 0 -  Declaration et initialisations des variables
@@ -126,7 +127,7 @@
          ELSE IF ( CDTYPM.EQ.'AIRSBT    ' ) THEN
             KNCMOCH = NGTHRB
          ELSE IF ( CDTYPM.EQ.'GPSSOL    ' ) THEN
-            KNCMOCH = NPGPS
+	    KNCMOCH = NPGPS + KVAL2 *1000000
          ELSE
             KNCMOCH = NABSI
          ENDIF

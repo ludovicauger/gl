@@ -21,6 +21,7 @@
 !  LAESTA  : .T. assimilation des statistiques
 !  LAEWIO  : .T. ecriture d'un fichier ARPEGE contenant les champs analyses
 !  LAERFO  : .T. recopie du fichier CMAFOC en fin d'analyse
+!  LAEUPFLG : .T. debranchement de la mise a jour du flag d'utilisation des obs
 !  LVERAL  : .T. non mise a jour des flags de qualite des observations
 !  RCLIMCA : coef. de rappel vers la climatologie des champs de surface
 !  RCLISST : coef. de rappel vers la climatologie de SST
@@ -32,6 +33,6 @@ NAMELIST / NACTEX / LAEINC  , LAEOMF  , &
                   & LAEHUM  , LAET2M  , LAEH2M  , LAEV1M  , &
                   & LAESNM  , LAESST  , LAEICS  , LAECDS  , &
                   & LAESTU  , LAESTA  , LAEWIO  , LAERFO  , &
-                  & LVERAL  , NAEINC  , &
+                  & LAEUPFLG, LVERAL  , NAEINC  , &
                   & RCLIMCA , RCLISST , NSSTLIS , NSEAICE
 !----------------------------------------------------------------------

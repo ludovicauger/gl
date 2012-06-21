@@ -63,50 +63,6 @@ INTERFACE
 !!
 !!    EXTERNAL
 !!    --------
-USE MODI_CH_METEO_TRANS
-USE MODI_CH_SET_RATES
-USE MODI_CH_SET_PHOTO_RATES_n
-USE MODI_CH_SOLVER_n
-USE MODI_CH_AER_SEDIMENTATION_n 
-USE MODI_CH_ORILAM
-USE MODI_CH_INI_ORILAM
-USE MODI_CH_AER_EQM_CORMASS
-!USE MODI_CH_AER_SURF
-USE MODI_CH_AER_INIT
-
-USE MODD_CH_M9_SCHEME, ONLY: JP_CO, JP_O3, JP_NO, JP_NO2
-USE MODD_CH_M9,     ONLY: NEQ,            &! number of prognostic chem. species
-                          NMETEOVARS,     &! number of meteorological variables
-                          CNAMES,         &! names of the chem. species
-                          METEOTRANSTYPE   ! type for meteo . transfer
-!!
-USE MODD_CH_INIT_JVALUES, ONLY: JPJVMAX    ! number of photolysis reactions in TUVMAIN
-USE MODD_CH_MNHC_n, ONLY: NCH_SUBSTEPS
-                  ! number of chemical timesteps to be taken during one
-                  ! double timestep of MesoNH (MesoNH integrates with timesteps
-                  ! of lenght 2*PTSTEP using leapfrog), the timestep of the
-                  ! solver will be calculated as
-                  ! ZDTSOLVER = 2*PTSTEP/NCH_SUBSTEPS
-USE MODD_CH_MNHC_n, ONLY: LCH_INIT_FIELD
-USE MODD_CH_MNHC_n, ONLY: CCH_VEC_METHOD
-USE MODD_CH_SOLVER_n
-USE MODD_CH_MNHC_n, ONLY: LCH_TUV_ONLINE, CCH_TUV_LOOKUP, CCH_TUV_CLOUDS,  &
-                          XCH_TUV_ALBNEW, XCH_TUV_DOBNEW, XCH_TUV_TUPDATE
-
-!!
-USE MODD_CONF,      ONLY: CCONF, & ! Configuration of models (START/RESTART)
-                          NVERB    ! Level of informations on output-listing
-
-!!
-USE MODD_CST,       ONLY: XAVOGADRO, &! Avogadro number
-                          XMD,&         ! Molar mass of dry air
-                          XP00, XRD, XCPD, XPI
-!
-USE MODD_NSV,       ONLY: NSV_CHEMBEG, NSV_CHEMEND, NSV_CHEM, &
-                          NSV_AERBEG, NSV_AEREND, NSV_AER
-USE MODD_GRID_AROME,ONLY: XLAT0, XLON0
-USE MODD_PARAMETERS,ONLY: JPVEXT
-USE MODD_CH_AEROSOL
 USE PARKIND1  ,ONLY : JPIM, JPRB
 !
 !-------------------------------------------------------------------------------

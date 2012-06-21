@@ -700,10 +700,15 @@ loop2:&
     IF (IPRED == 1) THEN
       CALL PRED_CONV(pred(1:NX),NX,tovs%mod_dry(1:max_t_levels),tovs%mod_hum(1:max_hum_levels),tovs%T_skin)
     ELSE
-      PRED(1:4) = tovs%bias_section(9:12)
-      PRED(5:6) = tovs%bias_section(15:16)
-!     print * ,' tovs%bias_section ',tovs%bias_section
-!     if(IPRED .ne. 100)stop 99
+      If (NX == 4) then
+        PRED(1:4) = tovs%bias_section(9:12)
+        PRED(5:6) = tovs%bias_section(15:16)
+      Endif
+      If (NX == 3) then
+        PRED(1) = tovs%bias_section(10)
+        PRED(2) = tovs%bias_section(11)
+        PRED(3) = tovs%bias_section(12)
+      Endif
     ENDIF
 
     DO j=1, NY
